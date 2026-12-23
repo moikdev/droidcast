@@ -24,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -151,8 +152,8 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
     var menu by remember { mutableStateOf(false) }
     // Kept out of the preview, so its buttons do nothing there.
     var field by remember(draft) { mutableStateOf<NoteField?>(null) }
-    val writing = remember { FocusRequester() }
     LaunchedEffect(field) { field?.focusForTyping(keyboard = draft.base == null && !draft.dirty) }
+    ReturnToText(menu, field)
     val lifecycle = LocalLifecycleOwner.current
     DisposableEffect(lifecycle, draft) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) drafts.flush() }
@@ -167,7 +168,7 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
     }
     HorizontalDivider(color = PaletteTheme.separator)
     if (draft.preview) key(draft) { NotePreview(store, draft, Modifier.weight(1f)) }
-    else key(draft, drafts.formats) { NoteBody(draft, drafts.formats, Modifier.weight(1f).paletteFocusBookmark(writing)) { field = it } }
+    else key(draft, drafts.formats) { NoteBody(draft, drafts.formats, Modifier.weight(1f).paletteFocusBookmark()) { field = it } }
     HorizontalDivider(color = PaletteTheme.separator)
     Column(Modifier.fillMaxWidth().paletteFooterSurface().testTag("palette-footer").padding(horizontal = 8.dp, vertical = 4.dp)) {
         draft.problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,
@@ -179,8 +180,23 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
                     PaletteChoice("note-export", "Export note", icon = "folder", enabled = draft.base != null || draft.dirty) { run(Command("note-export", "", "", payload = draft.key)) } +
                     PaletteChoice("note-formats", "Format while typing", checked = drafts.formats) { drafts.formats = !drafts.formats }, title = "Note options")
             }
-            if (!draft.preview) NoteTools(draft, drafts, field, writing)
+            if (!draft.preview) NoteTools(draft, drafts, field)
         }
+    }
+}
+
+/** A menu gives the focus back to Compose, which cannot pass it on to the platform field. */
+@Composable
+internal fun ReturnToText(menuOpen: Boolean, field: NoteField?) {
+    val current by rememberUpdatedState(field)
+    var opened by remember { mutableStateOf(false) }
+    LaunchedEffect(menuOpen) {
+        if (menuOpen) { opened = true; return@LaunchedEffect }
+        if (!opened) return@LaunchedEffect
+        opened = false
+        // The menu moves the focus one frame after it closes.
+        repeat(2) { withFrameNanos { } }
+        current?.focusForTyping(keyboard = false)
     }
 }
 
@@ -204,7 +220,8 @@ private fun NoteBody(draft: NoteDraft, formats: Boolean, modifier: Modifier, sho
         val field = NoteField(context, draft, formats)
         shown(field)
         ScrollView(context).apply { isFillViewport = true; isFocusable = false; addView(field) }
-    }, modifier.fillMaxWidth().testTag("editor-body"), onRelease = { shown(null) })
+    // A platform view would draw its hidden lines over the bar below.
+    }, modifier.fillMaxWidth().clipToBounds().testTag("editor-body"), onRelease = { shown(null) })
 }
 
 @Composable

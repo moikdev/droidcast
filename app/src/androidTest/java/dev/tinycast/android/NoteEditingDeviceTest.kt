@@ -99,7 +99,7 @@ class NoteEditingDeviceTest {
         }
         put("wo|rd"); key(KeyEvent.KEYCODE_2, ctrl or alt); assertEquals("## wo|rd", marked())
         compose.onNodeWithTag("note-tool-heading").performScrollTo().performClick(); compose.onNodeWithTag("note-heading-3").performClick(); compose.waitForIdle(); assertEquals("### wo|rd", marked())
-        assertTrue("The field has the focus after the menu", ui { field.isFocused })
+        try { compose.waitUntil(3000) { ui { field.isFocused } } } catch (_: ComposeTimeoutException) { fail("After the menu the focus is on ${ui { compose.activity.currentFocus }}") }
         key(KeyEvent.KEYCODE_0, ctrl or alt); assertEquals("wo|rd", marked())
         put("- a\n- b|"); tool("indent"); assertEquals("- a\n    - b|", marked()); tool("outdent"); assertEquals("- a\n- b|", marked())
         key(KeyEvent.KEYCODE_T, ctrl or alt); compose.onNodeWithTag("note-tool-bold").assertDoesNotExist(); compose.onNodeWithTag("note-counts").assertExists()
@@ -122,14 +122,17 @@ class NoteEditingDeviceTest {
 
     @Test fun aWordBeingComposedIsLeftAlone() = connected { keyboard ->
         for ((steps, word) in listOf(listOf("に", "にほ", "にほん", "日本") to "日本", listOf("ㅎ", "하", "한") to "한", listOf("n", "ni", "ni h", "ni hao") to "你好", listOf("h", "he", "hel") to "hello")) {
-            put("# T\n- **|**\n")
-            for (step in steps) {
-                // Styles run before the next frame. The device's own keyboard may answer after it, so the word is checked in the same turn.
-                val word = ui { keyboard.setComposingText(step, 1); field.viewTreeObserver.dispatchOnPreDraw(); BaseInputConnection.getComposingSpanStart(field.text) to BaseInputConnection.getComposingSpanEnd(field.text) }
-                assertEquals("# T\n- **$step|**\n", marked()); assertEquals(8 to 8 + step.length, word)
+            // One turn, because the device's own keyboard answers a word it did not type by ending it. Styles run before each frame.
+            ui {
+                field.setText("# T\n- ****\n"); field.setSelection(8)
+                for (step in steps) {
+                    keyboard.setComposingText(step, 1); field.viewTreeObserver.dispatchOnPreDraw()
+                    assertEquals("# T\n- **$step**\n", field.text.toString()); assertEquals(8 + step.length, field.selectionEnd)
+                    assertEquals(8 to 8 + step.length, BaseInputConnection.getComposingSpanStart(field.text) to BaseInputConnection.getComposingSpanEnd(field.text))
+                }
             }
             // The keyboard owns these keys until the word is finished.
-            put("- a\n- |"); ui { keyboard.setComposingText(steps.last(), 1); assertTrue(!field.onKeyDown(KeyEvent.KEYCODE_TAB, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB)) || "    - " !in field.text) }
+            put("- a\n- |"); ui { keyboard.setComposingText(steps.last(), 1); field.onKeyDown(KeyEvent.KEYCODE_TAB, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB)); assertFalse("    - " in field.text) }
             put("# T\n- **|**\n"); ui { keyboard.setComposingText(steps.last(), 1); keyboard.commitText(word, 1) }
             assertEquals("# T\n- **$word|**\n", marked()); assertEquals(-1 to -1, composing())
             assertTrue(looks().contains(NoteLook.BOLD to word))
@@ -171,9 +174,8 @@ class NoteEditingDeviceTest {
         val scroll = ui { field.parent as ScrollView }
         fun styled() = ui { field.text.getSpans(0, field.length(), NoteLookSpan::class.java).size }
         assertTrue("Only what is near the window is styled", styled() in 1..600)
-        ui { scroll.scrollTo(0, field.height / 2) }; compose.waitForIdle()
-        val shown = ui { field.layout.run { val line = getLineForVertical(scroll.scrollY + scroll.height / 2); field.text.getSpans(getLineStart(line), getLineEnd(line), NoteLookSpan::class.java).size } }
-        assertTrue("The middle of the window is styled", shown > 0)
+        ui { scroll.scrollTo(0, field.height / 2) }
+        compose.waitUntil(3000) { ui { field.layout.run { val line = getLineForVertical(scroll.scrollY + scroll.height / 2); field.text.getSpans(getLineStart(line), getLineEnd(line), NoteLookSpan::class.java).isNotEmpty() } } }
         val top = ui { scroll.scrollY to field.layout.getLineStart(field.layout.getLineForVertical(scroll.scrollY)) }
         SystemClock.sleep(300); assertEquals("The text stays still", top, ui { scroll.scrollY to field.layout.getLineStart(field.layout.getLineForVertical(scroll.scrollY)) })
     }

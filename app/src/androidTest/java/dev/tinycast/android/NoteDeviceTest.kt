@@ -18,7 +18,6 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
 import java.util.zip.ZipInputStream
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
@@ -35,7 +34,6 @@ class NoteDeviceTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
-    private val device get() = UiDevice.getInstance(instrumentation)
     private val drafts get() = context.getSharedPreferences("note-drafts", 0)
     private val owned = "Note test"
     private val files = ArrayList<Uri>()
@@ -66,6 +64,12 @@ class NoteDeviceTest {
     private fun type(text: String) = field().let { ui { it.setText(text) } }
     private fun saved(id: String, body: String) { compose.waitUntil(5000) { store.notes.any { it.id == id && it.body == body } } }
     private fun click(tag: String) { compose.onNodeWithTag(tag).performClick(); compose.waitForIdle() }
+    /** Waits until the key has been handled, also while a keyboard is shown. */
+    private fun press(code: Int, meta: Int = 0) {
+        val time = SystemClock.uptimeMillis()
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) instrumentation.sendKeySync(KeyEvent(time, time, action, code, 0, meta))
+        compose.waitForIdle()
+    }
     private fun preview() {
         click("note-preview")
         compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-rows").fetchSemanticsNodes().isNotEmpty() }
@@ -181,23 +185,23 @@ class NoteDeviceTest {
             assertEquals("typed in the palette", shown())
             click("note-menu"); click("note-switch"); click("switch-$second")
             assertEquals("second saved", shown())
-            device.pressKeyCode(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON); compose.waitForIdle()
+            press(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON)
             assertEquals("Undo must not bring back another note", "second saved", shown())
-            device.pressKeyCode(KeyEvent.KEYCODE_N, KeyEvent.META_CTRL_ON); compose.waitForIdle()
+            press(KeyEvent.KEYCODE_N, KeyEvent.META_CTRL_ON)
             compose.onNodeWithTag("editor-title").performTextReplacement("$owned window new")
             type("written here")
             window.recreate(); window.onActivity { store = it.store }; compose.waitForIdle()
             assertEquals("written here", shown())
             field().let { ui { it.requestFocus(); it.setSelection(12) } }
-            device.pressKeyCode(KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON); compose.waitForIdle()
+            press(KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON)
             val added = store.notes.single { it.title == "$owned window new" }
             assertEquals("written here", added.body)
             // The window stays open on the note it just created, with the cursor where it was.
-            device.pressKeyCode(KeyEvent.KEYCODE_1); compose.waitForIdle()
+            press(KeyEvent.KEYCODE_1)
             assertEquals("written here1", shown())
             ui { store.delete(added.id) }
             assertEquals("A deleted note leaves the window", "", shown())
-            device.pressKeyCode(KeyEvent.KEYCODE_P, KeyEvent.META_CTRL_ON); compose.waitForIdle()
+            press(KeyEvent.KEYCODE_P, KeyEvent.META_CTRL_ON)
             compose.onNodeWithTag("inline-menu-search").performTextReplacement("window first"); click("switch-$first")
             assertEquals("typed in the palette", shown())
             assertEquals("typed in the palette", body(first)); assertEquals("second saved", body(second))
@@ -235,7 +239,7 @@ class NoteDeviceTest {
         // At the start of the row, because its middle is a link.
         compose.onAllNodesWithTag("note-task").onLast().performTouchInput { click(Offset(24f, height / 2f)) }.assertIsOn()
         click("note-preview"); field().let { ui { it.requestFocus() } }
-        device.pressKeyCode(KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON); compose.waitForIdle()
+        press(KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON)
         assertTrue(body(id).contains("- [x] Line")); assertTrue(body(id).contains("xxxxxxxxxx"))
         val kept = body(id)
         show(id)

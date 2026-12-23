@@ -135,13 +135,13 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
 
     fun undo() = travel { draft.undo() }
     fun redo() = travel { draft.redo() }
-    private fun travel(step: () -> NoteSpan?) { finishWord(); step()?.let(::select); bringCaretIntoView() }
+    private fun travel(step: () -> NoteSpan?) { finishingWord { step()?.let(::select) }; bringCaretIntoView() }
 
     /** A key's own Markdown behavior. False leaves the key to Android, which also happens while a word is being composed. */
     private fun onKey(action: NoteAction): Boolean = !composing && apply(action)
 
     /** A button or a shortcut. The word being typed is finished first. */
-    fun format(action: NoteAction) { finishWord(); apply(action); bringCaretIntoView() }
+    fun format(action: NoteAction) { finishingWord { apply(action) }; bringCaretIntoView() }
 
     private fun apply(action: NoteAction): Boolean {
         if (!formats || styler.markdown.text.length != length()) return false
@@ -152,10 +152,12 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         draft.history.landed(plan.selection)
         return true
     }
-    private fun finishWord() {
-        if (!composing) return
-        BaseInputConnection.removeComposingSpans(text)
-        context.getSystemService(InputMethodManager::class.java).restartInput(this)
+    /** The keyboard starts over after the edit. Earlier, it would keep the old text and later replace the wrong part. */
+    private fun finishingWord(edit: () -> Unit) {
+        val wasComposing = composing
+        if (wasComposing) BaseInputConnection.removeComposingSpans(text)
+        edit()
+        if (wasComposing) context.getSystemService(InputMethodManager::class.java).restartInput(this)
     }
     private fun bringCaretIntoView() { post { if (length() >= selectionEnd) bringPointIntoView(selectionEnd.coerceAtLeast(0)) } }
 
@@ -171,13 +173,20 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
                 before == 1 && after == 0 && onKey(NoteAction.DeleteBackward) || super.deleteSurroundingTextInCodePoints(before, after)
         }
     }
+    /**
+     * Gboard answers Ctrl+Z with an undo of its own for the last word, which damages text that was formatted since.
+     * The Activity still sees every key, as a double tap on Ctrl can be a shortcut.
+     */
+    override fun onKeyPreIme(code: Int, event: KeyEvent): Boolean =
+        if (travels(code, event) || formats && command(event) && chord(code, event) != null) { rootView.dispatchKeyEvent(event); true } else super.onKeyPreIme(code, event)
+    private fun command(event: KeyEvent) = event.isCtrlPressed xor event.isMetaPressed
+    private fun travels(code: Int, event: KeyEvent) = command(event) && !event.isAltPressed && (code == KeyEvent.KEYCODE_Z || code == KeyEvent.KEYCODE_Y && !event.isShiftPressed)
     override fun onKeyDown(code: Int, event: KeyEvent): Boolean {
-        val command = event.isCtrlPressed xor event.isMetaPressed
-        if (command && !event.isAltPressed && (code == KeyEvent.KEYCODE_Z || code == KeyEvent.KEYCODE_Y && !event.isShiftPressed)) {
+        if (travels(code, event)) {
             if (code == KeyEvent.KEYCODE_Z && !event.isShiftPressed) undo() else redo()
             return true
         }
-        val chord = if (command && formats) chord(code, event) else null
+        val chord = if (formats && command(event)) chord(code, event) else null
         if (chord != null) { if (event.repeatCount == 0) format(chord); return true }
         val plain = !event.isCtrlPressed && !event.isMetaPressed && !event.isAltPressed
         val handled = plain && when (code) {
@@ -209,7 +218,7 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         when (event.actionMasked) {
             MotionEvent.ACTION_UP -> {
                 pressedBox = null
-                if (event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout() && boxAt(event.x, event.y)?.start == box.start) { finishWord(); apply(NoteAction.Tick(styler.markdown.indexAt(box.start))) }
+                if (event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout() && boxAt(event.x, event.y)?.start == box.start) finishingWord { apply(NoteAction.Tick(styler.markdown.indexAt(box.start))) }
             }
             MotionEvent.ACTION_CANCEL -> pressedBox = null
         }
