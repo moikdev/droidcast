@@ -1,4 +1,4 @@
-# Tinycast's CalculatorEngine test cases that need no exchange rate and use English separators. AGPL-3.0-only, see docs/CALCULATOR-MATH.md.
+# Tinycast's CalculatorEngine test cases that need no exchange rate and use English separators. AGPL-3.0, see docs/CALCULATOR-MATH.md.
 # area	query	kind	expected	target badge	clock	zone	locale
 Arithmetic	1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1	display	101				
 Arithmetic	2+2	display	4				

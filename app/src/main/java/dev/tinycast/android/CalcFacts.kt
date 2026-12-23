@@ -4,7 +4,7 @@ import java.util.Locale
 import kotlin.math.log2
 import kotlin.math.pow
 
-// Answers from a fact rather than a sum. Ported from Tinycast's CalcScience, CalcSubstance, CalcPitch and CalcText (AGPL-3.0-only).
+// Answers from a fact rather than a sum. Ported from Tinycast's CalcScience, CalcSubstance, CalcPitch and CalcText (AGPL-3.0).
 
 /** Physical constants, by themselves or inside a calculation, and molar masses. */
 internal object CalcScience {

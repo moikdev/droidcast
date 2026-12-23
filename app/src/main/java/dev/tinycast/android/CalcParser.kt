@@ -5,7 +5,7 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-// Arithmetic on numbers and quantities. Ported from Tinycast's CalcExpressionParser, CalcMath, CalcValue and CalcQuantity (AGPL-3.0-only).
+// Arithmetic on numbers and quantities. Ported from Tinycast's CalcExpressionParser, CalcMath, CalcValue and CalcQuantity (AGPL-3.0).
 
 /** [fuelRatio] marks `24.5 l / 350 km`, which has the dimension of an area. */
 internal data class CalcValue(val amount: Double, val unit: CalcUnit? = null, val isPercent: Boolean = false, val isTruth: Boolean = false, val fuelRatio: Boolean = false) {

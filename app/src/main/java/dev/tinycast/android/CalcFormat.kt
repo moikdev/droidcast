@@ -8,7 +8,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.pow
 
-// How numbers are written and rewritten. Ported from Tinycast's CalcFormatter, CalcNumberBase, CalcNumberForm and CalcRounding (AGPL-3.0-only).
+// How numbers are written and rewritten. Ported from Tinycast's CalcFormatter, CalcNumberBase, CalcNumberForm and CalcRounding (AGPL-3.0).
 
 /** The same in every language, so an answer can always be typed back. */
 internal object CalcFormat {

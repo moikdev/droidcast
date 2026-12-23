@@ -5,7 +5,7 @@ import java.time.chrono.HijrahDate
 import java.time.temporal.ChronoField
 
 /**
- * Holidays that follow the Julian, Islamic and Hebrew calendars. Adapted from Tinycast's CalcHolidays (AGPL-3.0-only).
+ * Holidays that follow the Julian, Islamic and Hebrew calendars. Adapted from Tinycast's CalcHolidays (AGPL-3.0).
  * Chinese New Year is left out: it follows astronomical events, which java.time has no calendar for.
  */
 internal object CalcHolidays {

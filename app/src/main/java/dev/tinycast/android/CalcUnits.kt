@@ -7,7 +7,7 @@ import kotlin.math.pow
 import kotlin.math.sqrt
 
 // Units, their dimensions and conversions. Ported from Tinycast's CalcUnits, UnitCategory, CalcDimension, CalcUnitExpression, CalcMixedUnits and
-// CalcPixelDensity (AGPL-3.0-only).
+// CalcPixelDensity (AGPL-3.0).
 
 /** Powers of length, mass, time, data, electric current, pixels and amount of substance. */
 internal data class CalcDimension(private val powers: List<Double>) {

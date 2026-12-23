@@ -18,7 +18,7 @@ internal data class CalcAnswer(val result: String, val source: String, val targe
 }
 
 /**
- * Everything the calculator answers without a clock. Ported from Tinycast's CalcEngine (AGPL-3.0-only).
+ * Everything the calculator answers without a clock. Ported from Tinycast's CalcEngine (AGPL-3.0).
  *
  * What is only a number, one amount or a few words stays a search, unless [explicit]: the query began with `=`.
  * [moment] answers brackets that hold dates.

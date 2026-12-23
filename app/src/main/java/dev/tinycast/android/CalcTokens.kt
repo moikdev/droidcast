@@ -2,7 +2,7 @@ package dev.tinycast.android
 
 import java.util.Locale
 
-// The calculator's words and signs. Ported from Tinycast's CalcToken, CalcOperator, CalcTokenizer and CalcQuestion (AGPL-3.0-only).
+// The calculator's words and signs. Ported from Tinycast's CalcToken, CalcOperator, CalcTokenizer and CalcQuestion (AGPL-3.0).
 
 internal enum class CalcOp(val text: String, val power: Int? = null) {
     ADD("+", 10), SUBTRACT("-", 10), MULTIPLY("*", 20), DIVIDE("/", 20), POWER("^", 30), FACTORIAL("!"), PERCENT("%"), OPEN("("), CLOSE(")"),

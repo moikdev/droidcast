@@ -24,7 +24,7 @@ data class CalcClock(val now: ZonedDateTime, val locale: Locale, val use24Hour: 
     }
 }
 
-/** One query read as arithmetic, units and worded sums, and with a clock as dates and time zones. Adapted from Tinycast's CalculatorEngine (AGPL-3.0-only). */
+/** One query read as arithmetic, units and worded sums, and with a clock as dates and time zones. Adapted from Tinycast's CalculatorEngine (AGPL-3.0). */
 internal object CalcForms {
     private val spaces = Regex("[\\s\\p{Z}]+")
     private val question = Regex("^(?:what is|what's|whats|how much is|calculate|compute|evaluate) ", RegexOption.IGNORE_CASE)

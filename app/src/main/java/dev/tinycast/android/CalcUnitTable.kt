@@ -2,7 +2,7 @@ package dev.tinycast.android
 
 /**
  * Every unit the calculator knows, as `symbol|name|size in base units|spellings|offset`, under the kind it measures.
- * Copied from Tinycast's CalcUnitCatalog (AGPL-3.0-only). The offset is only for temperatures.
+ * Copied from Tinycast's CalcUnitCatalog (AGPL-3.0). The offset is only for temperatures.
  */
 internal const val CALC_UNIT_TABLE = """
 LENGTH

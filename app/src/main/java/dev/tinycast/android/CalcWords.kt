@@ -6,7 +6,7 @@ import kotlin.math.ln
 import kotlin.math.pow
 
 // Sums asked in words. Ported from Tinycast's CalcPercent, CalcSpokenMath, CalcStatistics, CalcFinance, CalcGrowth, CalcRatePhrases and CalcSplit
-// (AGPL-3.0-only).
+// (AGPL-3.0).
 
 /** `a` as a part of `b`. The parser divides, so units that fit cancel: 500 m of 2 km is a quarter. */
 private fun ratio(a: CalcTokens, b: CalcTokens): Double? = CalcParser.scalar(combined(a, CalcOp.DIVIDE, b))
