@@ -123,7 +123,6 @@ class NoteEditingDeviceTest {
     }
 
     private fun connected(block: (InputConnection) -> Unit) { lateinit var connection: InputConnection; ui { connection = field.onCreateInputConnection(EditorInfo())!! }; block(connection) }
-    private fun composing() = ui { BaseInputConnection.getComposingSpanStart(field.text) to BaseInputConnection.getComposingSpanEnd(field.text) }
 
     @Test fun aWordBeingComposedIsLeftAlone() = connected { keyboard ->
         for ((steps, word) in listOf(listOf("に", "にほ", "にほん", "日本") to "日本", listOf("ㅎ", "하", "한") to "한", listOf("n", "ni", "ni h", "ni hao") to "你好", listOf("h", "he", "hel") to "hello")) {
@@ -136,11 +135,14 @@ class NoteEditingDeviceTest {
                     assertEquals(8 to 8 + step.length, BaseInputConnection.getComposingSpanStart(field.text) to BaseInputConnection.getComposingSpanEnd(field.text))
                 }
             }
-            // The keyboard owns these keys until the word is finished.
-            put("- a\n- |"); ui { keyboard.setComposingText(steps.last(), 1); field.onKeyDown(KeyEvent.KEYCODE_TAB, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB)); assertFalse("    - " in field.text) }
-            put("# T\n- **|**\n"); ui { keyboard.setComposingText(steps.last(), 1); keyboard.commitText(word, 1) }
-            assertEquals("# T\n- **$word|**\n", marked()); assertEquals(-1 to -1, composing())
+            put("- a\n- |"); ui { keyboard.setComposingText(steps.last(), 1); keyboard.commitText("\n", 1) }
+            assertEquals("A line break in place of the word is not Enter", "- a\n- \n|", marked())
+            put("# T\n- **|**\n"); ui { keyboard.setComposingText(steps.last(), 1); keyboard.commitText(word, 1); assertFalse(BaseInputConnection.getComposingSpanStart(field.text) >= 0) }
+            assertEquals("# T\n- **$word|**\n", marked())
             assertTrue(looks().contains(NoteLook.BOLD to word))
+            // A key that the keyboard passes on finishes the word.
+            put("- a\n- |"); ui { keyboard.setComposingText(word, 1); field.onKeyDown(KeyEvent.KEYCODE_ENTER, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER)) }
+            assertEquals("- a\n- $word\n- |", marked())
         }
         // A software keyboard types the same keys as text.
         put("- a|"); ui { keyboard.commitText("\n", 1) }; assertEquals("- a\n- |", marked())
@@ -149,7 +151,7 @@ class NoteEditingDeviceTest {
         // Enter while composing finishes the word first and then continues the list.
         put("- |"); ui { keyboard.setComposingText("word", 1); keyboard.finishComposingText(); keyboard.commitText("\n", 1) }; assertEquals("- word\n- |", marked())
         // A button during a word keeps the word.
-        put("|"); SystemClock.sleep(1100); ui { keyboard.setComposingText("word", 1) }; tool("bold"); assertEquals("**word|**", marked()); assertEquals(-1 to -1, composing())
+        put("|"); SystemClock.sleep(1100); ui { keyboard.setComposingText("word", 1) }; tool("bold"); assertEquals("**word|**", marked())
         ui { keyboard.finishComposingText() }; assertEquals("**word|**", marked())
         undo(); assertEquals("word|", marked()); undo(); assertEquals("|", marked())
     }

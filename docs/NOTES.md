@@ -36,7 +36,7 @@ Headings, bold, italic, strikethrough, inline code, links, lists, tasks, quotes,
 
 The formatting bar has the same actions for touch, and buttons to move a list item in or out. A button is lit when the cursor is in that kind of text, and pressing it again removes the formatting. When the bar is hidden, its place shows the number of words and characters. These keys work only in a note. With global shortcuts turned on, a shortcut you set for a command comes first.
 
-While a keyboard is composing a word, as Chinese, Japanese and Korean keyboards do, Enter, Tab, Space and Backspace belong to the keyboard.
+A keyboard that is composing a word, as Chinese, Japanese and Korean keyboards do, gets Enter, Tab, Space and Backspace first.
 
 ## Saving
 

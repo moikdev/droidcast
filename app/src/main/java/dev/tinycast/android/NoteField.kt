@@ -143,20 +143,20 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
     fun redo() = travel { draft.redo() }
     private fun travel(step: () -> NoteSpan?) { finishingWord { step()?.let(::select) }; bringCaretIntoView() }
 
-    /** A key's own Markdown behavior. False leaves the key to Android, which also happens while a word is being composed. */
-    private fun onKey(action: NoteAction): Boolean = !composing && apply(action)
+    /** A key or a command that has got past the keyboard. False leaves it to Android. */
+    private fun onKey(action: NoteAction): Boolean = plan(action)?.let { finishingWord { put(it) } } != null
+    /** The same key as the keyboard sends it. During a word it means something about that word. */
+    private fun onTyped(action: NoteAction): Boolean = !composing && onKey(action)
 
     /** A button or a shortcut. The word being typed is finished first. */
-    fun format(action: NoteAction) { finishingWord { apply(action) }; bringCaretIntoView() }
+    fun format(action: NoteAction) { onKey(action); bringCaretIntoView() }
 
-    private fun apply(action: NoteAction): Boolean {
-        if (!formats || styler.markdown.text.length != length()) return false
-        val plan = NoteEditing(styler.markdown).plan(action, selection()) ?: return false
+    private fun plan(action: NoteAction) = if (!formats || styler.markdown.text.length != length()) null else NoteEditing(styler.markdown).plan(action, selection())
+    private fun put(plan: NoteEditPlan) {
         gesture = true
         try { text.replace(plan.start, plan.end, plan.replacement) } finally { gesture = false }
         select(plan.selection)
         draft.history.landed(plan.selection)
-        return true
     }
     /** The keyboard starts over after the edit. Earlier, it would keep the old text and later replace the wrong part. */
     private fun finishingWord(edit: () -> Unit) {
@@ -179,11 +179,11 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
     override fun onCreateInputConnection(info: EditorInfo): InputConnection? = super.onCreateInputConnection(info)?.let { connection ->
         object : InputConnectionWrapper(connection, true) {
             override fun commitText(text: CharSequence, position: Int): Boolean =
-                position == 1 && (text.contentEquals("\n") && onKey(NoteAction.Newline) || text.contentEquals(" ") && onKey(NoteAction.TypedSpace)) || super.commitText(text, position)
+                position == 1 && (text.contentEquals("\n") && onTyped(NoteAction.Newline) || text.contentEquals(" ") && onTyped(NoteAction.TypedSpace)) || super.commitText(text, position)
             override fun deleteSurroundingText(before: Int, after: Int): Boolean =
-                before == 1 && after == 0 && onKey(NoteAction.DeleteBackward) || super.deleteSurroundingText(before, after)
+                before == 1 && after == 0 && onTyped(NoteAction.DeleteBackward) || super.deleteSurroundingText(before, after)
             override fun deleteSurroundingTextInCodePoints(before: Int, after: Int): Boolean =
-                before == 1 && after == 0 && onKey(NoteAction.DeleteBackward) || super.deleteSurroundingTextInCodePoints(before, after)
+                before == 1 && after == 0 && onTyped(NoteAction.DeleteBackward) || super.deleteSurroundingTextInCodePoints(before, after)
         }
     }
     /**
@@ -231,7 +231,7 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         when (event.actionMasked) {
             MotionEvent.ACTION_UP -> {
                 pressedBox = null
-                if (event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout() && boxAt(event.x, event.y)?.start == box.start) finishingWord { apply(NoteAction.Tick(styler.markdown.indexAt(box.start))) }
+                if (event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout() && boxAt(event.x, event.y)?.start == box.start) onKey(NoteAction.Tick(styler.markdown.indexAt(box.start)))
             }
             MotionEvent.ACTION_CANCEL -> pressedBox = null
         }
