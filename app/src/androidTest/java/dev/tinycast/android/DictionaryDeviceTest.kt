@@ -75,6 +75,8 @@ class DictionaryDeviceTest {
     }
 
     @Test fun theKeyboardLeavesRoomForAKnownWordAndReturnsOnTap() {
+        // The palette's keyboard is open, or still opening, when the page replaces it.
+        compose.onNodeWithTag("search").performClick()
         define("happy")
         fun keyboard(): Boolean {
             var shown = false

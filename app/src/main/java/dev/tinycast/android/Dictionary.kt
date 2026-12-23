@@ -187,10 +187,12 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
             focus.requestFocus()
         }
         LaunchedEffect(imeVisible, keyboardRequested, menus.current == null, windowFocused) {
-            if (imeVisible && !keyboardRequested && menus.current == null && windowFocused) {
+            // The palette's own keyboard can still be opening, which undoes a single request. Hiding it ends this effect.
+            if (imeVisible && !keyboardRequested && menus.current == null && windowFocused) repeat(20) {
                 withFrameNanos { }
                 keyboard?.hide()
                 ViewCompat.getWindowInsetsController(view)?.hide(WindowInsetsCompat.Type.ime())
+                delay(100)
             }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
