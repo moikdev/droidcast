@@ -64,7 +64,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                     if (BackupCategory.LINKS in selected) data.links.forEach { add("Quicklink · ${it.title}" to "${it.body}\nAlias: ${it.alias.ifEmpty { "None" }}") }
                     if (BackupCategory.CLIPS in selected) data.clips.forEach { add("Saved clip · ${it.title}" to it.body.take(200)) }
                     if (BackupCategory.SNIPPETS in selected) data.snippets.forEach { add("Snippet · ${it.title}" to it.body.take(200) + if (it.alias.isEmpty()) "" else "\nKeyword: ${it.alias}") }
-                    if (BackupCategory.CUSTOM in selected) data.custom.forEach { item -> add("Custom command · ${item.title}" to item.customSpec()?.details().orEmpty().joinToString("\n") { (label, value) -> "$label: $value" }) }
+                    if (BackupCategory.CUSTOM in selected) data.custom.forEach { item -> add("Custom command · ${item.title}" to item.customSpec()?.preview().orEmpty()) }
                     if (BackupCategory.PREFERENCES in selected) {
                         data.pins.sorted().forEach { add("Pin" to it) }
                         data.aliases.toSortedMap().forEach { (id, alias) -> add("Alias · $id" to alias.ifEmpty { "Disabled" }) }
@@ -83,7 +83,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                         add("Keyboard shortcut · $name" to chord.label())
                     }
                 } }
-                Text("All selected entries. Note, clip and snippet previews show the first 200 characters.", fontSize = 11.sp, color = PaletteTheme.secondary)
+                Text("All selected entries. Note, clip, snippet and custom command previews show the first 200 characters of each text.", fontSize = 11.sp, color = PaletteTheme.secondary)
                 LazyColumn(Modifier.fillMaxWidth().height(180.dp).testTag("backup-contents")) {
                     items(entries) { (title, detail) ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {

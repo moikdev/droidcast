@@ -69,11 +69,27 @@ class CustomCommandsTest {
         rejected(intent.copy(intentAction = "two words"), "Actions look like")
         rejected(intent.copy(data = "{argument}"), "fixed scheme"); rejected(intent.copy(data = "example.com"), "fixed scheme")
         rejected(intent.copy(data = "FILE:///sdcard/a"), "file:")
+        rejected(intent.copy(data = "Content://documents/1", intentAction = "android.intent.action.SEND"), "share access")
+        rejected(intent.copy(data = "content://documents/1", intentAction = "android.intent.action.SEND_MULTIPLE"), "share access")
+        intent.copy(data = "content://contacts/people/1").validate()
         rejected(intent.copy(extras = List(2) { CustomExtra("same", ExtraType.TEXT, "") }), "different name")
         rejected(intent.copy(extras = listOf(CustomExtra(" ", ExtraType.TEXT, ""))), "a name")
         rejected(intent.copy(extras = listOf(CustomExtra("n", ExtraType.INT, "x"))), "whole number")
         rejected(intent.copy(extras = List(21) { CustomExtra("$it", ExtraType.TEXT, "") }), "Use up to")
         CustomSpec(CustomAction.INTENT, "com.example", ".Main").relevant().also { it.validate(); assertEquals("com.example.Main", it.className) }
+    }
+
+    @Test fun aListShowsOnlyTheStartOfALongValue() {
+        val text = intent.copy(extras = List(20) { CustomExtra("e$it", ExtraType.TEXT, "x".repeat(8192)) }).preview()
+        assertTrue("${text.length}", text.length < 5000); assertTrue("Extra e0 · Text: ${"x".repeat(200)}…\n" in text)
+        assertTrue("Action: android.intent.action.VIEW" in text)
+    }
+
+    @Test fun missingClipboardTextIsShownBeforeAnythingRuns() {
+        fun session(text: String, vararg clips: String) = CustomSession(SavedItem("custom:a", "A", ""), CustomSpec(CustomAction.SEND, text = text),
+            SnippetSession.Capture(ZonedDateTime.of(2026, 12, 23, 9, 5, 0, 0, ZoneOffset.UTC), Locale.US, null, null) { clips.toList() })
+        assertTrue(session("{clipboard}").asksFirst); assertTrue(session("{clipboard offset=1}", "now").asksFirst)
+        assertFalse(session("{clipboard}", "now").asksFirst); assertFalse(session("Hi").asksFirst)
     }
 
     @Test fun tooMuchTextIsStoppedBeforeAndroidSeesIt() {

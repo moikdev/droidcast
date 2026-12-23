@@ -159,12 +159,17 @@ private fun CustomRun(session: CustomSession, run: () -> Unit, close: () -> Unit
                 Choices((listOfNotNull(argument.default) + argument.options).distinct(), session.values[argument.name] ?: argument.default, { it },
                     { "custom-option-${argument.name}-$it" }) { session.set(argument.name, it) }
             } else OutlinedTextField(session.values[argument.name].orEmpty(), { session.set(argument.name, it) },
-                label = { Text(argument.name, fontSize = 12.sp) }, placeholder = { if (argument.required) Text("Required", fontSize = 13.sp) }, singleLine = true,
-                supportingText = argument.default?.takeIf { !argument.required && it.isNotEmpty() }?.let { { Text("Leave empty to use “$it”", maxLines = 2, overflow = TextOverflow.Ellipsis) } },
+                label = { Text(argument.name, fontSize = 12.sp) }, singleLine = true,
+                supportingText = if (argument.name in expansion.missing) { { Text("Required") } }
+                    else argument.default?.takeIf { !argument.required && it.isNotEmpty() }?.let { { Text("Leave empty to use “$it”", maxLines = 2, overflow = TextOverflow.Ellipsis) } },
                 keyboardOptions = KeyboardOptions(imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
                 keyboardActions = KeyboardActions(onDone = { run() }),
                 shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
                 modifier = Modifier.paletteFocusBookmark().initial(argument == firstField).fillMaxWidth().testTag("custom-argument-${argument.name}"))
+            Spacer(Modifier.height(12.dp))
+        }
+        if (session.clipboardIsEmpty) {
+            Note("There is no clipboard text to fill in right now, so that part is empty.")
             Spacer(Modifier.height(12.dp))
         }
         if (asks) Text("What will run", fontSize = 12.sp, color = PaletteTheme.secondary)

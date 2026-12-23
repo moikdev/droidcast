@@ -116,6 +116,7 @@ class CustomCommandDeviceTest {
         val hostile = "; rm -rf ~ \$(id) \"q\" {date} #Intent;i.selectionStart=0;end"
         field("custom-argument-Name", hostile)
         compose.onNodeWithTag("custom-run").assertIsNotEnabled()
+        compose.onNodeWithTag("custom-argument-From").assertTextContains("Required")
         field("custom-argument-From", "2; 3")
         compose.onNodeWithTag("custom-run-error").assertTextEquals("“selectionStart” needs a whole number")
         compose.onNodeWithTag("custom-run").assertIsNotEnabled()
@@ -151,7 +152,7 @@ class CustomCommandDeviceTest {
         compose.onNodeWithTag("custom-cancel").performClick(); compose.waitForIdle()
         assertNull(store.dialog); assertNull(store.custom.session); assertTrue(started.isEmpty())
         open(item.id)
-        compose.onNodeWithTag("custom-argument-Place").assertTextContains("Required", substring = true)
+        compose.onNodeWithTag("custom-argument-Place").assertTextContains("Required")
         field("custom-argument-Place", "A&B #1")
         val now = android.os.SystemClock.uptimeMillis()
         fun enter(action: Int, repeat: Int) = instrumentation.sendKeySync(KeyEvent(now, android.os.SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_ENTER, repeat, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON))

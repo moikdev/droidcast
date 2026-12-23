@@ -16,7 +16,7 @@ Give something you often do in another app its own name, then run it from search
 
 ## Values you fill in
 
-Text, data and extra values accept the [snippet placeholders](SNIPPETS.md#placeholders), except references to other snippets. A command with arguments opens its fields and shows exactly what will run. Clipboard text and the date are read once, when the command opens.
+Text, data and extra values accept the [snippet placeholders](SNIPPETS.md#placeholders), except references to other snippets. A command with arguments opens its fields and shows exactly what will run. Clipboard text and the date are read once, when the command opens. If the clipboard text it needs is missing, the command shows what it would do instead of running.
 
 - Each field is filled separately. Text you type is never read as a placeholder, an intent or part of another field.
 - A value inserted in the data address is always percent-encoded, so it cannot add a path, query or fragment. The address must start with a fixed scheme.
@@ -27,7 +27,7 @@ Text, data and extra values accept the [snippet placeholders](SNIPPETS.md#placeh
 - Every way of running a command goes through one check. A command that is off opens a review of what it does and starts nothing.
 - **Ask before it runs** shows the final values first. A key still held from the launcher does not answer it.
 - Backups never record which commands are on. Commands added by a merge arrive off; replacing the category turns every command off. You turn each one on after reviewing it. Turning one on does not run it.
-- A command cannot open Droidcast itself, use `file:` addresses, pass on file access, or gain a permission. Droidcast starts activities only.
+- A command cannot name Droidcast as its target, use `file:` addresses, pass on file access, or gain a permission. A send action with a `content:` address is refused, because Android would add read access to it. Droidcast starts activities only.
 - When a target is missing, private or needs a permission, the command stays open and says why.
 
 Starting an activity returns at once, so there is no running job to stop. Cancel closes a command before it starts.

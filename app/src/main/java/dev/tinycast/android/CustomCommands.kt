@@ -76,6 +76,8 @@ internal data class CustomSpec(
             val scheme = SCHEME.find(data)?.groupValues?.get(1)
             requireNotNull(scheme) { "Start the data with a fixed scheme, such as https: or tel:" }
             require(!scheme.equals("file", true)) { "Android doesn't let apps share file: addresses" }
+            // Android adds read access to the data of any send intent that carries text, even when Droidcast didn't ask for it.
+            require(!scheme.equals("content", true) || !intentAction.startsWith(Intent.ACTION_SEND)) { "A send action can't use a content: address, because it would share access to a file" }
         }
         require(extras.size <= MAX_EXTRAS) { "Use up to $MAX_EXTRAS extras" }
         require(extras.map { it.name }.distinct().size == extras.size) { "Give each extra a different name" }
@@ -118,6 +120,9 @@ internal data class CustomSpec(
         if (text.isNotEmpty()) add("Text" to text)
         extras.forEach { add("Extra ${it.name} · ${it.type.label}" to it.value) }
     }
+
+    /** For lists of many commands, where one long value would hold up scrolling. */
+    fun preview(): String = details().joinToString("\n") { (label, value) -> "$label: ${if (value.length > 200) value.take(200) + "…" else value}" }
 
     fun encode(): JSONObject = JSONObject().put("action", action.name).put("package", packageName).put("activity", className)
         .put("shortcutId", shortcutId).put("shortcutLabel", shortcutLabel).put("intentAction", intentAction)
@@ -173,11 +178,12 @@ internal class CustomSession(val item: SavedItem, spec: CustomSpec, private val 
     val values = mutableStateMapOf<String, String>()
     var selection by mutableStateOf("")
     var failure by mutableStateOf<String?>(null)
+    var clipboardIsEmpty = false; private set
     private val uuids = ArrayList<String>()
     val expansion: CustomExpansion by derivedStateOf {
         var used = 0
         spec.expand(values.toMap()) { encode ->
-            TemplateEngine.Context({ capture.clipboard.getOrElse(it) { "" } }, selection, capture.now, capture.locale, {
+            TemplateEngine.Context({ offset -> capture.clipboard.getOrElse(offset) { "" }.also { if (it.isBlank()) clipboardIsEmpty = true } }, selection, capture.now, capture.locale, {
                 if (used == uuids.size) uuids += UUID.randomUUID().toString()
                 uuids[used++]
             }, capture.timePattern, capture.dateTimePattern, encode)
@@ -185,7 +191,7 @@ internal class CustomSession(val item: SavedItem, spec: CustomSpec, private val 
     }
     val arguments = expansion.arguments
     val readsSelection = expansion.readsSelection
-    val asksFirst = spec.confirm || arguments.isNotEmpty() || readsSelection || expansion.problem != null
+    val asksFirst = spec.confirm || arguments.isNotEmpty() || readsSelection || clipboardIsEmpty || expansion.problem != null
 
     init { arguments.filter { it.required && it.options.isNotEmpty() }.forEach { values[it.name] = it.default ?: it.options.first() } }
     fun set(name: String, value: String) { failure = null; if (value.isEmpty()) values.remove(name) else values[name] = value }
