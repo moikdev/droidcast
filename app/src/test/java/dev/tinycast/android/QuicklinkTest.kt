@@ -47,6 +47,7 @@ class QuicklinkTest {
             "intent://a#Intent;scheme=content;end", "intent://x#Intent;scheme={argument};end", "intent:https:#Intent;scheme=https;end",
             "intent:x#Intent;scheme=INTENT;end").forEach { rejected(it) }
         rejected("intent:" + "#Intent;scheme=intent;end".repeat(5000))
+        assertTrue(rejected("intent://x#Intent;scheme=zxing;package=a${".a".repeat(65_000)};end").contains("can only set"))
     }
 
     @Test fun valuesAreEncodedAfterModifiersUnlessTheTemplateOptsOut() {
@@ -65,6 +66,9 @@ class QuicklinkTest {
         assertFalse(session("https://example.com").asksForInput)
         session("https://x.com/{date format=yyyy}?q={clipboard}").let { assertFalse(it.asksForInput); assertEquals("https://x.com/2026?q=a%20b%26c", it.opens()) }
         assertTrue(session("https://x.com/?q={clipboard}", clipboard = listOf("")).asksForInput)
+        assertTrue(session("https://x.com/?q={clipboard | trim}", clipboard = listOf(" \n")).asksForInput)
+        assertTrue("No saved clip to read", session("https://x.com/?q={clipboard offset=1}", clipboard = listOf("now")).asksForInput)
+        session("https://x.com/?q={clipboard offset=1}", clipboard = listOf("", "saved")).let { assertFalse(it.asksForInput); assertEquals("https://x.com/?q=saved", it.opens()) }
         assertTrue(session("https://x.com/?q={query}").asksForInput)
         assertTrue("A default can still be changed", session("https://x.com/{argument name=A default=b}").asksForInput)
         session("https://x.com/?q={selection}").let {
