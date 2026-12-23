@@ -264,7 +264,9 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                     (plain || ctrl) && (searchFocused || gridFocused) && !isComposing() && e.keyCode in setOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_CENTER) -> { currentEntry()?.let(::copyEntry); true }
                     else -> false
                 }
-            }.semantics { testTagsAsResourceId = true }.testTag("emoji-palette")) {
+            }.semantics { testTagsAsResourceId = true }.testTag("emoji-palette"),
+            // One row of symbols is enough to scroll; a taller reserve pushes Copy and Actions out at large text.
+            scaleBody = results.isEmpty()) {
             Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("emoji-back")) { Glyph("back",PaletteTheme.ink,24) }
                 Spacer(Modifier.width(2.dp))
