@@ -44,3 +44,22 @@ Starting an activity returns at once, so there is no running job to stop. Cancel
 - Targets that need a permission Droidcast does not hold, such as calling a number or setting a Clock timer.
 - Arguments beside the search field, per-command icons, and hiding a command from search while its shortcut works.
 
+## Verified on Android
+
+Real captures from `Tinycast_Tablet_API_36` (API 36), debug build of `2a48577`. Phone captures use the same emulator at 1080×2340 and 420 dpi. Every command shown was made in the app.
+
+| Create | Fill in | Result |
+| --- | --- | --- |
+| ![Editor with an intent and one argument](screenshots/custom-commands/tablet-editor.png) | ![Argument field](screenshots/custom-commands/tablet-fill.png) | ![Android's app info for Chrome](screenshots/custom-commands/tablet-result.png) |
+
+| Ask before it runs | Could not start | Library with a command that is off |
+| --- | --- | --- |
+| ![Confirmation](screenshots/custom-commands/tablet-confirm.png) | ![No installed app can handle this action](screenshots/custom-commands/tablet-error.png) | ![Library](screenshots/custom-commands/tablet-library.png) |
+
+| Phone, send text | Phone, off | Phone, app shortcuts without access | Phone, 200% font |
+| --- | --- | --- | --- |
+| ![Editor](screenshots/custom-commands/phone-editor.png) | ![Review](screenshots/custom-commands/phone-review.png) | ![Explanation](screenshots/custom-commands/phone-shortcut-access.png) | ![Fill in at 200%](screenshots/custom-commands/phone200-fill.png) |
+
+App shortcuts, restore and refused targets are covered by `CustomCommandDeviceTest`. Not tested: physical devices, TalkBack, and API levels other than 36.
+
+Known gap shared by every form: with the keyboard open, Back leaves the form instead of only hiding the keyboard ([#165](https://github.com/moikdev/droidcast/issues/165)).
