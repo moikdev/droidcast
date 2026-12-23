@@ -907,7 +907,8 @@ class BackupDeviceTest {
         compose.activityRule.scenario.onActivity { it.store.dialog = null; it.store.search("International backup link") }
         ids.forEach { id -> compose.onNodeWithTag("result-$id").assertIsDisplayed() }
         compose.onNodeWithTag("result-${ids.first()}").performTouchInput { longClick() }
-        compose.onNodeWithTag("action-Edit quicklink").performScrollTo().performClick()
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-Edit quicklink"))
+        compose.onNodeWithTag("action-Edit quicklink").performClick()
         compose.onNodeWithTag("editor-body").assertTextContains(urls.first())
         evidence("international-links")
     }
@@ -916,7 +917,8 @@ class BackupDeviceTest {
         load(BackupDocument(BackupData(notes = listOf(SavedItem("notes:keyboard", "Keyboard preview fixture", "Do not apply"))), setOf(BackupCategory.NOTES)))
         compose.onNodeWithText("Preview backup").assertIsDisplayed()
         device.pressKeyCode(android.view.KeyEvent.KEYCODE_ESCAPE)
-        compose.waitUntil(5000) { compose.activity.store.dialog == null }
+        // Escape goes back one step, to the backup page.
+        compose.waitUntil(5000) { compose.activity.store.dialog == "backup" }
         assertNull(compose.activity.store.backupDocument)
         assertEquals(before, compose.activity.store.backupSnapshot())
     }

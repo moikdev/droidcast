@@ -131,6 +131,10 @@ class PaletteDeviceTest {
         compose.activityRule.scenario.onActivity {
             it.onNewIntent(Intent(it, MainActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Useful shared tablet text"))
         }
+        // Shared text is reviewed before it can be saved.
+        compose.waitUntil(5000) { compose.activity.store.dialog == "text-input" }
+        compose.onNodeWithTag("text-input-content").assertTextContains("Useful shared tablet text")
+        compose.onNodeWithTag("text-input-save-clip").performScrollTo().performClick()
         compose.waitUntil(5000) { compose.activity.store.dialog == "clip" }
         compose.onNodeWithTag("editor-title").performTextReplacement("Shared clip test")
         compose.onNodeWithTag("save-editor").performClick()
