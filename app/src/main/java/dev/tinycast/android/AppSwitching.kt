@@ -12,6 +12,8 @@ import android.content.pm.LauncherApps
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -134,7 +136,7 @@ internal object ProfileApps {
             override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = changed()
             override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = changed()
         }
-        launcher.registerCallback(callback)
+        launcher.registerCallback(callback, Handler(Looper.getMainLooper()))
         return { launcher.unregisterCallback(callback) }
     }
 }

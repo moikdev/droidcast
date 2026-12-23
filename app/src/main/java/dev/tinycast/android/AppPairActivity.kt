@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -55,9 +56,15 @@ class AppPairActivity : ComponentActivity() {
             return
         }
         startActivity(window(this, first, null))
-        val covered = until { !visible }
-        // When Android refuses split screen for the first app it takes the whole screen, and the other half is gone too.
-        if (covered && otherHalfVisible) { delay(SETTLE); startActivity(app(second).addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)) }
+        if (!until { !visible }) return
+        delay(SETTLE)
+        // Android ends split screen when an app refuses it, and can leave Home in front. An ordinary launch then brings
+        // the app forward, and changes nothing for an app that did get its half.
+        if (!otherHalfVisible) return startActivity(app(first))
+        startActivity(app(second).addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT))
+        until { !otherHalfVisible }
+        delay(SETTLE)
+        startActivity(app(second))
     }
 
     private suspend fun openFirst(first: String) {
@@ -82,10 +89,10 @@ class AppPairActivity : ComponentActivity() {
             now - since >= SETTLE
         }
     }
-    private fun onScreen() = Build.VERSION.SDK_INT >= 30 && windowManager.maximumWindowMetrics.bounds.contains(windowManager.currentWindowMetrics.bounds)
+    private fun onScreen() = Build.VERSION.SDK_INT >= 30 && Rect.intersects(windowManager.maximumWindowMetrics.bounds, windowManager.currentWindowMetrics.bounds)
 
     private val visible get() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-    private suspend fun until(condition: () -> Boolean) = withTimeoutOrNull(6_000) { while (!condition()) delay(50); true } ?: false
+    private suspend fun until(condition: () -> Boolean) = withTimeoutOrNull(TIMEOUT) { while (!condition()) delay(50); true } ?: false
     private fun closePalette() {
         val palette = ComponentName(this, MainActivity::class.java)
         getSystemService(ActivityManager::class.java).appTasks.filter { it.taskInfo.baseIntent.component == palette }.forEach { it.finishAndRemoveTask() }
@@ -95,6 +102,8 @@ class AppPairActivity : ComponentActivity() {
         private const val FIRST = "first"
         private const val SECOND = "second"
         private const val SETTLE = 700L
+        /** Long enough for an app that starts cold on a slow device. */
+        private const val TIMEOUT = 15_000L
         private var otherHalfVisible = false
 
         private fun app(payload: String) = Intent.makeMainActivity(ComponentName.unflattenFromString(payload)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

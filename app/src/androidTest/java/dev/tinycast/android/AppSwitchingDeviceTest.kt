@@ -183,7 +183,7 @@ class AppSwitchingDeviceTest {
         val result = split()
         android.util.Log.i("AppSwitchingTest", "pair $first + $second -> $result")
         shell("screencap -p /sdcard/Download/pair-${++pairs}.png")
-        // An app that opens with a permission dialog leaves the one behind it visible, so others may be listed too.
+        // Android also lists apps covered inside a half as visible, so others may appear here.
         assertEquals("Two different halves: $result", 2, packages.mapNotNull { result[it] }.toSet().size)
         assertFalse(palettePackage in result)
         packages.forEach { assertTrue("$it is really drawn", device.hasObject(By.pkg(it))) }
@@ -206,17 +206,21 @@ class AppSwitchingDeviceTest {
 
     @Test fun anAppThatRefusesResizingStillOpens() {
         val fixed = fixture + "\$Fixed"
+        // Large screens put it in split screen anyway. On a phone Android opens it alone. The second time it is already open.
+        repeat(2) { openPairWith(fixed, clock); assertTrue("Round $it: ${split()}", device.hasObject(By.textStartsWith("Fixture first screen"))) }
+        repeat(2) { openPairWith(clock, fixed); assertTrue("Second, round $it: ${split()}", device.hasObject(By.textStartsWith("Fixture first screen"))) }
+    }
+    private fun openPairWith(first: String, second: String) {
         device.pressHome()
         val activity = palette()
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            activity.execute(AppActions.pairs(app(fixed, "Fixed"), emptyList(), listOf(app(clock, "Clock"))).single())
+            activity.execute(AppActions.pairs(app(first, "First"), emptyList(), listOf(app(second, "Second"))).single())
         }
-        // Large screens put it in split screen anyway. On a phone Android opens it alone and the palette closes.
-        val end = System.currentTimeMillis() + 25_000
-        while (System.currentTimeMillis() < end && ("$palettePackage.test" !in split() || palettePackage in split())) Thread.sleep(500)
+        val end = System.currentTimeMillis() + 20_000
         Thread.sleep(3_000)
-        android.util.Log.i("AppSwitchingTest", "fixed -> ${split()}")
-        assertTrue(device.hasObject(By.textStartsWith("Fixture first screen")))
+        while (System.currentTimeMillis() < end && palettePackage in split()) Thread.sleep(500)
+        Thread.sleep(3_000)
+        android.util.Log.i("AppSwitchingTest", "refusing $first + $second -> ${split()}")
         assertFalse(palettePackage in split())
     }
 
