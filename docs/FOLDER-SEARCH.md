@@ -1,6 +1,6 @@
 # Selected-folder search
 
-Available in development builds after the original 0.4.0-preview tag. Search **Search folders** or open **Settings → Folders → Add folder**. Choose a folder in Android’s system picker and approve read access. The first scan enables folder search and reads document names, MIME types, modification times and relative paths. It does not read file contents.
+Available in development builds after the original 0.4.0-preview tag. Search **Search folders** or open **Settings → Folders → Add folder**. Choose a folder in Android’s system picker and approve read access. The first scan enables folder search and reads document names, MIME types, modification times and relative paths. It does not read file contents unless you turn on [Search inside text files](FILE-PREVIEWS.md#search-inside-text-files). Previews, file actions and ignore rules are described in [File previews and matching](FILE-PREVIEWS.md).
 
 Open **Search files** or the **Files** filter to search the bounded index alongside individually selected recent documents. Use the type selector for documents, images, audio, video, archives or folders. Narrow type filters show indexed entries with known MIME metadata; older recent-document entries appear under All types. A directory result opens Android’s document picker at that directory. A file result launches a compatible external viewer with a temporary read grant. Pin, alias and shortcut actions use stable provider/document identities.
 
