@@ -1,6 +1,8 @@
 package dev.tinycast.android
 
 import android.content.Context
+import android.view.WindowManager
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,7 +21,9 @@ import java.io.File
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
@@ -40,6 +44,7 @@ class McpDeviceTest {
     private val mcpRequests = LinkedBlockingQueue<String>()
     private val aiReplies = LinkedBlockingQueue<(OutputStream) -> Unit>()
     private val mcpCalls = AtomicInteger(0)
+    @Volatile private var beforeList: () -> Unit = {}
 
     @Before fun start() {
         clean()
@@ -92,9 +97,9 @@ class McpDeviceTest {
         val rpc = JSONObject(body)
         val id = rpc.opt("id")
         when (rpc.optString("method")) {
-            "initialize" -> out.replyJson("""{"jsonrpc":"2.0","id":$id,"result":{"protocolVersion":"2026-07-26","capabilities":{"tools":{}}}}""", "Mcp-Session-Id: mock-sess-1\r\n")
+            "initialize" -> out.replyJson("""{"jsonrpc":"2.0","id":$id,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}}}}""", "Mcp-Session-Id: mock-sess-1\r\n")
             "notifications/initialized" -> { out.write("HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); out.flush() }
-            "tools/list" -> out.replyJson("""{"jsonrpc":"2.0","id":$id,"result":{"tools":[{"name":"lookup","description":"Look up a note","inputSchema":{"type":"object","properties":{"topic":{"type":"string"}}}}]}}""")
+            "tools/list" -> { beforeList(); out.replyJson("""{"jsonrpc":"2.0","id":$id,"result":{"tools":[{"name":"lookup","description":"Look up a note","inputSchema":{"type":"object","properties":{"topic":{"type":"string"}}}}]}}""") }
             "tools/call" -> {
                 val count = mcpCalls.incrementAndGet()
                 val topic = rpc.optJSONObject("params")?.optJSONObject("arguments")?.optString("topic").orEmpty()
@@ -114,8 +119,7 @@ class McpDeviceTest {
         write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n".toByteArray(Charsets.UTF_8)); flush()
     }
 
-    private fun queueToolCall(callId: String = "call_1", topic: String = "launch") {
-        val args = JSONObject().put("topic", topic).toString()
+    private fun queueToolCall(callId: String = "call_1", topic: String = "launch", args: String = JSONObject().put("topic", topic).toString()) {
         val delta = JSONObject().put("choices", JSONArray().put(JSONObject().put("delta", JSONObject().put("tool_calls",
             JSONArray().put(JSONObject().put("index", 0).put("id", callId).put("function", JSONObject().put("name", "docs__lookup").put("arguments", args)))))))
         aiReplies += { out ->
@@ -187,9 +191,18 @@ class McpDeviceTest {
         compose.onNodeWithTag("mcp-editor-test").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("mcp-editor-note").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("mcp-editor-note").performScrollTo().assertTextContains("Connected · 1 tool", substring = true)
-        capture("editor-tested")
         compose.onNodeWithTag("mcp-editor-save").performClick()
         compose.waitForIdle()
+        compose.onNodeWithTag("mcp-toggle-docs").performScrollTo().assertContentDescriptionEquals("Use Docs")
+        if (InstrumentationRegistry.getArguments().getString("mcpCapture") != null) {
+            // A window with a typed credential can't be captured, so this shows the saved server.
+            compose.onNodeWithTag("mcp-edit-docs").performScrollTo().performClick()
+            compose.onNodeWithTag("mcp-editor-test").performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("mcp-editor-note").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("mcp-editor-note").performScrollTo()
+            capture("editor-tested")
+            compose.onNodeWithTag("mcp-editor-cancel").performClick()
+        }
         compose.onNodeWithTag("mcp-test-docs").performScrollTo().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("mcp-status-docs").fetchSemanticsNodes().isNotEmpty() && mcp.servers.singleOrNull()?.let { mcp.statuses[it.id] is McpStatus.Ready } == true }
         compose.onNodeWithTag("mcp-status-docs").performScrollTo().assertTextContains("Ready · 1 tool", substring = true)
@@ -197,6 +210,8 @@ class McpDeviceTest {
 
         // 1. First tool call prompts: deny refuses only this call and returns content so the model finishes.
         openCmd("ai-chat")
+        compose.onNodeWithTag("mcp-disclosure").performScrollTo().assertTextContains("(@docs)", substring = true).assertTextContains("its result is sent to 127.0.0.1", substring = true)
+        capture("chat-disclosure")
         queueToolCall("call_1", "deny-check")
         queueAnswer("I could not run that tool because you declined it.")
         compose.onNodeWithTag("ai-input").performTextReplacement("@docs check deny")
@@ -240,5 +255,81 @@ class McpDeviceTest {
         assertEquals(prevRequests, mcpRequests.size)
         val lastAiReq = generateSequence { aiRequests.poll() }.last()
         assertFalse(lastAiReq.contains("docs__lookup"))
+    }
+
+    private fun addDocs() = compose.runOnUiThread {
+        mcp.saveServer(null, "Docs", "http://127.0.0.1:${mcpServer.localPort}/mcp", true, "", "", false, true, McpTrust.ASK); mcp.updateEnabled(true)
+    }
+    private fun send(text: String) { compose.onNodeWithTag("ai-input").performTextReplacement(text); compose.onNodeWithTag("ai-send").performClick() }
+
+    @Test fun thePromptShowsEverythingAndCanStopTheReply() {
+        configureAi(); addDocs(); openCmd("ai-chat")
+        val topic = "a".repeat(5000) + " THE END"
+        queueToolCall(topic = topic)
+        send("Look it up")
+        compose.waitUntil(10_000) { mcp.pendingApproval != null }
+        compose.onNodeWithTag("mcp-trust-args").assertTextContains("THE END", substring = true)
+        compose.onNodeWithText("cover every tool on @docs", substring = true).assertExists()
+        compose.onNodeWithTag("mcp-trust-stop").performClick()
+        shows("ai-note", "Stopped.")
+        shows("mcp-tool-use", "Stopped")
+        compose.runOnUiThread { assertNull(mcp.pendingApproval); assertFalse(ai.chat.messages.last().toolUses.single().running) }
+        assertEquals(0, mcpCalls.get())
+    }
+
+    @Test fun anApprovalNeverAppliesToAServerChangedMeanwhile() {
+        configureAi(); addDocs(); openCmd("ai-chat")
+        queueToolCall(); queueAnswer("Not run.")
+        send("Look it up")
+        compose.waitUntil(10_000) { mcp.pendingApproval != null }
+        compose.runOnUiThread { mcp.saveServer(mcp.servers.single().id, "Other", "http://127.0.0.1:${mcpServer.localPort}/other", true, "", "", false, true, McpTrust.ASK) }
+        compose.waitUntil(10_000) { !ai.chat.replying }
+        shows("ai-answer", "Not run.")
+        assertEquals(0, mcpCalls.get())
+    }
+
+    @Test fun argumentsThatCannotBeSentAreNotAskedAbout() {
+        configureAi(); addDocs(); openCmd("ai-chat")
+        queueToolCall(args = "{broken"); queueAnswer("Sorry.")
+        send("Look it up")
+        compose.waitUntil(10_000) { mcp.pendingApproval != null || !ai.chat.replying }
+        compose.runOnUiThread { assertNull(mcp.pendingApproval); assertTrue(mcp.statuses[mcp.servers.single().id] is McpStatus.Ready) }
+        shows("ai-answer", "Sorry.")
+    }
+
+    @Test fun turningAServerOffWhileItListsToolsKeepsItOff() {
+        configureAi()
+        val listing = CountDownLatch(1); val release = CountDownLatch(1)
+        beforeList = { listing.countDown(); release.await(10, TimeUnit.SECONDS) }
+        addDocs(); openCmd("ai-chat"); queueAnswer("Plain answer.")
+        send("Hello")
+        assertTrue(listing.await(10, TimeUnit.SECONDS))
+        compose.runOnUiThread { mcp.setServerEnabled(mcp.servers.single().id, false) }
+        release.countDown()
+        shows("ai-answer", "Plain answer.")
+        compose.runOnUiThread { assertEquals(McpStatus.Stopped, mcp.statuses[mcp.servers.single().id]) }
+        assertFalse(generateSequence { aiRequests.poll() }.last().contains("docs__lookup"))
+    }
+
+    @Test fun theServerFormSurvivesRotationAndHidesATypedCredentialFromScreenshots() {
+        configureAi(); openCmd("ai-setup")
+        compose.onNodeWithTag("mcp-add-server").performScrollTo().performClick()
+        compose.onNodeWithTag("mcp-field-name").performScrollTo().performTextReplacement("Notes")
+        fun secure(): Boolean {
+            val root = compose.onNodeWithTag("mcp-editor").fetchSemanticsNode().root as ViewRootForTest
+            return (root.view.rootView.layoutParams as WindowManager.LayoutParams).flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+        }
+        assertFalse(secure())
+        compose.onNodeWithTag("mcp-field-secret").performScrollTo().performTextReplacement(mcpSecret)
+        compose.waitForIdle()
+        assertTrue("The form can be captured with a credential in it", secure())
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("mcp-editor").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("mcp-field-name").assertTextContains("Notes")
+        compose.waitForIdle()
+        assertTrue(secure())
+        compose.onNodeWithTag("mcp-editor-cancel").performClick()
+        compose.onNodeWithTag("mcp-add-server").performScrollTo().performClick()
+        compose.onNodeWithTag("mcp-field-name").assert(hasText("Notes").not())
     }
 }

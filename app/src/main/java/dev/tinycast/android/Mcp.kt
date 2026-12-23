@@ -47,7 +47,8 @@ internal data class McpTool(
     val inputSchema: JSONObject
 )
 
-internal data class McpToolCall(val id: String, val wireName: String, val argumentsJson: String)
+/** [extra] is the provider's own data about the call. Gemini 3 refuses the next round unless it gets this back unchanged. */
+internal data class McpToolCall(val id: String, val wireName: String, val argumentsJson: String, val extra: String? = null)
 internal data class McpToolResult(val callId: String, val content: String, val isError: Boolean)
 internal data class McpToolUse(
     val id: String,
@@ -170,18 +171,24 @@ internal data class McpEndpoint(val url: String) {
 
         fun validHeaderName(name: String): Boolean =
             name.isEmpty() || (name.length <= 64 && Regex("^[A-Za-z0-9-]+$").matches(name) &&
-                name.lowercase(Locale.ROOT) !in setOf("host", "content-length", "content-type", "accept", "accept-encoding", "connection", "transfer-encoding", "mcp-session-id"))
+                name.lowercase(Locale.ROOT) !in setOf("host", "content-length", "content-type", "accept", "accept-encoding", "connection", "transfer-encoding", "mcp-session-id", "mcp-protocol-version"))
     }
 }
 
 internal object McpProtocol {
-    const val PROTOCOL_VERSION = "2026-07-26"
+    /** The newest version with an initialize handshake. Version 2026-07-28 replaced the handshake and sessions with per-request metadata. */
+    const val PROTOCOL_VERSION = "2025-11-25"
+    /** Versions a server may choose instead. All of them use this transport. */
+    val VERSIONS = setOf(PROTOCOL_VERSION, "2025-06-18", "2025-03-26")
     const val MAX_TOOLS = 200
     const val MAX_PAGES = 10
     const val MAX_RESULT_BYTES = 16_384
     const val MAX_TURN_RESULT_BYTES = 65_536
     const val MAX_TURN_HISTORY_BYTES = 131_072
     const val MAX_ERROR_TEXT = 400
+    /** Every tool's schema is sent to the AI provider again in each round. */
+    const val MAX_SCHEMA_CHARS = 32_000
+    const val MAX_CATALOG_CHARS = 256_000
 
     fun json(text: String): JSONObject? = try { JSONObject(text) } catch (_: JSONException) { null } catch (_: StackOverflowError) { null }
 
@@ -199,34 +206,44 @@ internal object McpProtocol {
         .put("jsonrpc", "2.0").put("id", id).put("method", "tools/list")
         .put("params", JSONObject().apply { if (!cursor.isNullOrEmpty()) put("cursor", cursor) }).toString()
 
-    fun toolsCall(id: Int, toolName: String, argumentsJson: String): String {
-        val args = if (argumentsJson.isBlank()) JSONObject()
+    fun arguments(argumentsJson: String): JSONObject = if (argumentsJson.isBlank()) JSONObject()
         else json(argumentsJson) ?: throw AiFailure("The model sent invalid tool arguments.")
-        return JSONObject().put("jsonrpc", "2.0").put("id", id).put("method", "tools/call")
-            .put("params", JSONObject().put("name", toolName).put("arguments", args)).toString()
-    }
 
-    /** Declines any server-initiated JSON-RPC request (sampling, elicitation, roots, etc.). */
-    fun declineRequest(id: Any): String = JSONObject()
-        .put("jsonrpc", "2.0").put("id", id)
-        .put("error", JSONObject().put("code", -32601).put("message", "Method not supported by client")).toString()
+    fun toolsCall(id: Int, toolName: String, argumentsJson: String): String =
+        JSONObject().put("jsonrpc", "2.0").put("id", id).put("method", "tools/call")
+            .put("params", JSONObject().put("name", toolName).put("arguments", arguments(argumentsJson))).toString()
+
+    /** Characters that show nothing or reorder the text around them, so they could make a call look like a different one. */
+    private fun hidden(char: Int) = Character.isISOControl(char) ||
+        Character.getType(char).toByte() in setOf(Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR)
+
+    /** The arguments exactly as they are sent, with hidden characters written out. */
+    fun preview(arguments: JSONObject): String = buildString {
+        arguments.toString().replace("\\/", "/").codePoints().forEach { char ->
+            if (hidden(char)) Character.toChars(char).forEach { append("\\u%04x".format(it.code)) } else appendCodePoint(char)
+        }
+    }
 
     fun parseTools(server: McpServerConfig, result: JSONObject, usedWireNames: MutableSet<String>): Pair<List<McpTool>, String?> {
         val array = result.optJSONArray("tools") ?: JSONArray()
         val tools = (0 until minOf(array.length(), MAX_TOOLS)).mapNotNull { i ->
             val obj = array.optJSONObject(i) ?: return@mapNotNull null
-            val name = (obj.opt("name") as? String)?.trim()?.takeIf { it.isNotEmpty() && it.length <= 128 } ?: return@mapNotNull null
+            val name = (obj.opt("name") as? String)?.trim()?.takeIf { it.isNotEmpty() && it.length <= 128 && it.codePoints().noneMatch(::hidden) } ?: return@mapNotNull null
             val desc = (obj.opt("description") as? String).orEmpty().take(2000)
             val schema = obj.optJSONObject("inputSchema") ?: JSONObject().put("type", "object").put("properties", JSONObject())
             if (!schema.has("type")) schema.put("type", "object")
+            if (schemaChars(schema) > MAX_SCHEMA_CHARS) return@mapNotNull null
             McpTool(server.id, server.name, server.slug, name, McpToolName.unique(server.slug, name, usedWireNames), desc, schema)
         }
         val next = (result.opt("nextCursor") as? String)?.takeIf { it.isNotBlank() && it.length <= 512 }
         return tools to next
     }
 
-    /** Flattens MCP `content` blocks into bounded text. Never passes raw binary media to the model. */
-    fun flattenResult(result: JSONObject, maxBytes: Int = MAX_RESULT_BYTES): Pair<String, Boolean> {
+    /** A schema nested deeply enough to overflow the stack counts as too long. */
+    fun schemaChars(schema: JSONObject): Int = try { schema.toString().length } catch (_: StackOverflowError) { Int.MAX_VALUE }
+
+    /** Flattens MCP `content` blocks into bounded text. Never passes raw binary media to the model. [clean] sees the text before it is cut. */
+    fun flattenResult(result: JSONObject, maxBytes: Int = MAX_RESULT_BYTES, clean: (String) -> String = { it }): Pair<String, Boolean> {
         val isError = result.optBoolean("isError", false)
         val content = result.optJSONArray("content")
         val text = if (content != null && content.length() > 0) buildString {
@@ -247,7 +264,7 @@ internal object McpProtocol {
                 if (length > maxBytes) break
             }
         } else result.opt("structuredContent")?.toString() ?: ""
-        return truncateUtf8(text.ifBlank { if (isError) "Tool returned an error." else "(empty result)" }, maxBytes) to isError
+        return truncateUtf8(clean(text).ifBlank { if (isError) "Tool returned an error." else "(empty result)" }, maxBytes) to isError
     }
 
     fun truncateUtf8(value: String, maxBytes: Int): String {

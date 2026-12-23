@@ -141,7 +141,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
         AiIcon("settings", "AI settings", "ai-open-setup") { go("ai-setup") }
         AiIcon("plus", "New chat", "ai-new", enabled = chat.messages.isNotEmpty()) { ai.newChat(); runCatching { focus.requestFocus() } }
     }) {
-        ai.mcp.pendingApproval?.let { McpTrustDialog(it) }
+        ai.mcp.pendingApproval?.let { McpTrustDialog(it, ai::stop) }
         val config = ai.config
         if (chat.messages.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp)) {
             if (config == null) Text("AI is off. Add a provider to start a chat.", fontSize = 15.sp, lineHeight = 22.sp)
@@ -149,6 +149,9 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                 Text("Ask a question to start.", fontSize = 15.sp, lineHeight = 22.sp)
                 Text("Your messages and this chat's history are sent to ${config.endpoint.host} (${config.model}) when you press Send. Chats are saved only on this device.",
                     fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("ai-disclosure"))
+                val servers = ai.mcp.activeSlugs()
+                if (servers.isNotEmpty()) Text("Send also contacts your MCP servers (${servers.joinToString { "@$it" }}) for their tools. A tool gets what the model writes for it, and its result is sent to ${config.endpoint.host}.",
+                    fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("mcp-disclosure"))
             }
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("ai-messages"), list, reverseLayout = true, contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top)) {

@@ -182,11 +182,12 @@ internal class Ai private constructor(private val app: Application) {
                     McpToolResult(call.id, "Turn tool output limit reached; no more tool output can be added this turn.", isError = true)
                 } else {
                     val remaining = (McpProtocol.MAX_TURN_RESULT_BYTES - resultBytes).coerceAtMost(McpProtocol.MAX_RESULT_BYTES)
-                    mcp.invoke(chatId, tool, call.argumentsJson, remaining).copy(callId = call.id)
+                    try { mcp.invoke(chatId, tool, call.argumentsJson, remaining).copy(callId = call.id) }
+                    finally { message.toolUses[useIndex] = message.toolUses[useIndex].copy(status = "Stopped", running = false) }
                 }
                 val contentSize = res.content.toByteArray(Charsets.UTF_8).size
                 resultBytes += contentSize
-                historyBytes += roundText.toByteArray(Charsets.UTF_8).size + call.argumentsJson.toByteArray(Charsets.UTF_8).size + contentSize
+                historyBytes += roundText.toByteArray(Charsets.UTF_8).size + call.argumentsJson.toByteArray(Charsets.UTF_8).size + (call.extra?.length ?: 0) + contentSize
                 message.toolUses[useIndex] = McpToolUse(
                     call.id, serverLabel, toolLabel,
                     if (res.isError) res.content.take(120) else "Done",

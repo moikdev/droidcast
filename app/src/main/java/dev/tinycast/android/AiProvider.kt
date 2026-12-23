@@ -95,7 +95,7 @@ internal object AiProtocol {
             if (format == AiFormat.OPENAI) {
                 val calls = JSONArray()
                 exchange.calls.forEach { call ->
-                    calls.put(JSONObject().put("id", call.id).put("type", "function")
+                    calls.put(JSONObject().put("id", call.id).put("type", "function").apply { call.extra?.let { put("extra_content", json(it)) } }
                         .put("function", JSONObject().put("name", call.wireName).put("arguments", call.argumentsJson.ifBlank { "{}" })))
                 }
                 messages.put(JSONObject().put("role", "assistant")
@@ -204,7 +204,7 @@ internal data class AiOutcome(val complete: Boolean, val note: String? = null, v
 
 /** Turns provider events into reply text. Unknown events are ignored, as both formats require. */
 internal class AiReply(private val format: AiFormat, private val key: String?) {
-    private class PendingCall(var id: String = "", var name: String = "", val args: StringBuilder = StringBuilder())
+    private class PendingCall(var id: String = "", var name: String = "", val args: StringBuilder = StringBuilder(), var extra: String? = null)
     private val raw = StringBuilder()
     private val pendingCalls = sortedMapOf<Int, PendingCall>()
     private var reason: String? = null
@@ -227,6 +227,7 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
                     val idx = item.optInt("index", i).coerceIn(0, MAX_TOOL_CALLS)
                     val entry = pendingCalls.getOrPut(idx) { PendingCall() }
                     (item.opt("id") as? String)?.takeIf(String::isNotBlank)?.let { entry.id = it }
+                    item.optJSONObject("extra_content")?.let { entry.extra = it.toString() }
                     item.optJSONObject("function")?.let { fn ->
                         (fn.opt("name") as? String)?.let { entry.name += it }
                         (fn.opt("arguments") as? String)?.let { appendArgs(entry.args, it) }
@@ -293,7 +294,7 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
         if (!ended && !(format == AiFormat.OPENAI && reason != null)) throw AiFailure("The connection closed before the reply finished.")
         ended = true
         val calls = pendingCalls.values.filter { it.name.isNotBlank() }.mapIndexed { i, entry ->
-            McpToolCall(entry.id.ifBlank { "call_$i" }, entry.name, entry.args.toString().ifBlank { "{}" })
+            McpToolCall(entry.id.ifBlank { "call_$i" }, entry.name, entry.args.toString().ifBlank { "{}" }, entry.extra)
         }
         if (calls.isNotEmpty() && reason in setOf(null, "tool_calls", "tool_use", "stop", "end_turn")) {
             return AiOutcome(true, toolCalls = calls)
