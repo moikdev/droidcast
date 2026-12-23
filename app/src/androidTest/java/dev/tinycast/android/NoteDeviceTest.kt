@@ -116,6 +116,58 @@ class NoteDeviceTest {
         assertTrue(drafts.all.keys.none { it.contains(second) })
     }
 
+    @Test fun aRestoredNoteReplacesTheTextAnEditorAlreadyRead() {
+        val opened = add("opened", "before"); val edited = add("edited", "before")
+        show(opened); assertEquals("before", editable("editor-body")); click("inline-back")
+        show(edited); compose.onNodeWithTag("editor-body").performTextReplacement("unsaved"); click("inline-back")
+        val restored = store.backupSnapshot().let { data -> data.copy(notes = data.notes.map { if (it.id == opened || it.id == edited) it.copy(body = "restored") else it }) }
+        val file = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, "Imported ${SystemClock.elapsedRealtime()}.json") })!!.also { files += it }
+        context.contentResolver.openOutputStream(file)!!.use { it.write(BackupCodec.encode(restored, setOf(BackupCategory.NOTES)).toByteArray()) }
+        ui { store.readBackup(file) }
+        compose.waitUntil(10000) { store.dialog == "backup-preview" }
+        ui { store.restorePolicy = RestorePolicy.REPLACE; store.applyBackup() }
+        compose.waitUntil(10000) { !store.backupBusy }
+        ui { store.reset() }
+        assertEquals("restored", body(opened))
+        show(opened); assertEquals("restored", editable("editor-body"))
+        compose.onNodeWithTag("note-restored").assertDoesNotExist(); click("inline-back")
+        show(edited); assertEquals("Unsaved text is kept", "unsaved", editable("editor-body"))
+        click("cancel-editor"); show(edited); assertEquals("restored", editable("editor-body"))
+    }
+
+    @Test fun aNewNoteStartedInTheSameTurnAcceptsText() {
+        show(null)
+        val cancel = compose.onNodeWithTag("cancel-editor").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
+        main.onActivity { cancel(); it.execute(Command("new-note", "", "")) }; compose.waitForIdle()
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned kept typing")
+        assertEquals("$owned kept typing", editable("editor-title"))
+    }
+
+    @Test fun hostileLongNotesCanStillBePreviewed() {
+        val max = NoteRules.MAX_BODY
+        mapOf("heading" to "# " + "h ".repeat(max / 2 - 1), "cell" to "|a|b|c|d|e|f|\n|-|-|-|-|-|-|\n|" + "c ".repeat(max / 2 - 40) + "|x|",
+            "code" to "```\n" + ("y".repeat(3999) + "\n").repeat(32), "columns" to "|a".repeat(1300) + "|\n" + "|-".repeat(1300) + "|\n|b|",
+            "brackets" to "https://x" + ")".repeat(max - 9)).forEach { (name, text) ->
+            show(add(name, text))
+            val start = SystemClock.elapsedRealtime()
+            preview()
+            println("NOTE_PERF hostile $name=${SystemClock.elapsedRealtime() - start}")
+            compose.onNodeWithTag("note-preview-rows").performScrollToIndex(NoteMarkdown.parse(text).rows.lastIndex); compose.waitForIdle()
+            click("note-preview"); click("cancel-editor")
+        }
+    }
+
+    @Test fun aLongNoteStaysOutOfTheSavedState() {
+        show(add("state", "word ".repeat(20_000)))
+        val field = longField(); ui { field.append("typed") }
+        val state = android.os.Bundle()
+        main.onActivity { instrumentation.callActivityOnSaveInstanceState(it, state) }
+        val parcel = android.os.Parcel.obtain()
+        try { parcel.writeBundle(state); assertTrue("${parcel.dataSize()} bytes", parcel.dataSize() < 50_000) } finally { parcel.recycle() }
+        main.recreate()
+        assertTrue(longField().text.endsWith("typed"))
+    }
+
     @Test fun linksOpenOnlyAfterATapAndOnlyForSafeSchemes() {
         val filter = IntentFilter(Intent.ACTION_VIEW).apply { listOf("https", "javascript", "file", "intent", "content").forEach(::addDataScheme) }
         val monitor = instrumentation.addMonitor(filter, Instrumentation.ActivityResult(Activity.RESULT_OK, null), true)

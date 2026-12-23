@@ -333,7 +333,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 }
                 backupDocument = null; dialog = "backup"; selected = 0
                 message = plan.completionMessage()
-            } finally { backupBusy = false }
+            } finally {
+                backupBusy = false
+                // Drafts wait for the outcome, because a failed restore puts the old notes back.
+                noteDrafts.notesChanged(read("notes"))
+            }
         }
     }
 

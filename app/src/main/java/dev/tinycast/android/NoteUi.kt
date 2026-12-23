@@ -85,7 +85,7 @@ internal class NoteScreen(val store: PaletteStore, val draft: NoteDraft, private
 /** The note route inside the palette. */
 @Composable
 internal fun NoteEditor(store: PaletteStore, run: (Command) -> Unit, close: () -> Unit) {
-    val screen = remember(store.editing?.id) { NoteScreen(store, store.noteDrafts.open(store.editing), leaves = true) { close() } }
+    val screen = remember(store.editing?.id, store.focusEpoch) { NoteScreen(store, store.noteDrafts.open(store.editing), leaves = true) { close() } }
     val draft = screen.draft
     fun leave() {
         if (draft.dirty) store.message = if (draft.noteId == null) "Draft kept. Create a note to continue it." else "Draft kept. Open the note to continue it."
@@ -260,6 +260,8 @@ private fun LongNoteField(screen: NoteScreen, cursor: Int?, modifier: Modifier) 
     AndroidView({ context ->
         val field = EditText(context).apply {
             id = R.id.note_text
+            // The draft keeps the text. Android's own copy, with its undo history, can outgrow the saved-state limit and bring back old text.
+            isSaveEnabled = false
             hint = "Note"
             background = null
             gravity = Gravity.TOP

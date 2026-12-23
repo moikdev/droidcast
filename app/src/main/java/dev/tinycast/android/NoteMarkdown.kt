@@ -77,7 +77,7 @@ internal object NoteMarkdown {
         fun visit(parent: Node, frames: String) {
             for (node in children(parent)) when (node) {
                 is Paragraph -> words(lines(node), frames)
-                is Heading -> add(NoteBlock.Words(lines(node).flatten(), node.level), frames)
+                is Heading -> words(lines(node), frames, node.level)
                 is FencedCodeBlock -> code(node.literal, node.info.orEmpty().trim().substringBefore(' '), frames)
                 is IndentedCodeBlock -> code(node.literal, "", frames)
                 is HtmlBlock -> code(node.literal, "html", frames)
@@ -124,13 +124,13 @@ internal object NoteMarkdown {
             }
         }
 
-        private fun words(lines: List<List<MarkdownInline>>, frames: String) {
+        private fun words(lines: List<List<MarkdownInline>>, frames: String, level: Int = 0) {
             var first = true
             var lineCount = 0; var chars = 0
             var row = ArrayList<MarkdownInline>()
             fun flush() {
                 if (row.isEmpty() && !first) return
-                add(NoteBlock.Words(row), frames, first)
+                add(NoteBlock.Words(row, level), frames, first)
                 first = false; row = ArrayList(); lineCount = 0; chars = 0
             }
             for (line in lines) {
@@ -147,13 +147,33 @@ internal object NoteMarkdown {
 
         private fun code(text: String, language: String, frames: String) {
             val lines = text.removeSuffix("\n").lineSequence().flatMap { if (it.length <= ROW_CHARS) listOf(it) else it.chunked(ROW_CHARS) }
-            lines.chunked(ROW_LINES).forEachIndexed { index, part -> add(NoteBlock.Code(part.joinToString("\n"), if (index == 0) language else ""), frames, index == 0) }
+            var first = true
+            var row = ArrayList<String>(); var chars = 0
+            fun flush() {
+                add(NoteBlock.Code(row.joinToString("\n"), if (first) language else ""), frames, first)
+                first = false; row = ArrayList(); chars = 0
+            }
+            for (line in lines) {
+                if (row.isNotEmpty() && (row.size == ROW_LINES || chars + line.length > ROW_CHARS)) flush()
+                row += line; chars += line.length
+            }
+            flush()
+        }
+        /** A cell cannot continue in another row, so a very long one is cut. */
+        private fun cell(content: List<MarkdownInline>): List<MarkdownInline> {
+            val shown = ArrayList<MarkdownInline>(); var chars = 0
+            for (part in content.flatMap(::pieces)) {
+                chars += part.value.length
+                if (chars > ROW_CHARS) return shown + plain("…")
+                shown += part
+            }
+            return shown
         }
 
         private fun table(node: TableBlock, frames: String) {
             val lines = children(node).flatMap { section -> children(section).filterIsInstance<TableRow>().map { row ->
                 (section is TableHead) to children(row).filterIsInstance<TableCell>().map { cell ->
-                    MarkdownCell(lines(cell).flatten(), when (cell.alignment) {
+                    MarkdownCell(cell(lines(cell).flatten()), when (cell.alignment) {
                         TableCell.Alignment.CENTER -> MarkdownAlignment.CENTER
                         TableCell.Alignment.RIGHT -> MarkdownAlignment.END
                         else -> MarkdownAlignment.START
@@ -199,7 +219,9 @@ internal object NoteMarkdown {
             var end = 0
             for (found in bareUrl.findAll(part.value)) {
                 var url = found.value.trimEnd('.', ',', ';', ':', '!', '?', '\'', '*', '_')
-                while (url.endsWith(')') && url.count { it == ')' } > url.count { it == '(' }) url = url.dropLast(1)
+                // Only the closing brackets without an opening one are punctuation.
+                val extra = (url.count { it == ')' } - url.count { it == '(' }).coerceAtLeast(0)
+                url = url.dropLast(minOf(extra, url.length - url.trimEnd(')').length))
                 if (url.endsWith("//")) continue
                 if (found.range.first > end) add(part.copy(value = part.value.substring(end, found.range.first)))
                 add(part.copy(value = url, link = MarkdownLink(url, null)))
