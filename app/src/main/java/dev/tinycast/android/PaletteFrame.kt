@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -24,7 +25,8 @@ internal val LocalPaletteWide = staticCompositionLocalOf { false }
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal fun PaletteFrame(back: () -> Unit, modifier: Modifier = Modifier, tag: String = "palette-screen",
                           content: @Composable ColumnScope.() -> Unit) {
-    BackHandler(onBack = back)
+    val view = LocalView.current
+    BackHandler { if (!view.hideVisibleIme()) back() }
     PaletteViewport { wide, top, height ->
       CompositionLocalProvider(LocalPaletteWide provides wide) {
         Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = back).testTag("inline-backdrop"))

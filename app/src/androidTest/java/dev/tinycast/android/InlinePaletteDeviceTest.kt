@@ -658,6 +658,29 @@ class InlinePaletteDeviceTest {
             device.executeShellCommand(if(prior=="null")"settings delete secure show_ime_with_hard_keyboard"else"settings put secure show_ime_with_hard_keyboard $prior")
         }
     }
+    /**
+     * Android can deliver Back to the activity while the keyboard is still up, depending on which of
+     * their callbacks registered last. Calling the dispatcher reproduces that delivery every time.
+     */
+    @Test fun backDeliveredWithTheKeyboardUpHidesItAndKeepsTheDraft() {
+        fun back() { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle() }
+        for (id in listOf("new-note", "new-link")) {
+            compose.activityRule.scenario.onActivity { it.execute(Command(id, "Create", "")) }
+            compose.onNodeWithTag("editor-title").performTextReplacement("Draft for $id")
+            compose.onNodeWithTag("editor-title").performSemanticsAction(SemanticsActions.RequestFocus)
+            compose.activityRule.scenario.onActivity {
+                androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            compose.waitUntil(10000) { imeVisible() }
+
+            back()
+            compose.onNodeWithTag("editor-title").assertTextContains("Draft for $id")
+            compose.waitUntil(5000) { !imeVisible() }
+
+            back()
+            compose.onNodeWithTag("palette-screen").assertDoesNotExist()
+        }
+    }
     @Test fun programmaticCommandDismissesMenuBeforeEditingNewQuery() {
         compose.onNodeWithTag("palette-menu").performClick()
         compose.onNodeWithTag("inline-menu").assertIsDisplayed()

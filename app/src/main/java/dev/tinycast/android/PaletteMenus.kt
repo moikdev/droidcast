@@ -266,8 +266,7 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
                         if (store.dialog == "emoji") store.emoji.query.length else store.query.length)
                     // The platform can deliver Back to the activity while the IME
                     // is still visible after focus transfers between two editors.
-                    if (menus.current?.searchable == true && ownerView.rootImeVisible() == true) {
-                        ViewCompat.getWindowInsetsController(ownerView)?.hide(WindowInsetsCompat.Type.ime())
+                    if (menus.current?.searchable == true && ownerView.hideVisibleIme()) {
                         PaletteBackTrace.handler("menu-hide-ime", true, null)
                     } else {
                         menus.dismiss()
@@ -332,6 +331,16 @@ internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, 
         if (expanded) menus.open(PaletteMenus.Request(owner, options, anchor, heading, dismiss, returnTarget, searchable))
         onDispose { menus.remove(owner) }
     }
+}
+
+/**
+ * Back belongs to a visible keyboard first. A route opened while the keyboard is up registers its
+ * callback above the platform's, so it has to give that press back. True when it hid the keyboard.
+ */
+internal fun View.hideVisibleIme(): Boolean {
+    if (rootImeVisible() != true) return false
+    ViewCompat.getWindowInsetsController(this)?.hide(WindowInsetsCompat.Type.ime()) ?: return false
+    return true
 }
 
 private fun View.rootImeVisible(): Boolean? =
