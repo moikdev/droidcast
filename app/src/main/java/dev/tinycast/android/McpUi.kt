@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -35,17 +36,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.launch
+
+/** The open server form. Kept in memory only, so it survives rotation but a typed credential never reaches saved instance state. */
+internal class McpEditor : ViewModel() { var form by mutableStateOf<McpForm?>(null) }
+internal class McpForm(val existing: McpServerConfig?) {
+    var name by mutableStateOf(existing?.name.orEmpty())
+    var url by mutableStateOf(existing?.url.orEmpty())
+    var localHttp by mutableStateOf(existing?.localHttp == true)
+    var headerName by mutableStateOf(existing?.headerName ?: "Authorization")
+    var secret by mutableStateOf("")
+    var clearSecret by mutableStateOf(false)
+    var trust by mutableStateOf(existing?.trust ?: McpTrust.ASK)
+    var busy by mutableStateOf(false)
+    var note by mutableStateOf<Pair<String, Boolean>?>(null)
+}
 
 @Composable
 internal fun McpSettingsSection(mcp: McpManager, aiEnabled: Boolean) {
-    var editing by remember { mutableStateOf<McpServerConfig?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    val editor = viewModel<McpEditor>()
+    val activity = LocalActivity.current
+    DisposableEffect(editor) { onDispose { if (activity?.isChangingConfigurations != true) editor.form = null } }
     var removing by remember { mutableStateOf<McpServerConfig?>(null) }
 
     HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 20.dp))
     Text("MCP servers", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-    Text("Connect remote HTTPS Model Context Protocol servers so AI chat can call their tools. Off by default. Local-process (stdio) servers and desktop CLIs are not supported on Android.",
+    Text("Connect remote HTTPS Model Context Protocol servers so AI chat can call their tools. Off by default. The AI model decides what to send to a tool, and what the tool returns is sent to your AI provider. Local-process (stdio) servers and desktop CLIs are not supported on Android.",
         fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp).testTag("mcp-scope-note"))
 
     Row(Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp)
@@ -54,7 +73,7 @@ internal fun McpSettingsSection(mcp: McpManager, aiEnabled: Boolean) {
         Column(Modifier.weight(1f)) {
             Text("Enable MCP tools in AI chat", fontSize = 14.sp)
             Text(when {
-                !mcp.enabled -> "Off. No server is contacted and no tools are offered."
+                !mcp.enabled -> "Off. AI chat doesn't contact any server or offer any tools."
                 !aiEnabled -> "On, waiting for an AI provider above."
                 else -> "On. Type @handle to limit a message to one server."
             }, fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.testTag("mcp-enabled-state"))
@@ -76,17 +95,15 @@ internal fun McpSettingsSection(mcp: McpManager, aiEnabled: Boolean) {
         Text("No MCP servers added.", fontSize = 13.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(vertical = 8.dp).testTag("mcp-empty"))
     } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         mcp.servers.forEach { server ->
-            McpServerRow(mcp, server, edit = { editing = server }, confirmRemove = { removing = server })
+            McpServerRow(mcp, server, edit = { editor.form = McpForm(server) }, confirmRemove = { removing = server })
         }
     }
 
-    OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).testTag("mcp-add-server")) {
+    OutlinedButton(onClick = { editor.form = McpForm(null) }, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).testTag("mcp-add-server")) {
         Text("Add MCP server…")
     }
 
-    if (adding || editing != null) {
-        McpServerEditorDialog(mcp, editing) { adding = false; editing = null }
-    }
+    editor.form?.let { McpServerEditorDialog(mcp, it) { editor.form = null } }
 
     removing?.let { target ->
         PaletteChoiceMenu(true, { removing = null }, listOf(
@@ -116,7 +133,7 @@ private fun McpServerRow(mcp: McpManager, server: McpServerConfig, edit: () -> U
                         maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("mcp-status-${server.slug}"))
                     Text(server.url, fontSize = 11.sp, color = PaletteTheme.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Switch(server.enabled, { mcp.setServerEnabled(server.id, it) }, modifier = Modifier.testTag("mcp-toggle-${server.slug}"))
+                Switch(server.enabled, { mcp.setServerEnabled(server.id, it) }, modifier = Modifier.semantics { contentDescription = "Use ${server.name}" }.testTag("mcp-toggle-${server.slug}"))
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 OutlinedButton(onClick = { trustMenu = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-trust-${server.slug}")) {
@@ -153,34 +170,26 @@ private fun McpServerRow(mcp: McpManager, server: McpServerConfig, edit: () -> U
 }
 
 @Composable
-private fun McpServerEditorDialog(mcp: McpManager, existing: McpServerConfig?, close: () -> Unit) {
-    var name by remember(existing) { mutableStateOf(existing?.name.orEmpty()) }
-    var url by remember(existing) { mutableStateOf(existing?.url.orEmpty()) }
-    var localHttp by remember(existing) { mutableStateOf(existing?.localHttp == true) }
-    var headerName by remember(existing) { mutableStateOf(existing?.headerName ?: "Authorization") }
-    var secret by remember(existing) { mutableStateOf("") }
-    var clearSecret by remember(existing) { mutableStateOf(false) }
-    var serverEnabled by remember(existing) { mutableStateOf(existing?.enabled ?: true) }
-    var trust by remember(existing) { mutableStateOf(existing?.trust ?: McpTrust.ASK) }
-    var busy by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+private fun McpServerEditorDialog(mcp: McpManager, form: McpForm, close: () -> Unit) {
+    val existing = form.existing
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val window = LocalActivity.current?.window
-    val secure = secret.isNotEmpty()
+    val secure = form.secret.isNotEmpty()
     DisposableEffect(window, secure) {
         if (secure) window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         onDispose { if (secure) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
 
-    val urlChanged = existing != null && runCatching { McpEndpoint.parse(url, true).url != existing.url }.getOrDefault(false)
-    val keepsSecret = existing?.hasSecret == true && !clearSecret && !urlChanged
-    val previewSlug = remember(name, mcp.servers) {
-        if (existing != null && existing.name == name.trim()) existing.slug
-        else McpSlug.make(name, mcp.servers.filter { it.id != existing?.id }.map { it.slug }.toSet())
+    val urlChanged = existing != null && runCatching { McpEndpoint.parse(form.url, true).url != existing.url }.getOrDefault(false)
+    val keepsSecret = existing?.hasSecret == true && !form.clearSecret && !urlChanged
+    val previewSlug = remember(form.name, mcp.servers) {
+        if (existing != null && existing.name == form.name.trim()) existing.slug
+        else McpSlug.make(form.name, mcp.servers.filter { it.id != existing?.id }.map { it.slug }.toSet())
     }
 
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // The dialog has its own window, which doesn't follow the flag set above.
+    Dialog(onDismissRequest = close, properties = DialogProperties(securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).safeDrawingPadding().imePadding(), contentAlignment = Alignment.Center) {
         Surface(Modifier.padding(16.dp).widthIn(max = 520.dp).fillMaxWidth()
             .testTag("mcp-editor"), shape = RoundedCornerShape(14.dp), color = PaletteTheme.surface) {
@@ -189,24 +198,24 @@ private fun McpServerEditorDialog(mcp: McpManager, existing: McpServerConfig?, c
                     modifier = Modifier.semantics { heading() })
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(name, { name = it; note = null }, label = { Text("Name") }, singleLine = true,
+                    OutlinedTextField(form.name, { form.name = it; form.note = null }, label = { Text("Name") }, singleLine = true,
                         supportingText = { Text("Handle: @$previewSlug") }, shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth().testTag("mcp-field-name"))
-                    OutlinedTextField(url, { url = it; note = null }, label = { Text("HTTPS endpoint") }, singleLine = true,
+                    OutlinedTextField(form.url, { form.url = it; form.note = null }, label = { Text("HTTPS endpoint") }, singleLine = true,
                         placeholder = { Text("https://example.com/mcp") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                         shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("mcp-field-url"))
-                    if (AiEndpoint.isLocalHttp(url)) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .toggleable(localHttp, role = Role.Checkbox) { localHttp = it; note = null }.testTag("mcp-local-http"),
+                    if (AiEndpoint.isLocalHttp(form.url)) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .toggleable(form.localHttp, role = Role.Checkbox) { form.localHttp = it; form.note = null }.testTag("mcp-local-http"),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(localHttp, null, Modifier.padding(end = 8.dp))
+                        Checkbox(form.localHttp, null, Modifier.padding(end = 8.dp))
                         Text("Allow unencrypted loopback HTTP on this device.", fontSize = 12.sp, lineHeight = 17.sp)
                     }
-                    OutlinedTextField(headerName, { headerName = it; note = null }, label = { Text("Header name") }, singleLine = true,
+                    OutlinedTextField(form.headerName, { form.headerName = it; form.note = null }, label = { Text("Header name") }, singleLine = true,
                         placeholder = { Text("Authorization") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
                         shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("mcp-field-header"))
-                    OutlinedTextField(secret, { secret = it; clearSecret = false; note = null }, label = { Text("Header value") }, singleLine = true,
+                    OutlinedTextField(form.secret, { form.secret = it; form.clearSecret = false; form.note = null }, label = { Text("Header value") }, singleLine = true,
                         placeholder = { Text(if (keepsSecret) "Saved" else "Bearer …") },
                         supportingText = { Text(when {
                             urlChanged && existing?.hasSecret == true -> "Address changed: saved credential will not be sent. Enter a credential for the new address."
@@ -216,40 +225,42 @@ private fun McpServerEditorDialog(mcp: McpManager, existing: McpServerConfig?, c
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                         shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("mcp-field-secret"))
-                    if (keepsSecret) TextButton(onClick = { clearSecret = true; secret = "" }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    if (keepsSecret) TextButton(onClick = { form.clearSecret = true; form.secret = "" }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text("Clear saved credential")
                     }
                     Text("Permission", fontSize = 13.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         McpTrust.entries.forEach { option ->
-                            AiChip(option.label, trust == option, "mcp-editor-trust-${option.id}") { trust = option }
+                            AiChip(option.label, form.trust == option, "mcp-editor-trust-${option.id}") { form.trust = option }
                         }
                     }
-                    note?.let { (text, isError) -> AiNote(text, isError, "mcp-editor-note") }
+                    form.note?.let { (text, isError) -> AiNote(text, isError, "mcp-editor-note") }
                 }
                 FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                     TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-editor-cancel")) { Text("Cancel") }
                     OutlinedButton(onClick = {
-                        if (busy) return@OutlinedButton
+                        if (form.busy) return@OutlinedButton
                         keyboard?.hide()
-                        busy = true; note = null
+                        form.busy = true; form.note = null
+                        fun values() = listOf(form.url, form.localHttp, form.headerName, form.secret, form.clearSecret)
+                        val tested = values()
                         scope.launch {
                             try {
-                                val count = mcp.testConnection(existing?.id, url, localHttp, headerName, secret, clearSecret)
-                                note = (if (count == 1) "Connected · 1 tool" else "Connected · $count tools") to false
+                                val count = mcp.testConnection(existing?.id, form.url, form.localHttp, form.headerName, form.secret, form.clearSecret)
+                                if (values() == tested) form.note = (if (count == 1) "Connected · 1 tool" else "Connected · $count tools") to false
                             } catch (failure: Exception) {
-                                note = aiProblem(failure) to true
-                            } finally { busy = false }
+                                aiProblem(failure).let { if (values() == tested) form.note = it to true }
+                            } finally { form.busy = false }
                         }
-                    }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-editor-test")) { Text(if (busy) "Testing…" else "Test connection") }
+                    }, enabled = !form.busy, modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-editor-test")) { Text(if (form.busy) "Testing…" else "Test connection") }
                     Button(onClick = {
                         try {
-                            mcp.saveServer(existing?.id, name, url, localHttp, headerName, secret, clearSecret, serverEnabled, trust)
+                            mcp.saveServer(existing?.id, form.name, form.url, form.localHttp, form.headerName, form.secret, form.clearSecret, existing?.enabled ?: true, form.trust)
                             close()
                         } catch (failure: Exception) {
-                            note = aiProblem(failure) to true
+                            form.note = aiProblem(failure) to true
                         }
-                    }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-editor-save")) { Text("Save") }
+                    }, enabled = !form.busy, modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-editor-save")) { Text("Save") }
                 }
             }
         }
@@ -258,7 +269,7 @@ private fun McpServerEditorDialog(mcp: McpManager, existing: McpServerConfig?, c
 }
 
 @Composable
-internal fun McpTrustDialog(request: McpApprovalRequest) {
+internal fun McpTrustDialog(request: McpApprovalRequest, stop: () -> Unit) {
     // Escape / dismiss always refuses just this one call and never persists a decision.
     Dialog(onDismissRequest = { request.answer.complete(McpApprovalChoice.DENY) },
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -271,13 +282,14 @@ internal fun McpTrustDialog(request: McpApprovalRequest) {
                         fontWeight = FontWeight.Medium, modifier = Modifier.semantics { heading() })
                     Text("${request.serverName} (${request.serverUrl})", fontSize = 12.sp, color = PaletteTheme.secondary)
                     Surface(color = PaletteTheme.control, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Text(request.argumentsPreview, fontSize = 12.sp, lineHeight = 17.sp,
+                        Text(request.arguments, fontSize = 12.sp, lineHeight = 17.sp,
                             modifier = Modifier.padding(10.dp).testTag("mcp-trust-args"))
                     }
-                    Text("Don’t allow refuses only this call. Change standing access anytime in AI settings.",
+                    Text("“Allow this chat” and “Always allow” cover every tool on @${request.serverSlug}, not only this one. “Don’t allow” refuses only this call. Change this anytime in AI settings.",
                         fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary)
                 }
                 FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    TextButton(onClick = stop, modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-trust-stop")) { Text("Stop reply") }
                     TextButton(onClick = { request.answer.complete(McpApprovalChoice.DENY) },
                         modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-trust-deny")) { Text("Don’t allow") }
                     OutlinedButton(onClick = { request.answer.complete(McpApprovalChoice.ALLOW_ONCE_CHAT) },

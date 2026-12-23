@@ -111,6 +111,10 @@ internal class Ai private constructor(private val app: Application) {
     suspend fun configure(provider: AiProvider, endpoint: AiEndpoint, typed: String, model: AiModel, effort: String? = null) {
         if (!AiProtocol.validModel(model.id)) throw AiFailure("Enter a model name.")
         val key = key(endpoint, typed)
+        // Finishes even if the screen closes: a saved address with the old one still in memory couldn't use its key.
+        withContext(NonCancellable) { save(provider, endpoint, key, model, effort) }
+    }
+    private suspend fun save(provider: AiProvider, endpoint: AiEndpoint, key: String?, model: AiModel, effort: String?) {
         val stored = withContext(Dispatchers.IO) {
             val encrypted = key?.let {
                 // A damaged Keystore entry can be replaced, because the key it protected is being replaced too.
@@ -206,11 +210,12 @@ internal class Ai private constructor(private val app: Application) {
                     McpToolResult(call.id, "Turn tool output limit reached; no more tool output can be added this turn.", isError = true)
                 } else {
                     val remaining = (McpProtocol.MAX_TURN_RESULT_BYTES - resultBytes).coerceAtMost(McpProtocol.MAX_RESULT_BYTES)
-                    mcp.invoke(chatId, tool, call.argumentsJson, remaining).copy(callId = call.id)
+                    try { mcp.invoke(chatId, tool, call.argumentsJson, remaining).copy(callId = call.id) }
+                    finally { message.toolUses[useIndex] = message.toolUses[useIndex].copy(status = "Stopped", running = false) }
                 }
                 val contentSize = res.content.toByteArray(Charsets.UTF_8).size
                 resultBytes += contentSize
-                historyBytes += roundText.toByteArray(Charsets.UTF_8).size + call.argumentsJson.toByteArray(Charsets.UTF_8).size + contentSize
+                historyBytes += roundText.toByteArray(Charsets.UTF_8).size + call.argumentsJson.toByteArray(Charsets.UTF_8).size + (call.extra?.length ?: 0) + contentSize
                 message.toolUses[useIndex] = McpToolUse(
                     call.id, serverLabel, toolLabel,
                     if (res.isError) res.content.take(120) else "Done",
@@ -317,6 +322,7 @@ internal class Ai private constructor(private val app: Application) {
                 message.state = if (outcome.complete) AiMessageState.COMPLETE else AiMessageState.FAILED
                 message.note = outcome.note
             } catch (failure: Exception) {
+                ensureActive() // A failure that arrives after Stop or Delete must not be shown or saved.
                 message.note = (if ((failure as? AiFailure)?.refused == true && files.any { it.jpeg != null })
                     "The provider refused this message. This model may not accept images. Choose another model, or send the message without images.\n" else "") + aiProblem(failure)
                 message.state = AiMessageState.FAILED
@@ -353,7 +359,12 @@ internal class Ai private constructor(private val app: Application) {
 
     fun find(query: String) {
         search?.cancel()
-        search = scope.launch { store { saved.chats(query) }.await()?.let { chats = it; if (query.isBlank()) hasChats = it.isNotEmpty() } }
+        search = scope.launch {
+            // Each search reads every saved message, so typing waits for a pause and drops searches that haven't started.
+            if (query.isNotBlank()) delay(SEARCH_DELAY_MILLIS)
+            val found = store { saved.chats(query) }
+            try { found.await()?.let { chats = it; if (query.isBlank()) hasChats = it.isNotEmpty() } } finally { found.cancel() }
+        }
     }
 
     fun delete(id: String, query: String) {
@@ -388,6 +399,7 @@ internal class Ai private constructor(private val app: Application) {
         private const val ATTACH_MILLIS = 30_000L
         private const val RESUME_MILLIS = 10 * 60_000L
         private const val CHECKPOINT_NANOS = 2_000_000_000L
+        private const val SEARCH_DELAY_MILLIS = 150L
         private var instance: Ai? = null
         @Synchronized fun get(app: Application): Ai = instance ?: Ai(app).also { instance = it }
     }

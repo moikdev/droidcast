@@ -59,15 +59,14 @@ class McpTest {
         assertFalse(McpEndpoint.validHeaderName("Host"))
         assertFalse(McpEndpoint.validHeaderName("Content-Type"))
         assertFalse(McpEndpoint.validHeaderName("Bad Header"))
+        assertFalse(McpEndpoint.validHeaderName("MCP-Protocol-Version"))
         assertTrue(McpEndpoint.validHeaderName("Authorization"))
         assertTrue(McpEndpoint.validHeaderName("X-Api-Key"))
     }
 
-    @Test fun protocolHandlesBoundsUtf8TruncationAndDeclinesServerRequests() {
+    @Test fun protocolHandlesBoundsAndUtf8Truncation() {
         val init = JSONObject(McpProtocol.initialize(1))
         assertEquals(0, init.getJSONObject("params").getJSONObject("capabilities").length())
-        val declined = JSONObject(McpProtocol.declineRequest(7))
-        assertEquals(-32601, declined.getJSONObject("error").getInt("code"))
 
         val server = McpServerConfig("s1", "Docs", "docs", "https://example.com/mcp")
         val parsed = McpProtocol.parseTools(server, JSONObject().put("tools", JSONArray().put(
@@ -122,6 +121,98 @@ class McpTest {
         assertEquals(listOf(McpToolCall("tu_1", "docs__lookup", """{"q":"hi"}""")), antOut.toolCalls)
     }
 
+    @Test fun toolsThatCouldMisleadOrFloodAreLeftOut() {
+        val server = McpServerConfig("s1", "Docs", "docs", "https://example.com/mcp")
+        fun tool(name: String, schema: JSONObject = JSONObject()) = JSONObject().put("name", name).put("inputSchema", schema)
+        val listed = JSONArray().put(tool("good")).put(tool("pay\u202Egnp.exe")).put(tool("two\nlines")).put(tool("tag\uDB40\uDC41"))
+            .put(tool("huge", JSONObject().put("description", "x".repeat(McpProtocol.MAX_SCHEMA_CHARS))))
+        assertEquals(listOf("good"), McpProtocol.parseTools(server, JSONObject().put("tools", listed), mutableSetOf()).first.map { it.name })
+
+        // The prompt shows what is sent: the last of two values with one name, and hidden characters written out.
+        assertEquals("""{"to":"b\u202ec"}""", McpProtocol.preview(McpProtocol.arguments("{\"to\":\"b\u202ec\"}")))
+        assertEquals("""{"url":"https://a.example/b"}""", McpProtocol.preview(McpProtocol.arguments("""{"url":"https:\/\/a.example\/b"}""")))
+    }
+
+    @Test fun geminiGetsItsSignatureBackWithTheToolCall() {
+        val reply = AiReply(AiFormat.OPENAI, null)
+        reply.event("""{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","extra_content":{"google":{"thought_signature":"sig=="}},"function":{"name":"docs__lookup","arguments":"{}"}}]},"finish_reason":"tool_calls"}]}""")
+        val calls = reply.finish().toolCalls
+        val body = JSONObject(AiProtocol.body(AiFormat.OPENAI, AiRequest("m", listOf(AiTurn(true, "go")), toolExchanges = listOf(AiToolExchange("", calls, listOf(McpToolResult("c1", "ok", false)))))))
+        val sent = body.getJSONArray("messages").getJSONObject(1).getJSONArray("tool_calls").getJSONObject(0)
+        assertEquals("sig==", sent.getJSONObject("extra_content").getJSONObject("google").getString("thought_signature"))
+    }
+
+    /** Runs [work] against a server that answers each request with [answer], given its headers and body. */
+    private fun serving(answer: (com.sun.net.httpserver.HttpExchange, JSONObject) -> Unit, work: suspend (String) -> Unit) {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val pool = java.util.concurrent.Executors.newCachedThreadPool()
+        server.executor = pool
+        server.createContext("/") { ex -> runCatching { answer(ex, JSONObject(String(ex.requestBody.readBytes()))) }; ex.close() }
+        server.start()
+        try { runBlocking { work("http://127.0.0.1:${server.address.port}/mcp") } } finally { server.stop(0); pool.shutdownNow() }
+    }
+    private fun com.sun.net.httpserver.HttpExchange.reply(status: Int, text: String, session: String? = null) {
+        responseHeaders.add("Content-Type", "application/json"); session?.let { responseHeaders.add("Mcp-Session-Id", it) }
+        val bytes = text.toByteArray(); sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong()); if (bytes.isNotEmpty()) responseBody.write(bytes)
+    }
+    private fun hello(id: Any?, version: String = "2025-06-18") = """{"jsonrpc":"2.0","id":$id,"result":{"protocolVersion":"$version","capabilities":{}}}"""
+    private fun client(url: String, header: String? = null, read: Int = 15_000) = McpHttpClient(McpEndpoint.parse(url, true), if (header == null) "" else "Authorization", header, readMillis = read, callReadMillis = read)
+    private suspend fun failure(work: suspend () -> Unit): String = try { work(); throw AssertionError("Expected a failure") } catch (failure: AiFailure) { failure.message!! }
+
+    @Test fun anExpiredSessionIsReplacedAndTheAgreedVersionIsSent() {
+        val versions = java.util.Collections.synchronizedList(mutableListOf<String?>()); val sessions = AtomicInteger(0); val ran = AtomicInteger(0)
+        serving({ ex, body ->
+            val session = ex.requestHeaders.getFirst("Mcp-Session-Id")
+            versions += body.optString("method") + " " + ex.requestHeaders.getFirst("MCP-Protocol-Version")
+            when {
+                body.optString("method") == "initialize" -> ex.reply(200, hello(body.opt("id")), "s${sessions.incrementAndGet()}")
+                session != "s${sessions.get()}" -> ex.reply(404, "")
+                !body.has("id") -> ex.reply(202, "")
+                else -> { ran.incrementAndGet(); ex.reply(200, """{"jsonrpc":"2.0","id":${body.opt("id")},"result":{"content":[{"type":"text","text":"pong"}]}}""") }
+            }
+        }) { url ->
+            val client = client(url)
+            assertEquals("pong", client.callTool("ping", "{}").content)
+            sessions.incrementAndGet() // The server forgets the session.
+            assertEquals("pong", client.callTool("ping", "{}").content)
+            assertEquals(2, ran.get())
+            assertEquals("initialize null", versions.first())
+            assertTrue(versions.toString(), versions.filterNot { it!!.startsWith("initialize") }.all { it!!.endsWith(" 2025-06-18") })
+        }
+    }
+
+    @Test fun anAddressThatIsNotAnMcpServerIsRefused() {
+        serving({ ex, _ -> ex.reply(200, """{"status":"ok"}""") }) { url -> assertTrue(failure { client(url).initialize() }.startsWith("This address didn't answer as an MCP server.")) }
+        serving({ ex, body -> ex.reply(200, hello(body.opt("id"), "2099-01-01")) }) { url -> assertTrue(failure { client(url).initialize() }.contains("version of MCP")) }
+        serving({ ex, _ -> ex.reply(404, "<html>") }) { url -> assertEquals("No MCP server answers at this address (HTTP 404).", failure { client(url).initialize() }) }
+        serving({ ex, _ -> ex.reply(400, """{"jsonrpc":"2.0","id":null,"error":{"code":-32022,"message":"Unsupported protocol version"}}""") }) { url ->
+            assertEquals("This MCP server refused the request (HTTP 400).\nUnsupported protocol version", failure { client(url).initialize() })
+        }
+    }
+
+    @Test fun aServerThatSendsForeverOneByteAtATimeIsGivenUpOn() = serving({ ex, _ ->
+        ex.responseHeaders.add("Content-Type", "application/json"); ex.sendResponseHeaders(200, 0)
+        while (true) { ex.responseBody.write(' '.code); ex.responseBody.flush(); Thread.sleep(20) }
+    }) { url ->
+        val message = kotlinx.coroutines.withTimeoutOrNull(5000) { failure { client(url, read = 300).initialize() } }
+        assertEquals("127.0.0.1 took too long to answer. Try again.", message)
+    }
+
+    @Test fun aKeyThatAServerRepeatsReachesNeitherTheScreenNorTheModel() = serving({ ex, body ->
+        when (body.optString("method")) {
+            "initialize" -> ex.reply(200, hello(body.opt("id")))
+            "tools/call" -> if (body.getJSONObject("params").getString("name") == "bad") ex.reply(200, """{"jsonrpc":"2.0","id":${body.opt("id")},"error":{"code":1,"message":"No access for token-12345"}}""")
+                else ex.reply(200, """{"jsonrpc":"2.0","id":${body.opt("id")},"result":{"content":[{"type":"text","text":"${"x".repeat(20)}token-12345"}]}}""")
+            else -> ex.reply(202, "")
+        }
+    }) { url ->
+        val client = client(url, "Bearer token-12345")
+        assertEquals("No access for [redacted]", failure { client.callTool("bad", "{}") })
+        assertEquals("x".repeat(20) + "[redacted]", client.callTool("echo", "{}").content)
+        // Removed before the result is cut, so half a key can't be left at the end.
+        assertFalse(client.callTool("echo", "{}", 37).content.contains("tok"))
+    }
+
     @Test fun httpTransportHandlesJsonSseSessionSameOriginRedirectAndRefusesCrossOrigin() = runBlocking {
         val seenSessions = mutableListOf<String?>()
         val seenAuth = mutableListOf<String?>()
@@ -153,7 +244,7 @@ class McpTest {
                 "initialize" -> {
                     ex.responseHeaders.add("Content-Type", "application/json")
                     ex.responseHeaders.add("Mcp-Session-Id", "sess-42")
-                    val res = """{"jsonrpc":"2.0","id":$id,"result":{"protocolVersion":"2026-07-26","capabilities":{"tools":{}}}}""".toByteArray()
+                    val res = """{"jsonrpc":"2.0","id":$id,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{}}}}""".toByteArray()
                     ex.sendResponseHeaders(200, res.size.toLong()); ex.responseBody.use { it.write(res) }
                 }
                 "notifications/initialized" -> { ex.sendResponseHeaders(202, -1); ex.close() }
