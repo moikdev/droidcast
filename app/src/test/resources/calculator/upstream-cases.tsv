@@ -1,0 +1,1702 @@
+# Tinycast's CalculatorEngine test cases that need no exchange rate and use English separators. AGPL-3.0-only, see docs/CALCULATOR-MATH.md.
+# area	query	kind	expected	target badge	clock	zone	locale
+Arithmetic	1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1+1	display	101				
+Arithmetic	2+2	display	4				
+Arithmetic	5*7	display	35				
+Arithmetic	100/4	display	25				
+Arithmetic	2^10	display	1,024				
+Arithmetic	2^3^2	display	512				
+Arithmetic	2 square root of 9	display	6				
+Arithmetic	square root of 25m2	display	5 m				
+Arithmetic	cube root of -8m3	display	-2 m				
+Arithmetic	cube root of 8%	display	0.430886938				
+Arithmetic	cube root of -8%	display	-0.430886938				
+Arithmetic	2 * (3 + 4) << 1	display	28				
+Arithmetic	1 ≤ 2	display	true				
+Arithmetic	2 ≠ 3	display	true				
+Arithmetic	2 ⊻ 3	display	1				
+Arithmetic	1µs to ns	display	1,000 ns				
+Arithmetic	1μs to ns	display	1,000 ns				
+Arithmetic	2 + 2	display	4				
+Arithmetic	-9007199254740992 + 0	copy	-9007199254740992				
+Arithmetic	-0 * 1234	copy	0				
+Arithmetic	10k +	expression	10k +				
+Arithmetic	45+	expression	45+				
+Arithmetic	(2)+	expression	(2)+				
+Arithmetic	2m / 2m to hex	display	0x1				
+Arithmetic	2**2	display	4				
+Arithmetic	2**10	display	1,024				
+Arithmetic	2**3**2	display	512				
+Arithmetic	(5+2)*3	display	21				
+Arithmetic	5!	display	120				
+Arithmetic	3!!	display	720				
+Arithmetic	-5+3	display	-2				
+Arithmetic	-2^2	display	-4				
+Arithmetic	10/4	display	2.5				
+Arithmetic	1/3	display	0.3333333333				
+Arithmetic	2.5 * 4	display	10				
+Arithmetic	1,000 + 234	display	1,234				
+Arithmetic	10k	display	10,000				
+Arithmetic	10k	copy	10000				
+Arithmetic	2.5K	display	2,500				
+Arithmetic	10k + 500	display	10,500				
+Arithmetic	10k * 2	display	20,000				
+Arithmetic	10k	badges	Expression	Result			
+Arithmetic	13 million	display	13,000,000				
+Arithmetic	1.5 billion	copy	1500000000				
+Arithmetic	2 Thousand + 1	display	2,001				
+Arithmetic	3million / 2	display	1,500,000				
+Arithmetic	10% of 2 million	display	200,000				
+Arithmetic	13 million +	expression	13 million +				
+Arithmetic	13 million	badges	Expression	Result			
+Arithmetic	million	none					
+Arithmetic	2 * million	none					
+Arithmetic	(2 + 3) million	none					
+Arithmetic	13 millions	none					
+Arithmetic	13 million2	none					
+Arithmetic	1e308 billion	none					
+Arithmetic	10 milliseconds to s	display	0.01 s				
+Arithmetic	1e6 + 1	display	1,000,001				
+Arithmetic	1.5e-3 * 2	display	0.003				
+Arithmetic	2.5e8 / 2	display	125,000,000				
+Arithmetic	1E6 + 1	display	1,000,001				
+Arithmetic	1e6	display	1,000,000				
+Arithmetic	10em	display	160 px				
+Arithmetic	1e3k + 1	display	1,000,001				
+Arithmetic	2^49	display	562,949,953,421,312				
+Arithmetic	2^50	display	1,125,899,906,842,624				
+Arithmetic	2^50	copy	1125899906842624				
+Arithmetic	999999999999999 + 1	display	1,000,000,000,000,000				
+Arithmetic	123456789 * 123456789	display	1.524157875e+16				
+Arithmetic	sqrt(64)	display	8				
+Arithmetic	sqrt 64	display	8				
+Arithmetic	sqrt 64 + 36	display	44				
+Arithmetic	log(1000)	display	3				
+Arithmetic	ln(e)	display	1				
+Arithmetic	sin(30deg)	display	0.5				
+Arithmetic	cos(60deg)	display	0.5				
+Arithmetic	tan(45deg)	display	1				
+Arithmetic	sin(pi/2)	display	1				
+Arithmetic	abs(-4)	display	4				
+Arithmetic	floor(2.7)	display	2				
+Arithmetic	ceil(2.1)	display	3				
+Arithmetic	round(2.5)	display	3				
+Arithmetic	SQRT(64)	display	8				
+Arithmetic	2*pi	display	6.283185307				
+Arithmetic	π*2	display	6.283185307				
+Arithmetic	e^2	display	7.389056099				
+Arithmetic	4(2+3)	display	20				
+Arithmetic	(2+3)(2+3)	display	25				
+Arithmetic	2pi	display	6.283185307				
+Arithmetic	2π	display	6.283185307				
+Arithmetic	2sqrt(9)	display	6				
+Arithmetic	2(3+1)+1	display	9				
+Arithmetic	10π ^e	display	224.5915772				
+Arithmetic	3x3	display	9				
+Arithmetic	3 x 3	display	9				
+Arithmetic	3X3	display	9				
+Arithmetic	3 x -2	display	-6				
+Arithmetic	2xpi	display	6.283185307				
+Arithmetic	2xsin(pi/2)	display	2				
+Arithmetic	6/2x(1+2)	display	9				
+Arithmetic	10 x	display	10				
+Arithmetic	x	none					
+Arithmetic	x3	none					
+Arithmetic	3x	none					
+Arithmetic	2(3)kg	display	6 kg				
+Arithmetic	2*(3)kg	display	6 kg				
+Arithmetic	2(3)kg x 2	display	12 kg				
+Arithmetic	1e5	display	100,000				
+Arithmetic	2e10	display	20,000,000,000				
+Arithmetic	1E5	display	100,000				
+Arithmetic	1.5e3	display	1,500				
+Arithmetic	3e+2	display	300				
+Arithmetic	1e-5	copy	1e-05				
+Arithmetic	2e10/2	display	10,000,000,000				
+Arithmetic	1e5 to hex	display	0x186A0				
+Arithmetic	5e-3km	display	0.003106855961 mi				
+Arithmetic	2e	display	5.436563657				
+Arithmetic	1 e	display	2.718281828				
+Arithmetic	1e400	none					
+Arithmetic	1e308k	none					
+Arithmetic	-1e308k	none					
+Arithmetic	1e308k to hex	none					
+Arithmetic	1e308 * 2 > 1	none					
+Arithmetic	1e308m + 1e308m > 0m	none					
+Arithmetic	1e308m == 1e308km	none					
+Arithmetic	(1e308 * 2) ^ 0	none					
+Arithmetic	1e305k	display	1e+308				
+Arithmetic	1e5e5	none					
+Arithmetic	20% of 450	display	90				
+Arithmetic	450 + 20%	display	540				
+Arithmetic	450 - 15%	display	382.5				
+Arithmetic	20%	display	0.2				
+Arithmetic	10 mod 3	display	1				
+Arithmetic	17 mod 5	display	2				
+Arithmetic	10k mod 3	display	1				
+Arithmetic	-10 mod 3	display	-1				
+Arithmetic	2 + 10 mod 3	display	3				
+Arithmetic	10 mod 0	none					
+Arithmetic	10 % 3	display	1				
+Arithmetic	12 % 5	display	2				
+Arithmetic	2 + 10 % 3	display	3				
+Arithmetic	(2 + 3) % 2	display	1				
+Arithmetic	12%(2+3)	display	0.6				
+Arithmetic	15% 80	none					
+Arithmetic	10%3	none					
+Arithmetic	10 % 3%	none					
+Arithmetic	10% 20%	none					
+Arithmetic	molar mass of cococococococococococococococococococococococococococococococox	none					
+Arithmetic	molar mass of H99999999999999999999	none					
+Arithmetic	15% decrease from 813	display	691.05				
+Arithmetic	((15% off 80) + 2) * 2	display	140				
+Arithmetic	(c4 to hz) * 2	display	523.2511306 Hz				
+Arithmetic	(2m)	display	2 m				
+Arithmetic	(pi)	display	3.141592654				
+Arithmetic	(µs)	none					
+Arithmetic	15% increase on 813	display	934.95				
+Arithmetic	450 + 20% - 5	display	535				
+Arithmetic	0b1010	badges	Binary	Decimal			
+Arithmetic	0o17	badges	Octal	Decimal			
+Arithmetic	0B1010 +	badges	Binary	Decimal			
+Arithmetic	0O17 +	badges	Octal	Decimal			
+Arithmetic	1.00000000004m to pm +	copy	1000000000040 pm				
+Arithmetic	1.00000000004m to pm **	copy	1000000000040 pm				
+Arithmetic	1.00000000004m to pm + =	copy	1000000000040 pm				
+Arithmetic	1.00000000004m to pm + +	copy	1000000000040 pm				
+Arithmetic	1.00000000004 * 1e12 to hex +	copy	0xE8D4A51028				
+Arithmetic	255 to hex	display	0xFF				
+Arithmetic	255 to binary	display	0b11111111				
+Arithmetic	0xff to decimal	display	255				
+Arithmetic	0b1010 to decimal	display	10				
+Arithmetic	255 to octal	display	0o377				
+Arithmetic	0xff	display	255				
+Arithmetic	safari	none					
+Arithmetic	1password	none					
+Arithmetic	45	none					
+Arithmetic	3.14	none					
+Arithmetic	pi	none					
+Arithmetic	e	none					
+Arithmetic	10km to	none					
+Arithmetic	10 to mi	none					
+Arithmetic	45+	display	45				
+Arithmetic	sqrt()	none					
+Arithmetic	2.5!	none					
+Arithmetic		none					
+Arithmetic	hypot(3,4)	display	5				
+Arithmetic	2hypot(3,4)	display	10				
+Arithmetic	round(3.14159,2)	display	3.14				
+Arithmetic	round(1234,-2)	display	1,200				
+Arithmetic	log(8,2)	display	3				
+Arithmetic	gcd(12,18,8)	display	2				
+Arithmetic	lcm(4,6)	display	12				
+Arithmetic	atan2(1,1)*4	display	3.141592654				
+Arithmetic	root(-8,3)	display	-2				
+Arithmetic	hypot(3m,400cm)	display	5 m				
+Arithmetic	min(1km,999m)	display	0.999 km				
+Arithmetic	sum(1km,500m)	display	1.5 km				
+Arithmetic	round(2.567km,1)	display	2.6 km				
+Arithmetic	min(1km,1hr)	error	Cannot compare values with different dimensions.				
+Arithmetic	gcd(1.5,2)	none					
+Arithmetic	lcm(9223372036854775807,2)	none					
+Arithmetic	round(1,9999)	none					
+Arithmetic	1 << 8	display	256				
+Arithmetic	256 >> 2	display	64				
+Arithmetic	6 & 3	display	2				
+Arithmetic	5 xor 3	display	6				
+Arithmetic	5 XOR 3	display	6				
+Arithmetic	~1	display	-2				
+Arithmetic	1 | 2 == 3	display	true				
+Arithmetic	~1 == -2	display	true				
+Arithmetic	1km == 1000m	display	true				
+Arithmetic	30min >= 1hr	display	false				
+Arithmetic	1 << 64	none					
+Arithmetic	1 << -1	none					
+Arithmetic	1 << 63	none					
+Arithmetic	9007199254740993 & 1	none					
+Arithmetic	0x20000000000001 & 1	none					
+Arithmetic	5 mod 2 == 1	display	true				
+Arithmetic	1 << 8 == 256	expression	1 << 8 == 256				
+Arithmetic	(1 == 1)kg	none					
+Arithmetic	-(1 == 1)	none					
+Arithmetic	sqrt(1 == 1)	none					
+Arithmetic	1234567*1	display	1,234,567				
+Arithmetic	1234567*1	copy	1234567				
+Arithmetic	10km to mi	copy	6.213711922 mi				
+Arithmetic	-1234.5-0.25	display	-1,234.75				
+Arithmetic	3*3	expression	3×3				
+Arithmetic	10km to mi	expression	10 km				
+Arithmetic	10km to mi	badges	Kilometers	Miles			
+Arithmetic	100 C to F	badges	Celsius	Fahrenheit			
+Arithmetic	10 +	display	10				
+Arithmetic	10 -	display	10				
+Arithmetic	10 *	display	10				
+Arithmetic	10 /	display	10				
+Arithmetic	10 ^	display	10				
+Arithmetic	10k +	display	10,000				
+Arithmetic	10k +	copy	10000				
+Arithmetic	10kg *	display	10 kg				
+Arithmetic	10kg + 500g +	display	10,500 g				
+Arithmetic	(10kg + 500g) *	display	10,500 g				
+Arithmetic	10kg * 3% +	display	0.3 kg				
+Arithmetic	20% of 450 +	display	90				
+Arithmetic	10 +	badges	Expression	Result			
+Arithmetic	10kg *	badges	Expression	Kilograms			
+Arithmetic	+	none					
+Arithmetic	10 + nonsense	none					
+Arithmetic	10 + (	none					
+Arithmetic	10 of	none					
+Arithmetic	85 + 20% split 3	display	34				
+Arithmetic	split 120 between 4	display	30				
+Arithmetic	120 split 4 ways	display	30				
+Arithmetic	120 / 4 people	display	30				
+Arithmetic	20% tip on 85 split 3	display	5.666666667				
+Arithmetic	10 kg split 4	display	2.5 kg				
+Arithmetic	150 min to timespan split 2	display	1 hr 15 min				
+Arithmetic	85 + 20% split 3	badges	Expression	Per Person			
+Arithmetic	split screen	none					
+Arithmetic	120 split 0	none					
+Arithmetic	split	none					
+Arithmetic	2*128 to hex	display	0x100				
+Arithmetic	10*5 to hex	display	0x32				
+Arithmetic	20% off 500	display	400				
+Arithmetic	50 as % of 200	display	25%				
+Arithmetic	255 to hex	badges	Decimal	Hexadecimal			
+Arithmetic	0xff to decimal	badges	Hexadecimal	Decimal			
+Arithmetic	3*3	badges	Expression	Result			
+Arithmetic	20% off 500	badges	Expression	Discounted			
+Arithmetic	cot(1)	display	0.6420926159				
+Arithmetic	sec(1)	display	1.850815718				
+Arithmetic	csc(1)	display	1.188395106				
+Arithmetic	asin(1)	display	1.570796327				
+Arithmetic	acos(1)	display	0				
+Arithmetic	arctan(1)	display	0.7853981634				
+Arithmetic	sinh(1)	display	1.175201194				
+Arithmetic	tanh(0)	display	0				
+Arithmetic	cbrt(27)	display	3				
+Arithmetic	log2(1024)	display	10				
+Arithmetic	exp(0)	display	1				
+Arithmetic	sign(-5)	display	-1				
+Arithmetic	trunc(3.7)	display	3				
+Arithmetic	2 tau	display	12.56637061				
+Arithmetic	phi * 2	display	3.236067977				
+Arithmetic	10 sec to min	display	0.1666666667 min				
+Arithmetic	30 sec + 1 min	display	1.5 min				
+Arithmetic	15% tip on 42	display	6.3				
+Arithmetic	20% tip of 80	display	16				
+Arithmetic	50 is what % of 200	display	25%				
+Arithmetic	30 is 20% of what	display	150				
+Arithmetic	ratio of 3 to 5	display	3 : 5				
+Arithmetic	ratio of 4 to 6	display	2 : 3				
+Arithmetic	ratio of 1920 to 1080	display	16 : 9				
+Arithmetic	15% tip on 42	badges	Expression	Tip			
+Arithmetic	average of 10, 20, 30	display	20				
+Arithmetic	avg of 1 and 2 and 3	display	2				
+Arithmetic	sum of 10, 20, 30	display	60				
+Arithmetic	max of 4, 9, 2	display	9				
+Arithmetic	min of 4, 9, 2	display	2				
+Arithmetic	sum of 2*3, 4	display	10				
+Arithmetic	round 47 to nearest 5	display	45				
+Arithmetic	round 12.3 to nearest 0.5	display	12.5				
+Arithmetic	average of 5	none					
+Arithmetic	10,5	none					
+Arithmetic	round is next round to	none					
+Arithmetic	: from to at sf	none					
+Arithmetic	round to	none					
+Arithmetic	round 5 to	none					
+Arithmetic	: at sf	none					
+Arithmetic	is what % of	none					
+Arithmetic	tip on	none					
+Arithmetic	square root of 625	display	25				
+Arithmetic	square root of 64	display	8				
+Arithmetic	cube root of 27	display	3				
+Arithmetic	2 power 10	display	1,024				
+Arithmetic	2 power 3 power 2	display	512				
+Currency	1 cup to ml	display	236.5882365 mL				
+Currency	(10km to mi) * 2	display	12.42742384 mi				
+Currency	(1hr + 30min to s) * 2	display	10,800 s				
+Currency	10km to m / 4	display	2,500 m				
+Currency	10in in cm / 2	display	12.7 cm				
+Currency	500 Mbps in MBps / 2	display	31.25 MBps				
+Currency	1hr to min * 2	display	120 min				
+Currency	20 celsius to fahrenheit / 2	display	34 °F				
+Currency	10 celsius + 20 fahrenheit in celsius + 5 celsius	display	8.333333333 °C				
+Currency	100km/h in m/s / 2	display	13.88888889 m/s				
+Currency	2m2 in cm^2 / 2	display	10,000 cm²				
+Currency	1kg/m3 in g/cm3 * 2	display	0.002 g/cm³				
+Currency	100km/h in m/s + 2m/s	display	29.77777778 m/s				
+Currency	5 ft 3 in in cm / 2	display	80.01 cm				
+Currency	5 ft 3 in in cm + 1 cm	display	161.02 cm				
+Currency	100 km / 2 h in m/s / 2	display	6.944444444 m/s				
+Currency	2m * 3m to cm2 + 1 cm2	display	60,001 cm²				
+Currency	min(10 kg to lb, 30 lb)	display	22.04622622 lb				
+Currency	10 kg to lb == 10 kg	display	true				
+Currency	10 kg to lb to oz	none					
+Currency	100km/h in m/s nonsense / 2	none					
+Currency	100km/h in m/s / (2 +)	none					
+Currency	100km/h in kg/s / 2	error	Cannot convert Speed to Compound Units.				
+Dates	hrs till 9am	display	8.7 hours				
+Dates	hrs till 9am	badges	12:18 AM	9:00 AM			
+Dates	hrs till july	display	8,207.7 hours				
+Dates	hrs till july	badges	12:18 AM	12:00 AM			
+Dates	days till 9april	display	259 days				
+Dates	days till 9april	badges	Friday, 24 July	Friday, 9 April, 2027			
+Dates	days till july	display	342 days				
+Dates	days till july	badges	Friday, 24 July	Thursday, 1 July, 2027			
+Dates	days until tomorrow	display	1 day				
+Dates	days until 29th of october	display	97 days				
+Dates	days until the 29th of october	display	97 days				
+Dates	days until 29.10	display	97 days				
+Dates	days until 29.10.	display	97 days				
+Dates	days until 29/10	display	97 days				
+Dates	days until 10/29	display	97 days				
+Dates	days since 20.7	display	4 days				
+Dates	october 28th	display	28 October				
+Dates	29th of october	display	29 October				
+Dates	oct 28th at 1pm	display	28 October at 1:00 PM				
+Dates	29.10	none					
+Dates	5th	none					
+Dates	in 3 days	display	27 July				
+Dates	in 2 weeks	display	7 August				
+Dates	in 90 min	display	24 July at 1:48 AM				
+Dates	in 5 cm	none					
+Dates	10 in in cm	display	25.4 cm				
+Dates	next week	display	31 July				
+Dates	last month	display	24 June				
+Dates	next year	display	24 July, 2027				
+Dates	days until next week	display	7 days				
+Dates	end of month	display	31 July				
+Dates	start of the month	display	1 July				
+Dates	end of next month	display	31 August				
+Dates	beginning of year	display	1 January				
+Dates	end of year	display	31 December				
+Dates	days until end of month	display	7 days				
+Dates	end of week	none					
+Dates	days until christmas	display	154 days				
+Dates	days until new years eve	display	160 days				
+Dates	days until valentine's day	display	205 days				
+Dates	days since halloween	display	266 days				
+Dates	christmas + 3 days	display	28 December				
+Dates	christmas	none					
+Dates	easter	none					
+Dates	new years eve + 3 days	display	3 January, 2027				
+Dates	new year's eve + 3 days	display	3 January, 2027				
+Dates	valentines day + 3 days	display	17 February				
+Dates	valentine's day + 3 days	display	17 February				
+Dates	valentine’s day + 3 days	display	17 February				
+Dates	hrs till christmas at 9am	display	8,757 hours		2026-12-25T12:00:00Z		
+Dates	new york	none					
+Dates	week number	display	30				
+Dates	what week is it	display	30				
+Dates	week number of christmas	display	52				
+Dates	day of year	display	205				
+Dates	day of the year for dec 31	display	365				
+Dates	week number	badges	Friday, 24 July, 2026	Week of the Year			
+Dates	age 1990-05-03	display	36 years				
+Dates	born 3 may 1990	display	36 years				
+Dates	age 1990-08-03	display	35 years				
+Dates	age 3 may	none					
+Dates	age 2030-01-01	none					
+Dates	ages ago	none					
+Dates	weeks till 9april	display	37 weeks				
+Dates	today + 3 weeks	display	14 August				
+Dates	now + 90 min	display	24 July at 1:48 AM				
+Dates	jul 4 - today	display	345 days				
+Dates	jul 4 - today	badges	Sunday, 4 July, 2027	Friday, 24 July			
+Dates	10 - 3	display	7				
+Dates	5/2 - 1/2	display	2				
+Dates	3/4 - 1/4	display	0.5				
+Dates	1/2 - 1/4	display	0.25				
+Dates	9/4 - today	display	42 days				
+Dates	today - 9/4	display	-42 days				
+Dates	today - 1.1.2026 + 3	display	207 days				
+Dates	today - 1.1.2026 + 1 week - 1	display	210 days				
+Dates	(today - 1.1.2026 + 3) / 2	display	103.5 day				
+Dates	(15:00 - 9:30) / 2	display	2.75 hr				
+Dates	week 44 2026	display	Sun, 25 Oct – Sat, 31 Oct, 2026				
+Dates	week 1	display	Sun, 28 Dec – Sat, 3 Jan, 2026				
+Dates	week 54 2026	none					
+Dates	today	display	24 July				
+Dates	tomorrow	display	25 July				
+Dates	yesterday	display	23 July				
+Dates	now	display	24 July at 12:18 AM				
+Dates	tomorrow	badges	Friday, 24 July	Saturday			
+Dates	Today	expression	Today				
+Dates	time	display	12:18 AM				
+Dates	time	badges	Friday, 24 July	UTC			
+Dates	july	none					
+Dates	monday	none					
+Dates	noon	none					
+Dates	todays	none					
+Dates	times	none					
+Dates	days since 9jul	display	15 days				
+Dates	days since 9jul	badges	Thursday, 9 July	Friday, 24 July			
+Dates	weeks since 3jul	display	3 weeks				
+Dates	days since yesterday	display	1 day				
+Dates	today + 3 weeks	badges	Friday, 24 July	Friday			
+Dates	1970-01-01T00:00:00Z to unix	display	0				
+Dates	1970-01-01T01:00:00+01:00 to unix	display	0				
+Dates	1970-01-01T00:00:00.125Z to unix ms	display	125				
+Dates	1970-01-01T00:00:00.002Z to unix ms	display	2				
+Dates	1969-12-31T23:59:59.999Z to unix ms	display	-1				
+Dates	unix 1234567890.125 to unix ms	display	1,234,567,890,125				
+Dates	1970-01-01T00:00:00Z + 1h to unix	display	3,600				
+Dates	unix 0 to date	display	1 January, 1970 at 12:00 AM				
+Dates	1970-01-01T00:00:00Z to date	display	1 January, 1970 at 12:00 AM				
+Dates	1000 unix ms	display	1 January, 1970 at 12:00:01 AM				
+Dates	unix -1	display	31 December, 1969 at 11:59:59 PM				
+Dates	2026-07-24T07:30:00+02:00 + 30min	display	24 July at 6:00 AM				
+Dates	2026-02-30T00:00:00Z	none					
+Dates	2026-07-24T00:00:00Z junk	none					
+Dates	unix 1e30	none					
+Dates	monday in 3 weeks	display	10 August				
+Dates	monday in 1 week	display	27 July				
+Dates	tuesday in 2 weeks	display	4 August				
+Dates	friday in 2 weeks	display	7 August				
+Dates	monday in 3 weeks	badges	Friday, 24 July	Monday			
+Dates	monday in 3 kg	none					
+Dates	19.2.27 + 3	display	22 February, 2027				
+Dates	19.02.2027 + 3	display	22 February, 2027				
+Dates	19.2.27 - 3	display	16 February, 2027				
+Dates	31.12.26 + 1	display	1 January, 2027				
+Dates	19.2.27 + 3 weeks	display	12 March, 2027				
+Dates	19.2.27 + 3	badges	Friday, 19 February, 2027	Monday			
+Dates	1.5 + 3	display	4.5				
+Dates	99.99 + 0.01	display	100				
+Dates	1.2.3 + 1	none					
+Dates	1.5.5 + 3	none					
+Dates	30.2.27 + 1	none					
+Dates	28. aug + 3	display	31 August				
+Dates	28. august + 3	display	31 August				
+Dates	28.aug + 3	display	31 August				
+Dates	1. jan + 1	display	2 January				
+Dates	28. aug 2027 + 3	display	31 August, 2027				
+Dates	28. aug + 3	badges	Friday, 28 August	Monday			
+Dates	28.5 aug + 1	none					
+Dates	25. aug	display	25 August				
+Dates	25 aug	display	25 August				
+Dates	aug 25	display	25 August				
+Dates	25.8.27	display	25 August, 2027				
+Dates	1. jan	display	1 January				
+Dates	25. aug	badges	Friday, 24 July	Tuesday			
+Dates	25. aug + 3	display	28 August				
+Dates	aug	none					
+Dates	17.2.26 + 100 week days - 4 + 2	display	5 July				
+Dates	17.2.26 + 100 weekdays	display	7 July				
+Dates	17.2.26 + 100 weekdays - 4	display	3 July				
+Dates	today + 3 weeks - 2 days	display	12 August				
+Dates	today + 5 + 2	display	31 July				
+Dates	today + 1 day + 1 day + 1 day	display	27 July				
+Dates	now + 90 min + 30 min	display	24 July at 2:18 AM				
+Dates	3:45pm + 5 - 2	display	24 July at 6:45 PM				
+Dates	17.2.26 + 100 week days - 4 + 2	badges	Tuesday, 17 February	Sunday			
+Dates	today + 3 weeks - kg	none					
+Dates	today + 5 - abc	none					
+Dates	5 + 3 - 2	display	6				
+Dates	3:45pm + 5	display	24 July at 8:45 PM				
+Dates	3:45pm - 2	display	24 July at 1:45 PM				
+Dates	august 5 + 5	display	10 August				
+Dates	august 5 - 5	display	31 July				
+Dates	tomorrow at 9am	display	25 July at 9:00 AM				
+Dates	next monday	display	27 July				
+Dates	last friday	display	17 July				
+Dates	tomorrow at 9am	badges	Friday, 24 July	Saturday			
+Dates	next monday at 7:30 + 5	display	27 July at 12:30 PM				
+Dates	next monday at 7:30 + 1 day 2h 15min - 1	display	28 July at 8:45 AM				
+Dates	tomorrow at 23:30 + 1.5 hours	display	26 July at 1:00 AM				
+Dates	3 days from next monday at 7:30	display	30 July at 7:30 AM				
+Dates	1h 30min ago	display	23 July at 10:48 PM				
+Dates	31.1.26 at 7:30 + 1 month	display	28 February at 7:30 AM				
+Dates	29.2.24 + 1 year	display	28 February, 2025				
+Dates	today + 1 year 2 months - 1 day	display	23 September, 2027				
+Dates	1. jan + 1 + 1	display	3 January				
+Dates	hours till tomorrow at 7:30	display	31.2 hours				
+Dates	hours since yesterday at noon	display	12.3 hours				
+Dates	hours till friday at midnight	display	167.7 hours				
+Dates	hours since friday at midnight	display	0.3 hours				
+Dates	hours till jul 24 at midnight	display	8,759.7 hours				
+Dates	next monday at 9:30 - next monday at 7:00	display	2 hr 30 min				
+Dates	next monday at 9:30 - next monday at 7:00 to minutes	display	150 min				
+Dates	2026-08-01 - 2026-07-24	display	8 days				
+Dates	today at 9:30 - today at 7:00 to hours	display	2.5 hr				
+Dates	now + 5 seconds	display	24 July at 12:18:05 AM				
+Dates	next monday at\t7:30 + 5	display	27 July at 12:30 PM				
+Dates	tomorrow - 5 weekdays	display	20 July				
+Dates	today + 10000 weekdays	display	21 November, 2064				
+Dates	2026-03-28 at 7:30 + 1 day	display	29 March at 7:30 AM			Europe/Vienna	
+Dates	2026-03-28 at 7:30 + 24 hours	display	29 March at 8:30 AM			Europe/Vienna	
+Dates	2026-03-29 at 7:30 - 2026-03-28 at 7:30 to hours	display	23 hr			Europe/Vienna	
+Dates	2026-10-24 at 7:30 + 1 day	display	25 October at 7:30 AM			Europe/Vienna	
+Dates	2026-10-25 at 7:30 - 2026-10-24 at 7:30 to hours	display	25 hr			Europe/Vienna	
+Dates	1:00 - 3:00	display	-2 hr			Europe/Vienna	
+Dates	2:30am vienna in london	none			2026-03-29T00:00:00Z	Europe/Vienna	
+Dates	today + 1 business day	display	27 July				
+Dates	today + 5 business days	display	31 July				
+Dates	today - 1 business day	display	23 July				
+Dates	today - 3 business days	display	21 July				
+Dates	tomorrow + 10 work days	display	7 August				
+Dates	today + 15 workdays	display	14 August				
+Dates	today + 5 weekdays	display	31 July				
+Dates	today + 5 business days	badges	Friday, 24 July	Friday			
+Dates	today + 1 business day	badges	Friday, 24 July	Monday			
+Dates	5 weekdays from now	display	31 July				
+Dates	10 business days from today	display	7 August				
+Dates	3 days from today	display	27 July				
+Dates	2 weeks ago	display	10 July				
+Dates	3 days ago	display	21 July				
+Dates	5 weekdays from now	badges	Friday, 24 July	Friday			
+Dates	august 26 2026 + 15 workdays	display	16 September				
+Dates	august 26 2026 + 15 days	display	10 September				
+Dates	26 august 2026 + 1 day	display	27 August				
+Dates	august 26 2027 + 1 day	display	27 August, 2027				
+Dates	55h in workdays	display	6.875 workdays				
+Dates	3 workdays in hours	display	24 hr				
+Dates	5 from 10	none					
+NumberFormat	max(2,3)	display	3				
+NumberFormat	max(2;3)	none					
+Phrases	5/16" in mm	display	7.9375 mm				
+Phrases	5/16 inch in mm	display	7.9375 mm				
+Phrases	5/16 in to cm	display	0.79375 cm				
+Phrases	3/8 in to mm	display	9.525 mm				
+Phrases	1 1/2 cups to ml	display	354.8823548 mL				
+Phrases	2 1/4 lb to g	display	1,020.582833 g				
+Phrases	5'10" in cm	display	177.8 cm				
+Phrases	6′2″ to m	display	1.8796 m				
+Phrases	1 / 20ms to hz	display	50 Hz				
+Phrases	1 / 1kg	display	1 kg^-1				
+Phrases	1 1/2	none					
+Phrases	5 3	none					
+Phrases	4 squared	display	16				
+Phrases	3 cubed + 1	display	28				
+Phrases	(2+1) squared	display	9				
+Phrases	2 to the power of 10	display	1,024				
+Phrases	10 km to m	display	10,000 m				
+Phrases	root 4 of 81	display	3				
+Phrases	root 3 of -27	display	-3				
+Phrases	root 2 of -4	none					
+Phrases	log 81 base 3	display	4				
+Phrases	cos(60°)	display	0.5				
+Phrases	2 nautical miles to km	display	3.704 km				
+Phrases	250 sq ft to m2	display	23.22576 m²				
+Phrases	3 cubic feet to l	display	84.95053978 L				
+Phrases	60 mph * 2.5 hours	display	150 mi				
+Phrases	90km/h * 20min	display	30 km				
+Phrases	10 l/min * 30 s	display	5 L				
+Phrases	12 kg/day * 1 week	display	84 kg				
+Phrases	256 as hex	display	0x100				
+Phrases	10 km as m	display	10,000 m				
+Phrases	150 min as timespan	display	2 hr 30 min				
+Phrases	15% on 80	display	92				
+Phrases	15% on 80	badges	Expression	Increased			
+Phrases	90 is 10% off what	display	100				
+Phrases	30 as a % of 120	display	25%				
+Phrases	45 is what % off 50	display	10%				
+Phrases	66 is what % on 60	display	10%				
+Phrases	80 to 100 is what %	display	25%				
+Phrases	80 to 60 as %	display	-25%				
+Phrases	80 to 100 is what %	badges	Expression	Percent Change			
+Phrases	0.125 as %	display	12.5%				
+Phrases	3/8 as percent	display	37.5%				
+Phrases	1/8 is what %	display	12.5%				
+Phrases	750 m as % of 3 km	display	25%				
+Phrases	half of 90	display	45				
+Phrases	gcd of 12 and 18	display	6				
+Phrases	lcm of 4 and 6	display	12				
+Phrases	larger of 3 and 7	display	7				
+Phrases	smaller of 3 and 7	display	3				
+Phrases	midpoint between 10 and 30	display	20				
+Phrases	2/3 to 3 dp	display	0.667				
+Phrases	pi to 2 decimal places	display	3.14				
+Phrases	2.5 rounded	display	3				
+Phrases	2.5 rounded down	display	2				
+Phrases	2.1 rounded up	display	3				
+Phrases	44 to nearest 10	display	40				
+Phrases	44 rounded up to nearest 10	display	50				
+Phrases	2.5 rounded	badges	Expression	Rounded			
+Phrases	0.625 as fraction	display	5/8				
+Phrases	6/8 as a fraction	display	3/4				
+Phrases	25% as fraction	display	1/4				
+Phrases	pi as fraction	none					
+Phrases	0.625 as fraction	badges	Expression	Fraction			
+Phrases	monthly payment on 12000 over 1 year at 0%	display	1,000				
+Phrases	2.75 hours in hours and minutes	display	2 hr 45 min				
+Phrases	1.5 weeks in days and hours	display	10 day 12 hr				
+Phrases	200 s in minutes and seconds	display	3 min 20 s				
+Phrases	5 km in hours and minutes	none					
+Phrases	may 1 to may 31	display	30 days				
+Phrases	may 1 through may 31	display	31 days				
+Phrases	weeks between june 1 and june 29	display	4 weeks				
+Phrases	from 9:15 to 17:45	display	8 hr 30 min				
+Phrases	10pm to 2am	display	4 hr				
+Phrases	10pm to 2am	badges	Friday, 24 July at 10:00 PM	Saturday, 25 July at 2:00 AM			
+Phrases	hours from 8am to 6pm	display	10 hours				
+Phrases	workdays between july 27 and august 7	display	9 workdays				
+Phrases	august 3 to august 14 in workdays	display	9 workdays				
+Phrases	5/2 to 1/2	none					
+Phrases	2 weeks after august 3	display	17 August				
+Phrases	3 days before christmas	display	22 December				
+Phrases	weekday on 1 january 2030	display	Tuesday				
+Phrases	weekday on 1 january 2030	badges	1 January, 2030	Day of the Week			
+Phrases	days in february 2028	display	29 days				
+Phrases	days in april	display	30 days				
+Phrases	current timestamp	display	1,784,852,280				
+Phrases	1800000000 to date	display	15 January, 2027 at 8:00 AM				
+Phrases	1800000000000 to date	display	15 January, 2027 at 8:00 AM				
+TimeZones	time in tokyo	display	9:18 AM				
+TimeZones	time in sf	display	5:18 PM (yesterday)				
+TimeZones	what time is it in london	display	1:18 AM				
+TimeZones	time in kolkata	display	5:48 AM				
+TimeZones	time in utc	display	12:18 AM				
+TimeZones	time in tokyo	badges	UTC	Tokyo			
+TimeZones	time in sf	badges	UTC	Los Angeles			
+TimeZones	5pm london in sf	display	9:00 AM				
+TimeZones	9:30am in nyc	display	5:30 AM				
+TimeZones	5pm in tokyo	display	2:00 AM (tomorrow)				
+TimeZones	5pm london in sf	badges	London	Los Angeles			
+TimeZones	oct 28 at 1pm et	display	Wednesday, 28 October at 5:00 PM				
+TimeZones	October 28th at 1PM ET	display	Wednesday, 28 October at 5:00 PM				
+TimeZones	nov 2 1pm et	display	Monday, 2 November at 6:00 PM				
+TimeZones	2026-10-28 13:00 est	display	Wednesday, 28 October at 5:00 PM				
+TimeZones	oct 28 1pm et in pst	display	Wednesday, 28 October at 10:00 AM				
+TimeZones	oct 28 1pm new york in tokyo	display	Thursday, 29 October at 2:00 AM				
+TimeZones	oct 28 1pm et + 2h	display	Wednesday, 28 October at 7:00 PM				
+TimeZones	tomorrow 3pm pst	display	Friday, 24 July at 10:00 PM				
+TimeZones	1pm et tomorrow	display	Friday, 24 July at 5:00 PM				
+TimeZones	oct 28 at 1pm et	badges	New York	UTC			
+TimeZones	oct 28 at 1pm junk	none					
+TimeZones	oct 28 et	none					
+TimeZones	10am utc+5	display	5:00 AM				
+TimeZones	9am gmt-5 in tokyo	display	11:00 PM				
+TimeZones	10am utc+5:30 in london	display	5:30 AM				
+TimeZones	10am utc+5	badges	UTC+5	UTC			
+TimeZones	10am utc+5:30 in london	badges	UTC+5:30	London			
+TimeZones	10am utc+15	none					
+TimeZones	9am-5pm et in cet	display	3:00 PM – 11:00 PM				
+TimeZones	9am to 5pm et in tokyo	display	10:00 PM – 6:00 AM				
+TimeZones	10pm-2am london in sf	display	2:00 PM – 6:00 PM				
+TimeZones	9am-5pm in tokyo	display	6:00 PM – 2:00 AM				
+TimeZones	oct 28 9am-5pm et in london	display	Wednesday, 28 October, 1:00 PM – 9:00 PM				
+TimeZones	9am-5pm et in cet	badges	New York	Paris			
+TimeZones	9am-5pm	none					
+TimeZones	9am-5pm et in new york	none					
+TimeZones	9:30 am to 5:30 pm et in cet	display	3:30 PM – 11:30 PM				
+TimeZones	tomorrow at 1:30 pm et in tokyo	display	Saturday, 25 July at 2:30 AM				
+TimeZones	oct 31 9pm-5am et in london	display	Sunday, 1 November, 1:00 AM – 10:00 AM				
+TimeZones	2026-03-07 11pm-2:30am et in london	none					
+TimeZones	dec 31 10pm-2am et in london	display	Friday, 1 January, 2027, 3:00 AM – 7:00 AM				
+TimeZones	2026-03-08 2:30am et in london	none					
+TimeZones	1pm et in london, tokyo, sydney	display	6:00 PM · 2:00 AM (tomorrow) · 3:00 AM (tomorrow)				
+TimeZones	1pm et in london, tokyo, sydney	badges	New York	London · Tokyo · Sydney			
+TimeZones	1pm et in london, tokyo, sydney	copy	London 6:00 PM, Tokyo 2:00 AM, Sydney 3:00 AM				
+TimeZones	time in london, tokyo and sydney	display	1:18 AM · 9:18 AM · 10:18 AM				
+TimeZones	1pm et in london, nowhere	none					
+TimeZones	time in tokyo	display	09:18				en_US@hours=h23
+TimeZones	5pm in tokyo	display	02:00 (tomorrow)				en_US@hours=h23
+TimeZones	unix -1	display	31 December, 1969 at 23:59:59				en_US@hours=h23
+TimeZones	now + 90 min	display	24 July at 01:48				en_US@hours=h23
+TimeZones	time in sf	display	17:18 (yesterday)				en_GB
+TimeZones	hrs till 9am	badges	00:18	09:00			en_GB
+TimeZones	time in sf	display	5:18 pm (yesterday)				en_GB@hours=h12
+TimeZones	5:30 pm to London	display	6:30 PM				
+TimeZones	5 pm in Tokyo	display	2:00 AM (tomorrow)				
+TimeZones	5:30 am SF to London	display	1:30 PM				
+TimeZones	12 am SF to London	display	8:00 AM				
+TimeZones	12 pm SF to London	display	8:00 PM				
+TimeZones	5:30 pm in SF to London + 30 min	display	2:00 AM (tomorrow)				
+TimeZones	5:30 pm SF to London	copy	1:30 AM				
+TimeZones	13 pm SF to London	none					
+TimeZones	5:60 pm SF to London	none					
+TimeZones	5:30 pm SF + 30 min	display	1:00 AM (tomorrow)		2026-09-15T12:00:00Z		
+TimeZones	5:30pm SF - 2h	display	10:30 PM		2026-09-15T12:00:00Z		
+TimeZones	5:30pm in SF	display	10:30 AM		2026-09-15T12:00:00Z		
+TimeZones	5:30pm SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z		
+TimeZones	2:30 am SF	none			2026-03-08T12:00:00Z		
+TimeZones	time in nyc	display	8:18 PM (yesterday)				
+TimeZones	time in cet	display	2:18 AM				
+TimeZones	time in xyzzy	none					
+TimeZones	in tokyo	none					
+TimeZones	time in vie	display	2:18 AM				
+TimeZones	time in lhr	display	1:18 AM				
+TimeZones	time in nrt	display	9:18 AM				
+TimeZones	time in sfo	display	5:18 PM (yesterday)				
+TimeZones	time in vie	badges	UTC	Vienna			
+TimeZones	5pm vie in nrt	display	12:00 AM (tomorrow)				
+TimeZones	time in ist	badges	UTC	Kolkata			
+TimeZones	5pm london in sf + 2h	display	11:00 AM				
+TimeZones	5pm london in sf - 1 hour	display	8:00 AM				
+TimeZones	5pm london in sf + 30 min	display	9:30 AM				
+TimeZones	5pm london in sf + 2h	badges	London	Los Angeles			
+TimeZones	5pm london in sf + 2 kg	none					
+TimeZones	23:30 Pago Pago to Kiritimati	badges	Pago Pago	Kiritimati			
+TimeZones	00:30 Kiritimati to Pago Pago	badges	Kiritimati	Pago Pago			
+TimeZones	23:30 Pago Pago to Kiritimati	copy	12:30 AM				
+TimeZones	00:30 Kiritimati to Pago Pago	copy	11:30 PM				
+TimeZones	23:30 Pago Pago to Kiritimati + 30 min	display	1:00 AM (tomorrow)				
+TimeZones	00:30 Kiritimati to Pago Pago + 30 min	display	12:00 AM (yesterday)				
+TimeZones	diff paris	display	2:18 AM (+2h)				
+TimeZones	time diff tokyo	display	9:18 AM (+9h)				
+TimeZones	diff kolkata	display	5:48 AM (+5h 30m)				
+TimeZones	diff paris	badges	UTC	Paris			
+TimeZones	diff xyzzy	none					
+TimeZones	time in 4 hours	display	4:18 AM				
+TimeZones	time in 90 min	display	1:48 AM				
+TimeZones	time in 4 hours in san francisco	display	9:18 PM (yesterday)				
+TimeZones	time in 4 hours in sf	display	9:18 PM (yesterday)				
+TimeZones	time in 4 hours in sf	badges	UTC	Los Angeles			
+TimeZones	time in tokyo + 2	display	11:18 AM				
+TimeZones	time in tokyo - 2	display	7:18 AM (tomorrow)				
+TimeZones	5pm london in sf + 3	display	12:00 PM				
+TimeZones	time in 4	none					
+TimeZones	5 + 3	display	8				
+TimeZones	time in tokyo	display	9:18 AM				
+TimeZones	time\tin\ttokyo	display	9:18 AM				
+TimeZones	time in tokyo	display	9:18 AM				
+TimeZones	time in são paulo	display	9:18 PM (yesterday)				
+TimeZones	time in sao paulo	display	9:18 PM (yesterday)				
+TimeZones	time in zürich	display	2:18 AM				
+TimeZones	time in graz	badges	UTC	Vienna			
+TimeZones	time in salzburg	badges	UTC	Vienna			
+TimeZones	time in klagenfurt	badges	UTC	Vienna			
+TimeZones	time in hannover	badges	UTC	Berlin			
+TimeZones	time in stuttgart	badges	UTC	Berlin			
+TimeZones	time in basel	badges	UTC	Zurich			
+TimeZones	time in manchester	badges	UTC	London			
+TimeZones	time in florence	badges	UTC	Rome			
+TimeZones	time in lyon	badges	UTC	Paris			
+TimeZones	time in krakow	badges	UTC	Warsaw			
+TimeZones	time in düsseldorf	badges	UTC	Berlin			
+TimeZones	time in kraków	badges	UTC	Warsaw			
+TimeZones	time in malmö	badges	UTC	Stockholm			
+TimeZones	5pm graz in basel	badges	Vienna	Zurich			
+TimeZones	time in uk	display	1:18 AM				
+TimeZones	Time in UK	display	1:18 AM				
+TimeZones	time in united kingdom	badges	UTC	London			
+TimeZones	time in japan	badges	UTC	Tokyo			
+TimeZones	what time is it in germany	badges	UTC	Berlin			
+TimeZones	time in côte d’ivoire	badges	UTC	Abidjan			
+TimeZones	time in trinidad and tobago	badges	UTC	Port of Spain			
+TimeZones	5pm uk in japan	display	1:00 AM (tomorrow)				
+TimeZones	time in uk + 2	display	3:18 AM				
+TimeZones	time in usa	badges	UTC	New York			
+TimeZones	time in us	badges	UTC	New York			
+TimeZones	time in australia	badges	UTC	Sydney			
+TimeZones	time in canada	badges	UTC	Toronto			
+TimeZones	time in russia	badges	UTC	Moscow			
+TimeZones	time in uae	badges	UTC	Dubai			
+TimeZones	10 ms to us	display	10,000 µs				
+TimeZones	time in antarctica	none					
+TimeZones	SF time	display	5:18 PM (yesterday)				
+TimeZones	time SF	display	5:18 PM (yesterday)				
+TimeZones	current time to Tokyo	display	9:18 AM				
+TimeZones	what time is it to Tokyo	display	9:18 AM				
+TimeZones	Tokyo time	display	9:18 AM				
+TimeZones	  sF\tTiMe  	display	5:18 PM (yesterday)				
+TimeZones	San Francisco time	display	5:18 PM (yesterday)				
+TimeZones	Tokyo\ntime	display	9:18 AM				
+TimeZones	  TiMe\tSF  	display	5:18 PM (yesterday)				
+TimeZones	SF TiMe ZoNe	display	5:18 PM (yesterday)				
+TimeZones	TimeZone\nIn\tTokyo	display	9:18 AM				
+TimeZones	Canada\tTiMe ZoNe\tTo\nChina	display	8:00 PM		2026-09-15T12:00:00Z		
+Phrases	5:30pm SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z		
+Phrases	5:30 pm SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z		
+Phrases	5:30 pm SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z		
+Phrases	5:30 pm in SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z		
+Phrases	5:30 pm in SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z		
+Phrases	5:30 PM in San Francisco to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z		
+Phrases	5:30 PM in San Francisco to London	badges	Los Angeles	London	2026-09-15T12:00:00Z		
+Phrases	5:30 pm SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z		
+Phrases	5:30 pm SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z		
+Phrases	5:30 pm SF in London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z		
+Phrases	5:30 pm SF in London	badges	Los Angeles	London	2026-09-15T12:00:00Z		
+Phrases	5:30 pm SF at London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z		
+Phrases	5:30 pm SF at London	badges	Los Angeles	London	2026-09-15T12:00:00Z		
+Phrases	5:30 pm at SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z		
+Phrases	5:30 pm at SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z		
+Phrases	17:30 SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z		
+Phrases	17:30 SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z		
+Phrases	5:30pm SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30pm SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm in SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm in SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 PM in San Francisco to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 PM in San Francisco to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm SF in London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm SF in London	badges	Los Angeles	London	2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm SF at London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm SF at London	badges	Los Angeles	London	2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm at SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30 pm at SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	17:30 SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	17:30 SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	Asia/Shanghai	
+Phrases	5:30pm SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30pm SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm in SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm in SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 PM in San Francisco to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 PM in San Francisco to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm SF in London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm SF in London	badges	Los Angeles	London	2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm SF at London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm SF at London	badges	Los Angeles	London	2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm at SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	5:30 pm at SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	17:30 SF to London	display	1:30 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+Phrases	17:30 SF to London	badges	Los Angeles	London	2026-09-15T12:00:00Z	America/Los_Angeles	
+TimeZones	5pm SF to London	display	1:00 AM (tomorrow)		2026-09-15T12:00:00Z		
+TimeZones	5pm in SF to London	display	1:00 AM (tomorrow)		2026-09-15T12:00:00Z		
+TimeZones	5 pm in SF to London	display	1:00 AM (tomorrow)		2026-09-15T12:00:00Z		
+TimeZones	5pm SF to London	display	1:00 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+TimeZones	5pm in SF to London	display	1:00 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+TimeZones	5 pm in SF to London	display	1:00 AM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+TimeZones	5pm SF to London	display	1:00 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+TimeZones	5pm in SF to London	display	1:00 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+TimeZones	5 pm in SF to London	display	1:00 AM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-09-15T12:00:00Z		
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-09-15T12:00:00Z		
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-09-15T12:00:00Z		
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-09-15T12:00:00Z		
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-09-15T12:00:00Z		
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-09-15T12:00:00Z	Asia/Shanghai	
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-09-15T12:00:00Z	Asia/Shanghai	
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-09-15T12:00:00Z	Asia/Shanghai	
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-09-15T12:00:00Z	Asia/Shanghai	
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-09-15T12:00:00Z	Asia/Shanghai	
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-09-15T12:00:00Z	America/Los_Angeles	
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-09-15T12:00:00Z	America/Los_Angeles	
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-09-15T12:00:00Z	America/Los_Angeles	
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-09-15T12:00:00Z	America/Los_Angeles	
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-09-15T12:00:00Z	America/Los_Angeles	
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-09-30T12:00:00Z		
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-09-30T12:00:00Z		
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-09-30T12:00:00Z		
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-09-30T12:00:00Z		
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-09-30T12:00:00Z		
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-09-30T12:00:00Z	Asia/Shanghai	
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-09-30T12:00:00Z	Asia/Shanghai	
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-09-30T12:00:00Z	Asia/Shanghai	
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-09-30T12:00:00Z	Asia/Shanghai	
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-09-30T12:00:00Z	Asia/Shanghai	
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-09-30T12:00:00Z	America/Los_Angeles	
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-09-30T12:00:00Z	America/Los_Angeles	
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-09-30T12:00:00Z	America/Los_Angeles	
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-09-30T12:00:00Z	America/Los_Angeles	
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-09-30T12:00:00Z	America/Los_Angeles	
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-12-31T12:00:00Z		
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-12-31T12:00:00Z		
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-12-31T12:00:00Z		
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-12-31T12:00:00Z		
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-12-31T12:00:00Z		
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-12-31T12:00:00Z	Asia/Shanghai	
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-12-31T12:00:00Z	Asia/Shanghai	
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-12-31T12:00:00Z	Asia/Shanghai	
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-12-31T12:00:00Z	Asia/Shanghai	
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-12-31T12:00:00Z	Asia/Shanghai	
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-12-31T12:00:00Z	America/Los_Angeles	
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-12-31T12:00:00Z	America/Los_Angeles	
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-12-31T12:00:00Z	America/Los_Angeles	
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-12-31T12:00:00Z	America/Los_Angeles	
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-12-31T12:00:00Z	America/Los_Angeles	
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-03-08T12:00:00Z		
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-03-08T12:00:00Z		
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-03-08T12:00:00Z		
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-03-08T12:00:00Z		
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-03-08T12:00:00Z		
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-03-08T12:00:00Z	Asia/Shanghai	
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-03-08T12:00:00Z	Asia/Shanghai	
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-03-08T12:00:00Z	Asia/Shanghai	
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-03-08T12:00:00Z	Asia/Shanghai	
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-03-08T12:00:00Z	Asia/Shanghai	
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-03-08T12:00:00Z	America/Los_Angeles	
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-03-08T12:00:00Z	America/Los_Angeles	
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-03-08T12:00:00Z	America/Los_Angeles	
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-03-08T12:00:00Z	America/Los_Angeles	
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-03-08T12:00:00Z	America/Los_Angeles	
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-11-01T12:00:00Z		
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-11-01T12:00:00Z		
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-11-01T12:00:00Z		
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-11-01T12:00:00Z		
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-11-01T12:00:00Z		
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-11-01T12:00:00Z	Asia/Shanghai	
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-11-01T12:00:00Z	Asia/Shanghai	
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-11-01T12:00:00Z	Asia/Shanghai	
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-11-01T12:00:00Z	Asia/Shanghai	
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-11-01T12:00:00Z	Asia/Shanghai	
+TimeZones	23:30 Pago Pago to Kiritimati	display	12:30 AM (in 2 days)		2026-11-01T12:00:00Z	America/Los_Angeles	
+TimeZones	00:30 Kiritimati to Pago Pago	display	11:30 PM (2 days ago)		2026-11-01T12:00:00Z	America/Los_Angeles	
+TimeZones	22:59 Pago Pago to Kiritimati	display	11:59 PM (tomorrow)		2026-11-01T12:00:00Z	America/Los_Angeles	
+TimeZones	01:00 Kiritimati to Pago Pago	display	12:00 AM (yesterday)		2026-11-01T12:00:00Z	America/Los_Angeles	
+TimeZones	12:00 Pago Pago to Pago Pago	display	12:00 PM		2026-11-01T12:00:00Z	America/Los_Angeles	
+Units	10km to mi	display	6.213711922 mi				
+Units	10 km in miles	display	6.213711922 mi				
+Units	5ft in cm	display	152.4 cm				
+Units	1 m to ft	display	3.280839895 ft				
+Units	10 cm in in	display	3.937007874 in				
+Units	16 oz to lb	display	1 lb				
+Units	2.2 lbs to kg	display	0.997903214 kg				
+Units	100 C to F	display	212 °F				
+Units	32F to C	display	0 °C				
+Units	273.15K to C	display	0 °C				
+Units	273.15 K to C	display	0 °C				
+Units	10 k to c	display	-263.15 °C				
+Units	0 F to C	display	-17.77777778 °C				
+Units	300 K to C	display	26.85 °C				
+Units	90min to hr	display	1.5 hr				
+Units	2hr to min	display	120 min				
+Units	1day to sec	display	86,400 s				
+Units	1 week to hr	display	168 hr				
+Units	3 months to days	display	91.310625 day				
+Units	3.5 years to days	display	1,278.34875 day				
+Units	3.5 years to days	copy	1278.34875 day				
+Units	1month in days	display	30.436875 day				
+Units	1mo -> s	display	2,629,746 s				
+Units	1YEAR to s	display	31,556,952 s				
+Units	1yr to months	display	12 mo				
+Units	12 months to years	display	1 yr				
+Units	365.2425 days to year	display	1 yr				
+Units	-0.5 years to months	display	-6 mo				
+Units	0 months to days	display	0 day				
+Units	(1 year + 6 months) to days	display	547.86375 day				
+Units	3.5 years to days	badges	Years	Days			
+Units	2 acre to m2	display	8,093.712845 m²				
+Units	1 m² to ft²	display	10.76391042 ft²				
+Units	2L -> mL	display	2,000 mL				
+Units	1 cup to tbsp	display	16 tbsp				
+Units	1 gal to L	display	3.785411784 L				
+Units	1 GiB to MB	display	1,073.741824 MB				
+Units	1 GB to MiB	display	953.6743164 MiB				
+Units	8 bit to byte	display	1 B				
+Units	2*5 km to mi	display	6.213711922 mi				
+Units	10kg to sec	error	Cannot convert Weight to Time.				
+Units	100 mL to km	error	Cannot convert Volume to Length.				
+Units	1 GB to hr	error	Cannot convert Digital Storage to Time.				
+Units	1 year to kg	error	Cannot convert Time to Weight.				
+Units	1m	display	3 feet 3.37007874 inches				
+Units	1m	expression	1 m				
+Units	1m	badges	Meters	Feet			
+Units	1hr	display	60 min				
+Units	1hr	badges	Hours	Minutes			
+Units	3 weeks	display	21 day				
+Units	3 days	display	72 hr				
+Units	3 months	display	91.310625 day				
+Units	3.5 years	display	1,278.34875 day				
+Units	3 months	badges	Months	Days			
+Units	3.5 years	badges	Years	Days			
+Units	5ft	display	1.524 m				
+Units	100g	display	3.527396195 oz				
+Units	2*3 kg	display	6 kg				
+Units	20 celsius	display	68 °F				
+Units	50cm	display	19.68503937 in				
+Units	100 c	display	212 °F				
+Units	32f	display	0 °C				
+Units	10C	display	50 °F				
+Units	10ºC	display	50 °F				
+Units	50 ºf	display	10 °C				
+Units	5 k	none					
+Units	10kg + 5kg	display	15 kg				
+Units	10kg + 5kg	copy	15 kg				
+Units	10kg + 5kg	expression	10 kg + 5 kg				
+Units	10kg * 3%	expression	10 kg × 3%				
+Units	(10kg + 5kg) * 3%	expression	(10 kg + 5 kg) × 3%				
+Units	-5kg + 2kg	expression	-5 kg + 2 kg				
+Units	5 feet 3 inches	expression	5 ft 3 in				
+Units	hypot(3m,400cm)	expression	hypot(3 m, 400 cm)				
+Units	min(1km,999m)	expression	min(1 km, 999 m)				
+Units	round(2.567km,1)	expression	round(2.567 km, 1)				
+Units	2*sqrt(9)m	expression	2 × sqrt(9) m				
+Units	cube root of -8m3	expression	cube root of -8 m³				
+Units	15% of -2kg	expression	15% of -2 kg				
+Units	10kg - 5kg	expression	10 kg - 5 kg				
+Units	2 * 5feet 3inches	expression	2 × 5 ft 3 in				
+Units	10kg + 5kg	badges	Expression	Kilograms			
+Units	10kg + 10g	display	10,010 g				
+Units	10kg + 500g	display	10,500 g				
+Units	500g + 1kg	display	1.5 kg				
+Units	500g + 1kg	copy	1.5 kg				
+Units	10lb + 5kg	display	9.5359237 kg				
+Units	1m + 50cm	display	150 cm				
+Units	2hr + 30min	display	150 min				
+Units	1GiB + 512MiB	display	1,536 MiB				
+Units	1L - 250mL	display	750 mL				
+Units	-5kg + 2kg	display	-3 kg				
+Units	-(2kg + 500g)	display	-2,500 g				
+Units	10 pounds + 5 pounds	display	15 lb				
+Units	1m² + 10ft²	display	20.76391042 ft²				
+Units	1L + 1cup	display	5.226752838 cup				
+Units	1GB + 1GiB	display	1.931322575 GiB				
+Units	90deg + 1rad	display	2.570796327 rad				
+Units	60mph + 10kmh	display	106.56064 km/h				
+Units	1bar + 10psi	display	24.50377377 psi				
+Units	1Gbps + 500Mbps	display	1,500 Mbps				
+Units	10kg + 2 * 5kg	display	20 kg				
+Units	(10kg + 5kg) * 2	display	30 kg				
+Units	2 * (3kg + 500g)	display	7,000 g				
+Units	20kg / 2 + 3kg	display	13 kg				
+Units	20kg / (2 + 3)	display	4 kg				
+Units	5kg * 3	display	15 kg				
+Units	10kg / 4	display	2.5 kg				
+Units	5kg / 2kg	display	2.5				
+Units	5kg / 2kg	badges	Expression	Result			
+Units	5kg / 500g	display	10				
+Units	1kg / 3	display	0.3333333333 kg				
+Units	10kg * (2 + 3)	display	50 kg				
+Units	10kg / (2 * 5)	display	1 kg				
+Units	(10kg * 3) / 5kg	display	6				
+Units	10kg / (5kg / 2)	display	4				
+Units	(2kg + 500g) * 4	display	10,000 g				
+Units	(20kg - 5kg) / 3	display	5 kg				
+Units	10kg + 20%	display	12 kg				
+Units	10kg - 20%	display	8 kg				
+Units	10kg * 20%	display	2 kg				
+Units	10kg * 3%	display	0.3 kg				
+Units	3% * 10kg	display	0.3 kg				
+Units	10kg * 0%	display	0 kg				
+Units	10kg * -3%	display	-0.3 kg				
+Units	10kg / 25%	display	40 kg				
+Units	10kg / 200%	display	5 kg				
+Units	10kg * 3% + 1kg	display	1.3 kg				
+Units	(10kg + 5kg) * 3%	display	0.45 kg				
+Units	10kg * 3% to g	display	300 g				
+Units	10kg * 3% to g	copy	300 g				
+Units	20% of (10kg + 5kg)	display	3 kg				
+Units	3% of 10kg	display	0.3 kg				
+Units	10kg / 0%	none					
+Units	19m + 47%	display	27.93 m				
+Units	10km to mi *	expression	10km to mi ×				
+Units	10km to mi *	display	6.213711922 mi				
+Units	255 to hex +	expression	255 to hex +				
+Units	0xff -	badges	Hexadecimal	Decimal			
+Units	0xff -	display	255				
+Units	(1kg + 500g) to lb	display	3.306933933 lb				
+Units	10kg + 500g to lb	display	23.14853753 lb				
+Units	(10lb + 5kg) to kg	display	9.5359237 kg				
+Units	(1m + 50cm) to ft	display	4.921259843 ft				
+Units	(1kg + 500g) to lb	badges	Expression	Pounds			
+Units	(1kg + 500g) to m	error	Cannot convert Weight to Length.				
+Units	5 feet 3 inches to cm	display	160.02 cm				
+Units	5 feet 3 inches	display	5.25 ft				
+Units	1hr 30min	display	1.5 hr				
+Units	5feet + 1m	display	2.524 m				
+Units	5feet + 1m	badges	Expression	Meters			
+Units	1kg + 500g + 2lb	display	5.306933933 lb				
+Units	2 * 5kg	display	10 kg				
+Units	3 * 2m	display	6 m				
+Units	20 celsius + 10 celsius	display	30 °C				
+Units	68 fahrenheit - 32 fahrenheit	display	36 °F				
+Units	20 celsius + 50 fahrenheit	error	Cannot combine temperatures with different units.				
+Units	1kg + 1m	error	Cannot add Weight and Length.				
+Units	1kg + 1hr	error	Cannot add Weight and Time.				
+Units	1kg + 1	display	2 kg				
+Units	10kg + 5	display	15 kg				
+Units	5kg+5	display	10 kg				
+Units	5 + 10kg	display	15 kg				
+Units	5kg+5	badges	Expression	Kilograms			
+Units	10kg + -20%	display	9.8 kg				
+Units	1hr 30	none					
+Units	5 feet 3	none					
+Units	1kg * 1m	display	1 kg·m				
+Units	1cm/m	display	0.01				
+Units	sqrt(4m) to cm^0.5	display	20 cm^0.5				
+Units	1 kg/m3 to g/cm3	display	0.001 g/cm³				
+Units	10m * 2s to cm*s	display	2,000 cm·s				
+Units	2kg / 4m3	display	0.5 kg/m³				
+Units	1kg/m3 + 1g/cm3	display	1.001 g/cm³				
+Units	60 miles per hour to km/h	display	96.56064 km/h				
+Units	10 divided by 2	display	5				
+Units	10 plus 5	display	15				
+Units	10 minus 3	display	7				
+Units	6 times 7	display	42				
+Units	10 multiplied by 3	display	30				
+Units	pages per	none					
+Units	world times 5	none					
+Units	2 celsius * 3m	error	Multiplication of these unit values is not supported.				
+Units	(2m)^2	display	4 m²				
+Units	5m * 4m to ft2	display	215.2782083 ft²				
+Units	2m * 30cm	display	0.6 m²				
+Units	2m * 3m * 4m to l	display	24,000 L				
+Units	1 ft³ to l	display	28.31684659 L				
+Units	1m3	display	1,000 L				
+Units	1cm3	display	1 mL				
+Units	1dm³ to l	display	1 L				
+Units	(2dm)^3 to l	display	8 L				
+Units	1dL to cl	display	10 cL				
+Units	3 * 2cl 5ml to ml	display	75 mL				
+Units	1 fl oz to ml	display	29.57352956 mL				
+Units	250ml to fl oz	display	8.453505675 fl oz				
+Units	2m * 30cm * 40cm to l	display	240 L				
+Units	pi * (10cm)^2 * 30cm to l	display	9.424777961 L				
+Units	4/3 * pi * (10cm)^3 to l	display	4.188790205 L				
+Units	500l / (2m * 1m) to cm	display	25 cm				
+Units	cbrt(8l) to cm	display	20 cm				
+Units	10l / 2min to l/min	display	5 L/min				
+Units	10l/min * 30s to l	display	5 L				
+Units	150l / 10l/min to duration	display	15 min				
+Units	1m³/h to l/min	display	16.66666667 L/min				
+Units	60l/min to m3/h	display	3.6 m³/h				
+Units	2gpm to l/min	display	7.570823568 L/min				
+Units	10l + 2l/min	error	Cannot add Volume and Volume Flow Rate.				
+Units	1m3/x	none					
+Units	100 Mbps to MB/s	display	12.5 MB/s				
+Units	1 MiB/s to Mbps	display	8.388608 Mbps				
+Units	1GB / 10MB/s to s	display	100 s				
+Units	500 Mbps in MBps	display	62.5 MBps				
+Units	500 Mbps in MBps	copy	62.5 MBps				
+Units	500 Mbps in MBps	expression	500 Mbps				
+Units	500 Mbps in MBps	badges	Megabits per Second	Megabytes per Second			
+Units	62.5 MBps to Mbps	display	500 Mbps				
+Units	500Mbps -> MBps	display	62.5 MBps				
+Units	500 Mbps → MBps	display	62.5 MBps				
+Units	8 bps to Bps	display	1 Bps				
+Units	8 Kbps to kBps	display	1 kBps				
+Units	1 KBps to kbps	display	8 Kbps				
+Units	1 Gbps to GBps	display	0.125 GBps				
+Units	1 TBps to Tbps	display	8 Tbps				
+Units	1 MBps to kBps	display	1,000 kBps				
+Units	1 GBps to MBps	display	1,000 MBps				
+Units	1 TBps to GBps	display	1,000 GBps				
+Units	1 MBps to MB/s	display	1 MB/s				
+Units	8 Mb/s to MBps	display	1 MBps				
+Units	1 MiB/s to MBps	display	1.048576 MBps				
+Units	MBps Mbps	display	8 Mbps				
+Units	1 Bps	display	8 bps				
+Units	1 kBps	display	8 Kbps				
+Units	1 MBps	display	8 Mbps				
+Units	1 GBps	display	8 Gbps				
+Units	1 TBps	display	8 Tbps				
+Units	500 Mbps + 62.5 MBps	display	125 MBps				
+Units	1GB / 10MBps to s	display	100 s				
+Units	8kbit to B	display	1,000 B				
+Units	1um to nm	display	1,000 nm				
+Units	1 GHz to MHz	display	1,000 MHz				
+Units	500 microseconds to ms	display	0.5 ms				
+Units	1ton to kg	display	1,000 kg				
+Units	1stone to kg	display	6.35029318 kg				
+Units	1nmi to km	display	1.852 km				
+Units	1ukgal to l	display	4.54609 L				
+Units	1ukpint to ml	display	568.26125 mL				
+Units	100hp to kw	display	74.56998716 kW				
+Units	3000rpm to hz	display	50 Hz				
+Units	1btu to kj	display	1.055055853 kJ				
+Units	1lbf to n	display	4.448221615 N				
+Units	3000px / 300ppi to inches	display	10 in				
+Units	5in * 300PPI	display	1,500 px				
+Units	5in * 300ppi	copy	1500px				
+Units	300ppi * 5in	display	1,500 px				
+Units	3000 pixels / 10in to ppi	display	300 ppi				
+Units	3000px / 10in	badges	Expression	Pixels per Inch			
+Units	3000px / 300px/in to cm	display	25.4 cm				
+Units	300ppi to px/cm	display	118.1102362 px/cm				
+Units	100px/cm to ppi	display	254 ppi				
+Units	1px/mm to ppi	display	25.4 ppi				
+Units	100px/m * 1m	display	100 px				
+Units	300ppi	display	118.1102362 px/cm				
+Units	1920px * 1080px	display	2,073,600 px²				
+Units	sqrt(9px²)	display	3 px				
+Units	sqrt((3840px)^2 + (2160px)^2) / 27in	display	163.1783089 ppi				
+Units	(300ppi * 2.54cm) / 300px	display	1				
+Units	3000px to cm	error	Cannot convert Pixels to Length.				
+Units	10px + 1in	error	Cannot add Pixels and Length.				
+Units	3000px / 0ppi	none					
+Units	pixels	none					
+Units	16px to rem	display	1 rem				
+Units	1.5rem to px	display	24 px				
+Units	1.5rem to px	copy	24px				
+Units	24px	copy	1.5rem				
+Units	2000rem	copy	32000px				
+Units	1rem + 8px	copy	24px				
+Units	300ppi to px/cm	copy	118.1102362 px/cm				
+Units	rem to px	display	16 px				
+Units	rem px	display	16 px				
+Units	24px	display	1.5 rem				
+Units	24px	badges	Pixels	REM			
+Units	2rem	display	32 px				
+Units	2em	display	32 px				
+Units	0.875 rems	display	14 px				
+Units	1em to rem	display	1 rem				
+Units	1rem + 8px	display	24 px				
+Units	8px + 1rem	display	1.5 rem				
+Units	2rem * 3	display	6 rem				
+Units	32px / 1rem	display	2				
+Units	48rem / 96ppi to in	display	8 in				
+Units	1rem to cm	error	Cannot convert Pixels to Length.				
+Units	rem	none					
+Units	20m2 / 4m	display	5 m				
+Units	sqrt(25m2)	display	5 m				
+Units	cbrt(-8m3)	display	-2 m				
+Units	pi * (2m)^2 to m2	display	12.56637061 m²				
+Units	sin(30deg) * 10m	display	5 m				
+Units	100km / 2h to km/h	display	50 km/h				
+Units	90km/h * 20min to km	display	30 km				
+Units	100km / 50km/h to h	display	2 hr				
+Units	1GB / 100mbps to s	display	80 s				
+Units	1500w * 2h to kwh	display	3 kWh				
+Units	5 watt * 3h 30min	display	17.5 Wh				
+Units	3h 30min * 5 watt	display	17.5 Wh				
+Units	5 watt * 3h 30min to kwh	display	0.0175 kWh				
+Units	5 watt * 3h 30min to j	display	63,000 J				
+Units	5 watt * 3h 30min	copy	17.5 Wh				
+Units	5w * 3h 30min + 2wh	display	19.5 Wh				
+Units	2kw * 3h 30min	display	7 kWh				
+Units	5w * 30s	display	150 J				
+Units	12V * 2A	display	24 W				
+Units	12V / 6ohm	display	2 A				
+Units	12V / 2A	display	6 Ω				
+Units	2A * 6Ω	display	12 V				
+Units	24W / 12V	display	2 A				
+Units	500mA * 3h 30min	display	1,750 mAh				
+Units	2000mAh / 500mA to hours	display	4 hr				
+Units	12V * 2Ah to wh	display	24 Wh				
+Units	10Wh / 5V to mah	display	2,000 mAh				
+Units	3600 coulombs to ah	display	1 Ah				
+Units	1mW to W	display	0.001 W				
+Units	500mA	display	0.5 A				
+Units	1MW to W	display	1,000,000 W				
+Units	1MWh to kwh	display	1,000 kWh				
+Units	1mΩ to ohm	display	0.001 Ω				
+Units	1MΩ to ohm	display	1,000,000 Ω				
+Units	2 * 5feet 3inches	display	10.5 ft				
+Units	90km / 1h 30min to km/h	display	60 km/h				
+Units	2 * 1h 30min 15s to s	display	10,830 s				
+Units	5w * 3h + 30min	error	Cannot add Energy and Time.				
+Units	5w * 3h 30	none					
+Units	10n / 2m2 to pa	display	5 Pa				
+Units	10m/s / 2s	display	5 m/s²				
+Units	2kg * 3m/s²	display	6 N				
+Units	100 / s to hz	display	100 Hz				
+Units	1000 / (3/s)	display	333.3333333 s				
+Units	65535 / (100/s) to minutes	display	10.9225 min				
+Units	1000 / 3 / s	display	333.3333333 Hz				
+Units	100 / sec	none					
+Units	(1hr + 30min) to timespan	display	1 hr 30 min				
+Units	100km / 40km/h to duration	display	2 hr 30 min				
+Units	1m / 0s	none					
+Units	(2m)^0.5	display	1.414213562 m^0.5				
+Units	sqrt(4kg)	display	2 kg^0.5				
+Units	1kg!	none					
+Units	10kg +	display	10 kg				
+Units	10kg +	copy	10 kg				
+Units	10kg +	expression	10 kg +				
+Units	10kg +	badges	Expression	Kilograms			
+Units	10kg + nonsense	none					
+Units	10unknown + 5unknown	none					
+Units	10kg / 0	none					
+Units	1234kg + 1kg	display	1,235 kg				
+Units	1234kg + 1kg	copy	1235 kg				
+Units	1 deg	display	0.01745329252 rad				
+Units	1 deg	expression	1 deg				
+Units	1 deg	badges	Degrees	Radians			
+Units	90 deg to rad	display	1.570796327 rad				
+Units	1 rad to deg	display	57.29577951 deg				
+Units	1 turn to deg	display	360 deg				
+Units	200 grad to deg	display	180 deg				
+Units	day to s	display	86,400 s				
+Units	deg to rad	display	0.01745329252 rad				
+Units	m to ft	display	3.280839895 ft				
+Units	day s	display	86,400 s				
+Units	day s	badges	Days	Seconds			
+Units	days s	display	86,400 s				
+Units	hr min	display	60 min				
+Units	m s	none					
+Units	100 kmh to mph	display	62.13711922 mph				
+Units	60 mph to kmh	display	96.56064 km/h				
+Units	100 mbps to kbps	display	100,000 Kbps				
+Units	100 kmh to mph	badges	Kilometers per Hour	Miles per Hour			
+Units	36 mpg	display	15.30517347 km/L				
+Units	36 mpg	badges	Miles per Gallon	Kilometers per Liter			
+Units	15 km/l to mpg	display	35.2821875 mpg				
+Units	100 mi / 4 gal to mpg	display	25 mpg				
+Units	24.5 l / 350 km to l/100km	display	7 L/100km				
+Units	1 / 36 mpg to l/100km	display	6.533738426 L/100km				
+Units	30 mpg to l/100km	display	7.840486111 L/100km				
+Units	6.5 l/100km to mpg	display	36.18685897 mpg				
+Units	8 l/100km to km/l	display	12.5 km/L				
+Units	10 km/h to min/km	display	6 min/km				
+Units	6 min/km to km/h	display	10 km/h				
+Units	10 mph to min/mi	display	6 min/mi				
+Units	0 mpg to l/100km	none					
+Units	1 hz to s	error	Cannot convert Frequency to Time.				
+Units	10 km to min/km	error	Cannot convert Length to Compound Units.				
+Units	10 mpg to kg	error	Cannot convert Fuel Economy to Weight.				
+Units	1 m2 to mpg	error	Cannot convert Area to Fuel Economy.				
+Units	10 mpg to m2	error	Cannot convert Fuel Economy to Area.				
+Units	10 m2 to m^-2	error	Cannot convert Area to Compound Units.				
+Units	1 ha to mpg	error	Cannot convert Area to Fuel Economy.				
+Units	5m * 4m to mpg	error	Cannot convert Area to Fuel Economy.				
+Units	100 mi / 4 gal to l/100km	display	9.408583333 L/100km				
+Units	24.5 l / 350 km to mpg	display	33.60208333 mpg				
+Units	(24.5 l / 350 km) to km/l	display	14.28571429 km/L				
+Units	0 mi / 4 gal to l/100km	none					
+Units	5 mbar	display	0.07251886887 psi				
+Units	5 kPa	display	0.7251886887 psi				
+Units	5 hPa	display	0.07251886887 psi				
+Units	5 mmHg	display	0.0966838873 psi				
+Units	5 Torr	display	0.09668387352 psi				
+Units	100 bps	display	0.1 Kbps				
+Units	1 Tbps	display	1,000 Gbps				
+Units	100 km/h to mph	display	62.13711922 mph				
+Units	60 mph in km/h	display	96.56064 km/h				
+Units	5 m/s to km/h	display	18 km/h				
+Units	100 km/h	display	62.13711922 mph				
+Units	100 km/h to mph	expression	100 km/h				
+Units	5 m/s to km/h	badges	Meters per Second	Kilometers per Hour			
+Units	100 mbit/s to mbps	display	100 Mbps				
+Units	10/2	display	5				
+Units	6/2(1+2)	display	9				
+Units	10 m / 2	display	5 m				
+Units	1 km/x	none					
+Units	2 businessdays to hours	display	16 hr				
+Units	55h in workdays	badges	Hours	Workdays			
+Units	145 mins to timespan	display	2 hr 25 min				
+Units	1 month to timespan	display	4 wk 2 day 10 hr 29 min 6 s				
+Units	8700 s to timespan	display	2 hr 25 min				
+Units	90000 s to timespan	display	1 day 1 hr				
+Units	55 h to timespan	display	2 day 7 hr				
+Units	1000000 s to timespan	display	1 wk 4 day 13 hr 46 min 40 s				
+Units	145 mins to timespan	badges	Minutes	Timespan			
+Units	10 km to timespan	none					
+Units	10kg to lb + 3lb	display	25.04622622 lb				
+Units	10kg to lb - 1lb	display	21.04622622 lb				
+Units	100 km/h to mph + 3mph	display	65.13711922 mph				
+Units	10km to mi + 3mi	display	9.213711922 mi				
+Units	10kg to lb + 3lb + 1lb	display	26.04622622 lb				
+Units	10km to mi + 3mi to km	display	14.828032 km				
+Units	10kg to lb + 3	display	25.04622622 lb				
+Units	1kg to m + 3	error	Cannot convert Weight to Length.				
+Units	1kg + 1kg to g	display	2,000 g				
+Units	2hr + 30min to min	display	150 min				
+Wording	20 percent of 50	display	10				
+Wording	20 per cent of 50	display	10				
+Wording	3 raised to 4	display	81				
+Wording	3 raised to the power of 4	display	81				
+Wording	2 exponent 10	display	1,024				
+Wording	3 to the 4	display	81				
+Wording	56 to the nearest 10	display	60				
+Wording	squared root of 81	display	9				
+Wording	cubed root of 27	display	3				
+Wording	2 trillion	display	2,000,000,000,000				
+Wording	1.5 quadrillion	copy	1500000000000000				
+Wording	1 to the moon	none					
+Wording	what is 20% of 50	display	10				
+Wording	20% of 50?	display	10				
+Wording	calculate 2 + 3	display	5				
+Wording	what is 5 km in miles	display	3.106855961 mi				
+Wording	what is	none					
+Wording	calculate	none					
+Wording	convert 5 km into miles	display	3.106855961 mi				
+Wording	convert 10 kg to lb	display	22.04622622 lb				
+Wording	5 km is what in miles	display	3.106855961 mi				
+Wording	5 km is how many miles	display	3.106855961 mi				
+Wording	how many feet in a mile	display	5,280 ft				
+Wording	how many seconds are in a day	display	86,400 s				
+Wording	seconds in 3 days	display	259,200 s				
+Wording	cm in 5 inches	display	12.7 cm				
+Wording	how many feet in a mile	badges	Miles	Feet			
+Wording	m in ft	display	3.280839895 ft				
+Wording	feet in mile	display	0.0001893939394 mi				
+Wording	how many	none					
+Wording	convert	none					
+Wording	xyz in a mile	none					
+Wording	rate my app	none					
+Wording	remainder of 20 divided by 3	display	2				
+Wording	remainder of 20 divided by 3	badges	Expression	Remainder			
+Wording	is 97 prime	display	true				
+Wording	is 91 a prime number	display	false				
+Wording	is prime 2	display	true				
+Wording	is 9007199254740881 prime	display	true				
+Wording	is 2.5 prime	none					
+Wording	is prime	none					
+Wording	prime video	none					
+Wording	clamp 20 between 5 and 15	display	15				
+Wording	clamp 2 from 5 to 15	display	5				
+Wording	clamp 10 5 15	display	10				
+Wording	clamp 30 cm between 1 m and 2 m	display	1 m				
+Wording	clamp 20 between 15 and 5	none					
+Wording	clamp	none					
+Wording	6 is to 600 as what is to 8	display	0.08				
+Wording	6 is to 600 as 8 is to what	display	800				
+Wording	6 to 600 as 8 to what	display	800				
+Wording	2 km is to 4 km as what is to 10 kg	display	5 kg				
+Wording	5 choose 3	display	10				
+Wording	5 permutation 3	display	60				
+Wording	3 combinations of 5	display	10				
+Wording	3 permutations of 5	display	60				
+Wording	5 choose 3	badges	Expression	Combinations			
+Wording	3 choose 5	none					
+Wording	logarithm 81 base 3	display	4				
+Wording	logarithm of 20 to base 4	display	2.160964047				
+Wording	log base 2 of 1024	display	10				
+Wording	1000 is 10 to the power of what	display	3				
+Wording	4 to what power is 64	display	3				
+Wording	5 root of 32	display	2				
+Wording	5 as multiplier of 1	display	5x				
+Wording	5 is what multiplier of 1	display	5x				
+Wording	5 as multiplier on 1	display	4x				
+Wording	5 as multiplier off 10	display	0.5x				
+Wording	10 to 20 as multiplier	display	2x				
+Wording	10 to 20	none					
+Wording	median of 3, 1, 2	display	2				
+Wording	median of 1, 2, 3 and 4	display	2.5				
+Wording	count of 4, 8, 15, 16, 23, 42	display	6				
+Wording	standard deviation of 2, 4, 4, 4, 5, 5, 7, 9	display	2.138089935				
+Wording	std dev of 1, 2	display	0.7071067812				
+Wording	sum of 1 km and 500 m	display	1.5 km				
+Wording	midpoint of 2 and 32	display	17				
+Wording	halfway between 2 and 32	display	17				
+Wording	gcf of 20 and 30	display	10				
+Wording	greatest common divisor of 20 and 30	display	10				
+Wording	lowest common multiple of 4 and 6	display	12				
+Wording	median(1, 5, 2, 8)	display	3.5				
+Wording	median(3 km, 1 km, 2 km)	display	2 km				
+Wording	median of 3, 1, 2	badges	Expression	Median			
+Wording	median	none					
+Wording	sum of	none					
+Wording	20% from 100	display	20				
+Wording	take 20% off 100	display	80				
+Wording	20% off of 100	display	80				
+Wording	20% markup on 50	display	60				
+Wording	20% of what is 30	display	150				
+Wording	20% off what is 30	display	37.5				
+Wording	20% on what is 30	display	25				
+Wording	what % is 25 of 100	display	25%				
+Wording	10 is % of 20	display	50%				
+Wording	10 is what % 20	display	50%				
+Wording	10 as % 20	display	50%				
+Wording	10 is what % with 20	display	33.33333333%				
+Wording	10 as discount off 20	display	50%				
+Wording	% change from 10 to 20	display	100%				
+Wording	% increase from 10 to 20	display	100%				
+Wording	% decrease from 20 to 10	display	-50%				
+Wording	what % change is 10 to 20	display	100%				
+Wording	15 as % after adding 3	display	25%				
+Wording	15 is what % after +3	display	25%				
+Wording	if 30 is 20%, what is 50%	display	75				
+Wording	if 30 is 20% what is 60	display	40%				
+Wording	if 20% is 30, what is 50%	display	75				
+Wording	4 out of 10	display	40%				
+Wording	10% tax on 100	display	110				
+Wording	10% tax of 110	display	11				
+Wording	10% tax in 110	display	10				
+Wording	20% vat in 120	display	20				
+Wording	10% sales tax on 100	display	110				
+Wording	20% vat in 120	badges	Expression	Tax			
+Wording	round 56.2 up	display	57				
+Wording	round 56.8 down	display	56				
+Wording	round 56 up to nearest 10	display	60				
+Wording	round 51 to next 10	display	60				
+Wording	round 59 down to last 10	display	50				
+Wording	round 56 up to 10	display	60				
+Wording	round 56.789 to 1 digit	display	56.8				
+Wording	round 3.14159 to 2 decimal points	display	3.14				
+Wording	3.3 to nearest quarter	display	3.25				
+Wording	round 3.14159 to nearest 8th	display	3.125				
+Wording	0.75 to fraction	display	3/4				
+Wording	0.375 as frac	display	3/8				
+Wording	round 56 to 10	none					
+Wording	round up	none					
+Wording	1234567 to sci	display	1.234567e6				
+Wording	0.000123 to scientific notation	display	1.23e-4				
+Wording	-4500 to sci	display	-4.5e3				
+Wording	1234567 to sci	copy	1.234567e6				
+Wording	51.4772° to dms	display	51° 28′ 37.92″				
+Wording	1 rad to dms	display	57° 17′ 44.81″				
+Wording	5400 seconds to hms	display	1h 30m 0s				
+Wording	1.5e3 to number	display	1,500				
+Wording	2 to multiplier	display	2x				
+Wording	255 to base 7	display	513				
+Wording	35 to base 36	display	Z				
+Wording	255 to base 16	display	0xFF				
+Wording	255 to base 7	badges	Decimal	Base 7			
+Wording	90 min to laptime	display	01:30:00				
+Wording	75.5 seconds to lap time	display	00:01:15.5				
+Wording	440 hz to pitch	display	A4				
+Wording	261.63 hz to pitch	display	C4				
+Wording	1 khz to note	display	B5				
+Wording	c4 to hz	display	261.6255653 Hz				
+Wording	4° in nautical miles	display	240 nmi				
+Wording	60 arcsec in nmi	display	1 nmi				
+Wording	240 nmi in degrees	display	4 deg				
+Wording	bb3 to hz	display	233.0818808 Hz				
+Wording	a4 paper	none					
+Wording	1.75 as improper	display	7/4				
+Wording	1.75 as mixed number	display	1 3/4				
+Wording	0.5 as mixed	display	1/2				
+Wording	speed of light in km/s	display	299,792.458 km/s				
+Wording	speed of light in km/s	badges	Speed Of Light	Kilometers per Second			
+Wording	speed of light	display	299,792,458 m/s				
+Wording	absolute zero in f	display	-459.67 °F				
+Wording	boltzmann constant	display	1.380649e-23 J/K				
+Wording	gravity falls	none					
+Wording	molar mass of C6H12O6	display	180.156 g/mol				
+Wording	molar mass of	none					
+Wording	molar mass of CuSO4·5H2O	display	249.677 g/mol				
+Wording	Ca(OH)2 molar mass	display	74.092 g/mol				
+Wording	molar mass of CO2	display	44.009 g/mol				
+Wording	molar mass of h2so4	display	98.072 g/mol				
+Wording	molar mass of co2	none					
+Wording	molar mass of caco3	none					
+Wording	molar mass of sio2	none					
+Wording	molar mass of NaCl	display	58.44 g/mol				
+Wording	molar mass of Xx2	none					
+Wording	molar mass of water	none					
+Wording	iron molar mass	none					
+Wording	molar mass of Carbon	none					
+Wording	100 gr to g	none					
+Wording	100 grains to g	display	6.479891 g				
+Wording	5:00 min/km in km/h	display	12 km/h				
+Wording	4:30 min/mi to km/h	display	21.45792 km/h				
+Wording	first 10 characters of "hello"	display	hello				
+Wording	last 2 words of "one two three"	display	two three				
+Wording	length of "hello world"	display	11				
+Wording	"hello" in uppercase	display	HELLO				
+Wording	5" to cm	display	12.7 cm				
+Wording	5" + 3"x	none					
+Wording	100 eV to J	display	1.602176634e-17 J				
+Wording	1 angstrom to nm	display	0.1 nm				
+Wording	1 therm to kWh	display	29.30011111 kWh				
+Wording	1 decade to years	display	10 yr				
+Wording	3000 px to inches at 300 ppi	display	10 in				
+Wording	10 cm to px at 300 ppi	display	1,181.102362 px				
+Wording	ppi of 27 inch display at 3840x2160	display	163.1783089 ppi				
+Wording	ppi of 6.1 inch screen at 2532x1170	display	457.2543463 ppi				
+Wording	10 kg to lb at 300 ppi	none					
+Wording	1.75 m to feet and inches	display	5 ft 8.897637795 in				
+Wording	1.75 m to ft in	display	5 ft 8.897637795 in				
+Wording	2.5 kg to lb & oz	display	5 lb 8.184904874 oz				
+Wording	100 months to years and months	display	8 yr 4 mo				
+Wording	-1.5 ft to ft and in	display	-1 ft 6 in				
+Wording	1.75 m to feet and inches	badges	Meters	Feet and Inches			
+Wording	5 km to kg and g	none					
+Wording	60 km/h for 30 min	display	30 km				
+Wording	download 20 GB at 10 MB/s	display	33 min 20 s				
+Wording	transfer 1 TB at 100 Mbps	display	22 hr 13 min 20 s				
+Wording	1 hour at 2x	display	0.5 hr				
+Wording	90 min at 1.5× speed	display	60 min				
+Wording	time saved 1 hour at 1.5x	display	0.3333333333 hr				
+Wording	60 km/h is how much per minute	display	1 km/min				
+Wording	10 kg for 3 hours	none					
+Wording	download music	none					
+Wording	1 hour at 2	none					
+Wording	500 invested 1000 returned	display	100%				
+Wording	annual return on 500 invested 1000 returned after 5 years	display	14.8698355%				
+Wording	annual return on 500 that grew to 1000 over 5 years	display	14.8698355%				
+Wording	total interest on 10000 for 5 years at 6%	display	1,599.680918				
+Wording	monthly interest on 10000 for 5 years at 6%	display	26.66134863				
+Wording	20 after 5 years at 5% every year	display	25.52563125				
+Wording	20 after 5 years at 5% decay every year	display	15.47561875				
+Wording	20 after 10 years at 5% every 2 years	display	25.52563125				
+Wording	time from 20 to 30 at 5% every year	display	8.310386223 yr				
+Wording	time from 20 to 30 at 2 every day	display	5 day				
+Wording	days from 20 to 30 at 2 every week	display	35 day				
+Wording	growth every year from 20 to 30 over 5 years	display	8.44717712%				
+Wording	100 for 5 years	none					
+Wording	1 cup of flour in grams	display	125 g				
+Wording	200 g butter in cups	display	0.8810572687 cup				
+Wording	2 tbsp honey to g	display	42.375 g				
+Wording	500 g all purpose flour in cups	display	4 cup				
+Wording	density of honey	display	1.432869212 g/cm³				
+Wording	olive oil density	display	0.9129786129 g/cm³				
+Wording	1 cup of flour in grams	badges	Flour	Grams			
+Wording	1 cup of unicorn in grams	none					
+Wording	honey	none					
+Wording	days left in the year	display	160 days				
+Wording	days left in 2026	display	160 days				
+Wording	days remaining in this month	display	7 days				
+Wording	hours left in today	display	23.7 hours				
+Wording	workdays left in this month	display	5 workdays				
+Wording	days in 2028	display	366 days				
+Wording	weeks in 2026	display	52.14285714 weeks				
+Wording	workdays in march	display	22 workdays				
+Wording	days left in 2027	display	365 days				
+Wording	days left in 2026	badges	2026	Remaining			
+Wording	days left in 2025	none					
+Wording	days left	none					
+Wording	week of month	display	4				
+Wording	day of the month on dec 25	display	25				
+Wording	whole weeks between jan 1 and mar 1	display	8 weeks				
+Wording	from jan 1 through jan 31	display	31 days				
+Wording	week of year	display	30				
+Wording	halfway between jan 1 and mar 1	display	31 January				
+Wording	midpoint between jan 1 2026 and dec 31 2026	display	2 July				
+Wording	halfway between 9am and 5pm	display	24 July at 1:00 PM				
+Wording	previous friday	display	17 July				
+Wording	this friday	display	24 July				
+Wording	this sunday	display	26 July				
+Wording	tomorrow at midday	display	25 July at 12:00 PM				
+Wording	5 p.m. + 2 hours	display	24 July at 7:00 PM				
+Wording	days until xmas	display	154 days				
+Wording	days until nye	display	160 days				
+Wording	easter 2027	display	28 March, 2027				
+Wording	easter 2038	display	25 April, 2038				
+Wording	good friday 2027	display	26 March, 2027				
+Wording	easter monday 2027	display	29 March, 2027				
+Wording	orthodox easter 2027	display	2 May, 2027				
+Wording	chinese new year 2027	display	6 February, 2027				
+Wording	ramadan 2027	display	8 February, 2027 (±1 day)				
+Wording	ramadan 2027	copy	8 February, 2027				
+Wording	end of ramadan 2027	display	8 March, 2027 (±1 day)				
+Wording	eid al-fitr 2027	display	9 March, 2027 (±1 day)				
+Wording	eid ul fitr 2027	display	9 March, 2027 (±1 day)				
+Wording	eid al-adha 2027	display	16 May, 2027 (±1 day)				
+Wording	eid-ul-azha 2027	display	16 May, 2027 (±1 day)				
+Wording	eid al-fitr 2033	display	3 January, 2033 (±1 day)				
+Wording	days until eid al-adha	display	296 days (±1 day)				
+Wording	days until eid al-adha	copy	296 days				
+Wording	weekday on eid al-adha 2027	display	Sunday (±1 day)				
+Wording	eid al-adha 2027	badges	Friday, 24 July	Sunday			
+Wording	eid	none					
+Wording	hanukkah 2026	display	4 December				
+Wording	end of hanukkah 2026	display	12 December				
+Wording	days until easter	display	247 days				
+Wording	days until boxing day	display	155 days				
+Wording	easter egg	none					
+Wording	good friday	none					
+Wording	new timestamp	display	1,784,852,280				
+Wording	now to iso	display	2026-07-24T00:18:00+00:00				
+Wording	today + 3 days to iso8601	display	2026-07-27T00:00:00+00:00				
+Wording	date in tokyo	display	Friday, 24 July				
+Wording	tokyo date	display	Friday, 24 July				
+Wording	local time in tokyo	display	9:18 AM				
+Wording	tokyo local time	display	9:18 AM				
+Wording	time now in tokyo	display	9:18 AM				
+Wording	time in tokyo now	display	9:18 AM				
+Wording	time difference between london and tokyo	display	9:18 AM (+8h)				
+Wording	diff london & tokyo	display	9:18 AM (+8h)				
+Wording	diff london tokyo	display	9:18 AM (+8h)				
+Wording	diff new york and san francisco	display	5:18 PM (-3h)				
+Wording	time in tokyo when it's 5pm in london	display	1:00 AM (tomorrow)				
+Wording	what time is it in tokyo when it is 9am in new york	display	10:00 PM				
+Wording	local time	none					
+Wording	when it's 5pm	none					
+Wording	1 parsec to light years	display	3.261563777 ly				
+Wording	1 au to km	display	149,597,870.7 km				
+Wording	10 fathoms to m	display	18.288 m				
+Wording	1 furlong to m	display	201.168 m				
+Wording	1 metric cup to ml	display	250 mL				
+Wording	5 microliters to ml	display	0.005 mL				
+Wording	1 cubic mile to cubic km	display	4.168181825 km³				
+Wording	1 barrel to l	display	158.9872949 L				
+Wording	1 imperial tablespoon to ml	display	17.75816406 mL				
+Wording	1 troy ounce to g	display	31.1034768 g				
+Wording	1 carat to g	display	0.2 g				
+Wording	1 twh to gwh	display	1,000 GWh				
+Wording	1 ksi to psi	display	1,000 psi				
+Wording	100 rpm to rad/s	display	10.47197551 rad/s				
+Wording	1 farad to microfarads	display	1,000,000 µF				
+Wording	1 tesla to gauss	display	10,000 G				
+Wording	10 newton meters to pound feet	display	7.375621493 lb·ft				
+Wording	2 mol + 500 mmol	display	2,500 mmol				
+Wording	12 V * 2 s	display	24 Wb				
+Wording	1 microfarad * 1 kiloohm	display	0.001 s				
+Wording	1 exabyte to petabytes	display	1,000 PB				
+Wording	10 Nm to J	error	Cannot convert Torque to Energy.				
+Wording	100 F to C	display	37.77777778 °C				
+Wording	5 H to hours	display	5 hr				
+Wording	10 nm to m	display	1e-08 m				
+Wording	5 lb in kg	display	2.26796185 kg				
