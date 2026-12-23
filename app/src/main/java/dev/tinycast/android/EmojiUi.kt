@@ -70,7 +70,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
     fun currentEntry(): EmojiEntry? = store.results().let { it.getOrNull(store.selected.coerceIn(0, it.lastIndex.coerceAtLeast(0))) }
     fun entryActionCurrent() = selected != null && currentEntry()?.id == selected.id && store.query == anchorQuery &&
         store.filter == anchorFilter && actionCurrent() && view.hasWindowFocus()
-    fun isComposing() = searchValue.text == store.query && searchValue.composition != null
+    fun isComposing() = searchValue.text == store.query && searchValue.isConverting(view)
     fun copyEntry(entry: EmojiEntry) {
         copy(entry.glyph); store.copied(entry); copiedName = "Copied ${entry.name}"
         store.selected = store.results().indexOfFirst { it.id == entry.id }.coerceAtLeast(0)
@@ -239,8 +239,9 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                 // even when the IME handles the event before Compose receives it.
                 if (e.action == KeyEvent.ACTION_DOWN && searchFocused && (e.isShiftPressed || e.isCtrlPressed || e.isMetaPressed || e.isAltPressed) &&
                     e.keyCode in setOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.KEYCODE_MOVE_END)) queryEditing = true
+                if (searchValue.takesEscapeFromKeyboard(e, view)) { paletteMenus.claimPress(e); back(); true }
                 // Once claimed, repeats must not become IME text when Ctrl/Meta is released first.
-                if (handleZoomChord(e) || handleFavoriteChord(e)) true
+                else if (handleZoomChord(e) || handleFavoriteChord(e)) true
                 else if (navigate(e)) true
                 else if (searchFocused && !isComposing() && e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER &&
                     !e.isAltPressed && !e.isShiftPressed && !(e.isCtrlPressed && e.isMetaPressed)) {

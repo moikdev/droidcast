@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.*
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.*
 
 private val categories = listOf("All", "Pinned", "Apps", "Notes", "Quicklinks", "Clips", "Files", "Extensions", "Snippets")
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> Unit, copy: (String) -> Unit,
                 enableGlobal: () -> Unit, dismiss: () -> Unit, shortcut: (String, KeyChord) -> Unit) {
@@ -144,7 +146,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             return current.getOrNull(store.selected.coerceIn(0, current.lastIndex.coerceAtLeast(0)))
         }
         fun activateCurrent() {
-            if (searchValue.text == store.query && searchValue.composition == null) currentSelection()?.let(run)
+            if (searchValue.text == store.query && !searchValue.isConverting(view)) currentSelection()?.let(run)
         }
         fun activateExplicitly() {
             // A pointer/accessibility click is an explicit choice, unlike Enter
@@ -156,7 +158,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             if (!view.hasWindowFocus() || store.backupBusy || store.textReview != null || ShortcutRuntime.recordingOwner != null) return
             if (!expected.isCurrent(store.calculatorSelection(currentSelection()))) return
             if (store.dialog !in listOf(null, "actions") || (store.dialog == "actions" && store.actionCommand != expected.selection.command)) return
-            if (!explicit && (searchValue.text != store.query || searchValue.composition != null)) return
+            if (!explicit && (searchValue.text != store.query || searchValue.isConverting(view))) return
             if (action == CalculatorAction.PUT_ANSWER && expected.chainQuery == null) return
             if (store.dialog == "actions") close()
             store.used("result")
@@ -258,7 +260,10 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 if (scrollHistory.viewportMeasured(height, visible)) list.requestScrollToItem(index)
             }
         }
-        PaletteViewport(Modifier.onPreviewKeyEvent { handleKey(it.nativeKeyEvent) }, emptyFeedback=results.isEmpty()) { wide, top, paletteHeight ->
+        PaletteViewport(Modifier.onPreInterceptKeyBeforeSoftKeyboard {
+            val event = it.nativeKeyEvent
+            (store.dialog == null && searchValue.takesEscapeFromKeyboard(event, view)).also { taken -> if (taken) { paletteMenus.claimPress(event); escape() } }
+        }.onPreviewKeyEvent { handleKey(it.nativeKeyEvent) }, emptyFeedback=results.isEmpty()) { wide, top, paletteHeight ->
             val compactEmpty = paletteHeight < 180.dp
             LaunchedEffect(store.focusEpoch) { focus.requestFocus() }
             val imeVisible = WindowInsets.isImeVisible
