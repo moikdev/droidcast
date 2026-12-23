@@ -6,23 +6,23 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | --- | --- | --- |
 | `OAuth.PKCEClient` | Yes | See [Sign-in](#sign-in) |
 | `LocalStorage` | Yes | 4 MB for each extension |
-| `Cache` | Yes | 4 MB for each extension, then the oldest writes are dropped. Two `Cache` objects made in one run do not see each other's writes |
+| `Cache` | Yes | 4 MB for each extension, names included, then the oldest writes are dropped. Two `Cache` objects made in one run do not see each other's writes |
 | `confirmAlert`, `Alert` | Partial | A native question. `icon` is ignored and `rememberUserChoice` asks every time |
 | `showHUD`, `showToast`, `Toast` | Partial | Text in the command's footer, or a bar with its primary and secondary buttons. A shown toast can be changed or hidden. A button's `shortcut` is ignored, and a toast ends with its command |
 | `getApplications`, `getDefaultApplication` | Partial | Launchable apps, after you agree once. `bundleId` and `path` are the package name. Lookup by target works for web links and the extension's own files |
-| `open`, `Action.Open`, `Action.OpenWith` | Partial | Web, `mailto:` and `geo:` links, an installed app, a link in a named app, and [the extension's own files and folders](#files-and-folders). Not `raycast://` links or Android app packages |
+| `open`, `Action.Open`, `Action.OpenWith` | Partial | Web, `mailto:` and `geo:` links, an installed app, a link in a named app, and [the extension's own files and folders](#files-and-folders). Not `raycast://` links or Android app packages. Only while Droidcast is on screen |
 | `launchCommand` | Partial | A command of [the same extension](EXTENSION-COMMAND-HANDOFF.md) or, after a question, of [another installed one](#launching-another-extension), with arguments, fallback text and launch context. Foreground only |
 | `updateCommandMetadata` | Yes | The subtitle in search results, up to 200 characters, kept until reset or uninstall |
 | `openExtensionPreferences`, `openCommandPreferences` | Yes | Both open the same screen |
 | `popToRoot` | Yes | Returns to search and shows the last HUD. A no-view command finishes first |
 | `closeMainWindow` | Partial | The palette stays open so you can see the result: closing it would end the command. `popToRootType: Immediate` returns to search |
 | `clearSearchBar` | Yes | List and Grid |
-| `Clipboard` | Partial | Text only. `paste` offers a copy instead: Android has no paste into another app |
+| `Clipboard` | Partial | Text only. Reading works only while Droidcast is on screen. `paste` offers a copy instead: Android has no paste into another app |
 | `getSelectedText` | Partial | Only [text you select or share and approve](REVIEWED-TEXT-INPUT.md) |
 | `getPreferenceValues`, `environment` | Yes | `environment.canAccess` is always false |
 | `fetch`, `http`, `https` | Partial | HTTPS only, 8 MB replies, no streaming |
 | `fs` | Partial | The extension's own package (read) and data folder. No file descriptors, permissions or `watch` |
-| `crypto` | Partial | Hashes, HMAC, PBKDF2, AES-CBC/ECB, random values. No GCM or public keys |
+| `crypto` | Partial | Hashes, HMAC, PBKDF2, AES-CBC/ECB, random values. No GCM or public keys. PBKDF2 stops at 1024 bytes and 2,000,000 rounds in all, and ends with the command |
 | `os` | Partial | `cpus` and fixed values |
 | Views, forms and actions | Partial | Tracked in [#6](https://github.com/moikdev/droidcast/issues/6) |
 | `WebSocket`, `ws` | Partial | `wss://` only, with the certificate checks `fetch` uses. 8 MB a message, 8 open connections for each command, no compression, and no system HTTP proxy. They close with the command |
@@ -95,7 +95,7 @@ Tokens are encrypted with AES-GCM under an Android Keystore key made for that ex
 
 ## App list
 
-Installed apps can say a lot about a person and an extension can use the internet, so the first use asks. **Stop sharing app list** in Raycast Store → Installed takes it back.
+Installed apps can say a lot about a person and an extension can use the internet, so the first use asks. The question starts on **Don’t share**, so an Enter meant for something else shares nothing. **Stop sharing app list** in Raycast Store → Installed takes it back.
 
 ## Checked with Store extensions
 

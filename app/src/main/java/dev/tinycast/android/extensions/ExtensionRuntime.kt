@@ -35,6 +35,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private val storage = context.getSharedPreferences("extension-${extension.listing.id}", Context.MODE_PRIVATE)
     private val support = File(context.filesDir, "extension-data/${extension.listing.id}").apply { mkdirs() }
     @Volatile private var destroyed = false
+    // One write at a time, in the order the command made them. Each one rewrites up to 4 MB.
+    private val saves = Dispatchers.IO.limitedParallelism(1)
     private var started = false
     private var watchdog: Job? = null
     private val tokens = ExtensionTokens(context, extension.listing.id)
@@ -133,7 +135,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         if (catalog.access[id].apps) return
         check(whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt("Share your app list?",
             "${extension.listing.title} wants to see which apps are on this device. It can use the internet, so it could send the list elsewhere. You can undo this in Raycast Store, under Installed.",
-            "Share app list", "Don’t share")) }) { "You chose not to share your app list with this extension" }
+            "Share app list", "Don’t share", cautious = true)) }) { "You chose not to share your app list with this extension" }
         catalog.access.allowApps(id)
     }
     private fun requestPopToRoot(clearSearch: Boolean) {
@@ -267,7 +269,11 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         @JavascriptInterface fun render(tree: String) = post { ready(); catalog.runtimeTree = JSONObject(tree); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
         @JavascriptInterface fun failed(message: String) = post { fail(message.take(3000)) }
         @JavascriptInterface fun finished() = post { ready(); if(command.mode=="no-view")catalog.releaseText(textContext.owner); catalog.runtimeStatus = if (catalog.runtimeStatus.isBlank() || catalog.runtimeStatus == "Starting extension…") "Command completed" else catalog.runtimeStatus
-            popToRoot?.let { screen?.popToRoot(it, lastFeedback?.take(300)) } }
+            if (popToRoot != null) scope.launch {
+                // Leaving ends the command, and with it a save that was not awaited.
+                withTimeoutOrNull(2000) { while (activeCalls > 0) delay(20) }
+                if (active()) popToRoot?.let { screen?.popToRoot(it, lastFeedback?.take(300)) }
+            } }
         @JavascriptInterface fun depth(value: String) = post { catalog.navigationDepth = value.toIntOrNull() ?: 1 }
         @JavascriptInterface fun log(message: String) = post { if (catalog.runtimeTree == null) catalog.runtimeStatus = message.take(300) }
         @JavascriptInterface fun invoke(id: String, api: String, method: String, raw: String) {
@@ -300,8 +306,11 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             JSONObject().put("ok", false).put("error", e.message).put("code", when (e) { is java.io.FileNotFoundException -> "ENOENT"; is NodeError -> e.code; else -> "ENOTSUP" }).toString()
         }
     }
+    /** Android 8 and 9 let an app read the clipboard and open links from behind another one. */
+    private fun requireForeground(what: String) = check(canUseForegroundActions()) { "$what needs the current command screen in the foreground" }
     private suspend fun asyncCall(api: String, method: String, a: JSONArray): Any? = when (api) {
         "clipboard" -> {
+            if (method == "readText" || method == "read") requireForeground("Reading the clipboard")
             val clipboard = context.getSystemService(ClipboardManager::class.java)
             when (method) {
                 "copy" -> { val o = a.optJSONObject(0); val text = o?.optString("text") ?: a.optString(0)
@@ -312,7 +321,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                 else -> error(unsupportedApi(api, method))
             }
         }
-        "storage" -> withContext(Dispatchers.IO) { synchronized(storage) {
+        "storage" -> withContext(saves) { synchronized(storage) {
             val values = JSONObject(storage.getString("local", "{}")!!)
             val result: Any? = when (method) {
                 "get" -> values.opt(a.getString(0)); "all" -> values
@@ -324,10 +333,10 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             require(values.toString().length <= 4 * 1024 * 1024) { "Extension storage limit reached" }
             storage.edit().putString("local", values.toString()).apply(); result
         } }
-        "cache" -> { val caches = JSONObject(storage.getString("caches", "{}")!!); val name = a.optString(0, "default")
+        "cache" -> withContext(saves) { synchronized(storage) { val caches = JSONObject(storage.getString("caches", "{}")!!); val name = a.optString(0, "default")
             when (method) { "set" -> writeCache(caches, name, a.getString(1), if (a.isNull(2)) null else a.getString(2)); "clear" -> caches.remove(name); else -> error(unsupportedApi(api, method)) }
             storage.edit().putString("caches", caches.toString()).apply(); null
-        }
+        } }
         "feedback" -> when(method) {
             "showHUD" -> { catalog.runtimeStatus = a.optString(0); lastFeedback = catalog.runtimeStatus; 1 }
             "showToast" -> nextToast++.also { showToast(ExtensionToast.parse(it, a.optJSONObject(0))) }
@@ -352,7 +361,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         "oauth" -> when (method) {
             "authorize" -> {
                 val request = ExtensionSignInRequest.parse(a.getString(0), a.getString(1))
-                check(canUseForegroundActions()) { "Sign-in needs the current command screen in the foreground" }
+                requireForeground("Sign-in")
                 whilePersonAnswers { ExtensionSignIn.authorize(catalog.prompts, extension.listing.title, request) { ExtensionSignIn.openBrowser(context, it) } }
             }
             "getTokens" -> withContext(Dispatchers.IO) { tokens.get(a.getString(0)) }
@@ -382,7 +391,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     }
     /** Extensions rarely wait for `open`, so say on screen why nothing opened. */
     private fun opening(open: () -> Unit): Any? {
-        check(canUseForegroundActions()) { "Opening needs the current command screen in the foreground" }
+        requireForeground("Opening")
         try { open() } catch (failure: Exception) { catalog.runtimeStatus = failure.message.orEmpty().take(300); throw failure }
         return null
     }
@@ -400,7 +409,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             "cpus" -> { require(a.length() == 0) { "os.cpus does not accept paths or options" }; NodeCpuInfo.read().json() }
             else -> error(unsupportedApi(api, method))
         }
-        "crypto" -> ExtensionCrypto.call(method, a)
+        "crypto" -> ExtensionCrypto.call(method, a) { check(authorized()) { "This command session has ended" } }
         "zlib" -> Base64.encodeToString(ExtensionZlib.call(method, Base64.decode(a.getString(0), Base64.DEFAULT)), Base64.NO_WRAP)
         "fs" -> when (method) {
             "exists" -> safeFile(a.getString(0)).exists()
@@ -413,7 +422,9 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             "remove" -> safeFile(a.getString(0), true).deleteRecursively().let { null }
             "realpath" -> safeFile(a.getString(0)).canonicalPath
             "rename" -> { val from = existing(safeFile(a.getString(0), true)); check(from.renameTo(safeFile(a.getString(1), true))) { "fs.rename could not move this file" }; null }
-            "copyFile" -> { existing(safeFile(a.getString(0))).copyTo(safeFile(a.getString(1), true), overwrite = true); null }
+            "copyFile" -> { val from = existing(safeFile(a.getString(0))); val to = safeFile(a.getString(1), true)
+                // copyTo deletes its target first, which here would be the file itself.
+                if (from != to) from.copyTo(to, overwrite = true); null }
             "mkdtemp" -> { val f = safeFile(a.getString(0) + UUID.randomUUID().toString().take(6), true); check(f.mkdirs()) { "fs.mkdtemp could not create a folder" }; f.path }
             "readRange" -> { val length = a.getInt(2); require(length in 0..1024 * 1024) { "fs reads are limited to 1 MB at a time" }
                 java.io.RandomAccessFile(existing(safeFile(a.getString(0))), "r").use { f -> f.seek(a.getLong(1)); val bytes = ByteArray(length); val read = f.read(bytes).coerceAtLeast(0); Base64.encodeToString(bytes, 0, read, Base64.NO_WRAP) } }
