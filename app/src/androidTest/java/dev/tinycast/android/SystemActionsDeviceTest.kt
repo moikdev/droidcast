@@ -212,12 +212,6 @@ class SystemActionsDeviceTest {
         } finally { wake(); shell("locksettings set-disabled $disabled") }
     }
 
-    @Test fun showHomeLeavesTheApp() {
-        shell("am start -W -a android.settings.SETTINGS"); openPalette()
-        run(SystemAction.SHOW_HOME); closed()
-        until("Home") { device.currentPackageName == device.launcherPackageName }
-    }
-
     @Test fun doNotDisturbNeedsAccessAndNeverClaimsToEndSomeoneElses() {
         run(SystemAction.DO_NOT_DISTURB); compose.waitForIdle()
         compose.onNodeWithTag("system-action-enable").performClick()

@@ -122,7 +122,6 @@ private val outlines = mapOf(
     "mute" to "$SPEAKER M16 9.5l5 5M21 9.5l-5 5",
     "lock" to "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
     "power" to "M12 3.5v8M7.5 6.5a7 7 0 1 0 9 0",
-    "home" to "M4 11.5L12 5l8 6.5M6.5 10v9.5h11V10",
     "moon" to "M19.5 14A8 8 0 1 1 10 4.5a6.5 6.5 0 0 0 9.5 9.5z",
     "bell" to "M5.5 17h13l-1.5-2.5V11a5 5 0 0 0-10 0v3.5zM10.5 20h3"
 ).mapValues { (_, data) -> PathParser().parsePathString(data).toNodes() }

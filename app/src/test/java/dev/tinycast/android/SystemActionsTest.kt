@@ -47,7 +47,7 @@ class SystemActionsTest {
 
     @Test fun idsStayTheSameBecausePinsAliasesShortcutsAndBackupsStoreThem() {
         assertEquals(listOf("play-pause", "next-track", "previous-track", "volume-up", "volume-down", "set-volume", "volume-0", "volume-25", "volume-50",
-            "volume-75", "volume-100", "toggle-mute", "lock-screen", "power-menu", "show-desktop", "toggle-do-not-disturb", "dismiss-notifications")
+            "volume-75", "volume-100", "toggle-mute", "lock-screen", "power-menu", "toggle-do-not-disturb", "dismiss-notifications")
             .map { "system-action:$it" }, commands.map { it.id })
         assertTrue(commands.all { ShortcutRules.targetAllowed(it.id) && it.kind == Kind.COMMAND && it.alias.isEmpty() && it.subtitle.isNotBlank() })
         assertTrue(commands.all { it.icon in systemGlyphs })
@@ -63,7 +63,7 @@ class SystemActionsTest {
     @Test fun tinycastsNamesFindTheAndroidReplacement() {
         val all = commands + SystemSettings.commands()
         mapOf("lock screen" to "system-action:lock-screen", "sleep displays" to "system-action:lock-screen", "restart" to "system-action:power-menu", "shut down" to "system-action:power-menu",
-            "show desktop" to "system-action:show-desktop", "volume up" to "system-action:volume-up", "volume down" to "system-action:volume-down", "50%" to "system-action:volume-50",
+            "volume up" to "system-action:volume-up", "volume down" to "system-action:volume-down", "50%" to "system-action:volume-50",
             "toggle mute" to "system-action:toggle-mute", "unmute" to "system-action:toggle-mute", "next" to "system-action:next-track", "pause" to "system-action:play-pause",
             "dnd" to "system-action:toggle-do-not-disturb", "toggle bluetooth" to "system:bluetooth", "toggle system appearance" to "system:display",
             "show screen saver" to "system:screen-saver", "eject all disks" to "system:storage", "bluetooth" to "system:bluetooth", "sound" to "system:sound")

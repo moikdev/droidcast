@@ -56,7 +56,6 @@ internal enum class SystemAction(
     TOGGLE_MUTE("toggle-mute", "Toggle mute", "Silence media sound or bring it back", "mute", "unmute silence sound audio volume"),
     LOCK_SCREEN("lock-screen", "Lock screen", "Turn the screen off and lock it", "lock", "sleep displays off", ActionAccess.SERVICE, minSdk = 28),
     POWER_MENU("power-menu", "Power menu", "Restart or shut down from Android’s own menu", "power", "restart reboot shut down turn off power off", ActionAccess.SERVICE),
-    SHOW_HOME("show-desktop", "Show Home screen", "Leave the current app and go Home", "home", "show desktop launcher minimize"),
     DO_NOT_DISTURB("toggle-do-not-disturb", "Toggle Do Not Disturb", "Silence calls and notifications, or stop silencing them", "moon", "dnd quiet focus silent", ActionAccess.DO_NOT_DISTURB),
     DISMISS_NOTIFICATIONS("dismiss-notifications", "Dismiss notifications", "Clear every notification that can be cleared", "bell", "clear all alerts", ActionAccess.NOTIFICATIONS);
 
@@ -169,10 +168,6 @@ internal object SystemActions {
         SystemAction.TOGGLE_MUTE -> toggleMute(context, flags)
         SystemAction.LOCK_SCREEN -> global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, "Android did not lock the screen.")
         SystemAction.POWER_MENU -> global(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG, "Android did not open its power menu.")
-        SystemAction.SHOW_HOME -> {
-            context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            null
-        }
         SystemAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context)
         SystemAction.DISMISS_NOTIFICATIONS -> dismissNotifications(context)
         else -> volume(context, flags, action.percent) { max -> VolumeLevel.index(action.percent!!, max) }

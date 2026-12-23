@@ -17,7 +17,7 @@ Each action is a palette command. It works with search, aliases, pins, usage ran
 | Lock Screen | Works, Android 9 or later | Through the opt-in **Droidcast app actions** accessibility service. Not listed on Android 8, which has no such action. |
 | Sleep, Sleep Displays | Replaced by **Lock screen** | It turns the screen off. Android has no separate sleep for apps. |
 | Restart, Shut Down | Replaced by **Power menu** | Opens Android's own menu through the same service. Nothing happens until you choose there. |
-| Show Desktop | Replaced by **Show Home screen** | |
+| Show Desktop | Separate | **Show Home screen** is part of [app switching](https://github.com/moikdev/droidcast/pull/180). |
 | Dismiss Notifications | Works | Needs notification access. See below. |
 | Toggle Bluetooth | Replaced by **Bluetooth settings** | Since Android 13 an app cannot turn Bluetooth on or off directly. Android's request to turn it on would need another permission and has no counterpart for turning it off. |
 | Toggle System Appearance | Replaced by **Display settings** | Dark theme is on that page. Changing it needs a permission reserved for system apps. |
