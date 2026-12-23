@@ -168,7 +168,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("backup-export", "Export Droidcast backup", "Choose categories and save a JSON backup", icon = "folder", keywords = "backup save collections"),
         Command("backup-import", "Import Droidcast backup", "Preview a backup before applying changes", icon = "folder", keywords = "backup restore collections")
     ) + SystemSettings.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
-        extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
+        extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extensions.access[extension.listing.id].subtitles[cmd.name] ?: extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
         notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
         clips.map { Command(it.id, it.title, "Saved text · Enter to copy", Kind.CLIP, "clipboard", it.body, it.body) } +
@@ -378,6 +378,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         try { extensions.uninstall(extension) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Throwable) { extensions.error = e.message ?: "Uninstallation failed" }
+    } }
+    internal fun resetExtensionAccess(extension: InstalledExtension) { viewModelScope.launch {
+        try { extensions.access.reset(extension.listing.id); message = "${extension.listing.title} is signed out and must ask again" }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { extensions.error = "Could not sign out of ${extension.listing.title}. Try again." }
     } }
     fun filter(value: String) { category = value; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
     fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; cancelShortcutRecording(toManager = false); category = "All"; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }

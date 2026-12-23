@@ -24,6 +24,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.lifecycleScope
+import dev.tinycast.android.extensions.ExtensionSignIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -182,6 +183,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     }
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Coming back from the browser, or from a code app, must not close the command that is signing in.
+        if (intent.action == ExtensionSignIn.RETURN || ExtensionSignIn.waiting && intent.action == Intent.ACTION_MAIN) return
         cancelDocumentOpen()
         modifierShortcuts.clear(); store.clearModifierRecording()
         if (store.backupBusy) {

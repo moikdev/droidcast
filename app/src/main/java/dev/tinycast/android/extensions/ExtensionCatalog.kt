@@ -100,6 +100,8 @@ class ExtensionCatalog(private val context: Context) {
     var arguments by mutableStateOf<Map<String, String>>(emptyMap())
     var preferencesEpoch by mutableIntStateOf(0)
     internal val reviewedText = ReviewedTextInput()
+    internal val prompts = ExtensionPrompts()
+    internal val access = ExtensionAccess(context)
     @Volatile private var invocationOwner: Any = Any()
     private var runtimeStop: Pair<Any, () -> Unit>? = null
     private var commandText: CommandTextInput? = null
@@ -124,7 +126,9 @@ class ExtensionCatalog(private val context: Context) {
     internal suspend fun loadInstalled() {
         initialScan.withLock {
             if (!inventoryReady) {
-                installed = withContext(Dispatchers.IO) { readInstalled() }
+                val found = withContext(Dispatchers.IO) { readInstalled() }
+                access.load(found.map { it.listing.id })
+                installed = found
                 inventoryReady = true
             }
         }
@@ -162,6 +166,7 @@ class ExtensionCatalog(private val context: Context) {
                 } finally { stage.deleteRecursively() }
             }
             installed = withContext(Dispatchers.IO) { readInstalled() }
+            access.load(installed.map { it.listing.id })
         } finally { busy = null }
     }
     suspend fun uninstall(extension: InstalledExtension) {
@@ -174,8 +179,11 @@ class ExtensionCatalog(private val context: Context) {
                 directory(extension.listing.id).deleteRecursively()
                 File(context.filesDir, "extension-data/${extension.listing.id}").deleteRecursively()
                 context.getSharedPreferences("extension-${extension.listing.id}", Context.MODE_PRIVATE).edit().clear().apply()
+                // The ciphertext is already gone, so a Keystore fault cannot leave a readable sign-in behind.
+                runCatching { ExtensionTokens(context, extension.listing.id).clear() }
             }
             installed = withContext(Dispatchers.IO) { readInstalled() }
+            access.load(installed.map { it.listing.id })
         } finally { busy = null }
     }
     private fun directory(id: String): File { require(Regex("[a-zA-Z0-9_-]+").matches(id)); return File(root, id) }

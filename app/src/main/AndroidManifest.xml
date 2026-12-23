@@ -20,6 +20,19 @@
             android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
         </activity>
+        <activity android:name=".extensions.ExtensionSignInActivity" android:exported="true" android:noHistory="true"
+            android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="raycast" android:host="oauth"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="com.raycast"/>
+            </intent-filter>
+        </activity>
         <activity android:name=".SettingsActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="dev.tinycast.android.settings" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize"/>
         <receiver android:name=".updates.UpdateInstallReceiver" android:exported="false"/>
         <service android:name=".DroidcastInteractionService" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION">
