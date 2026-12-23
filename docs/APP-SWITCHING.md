@@ -48,4 +48,34 @@ All 39 commands in Tinycast's `WindowCommand.swift` were checked.
 - Opening two apps together needs Android 12L or later on a device with split screen. On older versions Droidcast says so.
 - On a phone, an app that does not allow resizing cannot be in split screen. Droidcast then opens that app alone. Large screens put it in split screen anyway.
 - Android hides apps in a locked private space, so they are not listed.
-- Device makers can change split screen. Only the emulator below was tested.
+- Device makers can change split screen. Only the emulators below were tested.
+
+## Evidence
+
+Captured on Android 16 (API 36) tablet emulators from commit `52991c01`. The phone images use the same emulators at 1080×2340. The *before* image is from `e29e0681`, and the work-profile image is from the earlier commit `5ef09842`. Usage access, the assistant role and the work profile were set up with test commands.
+
+| App actions before | App actions now |
+| --- | --- |
+| ![Actions before](screenshots/app-switching/before-app-actions.png) | ![Actions now](screenshots/app-switching/tablet-app-actions.png) |
+
+| Choose the second app | Both open in split screen |
+| --- | --- |
+| ![Second app list](screenshots/app-switching/tablet-pair-picker.png) | ![Settings and Clock side by side](screenshots/app-switching/tablet-split-screen.png) |
+
+| Phone | Phone at 200% font |
+| --- | --- |
+| ![Phone split screen](screenshots/app-switching/phone-split-screen.png) | ![Phone split screen at 200% font](screenshots/app-switching/phone200-split-screen.png) |
+
+| Palette over an open split | Recently used apps |
+| --- | --- |
+| ![Palette over split screen](screenshots/app-switching/tablet-palette-over-split.png) | ![Recently used apps](screenshots/app-switching/tablet-recent.png) |
+
+| App shortcuts with the assistant role | Without it |
+| --- | --- |
+| ![Settings shortcuts](screenshots/app-switching/tablet-shortcuts.png) | ![Assistant role explained](screenshots/app-switching/tablet-shortcuts-role.png) |
+
+| Usage access off | Work-profile app |
+| --- | --- |
+| ![Usage access explained](screenshots/app-switching/tablet-usage-off.png) | ![Work Contacts](screenshots/app-switching/tablet-work-app.png) |
+
+`AppSwitchingDeviceTest` covers returning to an open app, restarting it, missing and disabled apps, usage access given and taken away, the system screens, shortcuts with and without the assistant role, and split screen from Home and over an existing split. Its two split-screen tests also pass at phone size.
