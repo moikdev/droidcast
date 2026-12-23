@@ -41,3 +41,18 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - Questions in languages other than English.
 
 The grammar, city aliases and most test cases are adapted from [Tinycast](https://github.com/abue-ammar/tinycast)'s CalculatorEngine under AGPL-3.0-or-later.
+
+## Captures
+
+Real app on API 36 emulators, with nothing seeded.
+
+| Before | After |
+| --- | --- |
+| ![London time query offers only a web search](screenshots/calculator-dates/before-zone.png) | ![London time converted to Tokyo](screenshots/calculator-dates/tablet-zone.png) |
+| ![Days until query offers only a web search](screenshots/calculator-dates/before-date.png) | ![Days until 25 December](screenshots/calculator-dates/tablet-date.png) |
+
+Phone size, and phone size at 200% font after scrolling:
+
+| Phone | 200% font |
+| --- | --- |
+| ![One time in three places](screenshots/calculator-dates/phone-list.png) | ![The same answer at 200% font](screenshots/calculator-dates/phone-200-list-scrolled.png) |
