@@ -3,4 +3,6 @@
  {"name":"cells","title":"Fixture cells","mode":"view"},
  {"name":"page","title":"Fixture page","mode":"view"},
  {"name":"fields","title":"Fixture fields","mode":"view"},
- {"name":"tray","title":"Fixture tray","mode":"view"}]}
+ {"name":"tray","title":"Fixture tray","mode":"view"},
+ {"name":"typing","title":"Fixture typing","mode":"view"},
+ {"name":"finder","title":"Fixture finder","mode":"view"}]}
