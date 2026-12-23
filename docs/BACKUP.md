@@ -44,6 +44,12 @@ Select **Emoji favorites and grid** to carry the ordered favorites and saved col
 
 The `EMOJI` section contains exactly `favorites` and `gridColumns`. Favorites is an ordered array of unique IDs. A value of 0 for grid columns means automatic, and 1 through 10 specify a saved preference. The picker still adapts that preference to its available width. Unknown IDs retain their positions for future catalog versions. Copy history and consent stay on the device.
 
+## Calculator history
+
+Exporting **Calculator history** uses version **5** and the category `CALCULATIONS`. Other categories keep their versions. The section is a list, newest first. Each entry contains exactly `question`, `answer`, `copy` (the exact text Copy answer uses), `savedAt` (ISO 8601 date and time) and `pinned` (0 or 1). Droidcast rejects the file if an entry is blank, repeated or malformed, if a question is over 512 characters or an answer over 2,048, or if there are more than 300 entries or 100 pinned ones.
+
+Merge keeps existing entries, with their date and pin, and skips entries with the same question and answer. It keeps the newest 200 unpinned entries, and the review counts any existing ones that would be dropped. Whether history is on is not part of the backup.
+
 ## Initial portable emoji verification
 
 The earlier app built from `7b11c9dd` [rejected the version 2 fixture](screenshots/emoji-portable/earlier-error.png). With the same test APK, the build from `0a0a4215` [previewed a merge](screenshots/emoji-portable/tablet-merge.png) that retained the local four-column grid. The [inspection view](screenshots/emoji-portable/tablet-inspect.png) showed the incoming order and names. The [replacement confirmation](screenshots/emoji-portable/tablet-replace.png) instead showed the incoming three favorites and eight-column setting. The test verified the saved values and a new export, including retention of an unavailable ID. These instrumentation cases use a controlled file URI and Compose interactions.

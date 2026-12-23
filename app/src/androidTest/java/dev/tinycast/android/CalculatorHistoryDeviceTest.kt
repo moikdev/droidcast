@@ -1,9 +1,10 @@
 package dev.tinycast.android
 
 import android.content.Context
-import android.content.pm.ActivityInfo
 import android.view.KeyEvent
 import androidx.compose.ui.test.*
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
 import org.junit.*
@@ -34,9 +35,23 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         compose.onNodeWithTag("result-calculator-history").performClick()
         compose.waitUntil(5000) { store.dialog == "calculator-history" }
         compose.onNodeWithTag("calc-history-search").assertIsFocused()
+        keyboardIs(false)
     }
-    private fun choose(id: String) {
-        compose.onNodeWithTag("calc-history-actions").performClick()
+    private fun keyboardIs(shown: Boolean) = compose.waitUntil(10000) {
+        var visible = false
+        compose.runOnUiThread { visible = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+        visible == shown
+    }
+    private fun choose(id: String) { compose.onNodeWithTag("calc-history-actions").performClick(); pick(id) }
+    private fun pick(id: String) {
+        // On a phone the menu shrinks while its keyboard slides in, which can move a choice out of the list.
+        var last: androidx.compose.ui.geometry.Rect? = null
+        var since = android.os.SystemClock.uptimeMillis()
+        compose.waitUntil(10000) {
+            val bounds = compose.onNodeWithTag("inline-menu").fetchSemanticsNode().boundsInRoot
+            if (bounds != last) { last = bounds; since = android.os.SystemClock.uptimeMillis() }
+            android.os.SystemClock.uptimeMillis() - since > 700
+        }
         compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag(id))
         compose.onNodeWithTag(id).performClick(); compose.waitForIdle()
     }
@@ -47,16 +62,18 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         result("12 * 3", "36"); result("12 * 34", "408")
         assertEquals(emptyList<String>(), questions())
         key(enter)
-        assertClipboard("408"); assertEquals(listOf("12 * 34"), questions())
+        assertClipboard("408"); assertEquals(listOf("12 × 34"), questions())
         result("1 / 8", "0.125"); key(enter, ctrl or shift)
-        result("2 + 2", "4"); key(enter, ctrl)
-        assertEquals("= 4", store.query)
-        assertEquals(listOf("2 + 2", "1 / 8", "12 * 34"), questions())
+        assertEquals(listOf("1 / 8", "12 × 34"), questions())
         // A repeat moves up instead of adding a second entry.
         result("12 * 34", "408"); compose.onNodeWithTag("result-result").performClick(); compose.waitForIdle()
-        assertEquals(listOf("12 * 34", "2 + 2", "1 / 8"), questions())
+        assertEquals(listOf("12 × 34", "1 / 8"), questions())
         result("5 km to m", "5000 m"); compose.onNodeWithTag("actions-button").performClick(); compose.waitForIdle(); key(enter)
         assertEquals("5 km to m", questions().first())
+        // Last, because it opens the on-screen keyboard and moves the palette.
+        result("2 + 2", "4"); key(enter, ctrl)
+        assertEquals("= 4", store.query)
+        assertEquals(listOf("2 + 2", "5 km to m", "12 × 34", "1 / 8"), questions())
         search("Calculator history"); assertEquals(4, history.entries.size)
     }
 
@@ -80,6 +97,13 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         key(enter, ctrl or shift); assertClipboard("100 usd to eur = 1092.1")
         choose("calc-copy-calculation"); assertClipboard("100 usd to eur = 1092.1")
         assertEquals(listOf(rate), history.entries); assertEquals("calculator-history", store.dialog)
+    }
+
+    @Test fun theOnScreenKeyboardOpensOnlyWhenTheFieldIsTapped() {
+        seed(SavedCalculation("6 x 7", "42", "42", date))
+        open(); key(enter); choose("calc-pin"); keyboardIs(false)
+        compose.onNodeWithTag("calc-history-search").performClick(); keyboardIs(true)
+        compose.mainClock.advanceTimeBy(1000); compose.waitForIdle(); keyboardIs(true)
     }
 
     @Test fun keyboardSearchSelectionPinAndUseAgain() {
@@ -108,8 +132,7 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         compose.onNodeWithTag("calc-history-copy").assertIsNotEnabled()
         compose.onNodeWithTag("calc-history-search-clear").performClick(); compose.waitForIdle()
         compose.onNodeWithTag("calc-history-1").performTouchInput { longClick() }; compose.waitForIdle()
-        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("calc-delete"))
-        compose.onNodeWithTag("calc-delete").performClick(); compose.waitForIdle()
+        pick("calc-delete")
         assertEquals(listOf("6 x 7"), questions())
         choose("calc-clear")
         compose.onNodeWithText("This deletes 1 saved answer, including 1 pinned.").assertIsDisplayed()
@@ -137,15 +160,12 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         assertEquals(listOf("2 + 2", "6 x 7"), questions())
     }
 
-    @Test fun rotationKeepsTheSearchAndTheEntriesAreStored() {
+    @Test fun recreatingTheActivityKeepsTheSearchAndTheEntriesAreStored() {
         seed(SavedCalculation("6 x 7", "42", "42", date), SavedCalculation("1 + 1", "2", "2", date))
         open(); compose.onNodeWithTag("calc-history-search").performTextInput("42"); compose.waitForIdle()
-        try {
-            compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
-            compose.waitForIdle()
-            compose.onNodeWithTag("calc-history-search").assertTextContains("42")
-            assertEquals(listOf("6 x 7"), questions())
-        } finally { compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED } }
+        compose.activityRule.scenario.recreate(); compose.waitForIdle()
+        compose.onNodeWithTag("calc-history-search").assertTextContains("42")
+        assertEquals(listOf("6 x 7"), questions())
         val stored = context.getSharedPreferences("palette", Context.MODE_PRIVATE).getString(CalculatorHistory.ITEMS, null)
         assertEquals(history.entries, CalculationRules.load(stored))
     }

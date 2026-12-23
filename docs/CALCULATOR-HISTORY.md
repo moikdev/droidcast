@@ -1,0 +1,36 @@
+# Calculator history
+
+Answers you copy or use are saved, so you can find them again. Tracked in [#188](https://github.com/moikdev/droidcast/issues/188).
+
+- Run **Calculator history** from search. It lists pinned answers first, then the rest, newest first, each with the date and time it was saved.
+- Copying an answer, copying the calculation, or putting the answer in the search bar saves it. Typing alone does not.
+- Search looks at questions and answers. `12x3`, `12*3` and `12 × 3` find the same entry.
+
+| Action | Keyboard | Result |
+| --- | --- | --- |
+| Copy answer | Enter, or tap the row | Copies the exact value that was copied the first time |
+| Copy question and answer | Ctrl+Shift+Enter | Copies `12 × 3 = 36` |
+| Use again | Ctrl+Enter | Puts the question back in the command search, where it is worked out again |
+| Pin, Unpin | Ctrl+D | Keeps the answer at the top |
+| Delete | | Removes one entry |
+| Clear all | | Removes every entry, pinned ones too, after you confirm |
+| Turn off history | | Stops saving. Saved answers stay until you delete them |
+
+Ctrl+K or a long press opens Actions. Ctrl+L returns to the search field. Esc clears the search, then goes back.
+
+## What is stored
+
+Each entry is plain text: the question, the answer as shown, the exact text to copy, the time and whether it is pinned. Droidcast never works out a saved answer again, so an exchange rate or a date shows what was true when it was saved. Asking the same question and getting the same answer updates the entry's time. A different answer is saved as a new entry.
+
+Entries stay on this device. They leave it only in a [backup](BACKUP.md#calculator-history) you export.
+
+## Limits
+
+- The newest 200 unpinned answers and up to 100 pinned ones are kept.
+- A question over 512 characters or an answer over 2,048 is not saved.
+- An answer that is copied from history keeps its original date.
+
+## Not implemented
+
+- Typing a calculation in the history search does not show a live answer, as Tinycast does. Use the command search for that.
+- History can't be sorted or grouped by day.

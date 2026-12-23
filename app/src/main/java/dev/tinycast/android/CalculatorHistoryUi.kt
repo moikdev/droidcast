@@ -3,6 +3,8 @@ package dev.tinycast.android
 import android.text.format.DateUtils
 import android.view.KeyEvent
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.*
@@ -23,6 +25,8 @@ import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextRange
@@ -30,11 +34,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import kotlinx.coroutines.delay
 
 private fun answers(count: Int) = if (count == 1) "1 saved answer" else "$count saved answers"
 
@@ -46,13 +50,13 @@ internal fun CalculatorHistoryScreen(store: PaletteStore, copy: (String) -> Unit
     when (page) {
         "clear" -> {
             val pinned = history.entries.count { it.pinned }
-            Shell("Clear calculator history?", if (pinned == 0) "This deletes ${answers(history.entries.size)}." else "This deletes ${answers(history.entries.size)}, including $pinned pinned.",
+            Shell("Clear history?", if (pinned == 0) "This deletes ${answers(history.entries.size)}." else "This deletes ${answers(history.entries.size)}, including $pinned pinned.",
                 ::list, backLabel = "Back") {
                 Text("You can’t undo this.", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
                 Choices(::list, "Clear all", "calc-history-confirm-clear", destructive = true) { history.clear(); list() }
             }
         }
-        "off" -> Shell("Turn off calculator history?", "Answers you copy or use will no longer be saved.", ::list, backLabel = "Back") {
+        "off" -> Shell("Turn off history?", "Answers you copy or use will no longer be saved.", ::list, backLabel = "Back") {
             Text(if (history.entries.isEmpty()) "You have no saved answers. You can turn history on again at any time."
                 else "${answers(history.entries.size).replaceFirstChar { it.uppercase() }} will stay here until you delete ${if (history.entries.size == 1) "it" else "them"}. You can turn history on again at any time.",
                 color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
@@ -101,19 +105,16 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
     } }
     fun delete() { history.current()?.let { history.delete(it); status = "Deleted ${it.asked}" } }
 
-    LaunchedEffect(Unit) { focus.requestFocus() }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val imeVisible = WindowInsets.isImeVisible
-    var arriving by remember { mutableStateOf(true) }
-    LaunchedEffect(arriving, windowFocused, searching, imeVisible) {
-        if (arriving && windowFocused && searching) {
-            // The command search can leave its keyboard open, or still opening. Close it until this screen
-            // settles, because the list matters more here. Tapping the field brings it back.
+    var keyboardRequested by remember { mutableStateOf(false) }
+    LaunchedEffect(keyboardRequested, windowFocused, searching, imeVisible) {
+        if (!keyboardRequested && windowFocused && searching) {
+            // The command search can leave its keyboard open. The list matters more here, so the
+            // keyboard stays closed until someone taps the field or the keyboard button.
             withFrameNanos { }
             keyboard?.hide()
             ViewCompat.getWindowInsetsController(view)?.hide(WindowInsetsCompat.Type.ime())
-            delay(500)
-            arriving = false
         }
     }
     val notice = if (history.enabled) 0 else 1
@@ -151,19 +152,23 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
             else -> false
         }
     }, tag = "calc-history") {
+        // The frame composes this content after measuring, so the field does not exist any earlier.
+        LaunchedEffect(Unit) { focus.requestFocus() }
         val wide = LocalPaletteWide.current
         val reflow = !wide || LocalDensity.current.fontScale > 1.3f
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(close, Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
             Spacer(Modifier.width(2.dp))
             BasicTextField(input, ::type, Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }
+                .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); keyboardRequested = true } }
                 .semantics { contentDescription = "Search calculator history" }.testTag("calc-history-search"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = false), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = keyboardRequested), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                     if (input.text.isEmpty()) Text("Search history…", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner()
                 } })
             SearchClearButton(input.text.isNotEmpty(), store, "calc-history-search-clear", { true }) { type(TextFieldValue("")) }
+            if (wide) SearchKeyboardButton(imeVisible, store to windowFocused, "calc-history-keyboard", focus, current = { menus.current == null }) { keyboardRequested = it }
         }
         HorizontalDivider(color = PaletteTheme.separator)
         if (results.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -173,8 +178,8 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
                 history.enabled -> "No saved answers yet" to "Answers you copy or use from the calculator appear here."
                 else -> "Calculator history is off" to "Answers you copy or use are not saved."
             }
-            Text(message, fontSize = 14.sp, modifier = Modifier.testTag("calc-history-empty").semantics { liveRegion = LiveRegionMode.Polite })
-            Text(hint, fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp))
+            Text(message, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.testTag("calc-history-empty").semantics { liveRegion = LiveRegionMode.Polite })
+            Text(hint, fontSize = 12.sp, textAlign = TextAlign.Center, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp))
             if (!history.enabled && history.entries.isEmpty()) TurnOn(history)
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("calc-history-list"), list, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
             if (!history.enabled) item(key = "notice") {
