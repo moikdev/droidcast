@@ -3,6 +3,7 @@ package dev.tinycast.android
 import android.Manifest
 import android.content.ClipboardManager
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
@@ -162,6 +163,13 @@ class CameraDeviceTest {
         access("foreground")
         compose.onNodeWithTag("camera-fix").performClick()
         waitForPreview()
+    }
+
+    @Test fun aDeviceWithoutACameraCanStillInstallDroidcast() {
+        val features = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_CONFIGURATIONS).reqFeatures.orEmpty()
+            .filter { it.name.orEmpty().startsWith("android.hardware.camera") }.associate { it.name to it.flags }
+        // The camera permission makes the plain feature required unless the manifest says otherwise.
+        assertEquals(mapOf("android.hardware.camera" to 0, "android.hardware.camera.any" to 0), features)
     }
 
     @Test fun pixelsAreTurnedUprightThenMirrored() {
