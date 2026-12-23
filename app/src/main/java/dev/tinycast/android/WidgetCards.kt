@@ -77,7 +77,7 @@ internal fun clockFace(scope: WidgetScope): WidgetFace {
             shown.chunked(3).forEach { column ->
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     column.forEach { clock ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(clock.city, fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             // The weekday would leave a narrow card too little room for the city.
                             (if (scope.room / columns < 200.dp) clock.shift else clock.day)?.let { Text(it, fontSize = 11.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, maxLines = 1) }

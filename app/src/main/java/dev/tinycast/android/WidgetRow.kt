@@ -47,7 +47,7 @@ internal fun WidgetRow(store: PaletteStore, run: (Command) -> Unit, copy: (Strin
     BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("widget-row")) {
         val gap = 8.dp
         // Below this width text would be cut off, so the row scrolls sideways instead.
-        val minimum = minOf(160.dp * scale, maxWidth)
+        val minimum = minOf(170.dp * scale, maxWidth)
         val track = (maxWidth + gap) / 12
         Row(Modifier.horizontalScroll(rememberScrollState()).height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(gap)) {
             slots.forEach { slot -> key(slot.id) { WidgetCard(slot, maxOf(track * slot.span - gap, minimum), scale, store, run, copy) } }
