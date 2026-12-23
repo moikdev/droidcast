@@ -319,7 +319,7 @@ class FolderSearch internal constructor(
                         if (!on || removed != null) runCatching { deleteIndex() }.isSuccess else true
                     },
                     onCommitted = {
-                        if (removed?.ownsGrant == true) runCatching {
+                        if (removed?.ownsGrant == true && !RecentDocumentGrants.keepForQuicklink(app.getSharedPreferences("palette", android.content.Context.MODE_PRIVATE), removed.uri)) runCatching {
                             app.contentResolver.releasePersistableUriPermission(Uri.parse(removed.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
                     })

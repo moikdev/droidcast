@@ -20,13 +20,15 @@ import java.util.Locale
  * What a quicklink opens. [parse] checks a link twice: as typed, when it is saved or imported, and
  * filled in, when it opens. The scheme must be written out, so a pasted value can never choose it.
  */
-internal class LinkTarget private constructor(val scheme: String, val uri: String, private val app: String? = null) {
+internal class LinkTarget private constructor(val scheme: String, val uri: String, val app: String? = null) {
     private val web get() = scheme == "https" || scheme == "http"
 
     fun intent(): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(app).apply {
         // Like a browser, reach only the screens an app offers to links.
         if (!web || app != null) addCategory(Intent.CATEGORY_BROWSABLE)
     }
+
+    fun inDefaultApp() = LinkTarget(scheme, uri)
 
     val unavailable get() = if (app != null) "$app is not installed or does not accept this link."
         else "No app on this device accepts $scheme: links."
@@ -40,6 +42,8 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
         private val schemePattern = Regex("[A-Za-z][A-Za-z0-9+.-]+")
         private val packagePattern = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
         private val hostAndPort = Regex("\\d{1,5}([/?#].*)?", RegexOption.DOT_MATCHES_ALL)
+
+        fun isPackage(value: String) = packagePattern.matches(value)
 
         fun parse(link: String): LinkTarget {
             val written = link.substringBefore(':', "")

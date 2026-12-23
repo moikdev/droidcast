@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun ReviewedTextScreen(store: PaletteStore, close: () -> Unit) {
+internal fun ReviewedTextScreen(store: PaletteStore, close: () -> Unit, run: (Command) -> Unit) {
     val flow = store.textReview ?: return
     val preview = store.extensions.reviewedText.preview
     var choosing by remember(flow) { mutableStateOf(false) }
@@ -49,6 +49,7 @@ internal fun ReviewedTextScreen(store: PaletteStore, close: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp).testTag("text-input-run")) {
                 Text("Run with this text", fontSize = 14.sp, lineHeight = 21.sp)
             }
+            QuicklinkTextButton(store, flow, preview, run)
             TextButton(onClick = { store.saveReviewedClip(flow, preview) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("text-input-save-clip")) {
                 Text("Save as a clip…", fontSize = 14.sp, lineHeight = 21.sp)

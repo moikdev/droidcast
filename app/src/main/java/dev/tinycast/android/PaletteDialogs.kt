@@ -47,7 +47,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
                    run: (Command) -> Unit, copy: (String) -> Unit, close: () -> Unit) {
     val dialog = store.dialog ?: return
     val selected = if (dialog in setOf("actions", "alias", "delete")) store.actionCommand ?: provided else provided
-    if (dialog == "text-input") { ReviewedTextScreen(store, close); return }
+    if (dialog == "text-input") { ReviewedTextScreen(store, close, run); return }
     if (dialog == "search-folders") { FolderSearchDialog(store, run, close); return }
     if (dialog.startsWith("extension")) { dev.tinycast.android.extensions.ExtensionDialogs(store, close); return }
     if (dialog.startsWith("backup")) { BackupDialog(store, run, close); return }
@@ -56,6 +56,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
         "updates" -> UpdatesPalette(store.updates, close)
         "note", "link", "clip", "snippet" -> Editor(store, dialog, close)
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, { text -> if (it.link) run(Command("link-open", it.item.title, "", payload = text)) else { copy(text); close() } }, close) }
+        "link-problem" -> QuicklinkProblemScreen(store, run, close)
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
             Text("IN DROIDCAST", color = ink, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 8.dp))
             listOf("Focus search" to "Ctrl + L", "Open actions" to "Ctrl + K", "Navigate results" to "↑ / ↓", "Run selected command" to "Enter", "Pin / unpin selected" to "Ctrl + D", "Create a note" to "Ctrl + N", "Switch category" to "Ctrl + 1…8", "Save an editor" to "Ctrl + S / Ctrl + Enter", "Clear, go back, dismiss" to "Esc").forEach { ShortcutRow(it.first, it.second) }
@@ -141,7 +142,8 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
                         modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    if(kind == "snippet" || kind == "link") SnippetInsertButton(snippetText, link = kind == "link") { body = it; error = null }
+                    if(draft.quicklink?.file != null) Unit
+                    else if(kind == "snippet" || kind == "link") SnippetInsertButton(snippetText, link = kind == "link") { body = it; error = null }
                     else if(LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f) Text("Ctrl + S", color=muted,fontSize=11.sp)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = close,modifier=Modifier.heightIn(min=48.dp).testTag("cancel-editor")) { Text("Cancel", color = muted) }
@@ -154,8 +156,7 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
         Field("Title", title, { title = it; error = null }, "Give it a name", "editor-title", modifier = Modifier.focusRequester(focus).onGloballyPositioned { fieldReady = true })
         Spacer(Modifier.height(16.dp))
         if (kind == "link") {
-            LinkField(snippetText) { body = it; error = null }
-            Text("Add {query} for a search command, or insert other placeholders. With the alias g, type g android tablets to fill the first one. App links such as mailto:, tel: and geo: work too.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
+            QuicklinkTargetFields(store, draft, snippetText) { error = null }
             Spacer(Modifier.height(16.dp)); Field("Alias (optional)", alias, { alias = it; error = null }, "e.g. g", "editor-alias")
         } else if (kind == "snippet") {
             SnippetBodyField(snippetText) { body = it; error = null }
@@ -170,8 +171,10 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
 
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -> Unit, copy: (String) -> Unit, close: () -> Unit,
+internal fun ActionsMenu(store: PaletteStore, row: Command, run: (Command) -> Unit, copy: (String) -> Unit, close: () -> Unit,
                          calculatorAction: (CalculatorActionSnapshot, CalculatorAction) -> Unit) {
+    // A fallback row offers its quicklink's own actions, and still opens with the typed text.
+    val command = remember(row) { row.copy(id = QuicklinkFallbacks.linkId(row.id)) }
     // Keep the opening's exact query/selection even if its shared result ID is reused.
     val calculator = remember(command) { CalculatorActionSnapshot.capture(store.calculatorSelection(command)) }
     val ownerView = LocalView.current
@@ -185,6 +188,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
         } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
+        quicklinkActions(store, command, run).forEach { add(Action(it.label, it.key) { close(); it.perform() }) }
         if (command.id !in listOf("result", "web")) {
             add(Action(if (command.id in store.pins) "Unpin command" else "Pin command", "Ctrl D") { store.togglePin(command.id); close() })
             add(Action("Configure command", "Ctrl Shift ,") { close(); run(Command("configure-command", "Configure command", "", payload = command.id)) })
@@ -196,7 +200,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
                 store.editing = (store.notes + store.links + store.clips + store.snippets).first { it.id == command.id }
                 store.dialog = when (command.kind) { Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.SNIPPET -> "snippet"; else -> "clip" }
             })
-            add(Action(if (command.kind == Kind.SNIPPET) "Copy template" else "Copy content", "") { copy(command.payload); close() })
+            add(Action(if (command.kind == Kind.SNIPPET) "Copy template" else "Copy content", "") { copy(if (command.kind == Kind.LINK) quicklinkText(command.payload) else command.payload); close() })
         }
         if (command.id.startsWith("files:index:")) add(Action("Manage search folder", "") { close(); run(Command("search-folders", "Search folders", "")) })
         else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET, Kind.FILE)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })

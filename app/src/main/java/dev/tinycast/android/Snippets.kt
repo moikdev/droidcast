@@ -79,6 +79,8 @@ internal class SnippetSession(val item: SavedItem, private val library: List<Sav
     val readsSelection: Boolean
     /** Something this needs before it can be copied or opened without asking. */
     val asksForInput: Boolean
+    /** Ignores the app saved with a quicklink, for this opening only. */
+    var defaultApp = false
 
     init {
         val first = when (val opened = expand(emptyMap(), "")) {
@@ -103,6 +105,7 @@ internal class SnippetSession(val item: SavedItem, private val library: List<Sav
     }
 
     fun set(name: String, value: String) { if (value.isEmpty()) values.remove(name) else values[name] = value }
+    val opensNow: Boolean get() = (expansion as? SnippetExpansion.Ready)?.let { !it.result.readsClipboard || !clipboardIsEmpty } == true
     val clipboardIsEmpty: Boolean get() = capture.clipboard.firstOrNull().isNullOrEmpty()
 
     private fun expand(values: Map<String, String>, selection: String): SnippetExpansion {
@@ -231,7 +234,7 @@ internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: 
                     }
                 }
             } else OutlinedTextField(session.values[argument.name].orEmpty(), { session.set(argument.name, it) },
-                label = { Text(if (session.link && argument.name == TemplateEngine.DEFAULT_ARGUMENT && "{query" in session.item.body) "Search terms" else argument.name, fontSize = 12.sp) }, placeholder = { if (argument.required) Text("Required", fontSize = 13.sp) }, singleLine = true,
+                label = { Text(if (session.link) quicklinkFieldLabel(session.item.body, argument.name) else argument.name, fontSize = 12.sp) }, placeholder = { if (argument.required) Text("Required", fontSize = 13.sp) }, singleLine = true,
                 // A resting field hides its placeholder, so say what an empty one will use.
                 supportingText = argument.default?.takeIf { !argument.required && it.isNotEmpty() }?.let { { Text("Leave empty to use “$it”", maxLines = 2, overflow = TextOverflow.Ellipsis) } },
                 keyboardOptions = KeyboardOptions(imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
@@ -249,7 +252,7 @@ internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: 
         Text("Preview", fontSize = 12.sp, color = PaletteTheme.secondary)
         Surface(color = PaletteTheme.control, border = BorderStroke(1.dp, PaletteTheme.separator), shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            SelectionContainer { Text(result.text.take(PREVIEW_LIMIT), fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(12.dp).testTag("snippet-preview-text")) }
+            SelectionContainer { Text((if (session.link) quicklinkText(result.text) else result.text).take(PREVIEW_LIMIT), fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(12.dp).testTag("snippet-preview-text")) }
         }
         val notes = buildList {
             if (result.text.length > PREVIEW_LIMIT) add("Showing the first $PREVIEW_LIMIT characters. ${if (session.link) "The whole link is opened." else "The whole text is copied."}")
