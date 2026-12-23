@@ -61,7 +61,7 @@ A Raycast export is encrypted and authenticated, so a changed file is refused. A
 
 **These checks used synthetic files, never a real Tinycast or Raycast export.** [`make.mjs`](../test-fixtures/import/make.mjs) builds them from the format in Tinycast's source, and Apple's own framework on macOS packs the `.tinycast` archives. The app and Raycast may write something those files don't cover.
 
-Captures come from the real app on `Tinycast_Tablet_API_36` emulators (API 36), driven through Android's own file picker. Phone captures use the same emulators at 1080×2340 and 420 dpi. The fixture files were copied to Downloads first. Devices older than API 36 were not tried.
+Captures come from the real app on `Tinycast_Tablet_API_36` emulators (API 36), debug build of `0825036`, driven through Android's own file picker. Phone captures use the same emulators at 1080×2340 and 420 dpi. The fixture files were copied to Downloads first. Devices older than API 36 were not tried.
 
 | Raycast password | Raycast preview | Tinycast preview |
 | --- | --- | --- |
