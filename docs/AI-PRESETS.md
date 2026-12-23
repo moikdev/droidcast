@@ -69,6 +69,7 @@ Your actions, changed prompts, presets and custom instructions are in the new ba
 - Reasoning text is not shown. In a reply that uses tools, Anthropic's earlier thinking is not sent back between steps.
 - OpenAI's Responses API.
 - At 200% font size with the keyboard open and files attached, the top of the chat title is cut off.
+- TalkBack reads both texts of a comparison, but doesn't say which words were added or removed.
 
 ## How it was checked
 

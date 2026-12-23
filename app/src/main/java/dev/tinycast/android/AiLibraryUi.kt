@@ -25,12 +25,15 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** What the open editor changes. Kept apart from saved instance state, because prompts can be long. */
 internal class AiEditor(app: Application) : AndroidViewModel(app) {
     private val ai = Ai.get(app)
+    private var listing: Job? = null
     /** An action or preset id, a bare prefix for a new one, [INSTRUCTIONS], or null when closed. */
     var target by mutableStateOf<String?>(null); private set
     var name by mutableStateOf("")
@@ -51,6 +54,7 @@ internal class AiEditor(app: Application) : AndroidViewModel(app) {
 
     fun open(id: String) {
         val item = ai.library.content.run { actions + presets }.firstOrNull { it.id == id }
+        close()
         target = id; error = null; choosing = false; models = emptyList()
         name = builtIn?.label ?: item?.name.orEmpty()
         text = if (id == INSTRUCTIONS) ai.library.content.instructions else item?.text.orEmpty().ifBlank { builtIn?.let(TextActionPrompt::task).orEmpty() }
@@ -58,17 +62,18 @@ internal class AiEditor(app: Application) : AndroidViewModel(app) {
         model = saved?.takeIf { foreign == null }?.use?.model?.id.orEmpty()
         effort = saved?.takeIf { foreign == null }?.use?.effort
     }
-    fun close() { target = null }
+    /** A model list that is still loading belongs to the editor that asked for it. */
+    fun close() { listing?.cancel(); target = null }
     fun changeModel(value: String) { model = value; error = null }
     fun loadModels() {
         val config = ai.config ?: return
         if (loading) return
         loading = true; error = null
-        viewModelScope.launch {
+        listing = viewModelScope.launch {
             try {
                 models = ai.models(config.endpoint, "")
                 if (models.isEmpty()) error = "This provider returned no models. Type the model name instead." else choosing = true
-            } catch (failure: Exception) { error = aiProblem(failure) } finally { loading = false }
+            } catch (failure: Exception) { ensureActive(); error = aiProblem(failure) } finally { loading = false }
         }
     }
     /** What is known about the typed model: from the loaded list, or from when it was picked before. */

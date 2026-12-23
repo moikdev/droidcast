@@ -3,6 +3,7 @@ package dev.tinycast.android
 import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
@@ -12,6 +13,7 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -27,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -44,6 +47,7 @@ class AiLibraryDeviceTest {
     private val requests = LinkedBlockingQueue<JSONObject>()
     /** A status and body, or the text of a normal reply. */
     private val replies = LinkedBlockingQueue<Pair<String, String>>()
+    @Volatile private var beforeModels: () -> Unit = {}
 
     @Before fun start() {
         clean()
@@ -53,7 +57,7 @@ class AiLibraryDeviceTest {
             val length = head.firstOrNull { line -> line.startsWith("Content-Length", true) }?.substringAfter(':')?.trim()?.toInt() ?: 0
             val body = CharArray(length); var read = 0
             while (read < length) read += input.read(body, read, length - read)
-            val (status, reply) = if (head[0].startsWith("GET")) "200 OK" to """{"data":[{"id":"mock-chat"},{"id":"mock-other"},{"id":"gpt-5.6"}]}""" else {
+            val (status, reply) = if (head[0].startsWith("GET")) "200 OK".also { beforeModels() } to """{"data":[{"id":"mock-chat"},{"id":"mock-other"},{"id":"gpt-5.6"}]}""" else {
                 requests += JSONObject(String(String(body).toByteArray(Charsets.ISO_8859_1)))
                 replies.take()
             }
@@ -286,6 +290,31 @@ class AiLibraryDeviceTest {
         // One of Droidcast's own files must never be attachable, whoever names it.
         compose.runOnUiThread { ai.attach(listOf(Uri.fromFile(context.getDatabasePath("ai-chats.db")))) }
         shows("ai-problem", "This file can't be attached."); assertEquals(1, ai.files.size)
+        // Android opens "0@authority" as "authority", so the check must see through it.
+        val own = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PROVIDERS).providers!!.first().authority
+        assertThrows(AiFailure::class.java) { runBlocking { AiFiles.read(context, Uri.parse("content://$own/a.txt")) } }
+        val hidden = assertThrows(AiFailure::class.java) { runBlocking { AiFiles.read(context, Uri.parse("content://0@$own/a.txt")) } }
+        assertEquals("This file can't be attached.", hidden.message)
+    }
+
+    @Test fun aFileStillBeingReadIsDroppedWhenAiIsTurnedOff() {
+        setUp()
+        compose.runOnUiThread { ai.attach(listOf(fixture("notes.txt"))); runBlocking { ai.remove() } }
+        compose.waitUntil(20_000) { !ai.attaching }
+        assertTrue(ai.files.isEmpty())
+    }
+
+    @Test fun aModelListThatArrivesLateStaysOutOfTheNextEditor() {
+        setUp()
+        val asked = CountDownLatch(1); val release = CountDownLatch(1); val sent = CountDownLatch(1)
+        beforeModels = { asked.countDown(); release.await(20, TimeUnit.SECONDS); sent.countDown() }
+        val editor = compose.runOnIdle { ViewModelProvider(compose.activity)[AiEditor::class.java] }
+        compose.runOnUiThread { editor.open(AiLibraryCodec.ACTION); editor.loadModels() }
+        assertTrue(asked.await(10, TimeUnit.SECONDS))
+        compose.runOnUiThread { editor.open(AiLibraryCodec.PRESET) }
+        release.countDown(); assertTrue(sent.await(10, TimeUnit.SECONDS))
+        compose.waitUntil(10_000) { !editor.loading }
+        assertFalse(editor.choosing); assertTrue(editor.models.isEmpty()); assertNull(editor.error)
     }
 
     @Test fun sharingFillsTheMessageBoxOnlyWhileAiIsSetUp() {

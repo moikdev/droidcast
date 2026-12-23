@@ -259,6 +259,7 @@ internal class Ai private constructor(private val app: Application) {
                     // A storage app can hang. The read is left behind rather than waited for.
                     val reading = scope.async(Dispatchers.IO) { runCatching { AiFiles.read(app, uri) } }
                     val file = (withTimeoutOrNull(ATTACH_MILLIS) { reading.await() } ?: throw AiFailure("A file took too long to read. Choose it again.")).getOrThrow()
+                    if (config == null) break // AI was turned off while this file was read.
                     if (file.jpeg != null) imageProblem()?.let { throw AiFailure(it) }
                     files += file
                 } catch (failure: Exception) { problems += aiProblem(failure) }
