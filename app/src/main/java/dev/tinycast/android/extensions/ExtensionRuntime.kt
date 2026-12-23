@@ -290,8 +290,9 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                     if (api == "clipboard" && method == "paste") rejectPasteWithCopyOffer(raw)
                     val result = asyncCall(api, method, JSONArray(raw))
                     if(!authorized())return@launch
-                    val encoded = JSONArray().put(result ?: JSONObject.NULL).toString().drop(1).dropLast(1)
-                    evaluate("__tinycast.settle(${quote(id)},true,${quote(encoded)})")
+                    fun settle() = "__tinycast.settle(${quote(id)},true,${quote(JSONArray().put(result ?: JSONObject.NULL).toString().drop(1).dropLast(1))})"
+                    // A server chooses the size of these, up to 8 MB each, and a WebSocket can send them without a pause.
+                    evaluate(if (api == "websocket" || api == "fetch") withContext(Dispatchers.Default) { settle() } else settle())
                 } catch (e: CancellationException) { throw e } catch (e: Throwable) {
                     catalog.releaseText(textContext.owner)
                     evaluate("__tinycast.settle(${quote(id)},false,${quote(e.message ?: "$api.$method failed on Android")})")

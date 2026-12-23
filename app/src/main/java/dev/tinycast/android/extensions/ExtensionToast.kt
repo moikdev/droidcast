@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.tinycast.android.Glyph
 import dev.tinycast.android.PaletteFooter
 import dev.tinycast.android.PaletteTheme
 import org.json.JSONObject
@@ -48,11 +49,12 @@ internal fun ExtensionToastBar(toast: ExtensionToast?, act: (ExtensionToast, Ext
     Box(Modifier.testTag("extension-toast")) {
         HorizontalDivider(color = PaletteTheme.separator)
         PaletteFooter(metadata = { modifier ->
-            Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // The state belongs to what TalkBack announces, and failure has its own shape as well as its color.
+            Row(modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (toast.style == "animated") CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                else Box(Modifier.size(8.dp).background(if (toast.style == "failure") MaterialTheme.colorScheme.error else Color(0xFF6BCB8B), CircleShape)
-                    .semantics { contentDescription = if (toast.style == "failure") "Failed" else "Done" })
-                Column(Modifier.weight(1f).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                else if (toast.style == "failure") Box(Modifier.semantics { contentDescription = "Failed" }) { Glyph("close", MaterialTheme.colorScheme.error, 14) }
+                else Box(Modifier.size(8.dp).background(Color(0xFF6BCB8B), CircleShape).semantics { contentDescription = "Done" })
+                Column(Modifier.weight(1f)) {
                     Text(toast.title, fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (toast.message.isNotEmpty()) Text(toast.message, fontSize = 12.sp, lineHeight = 16.sp, color = PaletteTheme.secondary, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }

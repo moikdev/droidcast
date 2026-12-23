@@ -60,7 +60,7 @@ A call Droidcast does not support fails with a message naming that API. It does 
 
 ## Launching another extension
 
-Droidcast names both extensions and the command, and says when information goes along. Nothing runs until you choose **Run command**, and it asks every time. A launch that cannot work, because the target is missing, disabled, desktop-only or not set up, fails without asking.
+Droidcast names both extensions and the command, and says when information goes along. Nothing runs until you choose **Run command**, and it asks every time. The question starts on **Cancel**, so an Enter meant for something else runs nothing. A launch that cannot work, because the target is missing, disabled, desktop-only or not set up, fails without asking. The error tells the first extension whether that extension is installed.
 
 The target starts as a new command with only what the launch carried. Text you approved for the first extension does not go along unless that extension puts it in the launch. The first extension stops: it cannot act after the target starts. If you close it, or the target is updated or removed while the question is open, nothing runs. Going back returns to search, not to the first extension.
 
