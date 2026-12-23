@@ -5,6 +5,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -18,8 +19,14 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private class SearchKeyboardLifetime { var active = true }
+
+private const val STALL_MS = 1500L
+private const val WITHDRAW_MS = 100L
 
 /** Set an explicit visibility state without replacing the editor's text or focus. */
 @Composable
@@ -37,7 +44,12 @@ internal fun SearchKeyboardButton(
     // returns to its former value within the same search owner.
     val lifetime = remember(owner, imeVisible) { SearchKeyboardLifetime() }
     DisposableEffect(lifetime) { onDispose { lifetime.active = false } }
+    val scope = rememberCoroutineScope()
+    val retry = remember { arrayOfNulls<Job>(1) }
+    fun hidden() = lifetime.active && view.hasWindowFocus() && current() &&
+        ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == false
     val activate: () -> Boolean = {
+        retry[0]?.cancel()
         val insets = ViewCompat.getRootWindowInsets(view)
         if (lifetime.active && view.hasWindowFocus() && current() &&
             insets != null && insets.isVisible(WindowInsetsCompat.Type.ime()) == imeVisible) {
@@ -48,6 +60,17 @@ internal fun SearchKeyboardButton(
                 focus.requestFocus()
                 keyboard?.show()
                 controller?.show(WindowInsetsCompat.Type.ime())
+                // Android can accept this request and never show the keyboard, and it ignores repeats
+                // while the first is pending. Withdraw it once and ask again.
+                retry[0] = scope.launch {
+                    delay(STALL_MS)
+                    if (!hidden()) return@launch
+                    controller?.hide(WindowInsetsCompat.Type.ime())
+                    delay(WITHDRAW_MS)
+                    if (!hidden()) return@launch
+                    keyboard?.show()
+                    controller?.show(WindowInsetsCompat.Type.ime())
+                }
             } else {
                 keyboard?.hide()
                 controller?.hide(WindowInsetsCompat.Type.ime())
