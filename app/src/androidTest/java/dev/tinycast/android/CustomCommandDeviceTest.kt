@@ -67,7 +67,16 @@ class CustomCommandDeviceTest {
     private fun search(text: String) { compose.onNodeWithTag("search").performTextReplacement(text); compose.waitForIdle() }
     private fun open(id: String) { compose.onNodeWithTag("result-$id").performClick(); compose.waitForIdle() }
     private fun field(tag: String, value: String) { compose.onNodeWithTag(tag).performScrollTo().performTextReplacement(value); compose.waitForIdle() }
-    private fun tap(tag: String) { compose.onNodeWithTag(tag).performScrollTo().performClick(); compose.waitForIdle() }
+    private fun tap(tag: String) { settle(); compose.onNodeWithTag(tag).performScrollTo().performClick(); compose.waitForIdle() }
+    /** The keyboard resizes the form outside Compose's clock, which can move a control between measuring and tapping it. */
+    private fun settle() {
+        var last: Any? = null; var since = 0L
+        compose.waitUntil(10_000) {
+            val now = compose.onNodeWithTag("shell-content-scroll").fetchSemanticsNode().boundsInRoot
+            if (now != last) { last = now; since = android.os.SystemClock.uptimeMillis() }
+            android.os.SystemClock.uptimeMillis() - since > 500
+        }
+    }
     private fun action(item: SavedItem, label: String) {
         compose.runOnUiThread { store.actionCommand = store.command(item.id); store.dialog = "actions" }
         compose.waitForIdle()
@@ -80,7 +89,7 @@ class CustomCommandDeviceTest {
         search("Create a custom command"); open("new-custom-command")
         compose.onNodeWithTag("custom-save").performClick()
         compose.onNodeWithTag("custom-editor-error").assertTextEquals("Choose an app")
-        tap("custom-action-INTENT")
+        tap("custom-action-INTENT"); compose.onNodeWithTag("custom-action-INTENT").assertIsSelected()
         field("custom-title", "$owned caller")
         compose.onNodeWithTag("custom-save").performClick()
         compose.onNodeWithTag("custom-editor-error").assertTextEquals("Add an action, or a package and activity")

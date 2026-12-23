@@ -238,7 +238,7 @@ internal class CustomCommands(private val prefs: SharedPreferences) {
     }
     fun commands(): List<Command> = items.map {
         val on = isEnabled(it.id)
-        Command(it.id, it.title, if (on) "Custom command" else "Custom command · Off", Kind.CUSTOM, "terminal", payload = if (on) "" else OFF)
+        Command(it.id, it.title, if (on) "Custom command" else "Off", Kind.CUSTOM, "terminal", payload = if (on) "" else OFF)
     }
 
     fun save(draft: CustomDraft): SavedItem {
