@@ -68,7 +68,24 @@ Your actions, changed prompts, presets and custom instructions are in the new ba
 - Changing the model or effort inside a chat that has started.
 - Reasoning text is not shown. In a reply that uses tools, Anthropic's earlier thinking is not sent back between steps.
 - OpenAI's Responses API.
+- At 200% font size with the keyboard open and files attached, the top of the chat title is cut off.
 
 ## How it was checked
 
 No real provider account was used. Request bodies were compared with the official [OpenAI](https://platform.openai.com/docs/api-reference/chat/create) and [Anthropic](https://platform.claude.com/docs/en/api/messages) documentation, and unit tests hold that shape. Every reply in the tests and pictures comes from a mock server.
+
+The pictures show the real app, built from commit `3f2c9605`, on Android 16 (API 36) tablet emulators. The phone pictures use the same emulators at 1080 × 2340. The provider, action, preset and files were entered through the app's own screens by a script that taps and types and Android's file picker.
+
+| | |
+| --- | --- |
+| A new action with its own model | ![New text action](screenshots/ai-presets/tablet-action-editor.png) |
+| The action in the palette | ![Friendlier in the palette](screenshots/ai-presets/tablet-palette-action.png) |
+| Before and after | ![Before and after side by side](screenshots/ai-presets/tablet-compare.png) |
+| Choosing a preset | ![Preset menu in an empty chat](screenshots/ai-presets/tablet-preset-menu.png) |
+| A chat that started with a preset | ![Chat with Trip planner](screenshots/ai-presets/tablet-preset-chat.png) |
+| What will be sent | ![Image and text file above the message box](screenshots/ai-presets/tablet-attached.png) |
+| The reply | ![Reply with the attached file names](screenshots/ai-presets/tablet-attached-answer.png) |
+| Reasoning effort | ![Effort levels in AI settings](screenshots/ai-presets/tablet-effort.png) |
+| Backup category | ![Backup and restore](screenshots/ai-presets/tablet-backup.png) |
+| Phone | ![Before and after on a phone](screenshots/ai-presets/phone-compare.png) |
+| Phone, 200% font | ![Before and after with large text](screenshots/ai-presets/phone200-compare.png) |
