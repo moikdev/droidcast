@@ -288,6 +288,10 @@ class SettingsRouteDeviceTest {
         val openingVisible = settleViewport()
         capture("opening")
         assertTrue("Opening the inspector must reveal the complete alias field above the keyboard", openingVisible)
+        if (workspace.resources.configuration.screenWidthDp >= 700) {
+            val save = compose.onNodeWithTag("settings-save-alias").fetchSemanticsNode()
+            assertTrue("Save alias must be visible above the keyboard", save.boundsInWindow.height + 1 >= save.size.height)
+        }
         val controller = WindowCompat.getInsetsController(workspace.window, workspace.window.decorView)
         compose.runOnUiThread { controller.hide(WindowInsetsCompat.Type.ime()) }
         compose.waitUntil(5000) { !compose.runOnUiThread { imeVisible() } }

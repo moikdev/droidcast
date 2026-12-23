@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
@@ -445,6 +446,17 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
         }.onFailure { aliasError = it.message }
     }
     val aliasErrorVisibility = remember(row.id) { BringIntoViewRequester() }
+    // Focus alone scrolls to the text, which can leave Save alias behind the keyboard.
+    val aliasCardVisibility = remember(row.id) { BringIntoViewRequester() }
+    val aliasFieldVisibility = remember(row.id) { BringIntoViewRequester() }
+    var aliasFocused by remember(row.id) { mutableStateOf(false) }
+    val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(aliasFocused, keyboardHeight) {
+        if (!aliasFocused) return@LaunchedEffect
+        withFrameNanos { }
+        aliasCardVisibility.bringIntoView()
+        aliasFieldVisibility.bringIntoView() // The field wins when the whole card does not fit.
+    }
     var aliasErrorPlaced by remember(row.id, aliasError) { mutableStateOf(false) }
     LaunchedEffect(aliasError, aliasErrorPlaced) { if (aliasError != null && aliasErrorPlaced) aliasErrorVisibility.bringIntoView() }
     LaunchedEffect(recording) {
@@ -476,16 +488,16 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
     }
     if (row.id != ShortcutRules.PALETTE) {
         Spacer(Modifier.height(16.dp))
-        SettingsCard {
+        Box(Modifier.bringIntoViewRequester(aliasCardVisibility)) { SettingsCard {
             Text("ALIAS", fontSize = 10.sp, color = PaletteTheme.secondary)
             SettingsInput(alias, { alias = it; aliasError = null }, "Add an alias", "settings-alias", enabled = !recording && row.available, done = { saveAlias() },
-                modifier = Modifier.padding(top = 10.dp).focusRequester(aliasFocus).onGloballyPositioned { aliasReady = true })
+                modifier = Modifier.padding(top = 10.dp).bringIntoViewRequester(aliasFieldVisibility).onFocusChanged { aliasFocused = it.hasFocus }.focusRequester(aliasFocus).onGloballyPositioned { aliasReady = true })
             aliasError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp).bringIntoViewRequester(aliasErrorVisibility).onGloballyPositioned { aliasErrorPlaced = true }.testTag("settings-alias-error")) }
             Row(Modifier.padding(top = 10.dp)) {
                 Button(onClick = { saveAlias() }, enabled = !recording && row.available, modifier = Modifier.testTag("settings-save-alias")) { Text("Save alias", fontSize = 12.sp) }
                 TextButton(onClick = { saveAlias("") }, enabled = !recording && (row.available || row.alias.isNotBlank()), modifier = Modifier.testTag("settings-clear-alias")) { Text("Clear", fontSize = 12.sp) }
             }
-        }
+        } }
     }
     Text("Tab / Shift+Tab to move · Enter to activate.\nEscape cancels a recording. Global shortcuts pause while recording.", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 16.dp))
 }
