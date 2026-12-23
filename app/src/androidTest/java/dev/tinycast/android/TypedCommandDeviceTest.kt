@@ -64,6 +64,7 @@ class TypedCommandDeviceTest {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) assertTrue("Android 8's keyboard must still be composing $word",
             text(tag).spanStyles.any { it.start == 0 && it.end == word.length && it.item.textDecoration == TextDecoration.Underline })
     }
+    private fun connection() = compose.activity.window.decorView.findFocus()!!.onCreateInputConnection(EditorInfo())!!
     private fun keyboardShown() = androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
         ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
     private fun openEmoji() {
@@ -144,19 +145,36 @@ class TypedCommandDeviceTest {
         openEmoji(); compose.onNodeWithTag("emoji-search").performTextReplacement("ねこ")
         compose.waitUntil(5000) { emoji.results().size == 2 }
         val clipboard = copied()
+        fun press(code: Int) = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).forEach {
+            val now = SystemClock.uptimeMillis(); compose.activity.dispatchKeyEvent(KeyEvent(now, now, it, code, 0))
+        }
         compose.runOnUiThread {
-            val connection = compose.activity.window.decorView.findFocus()!!.onCreateInputConnection(EditorInfo())
-            fun press(code: Int) = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).forEach {
-                val now = SystemClock.uptimeMillis(); compose.activity.dispatchKeyEvent(KeyEvent(now, now, it, code, 0))
-            }
-            assertTrue(connection.setComposingRegion(0, 2))
+            assertTrue(connection().setComposingRegion(0, 2))
             press(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("The conversion keeps Right", 0, emoji.selected)
             press(KeyEvent.KEYCODE_ENTER); assertEquals("The conversion keeps Enter", clipboard, copied())
-            assertTrue(connection.finishComposingText())
+        }
+        compose.waitForIdle()
+        compose.runOnUiThread {
+            assertTrue(connection().finishComposingText())
             press(KeyEvent.KEYCODE_DPAD_RIGHT); assertEquals("A finished conversion gives Right back", 1, emoji.selected)
             press(KeyEvent.KEYCODE_ENTER)
         }
         assertEquals(before[1].glyph, copied())
+    }
+    @Test fun japaneseCompositionKeepsMenuShortcuts() {
+        openEmoji(); compose.onNodeWithTag("emoji-actions").performClick()
+        compose.onNodeWithTag("inline-menu-search").assertIsFocused().performTextReplacement("ねこ")
+        fun zoomOut() = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).forEach {
+            val now = SystemClock.uptimeMillis()
+            compose.activity.dispatchKeyEvent(KeyEvent(now, now, it, KeyEvent.KEYCODE_MINUS, 0, KeyEvent.META_CTRL_ON))
+        }
+        compose.runOnUiThread {
+            assertTrue(connection().setComposingRegion(0, 2)); zoomOut()
+        }
+        // Also draws the unfinished text; the field reports a finished composition only after that.
+        compose.onNodeWithTag("inline-menu").assertIsDisplayed()
+        compose.runOnUiThread { assertTrue(connection().finishComposingText()); zoomOut() }
+        compose.onNodeWithTag("inline-menu").assertDoesNotExist()
     }
     @Test fun selectionInATypedQuerySurvivesLeavingAndReturning() {
         type("search", "note")

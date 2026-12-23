@@ -173,7 +173,7 @@ class InlinePaletteDeviceTest {
         device.dumpWindowHierarchy(File(folder, "$name.xml"))
         val rendered = java.util.concurrent.CountDownLatch(1)
         compose.activityRule.scenario.onActivity {
-            it.window.decorView.viewTreeObserver.registerFrameCommitCallback { rendered.countDown() }
+            it.window.decorView.afterNextFrame { rendered.countDown() }
             it.window.decorView.postInvalidateOnAnimation()
         }
         record.put("frame_commit_observed", rendered.await(5, java.util.concurrent.TimeUnit.SECONDS))
@@ -411,8 +411,7 @@ class InlinePaletteDeviceTest {
             assertTrue(frame.contains(menu.topLeft) && frame.contains(menu.bottomRight))
             captureMenuBoundary("menu-category-touch-${if(initialKeyboard) "open" else "closed"}")
             key(KeyEvent.KEYCODE_ESCAPE)
-            compose.onNodeWithTag("search").assertIsFocused().assert(SemanticsMatcher.expectValue(
-                SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("Settings")))
+            compose.onNodeWithTag("search").assertIsFocused().assert(editableCharactersExactly("Settings"))
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(1, 5)))
             val escapedQuery = compose.onNodeWithTag("search").fetchSemanticsNode().config[SemanticsProperties.EditableText].text
             setLauncherKeyboard(initialKeyboard)
@@ -420,10 +419,8 @@ class InlinePaletteDeviceTest {
             pointer("filter-Notes", "inline-menu-choices")
             compose.onNodeWithTag("inline-menu").assertDoesNotExist()
             assertEquals("Notes", compose.activity.store.category)
-            compose.onNodeWithTag("search").assertIsFocused().assert(SemanticsMatcher.expectValue(
-                SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString(""))).performTextReplacement(title)
-            compose.onNodeWithTag("search").assert(SemanticsMatcher.expectValue(
-                SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString(title)))
+            compose.onNodeWithTag("search").assertIsFocused().assert(editableCharactersExactly("")).performTextReplacement(title)
+            compose.onNodeWithTag("search").assert(editableCharactersExactly(title))
             compose.runOnUiThread {
                 assertEquals("The owned note remains selected", id,
                     compose.activity.store.results().getOrNull(compose.activity.store.selected)?.id)
@@ -470,14 +467,12 @@ class InlinePaletteDeviceTest {
             val readableWithIme = menuTextHasCompleteNaturalLines()
             if(cycle == 0) captureMenuBoundary("menu-empty-touch-ime")
             setMenuKeyboard(false)
-            compose.onNodeWithTag("inline-menu-search").assert(SemanticsMatcher.expectValue(
-                SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("no such action")))
+            compose.onNodeWithTag("inline-menu-search").assert(editableCharactersExactly("no such action"))
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(3, 7)))
             compose.waitUntil(10000) { menuTextHasCompleteNaturalLines() }
             if(cycle == 0) captureMenuBoundary("menu-empty-touch-revealed")
             setMenuKeyboard(true); setMenuKeyboard(false)
-            compose.onNodeWithTag("inline-menu-search").assertIsFocused().assert(SemanticsMatcher.expectValue(
-                SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("no such action")))
+            compose.onNodeWithTag("inline-menu-search").assertIsFocused().assert(editableCharactersExactly("no such action"))
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(3, 7)))
             val longLabel = "Set keyboard shortcut"
             compose.onNodeWithTag("inline-menu-search").performTextReplacement("keyboard shortcut")
@@ -490,8 +485,7 @@ class InlinePaletteDeviceTest {
             captureMenuBoundary("menu-action-caller-before-copy-$cycle")
             pointer("action-Copy content", "inline-menu-choices")
             compose.onNodeWithTag("inline-menu").assertDoesNotExist()
-            compose.onNodeWithTag("search").assertIsFocused().assert(SemanticsMatcher.expectValue(
-                SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString(title)))
+            compose.onNodeWithTag("search").assertIsFocused().assert(editableCharactersExactly(title))
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(2, 6)))
             val returnedQuery = compose.onNodeWithTag("search").fetchSemanticsNode().config[SemanticsProperties.EditableText].text
             compose.activityRule.scenario.onActivity {
@@ -527,7 +521,7 @@ class InlinePaletteDeviceTest {
             val rendered = java.util.concurrent.CountDownLatch(1)
             compose.activityRule.scenario.onActivity {
                 assertTrue(it.window.decorView.isHardwareAccelerated)
-                it.window.decorView.viewTreeObserver.registerFrameCommitCallback { rendered.countDown() }
+                it.window.decorView.afterNextFrame { rendered.countDown() }
                 it.window.decorView.postInvalidateOnAnimation()
             }
             assertTrue("The native matching screen must render before its screenshot", rendered.await(5, java.util.concurrent.TimeUnit.SECONDS))
@@ -590,7 +584,7 @@ class InlinePaletteDeviceTest {
         key(KeyEvent.KEYCODE_NUMPAD_ENTER)
         assertEquals("Notes", compose.activity.store.category)
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
-        compose.onNodeWithTag("search").assertIsFocused().assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("")))
+        compose.onNodeWithTag("search").assertIsFocused().assert(editableCharactersExactly(""))
         sameWindow()
     }
     @Test fun returningFromEditorRetainsTheScrolledLauncherViewport() {
@@ -742,6 +736,7 @@ class InlinePaletteDeviceTest {
         capture("inline-feedback", "Keyboard shortcut help", "Inline feedback stays in the palette")
     }
     @Test fun actionSearchImeActivatesOnlyTheCurrentEnabledResultOutsideComposition() {
+        val wordsStayComposing = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R
         compose.activityRule.scenario.onActivity {
             it.store.save("notes", "IME action note", "IME payload 161803")
             it.store.filter("All"); it.store.search("IME action note")
@@ -758,12 +753,17 @@ class InlinePaletteDeviceTest {
             // turn, so the live IME cannot finish composition between them.
             assertTrue(connection.setComposingRegion(0, 7))
             assertTrue(connection.performEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH))
-            assertEquals("Search must preserve an actively composing menu", "actions", it.store.dialog)
-            assertFalse("Composition must not copy an action payload", it.getSystemService(ClipboardManager::class.java).hasPrimaryClip())
-            assertTrue(connection.finishComposingText())
+            // Before Android 11 an ordinary word stays composing after it is typed, so Search accepts it.
+            if (!wordsStayComposing) {
+                assertEquals("Search must preserve an actively composing menu", "actions", it.store.dialog)
+                assertFalse("Composition must not copy an action payload", it.getSystemService(ClipboardManager::class.java).hasPrimaryClip())
+                assertTrue(connection.finishComposingText())
+            }
         }
-        compose.onNodeWithTag("inline-menu-search").assertIsFocused()
-        compose.onNodeWithTag("inline-menu-search").performImeAction()
+        if (!wordsStayComposing) {
+            compose.onNodeWithTag("inline-menu-search").assertIsFocused()
+            compose.onNodeWithTag("inline-menu-search").performImeAction()
+        }
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
         compose.onNodeWithTag("search").assertIsFocused().assertTextContains("IME action note")
         compose.activityRule.scenario.onActivity {
@@ -775,8 +775,7 @@ class InlinePaletteDeviceTest {
         compose.onNodeWithTag("action-Edit note").assertIsSelected()
         capture("inline-ime-selected", "Edit note")
         compose.onNodeWithTag("inline-menu-search").performImeAction()
-        compose.onNodeWithTag("editor-title").assert(SemanticsMatcher.expectValue(
-            SemanticsProperties.EditableText, androidx.compose.ui.text.AnnotatedString("IME action note")))
+        compose.onNodeWithTag("editor-title").assert(editableCharactersExactly("IME action note"))
         sameWindow()
         compose.onNodeWithTag("inline-back").performClick()
         compose.onNodeWithTag("search").assertIsFocused().assertTextContains("IME action note")

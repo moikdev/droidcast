@@ -591,18 +591,22 @@ class EmojiDeviceTest {
         }
         search(query)
         compose.waitUntil(5000) { store.results().size > 1 }
+        fun MainActivity.right() {
+            val now = android.os.SystemClock.uptimeMillis()
+            for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP))
+                window.decorView.dispatchKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_DPAD_RIGHT, 0))
+        }
+        fun MainActivity.connection() = window.decorView.findFocus()!!.onCreateInputConnection(android.view.inputmethod.EditorInfo())!!
         compose.activityRule.scenario.onActivity {
-            val connection = it.window.decorView.findFocus()!!.onCreateInputConnection(android.view.inputmethod.EditorInfo())
-            fun right() {
-                val now = android.os.SystemClock.uptimeMillis()
-                for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP))
-                    it.window.decorView.dispatchKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_DPAD_RIGHT, 0))
-            }
-            assertTrue(connection.setComposingRegion(0, query.length))
-            right()
+            assertTrue(it.connection().setComposingRegion(0, query.length))
+            it.right()
             assertEquals("Composition must be read at event time, before the next frame", 0, store.selected)
-            assertTrue(connection.finishComposingText())
-            right()
+        }
+        // The field reports a finished composition only after it has drawn the unfinished one.
+        compose.waitForIdle()
+        compose.activityRule.scenario.onActivity {
+            assertTrue(it.connection().finishComposingText())
+            it.right()
             assertEquals("Right moves once the text is finished", 1, store.selected)
         }
     }

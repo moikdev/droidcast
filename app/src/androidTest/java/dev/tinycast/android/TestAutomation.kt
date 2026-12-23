@@ -39,3 +39,9 @@ internal fun hostRestoresTestClipboard(): Boolean {
 internal fun emulatorName(device: androidx.test.uiautomator.UiDevice): String =
     device.executeShellCommand("getprop ro.boot.qemu.avd_name").trim()
         .ifEmpty { device.executeShellCommand("getprop ro.kernel.qemu.avd_name").trim() }
+
+/** Android 10 reports a committed frame; earlier versions can only wait for the next one to be drawn. */
+internal fun android.view.View.afterNextFrame(done: () -> Unit) {
+    if (android.os.Build.VERSION.SDK_INT >= 29) viewTreeObserver.registerFrameCommitCallback(done)
+    else postOnAnimation { post(done) }
+}
