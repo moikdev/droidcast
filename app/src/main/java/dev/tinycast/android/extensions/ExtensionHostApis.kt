@@ -92,12 +92,12 @@ internal fun commandSubtitle(metadata: JSONObject?): String? {
 
 /** Stores one Cache write, dropping the least recently written entries once the extension's caches are full. */
 internal fun writeCache(caches: JSONObject, namespace: String, key: String, value: String?, limit: Int = 4 * 1024 * 1024) {
-    val values = caches.optJSONObject(namespace) ?: JSONObject().also { caches.put(namespace, it) }
+    require(value == null || namespace.length.toLong() + key.length + value.length <= limit) { "This Cache entry exceeds the Android limit" }
+    val values = caches.optJSONObject(namespace) ?: JSONObject()
     values.remove(key)
-    if (value == null) return
-    require(value.length <= limit) { "This Cache entry exceeds the Android limit" }
-    values.put(key, value)
-    fun size() = caches.keys().asSequence().sumOf { name -> caches.getJSONObject(name).let { entries -> entries.keys().asSequence().sumOf { it.length + entries.getString(it).length } } }
+    if (value == null) { if (values.length() == 0) caches.remove(namespace); return }
+    values.put(key, value); caches.put(namespace, values)
+    fun size() = caches.keys().asSequence().sumOf { name -> caches.getJSONObject(name).let { entries -> name.length + entries.keys().asSequence().sumOf { it.length + entries.getString(it).length } } }
     var used = size()
     for (name in caches.keys().asSequence().toList().sortedBy { it == namespace }) {
         val entries = caches.getJSONObject(name)
@@ -107,5 +107,6 @@ internal fun writeCache(caches: JSONObject, namespace: String, key: String, valu
             used -= old.length + entries.getString(old).length
             entries.remove(old)
         }
+        if (entries.length() == 0) { used -= name.length; caches.remove(name) }
     }
 }

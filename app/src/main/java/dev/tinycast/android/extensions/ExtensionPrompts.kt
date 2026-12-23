@@ -26,8 +26,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
-/** One native question from the running command. [answer] is true only when the person picks [confirm]. */
-internal class ExtensionPrompt(val title: String, val message: String, val confirm: String, val dismiss: String, val destructive: Boolean = false) {
+/**
+ * One native question from the running command. [answer] is true only when the person picks [confirm].
+ * The command chooses when a question appears, so a [cautious] one must not take an Enter meant for something else.
+ */
+internal class ExtensionPrompt(val title: String, val message: String, val confirm: String, val dismiss: String, val destructive: Boolean = false, val cautious: Boolean = destructive) {
     val answer = CompletableDeferred<Boolean>()
 
     companion object {
@@ -72,11 +75,11 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
                 }
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
-                    // Enter must not confirm something destructive by default.
+                    // Enter must not confirm something destructive, or give access, by default.
                     TextButton({ prompt.answer.complete(false) }, Modifier.heightIn(min = 48.dp)
-                        .then(if (prompt.destructive) Modifier.focusRequester(focus) else Modifier).testTag("extension-prompt-dismiss")) { Text(prompt.dismiss, fontSize = 14.sp) }
+                        .then(if (prompt.cautious) Modifier.focusRequester(focus) else Modifier).testTag("extension-prompt-dismiss")) { Text(prompt.dismiss, fontSize = 14.sp) }
                     Button({ prompt.answer.complete(true) }, Modifier.heightIn(min = 48.dp)
-                        .then(if (prompt.destructive) Modifier else Modifier.focusRequester(focus)).testTag("extension-prompt-confirm"),
+                        .then(if (prompt.cautious) Modifier else Modifier.focusRequester(focus)).testTag("extension-prompt-confirm"),
                         colors = if (prompt.destructive) ButtonDefaults.buttonColors(containerColor = Color(0xFFEBABAA)) else ButtonDefaults.buttonColors()) {
                         Text(prompt.confirm, fontSize = 14.sp)
                     }
