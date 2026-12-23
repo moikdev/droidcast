@@ -106,8 +106,15 @@ class MenuSearchDeviceTest {
     private val fixtureName get() = context.packageManager.run { getApplicationLabel(getApplicationInfo(fixture, 0)).toString() }
     private fun choose(title: String, detail: String? = null) {
         val matcher = hasTestTag("menu-action") and hasText(title) and (detail?.let { hasText(it) } ?: hasTestTag("menu-action"))
-        compose.onNodeWithTag("menu-search-list").performScrollToNode(matcher)
-        compose.waitForIdle()
+        // The keyboard can still be opening, which shortens the list and drops the row again.
+        var place: androidx.compose.ui.geometry.Rect? = null
+        var since = 0L
+        compose.waitUntil(10_000) {
+            if (compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) compose.onNodeWithTag("menu-search-list").performScrollToNode(matcher)
+            val now = compose.onAllNodes(matcher).fetchSemanticsNodes().singleOrNull()?.boundsInRoot
+            if (now != place) { place = now; since = System.currentTimeMillis() }
+            now != null && System.currentTimeMillis() - since > 400
+        }
         compose.onNode(matcher).performClick()
     }
     private fun paletteClosed() {
