@@ -102,7 +102,7 @@ class WidgetDeviceTest {
         press(KeyEvent.KEYCODE_ENTER)
         compose.waitUntil(5000) { store.message == "Copied to clipboard" }
         press(KeyEvent.KEYCODE_A)
-        assertEquals("a", store.query); assertNull(widgets.selected)
+        compose.waitUntil(5000) { store.query == "a" }; assertNull(widgets.selected)
         compose.onNodeWithTag("search").performTextClearance()
         firstResult().assertIsSelected()
     }
