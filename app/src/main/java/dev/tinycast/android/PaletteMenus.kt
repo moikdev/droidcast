@@ -4,6 +4,7 @@ package dev.tinycast.android
 
 import android.os.Build
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.view.ViewTreeObserver
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
@@ -335,13 +336,11 @@ internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, 
 
 /**
  * Back belongs to a visible keyboard first. A route opened while the keyboard is up registers its
- * callback above the platform's, so it has to give that press back. True when it hid the keyboard.
+ * callback above the platform's, so it has to give that press back. True when it hid the keyboard;
+ * false for another window's keyboard, which this one cannot hide, so Back still leaves the route.
  */
-internal fun View.hideVisibleIme(): Boolean {
-    if (rootImeVisible() != true) return false
-    ViewCompat.getWindowInsetsController(this)?.hide(WindowInsetsCompat.Type.ime()) ?: return false
-    return true
-}
+internal fun View.hideVisibleIme(): Boolean = rootImeVisible() == true &&
+    context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
 
 private fun View.rootImeVisible(): Boolean? =
     ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime())

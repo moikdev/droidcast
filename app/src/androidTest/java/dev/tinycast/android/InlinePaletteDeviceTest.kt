@@ -38,7 +38,8 @@ class InlinePaletteDeviceTest {
     @Before fun prepare() {
         val avd = InstrumentationRegistry.getArguments().getString("dedicatedAvd")
         assertFalse("Explicit owned AVD required", avd.isNullOrBlank())
-        assertEquals(avd, device.executeShellCommand("getprop ro.boot.qemu.avd_name").trim())
+        // Android 8 keeps the name under the older property.
+        assertEquals(avd, listOf("ro.boot.qemu.avd_name", "ro.kernel.qemu.avd_name").map { device.executeShellCommand("getprop $it").trim() }.first { it.isNotEmpty() })
         hostClipboardRecovery = hostRestoresTestClipboard()
         original = context.getSharedPreferences("palette", Context.MODE_PRIVATE).all.toMap()
         prepared = true
@@ -662,8 +663,7 @@ class InlinePaletteDeviceTest {
      * Android can deliver Back to the activity while the keyboard is still up, depending on which of
      * their callbacks registered last. Calling the dispatcher reproduces that delivery every time.
      */
-    @Test fun backDeliveredWithTheKeyboardUpHidesItAndKeepsTheDraft() {
-        fun back() { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle() }
+    @Test fun backDeliveredWithTheKeyboardUpHidesItAndKeepsTheDraft() = withTouchKeyboard("form-back") {
         for (id in listOf("new-note", "new-link")) {
             compose.activityRule.scenario.onActivity { it.execute(Command(id, "Create", "")) }
             compose.onNodeWithTag("editor-title").performTextReplacement("Draft for $id")
@@ -673,13 +673,39 @@ class InlinePaletteDeviceTest {
             }
             compose.waitUntil(10000) { imeVisible() }
 
-            back()
+            deliverBack()
             compose.onNodeWithTag("editor-title").assertTextContains("Draft for $id")
             compose.waitUntil(5000) { !imeVisible() }
 
-            back()
+            deliverBack()
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
         }
+    }
+    /** The keyboard of another window, as in split screen, is not this window's to hide. */
+    @Test fun backLeavesTheScreenWhenTheKeyboardBelongsToAnotherWindow() = withTouchKeyboard("foreign-keyboard-back") {
+        compose.activityRule.scenario.onActivity { it.execute(Command("new-note", "Create", "")) }
+        compose.onNodeWithTag("palette-screen").assertIsDisplayed()
+        lateinit var dialog: android.app.Dialog
+        lateinit var field: android.widget.EditText
+        compose.runOnUiThread {
+            field = android.widget.EditText(compose.activity)
+            dialog = android.app.Dialog(compose.activity).apply {
+                setContentView(field)
+                window!!.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+                show()
+            }
+            field.requestFocus()
+        }
+        try {
+            // The editor opened the keyboard first. Wait until it belongs to the dialog.
+            val input = compose.activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            compose.waitUntil(10000) { compose.runOnUiThread { field.hasWindowFocus() && input.isActive(field) } && imeVisible() }
+            deliverBack()
+            compose.onNodeWithTag("palette-screen").assertDoesNotExist()
+        } finally { compose.runOnUiThread { dialog.dismiss() } }
+    }
+    private fun deliverBack() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
     }
     @Test fun programmaticCommandDismissesMenuBeforeEditingNewQuery() {
         compose.onNodeWithTag("palette-menu").performClick()
