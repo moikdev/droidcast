@@ -74,7 +74,7 @@ internal class CalcZones(private val clock: CalcClock) {
         // `5pm at sf to london`: an `at` right after the clock names the source, not the destination.
         val target = connector?.let { zone(words.drop(it + 1).joinToString(" ")) }
         val head = (connector?.let(words::take) ?: words)
-        if (head.last() in setOf("in", "at", "to", "on")) return null
+        if (head.lastOrNull() in setOf("in", "at", "to", "on")) return null
         val rest = head.filterNot { it == "in" || it == "at" || it == "on" }.toMutableList()
         val at = rest.indexOfFirst { clockWord(it) != null }
         if (at < 0) return null
@@ -117,7 +117,7 @@ internal class CalcZones(private val clock: CalcClock) {
         return if (named) home to words.joinToString(" ") else null
     }
 
-    private fun clockWord(word: String) = if (word.first().isDigit()) CalcDates.clockTime(word) else null
+    private fun clockWord(word: String) = if (word.firstOrNull()?.isDigit() == true) CalcDates.clockTime(word) else null
 
     private fun atPlace(at: ZonedDateTime, from: ZoneId, to: ZoneId): CalcAnswer {
         val local = at.withZoneSameInstant(to)

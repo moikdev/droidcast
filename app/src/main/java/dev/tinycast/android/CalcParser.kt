@@ -387,6 +387,8 @@ internal class CalcParser(private val tokens: CalcTokens) {
 
 /** A whole query read as arithmetic, with the unit it is converted to: `5 ft 3 in to cm`. */
 internal object CalcQuantity {
+    private val onlySelf = listOf(UnitKind.TORQUE, UnitKind.FUEL_CONSUMPTION)
+
     /** Null when it is not arithmetic, and [CalcAnswer.MISMATCH] when it adds or converts amounts of different kinds. */
     fun evaluate(tokens: CalcTokens): CalcAnswer? {
         val (connector, unit, name) = target(tokens) ?: Triple(tokens.size, null, null)
@@ -399,8 +401,8 @@ internal object CalcQuantity {
             value == null -> null
             value.isTruth -> (value.amount != 0.0).toString().takeIf { name == null }?.let { CalcAnswer(it, "Expression", "Boolean") }
             name == null -> if (parser.operations == 0 && value.unit != null && parser.units < 2) null else CalcAnswer.of(value)
-            // Joules and newton meters share a dimension, but one is no name for the other.
-            unit != null && source != null && value.unit != null && (value.unit.kind == UnitKind.TORQUE) != (unit.kind == UnitKind.TORQUE) -> CalcAnswer.MISMATCH
+            // Joules and newton meters share a dimension, as acres and liters per kilometer do, but one is no name for the other.
+            unit != null && source != null && value.unit != null && onlySelf.any { (value.unit.kind == it) != (unit.kind == it) } && UnitKind.FUEL_ECONOMY !in setOf(value.unit.kind, unit.kind) -> CalcAnswer.MISMATCH
             unit != null -> parser.converted(value, unit)?.let { CalcAnswer.of(it) }?.let { it.copy(source = source ?: it.source) }
             value.unit == null -> null
             name == "timespan" || name == "duration" -> if (value.unit.kind != UnitKind.TIME) null else CalcAnswer(CalcFormat.timespan(value.amount * value.unit.factor), source ?: "Expression", "Timespan")

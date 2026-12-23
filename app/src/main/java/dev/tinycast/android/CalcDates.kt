@@ -511,7 +511,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
             return LocalDate.of(year, f / 31, f % 31 + 1)
         }
 
-        private fun number(value: Double) = Calculator.format(Math.round(value * 100) / 100.0)
+        private fun number(value: Double) = CalcFormat.copy(value)
 
         /** Seconds as the largest units that fit: 8700 is `2 hr 25 min`. */
         fun timespan(seconds: Double): String {
