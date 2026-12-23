@@ -105,8 +105,15 @@ internal fun MainActivity.executeClip(command: Command): Boolean {
     return true
 }
 
+/** ClipDescription.EXTRA_IS_SENSITIVE. The constant needs API 33, but password managers set the same key on older versions. */
+private const val SENSITIVE = "android.content.extra.IS_SENSITIVE"
+
 private fun MainActivity.saveClipboard() {
     val clip = getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }
+    if (clip?.description?.extras?.getBoolean(SENSITIVE) == true) {
+        store.message = "Not saved. The app you copied from marked this as sensitive, such as a password."
+        return
+    }
     val image = clip?.takeIf { it.description.hasMimeType("image/*") }
         ?.let { (0 until it.itemCount).firstNotNullOfOrNull { index -> it.getItemAt(index).uri } }
     if (image != null) { store.openNewClipImage(image); return }
@@ -215,8 +222,11 @@ internal fun ClipImageScreen(store: PaletteStore, session: ClipImageSession, run
         Modifier.onPreviewKeyEvent {
             if (editing && it.type == KeyEventType.KeyDown && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed && (it.key == Key.S || it.key == Key.Enter)) { save(); true } else false
         }, footer = {
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f).testTag("clip-image-error").semantics { liveRegion = LiveRegionMode.Polite }) }
-                ?: Spacer(Modifier.weight(1f))
+          // Above the buttons, as in the text editor: beside them, large text would leave it a few letters wide.
+          Column(Modifier.fillMaxWidth()) {
+           error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp).testTag("clip-image-error").semantics { liveRegion = LiveRegionMode.Polite }) }
+           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
             if (session.problem != null) Button(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("clip-image-close")) { Text("Close") }
             else if (editing) {
                 TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("clip-image-cancel")) { Text("Cancel", color = PaletteTheme.secondary) }
@@ -227,6 +237,8 @@ internal fun ClipImageScreen(store: PaletteStore, session: ClipImageSession, run
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = { close(); run(image.command()) }, modifier = Modifier.heightIn(min = 48.dp).testTag("clip-image-copy")) { Text("Copy image") }
             }
+           }
+          }
         }) {
         session.problem?.let {
             Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.testTag("clip-image-problem").semantics { liveRegion = LiveRegionMode.Polite })

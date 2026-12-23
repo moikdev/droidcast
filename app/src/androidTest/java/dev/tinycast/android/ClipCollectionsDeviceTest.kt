@@ -79,6 +79,8 @@ class ClipCollectionsDeviceTest {
         compose.onNodeWithTag("clip-image-name").performTextReplacement(" ")
         compose.onNodeWithTag("clip-image-save").performClick()
         compose.onNodeWithTag("clip-image-error").assertTextEquals("Give it a name first")
+        assertTrue("The error has its own line above the buttons", compose.onNodeWithTag("clip-image-error").fetchSemanticsNode().boundsInRoot.bottom <=
+            compose.onNodeWithTag("clip-image-save").fetchSemanticsNode().boundsInRoot.top)
         compose.onNodeWithTag("clip-image-name").performTextReplacement("$owned view")
         compose.onNodeWithTag("clip-image-save").performClick(); compose.waitForIdle()
 
@@ -170,6 +172,22 @@ class ClipCollectionsDeviceTest {
         assertEquals("This image is no longer available. Delete it and save it again.", store.message)
     }
 
+    @Test fun sensitiveClipboardContentIsNotSaved() {
+        fun copy(sensitive: Boolean) = compose.runOnUiThread {
+            clipboard.setPrimaryClip(ClipData.newPlainText("Fixture", "$owned secret").apply {
+                description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", sensitive) }
+            })
+            store.filter("Clips")
+        }
+        copy(true); compose.waitForIdle()
+        compose.onNodeWithTag("clip-save-clipboard").performClick(); compose.waitForIdle()
+        assertNull(store.dialog); assertNull(store.editing)
+        assertEquals("Not saved. The app you copied from marked this as sensitive, such as a password.", store.message)
+        copy(false); compose.waitForIdle()
+        compose.onNodeWithTag("clip-save-clipboard").performClick(); compose.waitForIdle()
+        assertEquals("$owned secret", store.editing!!.body)
+    }
+
     @Test fun previewRenamePinAndDeleteCoverEverythingAnImageOwns() {
         val saved = saveShared("landscape.png", "$owned old name")
         actions(saved.id)
@@ -228,6 +246,10 @@ class ClipCollectionsDeviceTest {
             assertTrue(type.name, id in store.results().map { it.id }); assertTrue(store.results().all { ClipType.of(it) == type })
         }
         chooseType(ClipType.ALL)
+        ids.forEach { (type, id) ->
+            compose.onNodeWithTag("results").performScrollToNode(hasTestTag("result-$id"))
+            compose.onNodeWithTag("result-$id").assertContentDescriptionContains(type.rowLabel, substring = true)
+        }
         compose.onNodeWithTag("search").performTextReplacement("north gate"); compose.waitForIdle()
         assertEquals(ids[ClipType.TEXT], store.results().first().id)
         actions(ids.getValue(ClipType.TEXT))
