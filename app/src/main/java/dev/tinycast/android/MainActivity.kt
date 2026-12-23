@@ -134,6 +134,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         shortcutEnabled = KeyboardServiceConsent.read(this) == KeyboardConsent.APPROVED
     }
     override fun onPause() {
+        if (!isChangingConfigurations) store.dictation.leave()
         store.pendingShortcut = null
         cancelDocumentOpen()
         modifierShortcuts.clear()
@@ -175,6 +176,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (request == null || !ShortcutRuntime.requests.isFresh(request) || store.shortcutConfiguration.bindings[request.target] != request.chord) { store.message = "Shortcut changed or expired. Try again."; return }
         if (store.backupBusy || ShortcutRuntime.recordingOwner != null) { store.message = "Finish the current operation before running a shortcut."; return }
         store.pendingShortcut = null
+        // On the open Dictate screen its own shortcut starts and stops, and keeps the text.
+        if (request.target == "dictate" && store.dialog == "dictate") { store.dictation.run { if (busy) stop() else requestStart?.invoke() }; return }
         TextReviewOwnership.revoke()
         if (request.target == ShortcutRules.PALETTE) { if (toggleExisting) finish() else store.reset() }
         else if (toggleExisting && request.target == "calculator" && store.dialog == null && store.category == "All" && store.query.trimStart().startsWith("=")) finish()
@@ -318,6 +321,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "new-note" -> { store.editing = null; store.dialog = "note" }
                 "new-link" -> { store.editing = null; store.dialog = "link" }
                 "new-snippet" -> { store.discardEditorDraft(); store.editing = null; store.dialog = "snippet" }
+                "dictate" -> store.dialog = "dictate"
                 "search-snippets" -> store.filter("Snippets")
                 "snippet-preview" -> openSnippet(command.payload, preview = true)
                 "browse-files" -> openDocument.launch(arrayOf("*/*"))

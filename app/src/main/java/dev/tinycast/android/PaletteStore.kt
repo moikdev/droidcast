@@ -89,6 +89,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     /** An open snippet expansion. Held here so filled-in values survive rotation. */
     internal var snippetSession by mutableStateOf<SnippetSession?>(null)
 
+    internal val dictation = Dictation(AndroidSpeechEngine(application), DictationPreferences(application.getSharedPreferences("dictation", Context.MODE_PRIVATE))) { delay, action ->
+        val job = viewModelScope.launch { kotlinx.coroutines.delay(delay); action() }
+        ({ job.cancel() })
+    }
+
     var actionCommand by mutableStateOf<Command?>(null)
     var message by mutableStateOf<String?>(null)
     var backupCategories by mutableStateOf(BackupCategory.entries.toSet())
@@ -160,6 +165,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),
         Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
         Command("save-clip", "Save clipboard text", "Keep the current clip in your local collection", icon = "clipboard", keywords = "copy paste history save", alias = "clip"),
+        Command("dictate", "Dictate", "Turn speech into text you can edit, copy or save", icon = "microphone", keywords = "dictation voice speech microphone transcribe talk speak"),
         Command("shortcuts", "Keyboard shortcuts", "Record global and per-command shortcuts", icon = "keyboard", keywords = "help hotkey keys ctrl space global configure bindings", alias = "keys"),
         Command("settings", "Android settings", "Open device settings", icon = "settings", keywords = "android system device configuration preferences", alias = "settings"),
         Command("app-settings", "Droidcast preferences", "Global shortcut, privacy & app information", icon = "settings", keywords = "accessibility global keyboard permission setup", alias = "prefs"),
@@ -233,6 +239,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
         clearTextReview()
+        dictation.close()
         extensions.close()
         snippetSession = null
         retainedEditorDraft = null

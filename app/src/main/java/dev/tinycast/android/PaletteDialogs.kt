@@ -55,6 +55,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     when (dialog) {
         "updates" -> UpdatesPalette(store.updates, close)
         "note", "link", "clip", "snippet" -> Editor(store, dialog, close)
+        "dictate" -> DictationScreen(store, copy, close)
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, copy, close) }
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
             Text("IN DROIDCAST", color = ink, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 8.dp))
