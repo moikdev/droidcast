@@ -54,6 +54,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     when (dialog) {
         "updates" -> UpdatesPalette(store.updates, close)
+        "file-preview" -> provided?.let { FilePreviewScreen(store, it, run, close) }
         "note", "link", "clip", "snippet" -> Editor(store, dialog, close)
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, copy, close) }
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
@@ -199,6 +200,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
         } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
+        fileActions(store, command).forEach { (label, action) -> add(Action(label, "") { close(); run(action) }) }
         if (command.id !in listOf("result", "web")) {
             add(Action(if (command.id in store.pins) "Unpin command" else "Pin command", "Ctrl D") { store.togglePin(command.id); close() })
             add(Action("Configure command", "Ctrl Shift ,") { close(); run(Command("configure-command", "Configure command", "", payload = command.id)) })

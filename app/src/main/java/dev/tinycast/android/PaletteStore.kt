@@ -173,7 +173,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
         clips.map { Command(it.id, it.title, "Saved text · Enter to copy", Kind.CLIP, "clipboard", it.body, it.body) } +
         snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", it.body, it.body, keyword = it.alias) } +
-        files.map { Command(it.id, it.title, "Recent document · permission granted by you", Kind.FILE, "folder", it.title, it.body) } +
+        files.map { Command(it.id, it.title, "Recent document · permission granted by you", Kind.FILE, "note", it.title, it.body) } +
         folderSearch.matches.map { it.command() } + folderSearch.retainedCommands(pins + aliases.keys)
     ).distinctBy { it.id }
     fun commands(): List<Command> = catalog().map { it.copy(alias = aliases[it.id] ?: it.alias) }
@@ -241,7 +241,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         super.onCleared()
     }
 
-    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets)
+    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets, fileRules = folderSearch.rules)
     fun restorePlan(): RestorePlan = BackupPlanner.plan(backupSnapshot(), requireNotNull(backupDocument), restoreCategories, restorePolicy,
         catalog().filter { it.kind !in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET) }.associate { it.id to it.alias } + aliases.filterKeys { it.startsWith("files:") }, shortcutConfiguration.bindings.filterKeys { it.startsWith("files:") })
     fun beginBackup() { backupError = null; backupDocument = null; dialog = "backup" }
@@ -312,6 +312,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 }
                 BackupCategory.LEARNING -> put("usage", JSONObject(data.usage + usage.filterKeys { it.startsWith("files:") }).toString())
                 BackupCategory.SHORTCUTS -> put("shortcuts", ShortcutCodec.encode(restoredShortcuts).toString())
+                BackupCategory.FILE_RULES -> put(FileSearchRules.KEY, data.fileRules.encode().toString())
                 BackupCategory.EMOJI -> {
                     put(EmojiStore.FAVORITES_KEY, JSONArray(data.emoji.favorites).toString())
                     put(EmojiStore.GRID_KEY, data.emoji.gridColumns ?: 0)
@@ -337,7 +338,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Snippets" -> Kind.SNIPPET; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }
         val all = commands().filter { filter == null || it.kind == filter }.filter { category != "Pinned" || it.id in pins }
             .filter { category != "Files" || folderSearch.type == FileSearchType.ALL || it.mimeType?.let(folderSearch.type::acceptsMime) == true }
-        val result = CommandSearch.find(all, q, pins, usage).toMutableList()
+        val result = rankResults(all, q)
         if (filter == null && category != "Pinned") {
             val calculation = Calculator.evaluateSearch(q)
             calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.result)) }

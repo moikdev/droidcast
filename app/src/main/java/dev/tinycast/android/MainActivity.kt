@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             try {
                 val type = if (indexed) documentReader.indexedMimeType(uri) else reader.mimeType(uri) ?: "*/*"
                 if (!current()) return@launch
-                if (indexed && type == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) {
+                if (type == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) {
                     browseIndexedFolder.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                         .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, uri))
                 } else {
@@ -280,6 +280,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.message = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
+        if (executeFile(command)) return
         if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
