@@ -66,11 +66,11 @@ class LeadCardsDeviceTest {
         search("100 usd in eu")
         assertNotEquals("result", store.results().first().id)
         search("100 usd in eur")
-        compose.onNodeWithText("Getting rates…", useUnmergedTree = true).assertExists()
+        waitForText("Getting rates…")
         compose.waitUntil(5000) { synchronized(requests) { requests.isNotEmpty() } }
         held.complete(fiat)
         waitForText("90.00 EUR")
-        compose.onNodeWithTag("rate-note", useUnmergedTree = true).assertTextEquals("Rates from 22 Dec 2026 · Frankfurter")
+        compose.onNodeWithText("Calculator · Rates from 22 Dec 2026 · Frankfurter").assertIsDisplayed()
         compose.onNodeWithTag("search").performClick()
         device.pressKeyCode(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
         compose.waitUntil(5000) { copied() == "100 USD to EUR = 90.00 EUR" }

@@ -359,7 +359,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
 }
 
 private fun sectionTitle(command:Command,store:PaletteStore):String = when {
-    command.kind==Kind.CALC -> "Calculator"
+    command.kind==Kind.CALC -> listOf("Calculator",command.note).filter(String::isNotEmpty).joinToString(" · ")
     store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))"Selected folders" else "Recent documents"
     store.query.isBlank() && command.id in store.pins -> "Favorites"
     store.query.isNotBlank() -> "Results"

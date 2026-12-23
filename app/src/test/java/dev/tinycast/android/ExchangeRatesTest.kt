@@ -69,7 +69,7 @@ class ExchangeRatesTest {
         val rates = rates(this)
         val saved = rates.ask("1 usd to eur")
         assertEquals("0.90 EUR", saved.payload)
-        assertEquals("Couldn’t update. Rates from 22 Dec 2026 · Frankfurter", saved.note)
+        assertEquals("Couldn’t update · Rates from 22 Dec 2026 · Frankfurter", saved.note)
         rates.ask("1 usd to eur")
         assertEquals("No repeat inside the wait", 2, requests.size)
         time += 60_000; respond = { fiat.replace("0.9", "0.8") }

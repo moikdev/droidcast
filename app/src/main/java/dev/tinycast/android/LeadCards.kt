@@ -51,7 +51,7 @@ internal object LeadCards {
             is ExchangeRates.State.Ready -> {
                 val answer = conversion.convert(state.quotes::get) ?: return card("No rate for ${conversion.from.code} to ${conversion.to.code}.", FAILED)
                 val note = answer.date?.let {
-                    (if (state.current) "" else "Couldn’t update. ") + "Rates from ${date.format(it)} · ${conversion.feeds.joinToString { feed -> feed.source }}"
+                    (if (state.current) "" else "Couldn’t update · ") + "Rates from ${date.format(it)} · ${conversion.feeds.joinToString { feed -> feed.source }}"
                 }.orEmpty()
                 card(CurrencyConversion.format(answer.value, conversion.to, grouped = true), "calculator")
                     .copy(payload = CurrencyConversion.format(answer.value, conversion.to, grouped = false), note = note)
@@ -65,7 +65,7 @@ internal object LeadCards {
         FAILED -> "Try Again"
         else -> "Copy Answer"
     }
-    fun colorFormats(command: Command): List<String> = if (command.icon == COLOR) ColorValue.parse(command.payload)?.formats.orEmpty() else emptyList()
+    fun colorFormats(command: Command): List<String> = if (command.icon == COLOR) ColorValue.parse(command.subtitle)?.formats.orEmpty() else emptyList()
     fun retry(query: String, rates: ExchangeRates) { CurrencyConversion.parse(query)?.let { rates.refresh(it.feeds, force = true) } }
 }
 
@@ -78,8 +78,8 @@ internal fun LeadCard(command: Command, query: String, rates: ExchangeRates, act
     }
     when (command.icon) {
         LeadCards.COLOR -> {
-            val color = ColorValue.parse(command.payload) ?: return
-            Row(Modifier.leadCard(active, run, actions, "Color ${command.payload}"), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            val color = ColorValue.parse(command.subtitle) ?: return // The payload is already rounded to 8 bits.
+            Row(Modifier.leadCard(active, run, actions, "Color ${command.payload}"), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
                 Swatch(color)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(command.title, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold)
@@ -94,11 +94,7 @@ internal fun LeadCard(command: Command, query: String, rates: ExchangeRates, act
             Text(command.title, fontSize = 14.sp, lineHeight = 20.sp, color = PaletteTheme.secondary)
             if (command.icon == LeadCards.FAILED) Text("Try again", fontSize = 14.sp, lineHeight = 20.sp, color = PaletteTheme.accent)
         }
-        else -> Column {
-            calculator()
-            if (command.note.isNotEmpty()) Text(command.note, fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp).testTag("rate-note"))
-        }
+        else -> calculator()
     }
 }
 

@@ -29,6 +29,8 @@ class LeadCardsTest {
         val card = mutableListOf<Command>().also { LeadCards.add(it, "#FF5733", rates) }.single()
         assertEquals("Copy Color", primaryActionTitle(card)); assertEquals("#FF5733", card.payload)
         assertEquals(4, LeadCards.colorFormats(card).size)
+        val half = mutableListOf<Command>().also { LeadCards.add(it, "rgba(255, 87, 51, 0.5)", rates) }.single()
+        assertTrue("Typed alpha is kept", "rgba(255, 87, 51, 0.5)" in LeadCards.colorFormats(half))
         assertNull(CalculatorActionSnapshot.capture(CalculatorSelection("#FF5733", "All", 0, 0, 0, null, card)))
     }
 }
