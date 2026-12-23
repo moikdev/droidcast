@@ -88,22 +88,12 @@ class Screen:
         self.shell(f'input tap {x} {y}')
         time.sleep(.7)
 
-    def scroll_to(self, selector, tries=8):
-        width, height = map(int, re.findall(r'(\d+)x(\d+)', self.shell('wm size').splitlines()[-1])[0])
-        for _ in range(tries):
-            node = self.find(selector)
-            if node:
-                return node
-            self.shell(f'input swipe {width // 2} {height * 6 // 10} {width // 2} {height * 35 // 100} 300')
-            time.sleep(.7)
-        raise WorkflowError(f'could not scroll to {selector}')
-
     def reveal(self, selector):
-        """Scroll a form until the keyboard and the footer no longer cover the field."""
+        """Scroll a form or the Store list until nothing covers the node. A swipe outside them closes the palette."""
         for attempt in range(16):
             nodes = self.nodes()
             node = self.find(selector, nodes)
-            form = self.find('extension-configuration', nodes) or self.find('extension-form', nodes)
+            form = next(filter(None, (self.find(tag, nodes) for tag in ('extension-configuration', 'extension-form', 'store-results'))), None)
             if not form:
                 return
             left, top, right, bottom = map(int, re.findall(r'\d+', form['bounds']))
@@ -255,7 +245,12 @@ class Screen:
         self.tap(self.result('Raycast Store', 'Find, install & manage extensions'))
         self.tap('store-search')
         self.type(extension['title'])
-        self.scroll_to('install-' + extension['store_name'])
+        # The previous list stays until the answer arrives. Scrolling that one would pass the match.
+        try:
+            self.wait('install-' + extension['store_name'], 30)
+        except WorkflowError:
+            pass
+        self.reveal('install-' + extension['store_name'])
         self.tap('install-' + extension['store_name'])
         self.tap('confirm-install')
         self.wait('uninstall-' + extension['store_name'], 120)

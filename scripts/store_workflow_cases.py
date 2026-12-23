@@ -246,7 +246,7 @@ def japanese_first(screen, extension, command):
     form = next(item for item in extension['commands'] if item['name'] == 'translate-form')
     screen.open_command(extension, form)
     screen.tap('extension-preferences')
-    screen.scroll_to('preference-choice-lang1')
+    screen.reveal('preference-choice-lang1')
     screen.tap('preference-choice-lang1')
     screen.tap('inline-menu-search')
     screen.type('Japanese')
@@ -563,16 +563,23 @@ def todo_list(screen, extension, command, name):
     return {'status': WORKING, 'observed': 'The item and its completion were kept each time the app was stopped'}
 
 
+def show_detail(screen, row):
+    """A wide screen shows the detail beside the list, a phone after a tap on the row."""
+    screen.wait(row, 60)
+    screen.tap(row)
+
+
 @case('xkcd', 'index', 'Find comic 2347: its title, text and picture; open the command again: Last Viewed shows the same comic')
 def xkcd(screen, extension, command, name):
     screen.open_command(extension, command)
     screen.wait('extension-row-0', 60)
     screen.enter('extension-search', '2347')
-    screen.wait('Comic #2347')
+    show_detail(screen, 'Comic #2347')
     wait_text(screen, 'Dependency - #2347', 30)
     screen.wait('extension-detail-image-content', 30)
     screen.shot(name)
     screen.open_command(extension, command)
-    screen.wait('Last Viewed', 60)
+    screen.wait('extension-row-0', 60)
+    show_detail(screen, 'Last Viewed')
     wait_text(screen, 'Dependency - #2347', 30)
     return {'status': WORKING, 'observed': 'Dependency, kept as Last Viewed after the app was stopped'}
