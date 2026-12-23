@@ -36,10 +36,8 @@ Type a question about a date, a clock or an amount and the answer appears above 
 ## Not implemented
 
 - Currency and crypto rates, and colors. They are the other half of #13.
-- Islamic, Chinese, Hebrew and Orthodox holidays.
-- Tinycast's midpoints, rounding, fractions, ratios, finance, statistics and tax phrases, and spoken math.
-- Brackets, signed percentages or bare numbers beside units, such as `(10kg + 5kg) * 3%`, and `12 % 5` as a remainder.
-- Products of units, comparisons, calculator history and locale number formats.
+- Chinese holidays, calculator history and locale number formats.
+- [Sums, units, finance and statistics](CALCULATOR-MATH.md) have their own page.
 - Questions in languages other than English.
 
 The grammar, city aliases and most test cases are adapted from [Tinycast](https://github.com/abue-ammar/tinycast)'s CalculatorEngine under AGPL-3.0-or-later.

@@ -14,11 +14,11 @@ Both Enter and numeric-keypad Enter support the new accelerators. Existing confi
 
 The pinned Tinycast [calculator coordinator](https://github.com/abue-ammar/tinycast/blob/37e6043f3f550febb64bdb3cff3ac29a30caad5a/Tinycast/Features/Calculator/UI/CalculatorCoordinator.swift) copies `expression = answer` and rewrites Search with the answer for chaining. Its [result model](https://github.com/abue-ammar/tinycast/blob/37e6043f3f550febb64bdb3cff3ac29a30caad5a/Tinycast/Features/Calculator/Model/CalcEngine.swift) excludes answers that do not retain their meaning when entered again. Android keeps its deliberate calculator prefix when rewriting Search, so ordinary number searches remain available.
 
-Copy Calculation uses the selected command's existing displayed expression and payload. It removes the leading explicit `=` mode marker and surrounding whitespace, then joins the expression and answer with ` = `. Multiplication retains the displayed `×`: `= sqrt(81)+12x3` copies `sqrt(81)+12 × 3 = 45`. Conversion expressions retain their units; `1 m to in` copies `1 m to in = 39.3700787402 in`. This action does not silently reevaluate or add precision to the selected value.
+Copy Calculation uses the selected command's existing displayed expression and payload. It removes the leading explicit `=` mode marker and surrounding whitespace, then joins the expression and answer with ` = `. Multiplication retains the displayed `×`: `= sqrt(81)+12x3` copies `sqrt(81)+12 × 3 = 45`. Conversion expressions retain their units; `1 m to in` copies `1 m to in = 39.37007874 in`. This action does not silently reevaluate or add precision to the selected value.
 
-Chaining also retains units. A supported explicit quantity such as `= 100 cm` evaluates to `100 cm`; appending ` to m` converts it to `1 m`. Bare `100 cm` remains a search. This narrow quantity-literal support does not implement general unit arithmetic. The existing on-device Double arithmetic, US decimal formatting, ten fractional digits and 256-character expression limit remain. Reusing a rounded answer can accumulate rounding: the displayed inch answer above converts back to `100.0000000001 cm`.
+Chaining also retains units. A supported explicit quantity such as `= 100 cm` evaluates to `100 cm`; appending ` to m` converts it to `1 m`. Bare `100 cm` remains a search. Answers use on-device Double arithmetic, US decimal formatting and [ten significant digits](CALCULATOR-MATH.md), and an expression can have 256 characters. Large numbers are grouped on the card and copied without separators. Reusing a rounded answer can accumulate rounding.
 
-Put Answer is enabled only when the formatted answer can be read back unchanged by the supported parser. For example, the 309-digit answer to `10^308` remains copyable, while chaining is disabled because it exceeds the input limit. Calculator history/pinning, currencies, locale preferences and Raycast's cross-app paste workflows remain separate parity gaps.
+Put Answer is enabled only when the formatted answer can be read back unchanged by the supported parser. For example, a text answer such as `TINY` remains copyable, while chaining is disabled. Calculator history/pinning, currencies, locale preferences and Raycast's cross-app paste workflows remain separate parity gaps.
 
 ## Input ownership
 
@@ -93,6 +93,8 @@ All images are native Android captures; the complete 52-frame inventory is linke
 | Matched keyboard transition | [Old failure](screenshots/calculator-actions/historical-keyboard-failure/touch-chain-failure.png), app `652d93…6109` / [repaired return](screenshots/calculator-actions/ime-common-landscape100-v9/touch-chain-chained-search.png), app `31ad1c…0f4b`; identical test APK compiled against `4eb32eb` |
 
 ## Small nonzero answers
+
+This section records the earlier build. The same answers are now written `1e-12` and with ten significant digits.
 
 The calculator previously displayed `1/1000000000000` as `0`. Copy Answer and Put Answer in Search Bar both read that displayed value. Finite nonzero answers with magnitude below `1E-10` now use up to eleven significant digits. For example, the result card and clipboard both show `1E-12`. Putting that answer in Search and appending ` * 1E+12` produces `1`. Exact zero still displays as `0`. The ordinary decimal formatter still uses up to ten fractional digits for larger results.
 

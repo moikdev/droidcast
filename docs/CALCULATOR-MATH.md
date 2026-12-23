@@ -1,0 +1,71 @@
+# Calculator math, units and worded sums
+
+The calculator answers the same offline questions as Tinycast's: sums with units, tax, tip and loans, averages, rounding, constants, cooking amounts, musical pitch and short text questions. Everything is computed on the device. Part of [#13](https://github.com/moikdev/droidcast/issues/13).
+
+| Ask | Examples |
+| --- | --- |
+| Tax, tip and split bills | `20% tip on 42`, `85 + 20% split 3`, `split 120 between 4`, `100 plus 8% tax` |
+| Loans, interest and growth | `monthly payment on 200000 at 5% for 30 years`, `total interest on 10000 for 5 years at 6%`, `1000 at 5% for 10 years`, `time from 20 to 30 at 5% every year` |
+| Statistics | `average of 3, 4 and 8`, `median of 1, 9 and 5`, `max(2, 7)`, `gcd(12, 18)` |
+| Spoken math | `two plus three`, `half of 80`, `square root of 81`, `5 choose 2`, `is 97 prime`, `remainder of 17 divided by 5` |
+| Percentages and ratios | `20% off 500`, `30 is 20% of what`, `% change from 10 to 20`, `ratio of 1920 to 1080` |
+| Rounding and number forms | `2.567 to 1 dp`, `17 rounded to nearest 5`, `0.75 as fraction`, `255 to hex`, `12345 in scientific notation` |
+| Operators | `12 % 5`, `5!`, `2 ** 3`, `6 & 3`, `5 xor 3`, `1 << 4`, `3 km > 2 mi` |
+| Units | `(10kg + 5kg) * 3%`, `60 mph * 2 h`, `100 km / 2 h`, `5'10" + 3 cm`, `30 mpg to l/100km`, `24px to rem`, `ppi of 27 inch display at 3840x2160` |
+| Science | `speed of light`, `molar mass of H2O`, `planck constant * 5` |
+| Cooking and music | `2 cups butter to g`, `density of honey`, `a4 to hz`, `440 hz to note` |
+| Text | `length of "hello world"`, `"hello" in uppercase`, `reverse "abc"` |
+
+[Dates and time zones](CALCULATOR-DATES.md) also gained moments halfway between two dates, whole weeks and months, 258 country names, and Islamic, Jewish and Orthodox holidays. Holidays that depend on sighting the moon show `(±1 day)`.
+
+## What changed for answers that already worked
+
+- Large numbers are grouped on the card: `1,200,000`. Copying and Put Answer in Search Bar use `1200000`.
+- Answers have ten significant digits, as in Tinycast. `10 km to mi` was `6.2137119224 mi` and is now `6.213711922 mi`. Very large and very small answers read `1e+308` and `1e-12`.
+- Unit names follow Tinycast: `212 °F`, `1,024 MiB`, `24 hr`.
+- `10^308` can now be put back in the search bar.
+- `= 5ft` answers in meters. An amount written as answers are, such as `= 100 cm`, stays as it is so the next sum can continue from it.
+
+## What stays a search
+
+Text that only looks like a sum is still a search: a number, one amount (`5ft`), a lone moment (`today`), `10k`, `10 +`, `2 of 3`, `round 2`, `pi e`. Begin with `=` to work it out. App, command and product names such as `Prime Video`, `Pixel 9 Pro`, `Tax return` and `Split screen` are covered by a test.
+
+## Compared with Tinycast
+
+`CalcUpstreamTest` runs Tinycast's own test inputs and expected answers. Of its 2,085 cases, 260 need money or exchange rates, 85 are about other decimal separators and 40 are repeats. The other 1,700 are in [upstream-cases.tsv](../app/src/test/resources/calculator/upstream-cases.tsv).
+
+| | Cases |
+| --- | --- |
+| Same before this change | 834 |
+| **Same now** | **1,564** |
+| Different now | 136 |
+
+The test fails if any of these 136 changes:
+
+| Cases | Difference | Why |
+| --- | --- | --- |
+| 84 | `10k`, `5ft`, `today` and `10 +` answer only after `=`; the answer is then the same | A plain number, amount or date is more often a search |
+| 25 | The card shows the question as typed, with `×`; Tinycast rewrites `10kg` as `10 kg` | Droidcast's Copy Calculation copies what was typed |
+| 24 | `= 24px` stays `24px`; Tinycast converts it to `1.5 rem` | An answer put back in the search bar must not change |
+| 2 | `pi` and `e` answer by themselves | Droidcast already did this |
+| 1 | `chinese new year 2027` has no answer | Needs an astronomical calendar |
+
+Also different, outside those counts:
+
+- When Tinycast explains that kilograms cannot become meters, Droidcast shows no answer.
+- Labels are in sentence case: `Miles per gallon`.
+- Number words (`two plus three`) work in Droidcast only. They need the whole question in words, so `one plus 12` stays a search.
+- `1h 30m + 45m` reads `m` as minutes beside hours. Tinycast reads meters and gives no answer.
+- `5pm + 20%` has no answer. Tinycast reads picometers.
+
+## Not implemented
+
+- Currency and crypto. Loans and tips take plain numbers, not `$`.
+- Chinese holidays, calculator history, and decimal commas.
+- Questions in languages other than English.
+
+## Limits
+
+A question can have 256 characters and brackets can nest 64 deep. Tests give the calculator deep brackets, towers of powers, huge factorials and combinations, and 80,000 random questions. Each hand-written case must answer or give up within a second.
+
+The engine, unit table and test cases are ported from [Tinycast](https://github.com/abue-ammar/tinycast)'s CalculatorEngine under AGPL-3.0.
