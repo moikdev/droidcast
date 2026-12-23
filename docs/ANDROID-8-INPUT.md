@@ -30,7 +30,7 @@ At large text, Copy and Actions now stay in view after copying an emoji with a l
 ## Limits
 
 - Droidcast asks the system font only. An emoji that Android could draw through a downloaded font is still hidden.
-
+- Escape reaches Droidcast before the keyboard only in the launcher, Emoji, menus and custom keywords. In the note, snippet and quicklink editors, Android 8's keyboard still uses the first Escape to hide itself, so closing them takes a second one.
 - The language check relies on what the keyboard reports. A keyboard that reports no language falls back to the device language.
 - Only Android 8.0 with its stock keyboard was run. Android 8.1 to 10 use the same rule but were not tested.
 - The Japanese case is a test-driven composition, not a real Japanese keyboard.
