@@ -243,7 +243,8 @@ internal class Ai private constructor(private val app: Application) {
 
     /** Reads files into the message box. Sending them is a separate step. */
     fun attach(uris: List<Uri>) {
-        if (attaching || config == null) return
+        if (config == null) return
+        if (attaching) { problem = "Still reading the last files. Add these again in a moment."; return }
         attaching = true; problem = null
         scope.launch {
             val problems = mutableListOf<String>()

@@ -296,6 +296,7 @@ class AiLibraryDeviceTest {
         assertFalse(compose.activity.intent.hasExtra(Intent.EXTRA_STREAM))
         compose.runOnUiThread { compose.activity.onNewIntent(Intent(Intent.ACTION_SEND).setComponent(alias).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Shared words")) }
         compose.onNodeWithTag("ai-input").assertTextContains("Shared words")
+        compose.runOnUiThread { compose.activity.onNewIntent(Intent(Intent.ACTION_SEND).setComponent(alias).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "More")); assertEquals("Shared words\n\nMore", ai.draft) }
         assertTrue("Sharing must not send anything", requests.isEmpty())
         compose.runOnUiThread { runBlocking { ai.remove() } }
         assertFalse(offered("image/png")); assertTrue(ai.files.isEmpty())

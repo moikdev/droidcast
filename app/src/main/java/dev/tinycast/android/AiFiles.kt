@@ -155,7 +155,8 @@ internal fun PaletteStore.receiveAiShare(intent: Intent) {
         (if (stream is List<*>) stream else listOf(stream)).filterIsInstance<Parcelable>().filterIsInstance<Uri>() to intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
     } catch (_: RuntimeException) { emptyList<Uri>() to null }
     val (files, text) = shared
-    if (!text.isNullOrBlank() && ai.draft.isBlank()) ai.draft = text.take(Ai.MAX_MESSAGE)
+    // One character over the limit is enough for Send to refuse it with an explanation, so nothing is cut unseen.
+    if (!text.isNullOrBlank()) ai.draft = listOf(ai.draft, text.take(Ai.MAX_MESSAGE + 1)).filter(String::isNotBlank).joinToString("\n\n")
     dialog = "ai-chat"; focusEpoch++
     if (files.isNotEmpty()) ai.attach(files)
     else if (text.isNullOrBlank()) ai.problem = "Nothing was shared that Droidcast can use."
