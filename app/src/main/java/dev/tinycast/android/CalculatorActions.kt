@@ -13,7 +13,7 @@ internal data class CalculatorSelection(
 internal data class CalculatorActionSnapshot private constructor(val selection: CalculatorSelection) {
     val answer: String get() = selection.command!!.payload
     val calculation: String get() = selection.command!!.subtitle.trim().removePrefix("=").trimStart() + " = " + answer
-    val chainQuery: String? = ("= " + answer).takeIf { Calculator.evaluateSearch(it)?.result == answer }
+    val chainQuery: String? = ("= " + answer).takeIf { Calculator.evaluateSearch(it)?.copy == answer }
     fun isCurrent(current: CalculatorSelection): Boolean = selection == current
 
     companion object {

@@ -18,14 +18,16 @@ class CalcUpstreamTest {
                 if ("@hours=" in locale) locale.endsWith("h23") else locale.startsWith("en_GB")))
     }
 
-    private fun answer(case: Case): String {
-        val it = Calculator.evaluateSearch(case.query, case.clock) ?: return ""
+    private fun answer(case: Case, prefix: String = ""): String {
+        val it = Calculator.evaluateSearch(prefix + case.query, case.clock) ?: return ""
         return when (case.kind) { "copy" -> it.copy; "expression" -> it.expression; "badges" -> it.badges?.let { (a, b) -> "$a → $b" }.orEmpty(); else -> it.result }
     }
 
     @Test fun report() {
-        val misses = cases.mapNotNull { c -> val a = answer(c); val ok = if (c.kind == "error" || c.kind == "none") a == "" else a == c.expected; if (ok) null else listOf(c.area, c.kind, c.query, c.expected, a) }
+        val misses = cases.mapNotNull { c -> val a = answer(c); val ok = if (c.kind == "error" || c.kind == "none") a == "" else a == c.expected; if (ok) null else listOf(c.area, c.kind, c.query, c.expected, a, if (answer(c, "= ") == c.expected) "WITH =" else "") }
         File(System.getProperty("java.io.tmpdir"), "calc-misses.tsv").writeText(misses.joinToString("\n") { it.joinToString("\t") })
+        val asks = File(System.getProperty("java.io.tmpdir"), "calc-ask.txt")
+        if (asks.exists()) File(asks.parentFile, "calc-answers.txt").writeText(asks.readLines().joinToString("\n") { q -> val a = Calculator.evaluateSearch(q, cases[0].clock); "$q\t${a?.result ?: "-"}\t${a?.copy.orEmpty()}\t${a?.badges?.first.orEmpty()}\t${a?.badges?.second.orEmpty()}" })
         println("MISSES ${misses.size} of ${cases.size} " + cases.groupBy { it.area }.mapValues { (a, c) -> "${misses.count { it[0] == a }}/${c.size}" })
         println("CASES " + cases.groupBy { it.kind }.mapValues { (a, c) -> "${misses.count { it[1] == a }}/${c.size}" })
     }

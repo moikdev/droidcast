@@ -24,39 +24,33 @@ data class CalcClock(val now: ZonedDateTime, val locale: Locale, val use24Hour: 
     }
 }
 
-/** An answer with the two labels its card shows; [copy] leaves out notes such as "(tomorrow)". */
-internal data class CalcAnswer(val result: String, val source: String, val target: String, val copy: String = result)
-
-/**
- * Dates, time zones, percent phrases, number bases and named units.
- * Adapted from Tinycast's CalculatorEngine (AGPL-3.0-or-later).
- */
+/** One query read as arithmetic, units and worded sums, and with a clock as dates and time zones. Adapted from Tinycast's CalculatorEngine (AGPL-3.0-only). */
 internal object CalcForms {
-    private val isoDate = Regex("\\d{4}-\\d{2}-\\d{2}")
-    private val question = Regex("^(?:what is|what's|whats|how much is|calculate|convert) ")
+    private val spaces = Regex("[\\s\\p{Z}]+")
+    private val question = Regex("^(?:what is|what's|whats|how much is|calculate|compute|evaluate) ", RegexOption.IGNORE_CASE)
+    private val times = Regex("\\s*×\\s*")
+    // `2026-08-01 - 2026-07-24` is two dates, not five subtractions, and `3pm` is no length in picometers.
+    private val dated = Regex("\\d{4}-\\d{2}-\\d{2}|\\p{L}|\\d:\\d")
 
-    /** Arithmetic keeps its answers, except that `2026-08-01 - 2026-07-24` is two dates, not five subtractions. */
-    fun evaluate(input: String, clock: CalcClock, arithmetic: () -> Calculation?): Calculation? =
-        if (isoDate.containsMatchIn(input)) worded(input, clock) ?: arithmetic() else arithmetic() ?: worded(input, clock)
-
-    private fun worded(input: String, clock: CalcClock): Calculation? {
+    fun evaluate(input: String, clock: CalcClock?, explicit: Boolean): Calculation? {
         val source = input.trim()
         if (source.length > 256) return null
-        val explicit = source.startsWith('=')
-        val typed = source.removePrefix("=").replace('’', '\'').trim().split(Regex("[\\s\\p{Z}]+")).joinToString(" ").removeSuffix("?")
-        val text = typed.lowercase(Locale.ROOT)
-        val asked = text.replace(question, "")
+        val typed = source.removePrefix("=").replace('’', '\'').trim().split(spaces).joinToString(" ").removeSuffix("?").trimEnd()
+        val asked = typed.replace(question, "")
+        if (asked.isEmpty()) return null
+        val engine = CalcEngine(explicit)
         // A lone word is a search, even when it names a moment.
-        if (asked.isEmpty() || (!explicit && ' ' !in asked)) return null
-        val answer = attempt { CalcDates(clock, explicit).evaluate(asked) }
-            ?: attempt { CalcZones(clock).evaluate(text) ?: CalcZones(clock).evaluate(asked) }
-            ?: attempt { CalcPhrases.evaluate(asked) }
-            ?: attempt { CalcUnits.evaluate(typed.drop(text.length - asked.length)) }
-            ?: return null
-        return Calculation(source, answer.result, "Computed on device", answer.copy, answer.source to answer.target)
+        val moment = { if (clock == null || (!explicit && ' ' !in asked)) null else moment(typed.lowercase(Locale.ROOT), asked.lowercase(Locale.ROOT).removePrefix("convert "), clock, explicit) }
+        val answer = (if (dated.containsMatchIn(asked)) moment() ?: engine.evaluate(asked) else engine.evaluate(asked) ?: moment()) ?: return null
+        val shown = StringBuilder(typed)
+        for (at in engine.multiplications) shown[typed.length - asked.length + at] = '×'
+        return Calculation((if (source.startsWith('=')) "= " else "") + shown.replace(times, " × "), answer.result, "Computed on device", answer.copy, answer.source to answer.target)
     }
 
-    /** Out-of-range dates and numbers throw from java.time and BigDecimal; they are simply not answers. */
+    private fun moment(typed: String, asked: String, clock: CalcClock, explicit: Boolean): CalcAnswer? =
+        attempt { CalcDates(clock, explicit).evaluate(asked) } ?: attempt { CalcZones(clock).evaluate(typed) ?: CalcZones(clock).evaluate(asked) }
+
+    /** Dates and numbers out of range throw from java.time and BigDecimal; they are simply not answers. */
     private fun attempt(read: () -> CalcAnswer?): CalcAnswer? =
         try { read() } catch (_: java.time.DateTimeException) { null } catch (_: ArithmeticException) { null } catch (_: NumberFormatException) { null }
 }
