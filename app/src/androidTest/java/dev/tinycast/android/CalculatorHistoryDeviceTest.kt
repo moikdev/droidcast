@@ -68,12 +68,12 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         // A repeat moves up instead of adding a second entry.
         result("12 * 34", "408"); compose.onNodeWithTag("result-result").performClick(); compose.waitForIdle()
         assertEquals(listOf("12 × 34", "1 / 8"), questions())
-        result("5 km to m", "5000 m"); compose.onNodeWithTag("actions-button").performClick(); compose.waitForIdle(); key(enter)
-        assertEquals("5 km to m", questions().first())
+        result("5 m to cm", "500 cm"); compose.onNodeWithTag("actions-button").performClick(); compose.waitForIdle(); key(enter)
+        assertEquals("5 m to cm", questions().first())
         // Last, because it opens the on-screen keyboard and moves the palette.
         result("2 + 2", "4"); key(enter, ctrl)
         assertEquals("= 4", store.query)
-        assertEquals(listOf("2 + 2", "5 km to m", "12 × 34", "1 / 8"), questions())
+        assertEquals(listOf("2 + 2", "5 m to cm", "12 × 34", "1 / 8"), questions())
         search("Calculator history"); assertEquals(4, history.entries.size)
     }
 
