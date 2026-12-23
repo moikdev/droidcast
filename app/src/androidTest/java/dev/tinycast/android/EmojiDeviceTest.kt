@@ -584,15 +584,26 @@ class EmojiDeviceTest {
         }
     }
     @Test fun compositionStartedBeforeRedrawKeepsNavigationWithIme() {
-        search("face")
+        // Before Android 11 an ordinary word stays composing after it is typed, so only a conversion keeps Right.
+        val query = if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) "かお" else "face"
+        if (query != "face") compose.activityRule.scenario.onActivity {
+            store.entries.take(2).forEach { entry -> assertTrue(store.saveCustomKeywords(entry.id, "", query)) }
+        }
+        search(query)
+        compose.waitUntil(5000) { store.results().size > 1 }
         compose.activityRule.scenario.onActivity {
             val connection = it.window.decorView.findFocus()!!.onCreateInputConnection(android.view.inputmethod.EditorInfo())
-            assertTrue(connection.setComposingRegion(0, 4))
-            val now = android.os.SystemClock.uptimeMillis()
-            for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP))
-                it.window.decorView.dispatchKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_DPAD_RIGHT, 0))
+            fun right() {
+                val now = android.os.SystemClock.uptimeMillis()
+                for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP))
+                    it.window.decorView.dispatchKeyEvent(KeyEvent(now, now, action, KeyEvent.KEYCODE_DPAD_RIGHT, 0))
+            }
+            assertTrue(connection.setComposingRegion(0, query.length))
+            right()
             assertEquals("Composition must be read at event time, before the next frame", 0, store.selected)
-            connection.finishComposingText()
+            assertTrue(connection.finishComposingText())
+            right()
+            assertEquals("Right moves once the text is finished", 1, store.selected)
         }
     }
     @Test fun favoriteOrderingMigratesAndFollowsTheSelectedSymbol() {
