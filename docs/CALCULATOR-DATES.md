@@ -19,8 +19,8 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - Ordinary searches come first. A lone word such as `today` or `time`, a bare period such as `next week`, and a range such as `monday to friday` stay searches. Start with `=` to ask for them: `= today`.
 - Questions are read in English. Answers follow the device language, first day of the week and 12/24-hour setting.
 - `5/6` in a date is month first. A day first is accepted after `until` or `since` when the other order is impossible, as in `29/10`. `25.12.2026` is day first.
-- A date without a year means the next one, or the last one after `since`.
-- `(tomorrow)` beside a converted time is a note. Copying gives only the time.
+- A date without a year means the next one, or the last one after `since`. `days until feb 29` counts to the next leap year.
+- `(tomorrow)` beside a converted time is a note. Copying gives only the time. `diff London Tokyo` copies only the difference, `+8h`. A list of places copies each name with its time.
 - An answer keeps the moment it was asked at, so the card, its menu and the copy agree. It is read again when Droidcast returns to the front.
 - Time zones and daylight saving come from Android's own zone data. Places are its zone cities plus a small table of other cities, countries and abbreviations.
 - Durations are rounded to two decimals.
