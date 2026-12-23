@@ -156,8 +156,9 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
             if (config == null) Text("AI is off. Add a provider to start a chat.", fontSize = 15.sp, lineHeight = 22.sp)
             else {
                 Text("Ask a question to start.", fontSize = 15.sp, lineHeight = 22.sp)
-                Text("Your messages and this chat's history are sent to ${config.endpoint.host} (${config.model}) when you press Send. Chats are saved only on this device.",
+                Text("Your messages and this chat's history are sent to ${config.endpoint.host} (${ai.use(ai.settings(), config).model.id}) when you press Send. Chats are saved only on this device.",
                     fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("ai-disclosure"))
+                AiPresetPicker(ai) { go("ai-library") }
             }
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("ai-messages"), list, reverseLayout = true, contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top)) {
@@ -169,6 +170,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
         HorizontalDivider(color = PaletteTheme.separator)
         Column(Modifier.fillMaxWidth().paletteFooterSurface().padding(horizontal = 12.dp, vertical = 8.dp)) {
             ai.problem?.let { AiNote(it, true, "ai-problem"); Spacer(Modifier.height(6.dp)) }
+            if (config != null && chat.messages.isNotEmpty()) AiChatCaption(ai, config)
             if (config == null) Button(onClick = { go("ai-setup") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-set-up")) { Text("Set up AI") }
             else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LaunchedEffect(Unit) { if (chat.messages.isEmpty()) runCatching { focus.requestFocus() } }

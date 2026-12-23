@@ -118,6 +118,13 @@ private fun AiLibraryList(ai: Ai, editor: AiEditor) {
         AiLibraryRow(action.name, detail.joinToString(" · ").ifEmpty { "Built in" }, "ai-library-${action.id}") { editor.open(action.id) }
     }
     AiAddButton("Add text action…", "ai-add-action") { editor.open(AiLibraryCodec.ACTION) }
+    AiListHeading("Chat presets", "Instructions and a model you can pick when you start a chat.")
+    content.presets.forEach { preset ->
+        AiLibraryRow(preset.name, listOfNotNull(modelNote(config, preset.choice), preset.text).joinToString(" · "), "ai-library-preset") { editor.open(preset.id) }
+    }
+    AiAddButton("Add chat preset…", "ai-add-preset") { editor.open(AiLibraryCodec.PRESET) }
+    AiListHeading("Custom instructions", "Sent with each new chat that has no preset.")
+    AiLibraryRow(content.instructions.ifBlank { "None" }, "Edit", "ai-library-instructions") { editor.open(AiEditor.INSTRUCTIONS) }
 }
 
 private fun modelNote(config: AiConfig, choice: AiModelChoice?): String? = choice?.takeIf { it.provider == config.provider.id }?.use?.model?.id
@@ -137,6 +144,31 @@ private fun AiLibraryRow(title: String, detail: String, tag: String, open: () ->
 private fun AiAddButton(label: String, tag: String, click: () -> Unit) =
     OutlinedButton(onClick = click, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 20.dp).heightIn(min = 48.dp).testTag(tag)) { Text(label) }
 
+/** Shown only in a chat without messages, because a chat keeps what it started with. */
+@Composable
+internal fun AiPresetPicker(ai: Ai, manage: () -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    val presets = ai.library.content.presets
+    OutlinedButton(onClick = { if (presets.isEmpty()) manage() else choosing = true }, modifier = Modifier.padding(top = 14.dp).heightIn(min = 48.dp).testTag("ai-preset")) {
+        Text(if (presets.isEmpty()) "Add chat presets…" else "Preset: ${ai.preset?.name ?: "None"}")
+    }
+    ai.settings()?.instructions?.let { Text(if (ai.preset == null) "Your custom instructions are sent too." else "Sent with each message: ${it.replace(Regex("\\s+"), " ")}", maxLines = 3, overflow = TextOverflow.Ellipsis,
+        fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp).testTag("ai-preset-note")) }
+    PaletteChoiceMenu(choosing, { choosing = false }, listOf(PaletteChoice("ai-preset-none", "No preset", checked = ai.preset == null) { ai.choosePreset(null); choosing = false }) + presets.map {
+        PaletteChoice(it.id, it.name, checked = ai.preset?.id == it.id) { ai.choosePreset(it.id); choosing = false }
+    } + PaletteChoice("ai-preset-manage", "Edit presets…", icon = "settings") { choosing = false; manage() }, title = "Start with a preset")
+}
+
+/** What the open chat keeps using, so an older chat never looks like it follows the current settings. */
+@Composable
+internal fun AiChatCaption(ai: Ai, config: AiConfig) {
+    val settings = ai.chat.settings
+    val moved = settings != null && settings.address != config.endpoint.base
+    Text(listOfNotNull(settings?.preset, ai.use(settings, config).model.id, if (settings?.instructions != null && settings.preset == null) "Custom instructions" else null).joinToString(" · ") +
+        if (moved) "\nThis chat started with ${settings!!.use.model.id} at another address." else "",
+        fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(bottom = 6.dp).testTag("ai-chat-settings"))
+}
+
 @Composable
 private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (String) -> Unit) {
     val builtIn = editor.builtIn
@@ -145,7 +177,7 @@ private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (S
     var deleting by remember { mutableStateOf(false) }
     val title = when { instructions -> "Custom instructions"; builtIn != null -> builtIn.label; editor.isNew -> "New ${if (editor.preset) "chat preset" else "text action"}"; else -> "Edit $kind" }
     val subtitle = when {
-        instructions -> "Sent at the start of each new chat that has no preset. Text actions don't use them."
+        instructions -> "Sent with every message of a new chat that has no preset. A chat keeps the ones it started with. Text actions don't use them."
         editor.preset -> "A preset's instructions are sent with each message, instead of your custom instructions. A chat keeps the ones it started with."
         else -> "Droidcast adds a rule that the reply is only the new text, then sends your prompt and the text you choose."
     }

@@ -23,7 +23,7 @@ internal class AiMessage(val user: Boolean, text: String, state: AiMessageState 
     val toolUses = mutableStateListOf<McpToolUse>()
     fun saved() = AiSavedMessage(user, text, state, note)
 }
-internal class AiChat(val id: String = UUID.randomUUID().toString(), val title: String? = null, messages: List<AiMessage> = emptyList()) {
+internal class AiChat(val id: String = UUID.randomUUID().toString(), val title: String? = null, messages: List<AiMessage> = emptyList(), val settings: AiChatSettings? = null) {
     val messages = mutableStateListOf<AiMessage>().apply { addAll(messages) }
     val replying get() = this.messages.lastOrNull()?.state == AiMessageState.REPLYING
 }
@@ -54,6 +54,9 @@ internal class Ai private constructor(private val app: Application) {
     var config by mutableStateOf(load()); private set
     var chat by mutableStateOf(AiChat()); private set
     var draft by mutableStateOf("")
+    /** The preset the next new chat starts with. */
+    private var presetId by mutableStateOf<String?>(null)
+    val preset get() = library.content.presets.firstOrNull { it.id == presetId }
     var chats by mutableStateOf<List<AiSavedChat>?>(null); private set
     var hasChats by mutableStateOf(false); private set
     var problem by mutableStateOf<String?>(null)
@@ -68,12 +71,12 @@ internal class Ai private constructor(private val app: Application) {
             val recent = saved.chats("").firstOrNull() ?: return@store null
             val age = System.currentTimeMillis() - recent.updated
             // Come back to a chat that was cut off, not to one from another day.
-            recent to if (age in 0 until RESUME_MILLIS) saved.messages(recent.id) else null
+            recent to if (age in 0 until RESUME_MILLIS) saved.messages(recent.id) to saved.settings(recent.id) else null
         }.let { found ->
             scope.launch {
-                val (recent, messages) = found.await() ?: return@launch
+                val (recent, content) = found.await() ?: return@launch
                 hasChats = true
-                if (messages != null && chat.messages.isEmpty()) show(recent, messages)
+                if (content != null && chat.messages.isEmpty()) show(recent, content.first, content.second)
             }
         }
     }
@@ -140,12 +143,14 @@ internal class Ai private constructor(private val app: Application) {
 
     private fun request(use: AiModelUse, turns: List<AiTurn>, instructions: String?) = AiRequest(use.model.id, turns, instructions, use.model.maxOutput)
 
-    private suspend fun askWithTools(turns: List<AiTurn>, chatId: String, message: AiMessage, update: (String) -> Unit): AiOutcome {
+    private suspend fun askWithTools(turns: List<AiTurn>, chatId: String, settings: AiChatSettings?, message: AiMessage, update: (String) -> Unit): AiOutcome {
         val config = config ?: throw AiFailure("Add a provider in AI settings first.")
         val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
         val client = AiClient(config.endpoint, key)
+        val use = use(settings, config)
+        val instructions = settings?.instructions
         if (!mcp.enabled) {
-            return client.reply(request(config.use, turns, null)) { withContext(Dispatchers.Main) { update(it) } }
+            return client.reply(request(use, turns, instructions)) { withContext(Dispatchers.Main) { update(it) } }
         }
         val last = turns.lastOrNull() ?: return AiOutcome(false, "Enter a message.")
         val mention = McpMentions.parse(last.text, mcp.activeSlugs())
@@ -154,7 +159,7 @@ internal class Ai private constructor(private val app: Application) {
         val byWireName = tools.associateBy { it.wireName }
         val connectNote = connectNotes.takeIf { it.isNotEmpty() }?.joinToString("\n")
         if (tools.isEmpty()) {
-            val outcome = client.reply(request(config.use, scopedTurns, null)) { withContext(Dispatchers.Main) { update(it) } }
+            val outcome = client.reply(request(use, scopedTurns, instructions)) { withContext(Dispatchers.Main) { update(it) } }
             return if (connectNote != null && outcome.note == null) outcome.copy(note = "MCP unavailable: $connectNote") else outcome
         }
 
@@ -166,7 +171,7 @@ internal class Ai private constructor(private val app: Application) {
         while (true) {
             round++
             var roundText = ""
-            val outcome = client.reply(request(config.use, scopedTurns, null).copy(tools = tools, toolExchanges = exchanges)) {
+            val outcome = client.reply(request(use, scopedTurns, instructions).copy(tools = tools, toolExchanges = exchanges)) {
                 roundText = it
                 withContext(Dispatchers.Main) { update(it) }
             }
@@ -212,6 +217,18 @@ internal class Ai private constructor(private val app: Application) {
 
     // Chat
 
+    /** What the open chat uses, or what it would start with. Null for a chat saved before chats kept their settings. */
+    fun settings(): AiChatSettings? {
+        if (chat.messages.isNotEmpty()) return chat.settings
+        val config = config ?: return null
+        val preset = preset
+        return AiChatSettings(preset?.name, preset?.text ?: library.content.instructions.ifBlank { null }, config.endpoint.base, config.use(preset?.choice))
+    }
+    /** A chat keeps its model only at the address it started with, because another provider has other models. */
+    fun use(settings: AiChatSettings?, config: AiConfig): AiModelUse = settings?.takeIf { it.address == config.endpoint.base }?.use ?: config.use
+    /** Only a chat without messages can change its preset. */
+    fun choosePreset(id: String?) { if (chat.messages.isEmpty()) { presetId = id; problem = null } }
+
     fun send() {
         val text = draft.trim()
         if (text.isEmpty() || chat.replying) return
@@ -221,7 +238,7 @@ internal class Ai private constructor(private val app: Application) {
             else -> null
         }
         if (problem != null) return
-        if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it })
+        if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }, settings = settings())
         chat.messages += AiMessage(true, text)
         draft = ""
         answer(1)
@@ -244,7 +261,7 @@ internal class Ai private constructor(private val app: Application) {
         reply = scope.launch {
             var checkpoint = System.nanoTime()
             try {
-                val outcome = askWithTools(turns, current.id, message) {
+                val outcome = askWithTools(turns, current.id, current.settings, message) {
                     message.text = it
                     if (System.nanoTime() - checkpoint > CHECKPOINT_NANOS) { checkpoint = System.nanoTime(); save(current, position) }
                 }
@@ -266,21 +283,21 @@ internal class Ai private constructor(private val app: Application) {
         save(chat, chat.messages.lastIndex)
     }
 
-    fun newChat() { stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); problem = null }
+    fun newChat() { stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); presetId = null; problem = null }
 
     fun open(id: String) {
         if (id == chat.id) return
         stop()
-        val found = store { saved.messages(id) }
+        val found = store { saved.messages(id) to saved.settings(id) }
         scope.launch {
-            val messages = found.await()
+            val (messages, settings) = found.await() ?: (null to null)
             val summary = chats?.firstOrNull { it.id == id }
             if (messages.isNullOrEmpty() || summary == null) problem = "This chat couldn't be opened."
-            else show(summary, messages)
+            else show(summary, messages, settings)
         }
     }
-    private fun show(summary: AiSavedChat, messages: List<AiSavedMessage>) {
-        chat = AiChat(summary.id, summary.title, messages.map { AiMessage(it.user, it.text, it.state, it.note) })
+    private fun show(summary: AiSavedChat, messages: List<AiSavedMessage>, settings: AiChatSettings?) {
+        chat = AiChat(summary.id, summary.title, messages.map { AiMessage(it.user, it.text, it.state, it.note) }, settings)
         problem = null
     }
 
@@ -304,7 +321,7 @@ internal class Ai private constructor(private val app: Application) {
         val row = AiSavedChat(chat.id, chat.title.orEmpty(), System.currentTimeMillis())
         val messages = chat.messages.drop(from).map(AiMessage::saved)
         hasChats = true
-        store { saved.put(row, from, messages) }
+        store { saved.put(row, from, messages, chat.settings) }
     }
 
     private fun <T> store(work: () -> T): Deferred<T?> = scope.async(disk) {
