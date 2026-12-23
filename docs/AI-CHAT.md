@@ -76,3 +76,31 @@ Chats, provider settings and keys are not in Droidcast backups. Tinycast leaves 
 - Custom text actions, editable prompts, a model per action, and the before-and-after comparison.
 - Translation uses your AI provider. Tinycast uses Apple's on-device translator.
 - Anthropic keys that cover a whole organization need a workspace header that Droidcast does not send. Use a key for one workspace.
+
+## Verified on Android
+
+Real app captures from API 36 tablet emulators, debug builds of `a938a9f` and `d6afa5d` (the selection captures and the 200% text action). Phone captures use the same emulators at 1080×2340 and 420 dpi.
+
+Every reply below came from a mock server on the development computer, reached through `127.0.0.1`. No real provider was contacted, and no real API key was used.
+
+| Off until set up | Set up | Choose a model |
+| --- | --- | --- |
+| ![The palette offers only Set up AI](screenshots/ai-chat/tablet-off.png) | ![Setup says what is sent and where](screenshots/ai-chat/tablet-setup.png) | ![Models listed by the mock server](screenshots/ai-chat/tablet-models.png) |
+
+| Streaming | Finished reply | Stopped |
+| --- | --- | --- |
+| ![Reply streaming with Stop](screenshots/ai-chat/tablet-streaming.png) | ![Finished mock reply](screenshots/ai-chat/tablet-chat.png) | ![Stopped reply with Try again](screenshots/ai-chat/tablet-stopped.png) |
+
+| Saved chats | Phone, provider unreachable | Phone, 200% font |
+| --- | --- | --- |
+| ![Saved chats](screenshots/ai-chat/tablet-saved.png) | ![Connection error with Try again](screenshots/ai-chat/phone-offline.png) | ![Chat at 200%](screenshots/ai-chat/phone200-chat.png) |
+
+| Fix grammar | Translate | Phone, 200% font |
+| --- | --- | --- |
+| ![Mock grammar fix](screenshots/ai-chat/tablet-action-fixed.png) | ![Mock translation](screenshots/ai-chat/tablet-action-translate.png) | ![Mock grammar fix at 200%](screenshots/ai-chat/phone200-action-fixed.png) |
+
+Replacing a selection in another app, here the search field in Android Settings. The mock server answers every grammar fix with the same sentence.
+
+| Edit with AI | Result | Replaced |
+| --- | --- | --- |
+| ![Edit with AI in the selection menu](screenshots/ai-chat/tablet-selection.png) | ![Result with Replace selection](screenshots/ai-chat/tablet-replace.png) | ![Text replaced in Settings](screenshots/ai-chat/tablet-replaced.png) |
