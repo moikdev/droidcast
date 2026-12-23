@@ -44,3 +44,28 @@ The preview uses AndroidX CameraX 1.5.3 (`camera-camera2`, `camera-lifecycle`, `
 - The preview before a calendar meeting, which Tinycast shares with this command.
 - Copying as PNG. The copied photo is the saved JPEG; an app that accepts pasted images reads it from there.
 - Flash, zoom, focus controls, choosing between several cameras that face the same way, and a shutter sound, including on devices sold where one is required.
+
+## Verified on Android
+
+Real captures from `Tinycast_Tablet_API_36_C` (API 36), debug build of `f5716ff5`, with the emulator's virtual back camera. Phone captures use the same emulator at 1080×2340 and 420 dpi. That camera's scene is fixed to the device body, so it lies on its side when only the screen is turned; the photo matches the preview in all four directions.
+
+| Permission | Live | Saved |
+| --- | --- | --- |
+| ![Android's camera question over the open command](screenshots/camera/tablet-permission.png) | ![Live preview](screenshots/camera/tablet-live.png) | ![Saved photo with its actions](screenshots/camera/tablet-photo.png) |
+
+| Refused for good | Split screen | Another app took the camera |
+| --- | --- | --- |
+| ![Open Android settings](screenshots/camera/tablet-blocked.png) | ![Preview beside the Camera app](screenshots/camera/split-live.png) | ![Camera in use](screenshots/camera/split-in-use.png) |
+
+| Phone | Phone, 200% font | Access withheld, 200% font |
+| --- | --- | --- |
+| ![Phone preview](screenshots/camera/phone-live.png) | ![Phone photo at 200%](screenshots/camera/phone200-photo.png) | ![Access withheld](screenshots/camera/phone200-off.png) |
+
+Not verified on a device:
+
+- A front camera, switching and the **Mirror** control. The emulators have only a back camera. Mirroring is tested on pixels and rules, not on front-camera frames.
+- Android 8 and 9. Their save, read and delete route was run on API 36 only.
+- A real device policy and a device without a camera. "Access withheld" was produced with Android's app-operation setting; the choice of explanation for the other two is unit tested.
+- A physical camera.
+
+The first preview after the app starts took about 9 seconds on these emulators, because they list a front camera they do not have and CameraX waits for it.
