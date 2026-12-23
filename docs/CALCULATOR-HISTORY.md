@@ -34,3 +34,15 @@ Entries stay on this device. They leave it only in a [backup](BACKUP.md#calculat
 
 - Typing a calculation in the history search does not show a live answer, as Tinycast does. Use the command search for that.
 - History can't be sorted or grouped by day.
+
+## Verified on Android
+
+Real captures from the API 36 tablet emulators, debug build of `06303f82`. Phone captures use the same emulators at 1080×2340 and 420 dpi. Every answer shown was calculated and copied in the app.
+
+| Pinned and recent | Actions | History off |
+| --- | --- | --- |
+| ![Pinned and recent answers](screenshots/calculator-history/tablet-list.png) | ![Actions for an answer](screenshots/calculator-history/tablet-actions.png) | ![Saved answers with history off](screenshots/calculator-history/tablet-off.png) |
+
+| Phone | Phone, 200% font | Phone, 200% font, no match |
+| --- | --- | --- |
+| ![Phone list](screenshots/calculator-history/phone-list.png) | ![Phone list at 200%](screenshots/calculator-history/phone200-list.png) | ![No matching answers at 200%](screenshots/calculator-history/phone200-no-match.png) |
