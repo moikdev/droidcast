@@ -26,6 +26,11 @@ data class WidgetLayout(val slots: List<WidgetSlot> = emptyList(), val hidden: B
     fun add(id: String) = if (has(id) || slots.size == LIMIT) this else copy(slots = equal(slots.map { it.id } + id), hidden = false)
     fun replace(old: String, id: String) = if (has(id)) this else copy(slots = slots.map { if (it.id == old) it.copy(id = id) else it }, hidden = false)
     fun remove(id: String) = if (!has(id)) this else copy(slots = equal(slots.map { it.id } - id)).let { if (it.slots.isEmpty()) it.copy(hidden = false) else it }
+    /** The next width this row allows, or null at the end of the range. */
+    fun nextSpan(id: String, wider: Boolean): Int? {
+        val span = slots.firstOrNull { it.id == id }?.span ?: return null
+        return if (wider) sizes.firstOrNull { it > span } else sizes.lastOrNull { it < span }
+    }
     fun move(id: String, by: Int): WidgetLayout {
         val from = index(id)
         if (from < 0 || from + by !in slots.indices) return this
@@ -185,10 +190,13 @@ internal class Widgets(application: Application, private val prefs: SharedPrefer
             }
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> if (plain && fresh) runPrimary(ids[at])
             KeyEvent.KEYCODE_K -> { if (!ctrl || event.isShiftPressed) return false; if (fresh) menu = true }
+            KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> { if (!ctrl) return false; if (fresh) step(ids[at], wider = true) }
+            KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> { if (!ctrl || event.isShiftPressed) return false; if (fresh) step(ids[at], wider = false) }
             else -> return false
         }
         return true
     }
+    private fun step(id: String, wider: Boolean) { layout.nextSpan(id, wider)?.let { span -> edit { it.resize(id, span) } } }
     private fun turn(id: String, by: Int) { if ((faces[id]?.pages ?: 1) > 1) pages[id] = (pages[id] ?: 0) + by }
 
     companion object {

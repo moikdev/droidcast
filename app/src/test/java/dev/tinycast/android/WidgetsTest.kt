@@ -38,6 +38,7 @@ class WidgetsTest {
         assertEquals(listOf(3, 6, 3), three.resize("b", 6).spans())
         assertEquals(listOf(6, 3, 3), three.resize("c", 3).spans())
         assertEquals(listOf(4, 4, 4), three.resize("b", 6).resize("a", 4).spans())
+        assertEquals(8, pair.nextSpan("a", true)); assertEquals(4, pair.nextSpan("a", false)); assertNull(pair.resize("a", 9).nextSpan("a", true)); assertNull(row("a" to 12).nextSpan("a", false)); assertNull(pair.nextSpan("x", true))
         assertEquals(three, three.resize("a", 9)); assertEquals(row("a" to 12), row("a" to 12).resize("a", 6))
         for (layout in listOf(pair, three)) for (id in layout.ids()) for (span in layout.sizes) {
             val next = layout.resize(id, span)

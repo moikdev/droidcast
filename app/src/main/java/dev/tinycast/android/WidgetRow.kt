@@ -104,13 +104,16 @@ private fun widgetChoices(widgets: Widgets, id: String, face: WidgetFace): List<
     }
     val layout = widgets.layout
     val slot = layout.slots[layout.index(id)]
-    fun arrange(label: String, icon: String, separator: Boolean = false, enabled: Boolean = true, change: (WidgetLayout) -> WidgetLayout) =
-        add(PaletteChoice("widget-$label", label, enabled = enabled, icon = icon, separator = separator) { widgets.edit(change) })
+    fun arrange(label: String, icon: String, separator: Boolean = false, enabled: Boolean = true, shortcut: List<String> = emptyList(), change: (WidgetLayout) -> WidgetLayout) =
+        add(PaletteChoice("widget-$label", label, enabled = enabled, icon = icon, separator = separator, shortcut = shortcut) { widgets.edit(change) })
     if (layout.slots.size > 1) {
         arrange("Move left", "back", separator = true, enabled = layout.index(id) > 0) { it.move(id, -1) }
         arrange("Move right", "arrow", enabled = layout.index(id) < layout.slots.lastIndex) { it.move(id, 1) }
     }
-    layout.sizes.filter { it != slot.span }.forEach { span -> arrange("Width ${widthLabel(span)}", "app") { it.resize(id, span) } }
+    val wider = layout.nextSpan(id, wider = true); val narrower = layout.nextSpan(id, wider = false)
+    layout.sizes.filter { it != slot.span }.forEach { span ->
+        arrange("Width ${widthLabel(span)}", "app", shortcut = when (span) { wider -> listOf("Ctrl", "+"); narrower -> listOf("Ctrl", "−"); else -> emptyList() }) { it.resize(id, span) }
+    }
     arrange("Remove widget", "trash", separator = true) { it.remove(id) }
 }
 

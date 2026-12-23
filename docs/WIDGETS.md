@@ -15,7 +15,7 @@ Run **Manage widgets**, or open Settings and choose **Widgets**, to add the firs
 ## Keys and touch
 
 - A fresh **Up** from the first result reaches the row. Holding Up stops at the first result. **Left** and **Right** move between cards, and **Down** returns to the results.
-- **Enter** runs the card. **Ctrl+K** opens its actions: pages, move, width and remove.
+- **Enter** runs the card. **Ctrl+K** opens its actions: pages, move, width and remove. **Ctrl++** and **Ctrl+−** make the selected card wider or narrower.
 - Tap a card to run it, or hold it for the same actions. TalkBack reads each card's contents once and says whether it is selected.
 - The first result stays selected when the palette opens.
 - Widths use Tinycast's twelve tracks: one card is full width, two are 25% to 75%, three are 25% to 50%, and four are 25% each. When a card would be narrower than 170 dp, scaled with the text size, the row scrolls sideways instead.
@@ -55,7 +55,7 @@ The row, keys, actions, Settings page and backup read that list. The settings bl
 - **CPU:** current Android versions do not let ordinary apps read total processor use.
 - **Flight Tracker:** Tinycast uses its own service. No general keyless source was found that Droidcast may use.
 - **Agenda, Notes and AI Chat:** these belong to [#172](https://github.com/moikdev/droidcast/issues/172), [#173](https://github.com/moikdev/droidcast/issues/173) and [#178](https://github.com/moikdev/droidcast/issues/178) and can be registered once those merge. The switch that hides their titles belongs with them.
-- **AI Usage, extension widgets, the compact palette's row, Ctrl+plus and Ctrl+minus for width, and the live preview in Settings.**
+- **AI Usage, extension widgets, the compact palette's row, and the live preview in Settings.**
 
 ## Verified on Android
 
@@ -82,5 +82,9 @@ The cards were added in Settings, the city came from Android's geocoder, and the
 | Now Playing with a test session | Access explained, 200% font |
 | --- | --- |
 | ![Test track](screenshots/widgets/tablet-now-playing.png) | ![Access explanation](screenshots/widgets/phone200-settings-access.png) |
+
+| Selected card after Ctrl++ (from 50% to 67%) |
+| --- |
+| ![Wider Memory card](screenshots/widgets/tablet-width-key.png) |
 
 On the Android 8 phone emulator (API 26) the widget tests pass and the row draws correctly. Its DNS could not find MET Norway while the app was open, so the card showed its offline message there. A live forecast in the app was seen only on API 36.

@@ -122,6 +122,19 @@ class WidgetDeviceTest {
         firstResult().assertIsSelected()
     }
 
+    @Test fun widthKeysStepTheSelectedCard() {
+        show("worldClocks", "memory")
+        fun spans() = widgets.layout.slots.map { it.span }
+        val ctrl = KeyEvent.META_CTRL_ON
+        press(KeyEvent.KEYCODE_EQUALS, ctrl); assertEquals("No card is selected", listOf(6, 6), spans())
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        press(KeyEvent.KEYCODE_EQUALS, ctrl); assertEquals(listOf(8, 4), spans())
+        press(KeyEvent.KEYCODE_EQUALS, ctrl or KeyEvent.META_SHIFT_ON); assertEquals(listOf(9, 3), spans())
+        press(KeyEvent.KEYCODE_EQUALS, ctrl); assertEquals("Widest already", listOf(9, 3), spans())
+        repeat(5) { press(KeyEvent.KEYCODE_MINUS, ctrl) }; assertEquals(listOf(3, 9), spans())
+        card("worldClocks").assertIsSelected(); assertEquals("", store.query)
+    }
+
     @Test fun twelveClocksAreAllReachableByPage() {
         show("worldClocks", "memory", "network", "weather")
         val zones = listOf("Europe/London", "Asia/Tokyo", "America/New_York", "Asia/Jakarta", "Asia/Kolkata", "Australia/Sydney", "Africa/Cairo", "America/Sao_Paulo", "Europe/Paris", "Asia/Dubai", "Pacific/Auckland", "UTC")
