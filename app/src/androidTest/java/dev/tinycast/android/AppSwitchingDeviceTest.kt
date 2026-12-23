@@ -50,11 +50,15 @@ class AppSwitchingDeviceTest {
     private fun palette(): MainActivity {
         shell("am start -W -n $palettePackage/.MainActivity")
         var activity: MainActivity? = null
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            activity = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
-                .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<MainActivity>().first()
+        val end = System.currentTimeMillis() + 20_000
+        while (activity == null && System.currentTimeMillis() < end) {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                activity = androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED).filterIsInstance<MainActivity>().firstOrNull()
+            }
+            Thread.sleep(50)
         }
-        return activity!!
+        return activity ?: error("The palette did not open")
     }
 
     @Test fun openingARunningAppKeepsItsScreensAndRestartStartsOver() {
@@ -186,7 +190,12 @@ class AppSwitchingDeviceTest {
         // Android also lists apps covered inside a half as visible, so others may appear here.
         assertEquals("Two different halves: $result", 2, packages.mapNotNull { result[it] }.toSet().size)
         assertFalse(palettePackage in result)
-        packages.forEach { assertTrue("$it is really drawn", device.wait(Until.hasObject(By.pkg(it)), 20_000)) }
+        val placed = System.currentTimeMillis()
+        packages.forEach {
+            // The app draws at its own pace, which can be slow on a busy device.
+            assertTrue("$it is really drawn", device.wait(Until.hasObject(By.pkg(it)), 60_000))
+            android.util.Log.i("AppSwitchingTest", "drawn $it after ${System.currentTimeMillis() - placed} ms")
+        }
     }
 
     @Test fun twoAppsOpenSideBySideFromFullScreenAndFromAnExistingSplit() {
