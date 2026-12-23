@@ -170,6 +170,26 @@ class CalcFormsTest {
         badges("20% off 500", "Expression", "Discounted")
         silent("% change from 0 to 5", "50 as % of 0", "100% of nothing", "is what % of", "tip on", "20% off shoes", "15% 80")
     }
+    /** Answers taken from running Tinycast's own engine on the same queries. */
+    @Test fun aPercentageAddsOrTakesAShareOfWhatPrecedesIt() {
+        check("450 + 20%" to "540", "450 - 20%" to "360", "450 - 15%" to "382.5", "450+20%" to "540", "450 + 20 %" to "540", "= 450 + 20%" to "540", "450 + 20 percent" to "540",
+            "450 + 20% - 5" to "535", "450 + 20% + 10%" to "594", "100 - 10% - 10%" to "81", "450 + 20% - 20%" to "432", "1000 - 5% - 5% + 3" to "905.5", "100 + 200 + 10%" to "330",
+            "100 + (200 + 10%)" to "320", "(100 + 200) - 10%" to "270", "450 + (20%)" to "540", "450 + (10% + 10%)" to "450.11", "(450 + 20%) * 2" to "1080", "2 * (450 + 20%)" to "1080",
+            "20% + 450" to "450.2", "20% - 450" to "-449.8", "20% + 20%" to "0.24", "100% - 20%" to "0.8", "0 + 20%" to "0", "450 - 100%" to "0", "450 - 150%" to "-225")
+        // A percentage that is multiplied, divided, raised, negated or passed to a function is a plain number.
+        check("450 * 20%" to "90", "450 / 20%" to "2250", "20% * 450" to "90", "450 * 20% + 10%" to "99", "450 + 100 * 20%" to "470", "450 + 20% * 2" to "450.4", "450 + 20% / 2" to "450.1",
+            "450 + 20% ^ 2" to "450.04", "20%^2" to "0.04", "450 + -20%" to "449.8", "450 - -20%" to "450.2", "450 + +20%" to "540", "-450 + 20%" to "-540", "-(450 + 20%)" to "-540", "-20% + 450" to "449.8",
+            "450 + abs(20%)" to "450.2", "sqrt(81) + 10%" to "9.9", "sqrt(100 + 21%)" to "11", "20%" to "0.2", "-20%" to "-0.2", "450 + 1/2%" to "500")
+        check("450 + 20% of 200" to "490", "100 + 10% of 200 + 5" to "125", "20% of 50%" to "0.1", "10 + 5% off 200" to "170", "450 + 20% to hex" to "0x21C")
+        silent("50%%", "450 + 20%%", "(20%)%", "20% off 50%", "20% on 50%", "15% tip on 50%", "10% 3", "today + 20%", "5pm + 20%")
+    }
+    @Test fun aPercentageOfAQuantityKeepsItsUnit() {
+        check("10kg + 20%" to "12 kg", "10kg - 20%" to "8 kg", "10kg * 3%" to "0.3 kg", "3% * 10kg" to "0.3 kg", "10kg * 0%" to "0 kg", "10kg / 25%" to "40 kg", "10kg / 200%" to "5 kg", "10kg x 20%" to "2 kg",
+            "10kg * 3% + 1kg" to "1.3 kg", "1kg + 10kg * 3%" to "1.3 kg", "10kg - 5kg * 10%" to "9.5 kg", "10kg * 3% to g" to "300 g", "19m + 47%" to "27.93 m", "10kg + 500g + 20%" to "12600 g", "10kg + 20% + 500g" to "12500 g",
+            "10kg + 20% + 10%" to "13.2 kg", "5 ft 3 in + 10%" to "5.775 ft", "5 ft 3 in * 10%" to "0.525 ft", "3% * 5 ft 3 in" to "0.1575 ft", "20 celsius + 10% to f" to "71.6 f", "90 min + 10% to timespan" to "1 hr 39 min",
+            "20% of 10kg" to "2 kg", "20% of 10kg + 5kg" to "7 kg", "20% off 10kg" to "8 kg", "20% on 10 kg" to "12 kg")
+        silent("10kg / 0%", "10kg + 20%%", "10kg + 20% * 3%", "10kg + 20% * 2", "10kg + 20% to timespan", "5k + 10%", "5k + 3k", "5 ft * 10% 3 in")
+    }
     @Test fun numberBases() {
         check("255 to hex" to "0xFF", "256 as hex" to "0x100", "2*128 to hex" to "0x100", "255 to binary" to "0b11111111", "255 to octal" to "0o377", "0xff to decimal" to "255", "0b1010 to decimal" to "10", "0xff to binary" to "0b11111111",
             "255 to base 7" to "513", "35 to base 36" to "Z", "255 to base 16" to "0xFF", "-255 to hex" to "-0xFF", "9007199254740992 to hex" to "0x20000000000000")

@@ -54,7 +54,7 @@ class CalculatorDatesDeviceTest : CalculatorDeviceFixture() {
     }
 
     @Test fun wordedPercentagesUnitsAndBasesAnswerAndCopy() {
-        for ((query, expected) in listOf("20% off 100" to "80", "255 to hex" to "0xFF", "5 ft 3 in to cm" to "160.02 cm", "how many minutes in a day" to "1440 min")) {
+        for ((query, expected) in listOf("450 + 20%" to "540", "450 - 20%" to "360", "10kg + 20%" to "12 kg", "20% off 100" to "80", "255 to hex" to "0xFF", "5 ft 3 in to cm" to "160.02 cm", "how many minutes in a day" to "1440 min")) {
             result(query, expected)
             key(KeyEvent.KEYCODE_ENTER)
             assertClipboard(expected)

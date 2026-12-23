@@ -150,7 +150,9 @@ internal object CalcUnits {
     private val feetAndInches = Regex("(\\d+)['′] ?(\\d+(?:\\.\\d+)?)[\"″]")
     private val conversion = Regex("(.+) (?:to|in|into|as) ($NAME)", RegexOption.IGNORE_CASE)
     private val counted = Regex("(?:how many )?($NAME) (?:are )?in (an?|$NUMBER) ?($NAME)", RegexOption.IGNORE_CASE)
-    private val term = Regex("\\s*([+-])?\\s*($NUMBER) ?($NAME)")
+    private val term = Regex("\\s*([+-])?\\s*(?:($NUMBER) ?% ?(?:[*x×]|of) ?)?($NUMBER) ?($NAME)")
+    private val percentage = Regex("\\s*([-+*x×/])\\s*($NUMBER) ?%")
+    private val marked = Regex("^($NUMBER) ?% (off of|off|on) (.+)")
 
     fun evaluate(raw: String): CalcAnswer? {
         val text = spelled.fold(raw.replace(feetAndInches, "$1 ft $2 in")) { value, (words, name) -> value.replace(words, name) }
@@ -162,7 +164,7 @@ internal object CalcUnits {
         val terms = terms(match?.groupValues?.get(1) ?: text) ?: return null
         if (match == null) {
             // A lone quantity such as `5 km` is a search. The last amount written after `+` or `-` names the answer's unit.
-            return if (terms.size > 1) convert(terms, terms.last { it.leads }.unit) else null
+            return if (terms.size > 1 || '%' in text) convert(terms, terms.last { it.leads }.unit) else null
         }
         val name = match.groupValues[2]
         if (name.lowercase(Locale.ROOT) in setOf("timespan", "duration")) {
@@ -172,23 +174,42 @@ internal object CalcUnits {
         return convert(terms, unit(name) ?: return null)
     }
 
-    /** `5 ft 3 in + 2 m`: amounts of one kind, or null. */
-    private fun terms(text: String): List<Term>? {
-        val matches = buildList {
-            var at = 0
-            while (at < text.length) { val next = term.matchAt(text, at) ?: return null; add(next.destructured); at = next.range.last + 1 }
-        }
+    /** `5 ft 3 in + 2 m - 10%`: amounts of one kind, or null. */
+    private fun terms(raw: String): List<Term>? {
+        val text = marked.replace(raw) { "${it.groupValues[3]} ${if (it.groupValues[2] == "on") "+" else "-"} ${it.groupValues[1]}%" }
         // Beside another time unit, `m` is minutes rather than meters.
-        val timed = matches.any { (_, _, name) -> unit(name)?.dimension == "time" }
+        val timed = term.findAll(text).any { unit(it.groupValues[4])?.dimension == "time" }
         val terms = mutableListOf<Term>()
         var negative = false
-        for ((sign, amount, name) in matches) {
+        var share = BigDecimal.ONE
+        var last = ' '
+        var at = 0
+        while (at < text.length) {
+            val percent = percentage.matchAt(text, at)
+            if (percent != null) {
+                val (operator, number) = percent.destructured
+                val rate = BigDecimal(number).movePointLeft(2)
+                // Added or subtracted, a percentage is of everything before it. Multiplied or divided, only of the amount beside it.
+                val whole = operator in "+-"
+                if (terms.isEmpty() || (!whole && last in "+-")) return null
+                val factor = when (operator) { "+" -> BigDecimal.ONE + rate; "-" -> BigDecimal.ONE - rate; "/" -> BigDecimal.ONE.divide(rate, MathContext.DECIMAL128); else -> rate }
+                for (i in (if (whole) 0 else terms.indexOfLast { it.leads })..terms.lastIndex) terms[i] = terms[i].run { Term(amount * factor, unit, leads) }
+                last = operator[0]
+                at = percent.range.last + 1
+                continue
+            }
+            val next = term.matchAt(text, at) ?: return null
+            val (sign, part, amount, name) = next.destructured
+            // `5k` is five thousand to a reader; `5 k` can be kelvin.
+            if (name == "k" && next.value.endsWith(amount + name)) return null
             val unit = unit(if (timed && name == "m") "min" else name) ?: return null
             val leads = sign.isNotEmpty() || terms.isEmpty()
-            if (leads) negative = sign == "-"
+            if (leads) { negative = sign == "-"; share = if (part.isEmpty()) BigDecimal.ONE else BigDecimal(part).movePointLeft(2) }
             // `5 ft 3 in` is one amount, written largest unit first. In `3 in 5 cm` the `in` is a word.
-            else if (unit.factor >= terms.last().unit.factor || terms.last().unit.symbol == "in") return null
-            terms += Term(BigDecimal(amount).let { if (negative) it.negate() else it }, unit, leads)
+            else if (last != ' ' || part.isNotEmpty() || unit.factor >= terms.last().unit.factor || terms.last().unit.symbol == "in") return null
+            terms += Term((BigDecimal(amount) * share).let { if (negative) it.negate() else it }, unit, leads)
+            last = ' '
+            at = next.range.last + 1
         }
         val dimension = terms.firstOrNull()?.unit?.dimension
         return terms.takeIf { dimension != null && terms.all { it.unit.dimension == dimension } && (terms.size == 1 || dimension != "temperature") }

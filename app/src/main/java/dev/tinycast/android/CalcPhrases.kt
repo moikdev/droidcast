@@ -21,6 +21,7 @@ internal object CalcPhrases {
     fun evaluate(raw: String): CalcAnswer? = base(raw) ?: percent(raw.replace(percentWord, "%").replace("a% of", "a % of").replace(Regex("\\b(as|to|what)%"), "$1 %"))
 
     private fun percent(text: String): CalcAnswer? {
+        if (text.any { it in "+-*/" } && '%' in text) Calculator.value(text)?.let { return number(it, "Result") }
         whole.matchEntire(text)?.destructured?.let { (part, rate) -> return number(value(part) / (value(rate) / 100), "Whole") }
         share.matchEntire(text)?.destructured?.let { (part, all) -> return rate(value(part) / value(all), "Percentage") }
         asked.matchEntire(text)?.destructured?.let { (part, all, otherAll, otherPart) ->
@@ -29,12 +30,14 @@ internal object CalcPhrases {
         change.matchEntire(text)?.destructured?.let { (from, to) -> return rate((value(to) - value(from)) / value(from), "Percent change") }
         fraction.matchEntire(text)?.let { return rate(value(it.groupValues[1]), "Percentage") }
         val (rate, tip, word, amount) = applied.matchEntire(text)?.destructured ?: return null
-        val part = value(amount) * value(rate) / 100
+        // `450 + 20% of 200` adds 40, so `of` keeps the precedence of a product.
+        if (word == "of" && tip.isEmpty()) return number(value(text.replace("% of ", "% * ")), "Result")
+        val whole = Calculator.value(amount, percent = false) ?: return null
+        val part = whole * value(rate) / 100
         return when {
             tip.isNotEmpty() -> if (word.startsWith("off")) null else number(part, "Tip")
-            word == "of" -> number(part, "Result")
-            word == "on" -> number(value(amount) + part, "Increased")
-            else -> number(value(amount) - part, "Discounted")
+            word == "on" -> number(whole + part, "Increased")
+            else -> number(whole - part, "Discounted")
         }
     }
 

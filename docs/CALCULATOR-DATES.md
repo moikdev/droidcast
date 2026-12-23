@@ -10,7 +10,7 @@ Type a question about a date, a clock or an amount and the answer appears above 
 | Time zones | `time in Jakarta`, `5pm London in Tokyo`, `9am-5pm ET in CET`, `1pm ET in London, Tokyo`, `diff London Tokyo` |
 | Timestamps | `unix 1784851200`, `now to unix`, `now to iso` |
 | Durations | `1h 30min + 45min`, `145 mins to timespan` |
-| Percentages | `20% off 100`, `15% tip on 42`, `50 as % of 200`, `% change from 10 to 20` |
+| Percentages | `450 + 20%`, `10kg - 15%`, `20% off 100`, `15% tip on 42`, `50 as % of 200`, `% change from 10 to 20` |
 | Number bases | `255 to hex`, `0xff to decimal`, `255 to base 7` |
 | Units | `10 miles to km`, `5'10" in cm`, `10kg + 500g to lb`, `how many feet in a mile` |
 
@@ -28,7 +28,8 @@ Type a question about a date, a clock or an amount and the answer appears above 
 ## Differences to know about
 
 - Dates written as `yyyy-MM-dd` are now read as dates in a sum. `2026-08-01 - 2026-07-24` was -40 and is now 8 days. `2026-12-25` alone is still arithmetic.
-- `450 + 20%` still gives 450.2, as before. Tinycast answers 540. Use `20% on 450`.
+- A percentage after `+` or `-` is now a share of everything before it, as in Tinycast. `450 + 20%` was 450.2 and is now 540, and `450 - 20%` is 360. In a chain each step uses the running total, so `100 - 10% - 10%` is 81.
+- Anywhere else a percentage is a plain number: `450 * 20%` is 90, `20% + 450` is 450.2 and `450 + 20% * 2` is 450.4. `50%%` no longer has an answer.
 - `0x12` needs a target, as in `0x12 to decimal`. Alone it still means 0 × 12.
 - **Put Answer in Search Bar** is off for dates and times, because the calculator cannot continue from them.
 
@@ -37,6 +38,7 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - Currency and crypto rates, and colors. They are the other half of #13.
 - Islamic, Chinese, Hebrew and Orthodox holidays.
 - Tinycast's midpoints, rounding, fractions, ratios, finance, statistics and tax phrases, and spoken math.
+- Brackets, signed percentages or bare numbers beside units, such as `(10kg + 5kg) * 3%`, and `12 % 5` as a remainder.
 - Products of units, comparisons, calculator history and locale number formats.
 - Questions in languages other than English.
 
