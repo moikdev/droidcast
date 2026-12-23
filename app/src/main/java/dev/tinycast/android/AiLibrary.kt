@@ -89,6 +89,31 @@ internal object AiLibraryCodec {
 internal object AiEffort {
     /** Every level either API format names, lowest first. */
     val labels = linkedMapOf("none" to "None", "minimal" to "Minimal", "low" to "Low", "medium" to "Medium", "high" to "High", "xhigh" to "Extra high", "max" to "Maximum")
+    private val openAi = Regex("(o[1-9]|gpt-([5-9]|[1-9][0-9])).*")
+    private val gemini = Regex("(models/)?gemini-(2\\.5|[3-9]).*")
+    private val common = listOf("low", "medium", "high")
+
+    /**
+     * The levels to offer, or none where effort doesn't apply or can't be known. Anthropic and OpenRouter list them for each model.
+     * OpenAI and Gemini don't, so their reasoning models get the levels that nearly all of them take.
+     */
+    fun levels(provider: AiProvider, model: AiModel): List<String> = when (provider) {
+        AiProvider.OPENAI -> if (openAi.matches(model.id) && "chat" !in model.id) common else emptyList()
+        AiProvider.GEMINI -> if (gemini.matches(model.id) && listOf("image", "tts", "audio", "live").none { it in model.id }) common else emptyList()
+        AiProvider.ANTHROPIC, AiProvider.OPENROUTER -> model.efforts
+        AiProvider.CUSTOM -> emptyList()
+    }
+
+    /** From one entry of a model list. */
+    fun parse(model: JSONObject): List<String> {
+        model.optJSONObject("capabilities")?.optJSONObject("effort")?.let { effort ->
+            return if (effort.opt("supported") != true) emptyList() else labels.keys.filter { effort.optJSONObject(it)?.opt("supported") == true }
+        }
+        val parameters = model.optJSONArray("supported_parameters") ?: return emptyList()
+        if ((0 until parameters.length()).none { parameters.opt(it) == "reasoning_effort" }) return emptyList()
+        val named = model.optJSONObject("reasoning")?.optJSONArray("supported_efforts") ?: return common
+        return labels.keys.filter { level -> (0 until named.length()).any { named.opt(it) == level } }
+    }
 }
 
 /** Text actions, chat presets and custom instructions. They are the user's content, kept with notes and snippets and apart from the provider and its key. */

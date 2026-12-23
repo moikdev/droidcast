@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package dev.tinycast.android
 
 import android.app.Application
@@ -32,6 +34,7 @@ internal class AiEditor(app: Application) : AndroidViewModel(app) {
     var name by mutableStateOf("")
     var text by mutableStateOf("")
     var model by mutableStateOf(""); private set
+    var effort by mutableStateOf<String?>(null)
     var models by mutableStateOf<List<AiModel>>(emptyList()); private set
     var choosing by mutableStateOf(false)
     var loading by mutableStateOf(false); private set
@@ -51,6 +54,7 @@ internal class AiEditor(app: Application) : AndroidViewModel(app) {
         text = if (id == INSTRUCTIONS) ai.library.content.instructions else item?.text.orEmpty().ifBlank { builtIn?.let(TextActionPrompt::task).orEmpty() }
         saved = item?.choice
         model = saved?.takeIf { foreign == null }?.use?.model?.id.orEmpty()
+        effort = saved?.takeIf { foreign == null }?.use?.effort
     }
     fun close() { target = null }
     fun changeModel(value: String) { model = value; error = null }
@@ -65,13 +69,18 @@ internal class AiEditor(app: Application) : AndroidViewModel(app) {
             } catch (failure: Exception) { error = aiProblem(failure) } finally { loading = false }
         }
     }
+    /** What is known about the typed model: from the loaded list, or from when it was picked before. */
+    private fun known(config: AiConfig): AiModel {
+        val id = model.trim()
+        return models.firstOrNull { it.id == id } ?: saved?.takeIf { foreign == null }?.use?.model?.takeIf { it.id == id } ?: config.use.model.takeIf { it.id == id } ?: AiModel(id, id)
+    }
+    val efforts: List<String> get() = ai.config?.takeIf { model.isNotBlank() }?.let { AiEffort.levels(it.provider, known(it)) }.orEmpty()
     private fun choice(): AiModelChoice? {
         val id = model.trim()
         val config = ai.config
         if (id.isEmpty() || config == null) return foreign
         require(AiProtocol.validModel(id)) { "Enter a model name without spaces" }
-        val known = models.firstOrNull { it.id == id } ?: saved?.takeIf { foreign == null }?.use?.model?.takeIf { it.id == id } ?: config.use.model.takeIf { it.id == id } ?: AiModel(id, id)
-        return AiModelChoice(config.provider.id, AiModelUse(known.copy(name = id)))
+        return AiModelChoice(config.provider.id, AiModelUse(known(config).copy(name = id), effort?.takeIf { it in efforts }))
     }
     fun save() {
         val id = target ?: return
@@ -127,7 +136,20 @@ private fun AiLibraryList(ai: Ai, editor: AiEditor) {
     AiLibraryRow(content.instructions.ifBlank { "None" }, "Edit", "ai-library-instructions") { editor.open(AiEditor.INSTRUCTIONS) }
 }
 
-private fun modelNote(config: AiConfig, choice: AiModelChoice?): String? = choice?.takeIf { it.provider == config.provider.id }?.use?.model?.id
+private fun modelNote(config: AiConfig, choice: AiModelChoice?): String? = choice?.takeIf { it.provider == config.provider.id }?.use?.let(::describe)
+private fun describe(use: AiModelUse) = use.model.id + use.effort?.let { ", ${AiEffort.labels[it]?.lowercase()} effort" }.orEmpty()
+
+/** Nothing is shown for a model that takes no effort setting, or for which that can't be known. */
+@Composable
+internal fun AiEffortChips(levels: List<String>, selected: String?, tag: String, change: (String?) -> Unit) {
+    if (levels.isEmpty()) return
+    Text("Reasoning effort", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+    FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp)) {
+        AiChip("Default", selected !in levels, "$tag-default") { change(null) }
+        levels.forEach { AiChip(AiEffort.labels.getValue(it), selected == it, "$tag-$it") { change(it) } }
+    }
+    Text("Higher levels can take longer and cost more. If the provider refuses a level, choose Default.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp))
+}
 
 @Composable
 private fun AiListHeading(title: String, detail: String) {
@@ -164,7 +186,7 @@ internal fun AiPresetPicker(ai: Ai, manage: () -> Unit) {
 internal fun AiChatCaption(ai: Ai, config: AiConfig) {
     val settings = ai.chat.settings
     val moved = settings != null && settings.address != config.endpoint.base
-    Text(listOfNotNull(settings?.preset, ai.use(settings, config).model.id, if (settings?.instructions != null && settings.preset == null) "Custom instructions" else null).joinToString(" · ") +
+    Text(listOfNotNull(settings?.preset, describe(ai.use(settings, config)), if (settings?.instructions != null && settings.preset == null) "Custom instructions" else null).joinToString(" · ") +
         if (moved) "\nThis chat started with ${settings!!.use.model.id} at another address." else "",
         fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(bottom = 6.dp).testTag("ai-chat-settings"))
 }
@@ -204,6 +226,7 @@ private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (S
             PaletteChoiceMenu(editor.choosing, { editor.choosing = false }, listOf(PaletteChoice("ai-model-default", "Same as AI settings", checked = editor.model.isBlank()) { editor.changeModel(""); editor.choosing = false }) + editor.models.map {
                 PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == editor.model) { editor.changeModel(it.id); editor.choosing = false }
             }, title = "Choose a model", searchable = true)
+            AiEffortChips(editor.efforts, editor.effort, "ai-edit-effort") { editor.effort = it }
         }
         editor.error?.let { AiNote(it, true, "ai-edit-error") }
     }

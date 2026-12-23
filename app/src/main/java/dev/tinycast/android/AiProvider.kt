@@ -65,7 +65,8 @@ internal data class AiRequest(
     val instructions: String? = null,
     val maxOutput: Int? = null,
     val tools: List<McpTool> = emptyList(),
-    val toolExchanges: List<AiToolExchange> = emptyList()
+    val toolExchanges: List<AiToolExchange> = emptyList(),
+    val effort: String? = null
 )
 
 /** Android's parser recurses, so deeply nested input overflows the stack instead of failing to parse. */
@@ -135,8 +136,12 @@ internal object AiProtocol {
             }
             body.put("tools", tools)
         }
+        if (format == AiFormat.OPENAI) request.effort?.let { body.put("reasoning_effort", it) }
         if (format == AiFormat.ANTHROPIC) {
-            body.put("max_tokens", minOf(request.maxOutput?.takeIf { it > 0 } ?: DEFAULT_MAX_OUTPUT, DEFAULT_MAX_OUTPUT))
+            request.effort?.let { body.put("output_config", JSONObject().put("effort", it)) }
+            // Thinking counts toward this limit, so the two highest levels need more room before the answer.
+            val limit = if (request.maxOutput != null && request.effort in setOf("xhigh", "max")) DEFAULT_MAX_OUTPUT * 2 else DEFAULT_MAX_OUTPUT
+            body.put("max_tokens", minOf(request.maxOutput?.takeIf { it > 0 } ?: limit, limit))
             request.instructions?.let { body.put("system", it) }
         }
         return body.toString()
@@ -174,7 +179,7 @@ internal object AiProtocol {
             val item = data.optJSONObject(index) ?: return@mapNotNull null
             val id = (item.opt("id") as? String)?.takeIf(::validModel) ?: return@mapNotNull null
             val name = (item.opt("display_name") as? String)?.take(MAX_MODEL)?.takeIf { it.isNotBlank() } ?: id
-            AiModel(id, name, (item.opt("max_tokens") as? Number)?.toInt()?.takeIf { it > 0 }, images = images(item))
+            AiModel(id, name, (item.opt("max_tokens") as? Number)?.toInt()?.takeIf { it > 0 }, AiEffort.parse(item), images(item))
         }.distinctBy { it.id }
     }
     /** Anthropic's and OpenRouter's lists say whether a model takes images. The others don't. */

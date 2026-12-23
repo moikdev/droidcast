@@ -108,7 +108,7 @@ internal class Ai private constructor(private val app: Application) {
 
     suspend fun models(endpoint: AiEndpoint, typed: String): List<AiModel> = AiClient(endpoint, key(endpoint, typed)).models()
 
-    suspend fun configure(provider: AiProvider, endpoint: AiEndpoint, typed: String, model: AiModel) {
+    suspend fun configure(provider: AiProvider, endpoint: AiEndpoint, typed: String, model: AiModel, effort: String? = null) {
         if (!AiProtocol.validModel(model.id)) throw AiFailure("Enter a model name.")
         val key = key(endpoint, typed)
         val stored = withContext(Dispatchers.IO) {
@@ -118,7 +118,7 @@ internal class Ai private constructor(private val app: Application) {
                     .getOrElse { throw AiFailure("This device couldn't store the API key safely, so it wasn't saved.") }
             }
             val edit = prefs.edit().putString("provider", provider.id).putString("address", endpoint.base).putBoolean("localHttp", endpoint.local)
-                .putString("model", model.id).putString("use", AiLibraryCodec.encode(AiModelUse(model)).toString())
+                .putString("model", model.id).putString("use", AiLibraryCodec.encode(AiModelUse(model, effort)).toString())
             if (encrypted != null) edit.putString(AiKeyStore.PREFERENCE, encrypted) else edit.remove(AiKeyStore.PREFERENCE)
             edit.commit().also { if (it) offerIntents(true) }
         }
@@ -153,7 +153,7 @@ internal class Ai private constructor(private val app: Application) {
         return AiClient(config.endpoint, key).reply(request(config.use(choice), turns, instructions)) { withContext(Dispatchers.Main) { update(it) } }
     }
 
-    private fun request(use: AiModelUse, turns: List<AiTurn>, instructions: String?) = AiRequest(use.model.id, turns, instructions, use.model.maxOutput)
+    private fun request(use: AiModelUse, turns: List<AiTurn>, instructions: String?) = AiRequest(use.model.id, turns, instructions, use.model.maxOutput, effort = use.effort)
 
     private suspend fun askWithTools(turns: List<AiTurn>, chatId: String, settings: AiChatSettings?, message: AiMessage, update: (String) -> Unit): AiOutcome {
         val config = config ?: throw AiFailure("Add a provider in AI settings first.")

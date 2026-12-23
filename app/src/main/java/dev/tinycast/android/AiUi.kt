@@ -276,6 +276,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     var localHttp by mutableStateOf(false)
     var key by mutableStateOf("")
     var model by mutableStateOf("")
+    var effort by mutableStateOf<String?>(null)
     var models by mutableStateOf<List<AiModel>>(emptyList()); private set
     var choosing by mutableStateOf(false)
     var busy by mutableStateOf<String?>(null); private set
@@ -287,13 +288,19 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
         provider = config?.provider ?: AiProvider.OPENAI
         address = config?.endpoint?.base ?: provider.address
         localHttp = config?.endpoint?.local == true
-        key = ""; model = config?.model.orEmpty(); models = emptyList(); choosing = false; error = null
+        key = ""; model = config?.model.orEmpty(); effort = config?.use?.effort; models = emptyList(); choosing = false; error = null
     }
     fun choose(value: AiProvider) {
         if (value == provider) return
-        provider = value; address = value.address; key = ""; model = ""; models = emptyList(); error = null
+        provider = value; address = value.address; key = ""; model = ""; effort = null; models = emptyList(); error = null
     }
     private fun endpoint() = AiEndpoint.parse(provider.format, address, localHttp)
+    /** What the provider's list said about the typed model, if it was loaded for this or an earlier setup. */
+    private fun known(): AiModel {
+        val name = model.trim()
+        return models.firstOrNull { it.id == name } ?: ai.config?.takeIf { it.model == name && it.endpoint == runCatching { endpoint() }.getOrNull() }?.use?.model ?: AiModel(name, name)
+    }
+    val efforts get() = AiEffort.levels(provider, known())
     /** The saved key stays usable only while the address is the one it was entered for. */
     val keepsKey get() = ai.config?.let { it.hasKey && it.endpoint == runCatching { endpoint() }.getOrNull() } == true
 
@@ -303,9 +310,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     }
     fun save(done: () -> Unit) = work("Saving…") {
         val endpoint = endpoint()
-        val name = model.trim()
-        val known = models.firstOrNull { it.id == name } ?: ai.config?.takeIf { it.endpoint == endpoint && it.model == name }?.use?.model ?: AiModel(name, name)
-        ai.configure(provider, endpoint, key.trim(), known)
+        ai.configure(provider, endpoint, key.trim(), known(), effort?.takeIf { it in efforts })
         reset(); done()
     }
     fun remove() = work("Removing…") { ai.remove(); reset() }
@@ -358,6 +363,7 @@ internal fun AiSetupForm(ai: Ai, saved: () -> Unit) {
     PaletteChoiceMenu(form.choosing, { form.choosing = false }, form.models.map {
         PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == form.model) { form.model = it.id; form.choosing = false }
     }, title = "Choose a model", searchable = true)
+    AiEffortChips(form.efforts, form.effort, "ai-effort") { form.effort = it }
     form.busy?.let { AiNote(it, false, "ai-setup-busy") }
     form.error?.let { AiNote(it, true, "ai-setup-error") }
     Button(onClick = { form.save(saved) }, enabled = form.busy == null, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).testTag("ai-save")) {
