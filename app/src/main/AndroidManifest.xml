@@ -14,7 +14,15 @@
             <intent-filter><action android:name="android.intent.action.ASSIST"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="droidcast"/>
+            </intent-filter>
         </activity>
+        <!-- Not exported: only Droidcast's own home screen shortcuts can start it. -->
+        <activity android:name=".PinnedCommandActivity" android:exported="false" android:noHistory="true"
+            android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay"/>
         <activity android:name=".EmojiSelectionActivity" android:label="Replace with emoji" android:exported="true"
             android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/SettingsTheme"
             android:windowSoftInputMode="adjustResize">
