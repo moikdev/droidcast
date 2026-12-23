@@ -84,7 +84,18 @@ class CalcFormsTest {
         check(vienna, "2026-03-28 at 7:30 + 1 day" to "29 March at 7:30 AM", "2026-03-28 at 7:30 + 24 hours" to "29 March at 8:30 AM",
             "2026-03-29 at 7:30 - 2026-03-28 at 7:30 to hours" to "23 hr", "2026-10-25 at 7:30 - 2026-10-24 at 7:30 to hours" to "25 hr", "2026-03-29 at 2:30 + 1 hour" to null)
         check(clock("2026-03-29T00:00:00Z", "Europe/Vienna"), "2:30am vienna in london" to null)
+        // 2:30 AM is skipped on 8 March in New York, and only on that day.
+        val newYork = clock("2026-03-08T15:00:00Z", "America/New_York")
+        check(newYork, "hours until 2:30am" to "15.5 hours", "10pm to 2:30am" to "4 hr 30 min")
+        check(clock("2026-03-08T05:30:00Z", "America/New_York"), "hours since 2:30am" to "22 hours")
     }
+    @Test fun aLeapDayIsFoundInTheNearestLeapYear() {
+        check("days until feb 29" to "585 days", "days until 29/2" to "585 days", "days since feb 29" to "876 days", "jul 4 - today" to "345 days")
+        check(clock("2028-02-29T12:00:00Z"), "days until feb 29" to "0 days", "days since feb 29" to "0 days")
+        check(clock("2028-03-01T12:00:00Z"), "days until feb 29" to "1,460 days", "days since feb 29" to "1 day")
+        silent("feb 29", "days until feb 30")
+    }
+    @Test fun aSingleLetterDayIsAStep() = check("today + 3d" to "27 July", "today - 1d" to "23 July", "now + 1d 2h" to "25 July at 2:18 AM", "today + 3d to iso" to "2026-07-27T00:00:00+00:00")
     @Test fun factsAboutADate() {
         check("week number" to "30", "what week is it" to "30", "week number of christmas" to "52", "day of year" to "205", "day of the year for dec 31" to "365", "age 1990-05-03" to "36 years",
             "born 3 may 1990" to "36 years", "age 1990-08-03" to "35 years", "weekday on 1 january 2030" to "Tuesday", "week 44 2026" to "Sun, 25 Oct – Sat, 31 Oct, 2026", "day of the month on dec 25" to "25",

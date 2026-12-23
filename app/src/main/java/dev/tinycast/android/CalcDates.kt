@@ -153,7 +153,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         if (terms.size < 2 || (!explicit && terms.first().second in months)) return null
         val left = terms.first().second
         val shifts = terms.drop(1)
-        val adds = durations(shifts.first().second) != null || shifts.first().second.toDoubleOrNull() != null
+        val adds = durations(shifts.first().second) != null || shifts.first().second.toBigDecimalOrNull() != null
         var base = moment(left, if (adds) Bias.NEAREST else Bias.FUTURE) ?: return null
         if (!adds && base.hasTime) base = moment(left, Bias.NEAREST) ?: return null
         if (target == null) shifted(base, shifts)?.let { return answer(it, base) }
@@ -174,7 +174,8 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
 
     /** Null unless every term is a duration, so one stray word never answers from a prefix. */
     private fun shifted(base: Moment, terms: List<Pair<String, String>>): Moment? = terms.fold(base) { moment, (operator, term) ->
-        val phrase = if (term.toDoubleOrNull() == null) term else term + if (moment.hasTime) " hours" else " days"
+        // Not toDoubleOrNull: Java reads `3d` as a number.
+        val phrase = if (term.toBigDecimalOrNull() == null) term else term + if (moment.hasTime) " hours" else " days"
         (durations(phrase) ?: return null).fold(moment) { from, (count, step) ->
             val amount = if (operator == "-") Math.negateExact(count) else count
             val at = when (step) {
@@ -209,7 +210,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         if (step == null && !start.hasTime && !end.hasTime && !readsAsDate(first) && !readsAsDate(last)) return null
         // Two bare clocks run forward, so `10pm to 2am` is four hours.
         val overnight = clockTime(first) != null && clockTime(last) != null && !end.at.isAfter(start.at)
-        val to = if (overnight) Moment(end.at.plusDays(1), true) else end
+        val to = if (overnight) Moment(today.plusDays(1).atTime(clockTime(last)).atZone(now.zone), true) else end
         if (middle) {
             val hasTime = start.hasTime || to.hasTime
             val at = if (hasTime) start.at.plus(Duration.between(start.at, to.at).dividedBy(2)) else start.at.plusDays(Math.round(ChronoUnit.DAYS.between(start.at, to.at) / 2.0))
@@ -337,18 +338,19 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
     private fun clockMoment(time: LocalTime, bias: Bias): Moment {
         val at = today.atTime(time).atZone(now.zone)
         val days = when { bias == Bias.FUTURE && !at.isAfter(now) -> 1L; bias == Bias.PAST && at.isAfter(now) -> -1L; else -> 0L }
-        return Moment(at.plusDays(days), true)
+        // From the time itself: a clock that a daylight-saving change skips today is not skipped the next day.
+        return Moment(today.plusDays(days).atTime(time).atZone(now.zone), true)
     }
     private fun weekday(day: DayOfWeek, past: Boolean, strict: Boolean) = Moment(start(today.with(when {
         past -> TemporalAdjusters.previous(day); strict -> TemporalAdjusters.next(day); else -> TemporalAdjusters.nextOrSame(day)
     })), false)
     private fun monthDay(month: Int, day: Int, bias: Bias) = nearestYear(bias) { year -> date(year, month, day)?.at?.toLocalDate() }
     private fun nearestYear(bias: Bias, on: (Int) -> LocalDate?): Moment? {
-        val current = on(today.year) ?: return null
-        val date = when {
-            bias == Bias.FUTURE && current < today -> on(today.year + 1)
-            bias == Bias.PAST && current > today -> on(today.year - 1)
-            else -> current
+        // 29 February can be eight years away, as it is from 1896 to 1904.
+        val date = when (bias) {
+            Bias.FUTURE -> (0..8).firstNotNullOfOrNull { ahead -> on(today.year + ahead)?.takeIf { it >= today } }
+            Bias.PAST -> (0..8).firstNotNullOfOrNull { back -> on(today.year - back)?.takeIf { it <= today } }
+            Bias.NEAREST -> on(today.year)
         }
         return date?.let { Moment(start(it), false) }
     }
