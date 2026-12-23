@@ -12,4 +12,6 @@ Available in development builds after the original 0.4.0-preview tag. Search **D
 
 Back/Escape cancels the current recorder or backup review before closing the workspace. Open palette returns to a fresh preferences snapshot. Leaving to an external app cancels an unsaved recorded chord. Android service consent and document/folder pickers remain Android-owned surfaces. Full keyboard remapping and other unsupported Raycast settings are not presented as working options.
 
+With a large font on a narrow screen, a control moves under its title when the title’s longest word no longer fits beside it. `SettingsWordsDeviceTest` checks every page for words broken across lines; run it at phone size with a 200% font.
+
 The layout and entry points follow [Raycast Settings](https://manual.raycast.com/settings); this is an unofficial Android adaptation with partial parity.

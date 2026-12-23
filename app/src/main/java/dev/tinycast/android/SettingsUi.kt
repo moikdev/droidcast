@@ -203,14 +203,11 @@ private fun SettingsSectionLabel(title: String) {
         color = PaletteTheme.tertiary, modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 10.dp).semantics { heading() })
 }
 @Composable
-private fun SettingsPreferenceRow(title: String, detail: String, controls: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text(detail, fontSize = 11.sp, color = PaletteTheme.secondary, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
-        }
-        controls()
-    }
+private fun SettingsPreferenceRow(title: String, detail: String, controls: @Composable () -> Unit) {
+    SettingsRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), gap = 16.dp, text = {
+        Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(detail, fontSize = 11.sp, color = PaletteTheme.secondary, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
+    }, controls = controls)
 }
 @Composable
 private fun SettingsGeneral(activity: SettingsActivity) {
@@ -274,8 +271,7 @@ private fun SettingsGeneral(activity: SettingsActivity) {
             }
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 8.dp))
             Text(readiness.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("settings-shortcut-readiness"))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Check delivery in this Settings screen.", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.weight(1f))
+            SettingsRow(Modifier.fillMaxWidth(), text = { Text("Check delivery in this Settings screen.", fontSize = 11.sp, color = PaletteTheme.secondary) }) {
                 OutlinedButton(onClick = activity::beginShortcutProbe, enabled = readiness.ready && probe.status != ShortcutProbeStatus.LISTENING,
                     modifier = Modifier.testTag("settings-shortcut-test")) { Text(if (probe.status == ShortcutProbeStatus.LISTENING) "Listening…" else "Check shortcut", fontSize = 12.sp) }
             }
@@ -303,9 +299,7 @@ private fun SettingsGeneral(activity: SettingsActivity) {
         SettingsCard {
             listOf("Open settings" to "Ctrl / Meta + ,", "Configure selected command" to "Ctrl / Meta + Shift + ,", "Search settings" to "Ctrl / Meta + F").forEachIndexed { index, (title, chord) ->
                 if (index > 0) HorizontalDivider(color = PaletteTheme.separator)
-                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, fontSize = 12.sp, modifier = Modifier.weight(1f)); KeyCap(chord)
-                }
+                SettingsRow(Modifier.fillMaxWidth().heightIn(min = 44.dp), text = { Text(title, fontSize = 12.sp) }) { KeyCap(chord) }
             }
         }
         Text("These keys take precedence inside Droidcast. Existing global assignments still work in other apps.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
