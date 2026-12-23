@@ -9,17 +9,17 @@ executed on the host. A recorded pass covers only the workflow in its record.
 from pathlib import Path
 import argparse
 import hashlib
-import html
 import json
 import re
 import shlex
 import subprocess
-import sys
 import time
 import zipfile
+from xml.etree import ElementTree
 
 APP = 'dev.tinycast.android'
 CALLER = APP + '.test/dev.tinycast.android.ReviewedTextCallerActivity'
+SEARCH = 'Search for apps and commands…'
 STATUSES = {'tested-working-for-listed-workflow', 'tested-partial', 'observed-failed',
             'platform-unsupported-with-specific-reason', 'requires-user-configuration/authentication'}
 WORKING, PARTIAL, FAILED, UNSUPPORTED, NEEDS_SETUP = (
@@ -53,8 +53,8 @@ class Screen:
             self.shell('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1')
             value = self.adb('exec-out', 'cat', '/sdcard/ui.xml').decode(errors='replace')
             if '</hierarchy>' in value:
-                return [{key: html.unescape(text) for key, text in re.findall(r'([\w-]+)="([^"]*)"', node)}
-                        for node in re.findall(r'<node [^>]*>', value)]
+                # The device writes an attribute that contains " in single quotes.
+                return [node.attrib for node in ElementTree.fromstring(value).iter('node')]
             time.sleep(.5)
         raise WorkflowError('no screen hierarchy')
 
@@ -97,6 +97,25 @@ class Screen:
             time.sleep(.7)
         raise WorkflowError(f'could not scroll to {selector}')
 
+    def reveal(self, selector):
+        """Scroll a form until the keyboard and the footer no longer cover the field."""
+        self.wait(selector)
+        for _ in range(6):
+            nodes = self.nodes()
+            node = self.find(selector, nodes)
+            form = self.find('extension-configuration', nodes) or self.find('extension-form', nodes)
+            if not form:
+                return
+            left, top, right, bottom = map(int, re.findall(r'\d+', form['bounds']))
+            if node:
+                field = list(map(int, re.findall(r'\d+', node['bounds'])))
+                if field[3] - field[1] >= 48 and field[3] <= bottom:
+                    return
+            middle, travel = (left + right) // 2, (bottom - top) // 3
+            self.shell(f'input swipe {middle} {bottom - 12} {middle} {bottom - 12 - travel} 400')
+            time.sleep(.7)
+        raise WorkflowError(f'could not reach {selector}')
+
     def keys(self, *codes):
         self.shell('input keyevent ' + ' '.join(codes))
         time.sleep(.5)
@@ -114,6 +133,7 @@ class Screen:
     def enter(self, selector, value):
         """Type into a field and make sure the characters arrived."""
         for _ in range(4):
+            self.reveal(selector)
             self.tap(selector)
             self.combo('CTRL_LEFT', 'A')
             self.keys('DEL')
@@ -123,9 +143,7 @@ class Screen:
         raise WorkflowError(f'{selector} did not keep the typed text')
 
     def text(self, selector):
-        """The field's own text, or that of the node drawn inside it."""
-        nodes = self.nodes()
-        node = self.find(selector, nodes)
+        node = self.find(selector)
         check(node, f'missing: {selector}')
         return node.get('text', '')
 
@@ -160,12 +178,17 @@ class Screen:
         self.shell(f'am force-stop {APP}; input keyevent HOME; am start -W -a android.settings.SETTINGS')
         time.sleep(1)
         self.shell(f'am start -W -n {APP}/.MainActivity')
-        self.wait('search')
+        self.wait(SEARCH)
         time.sleep(.8)
+
+    @staticmethod
+    def result(title, subtitle):
+        """Matches the search result that is announced with this title and subtitle."""
+        return lambda node: (node.get('content-desc', '') + '.').startswith(f'{title}. {subtitle}.')
 
     def open_command(self, extension, command):
         self.open()
-        row = f'result-ext:{extension["store_id"]}/{command["name"]}'
+        row = self.result(command['title'], extension['title'])
         for _ in range(3):
             self.combo('CTRL_LEFT', 'L')
             self.combo('CTRL_LEFT', 'A')
@@ -176,7 +199,7 @@ class Screen:
                     self.tap(row)
                     return
                 time.sleep(.5)
-        raise WorkflowError(f'search did not list {command["title"]}')
+        raise WorkflowError(f'search did not list {command["title"]} from {extension["title"]}')
 
     def run_with(self, arguments):
         for name, value in arguments.items():
@@ -191,7 +214,7 @@ class Screen:
         self.tap('text-input-choose')
         self.tap('inline-menu-search')
         self.type(command['title'])
-        self.tap(f'text-command-{extension["store_id"]}/{command["name"]}')
+        self.tap(f'{extension["title"]} · {command["title"]}')
         self.tap('text-input-run')
 
     def completion(self, seconds=45):
@@ -218,7 +241,7 @@ class Screen:
         self.open()
         self.combo('CTRL_LEFT', 'L')
         self.type('Raycast Store')
-        self.tap('result-extensions')
+        self.tap(self.result('Raycast Store', 'Find, install & manage extensions'))
         self.tap('store-search')
         self.type(extension['title'])
         self.scroll_to('install-' + extension['store_name'])
@@ -291,7 +314,9 @@ def main():
                 record['screen'] = screen.texts()[:40]
             except WorkflowError:
                 pass
-        record.setdefault('capture', screen.shot(name))
+        if record['status'] == 'needs-triage' or not (args.output / (name + '.png')).exists():
+            screen.shot(name)
+        record['capture'] = name + '.png'
         results['commands'].append(record)
         (args.output / 'results.json').write_text(json.dumps(results, indent=2, ensure_ascii=False) + '\n')
         print(record['status'], name, '|', record.get('observed', '')[:300], flush=True)
@@ -299,5 +324,6 @@ def main():
 
 
 if __name__ == '__main__':
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    raise SystemExit(main())
+    # Through the import, so that the cases raise the same WorkflowError this module catches.
+    from store_workflows import main as run
+    raise SystemExit(run())

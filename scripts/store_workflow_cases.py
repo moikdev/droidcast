@@ -1,8 +1,12 @@
 """Workflows for store_workflows.py, each with an expectation computed here, not by the extension."""
 from dataclasses import dataclass
 from typing import Callable
+from xml.etree import ElementTree
+import calendar
+import datetime
 import json
 import re
+import urllib.request
 import uuid
 
 from store_workflows import FAILED, PARTIAL, UNSUPPORTED, WORKING, WorkflowError, check
@@ -60,7 +64,7 @@ def no_view(screen, extension, command, name, arguments=None):
     after = device_ms(screen)
     screen.shot(name)
     screen.tap('extension-completion-return')
-    screen.wait('search')
+    screen.wait(lambda node: node.get('text') == command['title'])
     clip = screen.clipboard()
     check(clip != SENTINEL, f'the clipboard did not change; the command said: {message}')
     return message, clip, before, after
@@ -337,3 +341,227 @@ def weather_menubar(screen, extension, command, name):
     message = next(text for text in screen.texts() if 'menu bar' in text and text != command['title'])
     screen.shot(name)
     return {'status': UNSUPPORTED, 'observed': message}
+
+
+# Popular extensions that need no key or account.
+
+def wait_text(screen, part, seconds=20):
+    return screen.wait(lambda node: part in node.get('text', ''), seconds)['text']
+
+
+@case('change-case', 'convert-kebab-case', 'Select “Hello Big World” in another app, review it, run with the default Paste action. Android cannot paste into that app, so Droidcast offers a copy; copy and return')
+def kebab_case(screen, extension, command, name):
+    message = selected(screen, extension, command, name, 'Hello Big World')
+    screen.tap('extension-paste-copy')
+    screen.wait('Result copied')
+    screen.tap('extension-paste-return')
+    back_to_source(screen, 'Hello Big World')
+    clip = screen.clipboard()
+    check(clip == 'hello-big-world', f'unexpected: {clip!r}')
+    return {'status': PARTIAL, 'observed': f'{message}. The converted text was copied with the button instead'}
+
+
+@case('change-case', 'change-case', 'Copy “hello big world”, open the list, find Constant Case, copy it')
+def change_case(screen, extension, command, name):
+    screen.set_clipboard('hello big world')
+    screen.open_command(extension, command)
+    screen.enter('extension-search', 'Constant')
+    screen.wait('HELLO_BIG_WORLD')
+    screen.shot(name)
+    screen.action('Copy to Clipboard')
+    clip = screen.clipboard()
+    check(clip == 'HELLO_BIG_WORLD', f'unexpected: {clip!r}')
+    return {'status': WORKING, 'observed': clip}
+
+
+@case('word-count', 'count', 'Copy two lines of text, open the form: characters, words, sentences and paragraphs match a hand count. Turn off whitespace: the characters without spaces')
+def word_count(screen, extension, command, name):
+    text = 'One two three. Four five!\nSix seven.'
+    screen.set_clipboard(text)
+    screen.open_command(extension, command)
+    wait_text(screen, f'{len(text)} characters · 7 words')
+    wait_text(screen, '3 sentences · 2 paragraphs')
+    screen.shot(name)
+    screen.action('Toggle Whitespace')
+    wait_text(screen, f'{len("".join(text.split()))} characters · 7 words')
+    return {'status': WORKING, 'observed': f'{len(text)} characters · 7 words, 3 sentences · 2 paragraphs'}
+
+
+@case('unix-timestamp', 'current-timestamp', 'Run, read the clipboard: the time of the run in seconds')
+def current_timestamp(screen, extension, command, name):
+    message, clip, before, after = no_view(screen, extension, command, name)
+    check(clip.isdigit() and before // 1000 <= int(clip) <= after // 1000, f'unexpected: {clip}')
+    return {'status': WORKING, 'observed': message}
+
+
+@case('unix-timestamp', 'timestamp-to-date', 'Type 1700000000, convert: 14 November 2023, 10:13:20 PM UTC')
+def timestamp_to_date(screen, extension, command, name):
+    screen.open_command(extension, command)
+    screen.enter('extension-field-timestamp', '1700000000')
+    screen.primary()
+    message = wait_text(screen, 'Nov 14, 2023').replace('\u202f', ' ')
+    screen.shot(name)
+    check('10:13:20 PM UTC' in message, f'unexpected: {message}')
+    return {'status': WORKING, 'observed': message}
+
+
+@case('unix-timestamp', 'date-to-timestamp', 'Type 2026-02-03 04:05:06 into six fields, convert, read the clipboard: the UTC time in seconds')
+def date_to_timestamp(screen, extension, command, name):
+    screen.set_clipboard(SENTINEL)
+    screen.open_command(extension, command)
+    for field, value in {'year': '2026', 'month': '2', 'day': '3', 'hours': '4', 'minutes': '5', 'seconds': '6'}.items():
+        screen.enter('extension-field-' + field, value)
+    screen.primary()
+    wait_text(screen, 'Copied to clipboard')
+    screen.shot(name)
+    clip = screen.clipboard()
+    expected = str(calendar.timegm((2026, 2, 3, 4, 5, 6)))
+    check(clip == expected, f'expected {expected}, got {clip}')
+    return {'status': WORKING, 'observed': clip}
+
+
+def check_password(value, length):
+    check(len(value) == length and re.fullmatch(r'[a-zA-Z2-9!@#$*^&%]+', value), f'unexpected password shape of length {len(value)}')
+    check(re.search('[2-9]', value) and re.search(r'[!@#$*^&%]', value), 'no digit or no special character')
+
+
+@case('password-generator', 'copy-random-password', 'Run twice, read the clipboard: two different 16-character passwords with a digit and a special character')
+def copy_password(screen, extension, command, name):
+    message, first, _, _ = no_view(screen, extension, command, name)
+    _, second, _, _ = no_view(screen, extension, command, name)
+    check_password(first, 16)
+    check_password(second, 16)
+    check(first != second, 'the same password twice')
+    return {'status': WORKING, 'observed': message}
+
+
+@case('password-generator', 'generate-random-password', 'Type a length of 24, turn off special characters, generate, read the clipboard: 24 letters and digits')
+def generate_password(screen, extension, command, name):
+    screen.set_clipboard(SENTINEL)
+    screen.open_command(extension, command)
+    screen.enter('extension-field-length', '24')
+    screen.reveal('extension-checkbox-useChars')
+    screen.tap('extension-checkbox-useChars')
+    screen.primary()
+    wait_text(screen, 'Copied Password')
+    screen.shot(name)
+    clip = screen.clipboard()
+    check(re.fullmatch('[a-zA-Z2-9]{24}', clip) and re.search('[2-9]', clip), f'unexpected password shape of length {len(clip)}')
+    return {'status': WORKING, 'observed': 'Copied 24 letters and digits'}
+
+
+@case('cron-description', 'index', 'Type “30 4 * * 1”: the description and the next Monday at 4:30; copy the description. Then a wrong expression shows an error')
+def cron_description(screen, extension, command, name):
+    expected = 'At 04:30 AM, only on Monday'
+    screen.set_clipboard(SENTINEL)
+    screen.open_command(extension, command)
+    screen.enter('extension-field-cron', '30 4 * * 1')
+    screen.reveal(expected)
+    screen.wait(expected)
+    screen.shot(name)
+    screen.primary()
+    clip = screen.clipboard()
+    check(clip == expected, f'unexpected: {clip!r}')
+    now = datetime.datetime.fromtimestamp(device_ms(screen) / 1000, datetime.timezone.utc)
+    offset = screen.shell('date +%z').strip()
+    local = now.astimezone(datetime.datetime.strptime(offset, '%z').tzinfo)
+    monday = local.replace(hour=4, minute=30, second=0) + datetime.timedelta(days=-local.weekday() % 7)
+    if monday <= local:
+        monday += datetime.timedelta(days=7)
+    screen.open_command(extension, command)
+    screen.enter('extension-field-cron', '30 4 * * 1')
+    shown = lambda node: f'{monday:%b} {monday.day}, {monday.year}' in node.get('text', '') and '4:30:00' in node['text']
+    screen.reveal(shown)
+    screen.enter('extension-field-cron', '99 4 * * 1')
+    screen.wait('Invalid expression')
+    return {'status': WORKING, 'observed': f'{expected}; next run {monday:%Y-%m-%d} 4:30; an invalid expression says so'}
+
+
+@case('diff-checker', 'check-diff', 'Type two three-line texts that differ in the second line, find the difference: one removed and one added line')
+def check_diff(screen, extension, command, name):
+    screen.open_command(extension, command)
+    for field, words in {'original': ('alpha', 'beta', 'gamma'), 'changed': ('alpha', 'delta', 'gamma')}.items():
+        screen.reveal('extension-field-' + field)
+        screen.tap('extension-field-' + field)
+        for index, word in enumerate(words):
+            if index:
+                screen.keys('ENTER')
+            screen.type(word)
+        check(screen.text('extension-field-' + field) == '\n'.join(words), f'{field} did not keep the typed text')
+    screen.primary()
+    message = wait_text(screen, 'delta')
+    screen.shot(name)
+    check(message.split('\n') == ['  alpha', '- beta', '+ delta', '  gamma'], f'unexpected: {message!r}')
+    return {'status': WORKING, 'observed': 'One removed and one added line'}
+
+
+def feed():
+    request = urllib.request.Request('https://hnrss.org/frontpage?count=30', headers={'User-Agent': 'DroidcastBundleSnapshot/0.1'})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        items = ElementTree.fromstring(response.read(2_000_000)).iter('item')
+    return {item.findtext('title').strip(): item.findtext('link') for item in items}
+
+
+@case('hacker-news', 'frontpage', 'Open the front page: the listed stories are those of the same public feed; copy the first link')
+def hacker_news(screen, extension, command, name):
+    screen.set_clipboard(SENTINEL)
+    screen.open_command(extension, command)
+    try:
+        screen.wait('extension-row-0', 30)
+    except WorkflowError:
+        screen.shot(name)
+        return {'status': FAILED, 'observed': ' / '.join(screen.texts())}
+    links = feed()
+    screen.shot(name)
+    shown = [text for text in screen.texts() if text in links]
+    check(len(shown) >= 3, f'the list does not match the feed: {screen.texts()}')
+    screen.action('Copy Link')
+    clip = screen.clipboard()
+    check(clip == links[shown[0]], f'unexpected: {clip!r}')
+    return {'status': WORKING, 'observed': f'{len(shown)} visible stories match the feed'}
+
+
+@case('unicode-symbols', 'index', 'Search “snowman” in the grid, copy the first symbol: U+2603. Open the command again: it is under recently used')
+def unicode_symbols(screen, extension, command, name):
+    screen.set_clipboard(SENTINEL)
+    screen.open_command(extension, command)
+    screen.enter('extension-search', 'snowman')
+    screen.wait(lambda node: 'Snowman' in node.get('text', '') + node.get('content-desc', ''))
+    screen.shot(name)
+    screen.action('Copy Character to Clipboard')
+    clip = screen.clipboard()
+    check(clip == '\u2603', f'unexpected: {clip!r}')
+    screen.open_command(extension, command)
+    screen.wait(lambda node: 'recently used' in node.get('text', '').lower())
+    screen.wait(lambda node: 'Snowman' in node.get('text', '') + node.get('content-desc', ''))
+    return {'status': WORKING, 'observed': 'Copied U+2603; listed under recently used after the app was opened again'}
+
+
+@case('todo-list', 'index', 'Type “Buy tea”, create it, stop the app and open the command again: the item is still there; mark it as completed: it leaves the list')
+def todo_list(screen, extension, command, name):
+    screen.open_command(extension, command)
+    screen.enter('extension-search', 'Buy tea')
+    screen.primary()
+    screen.wait('extension-row-0')
+    screen.open_command(extension, command)
+    screen.wait('extension-row-0')
+    check('Buy tea' in screen.texts(), f'the item was not kept: {screen.texts()}')
+    screen.shot(name)
+    screen.action('Mark as Completed')
+    screen.wait('No Todos')
+    return {'status': WORKING, 'observed': 'Kept after the app was stopped; gone from the list once completed'}
+
+
+@case('xkcd', 'index', 'Find comic 327: its title, text and picture; open the command again: Last Viewed shows the same comic')
+def xkcd(screen, extension, command, name):
+    screen.open_command(extension, command)
+    screen.wait('extension-row-0', 60)
+    screen.enter('extension-search', '327')
+    screen.wait('Comic #327')
+    wait_text(screen, 'Exploits of a Mom', 30)
+    screen.wait('extension-detail-image-content', 30)
+    screen.shot(name)
+    screen.open_command(extension, command)
+    screen.wait('Last Viewed', 60)
+    wait_text(screen, 'Exploits of a Mom', 30)
+    return {'status': WORKING, 'observed': 'Exploits of a Mom, kept as Last Viewed after the app was stopped'}

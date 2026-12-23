@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "batch_id": "current-002",
+  "extensions": [
+    {
+      "directory": "uuid-generator",
+      "store_name": "uuid-generator",
+      "handle": "jmaeso",
+      "commands": [
+        "generateV7",
+        "generateUlid",
+        "generateTypeID",
+        "parseTypeID",
+        "formatUuid",
+        "packTypeID"
+      ]
+    },
+    {
+      "directory": "json-format",
+      "store_name": "json-format",
+      "handle": "destiner",
+      "commands": [
+        "formatSelection",
+        "formatJsonLines",
+        "formatToJsonValue"
+      ]
+    },
+    {
+      "directory": "lorem-ipsum",
+      "store_name": "lorem-ipsum",
+      "handle": "AntonNiklasson",
+      "commands": [
+        "paragraphs",
+        "sentences",
+        "ai-generate"
+      ]
+    },
+    {
+      "directory": "google-translate",
+      "store_name": "translate",
+      "handle": "gebeto",
+      "commands": [
+        "translate-form",
+        "instant-translate-copy",
+        "instant-translate-paste",
+        "instant-translate-view",
+        "translate",
+        "quick-translate-view",
+        "quick-translate"
+      ]
+    },
+    {
+      "directory": "weather",
+      "store_name": "weather",
+      "handle": "tonka3000",
+      "commands": [
+        "menubar"
+      ]
+    },
+    {
+      "directory": "change-case",
+      "store_name": "change-case",
+      "handle": "erics118",
+      "commands": [
+        "convert-kebab-case",
+        "change-case"
+      ]
+    },
+    {
+      "directory": "word-count",
+      "store_name": "word-count",
+      "handle": "itsmingjie",
+      "commands": [
+        "count"
+      ]
+    },
+    {
+      "directory": "unix-timestamp",
+      "store_name": "unix-timestamp",
+      "handle": "destiner",
+      "commands": [
+        "current-timestamp",
+        "timestamp-to-date",
+        "date-to-timestamp"
+      ]
+    },
+    {
+      "directory": "password-generator",
+      "store_name": "password-generator",
+      "handle": "joshuaiz",
+      "commands": [
+        "copy-random-password",
+        "generate-random-password"
+      ]
+    },
+    {
+      "directory": "cron-description",
+      "store_name": "cron-description",
+      "handle": "niall-maloney",
+      "commands": [
+        "index"
+      ]
+    },
+    {
+      "directory": "diff-checker",
+      "store_name": "diff-checker",
+      "handle": "destiner",
+      "commands": [
+        "check-diff"
+      ]
+    },
+    {
+      "directory": "hacker-news",
+      "store_name": "hacker-news",
+      "handle": "thomas",
+      "commands": [
+        "frontpage"
+      ]
+    },
+    {
+      "directory": "unicode-symbols",
+      "store_name": "unicode-symbols",
+      "handle": "mmazzarolo",
+      "commands": [
+        "index"
+      ]
+    },
+    {
+      "directory": "todo-list",
+      "store_name": "todo-list",
+      "handle": "maggie",
+      "commands": [
+        "index"
+      ]
+    },
+    {
+      "directory": "xkcd",
+      "store_name": "xkcd",
+      "handle": "maggie",
+      "commands": [
+        "index"
+      ]
+    }
+  ]
+}
