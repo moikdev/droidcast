@@ -383,9 +383,9 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
             Column(Modifier.weight(1f)) {
                 Text(heading ?: "Actions",color=PaletteTheme.ink,fontSize=15.sp,lineHeight=20.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.SemiBold,
                     maxLines=if(roomy) 2 else 3,overflow=TextOverflow.Ellipsis,modifier=Modifier.testTag("inline-menu-heading"))
-                if(roomy && heading != null && heading != "Actions") Text("Actions",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=16.sp,maxLines=1)
+                if(roomy && heading != null && heading != "Actions") Text(request.noun.replaceFirstChar(Char::uppercase),color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=16.sp,maxLines=1)
             }
-            IconButton(onClick={ menus.dismiss() },modifier=Modifier.size(48.dp).semantics { contentDescription="Close actions" }.testTag("inline-menu-close")) {
+            IconButton(onClick={ menus.dismiss() },modifier=Modifier.size(48.dp).semantics { contentDescription="Close ${request.noun}" }.testTag("inline-menu-close")) {
                 Glyph("close",PaletteTheme.secondary,20)
             }
         }
