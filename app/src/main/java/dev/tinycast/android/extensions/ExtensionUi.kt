@@ -707,7 +707,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
             val press = event.nativeKeyEvent; val pressed = press.deviceId to press.keyCode
             val live = if (root?.optString("type") != "Grid" && catalog.runtimeError == null) liveActionScope() else null
             val shortcut = live?.shortcutAction(press, root?.optString("type") == "Form")
-            // Submitting moves focus, often to Back, and an Enter released there would click it.
+            // Submitting moves focus, possibly to a button, and an Enter released there would click it.
             // The shortcut therefore owns its repeats and its release as well.
             if (shortcutPresses[pressed] == press.downTime) { if (press.action == android.view.KeyEvent.ACTION_UP) shortcutPresses.remove(pressed); true }
             else if (shortcut != null) { shortcutPresses[pressed] = press.downTime; action(shortcut, live); true }
