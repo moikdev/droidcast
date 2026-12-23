@@ -74,6 +74,7 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
             }
             val (expression, name) = arithmetic.matchEntire(text)?.destructured ?: return null
             val currency = Currencies.find(name) ?: return null
+            if (expression.trimEnd().last() in "+-−*/×÷^x") return null // unfinished sum
             return (Calculator.evaluate(expression)?.result?.toDoubleOrNull() ?: return null) to currency
         }
 

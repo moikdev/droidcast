@@ -19,7 +19,7 @@ class CurrencyConversionTest {
             "€20 gbp" to "17.17 GBP", "20€ to GBP" to "17.17 GBP", "£50 in dollars" to "63.29 USD", "USD1K eur" to "920.00 EUR", "1kUSD to EUR" to "920.00 EUR",
             "400Kxof to eur" to "609.80 EUR", "xof 400K to €" to "609.80 EUR", "400K xof in €" to "609.80 EUR", "-5 pounds to euros" to "-5.82 EUR", "0 usd to eur" to "0.00 EUR",
             "13 million idr to usd" to "720.10 USD", "\$2M to eur" to "1,840,000.00 EUR", "€1.5bn to usd" to "1,630,434,782.61 USD", "1,000.50 usd to eur" to "920.46 EUR", ".5 usd to eur" to "0.46 EUR",
-            "2*50 usd to eur" to "92.00 EUR", "100/4 usd to eur" to "23.00 EUR", "(2+3) usd to eur" to "4.60 EUR", "= 100 usd to eur" to "92.00 EUR", "10 usd to usd" to "10.00 USD",
+            "2*50 usd to eur" to "92.00 EUR", "1000*2000 usd to eur" to "1,840,000.00 EUR", "100/4 usd to eur" to "23.00 EUR", "(2+3) usd to eur" to "4.60 EUR", "= 100 usd to eur" to "92.00 EUR", "10 usd to usd" to "10.00 USD",
             "1 idr to usd" to "0.00005539 USD", "1 jpy to usd" to "0.006369 USD", "10krw to krw" to "10.00 KRW"
         ).forEach { (query, expected) -> assertEquals(query, expected, answer(query)) }
     }
@@ -45,7 +45,7 @@ class CurrencyConversionTest {
     @Test fun ordinarySearchesUnitsAndBrokenInputAreNotConversions() {
         listOf("", "usd", "btc", "100", "100 usd", "$10", "usd eur", "try all", "top gear", "photos to pdf", "100 photos to eur", "10 usd to kg", "10 pounds to kg", "1 cup to ml",
             "10 km to mi", "32 f to c", "10 usd to", "to eur", "10 usd to nonsense", "1 krona to usd", "50 quid to usd", "100 usd to eur to gbp", "1,00 usd to eur", "1.2.3 usd to eur",
-            "\$5mb to eur", "hello 5 usd to eur", "1/0 usd to eur", "9".repeat(400) + " usd to eur", "1+".repeat(40) + " usd to eur", "=", "= to eur", "- usd to eur"
+            "\$5mb to eur", "hello 5 usd to eur", "1/0 usd to eur", "9".repeat(400) + " usd to eur", "1+".repeat(40) + " usd to eur", "5+ usd to eur", "5 * usd to eur", "=", "= to eur", "- usd to eur"
         ).forEach { assertNull(it, CurrencyConversion.parse(it)) }
     }
     @Test fun copiedAmountsHaveNoGroupingAndExtremesStayHonest() {
