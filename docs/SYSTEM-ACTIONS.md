@@ -50,3 +50,7 @@ A shortcut pressed in another app runs the action without opening the palette, s
 - On a device with a fixed volume Droidcast says that it cannot change it. If Android's hearing-protection limit holds the volume back, the message gives the level that was kept. Neither could be tested on the emulator.
 - Lock screen locks as your Android settings say. With no screen lock it only turns the screen off.
 - Tested on emulators only: no physical device, manufacturer power menu or TalkBack.
+
+## Captures
+
+[Real app captures](screenshots/system-actions/) on an Android 16 tablet emulator, at phone size and at phone size with 200% font. The `before-*` files show the same searches without this feature.
