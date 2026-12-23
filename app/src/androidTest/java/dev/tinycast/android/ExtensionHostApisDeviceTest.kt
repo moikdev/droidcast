@@ -158,7 +158,7 @@ class ExtensionHostApisDeviceTest {
         run(client(provider) + "await signIn()")
         prompt("confirm"); page(provider, 5)
         compose.activityRule.scenario.recreate()
-        compose.waitForIdle()
+        compose.waitUntil(5000) { !ExtensionSignIn.waiting }
         assertFalse("A restarted command must ask again", ExtensionSignIn.waiting)
     }
 
@@ -179,6 +179,9 @@ class ExtensionHostApisDeviceTest {
         run("const ran=[];const first=$alert;const second=$alert;return [first,second,ran]")
         compose.waitUntil(30000) { catalog.prompts.current != null }
         compose.onNodeWithText("Remove item?").assertIsDisplayed(); compose.onNodeWithText("From Host fixture").assertIsDisplayed()
+        compose.waitUntil(5000) {
+            compose.onNodeWithTag("extension-prompt-dismiss").fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false }
+        }
         compose.onNodeWithTag("extension-prompt-dismiss").assertIsFocused()
         prompt("confirm"); prompt("dismiss")
         assertEquals("""[true,false,["remove","keep"]]""", values().toString())

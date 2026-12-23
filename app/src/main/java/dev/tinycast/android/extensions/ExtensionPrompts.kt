@@ -55,7 +55,8 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
     Dialog(onDismissRequest = { prompt.answer.complete(false) }, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
         FormPickerBackdrop()
         val focus = remember(prompt) { FocusRequester() }
-        LaunchedEffect(prompt) { focus.requestFocus() }
+        val windowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+        LaunchedEffect(prompt, windowFocused) { if (windowFocused) focus.requestFocus() }
         Surface(Modifier.padding(12.dp).widthIn(max = 480.dp).fillMaxWidth()
             .heightIn(max = (LocalConfiguration.current.screenHeightDp - 48).coerceAtLeast(160).dp).testTag("extension-prompt"),
             shape = MaterialTheme.shapes.extraLarge, color = PaletteTheme.surface) {
