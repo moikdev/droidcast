@@ -139,6 +139,8 @@ class NoteDeviceTest {
         } finally { instrumentation.removeMonitor(monitor) }
     }
     @Test fun filesRoundTripThroughAProviderAndProblemsAreExplained() {
+        // Older versions have no Downloads collection to put the test files in.
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 29)
         val existing = add("kept", "kept")
         fun file(name: String, bytes: ByteArray?): Uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
             ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name); put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream") })!!

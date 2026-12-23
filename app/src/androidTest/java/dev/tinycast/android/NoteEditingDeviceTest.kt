@@ -3,6 +3,7 @@ package dev.tinycast.android
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -38,7 +39,11 @@ class NoteEditingDeviceTest {
     private fun <T> ui(block: () -> T): T { var value: T? = null; instrumentation.runOnMainSync { value = block() }; compose.waitForIdle(); @Suppress("UNCHECKED_CAST") return value as T }
     private fun text() = ui { field.text.toString() }
     /** Puts the cursor at `|`, and shows it there again. */
-    private fun put(marked: String) = ui { field.setText(marked.replace("|", "")); field.requestFocus(); field.setSelection(marked.indexOf('|')) }
+    private fun put(marked: String) {
+        ui { field.setText(marked.replace("|", "")); field.requestFocus(); field.setSelection(marked.indexOf('|')) }
+        // Replacing the whole text restarts the keyboard, and Android 8 sends keys to the old session until that is done.
+        if (Build.VERSION.SDK_INT < 28) SystemClock.sleep(500)
+    }
     private fun marked() = ui { StringBuilder(field.text).insert(field.selectionStart, '|').toString().also { assertEquals(field.selectionStart, field.selectionEnd) } }
     private fun key(code: Int, meta: Int = 0) {
         val time = SystemClock.uptimeMillis()
@@ -144,7 +149,7 @@ class NoteEditingDeviceTest {
         // Enter while composing finishes the word first and then continues the list.
         put("- |"); ui { keyboard.setComposingText("word", 1); keyboard.finishComposingText(); keyboard.commitText("\n", 1) }; assertEquals("- word\n- |", marked())
         // A button during a word keeps the word.
-        put("|"); ui { keyboard.setComposingText("word", 1) }; tool("bold"); assertEquals("**word|**", marked()); assertEquals(-1 to -1, composing())
+        put("|"); SystemClock.sleep(1100); ui { keyboard.setComposingText("word", 1) }; tool("bold"); assertEquals("**word|**", marked()); assertEquals(-1 to -1, composing())
         ui { keyboard.finishComposingText() }; assertEquals("**word|**", marked())
         undo(); assertEquals("word|", marked()); undo(); assertEquals("|", marked())
     }
