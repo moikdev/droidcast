@@ -1,7 +1,10 @@
 package dev.tinycast.android
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
+import android.graphics.Rect
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -13,6 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -147,9 +151,12 @@ class McpDeviceTest {
         compose.waitForIdle()
     }
 
+    /** Lets the keyboard finish moving. The test drives layout, so sleeping alone would leave the screen half updated. */
+    private fun settle() = repeat(15) { Thread.sleep(100); compose.waitForIdle() }
+
     private fun capture(name: String) {
         val prefix = InstrumentationRegistry.getArguments().getString("mcpCapture") ?: return
-        compose.waitForIdle(); Thread.sleep(400)
+        settle()
         val dir = context.getExternalFilesDir("mcp")!!.apply { mkdirs() }
         UiDevice.getInstance(instrumentation).takeScreenshot(File(dir, "$prefix-$name.png"))
     }
@@ -160,6 +167,29 @@ class McpDeviceTest {
     }
     private fun shows(tag: String, text: String) = compose.waitUntil(10_000) {
         compose.onAllNodes(hasText(text, substring = true) and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    @Test fun theKeyboardDoesNotCoverTheButtons() {
+        configureAi()
+        val automation = instrumentation.uiAutomation
+        automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+        fun keyboardTop() = automation.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }?.let { Rect().also(it::getBoundsInScreen).top }
+        fun assertAboveKeyboard(tag: String) {
+            settle()
+            val top = keyboardTop()
+            assumeTrue("No keyboard appeared", top != null)
+            val button = compose.onNodeWithTag(tag).fetchSemanticsNode()
+            assertTrue("$tag is behind the keyboard", button.positionInWindow.y + button.size.height <= top!!)
+        }
+        openCmd("ai-setup")
+        compose.onNodeWithTag("mcp-enabled-toggle").performScrollTo().performClick()
+        compose.onNodeWithTag("mcp-add-server").performScrollTo().performClick()
+        compose.onNodeWithTag("mcp-field-name").performClick()
+        assertAboveKeyboard("mcp-editor-save")
+        compose.onNodeWithTag("mcp-editor-cancel").performClick()
+        openCmd("ai-chat")
+        compose.onNodeWithTag("ai-input").performClick()
+        assertAboveKeyboard("ai-send")
     }
 
     @Test fun offByDefaultAndExcludedFromBackups() {
