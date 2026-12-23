@@ -44,6 +44,16 @@ class SnippetDeviceTest {
     }
     private fun search(text: String) { compose.onNodeWithTag("search").performTextReplacement(text); compose.waitForIdle() }
     private fun open(id: String) { compose.onNodeWithTag("result-$id").performClick(); compose.waitForIdle() }
+    /** The keyboard slides in while this form opens. A tap before the form stops moving misses its target. */
+    private fun waitUntilStill(tag: String) {
+        var last: androidx.compose.ui.geometry.Rect? = null
+        var since = android.os.SystemClock.uptimeMillis()
+        compose.waitUntil(10000) {
+            val bounds = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            if (bounds != last) { last = bounds; since = android.os.SystemClock.uptimeMillis() }
+            android.os.SystemClock.uptimeMillis() - since > 700
+        }
+    }
     private fun action(label: String) {
         compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-$label"))
         compose.onNodeWithTag("action-$label").performClick(); compose.waitForIdle()
@@ -105,13 +115,25 @@ class SnippetDeviceTest {
         assertNull(store.dialog); assertNull(store.snippetSession)
     }
 
+    @Test fun theSavedNoticeDoesNotCoverTheChoicesOpenedRightAfterwards() {
+        search("Create a snippet"); open("new-snippet")
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned notice")
+        compose.onNodeWithTag("editor-body").performTextReplacement("{argument name=\"Name\"} {argument name=\"Tone\" options=\"warm, brief\"}")
+        compose.onNodeWithTag("save-editor").performClick(); compose.waitForIdle()
+        compose.onNodeWithText("Snippet saved").assertIsDisplayed()
+        search("$owned notice"); open(store.snippets.first { it.title == "$owned notice" }.id)
+        compose.onNodeWithText("Snippet saved").assertDoesNotExist()
+        compose.onNodeWithTag("snippet-option-Tone-brief").performScrollTo().performClick().assertIsSelected()
+    }
+
     @Test fun choicesDefaultsReferencesAndUuidSurviveRotationAndMatchTheCopy() {
         add("footer", "[{uuid}|{argument name=\"Team\" default=\"Android\"}]")
         val id = add("root", "{argument name=\"Tone\" options=\"warm, brief\"} {snippet:$owned footer} {argument name=\"Who\"}{cursor}")
         search("$owned root")
         open(id)
         compose.onNodeWithTag("snippet-option-Tone-warm").assertIsSelected()
-        compose.onNodeWithTag("snippet-option-Tone-brief").performClick().assertIsSelected()
+        waitUntilStill("snippet-option-Tone-brief")
+        compose.onNodeWithTag("snippet-option-Tone-brief").performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithTag("snippet-argument-Who").performScrollTo().performTextReplacement("Sari")
         compose.onNodeWithText("Leave empty to use “Android”", useUnmergedTree = true).assertExists()
         fun preview() = compose.onNodeWithTag("snippet-preview-text").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("")
