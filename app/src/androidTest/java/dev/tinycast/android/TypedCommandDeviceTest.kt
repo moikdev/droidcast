@@ -164,16 +164,16 @@ class TypedCommandDeviceTest {
     @Test fun japaneseCompositionKeepsMenuShortcuts() {
         openEmoji(); compose.onNodeWithTag("emoji-actions").performClick()
         compose.onNodeWithTag("inline-menu-search").assertIsFocused().performTextReplacement("ねこ")
-        fun zoomOut() = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).forEach {
+        fun zoomIn() = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).forEach {
             val now = SystemClock.uptimeMillis()
-            compose.activity.dispatchKeyEvent(KeyEvent(now, now, it, KeyEvent.KEYCODE_MINUS, 0, KeyEvent.META_CTRL_ON))
+            compose.activity.dispatchKeyEvent(KeyEvent(now, now, it, KeyEvent.KEYCODE_EQUALS, 0, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON))
         }
         compose.runOnUiThread {
-            assertTrue(connection().setComposingRegion(0, 2)); zoomOut()
+            assertTrue(connection().setComposingRegion(0, 2)); zoomIn()
         }
         // Also draws the unfinished text; the field reports a finished composition only after that.
         compose.onNodeWithTag("inline-menu").assertIsDisplayed()
-        compose.runOnUiThread { assertTrue(connection().finishComposingText()); zoomOut() }
+        compose.runOnUiThread { assertTrue(connection().finishComposingText()); zoomIn() }
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
     }
     @Test fun emojiThisDeviceCannotDrawAreLeftOutButStaySaved() {

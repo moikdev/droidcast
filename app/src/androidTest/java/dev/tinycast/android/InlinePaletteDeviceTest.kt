@@ -588,29 +588,37 @@ class InlinePaletteDeviceTest {
         sameWindow()
     }
     @Test fun returningFromEditorRetainsTheScrolledLauncherViewport() {
-        compose.activityRule.scenario.onActivity { activity ->
-            repeat(24) { activity.store.save("notes","Scroll fixture %02d".format(it),"Public scroll fixture") }
-            activity.store.filter("Notes"); activity.store.search("Scroll fixture")
+        // A shown keyboard makes the launcher keep the selected row in view instead of the scroll position.
+        val previous = device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
+        device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 0")
+        try {
+            compose.activityRule.scenario.onActivity { activity ->
+                repeat(24) { activity.store.save("notes","Scroll fixture %02d".format(it),"Public scroll fixture") }
+                activity.store.filter("Notes"); activity.store.search("Scroll fixture")
+            }
+            hideKeyboard()
+            compose.activityRule.scenario.onActivity { it.store.selected=9 }
+            compose.onNodeWithTag("results").performScrollToIndex(5)
+            compose.waitForIdle()
+            val id=compose.activity.store.results()[5].id
+            val before=compose.onNodeWithTag("result-$id").fetchSemanticsNode().boundsInWindow
+            key(KeyEvent.KEYCODE_N,KeyEvent.META_CTRL_ON)
+            compose.onNodeWithTag("editor-title").assertIsDisplayed()
+            // Compare equal viewports: editor focus may have opened the IME.
+            // Keyboard-shrink selection recovery has separate measured coverage.
+            hideKeyboard()
+            compose.onNodeWithTag("inline-back").performClick(); hideKeyboard()
+            val after=compose.onAllNodesWithTag("result-$id").fetchSemanticsNodes().singleOrNull()?.boundsInWindow
+            val folder=File(context.filesDir,"extension-grid-evidence").apply{mkdirs()}
+            File(folder,"launcher-return-position.json").writeText(org.json.JSONObject().put("before",before.toString()).put("after",after?.toString()).put("selected",compose.activity.store.selected).toString(2))
+            device.dumpWindowHierarchy(File(folder,"launcher-return-position.xml")); device.takeScreenshot(File(folder,"launcher-return-position.png"))
+            assertEquals("Back retains the same scrolled launcher row",before,after)
+            assertEquals(9,compose.activity.store.selected)
+            compose.onNodeWithTag("search").assertIsFocused().assertTextContains("Scroll fixture")
+        } finally {
+            device.executeShellCommand(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard"
+                else "settings put secure show_ime_with_hard_keyboard $previous")
         }
-        hideKeyboard()
-        compose.activityRule.scenario.onActivity { it.store.selected=9 }
-        compose.onNodeWithTag("results").performScrollToIndex(5)
-        compose.waitForIdle()
-        val id=compose.activity.store.results()[5].id
-        val before=compose.onNodeWithTag("result-$id").fetchSemanticsNode().boundsInWindow
-        key(KeyEvent.KEYCODE_N,KeyEvent.META_CTRL_ON)
-        compose.onNodeWithTag("editor-title").assertIsDisplayed()
-        // Compare equal viewports: editor focus may have opened the IME.
-        // Keyboard-shrink selection recovery has separate measured coverage.
-        hideKeyboard()
-        compose.onNodeWithTag("inline-back").performClick(); hideKeyboard()
-        val after=compose.onAllNodesWithTag("result-$id").fetchSemanticsNodes().singleOrNull()?.boundsInWindow
-        val folder=File(context.filesDir,"extension-grid-evidence").apply{mkdirs()}
-        File(folder,"launcher-return-position.json").writeText(org.json.JSONObject().put("before",before.toString()).put("after",after?.toString()).put("selected",compose.activity.store.selected).toString(2))
-        device.dumpWindowHierarchy(File(folder,"launcher-return-position.xml")); device.takeScreenshot(File(folder,"launcher-return-position.png"))
-        assertEquals("Back retains the same scrolled launcher row",before,after)
-        assertEquals(9,compose.activity.store.selected)
-        compose.onNodeWithTag("search").assertIsFocused().assertTextContains("Scroll fixture")
     }
     @Test fun editorSaveRemainsReachableAboveTheRealDockedKeyboard() {
         val prior=device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
@@ -842,9 +850,10 @@ class InlinePaletteDeviceTest {
         compose.waitUntil(10000) { !compose.activity.store.emoji.loading }
         compose.onNodeWithTag("emoji-search").performTextReplacement("face")
         val field = compose.onNodeWithTag("emoji-search").fetchSemanticsNode().boundsInWindow
-        val frame = compose.onNodeWithTag("emoji-palette").fetchSemanticsNode().boundsInWindow
         compose.onNodeWithTag("emoji-filter").performClick()
         val menu = compose.onNodeWithTag("inline-menu").fetchSemanticsNode().boundsInWindow
+        // Opening the menu hides a phone keyboard, which makes the palette taller.
+        val frame = compose.onNodeWithTag("emoji-palette").fetchSemanticsNode().boundsInWindow
         assertTrue(frame.contains(menu.topLeft) && frame.contains(menu.bottomRight))
         capture("inline-emoji-categories", "Emoji categories")
         key(KeyEvent.KEYCODE_ESCAPE)
