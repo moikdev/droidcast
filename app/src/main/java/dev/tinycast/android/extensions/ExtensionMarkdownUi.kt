@@ -113,6 +113,15 @@ private fun MarkdownBlocks(blocks: List<MarkdownBlock>, onLink: (MarkdownLink) -
     } }
 }
 
+internal fun linkTitles(content: List<MarkdownInline>): List<String> {
+    val words = linkedMapOf<MarkdownLink, StringBuilder>()
+    for (part in content) if (part is MarkdownInline.Words && !part.link?.title.isNullOrBlank()) words.getOrPut(part.link!!) { StringBuilder() }.append(part.value)
+    return words.mapNotNull { (link, shown) ->
+        val title = link.title!!.trim(); val text = shown.trim()
+        if (title.contentEquals(text)) null else if (text.isEmpty()) title else "$text: $title"
+    }
+}
+
 @Composable
 private fun MarkdownInlineText(content: List<MarkdownInline>, onLink: (MarkdownLink) -> Unit,
     image: @Composable (MarkdownInline.Picture, Modifier, Boolean) -> Unit, modifier: Modifier = Modifier,
@@ -163,10 +172,7 @@ private fun MarkdownInlineText(content: List<MarkdownInline>, onLink: (MarkdownL
         }
     }
     // Raycast shows a link's title on hover. Here it stays visible under the text, for touch and TalkBack alike.
-    val titles = content.mapNotNull { (it as? MarkdownInline.Words)?.link }.distinct().mapNotNull { link ->
-        val words = content.filterIsInstance<MarkdownInline.Words>().filter { it.link == link }.joinToString("") { it.value }.trim()
-        link.title?.trim()?.takeIf { it.isNotEmpty() && it != words }?.let { if (words.isEmpty()) it else "$words: $it" }
-    }
+    val titles = remember(content) { linkTitles(content) }
     Column(Modifier.fillMaxWidth()) {
         Text(text, modifier.fillMaxWidth(), color = PaletteTheme.ink, fontSize = size.sp,
             lineHeight = (size * 1.55f).sp, fontWeight = weight, textAlign = alignment, inlineContent = inlineContent)

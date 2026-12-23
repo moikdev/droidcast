@@ -23,6 +23,7 @@ internal object MathParserFactory : InlineContentParserFactory {
                 scanner.setPosition(start)
                 if (fence in unclosed || !scanner.next(fence.open)) continue
                 val begin = scanner.position()
+                var blank = true
                 while (scanner.hasNext()) {
                     val end = scanner.position()
                     if (scanner.next(fence.close)) {
@@ -30,8 +31,11 @@ internal object MathParserFactory : InlineContentParserFactory {
                         if (source.none(Char::isLetterOrDigit)) break // Escaped punctuation, not a formula.
                         return ParsedInline.of(MathNode(source, fence.display), scanner.position())
                     }
+                    // A fence that opens again before any content starts there, so a run of them is read once.
+                    if (blank && scanner.next(fence.open)) break
                     // An escaped character, such as the second half of `\\`, never closes a fence.
                     if (scanner.peek() == '\\') { scanner.next(); if (!scanner.hasNext()) break }
+                    if (scanner.peek().isLetterOrDigit()) blank = false
                     scanner.next()
                 }
                 if (!scanner.hasNext()) unclosed += fence

@@ -36,6 +36,8 @@ internal object ExtensionSvgPolicy {
     private val identifier = Regex("[^\\s'\"()<>#;]{1,128}")
     private val localUrl = Regex("(?i)url\\(\\s*(['\"]?)#([^\\s'\"()<>#;]{1,128})\\1\\s*\\)")
     private val cssPaint = Regex("(?i)\\b(?:fill|stroke)\\s*:\\s*${localUrl.pattern.removePrefix("(?i)")}")
+    private val transparency = Regex("(?i)(?<![-\\w])opacity\\s*:")
+    private const val LAYER = 64
     private val anyUrl = Regex("(?i)url\\s*\\(")
     // Older drawing tools write this line. It names a DTD that nothing here reads.
     private val plainDoctype = Regex("(?i)<!DOCTYPE\\s+svg[^<>\\[]{0,512}>")
@@ -100,6 +102,7 @@ internal object ExtensionSvgPolicy {
                         ids[value] = element
                     }
                     fun checkValue(key: String, value: String) {
+                        if (key == "opacity" && (value.trim().toFloatOrNull() ?: 0f) < 1f) element.units += LAYER // Drawn through a full layer.
                         val urls = localUrl.findAll(value).map { it.groupValues[2] }.toList()
                         require(!anyUrl.containsMatchIn(localUrl.replace(value, "")) && !value.contains('@'))
                         if (urls.isNotEmpty()) element.references += urls.map { it to when (key) {
@@ -137,7 +140,7 @@ internal object ExtensionSvgPolicy {
             override fun characters(ch: CharArray, start: Int, length: Int) {
                 val kind = open.lastOrNull()?.kind
                 if (kind == "style") css.append(ch, start, length)
-                else if (kind in textElements || kind == "") { characters += length; require(characters <= 16 * 1024) }
+                else if (kind in textElements || kind == "") { characters += length; require(characters <= 16 * 1024); open.last().units += (length + 31) / 32 }
                 else require((start until start + length).all { ch[it].isWhitespace() })
             }
         }
@@ -148,6 +151,7 @@ internal object ExtensionSvgPolicy {
         require(css.length <= 16 * 1024 && css.count { it == '{' } <= 128 && css.none { it == '@' || it == '\\' } &&
             !anyUrl.containsMatchIn(cssPaint.replace(css, ""))) { "Unsupported SVG stylesheet" }
         root?.references?.addAll(paints.map { it to gradients })
+        val perElement = if (transparency.containsMatchIn(css)) LAYER else 0 // A rule can reach everything that is drawn.
         fun measure(element: Element) {
             if (element.cost > 0) return
             require(element.cost == 0) { "SVG reference cycle" }
@@ -155,7 +159,7 @@ internal object ExtensionSvgPolicy {
             val inside = element.children + element.references.map { (id, kinds) ->
                 requireNotNull(ids[id]?.takeIf { it.kind in kinds }) { "Unsupported SVG reference" }
             }
-            var total = element.units.toLong()
+            var total = element.units.toLong() + if (element.kind == "stop" || element.kind in gradients) 0 else perElement
             for (child in inside) { measure(child); total += child.cost; element.nesting = maxOf(element.nesting, child.nesting + 1) }
             require(total <= MAX_COST && element.nesting <= 48) { "SVG expands beyond its limit" }
             element.cost = total.toInt()

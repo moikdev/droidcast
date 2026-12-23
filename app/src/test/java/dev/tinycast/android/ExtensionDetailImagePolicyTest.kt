@@ -113,6 +113,18 @@ class ExtensionDetailImagePolicyTest {
         rejected { ExtensionSvgPolicy.inspect("<svg><path id='n0' d='M0 0h1'/>$chain</svg>") }
         rejected { ExtensionSvgPolicy.inspect("<svg><mask id='m'/>" + "<g mask='url(#m)'/>".repeat(40) + "</svg>") }
     }
+    @Test fun svgCountsRepeatedTextAndTransparentLayersAsWork() {
+        fun repeated(body: String) = "<svg><g id='a'>$body</g><g id='b'>${"<use href='#a'/>".repeat(30)}</g>${"<use href='#b'/>".repeat(30)}</svg>"
+        rejected { ExtensionSvgPolicy.inspect(repeated("<text>${"words ".repeat(2000)}</text>")) }
+        rejected { ExtensionSvgPolicy.inspect(repeated("<rect opacity='.5'/>")) }
+        rejected { ExtensionSvgPolicy.inspect(repeated("<rect style='opacity:.5'/>")) }
+        rejected { ExtensionSvgPolicy.inspect("<svg><style>.a{fill:red;opacity:.5}</style></svg>".replace("</svg>", "${"<rect class='a'/>".repeat(400)}</svg>")) }
+        ExtensionSvgPolicy.inspect(repeated("<rect opacity='1' fill-opacity='.5'/>"))
+        ExtensionSvgPolicy.inspect("<svg><style>.a{opacity:.5}.b{fill-opacity:.5}</style><text>Badge</text>${"<rect class='a' opacity='.2'/>".repeat(60)}</svg>")
+        // Gradients are not drawn themselves, so a petal logo with a gradient for each petal stays cheap.
+        ExtensionSvgPolicy.inspect("<svg><style>.a{opacity:.65}</style><linearGradient id='g'>${"<stop/>".repeat(3)}</linearGradient>" +
+            (1..24).joinToString("") { "<linearGradient id='g$it' href='#g'/><path class='a' opacity='.65' fill='url(#g$it)' d='${"M0 0h1".repeat(40)}'/>" } + "</svg>")
+    }
     @Test fun svgHidesNothingBehindOtherVocabulariesOrStylesheets() {
         for (source in listOf("<svg xmlns:x='urn:x'><x:a><image href='file:///outside'/></x:a></svg>", "<svg><metadata><image href='a.png'/></metadata></svg>",
             "<svg><style>.a{fill:url(https://example.com/a)}</style></svg>", "<svg><style>.a{mask:url(#m)}</style><mask id='m'/></svg>", "<svg><style>.a{fill:url(#missing)}</style></svg>", "<svg><mask id='m' style='mask-type:alpha'/></svg>", "<svg><style>@im\\port 'x';</style></svg>",

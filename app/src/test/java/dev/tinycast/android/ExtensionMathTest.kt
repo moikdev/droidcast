@@ -36,4 +36,20 @@ class ExtensionMathTest {
     @Test(timeout = 10_000) fun manyUnclosedFencesParseInLinearTime() {
         assertNull(ExtensionMarkdown.parse("\\( ".repeat(5_000) + "\\[ ".repeat(5_000)).problem)
     }
+    @Test(timeout = 10_000) fun manyEmptyFencesBeforeOneCloseParseInLinearTime() {
+        for (open in listOf("\\(", "\\[", "\\begin{math}")) {
+            val close = open.replace("(", ")").replace("[", "]").replace("begin", "end")
+            assertNull(ExtensionMarkdown.parse((open + " ").repeat(500_000 / (open.length + 1)) + close).problem)
+        }
+        assertEquals(MarkdownInline.Math("x", "x", false, null), inline("\\( \\( x \\)").last())
+    }
+    @Test fun linkTitlesAreShownOncePerLinkUnlessTheyRepeatItsWords() {
+        val content = inline("[Same](a \"Same\") [one *more*](b \"Title\") [](c \"Alone\") [x](d) [y](e \" \")")
+        assertEquals(listOf("one more: Title"), linkTitles(content))
+        assertEquals(listOf("x: T"), linkTitles(inline("[x](a \"T\")")))
+    }
+    @Test(timeout = 5_000) fun manyTitledLinksAreCollectedInLinearTime() {
+        val content = List(40_000) { MarkdownInline.Words("w", MarkdownMarks(), MarkdownLink("https://example.com/$it", "T")) }
+        assertEquals(40_000, linkTitles(content).size)
+    }
 }
