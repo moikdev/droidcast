@@ -172,7 +172,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
         clips.map { Command(it.id, it.title, "Saved text · Enter to copy", Kind.CLIP, "clipboard", it.body, it.body) } +
-        snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", it.body, it.body, keyword = it.alias) } +
+        snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", "${it.alias} ${it.body}".trim(), it.body, keyword = it.alias) } +
         files.map { Command(it.id, it.title, "Recent document · permission granted by you", Kind.FILE, "folder", it.title, it.body) } +
         folderSearch.matches.map { it.command() } + folderSearch.retainedCommands(pins + aliases.keys)
     ).distinctBy { it.id }

@@ -7,6 +7,7 @@ import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,8 +22,10 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -64,11 +67,12 @@ internal sealed interface SnippetExpansion {
  * One use of a snippet. The clock, clipboard, UUIDs and library are captured when it opens,
  * so the preview, later edits to the fields and the copied text always agree.
  */
-internal class SnippetSession(val item: SavedItem, private val library: List<SavedItem>, private val capture: Capture) {
+internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, private val capture: Capture) {
     class Capture(val now: ZonedDateTime, val locale: Locale, val timePattern: String?, val dateTimePattern: String?, clipboard: () -> List<String>) {
         val clipboard by lazy(LazyThreadSafetyMode.NONE, clipboard)
     }
 
+    private val library = TemplateEngine.Library(snippets)
     val values = mutableStateMapOf<String, String>()
     var selection by mutableStateOf("")
     private val uuids = ArrayList<String>()
@@ -110,12 +114,14 @@ internal class SnippetSession(val item: SavedItem, private val library: List<Sav
     companion object {
         fun capture(context: Context, clips: List<SavedItem>): Capture {
             val locale = context.resources.configuration.locales[0]
+            // The clipboard is read later, and the session must not keep the activity alive until then.
+            val application = context.applicationContext
             val hours = if (DateFormat.is24HourFormat(context)) "Hm" else "hma"
             return Capture(ZonedDateTime.now(), locale, DateFormat.getBestDateTimePattern(locale, hours),
                 DateFormat.getBestDateTimePattern(locale, "yMMMd$hours")) {
                 // Android keeps no clipboard history, so older offsets read explicitly saved clips.
                 // coerceToText would open a copied URI's provider here, on the main thread.
-                val current = context.getSystemService(ClipboardManager::class.java).primaryClip
+                val current = application.getSystemService(ClipboardManager::class.java).primaryClip
                     ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.let { it.text ?: it.uri }?.toString().orEmpty()
                 listOf(current) + clips.map { it.body }.filter { it != current }
             }
@@ -200,18 +206,18 @@ internal fun SnippetFill(session: SnippetSession, copy: (String) -> Unit, close:
         session.arguments.forEach { argument ->
             if (argument.options.isNotEmpty()) {
                 Text(argument.name, fontSize = 12.sp, color = PaletteTheme.secondary)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
                     val options = (listOfNotNull(argument.default) + argument.options).distinct()
                     options.forEach { option ->
                         FilterChip(selected = (session.values[argument.name] ?: argument.default) == option, onClick = { session.set(argument.name, option) },
-                            label = { Text(option) }, colors = FilterChipDefaults.filterChipColors(labelColor = PaletteTheme.secondary,
-                                selectedContainerColor = PaletteTheme.selection, selectedLabelColor = PaletteTheme.ink), modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-option-${argument.name}-$option"))
+                            label = { Text(option.ifEmpty { "None" }) }, colors = FilterChipDefaults.filterChipColors(labelColor = PaletteTheme.secondary,
+                                selectedContainerColor = PaletteTheme.selection, selectedLabelColor = PaletteTheme.ink), modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton }.testTag("snippet-option-${argument.name}-$option"))
                     }
                 }
             } else OutlinedTextField(session.values[argument.name].orEmpty(), { session.set(argument.name, it) },
-                label = { Text(argument.name, fontSize = 12.sp) }, placeholder = { if (argument.required) Text("Required", fontSize = 13.sp) }, singleLine = true,
-                // A resting field hides its placeholder, so say what an empty one will use.
-                supportingText = argument.default?.takeIf { !argument.required && it.isNotEmpty() }?.let { { Text("Leave empty to use “$it”", maxLines = 2, overflow = TextOverflow.Ellipsis) } },
+                label = { Text(argument.name, fontSize = 12.sp) }, singleLine = true,
+                supportingText = (if (argument.required) "Required" else argument.default?.takeIf(String::isNotEmpty)?.let { "Leave empty to use “$it”" })
+                    ?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
                 keyboardOptions = KeyboardOptions(imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
                 keyboardActions = KeyboardActions(onDone = { submit() }),
                 shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
