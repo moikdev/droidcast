@@ -138,4 +138,12 @@ class ExtensionHostApisTest {
         assertThrows(IllegalArgumentException::class.java) { writeCache(caches, "b", "k4", "x".repeat(101), 100) }
         assertTrue("A rejected write keeps what was saved", caches.getJSONObject("b").has("k2"))
     }
+
+    @Test fun anOrganizationsExtensionInstallsFromItsOwner() {
+        val listing = JSONObject("""{"id":"1","name":"globalping","download_url":"https://example.com/a.zip","author":{"name":"Author","handle":"author"},"owner":{"handle":"globalping"}}""")
+        val parsed = StoreExtension.parse(listing)
+        assertEquals("globalping", parsed.handle); assertEquals("Author", parsed.author)
+        assertEquals("The saved copy keeps it", parsed, StoreExtension.parse(parsed.json()))
+        listing.remove("owner"); assertEquals("author", StoreExtension.parse(listing).handle)
+    }
 }

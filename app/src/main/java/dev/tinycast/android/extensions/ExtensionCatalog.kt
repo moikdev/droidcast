@@ -25,8 +25,10 @@ data class StoreExtension(val id: String, val name: String, val title: String, v
     companion object {
         fun parse(o: JSONObject): StoreExtension {
             val author = o.optJSONObject("author")
+            // The Store serves an organization's extension under the organization, not its author.
+            val owner = o.optJSONObject("owner") ?: author
             return StoreExtension(o.getString("id"), o.getString("name"), o.optString("title", o.getString("name")), o.optString("description"),
-                author?.optString("name") ?: o.optString("author"), author?.optString("handle") ?: o.optString("handle"),
+                author?.optString("name") ?: o.optString("author"), owner?.optString("handle") ?: o.optString("handle"),
                 o.getString("download_url"), o.optString("source_url"), o.optString("commit_sha"), o.optJSONArray("commands")?.length() ?: o.optInt("command_count"))
         }
     }

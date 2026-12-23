@@ -50,3 +50,17 @@ Tokens are encrypted with AES-GCM under an Android Keystore key made for that ex
 ## App list
 
 Installed apps can say a lot about a person and an extension can use the internet, so the first use asks. **Stop sharing app list** in Raycast Store → Installed takes it back.
+
+## Checked with Store extensions
+
+Installed from Raycast Store through the app on an Android 16 emulator, without an account:
+
+| Extension | What it uses | Result |
+| --- | --- | --- |
+| Row Counter | `updateCommandMetadata`, `showHUD`, `LocalStorage` | Add Row counts and its search result shows **Row 1**. It stopped with an error before |
+| Two-Factor Authentication Code Generator | `crypto` HMAC, `confirmAlert` | Shows a code for a public example secret, and asks before removing it |
+| Globalping | `OAuth.PKCEClient` through `@raycast/utils` | Asks before opening `auth.globalping.io`, ignores a forged redirect, keeps waiting, and stops when cancelled |
+
+Nobody signed in to Globalping, so a real provider finishing the sign-in is not checked. The device tests cover that part with a local provider: exchange, refresh, expiry, wrong state, replay and cancel.
+
+Globalping also needed a Store fix. Extensions published by an organization, such as Linear or Todoist, could not be installed because Droidcast asked for them under their author instead of the organization.

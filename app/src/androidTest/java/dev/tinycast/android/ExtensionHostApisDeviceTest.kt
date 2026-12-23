@@ -176,8 +176,13 @@ class ExtensionHostApisDeviceTest {
 
     @Test fun alertsReturnTheAnswerAndEndWithTheCommand() {
         val alert = "await api.confirmAlert({title:'Remove item?',message:'This cannot be undone.',primaryAction:{title:'Remove',style:api.Alert.ActionStyle.Destructive,onAction:()=>ran.push('remove')},dismissAction:{title:'Keep',onAction:()=>ran.push('keep')}})"
+        // A tap leaves touch mode on, where buttons cannot be focused, until a key is pressed.
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.setInTouchMode(true)
         run("const ran=[];const first=$alert;const second=$alert;return [first,second,ran]")
         compose.waitUntil(30000) { catalog.prompts.current != null }
+        compose.waitForIdle(); compose.onNodeWithTag("extension-prompt-dismiss").assertIsNotFocused()
+        instrumentation.setInTouchMode(false)
         compose.onNodeWithText("Remove item?").assertIsDisplayed(); compose.onNodeWithText("From Host fixture").assertIsDisplayed()
         compose.waitUntil(5000) {
             compose.onNodeWithTag("extension-prompt-dismiss").fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false }

@@ -10,6 +10,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,8 +57,10 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
     Dialog(onDismissRequest = { prompt.answer.complete(false) }, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
         FormPickerBackdrop()
         val focus = remember(prompt) { FocusRequester() }
-        val windowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
-        LaunchedEffect(prompt, windowFocused) { if (windowFocused) focus.requestFocus() }
+        val windowFocused = LocalWindowInfo.current.isWindowFocused
+        // Buttons cannot hold focus in touch mode, so ask again when a key ends it.
+        val inputMode = LocalInputModeManager.current.inputMode
+        LaunchedEffect(prompt, windowFocused, inputMode) { if (windowFocused) focus.requestFocus() }
         Surface(Modifier.padding(12.dp).widthIn(max = 480.dp).fillMaxWidth()
             .heightIn(max = (LocalConfiguration.current.screenHeightDp - 48).coerceAtLeast(160).dp).testTag("extension-prompt"),
             shape = MaterialTheme.shapes.extraLarge, color = PaletteTheme.surface) {
