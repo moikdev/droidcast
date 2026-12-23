@@ -53,6 +53,10 @@ Real app on API 36 emulators, with nothing seeded.
 | ![London time query offers only a web search](screenshots/calculator-dates/before-zone.png) | ![London time converted to Tokyo](screenshots/calculator-dates/tablet-zone.png) |
 | ![Days until query offers only a web search](screenshots/calculator-dates/before-date.png) | ![Days until 25 December](screenshots/calculator-dates/tablet-date.png) |
 
+A percentage added to a number:
+
+![450 plus 20 percent is 540](screenshots/calculator-dates/tablet-percent.png)
+
 Phone size, and phone size at 200% font after scrolling:
 
 | Phone | 200% font |
