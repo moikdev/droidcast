@@ -41,6 +41,31 @@ class PaletteDeviceTest {
     private fun search(text: String) { compose.onNodeWithTag("search").performTextReplacement(text); compose.waitForIdle() }
     private fun key(code: Int, ctrl: Boolean = false) { device.pressKeyCode(code, if (ctrl) KeyEvent.META_CTRL_ON else 0); compose.waitForIdle() }
 
+    // Command names, aliases and links are not prose, so the keyboard must not rewrite them.
+    private fun assertKeepsTypedText(tag: String) {
+        compose.onNodeWithTag(tag).performClick(); compose.waitForIdle()
+        val info = android.view.inputmethod.EditorInfo()
+        compose.activityRule.scenario.onActivity {
+            assertNotNull(tag, requireNotNull(it.window.decorView.findFocus()).onCreateInputConnection(info))
+        }
+        assertEquals("$tag must not autocorrect", 0, info.inputType and android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT)
+        assertEquals("$tag still allows suggestions and composition", 0, info.inputType and android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+    }
+    @Test fun searchesAliasesAndLinksAreNotAutocorrected() {
+        assertKeepsTypedText("search")
+        search("Create a quicklink")
+        compose.onNodeWithTag("result-new-link").performClick()
+        assertKeepsTypedText("editor-body")
+        assertKeepsTypedText("editor-alias")
+        compose.activityRule.scenario.onActivity { it.store.dialog = null }
+        search("Calculator")
+        key(KeyEvent.KEYCODE_K, true)
+        assertKeepsTypedText("inline-menu-search")
+    }
+    @Test fun splitWordStillFindsTheCommand() {
+        search("Create a quick link")
+        assertEquals("new-link", compose.activity.store.results().first().id)
+    }
     @Test fun discoversRealInstalledApps() {
         compose.waitUntil(15000) { compose.activity.store.apps.isNotEmpty() }
         search("@settings")

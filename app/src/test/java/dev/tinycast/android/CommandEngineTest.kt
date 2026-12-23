@@ -98,4 +98,14 @@ class CommandEngineTest {
         assertEquals(listOf("a", "b"), CommandSearch.find(commands, "", emptySet(), emptyMap()).map { it.id })
         assertEquals("b", CommandSearch.find(commands, "", emptySet(), mapOf("b" to 1)).first().id)
     }
+    @Test fun searchFindsWordsJoinedOrSplitDifferently() {
+        val commands = listOf(Command("new-link", "Create a quicklink", "", Kind.COMMAND), Command("new-note", "Create a note", "", Kind.COMMAND),
+            Command("wifi", "Wi-Fi settings", "", Kind.COMMAND), Command("emoji", "Search Emoji", "", Kind.COMMAND))
+        fun find(query: String) = CommandSearch.find(commands, query, emptySet(), emptyMap()).map { it.id }
+        assertEquals("new-link", find("Create a quick link").first())
+        assertEquals(listOf("new-link"), find("quick link"))
+        assertEquals(listOf("emoji"), find("searchemoji"))
+        assertEquals(emptyList<String>(), find("quick note"))
+        assertTrue("Exact spacing ranks first", CommandSearch.score("quick link", "My quick link") > CommandSearch.score("quick link", "My quicklink"))
+    }
 }

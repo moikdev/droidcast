@@ -155,7 +155,7 @@ private fun SettingsInput(value: String, change: (String) -> Unit, placeholder: 
                           modifier: Modifier = Modifier, leading: Boolean = false, enabled: Boolean = true, done: (() -> Unit)? = null) {
     BasicTextField(value, change, singleLine = true, enabled = enabled,
         textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 13.sp, lineHeight = 18.sp),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = if (done != null) ImeAction.Done else ImeAction.Default),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = if (done != null) ImeAction.Done else ImeAction.Default),
         keyboardActions = KeyboardActions(onDone = { done?.invoke() }), cursorBrush = SolidColor(PaletteTheme.ink),
         modifier = modifier.fillMaxWidth().heightIn(min = 40.dp).testTag(tag), decorationBox = { inner ->
             Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(RoundedCornerShape(8.dp))

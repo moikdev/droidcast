@@ -32,6 +32,9 @@ object CommandSearch {
         if (t.startsWith(q)) return 950 - (t.length - q.length).coerceAtMost(200)
         val at = t.indexOf(q)
         if (at >= 0) return 700 - at.coerceAtMost(200)
+        // Spacing differs between people and keyboards: "quick link" and "quicklink".
+        val joined = t.filterNot(Char::isWhitespace).indexOf(q.filterNot(Char::isWhitespace))
+        if (joined >= 0) return 500 - joined.coerceAtMost(150)
         var cursor = 0
         var gaps = 0
         for (c in q) {
