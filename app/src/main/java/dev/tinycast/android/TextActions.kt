@@ -158,9 +158,9 @@ internal fun TextActionScreen(session: TextActionSession, copy: (String) -> Unit
     val finished = session.state == AiMessageState.COMPLETE
     val clipboard = LocalClipboardManager.current
     val view = remember { BringIntoViewRequester() }
-    LaunchedEffect(session.state) { if (session.state != null) { withFrameNanos { }; view.bringIntoView() } }
-    val config = session.ai.config
     var comparing by rememberSaveable(session) { mutableStateOf(replace != null) }
+    LaunchedEffect(session.state, comparing) { if (session.state != null) { withFrameNanos { }; view.bringIntoView() } }
+    val config = session.ai.config
     Shell("Text actions", "Your text is sent to ${config?.let { "${it.endpoint.host} (${it.use(session.action.choice).model.id})" } ?: "your provider"} when you run an action.", { session.stop(); close() },
         Modifier.onPreviewKeyEvent {
             if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed) { session.run(); true } else false
