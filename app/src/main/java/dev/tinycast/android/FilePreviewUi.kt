@@ -4,7 +4,6 @@ import android.content.ContentResolver
 import android.os.Build
 import android.text.format.Formatter
 import android.view.KeyEvent
-import android.webkit.MimeTypeMap
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
@@ -21,11 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CancellationException
@@ -52,13 +54,13 @@ internal class FilePreviewState {
 }
 
 @Composable
-private fun FilePreview(store: PaletteStore, command: Command, asked: Boolean, full: Boolean) {
+private fun FilePreview(store: PaletteStore, command: Command, full: Boolean, focusable: Modifier = Modifier) {
     val context = LocalContext.current
     val previews = remember(context) { FilePreviews(context.applicationContext) }
     // A refresh or a lost grant can drop the file while it is shown.
     val listed = !command.id.startsWith("files:index:") || store.folderSearch.document(command.id) != null
     var attempt by remember(command.id) { mutableIntStateOf(0) }
-    var allowed by remember(command.id) { mutableStateOf(asked) }
+    var allowed by remember(command.id) { mutableStateOf(full) }
     var savedPage by rememberSaveable(command.id) { mutableIntStateOf(0) }
     val state = remember(command.id, command.payload, attempt, listed) { FilePreviewState().apply { page = savedPage } }
     LaunchedEffect(state, state.page, allowed) {
@@ -89,14 +91,14 @@ private fun FilePreview(store: PaletteStore, command: Command, asked: Boolean, f
         }
         return true
     }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(full) { if (full) focus.requestFocus() }
-    Column(Modifier.fillMaxSize().then(if (full) Modifier.onPreviewKeyEvent { key(it.nativeKeyEvent) }.focusRequester(focus).focusable() else Modifier)
+    // Leaves room for the details below. With the on-screen keyboard up, a whole small picture says more than a slice of a big one.
+    BoxWithConstraints(Modifier.fillMaxSize()) { val stage = if (full) (maxHeight - 175.dp).coerceIn(200.dp, 420.dp) else (maxHeight - 24.dp).coerceIn(84.dp, 164.dp)
+    Column(Modifier.fillMaxSize().then(if (full) focusable.onPreviewKeyEvent { key(it.nativeKeyEvent) }.focusable() else Modifier)
         .verticalScroll(scroll).padding(if (full) 16.dp else 12.dp).testTag("file-preview")) {
-        FileStage(state, command, full, textScroll, retry = { attempt++ }, load = { allowed = true })
+        FileStage(state, command, full, stage, textScroll, retry = { attempt++ }, load = { allowed = true })
         Spacer(Modifier.height(10.dp))
         FileInformation(state.details ?: FileDetails(command.title, fileFolder(command), command.mimeType ?: "", null, null, false))
-    }
+    } }
 }
 
 private fun turn(state: FilePreviewState, by: Int): Boolean {
@@ -107,13 +109,12 @@ private fun turn(state: FilePreviewState, by: Int): Boolean {
 }
 
 @Composable
-private fun FileStage(state: FilePreviewState, command: Command, full: Boolean, textScroll: LazyListState, retry: () -> Unit, load: () -> Unit) {
+private fun FileStage(state: FilePreviewState, command: Command, full: Boolean, height: Dp, textScroll: LazyListState, retry: () -> Unit, load: () -> Unit) {
     val content = state.content
     val shape = RoundedCornerShape(10.dp)
-    val height = if (full) 320.dp else 190.dp
     val frame = Modifier.fillMaxWidth().clip(shape).background(PaletteTheme.control).testTag("file-stage")
     @Composable fun Notice(text: String, tag: String, action: String? = null, act: () -> Unit = {}) {
-        Column(frame.heightIn(min = if (full) 180.dp else height).padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(frame.heightIn(min = height).padding(16.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(text, fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Center, modifier = Modifier.testTag(tag).semantics { liveRegion = LiveRegionMode.Polite })
             if (action != null) TextButton(onClick = act, modifier = Modifier.padding(top = 6.dp).heightIn(min = 48.dp).testTag("$tag-action")) { Text(action) }
         }
@@ -128,15 +129,9 @@ private fun FileStage(state: FilePreviewState, command: Command, full: Boolean, 
             val label = if (content.pages > 0) "Page ${content.page + 1} of ${state.details?.name}" else "Preview of ${state.details?.name}"
             // A page is read at full width; a photo is looked at whole.
             val size = if (full && content.pages > 0) Modifier.fillMaxWidth().aspectRatio(image.width.toFloat() / image.height) else Modifier.fillMaxWidth().height(height)
+            if (full) FilePages(state, content)
             Box(frame, contentAlignment = Alignment.Center) { Image(image, label, contentScale = ContentScale.Fit, modifier = size.testTag("file-preview-picture")) }
-            if (content.pages > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                IconButton(onClick = { turn(state, -1) }, enabled = state.page > 0, modifier = Modifier.size(48.dp).semantics { contentDescription = "Previous page" }.testTag("file-page-back")) {
-                    Glyph("back", if (state.page > 0) PaletteTheme.ink else PaletteTheme.tertiary, 20) }
-                Text("Page ${state.page + 1} of ${content.pages}", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.testTag("file-page").semantics { liveRegion = LiveRegionMode.Polite })
-                val more = state.page < content.pages - 1
-                IconButton(onClick = { turn(state, 1) }, enabled = more, modifier = Modifier.size(48.dp).semantics { contentDescription = "Next page" }.testTag("file-page-next")) {
-                    Box(Modifier.graphicsLayer(scaleX = -1f)) { Glyph("back", if (more) PaletteTheme.ink else PaletteTheme.tertiary, 20) } }
-            }
+            if (!full) FilePages(state, content)
         }
         content is FileContent.Text -> if (content.lines.all { it.isEmpty() }) Notice("This file is empty.", "file-preview-empty") else {
             LazyColumn(frame.height(height).testTag("file-preview-text"), state = textScroll, contentPadding = PaddingValues(10.dp)) {
@@ -144,12 +139,24 @@ private fun FileStage(state: FilePreviewState, command: Command, full: Boolean, 
             }
             if (content.truncated) Text("Showing the first ${FilePreviews.TEXT_BYTES / 1024} KB.", fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp).testTag("file-preview-truncated"))
         }
-        content is FileContent.Media -> FileMedia(command, content, frame, if (full) 220.dp else 130.dp)
-        else -> Column(frame.height(if (full) 180.dp else height), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+        content is FileContent.Media -> FileMedia(command, content, frame, (height - 48.dp).coerceAtLeast(60.dp))
+        else -> Column(frame.height(height), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Glyph(if (state.details?.directory == true) "folder" else "note", PaletteTheme.secondary, 56)
             if (state.details?.directory != true) Text("No preview for this type of file.", fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 12.dp, start = 16.dp, end = 16.dp).testTag("file-preview-none"))
         }
+    }
+}
+
+@Composable
+private fun FilePages(state: FilePreviewState, content: FileContent.Picture) {
+    if (content.pages > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        IconButton(onClick = { turn(state, -1) }, enabled = state.page > 0, modifier = Modifier.size(48.dp).semantics { contentDescription = "Previous page" }.testTag("file-page-back")) {
+            Glyph("back", if (state.page > 0) PaletteTheme.ink else PaletteTheme.tertiary, 20) }
+        Text("Page ${state.page + 1} of ${content.pages}", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.testTag("file-page").semantics { liveRegion = LiveRegionMode.Polite })
+        val more = state.page < content.pages - 1
+        IconButton(onClick = { turn(state, 1) }, enabled = more, modifier = Modifier.size(48.dp).semantics { contentDescription = "Next page" }.testTag("file-page-next")) {
+            Box(Modifier.graphicsLayer(scaleX = -1f)) { Glyph("back", if (more) PaletteTheme.ink else PaletteTheme.tertiary, 20) } }
     }
 }
 
@@ -173,12 +180,17 @@ private fun FileInformation(details: FileDetails) {
     }
 }
 
-private fun fileTypeLabel(resolver: ContentResolver, details: FileDetails): String? = when {
-    details.directory -> "Folder"
-    details.mime.isEmpty() -> null
-    Build.VERSION.SDK_INT >= 29 && details.mime != "application/octet-stream" -> resolver.getTypeInfo(details.mime).label.toString()
-    else -> (details.name.substringAfterLast('.', "").takeIf { it.length in 1..8 } ?: MimeTypeMap.getSingleton().getExtensionFromMimeType(details.mime))
-        ?.let { "${it.uppercase()} file" } ?: details.mime
+private fun fileTypeLabel(resolver: ContentResolver, details: FileDetails): String? {
+    val extension = details.name.substringAfterLast('.', "").takeIf { it.length in 1..8 }?.uppercase()
+    val family = details.mime.substringBefore('/')
+    return when {
+        details.directory -> "Folder"
+        details.mime.isEmpty() -> null
+        // Android files .m4a under MP3, so the name says more than its label here.
+        extension != null && family in setOf("image", "audio", "video") -> "$extension $family"
+        Build.VERSION.SDK_INT >= 29 && details.mime != "application/octet-stream" -> resolver.getTypeInfo(details.mime).label.toString()
+        else -> extension?.let { "$it file" } ?: details.mime
+    }
 }
 
 /** Results with the selected file beside them when there is room, otherwise the plain list. */
@@ -188,7 +200,7 @@ internal fun ColumnScope.FileResults(store: PaletteStore, selected: Command?, wi
     Row(Modifier.fillMaxWidth().weight(1f)) {
         list(Modifier.width(290.dp).fillMaxHeight())
         VerticalDivider(color = PaletteTheme.separator)
-        Box(Modifier.weight(1f).fillMaxHeight()) { if (selected?.kind == Kind.FILE) FilePreview(store, selected, asked = false, full = false) }
+        Box(Modifier.weight(1f).fillMaxHeight()) { if (selected?.kind == Kind.FILE) FilePreview(store, selected, full = false) }
     }
 }
 internal fun showsFilePane(store: PaletteStore, wide: Boolean) = wide && store.category == "Files"
@@ -196,9 +208,15 @@ internal fun showsFilePane(store: PaletteStore, wide: Boolean) = wide && store.c
 /** The same preview as a page of its own, for phones and for a closer look. */
 @Composable
 internal fun FilePreviewScreen(store: PaletteStore, command: Command, run: (Command) -> Unit, close: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    var ready by remember { mutableStateOf(false) }
+    var hasFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(ready) { if (ready) focus.requestFocus() }
+    // A touch takes focus away from buttons. Without this, Escape and the arrow keys would stop working.
+    LaunchedEffect(hasFocus) { if (ready && !hasFocus) focus.requestFocus() }
     fun act(id: String) = run(Command(id, "", "", payload = command.id))
     fun open() { close(); run(command) }
-    PaletteFrame(close, Modifier.onKeyEvent {
+    PaletteFrame(close, Modifier.onFocusChanged { hasFocus = it.hasFocus }.onKeyEvent {
         val event = it.nativeKeyEvent
         if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) false
         else when (event.keyCode) {
@@ -213,7 +231,7 @@ internal fun FilePreviewScreen(store: PaletteStore, command: Command, run: (Comm
             Text(command.title, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
         }
         HorizontalDivider(color = PaletteTheme.separator)
-        Box(Modifier.weight(1f).fillMaxWidth()) { FilePreview(store, command, asked = true, full = true) }
+        Box(Modifier.weight(1f).fillMaxWidth()) { FilePreview(store, command, full = true, focusable = Modifier.focusRequester(focus).onGloballyPositioned { ready = true }) }
         HorizontalDivider(color = PaletteTheme.separator)
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.footer).paletteFooterSurface().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
             if (fileActions(store, command).any { it.second.id == "file-share" })

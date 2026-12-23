@@ -291,6 +291,14 @@ class FilePreviewDeviceTest {
         compose.onNodeWithTag("file-preview").run { if (wide) assertExists() else assertDoesNotExist() }
         assertNull(store.dialog); assertEquals("report", store.query)
 
+        // Touching the page after a button had focus must not leave the keyboard without a target.
+        act("Preview"); waitFor("file-page")
+        compose.onNodeWithTag("inline-back").requestFocus()
+        compose.onNodeWithTag("file-preview").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        key(KeyEvent.KEYCODE_ESCAPE)
+        compose.waitUntil(3000) { store.dialog == null }
+
         search("chime"); act("Preview"); waitFor("file-media-play")
         compose.onNodeWithTag("file-media-play").assertContentDescriptionEquals("Play")
         compose.onNodeWithTag("file-media-time", true).assertTextEquals("00:00 / 00:03")
