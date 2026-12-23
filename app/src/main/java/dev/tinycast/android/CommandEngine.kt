@@ -33,8 +33,8 @@ object CommandSearch {
         val at = t.indexOf(q)
         if (at >= 0) return 700 - at.coerceAtMost(200)
         // Spacing differs between people and keyboards: "quick link" and "quicklink".
-        val joined = t.filterNot(Char::isWhitespace).indexOf(q.filterNot(Char::isWhitespace))
-        if (joined >= 0) return 500 - joined.coerceAtMost(150)
+        val joined = joinedAt(q, t)
+        if (joined >= 0) return 499 - joined.coerceAtMost(149)
         var cursor = 0
         var gaps = 0
         for (c in q) {
@@ -44,6 +44,29 @@ object CommandSearch {
             cursor = next + 1
         }
         return 300 - gaps.coerceAtMost(250)
+    }
+
+    /**
+     * Where [t] contains [q] when spaces are ignored in both, or -1. It must begin at the start of a word:
+     * "tea" is not in "Create a note". Queries made of single letters are initials, not split words.
+     */
+    private fun joinedAt(q: String, t: String): Int {
+        val split = q.any(Char::isWhitespace)
+        if (!split && t.none(Char::isWhitespace)) return -1
+        if (split && q.indices.none { it > 0 && !q[it].isWhitespace() && !q[it - 1].isWhitespace() }) return -1
+        for (start in t.indices) {
+            if (t[start] != q[0] || (start > 0 && t[start - 1].isLetterOrDigit())) continue
+            var at = start
+            var next = 0
+            while (next < q.length) {
+                while (q[next].isWhitespace()) next++
+                while (at < t.length && t[at].isWhitespace()) at++
+                if (at == t.length || t[at] != q[next]) break
+                at++; next++
+            }
+            if (next == q.length) return start
+        }
+        return -1
     }
 
     fun find(commands: List<Command>, query: String, pins: Set<String>, usage: Map<String, Int>): List<Command> {

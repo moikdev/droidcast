@@ -111,7 +111,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
             val draft = store.editorDraft("link-query")
             val view = LocalView.current
             Shell(link.title, "What would you like to search for?", close) {
-                Field("Search terms", draft.argument, { draft.argument = it }, "Type your query", "link-query-field")
+                Field("Search terms", draft.argument, { draft.argument = it }, "Type your query", "link-query-field", autoCorrect = false)
                 Button(onClick = {
                     if (view.hasWindowFocus() && store.ownsEditorDraft(draft) && draft.argument.isNotBlank()) {
                         val url = link.body.replace("{query}", android.net.Uri.encode(draft.argument))

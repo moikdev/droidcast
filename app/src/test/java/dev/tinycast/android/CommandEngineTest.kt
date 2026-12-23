@@ -107,5 +107,20 @@ class CommandEngineTest {
         assertEquals(listOf("emoji"), find("searchemoji"))
         assertEquals(emptyList<String>(), find("quick note"))
         assertTrue("Exact spacing ranks first", CommandSearch.score("quick link", "My quick link") > CommandSearch.score("quick link", "My quicklink"))
+        assertTrue("However far along it is", CommandSearch.score("quick link", "x ".repeat(200) + "quick link") > CommandSearch.score("quick link", "quicklink"))
+        assertTrue("A split word counts as found", CommandSearch.score("e mail", "Email") > CommandSearch.score("e mail", "e-m-a-i-l"))
+    }
+    @Test fun ignoringSpacesDoesNotInventMatches() {
+        fun find(query: String, vararg commands: Command) = CommandSearch.find(commands.toList(), query, emptySet(), emptyMap()).map { it.id }
+        fun named(title: String, keywords: String = "") = Command(title, title, "", keywords = keywords)
+        assertEquals("Bank", find("pin", named("Droidcast app info"), named("Bank", "pin 1234")).first())
+        assertEquals("Chai", find("tea", named("Create a note"), named("Create a quicklink"), named("Chai", "tea recipe")).first())
+        // Single letters are initials: they must not turn into the inside of another word.
+        assertEquals("Add search folder", find("a s", named("Raycast Store"), named("Droidcast preferences"), named("Assistant"), named("Add search folder")).first())
+        assertEquals("Annual Report.pdf", find("a r", named("archive.zip"), named("calendar.ics"), named("Annual Report.pdf")).first())
+    }
+    @Test(timeout = 5000) fun longTextIsSearchedQuickly() {
+        val text = "a ".repeat(50_000)
+        repeat(20) { CommandSearch.score("a".repeat(200) + "b", text) }
     }
 }

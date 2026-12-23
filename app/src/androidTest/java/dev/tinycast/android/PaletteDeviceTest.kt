@@ -42,25 +42,30 @@ class PaletteDeviceTest {
     private fun key(code: Int, ctrl: Boolean = false) { device.pressKeyCode(code, if (ctrl) KeyEvent.META_CTRL_ON else 0); compose.waitForIdle() }
 
     // Command names, aliases and links are not prose, so the keyboard must not rewrite them.
-    private fun assertKeepsTypedText(tag: String) {
-        compose.onNodeWithTag(tag).performClick(); compose.waitForIdle()
-        val info = android.view.inputmethod.EditorInfo()
-        compose.activityRule.scenario.onActivity {
-            assertNotNull(tag, requireNotNull(it.window.decorView.findFocus()).onCreateInputConnection(info))
-        }
-        assertEquals("$tag must not autocorrect", 0, info.inputType and android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT)
-        assertEquals("$tag still allows suggestions and composition", 0, info.inputType and android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
-    }
     @Test fun searchesAliasesAndLinksAreNotAutocorrected() {
-        assertKeepsTypedText("search")
-        search("Create a quicklink")
-        compose.onNodeWithTag("result-new-link").performClick()
-        assertKeepsTypedText("editor-body")
-        assertKeepsTypedText("editor-alias")
+        fun check(tag: String, scroll: Boolean = false, autoCorrect: Boolean = false) {
+            val field = compose.onNodeWithTag(tag)
+            if (scroll) field.performScrollTo()
+            field.assertAutoCorrect(tag, autoCorrect)
+        }
+        fun open(id: String, title: String) { compose.activityRule.scenario.onActivity { it.execute(Command(id, title, "")) }; compose.waitForIdle() }
+        check("search")
+        open("new-link", "Create a quicklink")
+        check("editor-title", scroll = true, autoCorrect = true)
+        check("editor-body", scroll = true); check("editor-alias", scroll = true)
+        // Notes are prose and keep it.
+        open("new-note", "Create a note")
+        check("editor-title", scroll = true, autoCorrect = true); check("editor-body", scroll = true, autoCorrect = true)
+        compose.activityRule.scenario.onActivity { it.store.editing = SavedItem("links:probe", "Docs", "https://example.com/?q={query}"); it.store.dialog = "link-query" }
+        check("link-query-field")
+        compose.activityRule.scenario.onActivity { it.store.editing = null; it.store.actionCommand = it.store.command("calculator"); it.store.dialog = "alias" }
+        check("alias-field")
+        open("emoji", "Search emoji"); check("emoji-search")
+        open("extensions", "Raycast Store"); check("store-search")
         compose.activityRule.scenario.onActivity { it.store.dialog = null }
         search("Calculator")
         key(KeyEvent.KEYCODE_K, true)
-        assertKeepsTypedText("inline-menu-search")
+        check("inline-menu-search")
     }
     @Test fun splitWordStillFindsTheCommand() {
         search("Create a quick link")
