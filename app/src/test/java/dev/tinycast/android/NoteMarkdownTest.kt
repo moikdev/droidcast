@@ -1,0 +1,95 @@
+package dev.tinycast.android
+
+import dev.tinycast.android.extensions.MarkdownInline
+import org.junit.Assert.*
+import org.junit.Test
+
+class NoteMarkdownTest {
+    private fun rows(source: String) = NoteMarkdown.parse(source).rows
+    private fun NoteRow.words() = (block as NoteBlock.Words).content.filterIsInstance<MarkdownInline.Words>()
+    private fun NoteRow.text() = words().joinToString("") { it.value }
+    private fun links(source: String) = rows(source).flatMap { it.words() }.mapNotNull { it.link?.destination }
+
+    @Test fun blocksKeepTheirOrderNestingAndLineBreaks() {
+        val rows = rows("# Title\n\nfirst\nsecond\n\n> quoted\n> - inside\n\n3. three\n   - nested\n\n---\n\n```kt\nval a = 1\n```\n")
+        assertEquals(listOf("", "", "q", "ql", "l", "ll", "", ""), rows.map { it.frames })
+        assertEquals(listOf(null, null, null, "•", "3.", "•", null, null), rows.map { it.marker })
+        assertEquals(1, (rows[0].block as NoteBlock.Words).level)
+        assertEquals("first\nsecond", rows[1].text())
+        assertEquals(NoteBlock.Rule, rows[6].block)
+        assertEquals(NoteBlock.Code("val a = 1", "kt"), rows[7].block)
+    }
+    @Test fun tasksToggleExactlyTheirOwnMarker() {
+        val source = "- [ ] one\r\n- [x] two **bold**\r\n  1. [X] deep\r\n\r\n> * [ ] quoted\r\n\r\n    - [ ] code\r\n\r\n`- [ ] inline`\r\n- [y] no\r\n- [ ](https://example.com)\r\n-    [ ] spaced\r\n- [ ]\r\n"
+        val document = NoteMarkdown.parse(source)
+        val tasks = document.rows.filter { it.task != null }
+        assertEquals(listOf("one", "two bold", "deep", "quoted", "spaced", ""), tasks.map { it.text() })
+        assertEquals(listOf("[ ]", "[x]", "[X]", "[ ]", "[ ]", "[ ]"), tasks.map { source.substring(it.task!!, it.task + 3) })
+        for (task in tasks) {
+            val toggled = NoteMarkdown.toggleTask(source, document, task.task!!)!!
+            assertEquals(1, source.indices.count { source[it] != toggled[it] })
+            val again = NoteMarkdown.parse(toggled).rows.single { it.task == task.task }
+            assertEquals(task.text(), again.text())
+        }
+        assertEquals("- [ ] two", NoteMarkdown.toggleTask("- [x] two", NoteMarkdown.parse("- [x] two"), 2))
+    }
+    @Test fun aTapOnTextThatHasSinceChangedDoesNothing() {
+        val document = NoteMarkdown.parse("- [ ] a\n- [ ] b")
+        assertNull(NoteMarkdown.toggleTask("- [ ] a", document, 10))
+        assertNull(NoteMarkdown.toggleTask("- [ ] a\nplain b", document, 10))
+        assertNull(NoteMarkdown.toggleTask("", NoteDocument("", emptyList()), 0))
+        // Ticking one box does not make the next tap stale.
+        assertEquals("- [x] a\n- [x] b", NoteMarkdown.toggleTask("- [x] a\n- [ ] b", document, 10))
+    }
+    @Test fun htmlAndImagesNeverBecomeActiveContent() {
+        val rows = rows("<script>alert(1)</script>\n\n<img src=\"https://example.com/t.png\">\n\ninline <b>x</b>\n\n![A cat](https://example.com/cat.png)\n\n![Local](file:///etc/passwd)")
+        assertEquals("<script>alert(1)</script>", (rows[0].block as NoteBlock.Code).text)
+        assertTrue((rows[1].block as NoteBlock.Code).text.startsWith("<img"))
+        assertEquals("inline <b>x</b>", rows[2].text())
+        assertEquals("Image: A cat", rows[3].text()); assertEquals("https://example.com/cat.png", rows[3].words().single().link!!.destination)
+        assertEquals("Image: Local", rows[4].text()); assertNull(rows[4].words().single().link)
+        assertTrue(rows.none { row -> (row.block as? NoteBlock.Words)?.content.orEmpty().any { it is MarkdownInline.Picture } })
+    }
+    @Test fun bareAddressesBecomeLinksWithoutTheirPunctuation() {
+        assertEquals(listOf("https://example.com/a_b_c?d=1"), links("See https://example.com/a_b_c?d=1."))
+        assertEquals(listOf("https://en.wikipedia.org/wiki/Foo_(bar)"), links("(https://en.wikipedia.org/wiki/Foo_(bar))"))
+        assertEquals(emptyList<String>(), links("`https://example.com` and https:// alone"))
+        assertEquals(listOf("https://example.com"), links("[https://shown.example](https://example.com)"))
+        assertEquals("a https://b.co c", rows("a https://b.co c").single().text())
+    }
+    @Test fun tablesBecomeRowsWithACommonWidth() {
+        val rows = rows("| A | B |\n|:-:|--:|\n| 1 | **2** |\n| only |\n\n| Next |\n|---|\n")
+        val cells = rows.map { it.block as NoteBlock.Cells }
+        assertEquals(listOf(true, false, false, true), cells.map { it.header })
+        assertEquals(listOf(2, 2, 2, 1), cells.map { it.columns })
+        assertEquals(listOf(1, 1, 1, 2), cells.map { it.table })
+    }
+    @Test fun aHugeTableIsStillReadableAsText() {
+        val source = "|a".repeat(2000) + "\n" + "|-".repeat(2000) + "\n" + "|b\n".repeat(20)
+        assertTrue(rows(source).isNotEmpty())
+    }
+    @Test fun emptyItemsAndListsInListsKeepTheirBullets() {
+        assertEquals(listOf("•", "•"), rows("-\n- a").map { it.marker })
+        assertEquals(listOf("l" to "•", "ll" to "•"), rows("- - a").map { it.frames to it.marker })
+        assertEquals(emptyList<NoteRow>(), rows("\n \n"))
+        assertTrue(rows("> ".repeat(200) + "deep").all { it.frames.length <= 6 })
+    }
+    @Test fun aNoteOfTheLargestSizeIsReadQuicklyIntoBoundedRows() {
+        val max = NoteRules.MAX_BODY
+        val sources = listOf("a\n".repeat(max / 2), "x".repeat(max), "word ".repeat(max / 5), "- [ ] t\n".repeat(max / 8), "*a*".repeat(max / 3),
+            "[".repeat(max), "> ".repeat(max / 2), "```\n" + "a\n".repeat(max / 2 - 4), "```\n" + "y".repeat(max - 8), "|a|b|\n|-|-|\n" + "|1|2|\n".repeat(600), "`".repeat(max), "🌱".repeat(max / 2))
+        for (source in sources) {
+            val start = System.nanoTime()
+            val rows = rows(source)
+            val millis = (System.nanoTime() - start) / 1_000_000
+            assertTrue("${source.take(12)} took $millis ms", millis < 5000)
+            assertTrue(rows.isNotEmpty())
+            for (row in rows) {
+                val text = when (val block = row.block) { is NoteBlock.Words -> row.text(); is NoteBlock.Code -> block.text; else -> "" }
+                assertTrue(source.take(12), text.count { it == '\n' } <= 40)
+                assertTrue(source.take(12) + text.length, text.length <= 4000 * 41)
+                assertFalse(text.firstOrNull()?.isLowSurrogate() == true)
+            }
+        }
+    }
+}

@@ -18,9 +18,9 @@ import dev.tinycast.android.extensions.*
 data class SavedItem(val id: String, val title: String, val body: String, val alias: String = "")
 
 internal data class EditorIdentity(val kind: String, val item: String?, val epoch: Int)
-internal class PaletteEditorDraft(val identity: EditorIdentity, item: SavedItem?, val initialAlias: String) {
-    var title by mutableStateOf(item?.title.orEmpty())
-    var body by mutableStateOf(item?.body.orEmpty())
+internal open class PaletteEditorDraft(val identity: EditorIdentity, item: SavedItem?, val initialAlias: String) {
+    open var title by mutableStateOf(item?.title.orEmpty())
+    open var body by mutableStateOf(item?.body.orEmpty())
     var alias by mutableStateOf(initialAlias)
     var argument by mutableStateOf("")
 }
@@ -76,7 +76,10 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     // Draft text belongs to this palette session. Keep large bodies out of the
     // Activity saved-state Bundle; recreation retains this ViewModel.
     private var retainedEditorDraft: PaletteEditorDraft? = null
+    internal val noteDrafts = NoteDrafts.get(application)
+    internal val noteTransfer = NoteTransfer(this)
     internal fun editorDraft(kind: String): PaletteEditorDraft {
+        if (kind == "note") return noteDrafts.open(editing)
         val identity = EditorIdentity(kind, editing?.id, focusEpoch)
         retainedEditorDraft?.takeIf { it.identity == identity }?.let { return it }
         val item = editing
@@ -110,7 +113,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
 
     // MainActivity and SettingsActivity keep separate ViewModels over the same preferences.
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == null || key == "notes") notes = read("notes")
+        if (key == null || key == "notes") { notes = read("notes"); noteDrafts.notesChanged(notes) }
         if (key == null || key == "links") links = read("links")
         if (key == null || key == "clips") clips = read("clips")
         if (key == null || key == "snippets") snippets = read("snippets")
@@ -152,6 +155,9 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("calculator", "Calculator", "Math, percentages & unit conversions", icon = "calculator", keywords = "math convert units temperature length weight", alias = "calc"),
         Command("emoji", "Search Emoji & Symbols", "Offline emoji, flags and common text symbols", icon = "keyboard", keywords = "emoji smiley face unicode characters picker symbols"),
         Command("new-note", "Create a note", "Capture a thought without breaking your flow", icon = "note", keywords = "write markdown new memo", alias = "note"),
+        Command("note-window", "Open the note window", "Write in a separate window beside your other apps", icon = "note", keywords = "floating scratchpad split screen resize companion"),
+        Command("import-notes", "Import notes", "Add Markdown and text files to your notes", icon = "folder", keywords = "md markdown txt file open add"),
+        Command("export-notes", "Export all notes", "Save every note as a Markdown file in one ZIP", icon = "folder", keywords = "md markdown zip file share save"),
         Command("browse-files", "Open a document", "Browse device & connected storage", icon = "folder", keywords = "file document storage picker", alias = "files"),
         Command("search-files", "Search files", "Search names and paths in folders you choose", icon = "folder", keywords = "file folder filename index find"),
         Command("search-folders", "Search folders", "Choose, refresh and manage searchable folders", icon = "folder", keywords = "directory scope grant index"),
@@ -432,6 +438,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             }
         }
         if (kind == "snippets") SnippetRules.validate(item)
+        if (kind == "notes") NoteRules.validate(item, notes)
         val old = when (kind) { "notes" -> notes; "links" -> links; "clips" -> clips; "snippets" -> snippets; else -> read("files") }
         val next = (listOf(item) + old.filter { it.id != item.id }).let { if (kind == "clips") it.take(100) else it }
         if (kind == "snippets") require(next.size <= SnippetRules.MAX_COUNT) { "Delete a snippet first. Droidcast keeps up to ${SnippetRules.MAX_COUNT}." }
@@ -441,6 +448,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         when (kind) { "notes" -> notes = next; "links" -> links = next; "clips" -> clips = next; "snippets" -> snippets = next; else -> files = next }
         return item.id
     }
+    internal fun saveNote(draft: NoteDraft): String = save("notes", draft.title, draft.body, id = draft.noteId).also { noteDrafts.discard(draft) }
+    internal fun addNotes(items: List<SavedItem>) { val next = items + notes; write("notes", next); notes = next }
     fun delete(id: String) {
         listOf("notes", "links", "clips", "snippets", "files").forEach { key ->
             val old = read(key)

@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private var documentNameJob: Job? = null
     private var documentOpenJob: Job? = null
     private val documentReader by lazy { DocumentProviderQueries(applicationContext.contentResolver) }
+    private val noteDocuments = NoteDocuments(this) { store }
     private fun cancelDocumentOpen() { documentOpenJob?.cancel(); documentOpenJob = null }
     private val createBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { store.writeExport(it) }
     private val importBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { store.readBackup(it) }
@@ -104,6 +105,9 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             store.expireTextReview(store.textReview?.origin ?: if (savedInstanceState.getBoolean("text-review-shared")) TextInputOrigin.SHARE else TextInputOrigin.SELECTION)
             scrubTextIntent(intent)
         } else if (isTextIntent(intent)) scrubTextIntent(intent)
+        savedInstanceState?.getString("note")?.takeIf { store.dialog == null && store.textReview == null }?.let { id ->
+            store.editing = store.notes.firstOrNull { it.id == id }; store.dialog = "note"
+        }
         setContent {
             val windowFocused = LocalWindowInfo.current.isWindowFocused
             LaunchedEffect(store.pendingShortcut, store.loading, store.folderSearch.loading, windowFocused) {
@@ -166,6 +170,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         // Only the expiry marker survives; never the preview or approved text.
         outState.putBoolean("text-review-active", store.textReview != null)
         outState.putBoolean("text-review-shared", store.textReview?.origin == TextInputOrigin.SHARE)
+        // Reopens the note after process death. Its text comes from the saved draft, not this bundle.
+        if (store.dialog == "note") outState.putString("note", store.editing?.id.orEmpty())
         super.onSaveInstanceState(outState)
     }
     override fun onStop() { if (!isChangingConfigurations) store.cancelShortcutRecording(); super.onStop() }
@@ -278,6 +284,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.pendingShortcut = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
+        if (noteDocuments.run(command)) return
         if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }

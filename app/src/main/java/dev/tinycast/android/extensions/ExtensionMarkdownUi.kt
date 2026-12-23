@@ -106,7 +106,7 @@ private fun MarkdownBlocks(blocks: List<MarkdownBlock>, onLink: (MarkdownLink) -
 }
 
 @Composable
-private fun MarkdownInlineText(content: List<MarkdownInline>, onLink: (MarkdownLink) -> Unit,
+internal fun MarkdownInlineText(content: List<MarkdownInline>, onLink: (MarkdownLink) -> Unit,
     image: @Composable (MarkdownInline.Picture, Modifier, Boolean) -> Unit, modifier: Modifier = Modifier,
     size: Int = 14, weight: FontWeight = FontWeight.Normal, alignment: TextAlign = TextAlign.Start,
     allowBlockImages: Boolean = true) {

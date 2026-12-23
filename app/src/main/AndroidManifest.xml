@@ -21,6 +21,9 @@
             <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
         </activity>
         <activity android:name=".SettingsActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="dev.tinycast.android.settings" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".NoteActivity" android:label="Droidcast note" android:exported="false" android:launchMode="singleTask" android:resizeableActivity="true" android:taskAffinity="dev.tinycast.android.note" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize">
+            <layout android:defaultWidth="420dp" android:defaultHeight="520dp" android:gravity="top|end" android:minWidth="280dp" android:minHeight="240dp"/>
+        </activity>
         <receiver android:name=".updates.UpdateInstallReceiver" android:exported="false"/>
         <service android:name=".DroidcastInteractionService" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION">
             <intent-filter><action android:name="android.service.voice.VoiceInteractionService"/></intent-filter>

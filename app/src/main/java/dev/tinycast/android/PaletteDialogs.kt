@@ -54,7 +54,9 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     when (dialog) {
         "updates" -> UpdatesPalette(store.updates, close)
-        "note", "link", "clip", "snippet" -> Editor(store, dialog, close)
+        "note" -> NoteEditor(store, run, close)
+        "note-import" -> NoteImportReport(store.noteTransfer, close)
+        "link", "clip", "snippet" -> Editor(store, dialog, close)
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, copy, close) }
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
             Text("IN DROIDCAST", color = ink, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 8.dp))
@@ -135,7 +137,7 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
     var error by remember(draft) { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     var fieldReady by remember { mutableStateOf(false) }
-    val type = when (kind) { "note" -> "note"; "link" -> "quicklink"; "snippet" -> "snippet"; else -> "clip" }
+    val type = when (kind) { "link" -> "quicklink"; "snippet" -> "snippet"; else -> "clip" }
     val savedMessage = "${type.replaceFirstChar { it.uppercase() }} saved"
     fun save() {
         runCatching { store.saveEditor(draft) }
@@ -145,7 +147,7 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
                 error = it.message ?: "Could not save"
             }
     }
-    Shell(if (old?.id.isNullOrEmpty()) "Create a $type" else "Edit $type", when (kind) { "note" -> "A place for the thought you don't want to lose."; "link" -> "Your favorite destination, one command away."; "snippet" -> "Text you reuse, with the parts that change filled in for you."; else -> "Keep useful text close. Stored only on this device." }, close,
+    Shell(if (old?.id.isNullOrEmpty()) "Create a $type" else "Edit $type", when (kind) { "link" -> "Your favorite destination, one command away."; "snippet" -> "Text you reuse, with the parts that change filled in for you."; else -> "Keep useful text close. Stored only on this device." }, close,
         Modifier.onPreviewKeyEvent {
             if (it.type == KeyEventType.KeyDown && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed && (it.key == Key.S || it.key == Key.Enter)) { save(); true } else false
         }, footer = {
@@ -176,7 +178,7 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
             Spacer(Modifier.height(16.dp)); Field("Keyword (optional)", alias, { alias = it; error = null }, "e.g. !sig", "editor-alias")
             Text("Type the keyword in the palette to find this snippet. Droidcast does not watch what you type in other apps.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
         } else {
-            OutlinedTextField(body, { body = it }, label = { Text(if (kind == "note") "Note" else "Text") }, placeholder = { Text(if (kind == "note") "Start writing…" else "Your saved text") },
+            OutlinedTextField(body, { body = it }, label = { Text("Text") }, placeholder = { Text("Your saved text") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 260.dp).testTag("editor-body"), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, lineHeight = 22.sp), shape = RoundedCornerShape(10.dp), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
         }
     }
@@ -211,6 +213,10 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
                 store.dialog = when (command.kind) { Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.SNIPPET -> "snippet"; else -> "clip" }
             })
             add(Action(if (command.kind == Kind.SNIPPET) "Copy template" else "Copy content", "") { copy(command.payload); close() })
+            if (command.kind == Kind.NOTE) {
+                add(Action("Open in the note window", "") { close(); run(Command("note-window", "Open in the note window", "", payload = command.id)) })
+                add(Action("Export note", "") { close(); run(Command("note-export", "Export note", "", payload = command.id)) })
+            }
         }
         if (command.id.startsWith("files:index:")) add(Action("Manage search folder", "") { close(); run(Command("search-folders", "Search folders", "")) })
         else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET, Kind.FILE)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
