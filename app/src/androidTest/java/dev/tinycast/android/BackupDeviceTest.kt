@@ -132,15 +132,16 @@ class BackupDeviceTest {
         assertEquals(setOf(BackupCategory.NOTES), partial.categories)
         assertEquals(data.notes, partial.data.notes); assertTrue(partial.data.links.isEmpty()); assertTrue(partial.data.aliases.isEmpty())
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("accessibilityEnabled", true).toString()) }
-        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 3).toString()) }
+        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 4).toString()) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded + " trailing") }
-        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded.replace("\"version\": 2", "\"version\": 2, \"version\": 2")) }
+        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded.replace("\"version\": 3", "\"version\": 3, \"version\": 3")) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("[".repeat(20) + "0" + "]".repeat(20)) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("not a backup") }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.read(ByteArrayInputStream(ByteArray(BackupCodec.MAX_BYTES + 1))) }
         assertThrows(Exception::class.java) { BackupCodec.read(ByteArrayInputStream(byteArrayOf(0xc3.toByte(), 0x28))) }
-        assertEquals(2, JSONObject(encoded).getInt("version"))
-        assertEquals(1, JSONObject(BackupCodec.encode(data, all - BackupCategory.EMOJI)).getInt("version"))
+        assertEquals(3, JSONObject(encoded).getInt("version"))
+        assertEquals(2, JSONObject(BackupCodec.encode(data, all - BackupCategory.SNIPPETS)).getInt("version"))
+        assertEquals(1, JSONObject(BackupCodec.encode(data, all - BackupCategory.SNIPPETS - BackupCategory.EMOJI)).getInt("version"))
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 1).toString()) }
         fun invalidEmoji(edit: (JSONObject) -> Unit) {
             val root = JSONObject(encoded)

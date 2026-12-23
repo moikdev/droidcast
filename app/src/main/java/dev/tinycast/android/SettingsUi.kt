@@ -491,7 +491,7 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
 }
 
 private fun shortcutIcon(row: ShortcutSettingsRow) = when (row.kind) {
-    Kind.APP -> "app"; Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.FILE -> "folder"; Kind.CLIP -> "clipboard"; Kind.EXTENSION -> "extension"; else -> if (row.id == ShortcutRules.PALETTE) "keyboard" else "command"
+    Kind.APP -> "app"; Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.FILE -> "folder"; Kind.CLIP -> "clipboard"; Kind.SNIPPET -> "snippet"; Kind.EXTENSION -> "extension"; else -> if (row.id == ShortcutRules.PALETTE) "keyboard" else "command"
 }
 private fun shortcutTint(row: ShortcutSettingsRow) = when (row.kind) {
     Kind.APP -> Color(0xFF88ADDB); Kind.NOTE -> Color(0xFFDDC68C); Kind.LINK -> Color(0xFFB6A1E5); Kind.FILE -> Color(0xFF8EBCCD); Kind.EXTENSION -> Color(0xFFE5A193); else -> PaletteTheme.secondary

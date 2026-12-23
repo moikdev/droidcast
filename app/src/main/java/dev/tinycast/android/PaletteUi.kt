@@ -49,7 +49,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
-private val categories = listOf("All", "Pinned", "Apps", "Notes", "Quicklinks", "Clips", "Files", "Extensions")
+private val categories = listOf("All", "Pinned", "Apps", "Notes", "Quicklinks", "Clips", "Files", "Extensions", "Snippets")
 
 @Composable
 fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> Unit, copy: (String) -> Unit,
@@ -72,7 +72,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         fun closeRoute() {
             // Queued Back/Cancel callbacks from an older surface cannot dismiss
             // a newer incoming review or a replacement command.
-            if (store.dialog != route || (route == "link-query" && store.focusEpoch != routeEpoch)) return
+            if (store.dialog != route || (route in setOf("link-query", "snippet-fill") && store.focusEpoch != routeEpoch)) return
             if (route in setOf("extension-run", "extension-setup") && store.extensions.launchEpoch != extensionEpoch) return
             if (reviewOwner != null) {
                 if (store.textReview !== reviewOwner) return
@@ -80,7 +80,8 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 return
             }
             if (store.textReview != null) return
-            if (store.dialog in setOf("note", "link", "clip", "link-query")) { store.discardEditorDraft(); store.editing = null }
+            if (store.dialog == "snippet-fill") store.snippetSession = null
+            if (store.dialog in setOf("note", "link", "clip", "snippet", "link-query")) { store.discardEditorDraft(); store.editing = null }
             if (store.recordingTarget != null) { store.cancelShortcutRecording(); return }
             if (store.dialog?.startsWith("backup") == true) {
                 if (store.backupBusy) return
@@ -315,6 +316,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     Text(if (loadingExtensions) "Loading installed extensions…" else "No matching commands",fontSize=14.sp,lineHeight=if(compactEmpty)18.sp else TextUnit.Unspecified)
                     if(!compactEmpty && !loadingExtensions) Text("Try another name or category.",fontSize=12.sp,color=PaletteTheme.secondary)
                     if(store.category=="Files") TextButton(onClick={run(Command("search-folders","Search folders",""))}){Text("Choose search folders")}
+                    if(store.category=="Snippets") TextButton(onClick={run(Command("new-snippet","Create a snippet",""))},modifier=Modifier.testTag("empty-new-snippet")){Text("Create a snippet")}
                     if(store.category=="Extensions") TextButton(onClick={store.dialog="extensions"}){Text("Browse Raycast Store")}
                 } else LazyColumn(state=list,modifier=Modifier.fillMaxWidth().weight(1f).testTag("results"),contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)) {
                     itemsIndexed(results,key={_,c->c.id}){i,c->
@@ -366,6 +368,7 @@ internal fun primaryActionTitle(command:Command):String = when(command.kind) {
     Kind.APP -> "Open Application"
     Kind.CALC -> "Copy Answer"
     Kind.CLIP -> "Copy to Clipboard"
+    Kind.SNIPPET -> "Copy Snippet"
     Kind.NOTE -> "Open Note"
     Kind.FILE -> if(command.mimeType == "vnd.android.document/directory")"Browse Folder" else "Open File"
     Kind.LINK -> "Open Link"
@@ -385,21 +388,21 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
         .background(if(active)PaletteTheme.selection else if(hovered)PaletteTheme.hover else Color.Transparent)
         .hoverable(interaction).combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button).padding(horizontal=8.dp,vertical=6.dp)
         .semantics{selected=active;contentDescription="${command.title}. ${command.subtitle}" +
-            command.alias.takeIf { it.isNotBlank() }?.let { ". Alias $it" }.orEmpty()+
+            command.trigger.takeIf { it.isNotBlank() }?.let { if(command.alias.isNotBlank()) ". Alias $it" else ". Keyword $it" }.orEmpty()+
             shortcut?.let { ". Shortcut $it" }.orEmpty()}.testTag("result-${command.id}"),verticalAlignment=Alignment.CenterVertically){
         CommandIcon(command);Spacer(Modifier.width(10.dp))
         if(reflow) Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
             Text(command.title,color=PaletteTheme.ink,fontSize=14.sp,lineHeight=20.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text(kind,color=PaletteTheme.secondary,fontSize=11.sp,lineHeight=16.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f))
-                if(command.alias.isNotBlank())Text(command.alias,color=PaletteTheme.secondary,fontSize=10.sp,
+                if(command.trigger.isNotBlank())Text(command.trigger,color=PaletteTheme.secondary,fontSize=10.sp,
                     maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.widthIn(max=96.dp).clip(RoundedCornerShape(6.dp)).background(PaletteTheme.control).padding(horizontal=5.dp,vertical=2.dp))
                 if(shortcut!=null && shortcutHint)Box(Modifier.widthIn(max=120.dp)){KeyCap(shortcut)}
             }
         } else {
         Row(Modifier.weight(1f),verticalAlignment=Alignment.CenterVertically){
             Text(command.title,color=PaletteTheme.ink,fontSize=14.sp,lineHeight=20.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.weight(1f,fill=false))
-            if(command.alias.isNotBlank())Text(command.alias,color=PaletteTheme.secondary,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis,
+            if(command.trigger.isNotBlank())Text(command.trigger,color=PaletteTheme.secondary,fontSize=10.sp,maxLines=1,overflow=TextOverflow.Ellipsis,
                 modifier=Modifier.padding(start=8.dp).widthIn(max=96.dp).clip(RoundedCornerShape(6.dp)).background(PaletteTheme.control).padding(horizontal=5.dp,vertical=2.dp))
         }
         Spacer(Modifier.width(8.dp))
@@ -481,6 +484,7 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "search" -> { drawCircle(tint, 6.5f * scale, androidx.compose.ui.geometry.Offset(10.5f * scale, 10.5f * scale), style = Stroke(1.7f * scale)); line(15.5f, 15.5f, 21f, 21f) }
             "terminal", "command" -> { line(5f, 5f, 12f, 11f); line(12f, 11f, 5f, 17f); line(13f, 19f, 21f, 19f) }
             "note" -> { rect(5f, 3f, 14f, 18f); line(9f, 8f, 15f, 8f); line(9f, 12f, 15f, 12f); line(9f, 16f, 13f, 16f) }
+            "snippet" -> { line(8f,4f,5f,4f); line(5f,4f,5f,20f); line(5f,20f,8f,20f); line(16f,4f,19f,4f); line(19f,4f,19f,20f); line(19f,20f,16f,20f); line(9f,9f,15f,9f); line(9f,12f,15f,12f); line(9f,15f,13f,15f) }
             "calculator" -> { rect(5f, 2f, 14f, 20f); rect(8f, 5f, 8f, 4f, .5f); listOf(12f, 16f, 19f).forEach { y -> line(8f, y, 10f, y); line(14f, y, 16f, y) } }
             "folder" -> { val p = Path().apply { moveTo(3f*scale,7f*scale); lineTo(3f*scale,5f*scale); lineTo(10f*scale,5f*scale); lineTo(12f*scale,8f*scale); lineTo(21f*scale,8f*scale); lineTo(21f*scale,20f*scale); lineTo(3f*scale,20f*scale); close() }; drawPath(p,tint,style=Stroke(1.6f*scale)) }
             "clipboard" -> { rect(5f, 5f, 14f, 17f); rect(9f, 2f, 6f, 5f, 1f); line(9f,12f,15f,12f); line(9f,16f,14f,16f) }

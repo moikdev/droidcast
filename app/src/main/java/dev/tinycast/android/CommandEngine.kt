@@ -8,7 +8,7 @@ import java.util.Locale
 import kotlin.math.*
 
 enum class Kind(val label: String) {
-    APP("Applications"), COMMAND("Commands"), NOTE("Notes"), LINK("Quicklinks"), CLIP("Saved clips"), FILE("Files"), CALC("Calculator"), EXTENSION("Extensions")
+    APP("Applications"), COMMAND("Commands"), NOTE("Notes"), LINK("Quicklinks"), CLIP("Saved clips"), SNIPPET("Snippets"), FILE("Files"), CALC("Calculator"), EXTENSION("Extensions")
 }
 
 data class Command(
@@ -20,8 +20,12 @@ data class Command(
     val keywords: String = "",
     val payload: String = "",
     val alias: String = "",
-    val mimeType: String? = null
-)
+    val mimeType: String? = null,
+    /** A snippet's own trigger word: found like an alias, but user text rather than a palette alias. */
+    val keyword: String = ""
+) {
+    val trigger: String get() = alias.ifBlank { keyword }
+}
 
 object CommandSearch {
     fun score(query: String, text: String): Int {
@@ -46,7 +50,7 @@ object CommandSearch {
     fun find(commands: List<Command>, query: String, pins: Set<String>, usage: Map<String, Int>): List<Command> {
         val q = query.trim()
         return commands.mapNotNull { command ->
-            val aliasScore = if (command.alias.isNotBlank() && q.equals(command.alias, true)) 1500 else -1
+            val aliasScore = if (q.isNotEmpty() && (q.equals(command.alias, true) || q.equals(command.keyword, true))) 1500 else -1
             val titleScore = score(q, command.title)
             val keywordScore = score(q, command.keywords).let { if (it < 0) -1 else it / 2 }
             val value = maxOf(aliasScore, titleScore, keywordScore)

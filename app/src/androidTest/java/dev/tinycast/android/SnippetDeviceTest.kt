@@ -1,0 +1,196 @@
+package dev.tinycast.android
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.pm.ActivityInfo
+import android.view.KeyEvent
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import java.time.LocalDate
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class SnippetDeviceTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val device get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private val owned = "Snippet test"
+    private val store get() = compose.activity.store
+
+    @Before fun reset() = clean()
+    @After fun removeFixtures() = clean()
+    private fun clean() {
+        compose.activityRule.scenario.onActivity { activity ->
+            activity.store.reset()
+            activity.store.snippets.filter { it.title.startsWith(owned) }.forEach { activity.store.delete(it.id) }
+            activity.store.clips.filter { it.title.startsWith(owned) }.forEach { activity.store.delete(it.id) }
+        }
+        compose.waitForIdle()
+    }
+    private fun add(name: String, body: String, keyword: String = ""): String {
+        var id = ""
+        compose.runOnUiThread { id = store.save("snippets", "$owned $name", body, keyword) }
+        compose.waitForIdle()
+        return id
+    }
+    private fun search(text: String) { compose.onNodeWithTag("search").performTextReplacement(text); compose.waitForIdle() }
+    private fun open(id: String) { compose.onNodeWithTag("result-$id").performClick(); compose.waitForIdle() }
+    private fun action(label: String) {
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-$label"))
+        compose.onNodeWithTag("action-$label").performClick(); compose.waitForIdle()
+    }
+    private fun clipboard(text: String) = compose.runOnUiThread {
+        compose.activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("test", text))
+    }
+    private fun copied(): String {
+        var text = ""
+        compose.runOnUiThread { text = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString() }
+        return text
+    }
+
+    @Test fun createdThroughTheEditorThenFoundByKeywordFilledAndCopied() {
+        search("Create a snippet")
+        open("new-snippet")
+        compose.onNodeWithTag("save-editor").performClick()
+        compose.onNodeWithText("Give it a name first").assertIsDisplayed()
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned reply")
+        compose.onNodeWithTag("save-editor").performClick()
+        compose.onNodeWithText("Add the text you want to reuse").assertIsDisplayed()
+        compose.onNodeWithTag("editor-body").performTextReplacement("Hi  — sent {date format=yyyy-MM-dd}")
+        compose.onNodeWithTag("editor-body").performTextInputSelection(androidx.compose.ui.text.TextRange(3))
+        compose.onNodeWithTag("snippet-insert").performClick()
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("placeholder-Argument"))
+        compose.onNodeWithTag("placeholder-Argument").performClick()
+        compose.onNodeWithTag("editor-body").assertTextContains("Hi {argument name=\"Name\"} — sent {date format=yyyy-MM-dd}")
+        compose.onNodeWithTag("editor-alias").performScrollTo().performTextReplacement("two words")
+        compose.onNodeWithTag("save-editor").performClick()
+        compose.onNodeWithText("Keywords are one word", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("editor-alias").performScrollTo().performTextReplacement("!Sniptest")
+        compose.onNodeWithTag("save-editor").performClick()
+        compose.waitForIdle()
+
+        search("!sniptest")
+        val id = store.snippets.first { it.title == "$owned reply" }.id
+        assertEquals(id, store.results().first().id)
+        open(id)
+        compose.onNodeWithTag("snippet-copy").assertIsNotEnabled()
+        compose.onNodeWithTag("snippet-argument-Name").performTextReplacement("Sari {date}")
+        val expected = "Hi Sari {date} — sent ${LocalDate.now()}"
+        compose.onNodeWithTag("snippet-preview-text").assertTextEquals(expected)
+        compose.onNodeWithTag("snippet-copy").assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals(expected, copied())
+        assertNull(store.dialog); assertNull(store.snippetSession)
+    }
+
+    @Test fun aSnippetNeedingNothingCopiesAtOnceAndCanStillBePreviewed() {
+        val id = add("plain", "Regards,\nSari")
+        search("$owned plain")
+        open(id)
+        assertEquals("Regards,\nSari", copied()); assertNull(store.dialog)
+        compose.runOnUiThread { store.actionCommand = store.command(id); store.dialog = "actions" }
+        action("Preview snippet")
+        compose.onNodeWithTag("snippet-preview-text").assertTextEquals("Regards,\nSari")
+        compose.onNodeWithTag("snippet-cancel").performClick()
+        compose.waitForIdle()
+        assertNull(store.dialog); assertNull(store.snippetSession)
+    }
+
+    @Test fun choicesDefaultsReferencesAndUuidSurviveRotationAndMatchTheCopy() {
+        add("footer", "[{uuid}|{argument name=\"Team\" default=\"Android\"}]")
+        val id = add("root", "{argument name=\"Tone\" options=\"warm, brief\"} {snippet:$owned footer} {argument name=\"Who\"}{cursor}")
+        search("$owned root")
+        open(id)
+        compose.onNodeWithTag("snippet-option-Tone-warm").assertIsSelected()
+        compose.onNodeWithTag("snippet-option-Tone-brief").performClick().assertIsSelected()
+        compose.onNodeWithTag("snippet-argument-Who").performScrollTo().performTextReplacement("Sari")
+        compose.onNodeWithText("Leave empty to use “Android”", useUnmergedTree = true).assertExists()
+        fun preview() = compose.onNodeWithTag("snippet-preview-text").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("")
+        val before = preview()
+        assertTrue(before, Regex("brief \\[[0-9a-f-]{36}\\|Android] Sari").matches(before))
+        try {
+            compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            compose.waitForIdle()
+            compose.activityRule.scenario.recreate()
+            compose.waitForIdle()
+            assertEquals(before, preview())
+            compose.onNodeWithText("Cursor position is left out.", substring = true).performScrollTo().assertIsDisplayed()
+            device.pressKeyCode(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON)
+            compose.waitUntil(5000) { store.dialog == null }
+            assertEquals(before, copied())
+        } finally {
+            compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+            compose.waitForIdle()
+        }
+    }
+
+    @Test fun clipboardAndSelectionAreCapturedOnceWhenOpened() {
+        compose.runOnUiThread { store.save("clips", "$owned clip", "earlier clip") }
+        val id = add("context", "{clipboard | uppercase}/{clipboard offset=1}/{selection}")
+        clipboard("now {date}")
+        search("$owned context")
+        open(id)
+        compose.onNodeWithTag("snippet-selection").performTextReplacement("{uuid} chosen")
+        clipboard("changed later")
+        compose.onNodeWithTag("snippet-preview-text").assertTextEquals("NOW {DATE}/earlier clip/{uuid} chosen")
+        compose.onNodeWithTag("snippet-copy").performClick(); compose.waitForIdle()
+        assertEquals("NOW {DATE}/earlier clip/{uuid} chosen", copied())
+    }
+
+    @Test fun oversizedExpansionExplainsItselfAndCannotBeCopied() {
+        clipboard("keep me")
+        val ids = (0..4).map { add("w$it", if (it == 4) "leaf" else "{snippet:$owned w${it + 1}}".repeat(40)) }
+        search("$owned w0")
+        open(ids[0])
+        compose.onNodeWithTag("snippet-error").assertIsDisplayed()
+        compose.onNodeWithText("This snippet can't be copied yet.").assertIsDisplayed()
+        compose.onNodeWithTag("snippet-copy").assertIsNotEnabled()
+        assertEquals("keep me", copied())
+    }
+
+    @Test fun categoryEditDeleteAndStoredCopyStayConsistent() {
+        val id = add("stored", "First", "!stored")
+        compose.runOnUiThread { store.filter("Snippets") }
+        compose.waitForIdle()
+        compose.onNodeWithTag("result-$id").assertIsDisplayed()
+        assertTrue(store.results().all { it.kind == Kind.SNIPPET })
+        compose.runOnUiThread { store.actionCommand = store.command(id); store.dialog = "actions" }
+        action("Edit snippet")
+        compose.onNodeWithTag("editor-body").assertTextContains("First").performTextReplacement("Second")
+        compose.onNodeWithTag("save-editor").performClick(); compose.waitForIdle()
+        val stored = compose.activity.getSharedPreferences("palette", 0).getString("snippets", "[]")!!
+        assertTrue(stored.contains("Second")); assertTrue(stored.contains("!stored"))
+        assertEquals(id, store.snippets.single { it.title == "$owned stored" }.id)
+        compose.runOnUiThread { store.actionCommand = store.command(id); store.dialog = "actions" }
+        action("Delete from Droidcast")
+        compose.onNodeWithText("Delete snippet?").assertIsDisplayed()
+        compose.onNodeWithTag("confirm-delete").performClick(); compose.waitForIdle()
+        assertNull(store.command(id))
+    }
+
+    @Test fun backupCarriesSnippetsInVersionThreeAndRejectsUnsafeOnes() {
+        val item = SavedItem("snippets:one", "$owned backup", "Line one\n{argument name=\"日本\"}", "!日本")
+        val encoded = BackupCodec.encode(BackupData(snippets = listOf(item)), setOf(BackupCategory.SNIPPETS))
+        assertEquals(3, JSONObject(encoded).getInt("version"))
+        assertEquals(listOf(item), BackupCodec.decode(encoded).data.snippets)
+        fun rejected(edit: (JSONObject, JSONObject) -> Unit) {
+            val root = JSONObject(encoded)
+            edit(root, root.getJSONObject("categories").getJSONArray("SNIPPETS").getJSONObject(0))
+            assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(root.toString()) }
+        }
+        rejected { root, _ -> root.put("version", 2) }
+        rejected { _, entry -> entry.put("alias", "two words") }
+        rejected { _, entry -> entry.put("alias", "x".repeat(65)) }
+        rejected { _, entry -> entry.put("body", " ") }
+        rejected { _, entry -> entry.put("id", "clips:one") }
+    }
+}
