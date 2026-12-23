@@ -22,7 +22,9 @@ data class Command(
     val alias: String = "",
     val mimeType: String? = null,
     /** A snippet's own trigger word: found like an alias, but user text rather than a palette alias. */
-    val keyword: String = ""
+    val keyword: String = "",
+    /** Shown under a calculator answer: where its rates came from and their date. */
+    val note: String = ""
 ) {
     val trigger: String get() = alias.ifBlank { keyword }
 }

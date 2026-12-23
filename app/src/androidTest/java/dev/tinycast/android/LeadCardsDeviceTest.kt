@@ -1,0 +1,91 @@
+package dev.tinycast.android
+
+import android.content.ClipboardManager
+import android.view.KeyEvent
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import java.io.IOException
+import java.time.Instant
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Rates and the clock are injected: these tests make no network request. */
+@RunWith(AndroidJUnit4::class)
+class LeadCardsDeviceTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val device get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private val store get() = compose.activity.store
+    private val requests = mutableListOf<RateFeed>()
+    private val fiat = """[{"date":"2026-12-22","base":"USD","quote":"EUR","rate":0.9}]"""
+    @Volatile private var respond: suspend (RateFeed) -> String = { fiat }
+
+    private fun clearRates() { java.io.File(compose.activity.cacheDir, "exchange-rates").deleteRecursively() }
+    @Before fun reset() {
+        clearRates()
+        compose.runOnUiThread {
+            store.reset()
+            store.rates.now = { Instant.parse("2026-12-23T10:00:00Z").toEpochMilli() }
+            store.rates.fetch = { synchronized(requests) { requests += it }; respond(it) }
+        }
+        compose.waitForIdle()
+    }
+    @After fun clean() { clearRates(); compose.runOnUiThread { store.reset() } }
+    private fun search(text: String) { compose.onNodeWithTag("search").performTextReplacement(text); compose.waitForIdle() }
+    private fun waitForText(text: String) = compose.waitUntil(5000) { compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun copied(): String {
+        var text = ""
+        compose.runOnUiThread { text = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString() }
+        return text
+    }
+
+    @Test fun aColorIsShownAndCopiedInAnyNotation() {
+        search("rgba(255, 87, 51, 0.5)")
+        compose.onNodeWithTag("result-result").assertContentDescriptionEquals("Color #FF573380").assertHasClickAction()
+        compose.onNodeWithText("oklch(68% 0.21 33.7deg / 0.5)", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("result-result").performClick(); compose.waitForIdle()
+        assertEquals("#FF573380", copied())
+        compose.onNodeWithTag("actions-button").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-Copy hsl(10.6deg, 100%, 60%, 0.5)"))
+        compose.onNodeWithTag("action-Copy hsl(10.6deg, 100%, 60%, 0.5)").performClick(); compose.waitForIdle()
+        assertEquals("hsl(10.6deg, 100%, 60%, 0.5)", copied())
+        assertNull(store.dialog)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test fun aConversionWaitsForRatesThenShowsTheirDateAndCopies() {
+        val held = CompletableDeferred<String>()
+        respond = { held.await() }
+        search("100 usd in eu")
+        assertNotEquals("result", store.results().first().id)
+        search("100 usd in eur")
+        compose.onNodeWithText("Getting rates…", useUnmergedTree = true).assertExists()
+        compose.waitUntil(5000) { synchronized(requests) { requests.isNotEmpty() } }
+        held.complete(fiat)
+        waitForText("90.00 EUR")
+        compose.onNodeWithTag("rate-note", useUnmergedTree = true).assertTextEquals("Rates from 22 Dec 2026 · Frankfurter")
+        compose.onNodeWithTag("search").performClick()
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
+        compose.waitUntil(5000) { copied() == "100 USD to EUR = 90.00 EUR" }
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        compose.waitUntil(5000) { copied() == "90.00 EUR" }
+        search("200 usd in eur"); waitForText("180.00 EUR")
+        assertEquals(listOf(RateFeed.FIAT), requests)
+    }
+
+    @Test fun offlineSaysSoAndTryAgainRecovers() {
+        respond = { throw IOException("offline") }
+        search("100 usd in eur")
+        waitForText("Couldn’t get rates. Check your connection.")
+        respond = { fiat }
+        compose.onNodeWithTag("result-result").performClick()
+        waitForText("90.00 EUR")
+    }
+}

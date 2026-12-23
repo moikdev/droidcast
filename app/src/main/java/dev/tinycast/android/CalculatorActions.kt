@@ -18,7 +18,7 @@ internal data class CalculatorActionSnapshot private constructor(val selection: 
 
     companion object {
         fun capture(selection: CalculatorSelection): CalculatorActionSnapshot? =
-            selection.takeIf { it.command?.let { c -> c.kind == Kind.CALC && c.id == "result" && c.payload.isNotEmpty() } == true }
+            selection.takeIf { it.command?.let { c -> c.kind == Kind.CALC && c.icon != LeadCards.COLOR && c.id == "result" && c.payload.isNotEmpty() } == true }
                 ?.let(::CalculatorActionSnapshot)
     }
 }

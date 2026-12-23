@@ -283,7 +283,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
         when (command.kind) {
-            Kind.CALC, Kind.CLIP -> copyText(command.payload)
+            Kind.CALC -> if (command.payload.isEmpty()) LeadCards.retry(store.query, store.rates) else copyText(command.payload)
+            Kind.CLIP -> copyText(command.payload)
             Kind.APP -> open(Intent.makeMainActivity(ComponentName.unflattenFromString(command.payload)))
             Kind.NOTE -> { store.editing = store.notes.firstOrNull { it.id == command.id }; store.dialog = "note" }
             Kind.LINK -> {
