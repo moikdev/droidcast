@@ -5,6 +5,7 @@ package dev.tinycast.android
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,7 +65,7 @@ internal sealed interface SnippetExpansion {
  * One use of a snippet. The clock, clipboard, UUIDs and library are captured when it opens,
  * so the preview, later edits to the fields and the copied text always agree.
  */
-internal class SnippetSession(val item: SavedItem, private val library: List<SavedItem>, private val capture: Capture) {
+internal class SnippetSession(val item: SavedItem, private val library: List<SavedItem>, private val capture: Capture, val paste: Boolean = false) {
     class Capture(val now: ZonedDateTime, val locale: Locale, val timePattern: String?, val dateTimePattern: String?, clipboard: () -> List<String>) {
         val clipboard by lazy(LazyThreadSafetyMode.NONE, clipboard)
     }
@@ -170,20 +171,31 @@ private const val PREVIEW_LIMIT = 4000
 internal fun SnippetFill(session: SnippetSession, copy: (String) -> Unit, close: () -> Unit) {
     val expansion = session.expansion
     val ready = expansion as? SnippetExpansion.Ready
-    fun submit() { (session.expansion as? SnippetExpansion.Ready)?.let { copy(it.text); close() } }
+    val palette = LocalActivity.current as? MainActivity
+    // Turning the service off while this is open leaves an ordinary copy.
+    val paste = session.paste && palette != null && PasteIntoApp.active(palette)
+    fun submit(paste: Boolean) {
+        val text = (session.expansion as? SnippetExpansion.Ready)?.text ?: return
+        if (paste) palette?.pasteText(text) else copy(text)
+        if (palette?.isFinishing != true) close()
+    }
     val summary = when {
-        expansion is SnippetExpansion.Failed -> "This snippet can't be copied yet."
-        session.asksForInput -> "Fill in the parts that change, then copy."
-        else -> "This is the text that will be copied."
+        expansion is SnippetExpansion.Failed -> if (paste) "This snippet can't be pasted yet." else "This snippet can't be copied yet."
+        session.asksForInput -> if (paste) "Fill in the parts that change, then paste." else "Fill in the parts that change, then copy."
+        else -> if (paste) "This is the text that will be pasted." else "This is the text that will be copied."
     }
     Shell(session.item.title, summary, close,
         Modifier.onPreviewKeyEvent {
-            if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed) { submit(); true } else false
+            if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed) { submit(paste); true } else false
         }, footer = {
             Spacer(Modifier.weight(1f))
             TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-cancel")) { Text("Cancel", color = PaletteTheme.secondary) }
             Spacer(Modifier.width(8.dp))
-            Button(onClick = ::submit, enabled = ready != null, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-copy")) { Text("Copy snippet") }
+            if (paste) {
+                TextButton(onClick = { submit(false) }, enabled = ready != null, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-copy")) { Text("Copy") }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { submit(true) }, enabled = ready != null, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-paste")) { Text("Paste snippet") }
+            } else Button(onClick = { submit(false) }, enabled = ready != null, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-copy")) { Text("Copy snippet") }
         }) {
         val focus = remember { FocusRequester() }
         var fieldReady by remember { mutableStateOf(false) }
@@ -213,7 +225,7 @@ internal fun SnippetFill(session: SnippetSession, copy: (String) -> Unit, close:
                 // A resting field hides its placeholder, so say what an empty one will use.
                 supportingText = argument.default?.takeIf { !argument.required && it.isNotEmpty() }?.let { { Text("Leave empty to use “$it”", maxLines = 2, overflow = TextOverflow.Ellipsis) } },
                 keyboardOptions = KeyboardOptions(imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
+                keyboardActions = KeyboardActions(onDone = { submit(paste) }),
                 shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
                 modifier = Modifier.paletteFocusBookmark().initial(argument == firstField).fillMaxWidth().testTag("snippet-argument-${argument.name}"))
             Spacer(Modifier.height(12.dp))
@@ -230,7 +242,7 @@ internal fun SnippetFill(session: SnippetSession, copy: (String) -> Unit, close:
             SelectionContainer { Text(result.text.take(PREVIEW_LIMIT), fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(12.dp).testTag("snippet-preview-text")) }
         }
         val notes = buildList {
-            if (result.text.length > PREVIEW_LIMIT) add("Showing the first $PREVIEW_LIMIT characters. The whole text is copied.")
+            if (result.text.length > PREVIEW_LIMIT) add("Showing the first $PREVIEW_LIMIT characters. The whole text is ${if (paste) "pasted" else "copied"}.")
             if (result.readsClipboard && session.clipboardIsEmpty) add("The clipboard has no text right now, so that part is empty.")
             if (result.cursor != null) add("Cursor position is left out. Android can't move the cursor after you paste.")
         }

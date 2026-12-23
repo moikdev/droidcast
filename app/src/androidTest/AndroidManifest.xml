@@ -38,5 +38,10 @@
             android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:taskAffinity="dev.tinycast.android.test.actions"
             android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity android:name="dev.tinycast.android.PasteFixtureActivity" android:label="Paste fixture"
+            android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:taskAffinity="dev.tinycast.android.test.paste"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
     </application>
 </manifest>

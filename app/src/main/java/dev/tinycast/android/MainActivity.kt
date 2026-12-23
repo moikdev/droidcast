@@ -126,6 +126,11 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             TinycastApp(store, shortcutEnabled, ::execute, ::copyText, ::enableShortcut, { finish() }, { target, chord -> ShortcutRuntime.dispatch(this, target, chord) })
         }
     }
+    override fun onStart() {
+        // Still the app behind: the palette has no window on screen yet.
+        if (store.pasteTarget == null) store.pasteTarget = PasteIntoApp.windowInFront(this)
+        super.onStart()
+    }
     override fun onResume() {
         super.onResume()
         ShortcutRuntime.resumed(this)
@@ -168,7 +173,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         outState.putBoolean("text-review-shared", store.textReview?.origin == TextInputOrigin.SHARE)
         super.onSaveInstanceState(outState)
     }
-    override fun onStop() { if (!isChangingConfigurations) { MenuSearch.paletteStopped(); store.cancelShortcutRecording() }; super.onStop() }
+    override fun onStop() { if (!isChangingConfigurations) { MenuSearch.paletteStopped(); store.pasteTarget = null; store.cancelShortcutRecording() }; super.onStop() }
     fun acceptShortcut(token: String?, toggleExisting: Boolean = false) {
         val request = ShortcutRuntime.requests.consume(token)
         cancelDocumentOpen()
@@ -241,12 +246,12 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (bindings.isNotEmpty()) data?.add(KeyboardShortcutGroup(if (store.shortcutConfiguration.bindings.size > 50) "Configured shortcuts (first 50)" else "Configured shortcuts", bindings))
         super.onProvideKeyboardShortcuts(data, menu, deviceId)
     }
-    /** Copies a snippet that needs no input; otherwise opens its fields and preview. */
-    private fun openSnippet(id: String, preview: Boolean) {
+    /** Uses a snippet that needs no input; otherwise opens its fields and preview. */
+    private fun openSnippet(id: String, preview: Boolean, paste: Boolean = PasteIntoApp.active(this)) {
         val item = store.snippets.firstOrNull { it.id == id } ?: run { store.message = "This snippet was removed"; return }
-        val session = SnippetSession(item, store.snippets, SnippetSession.capture(this, store.clips))
+        val session = SnippetSession(item, store.snippets, SnippetSession.capture(this, store.clips), paste)
         val expansion = session.expansion
-        if (!preview && !session.asksForInput && expansion is SnippetExpansion.Ready) { copyText(expansion.text); return }
+        if (!preview && !session.asksForInput && expansion is SnippetExpansion.Ready) { if (paste) pasteText(expansion.text) else copyText(expansion.text); return }
         store.snippetSession = session
         store.focusEpoch++
         store.dialog = "snippet-fill"
@@ -255,6 +260,22 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     fun copyText(text: String) {
         getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Droidcast", text))
         store.message = "Copied to clipboard"
+    }
+    /** Copies, closes the palette and pastes into the app behind it. Only copies while pasting is off. */
+    fun pasteText(text: String) {
+        // A second Enter can arrive while the palette is closing.
+        if (isFinishing) return
+        copyText(text)
+        if (!PasteIntoApp.active(this)) return
+        val target = store.pasteTarget
+        if (target == null) { store.message = "Copied. Droidcast could not tell which app is behind it."; return }
+        finish()
+        PasteIntoApp.start(applicationContext, target)
+    }
+    /** The Copy action, for when Enter pastes. */
+    private fun copyItem(id: String) {
+        store.used(id)
+        store.clips.firstOrNull { it.id == id }?.let { copyText(it.body) } ?: openSnippet(id, preview = false, paste = false)
     }
     private fun open(intent: Intent, unavailableMessage: String = "No available app can open this item"): Boolean {
         try {
@@ -282,12 +303,13 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.message = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
-        if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
+        if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", PasteIntoApp.COPY)) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
         when (command.kind) {
-            Kind.CALC, Kind.CLIP -> copyText(command.payload)
+            Kind.CALC -> copyText(command.payload)
+            Kind.CLIP -> pasteText(command.payload)
             Kind.APP -> open(Intent.makeMainActivity(ComponentName.unflattenFromString(command.payload)))
             Kind.NOTE -> { store.editing = store.notes.firstOrNull { it.id == command.id }; store.dialog = "note" }
             Kind.LINK -> {
@@ -324,6 +346,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "new-snippet" -> { store.discardEditorDraft(); store.editing = null; store.dialog = "snippet" }
                 "search-snippets" -> store.filter("Snippets")
                 "snippet-preview" -> openSnippet(command.payload, preview = true)
+                PasteIntoApp.COPY -> copyItem(command.payload)
                 "browse-files" -> openDocument.launch(arrayOf("*/*"))
                 "search-files" -> store.filter("Files")
                 "search-folders" -> openSettings("folders")

@@ -5,6 +5,7 @@ Reusable text with the changing parts filled in when you use it. Tracked in [#9]
 - **Create a snippet** opens the editor. Give it a name, the text, and an optional keyword such as `!sig`. **Insert placeholder…** adds a token at the cursor.
 - Search by name, text or keyword, or run **Search snippets** to browse only snippets. An exact keyword ranks first.
 - A snippet that needs nothing from you is copied at once. One with required arguments or `{selection}` opens its fields with a live preview, then **Copy snippet** (or Ctrl+Enter) copies exactly the text shown.
+- With [Paste into apps](PASTE-INTO-APP.md) turned on, Enter pastes the snippet into the app behind Droidcast instead, and Ctrl+Enter in the list copies it.
 - Actions adds **Preview snippet**, **Copy template**, edit, pin, alias, keyboard shortcut and delete.
 
 ## Placeholders
@@ -35,7 +36,7 @@ References expand five levels deep. A reference that would repeat an open snippe
 
 ## Not implemented
 
-- Droidcast does not watch what you type in other apps, so a keyword never expands by itself outside the palette. Pasting is up to you.
+- Droidcast does not watch what you type in other apps, so a keyword never expands by itself outside the palette.
 - Tinycast's Markdown snippet files and the encrypted Raycast export are not read yet ([#24](https://github.com/moikdev/droidcast/issues/24)).
 
 ## Verified on Android

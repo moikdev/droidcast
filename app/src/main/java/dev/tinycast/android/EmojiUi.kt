@@ -2,6 +2,7 @@ package dev.tinycast.android
 
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
@@ -59,6 +60,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
     val results by remember(store) { derivedStateOf { store.results() } }
     val selected = results.getOrNull(store.selected.coerceIn(0, (results.size - 1).coerceAtLeast(0)))
     var toneMenu by remember(store, searchEpoch, store.query, store.filter, selected?.id, windowFocused) { mutableStateOf(false) }
+    var pasteTone by remember { mutableStateOf(false) }
     var keywordId by rememberSaveable(searchEpoch) { mutableStateOf<String?>(null) }
     var editOpening by rememberSaveable(searchEpoch) { mutableIntStateOf(0) }
     var zoomColumns by rememberSaveable(searchEpoch) { mutableStateOf<Int?>(null) }
@@ -74,6 +76,11 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
     fun copyEntry(entry: EmojiEntry) {
         copy(entry.glyph); store.copied(entry); copiedName = "Copied ${entry.name}"
         store.selected = store.results().indexOfFirst { it.id == entry.id }.coerceAtLeast(0)
+    }
+    val pasting = (LocalActivity.current as? MainActivity)?.takeIf { PasteIntoApp.active(it) }
+    /** What Enter and a tap do: paste when that is on, otherwise copy. */
+    fun useEntry(entry: EmojiEntry) {
+        if (pasting == null) copyEntry(entry) else { store.copied(entry); pasting.pasteText(entry.glyph) }
     }
     fun pin(entry: EmojiEntry) {
         val removedFromLeadingFavorites = store.filter == "All" && store.query.isBlank() && entry.id in store.favorites
@@ -244,7 +251,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                 else if (navigate(e)) true
                 else if (searchFocused && !isComposing() && e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER &&
                     !e.isAltPressed && !e.isShiftPressed && !(e.isCtrlPressed && e.isMetaPressed)) {
-                    if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) currentEntry()?.let(::copyEntry)
+                    if (e.action == KeyEvent.ACTION_DOWN && e.repeatCount == 0) currentEntry()?.let { if (e.isCtrlPressed || e.isMetaPressed) copyEntry(it) else useEntry(it) }
                     true
                 } else false
             }
@@ -260,7 +267,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                     ctrl && e.keyCode == KeyEvent.KEYCODE_L -> { queryEditing = true; searchFocus.requestFocus(); true }
                     navigate(e) -> true
                     searchFocused && (e.isShiftPressed || ctrl) && e.keyCode in setOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.KEYCODE_MOVE_END) -> { queryEditing = true; false }
-                    (plain || ctrl) && (searchFocused || gridFocused) && !isComposing() && e.keyCode in setOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_CENTER) -> { currentEntry()?.let(::copyEntry); true }
+                    (plain || ctrl) && (searchFocused || gridFocused) && !isComposing() && e.keyCode in setOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_CENTER) -> { currentEntry()?.let { if (ctrl) copyEntry(it) else useEntry(it) }; true }
                     else -> false
                 }
             }.semantics { testTagsAsResourceId = true }.testTag("emoji-palette")) {
@@ -282,7 +289,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                     modifier = Modifier.weight(1f).heightIn(min=48.dp).paletteFocusBookmark(searchFocus).onFocusChanged { searchFocused = it.isFocused }.testTag("emoji-search"),
                     textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), cursorBrush = SolidColor(PaletteTheme.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = !wide || keyboardRequested),
-                    keyboardActions = KeyboardActions(onSearch = { if (!isComposing()) currentEntry()?.let(::copyEntry) }),
+                    keyboardActions = KeyboardActions(onSearch = { if (!isComposing()) currentEntry()?.let(::useEntry) }),
                     decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp), contentAlignment = Alignment.CenterStart) {
                         if (store.query.isEmpty()) Text("Search Emoji & Symbols…", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner()
                     } })
@@ -353,7 +360,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                         // One keyboard focus stop for the grid; arrows move its selection.
                         // Cells remain individually clickable and named for accessibility.
                         .focusProperties { canFocus = false }
-                        .clickable { store.selected = index; copyEntry(entry) }
+                        .clickable { store.selected = index; useEntry(entry) }
                         .semantics { this.selected = index == store.selected; contentDescription = "${entry.name}, ${entry.category}" + if (entry.id in store.favorites) ", favorite" else "" }
                         .testTag("emoji-cell-${entry.id}"), contentAlignment = Alignment.Center) {
                         Text(entry.glyph, fontSize = (28 * sizeRatio).coerceIn(24f, 44f).sp)
@@ -370,7 +377,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                     // or TalkBack treats it as a new node and stays silent. Phones
                     // hide the selection hint once a symbol is selected by leaving
                     // the region empty at 1 dp; copy/edit status still shows.
-                    val status = copiedName ?: if(queryEditing) "Editing query" else if(wide) "Arrows select · Enter copy · Ctrl L edit"
+                    val status = copiedName ?: if(queryEditing) "Editing query" else if(wide) "Arrows select · Enter ${if(pasting != null) "paste" else "copy"} · Ctrl L edit"
                         else if(selected == null) "Tap a symbol to select" else ""
                     Text(status,fontSize=11.sp,lineHeight=15.sp,color=PaletteTheme.secondary,maxLines=2,overflow=TextOverflow.Ellipsis,
                         modifier=(if(status.isEmpty()) Modifier.height(1.dp) else Modifier).semantics { liveRegion=LiveRegionMode.Polite }.testTag("emoji-copy-status"))
@@ -382,10 +389,13 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                 }
             }) {
                 Box {
-                    PaletteActionCapsule(if(wide) "Copy to Clipboard" else "Copy",{currentEntry()?.let(::copyEntry)},{actionsMenu=true},"emoji-copy","emoji-actions",
-                        compact=!wide,enabled=selected!=null,actionsEnabled=true,description="Copy to Clipboard")
-                    PaletteChoiceMenu(actionsMenu,{actionsMenu=false},listOf(
-                        PaletteChoice("emoji-action-copy","Copy to Clipboard",enabled=selected!=null,shortcut=listOf("↵"),icon="clipboard") { currentEntry()?.let(::copyEntry) },
+                    PaletteActionCapsule(if(pasting != null) (if(wide) "Paste into App" else "Paste") else if(wide) "Copy to Clipboard" else "Copy",{currentEntry()?.let(::useEntry)},{actionsMenu=true},"emoji-copy","emoji-actions",
+                        compact=!wide,enabled=selected!=null,actionsEnabled=true,description=if(pasting != null) "Paste into App" else "Copy to Clipboard")
+                    PaletteChoiceMenu(actionsMenu,{actionsMenu=false},(if (pasting == null) emptyList() else listOf(
+                        PaletteChoice("emoji-action-paste","Paste into App",enabled=selected!=null,shortcut=listOf("↵"),icon="clipboard") { currentEntry()?.let(::useEntry) }
+                    )) + listOf(
+                        PaletteChoice("emoji-action-copy","Copy to Clipboard",enabled=selected!=null,shortcut=if(pasting != null) listOf("Ctrl","↵") else listOf("↵"),icon="clipboard",
+                            chord=if(pasting != null) KeyChord(KeyEvent.KEYCODE_ENTER,ShortcutRules.CTRL) else null) { currentEntry()?.let(::copyEntry) },
                         PaletteChoice("emoji-action-favorite",if(selected?.id in store.favorites)"Remove Favorite"else"Add Favorite",enabled=selected!=null,
                             shortcut=listOf("Ctrl","D"),icon="star",separator=true,chord=KeyChord(KeyEvent.KEYCODE_D,ShortcutRules.CTRL)) {currentEntry()?.let(::pin)},
                         PaletteChoice("emoji-action-unicode","Copy Unicode",enabled=selected!=null,icon="clipboard") {
@@ -399,7 +409,11 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                         }
                     ) + (if (variants.isEmpty()) emptyList() else listOf(
                         PaletteChoice("emoji-action-tone", "Copy with skin tone…") {
-                            if (entryActionCurrent() && !isComposing()) toneMenu = true
+                            if (entryActionCurrent() && !isComposing()) { pasteTone = false; toneMenu = true }
+                        }
+                    )) + (if (variants.isEmpty() || pasting == null) emptyList() else listOf(
+                        PaletteChoice("emoji-action-tone-paste", "Paste with skin tone…") {
+                            if (entryActionCurrent() && !isComposing()) { pasteTone = true; toneMenu = true }
                         }
                     )) + (if (store.filter == "Favorites" && store.query.isBlank()) listOf(moveChoice(-1), moveChoice(1)) else emptyList()) + (if (store.filter == "Recent") listOf(
                         if (store.historyEnabled)
@@ -426,12 +440,12 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                         PaletteChoice("emoji-tone-${variant.id}", "${variant.glyph}  ${skinToneLabel(index, variants.size)}",
                             checked = selected?.id == variant.id, activateBeforeDismiss = true) {
                             if (selected != null && toneMenu && entryActionCurrent() && !isComposing()) {
-                                copy(variant.glyph)
                                 store.copiedVariant(variant, selected.id)
-                                copiedName = "Copied ${variant.name}"
+                                if (pasteTone && pasting != null) pasting.pasteText(variant.glyph)
+                                else { copy(variant.glyph); copiedName = "Copied ${variant.name}" }
                             }
                         }
-                    }, title = "Copy with skin tone", returnFocus = searchFocus, searchable = true)
+                    }, title = if (pasteTone) "Paste with skin tone" else "Copy with skin tone", returnFocus = searchFocus, searchable = true)
                 }
             }
         }

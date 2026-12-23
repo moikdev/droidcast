@@ -226,6 +226,9 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 ctrl && event.keyCode in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_8 -> { store.filter(categories[event.keyCode-KeyEvent.KEYCODE_1]); true }
                 event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> { store.selected=(store.selected+1).coerceAtMost((currentResults.size-1).coerceAtLeast(0)); true }
                 event.keyCode == KeyEvent.KEYCODE_DPAD_UP -> { store.selected=(store.selected-1).coerceAtLeast(0); true }
+                ctrl && event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) && currentSelected != null && PasteIntoApp.handles(view.context, currentSelected) -> {
+                    if (searchValue.composition == null) run(PasteIntoApp.copyCommand(currentSelected)); true
+                }
                 event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) -> { activateCurrent(); true }
                 else -> false
             }
@@ -342,7 +345,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     }
                 },showActions=selected!=null) {
                     if(selected!=null) Box {
-                        PaletteActionCapsule(primaryActionTitle(selected), {activateExplicitly()}, {currentSelection()?.let { store.actionCommand=it;store.dialog="actions" }},
+                        PaletteActionCapsule(primaryActionTitle(selected, PasteIntoApp.active(view.context)), {activateExplicitly()}, {currentSelection()?.let { store.actionCommand=it;store.dialog="actions" }},
                             "primary-action", "actions-button", compact=!wide)
                         if(store.dialog=="actions") ActionsMenu(store,store.actionCommand ?: selected,run,copy,::close) { owner, action ->
                             performCalculatorAction(owner, action, explicit=true)
@@ -364,11 +367,11 @@ private fun sectionTitle(command:Command,store:PaletteStore):String = when {
     else -> command.kind.label
 }
 
-internal fun primaryActionTitle(command:Command):String = when(command.kind) {
+internal fun primaryActionTitle(command:Command,paste:Boolean=false):String = when(command.kind) {
     Kind.APP -> "Open Application"
     Kind.CALC -> "Copy Answer"
-    Kind.CLIP -> "Copy to Clipboard"
-    Kind.SNIPPET -> "Copy Snippet"
+    Kind.CLIP -> if(paste)"Paste into App" else "Copy to Clipboard"
+    Kind.SNIPPET -> if(paste)"Paste Snippet" else "Copy Snippet"
     Kind.NOTE -> "Open Note"
     Kind.FILE -> if(command.mimeType == "vnd.android.document/directory")"Browse Folder" else "Open File"
     Kind.LINK -> "Open Link"

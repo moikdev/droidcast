@@ -18,6 +18,7 @@ import kotlinx.coroutines.*
  * service, asks for no events, and does nothing until [MenuSearch] is run by the user.
  */
 class MenuSearchService : AccessibilityService() {
+    // PasteIntoApp borrows this service too, behind its own switch. It needs no events either.
     override fun onServiceConnected() = MenuSearch.connected(this)
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
     override fun onInterrupt() = Unit
@@ -161,7 +162,7 @@ internal object MenuSearch {
     }
 
     /** Null when the app does not answer in time. Runs detached so a stalled Binder call cannot block the timeout. */
-    private suspend fun <T> callWithLimit(limitMillis: Long = ANSWER_MILLIS, block: () -> T): T? {
+    suspend fun <T> callWithLimit(limitMillis: Long = ANSWER_MILLIS, block: () -> T): T? {
         val deferred = scope.async(Dispatchers.IO) { runCatching(block).getOrNull() }
         return withTimeoutOrNull(limitMillis) { deferred.await() }
     }

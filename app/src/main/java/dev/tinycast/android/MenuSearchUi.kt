@@ -68,6 +68,7 @@ private fun Explanation(approved: Boolean, openAccessibility: () -> Unit, close:
             "To do this, Android must let Droidcast read that app’s screen. It uses its own accessibility service, “Droidcast app actions”. The keyboard shortcuts service is separate and still can’t read the screen.",
             "The screen is read only when you run this command, and again when you choose an action. Password fields and text fields are skipped. Droidcast presses only what you choose.",
             "What was read is kept in memory until you close the list, for 2 minutes at most. It is not saved, logged, backed up or sent.",
+            "Pasting into apps uses this service too. It has its own switch in Droidcast settings and stays off until you turn it on.",
             "In Android settings, choose “Droidcast app actions” and turn it on. You can turn it off there at any time. If the switch is blocked, open App info for Droidcast, choose the menu at the top, then “Allow restricted settings”."
         ).forEach { Text(it, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(bottom = 12.dp)) }
     }

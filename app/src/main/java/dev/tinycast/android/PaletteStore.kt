@@ -59,6 +59,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         get() = selectedValue
         set(value) { if (value != selectedValue) { calculatorSelectionRevision++; selectedValue = value } }
     var focusEpoch by mutableIntStateOf(0)
+    /** The window this palette opened over, kept until the palette leaves the screen. See [PasteIntoApp]. */
+    internal var pasteTarget: Int? = null
     var extensionReturnTo: String? = null
     var extensionSetupFromRun = false
     internal var textReview by mutableStateOf<TextReviewFlow?>(null)
@@ -172,7 +174,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
         notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
-        clips.map { Command(it.id, it.title, "Saved text · Enter to copy", Kind.CLIP, "clipboard", it.body, it.body) } +
+        clips.map { Command(it.id, it.title, if (PasteIntoApp.active(getApplication())) "Saved text · Enter to paste" else "Saved text · Enter to copy", Kind.CLIP, "clipboard", it.body, it.body) } +
         snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", it.body, it.body, keyword = it.alias) } +
         files.map { Command(it.id, it.title, "Recent document · permission granted by you", Kind.FILE, "folder", it.title, it.body) } +
         folderSearch.matches.map { it.command() } + folderSearch.retainedCommands(pins + aliases.keys)

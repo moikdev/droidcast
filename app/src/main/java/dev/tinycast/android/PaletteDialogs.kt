@@ -198,7 +198,8 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
                 calculatorAction(calculator, CalculatorAction.PUT_ANSWER)
             })
             add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
-        } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
+        } else add(Action(primaryActionTitle(command, PasteIntoApp.active(ownerView.context)), "Enter") { close(); run(command) })
+        if (PasteIntoApp.handles(ownerView.context, command)) add(Action(primaryActionTitle(command), "Ctrl Enter") { close(); run(PasteIntoApp.copyCommand(command)) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
         if (command.id !in listOf("result", "web")) {
             add(Action(if (command.id in store.pins) "Unpin command" else "Pin command", "Ctrl D") { store.togglePin(command.id); close() })
@@ -225,7 +226,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             else -> null
         }
         PaletteChoice("action-${action.label}", action.label, shortcut=if(action.key.isBlank()) emptyList() else action.key.replace("Enter","↵").split(' '),
-            icon=when { action.label.startsWith("Copy")->"clipboard"; action.label.startsWith("Delete")->"trash"; action.label.startsWith("Edit")->"note";
+            icon=when { action.label.startsWith("Copy")||action.label.startsWith("Paste")->"clipboard"; action.label.startsWith("Delete")->"trash"; action.label.startsWith("Edit")->"note";
                 action.label.contains("shortcut")->"keyboard"; action.label.contains("Pin")||action.label.startsWith("Unpin")->"star"; action.label.startsWith("Configure")->"settings"; else->"command" },
             separator=index==1,chord=chord,enabled=action.enabled,activateBeforeDismiss=calculator!=null,
             isCurrent={ calculator == null || (!store.backupBusy && store.textReview == null && ShortcutRuntime.recordingOwner == null && ownerView.hasWindowFocus() &&

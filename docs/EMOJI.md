@@ -22,7 +22,8 @@ account or network connection is needed to use the bundled catalog.
   Multiple search words may appear in any order. Use the category menu for flags,
   people, animals, text symbols, favorites or recent copies.
 - Select a cell to copy it, or use the Copy button. The complete Unicode string
-  is placed on the Android clipboard. Paste it yourself in the destination app.
+  is placed on the Android clipboard. Paste it yourself in the destination app, or
+  turn on [Paste into apps](PASTE-INTO-APP.md) so that selecting a cell pastes it.
 - Type and navigate immediately after opening: all four arrows move the selected
   emoji while search keeps typing focus. Home/End select the first/last result;
   Enter, keypad Enter, D-pad Center or Ctrl+Enter copy it. No Tab is needed.
