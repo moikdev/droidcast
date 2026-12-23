@@ -181,6 +181,8 @@ class AiDeviceTest {
     }
 
     @Test fun aReaderKeepsTheirPlaceWhileAReplyGrowsFinishesAndRotates() {
+        // Taken early, because connecting is what turns announcements on.
+        val accessibility = InstrumentationRegistry.getInstrumentation().uiAutomation
         setUp(); run("ai-chat")
         val more = CountDownLatch(1); val finish = CountDownLatch(1)
         replies += { out -> out.head(); out.say((1..120).joinToString("\n\n") { "Line $it" }); more.await(20, TimeUnit.SECONDS)
@@ -196,9 +198,8 @@ class AiDeviceTest {
         compose.waitForIdle()
         assertEquals("The text moved while it was being read", before, top(), 2f)
         // Nothing on screen says that a reply finished, so TalkBack is told.
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeAndWaitForEvent({ finish.countDown() },
+        accessibility.executeAndWaitForEvent({ finish.countDown(); compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-copy").fetchSemanticsNodes().isNotEmpty() }; compose.waitForIdle() },
             { it.eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT && it.text.toString().contains("Reply finished") }, 10_000)
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-copy").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("ai-copy").assertIsNotDisplayed()
         compose.activityRule.scenario.recreate()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-copy").fetchSemanticsNodes().isNotEmpty() }
