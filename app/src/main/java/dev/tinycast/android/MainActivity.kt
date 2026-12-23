@@ -290,6 +290,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     fun execute(command: Command) {
         if (store.backupBusy || store.textReview != null) return
         store.pendingShortcut = null
+        // A notice about the last command must not cover the controls this one opens.
+        store.message = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
         if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-open")) store.used(command.id)
