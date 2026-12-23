@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.os.Build
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyCharacterMap
@@ -188,11 +189,21 @@ class WidgetDeviceTest {
 
     @Test fun nowPlayingNeedsAccessThenFollowsAndControlsTheSession() {
         val listener = "dev.tinycast.android/dev.tinycast.android.MediaAccessService"
+        // Android 8.0 has no shell command for this, so the test edits the same setting Android's switch writes.
+        val before = device.executeShellCommand("settings get secure enabled_notification_listeners").trim()
+        fun access(on: Boolean) {
+            if (Build.VERSION.SDK_INT > 26) device.executeShellCommand("cmd notification ${if (on) "allow" else "disallow"}_listener $listener")
+            else {
+                val others = before.split(':').filter { it.isNotEmpty() && it != "null" && it != listener }
+                val value = (others + listOfNotNull(listener.takeIf { on })).joinToString(":")
+                device.executeShellCommand(if (value.isEmpty()) "settings delete secure enabled_notification_listeners" else "settings put secure enabled_notification_listeners $value")
+            }
+        }
         val paused = AtomicInteger(); val played = AtomicInteger()
         var session: MediaSession? = null
         fun state(value: Int) = PlaybackState.Builder().setState(value, 0, 1f).setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT).build()
         try {
-            device.executeShellCommand("cmd notification disallow_listener $listener")
+            access(false)
             show("nowPlaying")
             compose.waitUntil(5000) { spoken("nowPlaying").contains("Needs access") }
             compose.runOnUiThread {
@@ -205,7 +216,7 @@ class WidgetDeviceTest {
                     setPlaybackState(state(PlaybackState.STATE_PLAYING)); isActive = true
                 }
             }
-            device.executeShellCommand("cmd notification allow_listener $listener")
+            access(true)
             compose.waitUntil(5000) { MediaAccessService.granted(context) }
             Thread.sleep(1500) // Android connects the service, which then disconnects itself.
             compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
@@ -222,7 +233,7 @@ class WidgetDeviceTest {
             compose.waitUntil(5000) { !spoken("nowPlaying").contains("Second song") }
         } finally {
             compose.runOnUiThread { session?.release() }
-            device.executeShellCommand("cmd notification disallow_listener $listener")
+            access(false)
         }
     }
 

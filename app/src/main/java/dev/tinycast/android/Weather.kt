@@ -214,7 +214,7 @@ internal fun degrees(celsius: Double, fahrenheit: Boolean) = "${Math.round(if (f
 @Composable
 internal fun weatherFace(scope: WidgetScope): WidgetFace {
     val widgets = scope.store.widgets
-    val settings = WidgetAction("Choose a city", "settings") { scope.openSettings() }
+    val settings = WidgetAction(if (widgets.place == null) "Choose a city" else "Change city", "settings") { scope.openSettings() }
     val place = widgets.place ?: return WidgetFace("No city chosen", listOf(settings)) { WidgetStatus("cloud-sun", "Weather", "Choose a city") }
     val weather = widgets.weather
     val tasks = rememberCoroutineScope()
