@@ -225,7 +225,16 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
                 val current = rows.indexOfFirst { it === session.choice }
                 // The suggestions have a line of their own above them.
                 val lead = if (result is DictionaryResult.Missing) 1 else 0
-                LaunchedEffect(list, current) { list.reveal(if (session.selected == 0) 0 else current + lead) }
+                LaunchedEffect(list, current) {
+                    val target = if (session.selected == 0) 0 else current + lead
+                    list.reveal(target)
+                    // An opening keyboard shortens the list and could cover the selection.
+                    var height = list.layoutInfo.viewportSize.height
+                    snapshotFlow { list.layoutInfo.viewportSize.height }.collect {
+                        if (it < height) list.reveal(target)
+                        height = it
+                    }
+                }
                 LazyColumn(state = list, modifier = Modifier.fillMaxWidth().weight(1f).testTag("dictionary-list"), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
                     if (result is DictionaryResult.Missing) item {
                         Text("No definition for “${result.term}”. Close matches:", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,

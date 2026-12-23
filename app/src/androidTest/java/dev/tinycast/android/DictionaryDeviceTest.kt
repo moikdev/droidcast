@@ -47,8 +47,15 @@ class DictionaryDeviceTest {
     private fun selectedSense() = compose.onAllNodesWithTag("dictionary-sense").fetchSemanticsNodes()
         .single { it.config.getOrNull(SemanticsProperties.Selected) == true }.config[SemanticsProperties.Text].joinToString("|")
 
+    private fun keyboard(): Boolean {
+        var shown = false
+        compose.runOnUiThread { shown = androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)!!.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) }
+        return shown
+    }
+
     @Test fun aWordTypedInThePaletteOpensItsDefinitionAndKeysCopyIt() {
         define("happy")
+        compose.waitUntil(5000) { !keyboard() }
         compose.onNodeWithText("adjective").assertIsDisplayed()
         val senses = (session.result as DictionaryResult.Found).entries.single().parts.single().second
         assertTrue(selectedSense(), selectedSense().startsWith("1|${senses[0].definition}"))
@@ -78,16 +85,23 @@ class DictionaryDeviceTest {
         // The palette's keyboard is open, or still opening, when the page replaces it.
         compose.onNodeWithTag("search").performClick()
         define("happy")
-        fun keyboard(): Boolean {
-            var shown = false
-            compose.runOnUiThread { shown = androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)!!.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) }
-            return shown
-        }
         compose.waitUntil(5000) { !keyboard() }
         compose.onNodeWithTag("dictionary-search").performClick()
         compose.waitUntil(5000) { keyboard() }
         compose.onNodeWithTag("dictionary-search").performImeAction()
         compose.waitUntil(5000) { !keyboard() }
+    }
+
+    @Test fun openingTheKeyboardKeepsTheSelectedSenseInView() {
+        define("happy")
+        compose.waitUntil(5000) { !keyboard() }
+        press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
+        val sense = (session.choice as DictionaryRow.Sense).sense.definition
+        compose.onNodeWithText(sense).assertIsDisplayed()
+        compose.onNodeWithTag("dictionary-search").performClick()
+        compose.waitUntil(5000) { keyboard() }
+        compose.waitUntil(5000) { compose.onAllNodesWithText(sense).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(sense).assertIsDisplayed()
     }
 
     @Test fun anInflectedFormShowsItsBaseWord() {
@@ -115,6 +129,8 @@ class DictionaryDeviceTest {
         val sense = (session.choices.first { (it as DictionaryRow.Sense).sense.synonyms.isNotEmpty() } as DictionaryRow.Sense)
         compose.onAllNodesWithTag("dictionary-sense")[session.choices.indexOf(sense)].performTouchInput { longClick() }
         compose.waitForIdle()
+        // With the keyboard open the menu is short and only composes the rows it shows.
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("dictionary-copy-word"))
         compose.onNodeWithTag("dictionary-copy-word").performClick(); compose.waitForIdle()
         assertEquals("happy", copied())
         press(KeyEvent.KEYCODE_K, KeyEvent.META_CTRL_ON)

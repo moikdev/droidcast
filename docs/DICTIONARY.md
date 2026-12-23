@@ -38,3 +38,19 @@ The file is sorted and split into compressed 32 KB blocks. Droidcast keeps only 
 
 - A **Define** row under every search, as Tinycast's fallback offers.
 - Opening the word in another dictionary app, and other languages.
+
+## Verified on Android
+
+Real captures from the API 36 tablet emulator, debug build of `4c114dc`. Phone captures use the same emulator at 1080×2340 and 420 dpi. Every word was typed in the app. The commit after that build only keeps the selected sense in view when the keyboard opens, which none of these captures show. The unreadable file comes from a separate build with a deliberately damaged `dictionary.dict`.
+
+| Before (base branch): `define happy` | Palette | Definition |
+| --- | --- | --- |
+| ![Palette without a dictionary](screenshots/dictionary/before-tablet.png) | ![Define row in the palette](screenshots/dictionary/tablet-palette.png) | ![Definition with senses and similar words](screenshots/dictionary/tablet-definition.png) |
+
+| Both readings of `running` | Close matches | Unreadable file |
+| --- | --- | --- |
+| ![Running as its own word and as a form of run](screenshots/dictionary/tablet-running.png) | ![Close matches for a misspelling](screenshots/dictionary/tablet-suggestions.png) | ![Message for a damaged dictionary](screenshots/dictionary/tablet-damaged.png) |
+
+| Phone | Phone actions | Phone, 200% font |
+| --- | --- | --- |
+| ![Phone definition](screenshots/dictionary/phone-definition.png) | ![Phone actions](screenshots/dictionary/phone-actions.png) | ![Phone definition at 200%](screenshots/dictionary/phone200-definition.png) |
