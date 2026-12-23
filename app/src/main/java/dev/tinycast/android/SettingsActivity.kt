@@ -10,8 +10,6 @@ import android.provider.Settings
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.SystemBarStyle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -48,7 +46,7 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
         getSystemService(android.hardware.input.InputManager::class.java).registerInputDeviceListener(this, null)
         ShortcutRuntime.settingsCreated(this)
         if (resources.configuration.smallestScreenWidthDp >= 600) window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        Appearance.follow(this, R.style.SettingsTheme, R.style.SettingsTheme_Light)
         if (savedInstanceState == null) receive(intent) else {
             page = savedInstanceState.getString("page", "general")
             requestedCommand = savedInstanceState.getString("command")

@@ -2,6 +2,7 @@ package dev.tinycast.android.extensions
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import dev.tinycast.android.themedVariant
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.json.JSONObject
 import java.io.Closeable
@@ -27,10 +28,10 @@ internal fun gridVisual(value: Any?, depth: Int = 0): GridVisual {
         if (value.has("value")) return gridVisual(value.opt("value"), depth + 1)
         if (value.has("color")) {
             val color = value.opt("color")
-            return GridVisual.Swatch(if (color is JSONObject) color.optString("dark", color.optString("light")) else color.toString())
+            return GridVisual.Swatch((if (color is JSONObject) themedVariant(color) else color)?.toString().orEmpty())
         }
         var source = value.opt("source")
-        if (source is JSONObject) source = source.opt("dark") ?: source.opt("light")
+        if (source is JSONObject) source = themedVariant(source)
         return (gridVisual(source, depth + 1) as? GridVisual.Image)?.copy(mask = value.optString("mask"))
             ?: gridVisual(source, depth + 1)
     }

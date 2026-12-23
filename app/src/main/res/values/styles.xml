@@ -16,5 +16,20 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:colorAccent">#9CEBC8</item>
     </style>
+    <!-- Appearance.follow applies these at runtime. The manifest keeps the dark pair, because Dark is the default. -->
+    <style name="AppTheme.Light" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:colorAccent">#1B4FB5</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+    <style name="SettingsTheme.Light" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#F5F5F7</item>
+        <item name="android:colorAccent">#1B4FB5</item>
+    </style>
     <string name="shortcut_description">Optional keyboard shortcuts: show or hide Droidcast and run commands with the combinations you configure. This service filters matching hardware key pairs. It does not retrieve window content, inspect screen text, or store keystrokes. Enable only if you want shortcuts from other apps.</string>
 </resources>

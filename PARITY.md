@@ -34,14 +34,14 @@ Droidcast reproduces the central summon → search → run → dismiss workflow.
 | Extension host APIs | Partial | HTTPS, clipboard, timers, local storage/cache, preferences/arguments, limited crypto and scoped files. [Reviewed Android selection/share input](docs/REVIEWED-TEXT-INPUT.md) now binds `getSelectedText` to an explicitly approved invocation, with Copy and Back to the unchanged source. Whole-Store coverage, automatic source replacement, provider-backed AI, OAuth, menu bars, shell/native helpers, browser/window management and WebSockets remain open. |
 | Backup and import | Partial | Selectable versioned Droidcast JSON export/import for notes, quicklinks, saved clips, pins/aliases, usage ranking and portable keyboard bindings, with preview, content inspection and merge/replace confirmation. Capability grants and extension data are excluded. Tinycast AppleArchive and Raycast container compatibility remain open in [#24](https://github.com/moikdev/droidcast/issues/24); Android OS backup stays disabled. |
 | In-app updates | Partial | User-requested nightly discovery/download, checksums/package/version/signing verification, progress/cancel/retry and Android installer handoff. VersionCode 6 bootstrap is published as r10; OS confirmation may remain required. Production signing, platform/process-death coverage and automatic notifications are not established. |
-| Settings workspace | Partial | Separate Raycast-inspired native preferences, settings search, central shortcuts/aliases, inline editing, folder scopes and backup. Appearance and advanced keyboard options remain open. |
+| Settings workspace | Partial | Separate Raycast-inspired native preferences, settings search, central shortcuts/aliases, inline editing, folder scopes and backup. Advanced keyboard options remain open. |
 | Settings mirror/history | Missing | No editable settings file mirror or change history; [#27](https://github.com/moikdev/droidcast/issues/27). |
 | Dictation | Missing | No local speech model, microphone flow or dictation command; [#28](https://github.com/moikdev/droidcast/issues/28). |
 | Camera | Missing | No camera preview/capture command; [#29](https://github.com/moikdev/droidcast/issues/29). |
 | MCP | Missing | No MCP transport/tool capability flow; [#30](https://github.com/moikdev/droidcast/issues/30). |
 | Frontmost app menu search | Replacement | No supported Android action-search equivalent; [#31](https://github.com/moikdev/droidcast/issues/31). |
 | Custom command library | Replacement | No scoped automation catalog/argument workflow; [#32](https://github.com/moikdev/droidcast/issues/32). |
-| Appearance, localization, accessibility | Partial | Dark theme and extensive keyboard handling. No light/system appearance, language translations or comprehensive TalkBack/large-font/physical-device audit. |
+| Appearance, localization, accessibility | Partial | [System, Light and Dark](docs/APPEARANCE.md) for the palette, Settings, menus, editors, extension views and the emoji activity. Light text and control edges meet WCAG AA by measurement. TalkBack names, roles, states and headings are tested on the palette, its menus and Settings. **Localization is open: the interface is English only.** Interface size, icon style, a listening pass with TalkBack and a physical-device audit are also open. |
 
 ## Evidence and boundaries
 

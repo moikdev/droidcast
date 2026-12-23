@@ -353,9 +353,5 @@ private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, pr
     }
 }
 
-private fun gridColor(value: String): Color = when (value) {
-    "raycast-blue" -> Color(0xff3b82f6); "raycast-green" -> Color(0xff22c55e); "raycast-red" -> Color(0xffef4444)
-    "raycast-yellow" -> Color(0xffeab308); "raycast-orange" -> Color(0xfff97316); "raycast-purple" -> Color(0xffa855f7)
-    "raycast-magenta" -> Color(0xffd946ef); "raycast-primary-text" -> PaletteTheme.ink; "raycast-secondary-text" -> PaletteTheme.secondary
-    else -> runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(PaletteTheme.control)
-}
+private fun gridColor(value: String): Color =
+    if (value == "raycast-primary-text") PaletteTheme.ink else metadataTint(value, PaletteTheme.control)

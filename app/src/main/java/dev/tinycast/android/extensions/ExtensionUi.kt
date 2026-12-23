@@ -64,10 +64,10 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val ink = PaletteTheme.ink
-private val muted = PaletteTheme.secondary
-private val line = PaletteTheme.separator
-private val card = PaletteTheme.control
+private val ink get() = PaletteTheme.ink
+private val muted get() = PaletteTheme.secondary
+private val line get() = PaletteTheme.separator
+private val card get() = PaletteTheme.control
 
 private class CompletionReturnSlot {
     var active = true
