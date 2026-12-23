@@ -38,7 +38,7 @@ class InlinePaletteDeviceTest {
     @Before fun prepare() {
         val avd = InstrumentationRegistry.getArguments().getString("dedicatedAvd")
         assertFalse("Explicit owned AVD required", avd.isNullOrBlank())
-        assertEquals(avd, device.executeShellCommand("getprop ro.boot.qemu.avd_name").trim())
+        assertEquals(avd, emulatorName(device))
         hostClipboardRecovery = hostRestoresTestClipboard()
         original = context.getSharedPreferences("palette", Context.MODE_PRIVATE).all.toMap()
         prepared = true
@@ -72,8 +72,7 @@ class InlinePaletteDeviceTest {
     }
     private fun hideKeyboard() {
         compose.activityRule.scenario.onActivity { androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).hide(androidx.core.view.WindowInsetsCompat.Type.ime()) }
-        compose.waitUntil(5000) { android.view.inspector.WindowInspector.getGlobalWindowViews().filter{it.hasWindowFocus()}.none {
-            androidx.core.view.ViewCompat.getRootWindowInsets(it)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime())==true } }
+        compose.waitUntil(5000) { !imeVisible() }
     }
     private fun editorBounds(): Pair<androidx.compose.ui.geometry.Rect,androidx.compose.ui.geometry.Rect> {
         val save=compose.onNodeWithTag("save-editor").fetchSemanticsNode()
@@ -633,8 +632,7 @@ class InlinePaletteDeviceTest {
             compose.activityRule.scenario.onActivity {
                 androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
             }
-            compose.waitUntil(10000) { android.view.inspector.WindowInspector.getGlobalWindowViews().filter{it.hasWindowFocus()}.any {
-                androidx.core.view.ViewCompat.getRootWindowInsets(it)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime())==true } }
+            compose.waitUntil(10000) { imeVisible() }
             revealCallerNode(compose.onNodeWithTag("save-editor"), "editor-body", "palette-content-scroll", "caller-editor-ime-save", 48)
             assertTrue("The real IME remains visible during the pointer reveal", imeVisible())
             compose.onNodeWithTag("save-editor").assertIsDisplayed().assertIsEnabled()
@@ -879,7 +877,7 @@ class InlinePaletteBaselineTest {
         val instrumentation=InstrumentationRegistry.getInstrumentation()
         val context=instrumentation.targetContext
         val device=UiDevice.getInstance(instrumentation)
-        assertEquals(InstrumentationRegistry.getArguments().getString("dedicatedAvd"),device.executeShellCommand("getprop ro.boot.qemu.avd_name").trim())
+        assertEquals(InstrumentationRegistry.getArguments().getString("dedicatedAvd"),emulatorName(device))
         val original=context.getSharedPreferences("palette",Context.MODE_PRIVATE).all.toMap()
         var clip: android.content.ClipData?=null
         compose.activityRule.scenario.onActivity { clip=it.getSystemService(ClipboardManager::class.java).primaryClip; it.getSystemService(ClipboardManager::class.java).resetClipboardForTest() }

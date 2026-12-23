@@ -34,3 +34,8 @@ internal fun hostRestoresTestClipboard(): Boolean {
     require(lease.getString("owner_nonce") == owner)
     return true
 }
+
+/** Android 8's emulator publishes its name under the older kernel property. */
+internal fun emulatorName(device: androidx.test.uiautomator.UiDevice): String =
+    device.executeShellCommand("getprop ro.boot.qemu.avd_name").trim()
+        .ifEmpty { device.executeShellCommand("getprop ro.kernel.qemu.avd_name").trim() }
