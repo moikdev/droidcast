@@ -129,7 +129,7 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
         cancelShortcutProbe(); store.cancelShortcutRecording(toManager = false); receive(intent)
     }
     private fun receive(intent: Intent) {
-        page = intent.getStringExtra("page")?.takeIf { it in setOf("general", "shortcuts", "folders", "backup", "updates", "about") } ?: "general"
+        page = intent.getStringExtra("page")?.takeIf { it in setOf("general", "shortcuts", "widgets", "folders", "backup", "updates", "about") } ?: "general"
         requestedCommand = intent.getStringExtra("command")?.takeIf(ShortcutRules::targetAllowed)
         requestedEditor = intent.getStringExtra("editor")?.takeIf { it in setOf("alias", "hotkey") }.orEmpty()
         pendingOperation = intent.getStringExtra("operation")?.takeIf { it == "import" }

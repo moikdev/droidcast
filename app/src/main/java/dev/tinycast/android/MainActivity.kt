@@ -333,6 +333,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                     else { store.editing = SavedItem("", text.take(60).lineSequence().first(), text); store.dialog = "clip" }
                 }
                 "shortcuts" -> openSettings("shortcuts")
+                "widgets" -> openSettings("widgets")
                 "configure-command" -> openSettings("shortcuts", command.payload)
                 "configure-shortcut" -> openSettings("shortcuts", command.payload, "hotkey")
                 "configure-alias" -> openSettings("shortcuts", command.payload, "alias")

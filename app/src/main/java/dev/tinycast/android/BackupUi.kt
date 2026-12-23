@@ -65,6 +65,10 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                     if (BackupCategory.SNIPPETS in selected) data.snippets.forEach { add("Snippet · ${it.title}" to it.body.take(200) + if (it.alias.isEmpty()) "" else "\nKeyword: ${it.alias}") }
                     if (BackupCategory.PREFERENCES in selected) {
                         data.pins.sorted().forEach { add("Pin" to it) }
+                        data.widgets?.let { layout ->
+                            layout.slots.forEach { slot -> add("Widget · ${widthLabel(slot.span)}" to widgetKinds.first { it.id == slot.id }.title) }
+                            add("World clocks" to layout.zones.joinToString(", "))
+                        }
                         data.aliases.toSortedMap().forEach { (id, alias) -> add("Alias · $id" to alias.ifEmpty { "Disabled" }) }
                     }
                     if (BackupCategory.EMOJI in selected) {

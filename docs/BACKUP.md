@@ -38,6 +38,12 @@ This is an Android-native format. It does **not** read Tinycast's AppleArchive/L
 The optional `SHORTCUTS` category is additive within version 1. Older backups without it preserve current bindings. Pre-shortcut Droidcast readers reject the unknown category; uncheck keyboard shortcuts when exporting for those versions. Merge keeps current bindings for existing targets and remaps bindings when identical imported content maps to a local item. Replacement changes selected portable bindings while retaining local document bindings. Conflicting chords, including preserved document bindings, block the plan. The confirmation warns that imported bindings become active if the user already enabled the service. Consent itself is never imported.
 
 
+## Launcher widgets
+
+`PREFERENCES` may contain an optional `widgets` object with exactly `cards`, `hidden` and `zones`. Each card has an `id` and a `span` of twelve tracks, `hidden` is 0 or 1, and `zones` lists one to twelve clock time zones. It is additive within every version and is left out while the row has its original, empty settings. Droidcast versions without widgets reject a `PREFERENCES` section that contains it; uncheck **Pins and aliases** when exporting for those versions.
+
+Merge keeps a layout already saved on the device. Replace uses the backup's layout, or leaves the current one when the backup has none. Cards and time zones this build does not know are dropped, and any other malformed layout rejects the file. The weather city, saved forecast and notification access are never exported.
+
 ## Emoji favorites and grid size
 
 Select **Emoji favorites and grid** to carry the ordered favorites and saved column count to another installation. Merge keeps the current order and appends missing favorites in backup order. A saved local column count takes precedence. An automatic local grid adopts the imported size. Replace uses the exact imported order and size. An empty list with an automatic grid clears both portable preferences on replacement. The confirmation shows the resulting count and grid setting.

@@ -52,6 +52,7 @@ private data class SettingsPage(val id: String, val title: String, val icon: Str
 private val settingsPages = listOf(
     SettingsPage("general", "General", "settings", "global hotkey keyboard service accessibility privacy activation"),
     SettingsPage("shortcuts", "Shortcuts", "keyboard", "commands apps hotkeys aliases bindings reset"),
+    SettingsPage("widgets", "Widgets", "app", "cards row launcher clock time zone weather city memory network now playing"),
     SettingsPage("folders", "Folders", "folder", "search files directory index scope permission refresh"),
     SettingsPage("backup", "Backup", "clipboard", "import export restore notes links clips preferences"),
     SettingsPage("updates", "Updates", "command", "ota nightly version download install upgrade"),
@@ -127,6 +128,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                     if (query.isNotEmpty()) SettingsSearchResults(activity, query, ::leaveSearch)
                     else when (activity.page) {
                         "shortcuts" -> SettingsShortcuts(activity)
+                        "widgets" -> SettingsScrollPane("Widgets", "Up to four live cards above the results while search is empty.") { WidgetSettings(store) }
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
                         "backup" -> SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
                             BackupDialog(store, activity::command, activity::back, embedded = true)
@@ -191,13 +193,13 @@ private fun SettingsScrollPane(title: String, subtitle: String, content: @Compos
     }
 }
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(color = Color.White.copy(alpha = .025f), shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = .08f)), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Column(Modifier.padding(16.dp), content = content)
     }
 }
 @Composable
-private fun SettingsSectionLabel(title: String) {
+internal fun SettingsSectionLabel(title: String) {
     Text(title.uppercase(), fontSize = 10.sp, letterSpacing = .9.sp, fontWeight = FontWeight.Medium,
         color = PaletteTheme.tertiary, modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 10.dp))
 }

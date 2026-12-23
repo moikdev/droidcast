@@ -34,6 +34,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     private val recentDocumentGrants = RecentDocumentGrants(
         prefs, application.contentResolver, folderSearch::configuredTreeUrisForGrantCleanup
     )
+    internal val widgets = Widgets(application, prefs)
     var apps by mutableStateOf<List<Command>>(emptyList()); private set
     private var loadingApps by mutableStateOf(true)
     val loading get() = loadingApps || !extensions.inventoryReady
@@ -118,6 +119,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (key == null || key == "pins") pins = readPins()
         if (key == null || key == "aliases") aliases = readAliases()
         if (key == null || key == "usage") usage = readMap("usage")
+        widgets.preferencesChanged(key)
         if (key == null || key == "shortcuts") {
             val (configuration, error) = ShortcutCodec.load(prefs.getString("shortcuts", null))
             shortcutConfiguration = configuration
@@ -161,6 +163,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
         Command("save-clip", "Save clipboard text", "Keep the current clip in your local collection", icon = "clipboard", keywords = "copy paste history save", alias = "clip"),
         Command("shortcuts", "Keyboard shortcuts", "Record global and per-command shortcuts", icon = "keyboard", keywords = "help hotkey keys ctrl space global configure bindings", alias = "keys"),
+        Command("widgets", "Manage widgets", "Choose the cards shown above the results", icon = "app", keywords = "cards clock weather memory network now playing row"),
         Command("settings", "Android settings", "Open device settings", icon = "settings", keywords = "android system device configuration preferences", alias = "settings"),
         Command("app-settings", "Droidcast preferences", "Global shortcut, privacy & app information", icon = "settings", keywords = "accessibility global keyboard permission setup", alias = "prefs"),
         Command("check-updates", "Check for Updates", "Find, verify and install a newer Droidcast nightly", icon = "command", keywords = "ota upgrade download version nightly"),
@@ -241,7 +244,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         super.onCleared()
     }
 
-    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets)
+    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets, widgets = widgets.portable())
     fun restorePlan(): RestorePlan = BackupPlanner.plan(backupSnapshot(), requireNotNull(backupDocument), restoreCategories, restorePolicy,
         catalog().filter { it.kind !in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET) }.associate { it.id to it.alias } + aliases.filterKeys { it.startsWith("files:") }, shortcutConfiguration.bindings.filterKeys { it.startsWith("files:") })
     fun beginBackup() { backupError = null; backupDocument = null; dialog = "backup" }
@@ -308,6 +311,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 BackupCategory.SNIPPETS -> put("snippets", encodeItems(data.snippets))
                 BackupCategory.PREFERENCES -> {
                     put("pins", data.pins + pins.filter { it.startsWith("files:") })
+                    data.widgets?.let { put(Widgets.LAYOUT_KEY, it.encode().toString()) }
                     put("aliases", JSONObject(data.aliases + aliases.filterKeys { it.startsWith("files:") }).toString())
                 }
                 BackupCategory.LEARNING -> put("usage", JSONObject(data.usage + usage.filterKeys { it.startsWith("files:") }).toString())
@@ -351,7 +355,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         return if(q.isBlank()) result.sortedWith(compareBy<Command> { if(it.id in pins) 0 else 1 }.thenBy { if(it.id in pins) -1 else it.kind.ordinal }) else result
     }
 
-    fun search(value: String) { query = value; selected = 0; syncFileSearch() }
+    fun search(value: String) { query = value; selected = 0; widgets.selected = null; syncFileSearch() }
     internal fun calculatorSelection(command: Command?) = CalculatorSelection(query, category, selected,
         calculatorSelectionRevision, focusEpoch, dialog, command)
     internal fun currentCalculatorSelection(): CalculatorSelection {
