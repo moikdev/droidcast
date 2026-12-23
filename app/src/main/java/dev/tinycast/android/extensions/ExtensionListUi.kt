@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.tinycast.android.BoxWithConstraints
 import dev.tinycast.android.Glyph
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.paletteHeaderSurface

@@ -41,7 +41,7 @@ Droidcast reproduces the central summon → search → run → dismiss workflow.
 | MCP | Missing | No MCP transport/tool capability flow; [#30](https://github.com/moikdev/droidcast/issues/30). |
 | Frontmost app menu search | Replacement | No supported Android action-search equivalent; [#31](https://github.com/moikdev/droidcast/issues/31). |
 | Custom command library | Replacement | No scoped automation catalog/argument workflow; [#32](https://github.com/moikdev/droidcast/issues/32). |
-| Appearance, localization, accessibility | Partial | [System, Light and Dark](docs/APPEARANCE.md) for the palette, Settings, menus, editors, extension views and the emoji activity. Light text and control edges meet WCAG AA by measurement. TalkBack names, roles, states and headings are tested on the palette, its menus and Settings. **Localization is open: the interface is English only.** Interface size, icon style, a listening pass with TalkBack and a physical-device audit are also open. |
+| Appearance, localization, accessibility | Partial | [System, Light and Dark](docs/APPEARANCE.md) for the palette, Settings, menus, editors, extension views and the emoji activity. Light text and control edges meet WCAG AA by measurement. TalkBack names, roles, states and headings are tested on the palette, its menus and Settings. [Interface size](docs/INTERFACE-SIZE.md) has Tinycast's Default, Large and Larger for the palette and what floats with it. **Localization is open: the interface is English only.** Icon style, a listening pass with TalkBack and a physical-device audit are also open. |
 
 ## Evidence and boundaries
 

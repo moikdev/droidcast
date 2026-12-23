@@ -136,6 +136,8 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
     val focus = remember { FocusRequester() }
     var fieldReady by remember { mutableStateOf(false) }
     val type = when (kind) { "note" -> "note"; "link" -> "quicklink"; "snippet" -> "snippet"; else -> "clip" }
+    // As in Tinycast, the interface size does not change the text of a note.
+    val textScale = if (kind == "note") 1f else InterfaceSize.current.scale
     val savedMessage = "${type.replaceFirstChar { it.uppercase() }} saved"
     fun save() {
         runCatching { store.saveEditor(draft) }
@@ -165,7 +167,7 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
             }
         }) {
         LaunchedEffect(fieldReady) { if (fieldReady) focus.requestFocus() }
-        Field("Title", title, { title = it; error = null }, "Give it a name", "editor-title", modifier = Modifier.focusRequester(focus).onGloballyPositioned { fieldReady = true })
+        InterfaceScale(textScale) { Field("Title", title, { title = it; error = null }, "Give it a name", "editor-title", modifier = Modifier.focusRequester(focus).onGloballyPositioned { fieldReady = true }) }
         Spacer(Modifier.height(16.dp))
         if (kind == "link") {
             Field("URL", body, { body = it; error = null }, "https://example.com/search?q={query}", "editor-body")
@@ -175,7 +177,7 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
             SnippetBodyField(snippetText) { body = it; error = null }
             Spacer(Modifier.height(16.dp)); Field("Keyword (optional)", alias, { alias = it; error = null }, "e.g. !sig", "editor-alias")
             Text("Type the keyword in the palette to find this snippet. Droidcast does not watch what you type in other apps.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
-        } else {
+        } else InterfaceScale(textScale) {
             OutlinedTextField(body, { body = it }, label = { Text(if (kind == "note") "Note" else "Text") }, placeholder = { Text(if (kind == "note") "Start writing…" else "Your saved text") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 260.dp).testTag("editor-body"), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, lineHeight = 22.sp), shape = RoundedCornerShape(10.dp), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
         }

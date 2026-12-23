@@ -21,9 +21,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.ScaledDialog
+import dev.tinycast.android.ofWindow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -178,11 +179,11 @@ internal fun NativeFormFilePicker(root: JSONObject, field: JSONObject, owner: Fo
             .semantics { contentDescription = title; stateDescription = label }) { Text(label, fontSize = 14.sp, lineHeight = 20.sp) }
     if (!options.files && !options.directories) Text("This field allows no new documents.", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
     val token = opening
-    if (token != null) Dialog(onDismissRequest = { if (opening === token) { stop(); opening = null } },
+    if (token != null) ScaledDialog(onDismissRequest = { if (opening === token) { stop(); opening = null } },
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
         FormPickerBackdrop()
         Surface(Modifier.padding(12.dp).widthIn(max = 560.dp).fillMaxWidth()
-            .heightIn(max = (LocalConfiguration.current.screenHeightDp - 48).coerceAtLeast(160).dp)
+            .heightIn(max = (LocalConfiguration.current.screenHeightDp - 48).coerceAtLeast(160).dp.ofWindow())
             .testTag("extension-files-dialog-$id"), shape = MaterialTheme.shapes.extraLarge, color = PaletteTheme.surface) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(title, fontSize = 18.sp, lineHeight = 26.sp, color = PaletteTheme.ink)

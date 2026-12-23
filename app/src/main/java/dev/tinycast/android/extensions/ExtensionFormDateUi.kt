@@ -18,9 +18,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import dev.tinycast.android.InterfaceSize
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.ScaledDialog
+import dev.tinycast.android.ofWindow
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalTime
@@ -83,8 +85,8 @@ private fun pickerVisibleHeight(parent: android.view.View, parentIme: WindowInse
     // keeps the same dimensions while the keyboard opens or closes.
     val imeBottom = parentIme.getBottom(density)
     val height = remember(parent, observedHeight, imeBottom, configuration) { visibleHeight() }
-    return if (height > 0) minOf(with(density) { height.toDp() }, configuration.screenHeightDp.dp)
-        else configuration.screenHeightDp.dp
+    return if (height > 0) minOf(with(density) { height.toDp() }, configuration.screenHeightDp.dp.ofWindow())
+        else configuration.screenHeightDp.dp.ofWindow()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -158,8 +160,10 @@ internal fun NativeFormDatePicker(field: JSONObject, owner: FormFieldOwner?, liv
                 }
                 return formDateFromLocal(day, clock, if (allDay) FormDateKind.DATE else FormDateKind.DATE_TIME, zone, initialValue?.offset)
             }
-            Dialog(onDismissRequest = { if (opening === token) opening = null },
-                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            // Material's calendar cannot shrink: it needs 360 dp, and the dialog adds 40 dp around it.
+            val scale = (LocalConfiguration.current.screenWidthDp / 400f).coerceIn(1f, InterfaceSize.current.scale)
+            ScaledDialog(onDismissRequest = { if (opening === token) opening = null },
+                properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false), scale = scale) {
                 FormPickerBackdrop(resizeForIme = true)
                 val visibleHeight = pickerVisibleHeight(parentView, parentIme)
                 val compact = visibleHeight < 200.dp

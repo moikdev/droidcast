@@ -185,7 +185,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                 androidx.core.view.ViewCompat.getWindowInsetsController(view)?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
             }
         }
-        val scrollHistory = remember(columns) { PaletteScrollHistory() }
+        val scrollHistory = remember(columns, InterfaceSize.current) { PaletteScrollHistory() }
         val resultIds = remember(results) { results.map { it.id } }
         SideEffect {
             val index = store.selected.coerceIn(0, results.lastIndex.coerceAtLeast(0))

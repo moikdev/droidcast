@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,6 +60,7 @@ internal object Appearance {
      */
     fun follow(activity: ComponentActivity, darkTheme: Int, lightTheme: Int, edgeToEdge: Boolean = true) {
         mode = AppearanceMode.of(preferences(activity).all[KEY])
+        InterfaceSize.current = InterfaceSize.of(preferences(activity).all[InterfaceSize.KEY])
         systemDark = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         var ownsBars = edgeToEdge
         fun apply(dark: Boolean) {
@@ -79,25 +81,37 @@ internal fun themedVariant(value: JSONObject): Any? =
     (if (Appearance.dark) listOf("dark", "light") else listOf("light", "dark"))
         .firstNotNullOfOrNull { side -> value.opt(side)?.takeIf { it != JSONObject.NULL } }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppearanceChoice() {
     val context = LocalContext.current
-    Text("Color mode", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-    Text("System follows your device's dark theme setting.", fontSize = 11.sp, lineHeight = 16.sp,
+    SettingsChoice("Color mode", "System follows your device's dark theme setting.", "settings-appearance",
+        AppearanceMode.entries.map { it.id to it.label }, Appearance.mode.id) { Appearance.choose(context, AppearanceMode.of(it)) }
+    HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 16.dp))
+    SettingsChoice("Interface size", "Resizes the palette, its menus and dialogs. Settings and the text of a note keep their size.",
+        "settings-interface-size", InterfaceSize.entries.map { it.id to it.label }, InterfaceSize.current.id) {
+        InterfaceSize.choose(context, InterfaceSize.of(it))
+    }
+}
+
+/** One choice from a few. [options] are id to label; each chip's tag is [tag] and its id. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SettingsChoice(title: String, detail: String, tag: String, options: List<Pair<String, String>>, chosen: String, choose: (String) -> Unit) {
+    Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    Text(detail, fontSize = 11.sp, lineHeight = 16.sp,
         color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-    FlowRow(Modifier.fillMaxWidth().selectableGroup().testTag("settings-appearance"),
+    FlowRow(Modifier.fillMaxWidth().selectableGroup().testTag(tag),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        AppearanceMode.entries.forEach { mode ->
-            val chosen = Appearance.mode == mode
+        options.forEach { (id, label) ->
+            val selected = id == chosen
             val shape = RoundedCornerShape(8.dp)
-            Row(Modifier.clip(shape).background(if (chosen) PaletteTheme.selection else PaletteTheme.surface)
-                .border(1.dp, if (chosen) PaletteTheme.ink else PaletteTheme.outline, shape)
-                .selectable(chosen, role = Role.RadioButton) { Appearance.choose(context, mode) }
-                .heightIn(min = 48.dp).padding(horizontal = 16.dp).testTag("settings-appearance-${mode.id}"),
+            Row(Modifier.clip(shape).background(if (selected) PaletteTheme.selection else PaletteTheme.surface)
+                .border(1.dp, if (selected) PaletteTheme.ink else PaletteTheme.outline, shape)
+                .selectable(selected, role = Role.RadioButton) { choose(id) }
+                .heightIn(min = 48.dp).padding(horizontal = 16.dp).testTag("$tag-$id"),
                 verticalAlignment = Alignment.CenterVertically) {
-                if (chosen) Text("✓", fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp).clearAndSetSemantics {})
-                Text(mode.label, fontSize = 13.sp)
+                if (selected) Text("✓", fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp).clearAndSetSemantics {})
+                Text(label, fontSize = 13.sp)
             }
         }
     }
