@@ -29,7 +29,7 @@ internal fun gridSections(root: JSONObject, query: String): List<ExtensionGridSe
         val p = item.props()
         val id = p.optString("id", item.optString("id"))
         val key = id.takeIf { it.isNotBlank() && seen.add(it) } ?: "${item.optString("id")}-${generated++}"
-        ExtensionGridItem(item, key, id, p.optString("title"), p.optString("subtitle"))
+        ExtensionGridItem(item, key, id, extensionLabelText(p.opt("title")), extensionLabelText(p.opt("subtitle")))
     }.filter { item ->
         !filtering || query.isBlank() || extensionSearchText(item.title, item.subtitle,
             item.node.props().optJSONArray("keywords")).contains(query, ignoreCase = true)
@@ -48,7 +48,7 @@ internal fun gridSections(root: JSONObject, query: String): List<ExtensionGridSe
             "Grid.Section" -> {
                 flush()
                 val found = items(node)
-                if (found.isNotEmpty()) sections.add(ExtensionGridSection(node.optString("id"), node.props().optString("title"), node.props().optString("subtitle"), found, node.props()))
+                if (found.isNotEmpty()) sections.add(ExtensionGridSection(node.optString("id"), extensionLabelText(node.props().opt("title")), extensionLabelText(node.props().opt("subtitle")), found, node.props()))
             }
             "Grid.Item" -> loose.add(node)
             else -> node.children().forEach(::visit)

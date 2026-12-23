@@ -212,4 +212,11 @@ class ExtensionViewsDeviceTest {
         compose.onNodeWithTag("extension-unsupported-view").assertTextEquals("Droidcast cannot show this command’s MenuBarExtra view.")
         capture("unsupported-view")
     }
+    /** Android's own JSON reads a null as the word "null", which the JVM tests cannot show. */
+    @Test fun textAnExtensionSetsToNullIsMissingRatherThanTheWordNull() {
+        assertEquals("7", rowAccessories(JSONObject("""{"props":{"accessories":[{"text":"7","tooltip":null}]}}""")).single().description)
+        val section = gridSections(JSONObject("""{"type":"Grid","props":{},"children":[{"id":1,"type":"Grid.Section","props":{"title":null,"subtitle":null},
+            "children":[{"id":2,"type":"Grid.Item","props":{"title":null,"subtitle":null}}]}]}"""), "").single()
+        assertEquals(listOf("", "", "", ""), listOf(section.title, section.subtitle, section.items.single().title, section.items.single().subtitle))
+    }
 }

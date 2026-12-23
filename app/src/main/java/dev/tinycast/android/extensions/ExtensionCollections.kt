@@ -101,7 +101,7 @@ internal fun ExtensionSearchDropdown(root: JSONObject, state: ExtensionDropdownS
         }
     }
     val title = options.firstOrNull { it.props().optString("value") == state.value }?.props()?.optString("title") ?: "Filter"
-    val label = props.optString("tooltip").ifBlank { "Filter" }
+    val label = (props.opt("tooltip") as? String).orEmpty().ifBlank { "Filter" }
     Box {
         TextButton(onClick = { state.open = true }, modifier = Modifier.heightIn(min = 48.dp).testTag(tag).semantics { contentDescription = "$label: $title" }) {
             Text(title, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = maxWidth))
@@ -133,12 +133,13 @@ internal fun rowAccessories(row: JSONObject, now: Instant = Instant.now(), zone:
         val kind = listOf("tag", "text", "date").firstOrNull { !accessory.isNull(it) }
         val wrapped = kind?.let(accessory::opt)
         val value = if (wrapped is JSONObject && wrapped.has("value")) wrapped.opt("value") else wrapped
-        val date = (value as? JSONObject)?.optString("\$date")?.let { runCatching { Instant.parse(it) }.getOrNull() }
-        val text = when { date != null -> relativeDate(date, now); value is String -> value; value is Number -> value.toString(); else -> "" }
+        // An extension can write any date itself, including one no calendar can show.
+        val date = (value as? JSONObject)?.optString("\$date")?.let { runCatching { Instant.parse(it).atZone(zone) }.getOrNull() }
+        val text = when { date != null -> relativeDate(date.toInstant(), now); value is String -> value; value is Number -> value.toString(); else -> "" }
         val icon = accessory.opt("icon")?.takeIf { it != JSONObject.NULL }
         if (text.isBlank() && icon == null) null
         else RowAccessory(text, (wrapped as? JSONObject)?.opt("color"), icon, kind == "tag" && text.isNotBlank(),
-            accessory.optString("tooltip").ifBlank { date?.let { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).format(it.atZone(zone)) } ?: text })
+            (accessory.opt("tooltip") as? String).orEmpty().ifBlank { date?.let(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)::format) ?: text })
     }
 
 internal fun relativeDate(date: Instant, now: Instant): String {

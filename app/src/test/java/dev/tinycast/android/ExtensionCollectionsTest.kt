@@ -34,6 +34,10 @@ class ExtensionCollectionsTest {
         assertEquals("Due", found[3].description); assertEquals("Later", found[4].description); assertTrue(found[2].description.contains("2026"))
         assertEquals("star-16", found[1].icon); assertEquals("raycast-green", found[1].color)
     }
+    @Test fun aDateOutsideTheCalendarIsLeftOut() {
+        val row = JSONObject("""{"props":{"accessories":[{"date":{"${'$'}date":"+1000000000-12-31T23:59:59Z"}},{"date":{"${'$'}date":"-1000000000-01-01T00:00:00Z"}},{"text":"kept"}]}}""")
+        assertEquals(listOf("kept"), rowAccessories(row, now, ZoneOffset.UTC).map { it.text })
+    }
     @Test fun relativeDatesCoverEveryUnitInBothDirections() {
         fun at(seconds: Long) = relativeDate(now.plusSeconds(seconds), now)
         assertEquals("now", at(-59)); assertEquals("1m", at(-60)); assertEquals("59m", at(-3599)); assertEquals("23h", at(-86_399))
