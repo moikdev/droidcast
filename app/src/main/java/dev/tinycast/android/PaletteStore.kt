@@ -40,6 +40,9 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     var notes by mutableStateOf(read("notes")); private set
     var links by mutableStateOf(read("links")); private set
     var clips by mutableStateOf(read("clips")); private set
+    internal val clipImages = ClipImages.get(application)
+    internal var clipImage by mutableStateOf<ClipImageSession?>(null)
+    internal var clipType by mutableStateOf(ClipType.ALL)
     var snippets by mutableStateOf(read("snippets")); private set
     var files by mutableStateOf(read("files")); private set
     var pins by mutableStateOf(readPins()); private set
@@ -159,7 +162,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("new-link", "Create a quicklink", "Turn a website or search into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
         Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),
         Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
-        Command("save-clip", "Save clipboard text", "Keep the current clip in your local collection", icon = "clipboard", keywords = "copy paste history save", alias = "clip"),
+        Command("save-clip", "Save clipboard", "Keep the text or image you just copied", icon = "clipboard", keywords = "copy paste history save text image picture", alias = "clip"),
+        Command("search-clips", "Search saved clips", "Find text, links, images and colors you saved", icon = "clipboard", keywords = "clipboard history paste image link color browse"),
         Command("shortcuts", "Keyboard shortcuts", "Record global and per-command shortcuts", icon = "keyboard", keywords = "help hotkey keys ctrl space global configure bindings", alias = "keys"),
         Command("settings", "Android settings", "Open device settings", icon = "settings", keywords = "android system device configuration preferences", alias = "settings"),
         Command("app-settings", "Droidcast preferences", "Global shortcut, privacy & app information", icon = "settings", keywords = "accessibility global keyboard permission setup", alias = "prefs"),
@@ -172,6 +176,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
         clips.map { Command(it.id, it.title, "Saved text · Enter to copy", Kind.CLIP, "clipboard", it.body, it.body) } +
+        clipImages.items.map { it.command() } +
         snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", it.body, it.body, keyword = it.alias) } +
         files.map { Command(it.id, it.title, "Recent document · permission granted by you", Kind.FILE, "folder", it.title, it.body) } +
         folderSearch.matches.map { it.command() } + folderSearch.retainedCommands(pins + aliases.keys)
@@ -235,6 +240,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         clearTextReview()
         extensions.close()
         snippetSession = null
+        closeClipImage()
         retainedEditorDraft = null
         editing = null
         if (ShortcutRuntime.recordingOwner === this) ShortcutRuntime.recordingOwner = null
@@ -337,6 +343,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Snippets" -> Kind.SNIPPET; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }
         val all = commands().filter { filter == null || it.kind == filter }.filter { category != "Pinned" || it.id in pins }
             .filter { category != "Files" || folderSearch.type == FileSearchType.ALL || it.mimeType?.let(folderSearch.type::acceptsMime) == true }
+            .filter { category != "Clips" || clipType.accepts(it) }
         val result = CommandSearch.find(all, q, pins, usage).toMutableList()
         if (filter == null && category != "Pinned") {
             val calculation = Calculator.evaluateSearch(q)
@@ -379,8 +386,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Throwable) { extensions.error = e.message ?: "Uninstallation failed" }
     } }
-    fun filter(value: String) { category = value; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
-    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; cancelShortcutRecording(toManager = false); category = "All"; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
+    fun filter(value: String) { category = value; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
+    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
     fun used(id: String) { usage = usage + (id to ((usage[id] ?: 0).coerceAtMost(Int.MAX_VALUE - 1) + 1)); PalettePreferences.write(prefs, "usage", JSONObject(usage).toString()) }
     fun togglePin(id: String) { pins = if (id in pins) pins - id else pins + id; PalettePreferences.write(prefs, "pins", pins) }
     private fun aliasInUse(id: String?, alias: String, commands: List<Command>, overrides: Map<String, String>): Boolean =
@@ -432,8 +439,10 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             }
         }
         if (kind == "snippets") SnippetRules.validate(item)
+        if (kind == "clips") ClipText.validate(item)
         val old = when (kind) { "notes" -> notes; "links" -> links; "clips" -> clips; "snippets" -> snippets; else -> read("files") }
-        val next = (listOf(item) + old.filter { it.id != item.id }).let { if (kind == "clips") it.take(100) else it }
+        val next = listOf(item) + old.filter { it.id != item.id }
+        if (kind == "clips") require(next.size <= ClipText.MAX_COUNT) { "Delete a saved clip first. Droidcast keeps up to ${ClipText.MAX_COUNT}." }
         if (kind == "snippets") require(next.size <= SnippetRules.MAX_COUNT) { "Delete a snippet first. Droidcast keeps up to ${SnippetRules.MAX_COUNT}." }
         if (kind == "links" && alias != null) {
             PalettePreferences.writeLinkAlias(prefs, encodeItems(next), aliases, item.id)
@@ -442,6 +451,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         return item.id
     }
     fun delete(id: String) {
+        clipImages.delete(id)
         listOf("notes", "links", "clips", "snippets", "files").forEach { key ->
             val old = read(key)
             val next = old.filter { it.id != id }
