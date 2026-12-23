@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -145,6 +144,6 @@ private fun NoteCounts(draft: NoteDraft, modifier: Modifier) {
             value = "${"%,d".format(words)} ${if (words == 1) "word" else "words"} · ${"%,d".format(text.length)} ${if (text.length == 1) "character" else "characters"}"
         }
     }
-    Text(label, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+    Text(label, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 3,
         textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = modifier.padding(horizontal = 8.dp).testTag("note-counts"))
 }

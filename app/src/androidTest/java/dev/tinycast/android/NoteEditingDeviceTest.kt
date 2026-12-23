@@ -3,7 +3,6 @@ package dev.tinycast.android
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.os.Build
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -42,8 +41,8 @@ class NoteEditingDeviceTest {
     /** Puts the cursor at `|`, and shows it there again. */
     private fun put(marked: String) {
         ui { place(marked) }
-        // Replacing the whole text restarts the keyboard, and Android 8 sends keys to the old session until that is done.
-        if (Build.VERSION.SDK_INT < 28) SystemClock.sleep(500)
+        // Replacing the whole text restarts the keyboard, and a key sent before that is done goes to its old session.
+        SystemClock.sleep(500)
     }
     private fun marked() = ui { StringBuilder(field.text).insert(field.selectionStart, '|').toString().also { assertEquals(field.selectionStart, field.selectionEnd) } }
     private fun key(code: Int, meta: Int = 0) {
