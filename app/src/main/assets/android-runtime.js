@@ -78,10 +78,16 @@
   function nativeSearch(view, react) {
     if (!nativeSearches.has(view)) nativeSearches.set(view, new Proxy(view, {
       apply(target, receiver, args) {
-        const props = args[0], received = react.useRef(undefined);
+        const props = args[0], received = react.useRef(undefined), [, publish] = react.useReducer(version => version + 1, 0);
         if (typeof props?.onSearchTextChange !== "function") return Reflect.apply(target, receiver, args);
+        // Giving two searches the same answer changes no state. The native field
+        // still has to learn that the answer covers the newer one.
         return Reflect.apply(target, receiver, [{...props, __androidSearchReceived: received.current,
-          onSearchTextChange(text) { received.current = text; return Reflect.apply(props.onSearchTextChange, this, [text]); }}, ...args.slice(1)]);
+          onSearchTextChange(text) {
+            received.current = text;
+            try { return Reflect.apply(props.onSearchTextChange, this, [text]); }
+            finally { if (props.searchText !== undefined) publish(); }
+          }}, ...args.slice(1)]);
       }
     }));
     return nativeSearches.get(view);

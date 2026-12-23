@@ -75,6 +75,9 @@ test('lists and grids report the last search text they were given', () => {
     assert.equal(render().onSearchTextChange('ab'), marker); assert.deepEqual(received, ['ab']);
     assert.equal(render().__androidSearchReceived, 'ab');
     const plain = Object.freeze({searchText: 'x'}); assert.equal(api[kind](plain), plain);
+    // The same answer to two searches changes no state, so the adapter publishes that it covers the newer one.
+    assert.equal(f.react.publications, 1); render().onSearchTextChange('abc'); assert.equal(f.react.publications, 2);
+    api[kind]({onSearchTextChange() {}}).onSearchTextChange('uncontrolled'); assert.equal(f.react.publications, 2);
   }
 });
 test('full-day dates use the reserved millisecond, including non-midnight and invalid dates', () => {

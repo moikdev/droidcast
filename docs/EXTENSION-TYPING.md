@@ -54,7 +54,7 @@ returned "Demtxto1"
 
 The Android adapter counts how many edits each form field has handled and publishes that number with the field. Droidcast ignores an answer until it covers the newest edit. That answer is then final, so an extension can still change the text, reject it or clear the field. The caret keeps its distance from the end of the text.
 
-A list or grid search field works from the text itself. An answer that repeats an earlier search is ignored. Text the extension made itself, such as an upper-case copy, waits until the extension has received the newest search.
+A list or grid search field works from the text itself. An answer that repeats an earlier search is ignored. Text the extension made itself, such as an upper-case copy, waits until the extension has received the newest search. The adapter reports that even when the extension gives two searches the same answer.
 
 The upstream runtime files are unchanged.
 

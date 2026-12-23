@@ -168,4 +168,10 @@ class ExtensionTypingDeviceTest {
         SystemClock.sleep(300); assertEquals("QUICK FIND", shown("extension-search"))
         assertEquals("Searching QUICK FIND", activeRoot(catalog.runtimeTree)!!.nodes("List.Item").single().props().optString("title"))
     }
+    /** The last searches all get the same answer, so the extension's own state stops changing. */
+    @Test fun aSearchTheExtensionCutsShortShowsItsAnswer() {
+        open("finder"); connection("extension-search").type("quick finder")
+        try { compose.waitUntil(8_000) { shown("extension-search") == "QUICK FIND" } } catch (_: ComposeTimeoutException) { }
+        assertEquals("QUICK FIND", shown("extension-search"))
+    }
 }
