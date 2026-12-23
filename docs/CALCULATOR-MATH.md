@@ -69,3 +69,22 @@ Also different, outside those counts:
 A question can have 256 characters and brackets can nest 64 deep. Tests give the calculator deep brackets, towers of powers, huge factorials and combinations, and 80,000 random questions. Each hand-written case must answer or give up within a second.
 
 The engine, unit table and test cases are ported from [Tinycast](https://github.com/abue-ammar/tinycast)'s CalculatorEngine under AGPL-3.0.
+
+## Captures
+
+Real app on API 36 emulators, with nothing seeded.
+
+| Before | After |
+| --- | --- |
+| ![A loan question offers only a web search](screenshots/calculator-math/before-loan.png) | ![The monthly payment is 1,073.643246](screenshots/calculator-math/tablet-loan.png) |
+| ![Weights in brackets offer only a web search](screenshots/calculator-math/before-units.png) | ![3 percent of 15 kg is 0.45 kg](screenshots/calculator-math/tablet-units.png) |
+
+| Split bill | Large number | Still a search |
+| --- | --- | --- |
+| ![34 per person](screenshots/calculator-math/tablet-split.png) | ![1,200,000](screenshots/calculator-math/tablet-large.png) | ![Prime video offers a web search](screenshots/calculator-math/tablet-search.png) |
+
+Phone size, and phone size at 200% font. The long question is shown after scrolling:
+
+| Phone | 200% font | 200% font, scrolled |
+| --- | --- | --- |
+| ![Loan on a phone](screenshots/calculator-math/phone-loan.png) | ![Split bill at 200% font](screenshots/calculator-math/phone-200-split.png) | ![Loan at 200% font](screenshots/calculator-math/phone-200-scrolled-loan.png) |
