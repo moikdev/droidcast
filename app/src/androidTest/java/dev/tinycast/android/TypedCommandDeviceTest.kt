@@ -132,6 +132,7 @@ class TypedCommandDeviceTest {
         compose.onNodeWithTag("emoji-actions").performClick()
         compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("emoji-action-keywords"))
         compose.onNodeWithTag("emoji-action-keywords").performClick()
+        compose.onNodeWithTag("emoji-keywords-field").assertIsFocused()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) compose.waitUntil(10000) { keyboardShown() }
         key(KeyEvent.KEYCODE_ESCAPE)
         compose.onNodeWithTag("emoji-keywords-field").assertDoesNotExist()
