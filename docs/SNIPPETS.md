@@ -38,4 +38,18 @@ References expand five levels deep. A reference that would repeat an open snippe
 - Droidcast does not watch what you type in other apps, so a keyword never expands by itself outside the palette. Pasting is up to you.
 - Tinycast's Markdown snippet files and the encrypted Raycast export are not read yet ([#24](https://github.com/moikdev/droidcast/issues/24)).
 
+## Verified on Android
+
+Real captures from `Tinycast_Tablet_API_36` (API 36), debug build of `2b66fe8`. Phone captures use the same emulator at 1080×2340 and 420 dpi. The oversize example was seeded into app storage, because typing it by hand is impractical.
+
+| Choose | Fill in | Copied |
+| --- | --- | --- |
+| ![Snippet found by its keyword](screenshots/snippets/tablet-keyword.png) | ![Filled fields and preview](screenshots/snippets/tablet-filled.png) | ![Copied result](screenshots/snippets/tablet-copied.png) |
+
+| Phone | Phone, 200% font | Too large to copy |
+| --- | --- | --- |
+| ![Phone fill-in](screenshots/snippets/phone-filled.png) | ![Phone fill-in at 200%](screenshots/snippets/phone200-filled.png) | ![Oversize explanation](screenshots/snippets/phone-error.png) |
+
+Known gap shared by every form: with the keyboard open, Back leaves the form instead of only hiding the keyboard ([#165](https://github.com/moikdev/droidcast/issues/165)).
+
 Snippets stay on the device and are included in [backups](BACKUP.md) when you select them.
