@@ -6,7 +6,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /**
- * Placeholder templates for snippets. A Kotlin port of the token grammar in Tinycast's
+ * Placeholder templates for snippets and quicklinks. A Kotlin port of the token grammar in Tinycast's
  * SnippetTemplateEngine (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar), with explicit
  * bounds on token length, reference depth and total work for untrusted imported templates.
  *
@@ -45,9 +45,12 @@ internal object TemplateEngine {
     fun expand(item: SavedItem, snippets: List<SavedItem>, context: Context, values: Map<String, String> = emptyMap()): Result =
         Expansion(context, values, snippets.sortedBy { it.id }).run(item.body, item.id)
 
-    /** Expands text with no snippet identity, so references have nothing to resolve. */
-    fun expand(text: String, context: Context, values: Map<String, String> = emptyMap()): Result =
-        Expansion(context, values, emptyList()).run(text, null)
+    /**
+     * Expands text with no snippet identity, so references have nothing to resolve. With [encode],
+     * as for a quicklink, values are percent-encoded unless the template says `raw` or encodes them itself.
+     */
+    fun expand(text: String, context: Context, values: Map<String, String> = emptyMap(), encode: Boolean = false): Result =
+        Expansion(context, values, emptyList(), encode).run(text, null)
 
     private sealed interface Segment {
         class Literal(val text: String) : Segment
@@ -65,7 +68,7 @@ internal object TemplateEngine {
         JSON_STRINGIFY("json-stringify"), RAW("raw")
     }
 
-    private class Expansion(val context: Context, val values: Map<String, String>, val snippets: List<SavedItem>) {
+    private class Expansion(val context: Context, val values: Map<String, String>, val snippets: List<SavedItem>, val encode: Boolean = false) {
         private val output = StringBuilder()
         private var cursor: Int? = null
         private val arguments = LinkedHashMap<String, Argument>()
@@ -80,6 +83,9 @@ internal object TemplateEngine {
             expand(parse(text), setOfNotNull(id), 0)
             return Result(output.toString(), cursor, arguments.values.toList(), missing.toList(), readsSelection, readsClipboard)
         }
+        /** Encoding comes last, so `uppercase` cannot rewrite the escapes. */
+        private fun modify(value: String, modifiers: List<Modifier>) = applyModifiers(value,
+            if (encode && Modifier.RAW !in modifiers && Modifier.PERCENT_ENCODE !in modifiers) modifiers + Modifier.PERCENT_ENCODE else modifiers)
         private fun append(value: String) {
             if (output.length + value.length > MAX_OUTPUT) throw TooLarge()
             output.append(value)
@@ -140,7 +146,7 @@ internal object TemplateEngine {
         }.getOrNull()
     }
 
-    private fun modify(value: String, modifiers: List<Modifier>): String = modifiers.fold(value) { text, modifier ->
+    private fun applyModifiers(value: String, modifiers: List<Modifier>): String = modifiers.fold(value) { text, modifier ->
         // Escaping can grow text sixfold per step, so a chain is bounded before each one.
         if (text.length > MAX_OUTPUT) throw TooLarge()
         when (modifier) {

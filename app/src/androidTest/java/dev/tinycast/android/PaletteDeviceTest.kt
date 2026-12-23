@@ -86,7 +86,7 @@ class PaletteDeviceTest {
         compose.onNodeWithTag("editor-title").performTextReplacement("Invalid")
         compose.onNodeWithTag("editor-body").performTextReplacement("javascript:alert(1)")
         compose.onNodeWithTag("save-editor").performClick()
-        compose.onNodeWithText("Enter a complete https:// or http:// URL").assertIsDisplayed()
+        compose.onNodeWithText("Droidcast does not open javascript: links").assertIsDisplayed()
     }
     @Test fun arrowNavigationAndPinShortcut() {
         search("Calculator")

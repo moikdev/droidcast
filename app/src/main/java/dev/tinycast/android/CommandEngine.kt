@@ -22,7 +22,9 @@ data class Command(
     val alias: String = "",
     val mimeType: String? = null,
     /** A snippet's own trigger word: found like an alias, but user text rather than a palette alias. */
-    val keyword: String = ""
+    val keyword: String = "",
+    /** Text typed after a quicklink's alias, for its first field. */
+    val argument: String? = null
 ) {
     val trigger: String get() = alias.ifBlank { keyword }
 }

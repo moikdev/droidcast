@@ -55,7 +55,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     when (dialog) {
         "updates" -> UpdatesPalette(store.updates, close)
         "note", "link", "clip", "snippet" -> Editor(store, dialog, close)
-        "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, copy, close) }
+        "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, { text -> if (it.link) run(Command("link-open", it.item.title, "", payload = text)) else { copy(text); close() } }, close) }
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
             Text("IN DROIDCAST", color = ink, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 8.dp))
             listOf("Focus search" to "Ctrl + L", "Open actions" to "Ctrl + K", "Navigate results" to "↑ / ↓", "Run selected command" to "Enter", "Pin / unpin selected" to "Ctrl + D", "Create a note" to "Ctrl + N", "Switch category" to "Ctrl + 1…8", "Save an editor" to "Ctrl + S / Ctrl + Enter", "Clear, go back, dismiss" to "Esc").forEach { ShortcutRow(it.first, it.second) }
@@ -107,20 +107,6 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
                 Button(onClick = { store.delete(selected.id); close() }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEBABAA)), modifier = Modifier.testTag("confirm-delete")) { Text(if (selected.kind == Kind.FILE) "Remove" else "Delete") }
             }
         }
-        "link-query" -> {
-            val link = store.editing ?: return
-            val draft = store.editorDraft("link-query")
-            val view = LocalView.current
-            Shell(link.title, "What would you like to search for?", close) {
-                Field("Search terms", draft.argument, { draft.argument = it }, "Type your query", "link-query-field")
-                Button(onClick = {
-                    if (view.hasWindowFocus() && store.ownsEditorDraft(draft) && draft.argument.isNotBlank()) {
-                        val url = link.body.replace("{query}", android.net.Uri.encode(draft.argument))
-                        run(Command(link.id, link.title, link.body, Kind.LINK, "link", payload = url))
-                    }
-                }, enabled = draft.argument.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) { Text("Open quicklink") }
-            }
-        }
     }
 }
 
@@ -155,7 +141,7 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
                         modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    if(kind == "snippet") SnippetInsertButton(snippetText) { body = it; error = null }
+                    if(kind == "snippet" || kind == "link") SnippetInsertButton(snippetText, link = kind == "link") { body = it; error = null }
                     else if(LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f) Text("Ctrl + S", color=muted,fontSize=11.sp)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = close,modifier=Modifier.heightIn(min=48.dp).testTag("cancel-editor")) { Text("Cancel", color = muted) }
@@ -168,8 +154,8 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
         Field("Title", title, { title = it; error = null }, "Give it a name", "editor-title", modifier = Modifier.focusRequester(focus).onGloballyPositioned { fieldReady = true })
         Spacer(Modifier.height(16.dp))
         if (kind == "link") {
-            Field("URL", body, { body = it; error = null }, "https://example.com/search?q={query}", "editor-body")
-            Text("Add {query} for a search command. Use an alias like g, then type g android tablets in the palette.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
+            LinkField(snippetText) { body = it; error = null }
+            Text("Add {query} for a search command, or insert other placeholders. With the alias g, type g android tablets to fill the first one. App links such as mailto:, tel: and geo: work too.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
             Spacer(Modifier.height(16.dp)); Field("Alias (optional)", alias, { alias = it; error = null }, "e.g. g", "editor-alias")
         } else if (kind == "snippet") {
             SnippetBodyField(snippetText) { body = it; error = null }
