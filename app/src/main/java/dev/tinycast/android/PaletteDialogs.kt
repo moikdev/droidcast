@@ -56,6 +56,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
         "updates" -> UpdatesPalette(store.updates, close)
         "note", "link", "clip", "snippet" -> Editor(store, dialog, close)
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, copy, close) }
+        "camera" -> CameraScreen(store.camera, { store.message = it }, close)
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
             Text("IN DROIDCAST", color = ink, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 8.dp))
             listOf("Focus search" to "Ctrl + L", "Open actions" to "Ctrl + K", "Navigate results" to "↑ / ↓", "Run selected command" to "Enter", "Pin / unpin selected" to "Ctrl + D", "Create a note" to "Ctrl + N", "Switch category" to "Ctrl + 1…8", "Save an editor" to "Ctrl + S / Ctrl + Enter", "Clear, go back, dismiss" to "Esc").forEach { ShortcutRow(it.first, it.second) }

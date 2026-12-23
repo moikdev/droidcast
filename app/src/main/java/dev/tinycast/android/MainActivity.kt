@@ -318,6 +318,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "new-note" -> { store.editing = null; store.dialog = "note" }
                 "new-link" -> { store.editing = null; store.dialog = "link" }
                 "new-snippet" -> { store.discardEditorDraft(); store.editing = null; store.dialog = "snippet" }
+                "open-camera" -> { store.camera.open(); store.focusEpoch++; store.dialog = "camera" }
                 "search-snippets" -> store.filter("Snippets")
                 "snippet-preview" -> openSnippet(command.payload, preview = true)
                 "browse-files" -> openDocument.launch(arrayOf("*/*"))

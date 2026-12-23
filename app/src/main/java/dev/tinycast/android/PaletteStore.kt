@@ -30,6 +30,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     val extensions = ExtensionCatalog(application)
     val folderSearch = FolderSearch(application, viewModelScope)
     val emoji = EmojiStore(application, viewModelScope)
+    internal val camera = CameraModel(application, viewModelScope) { message = it }
     private val prefs = application.getSharedPreferences("palette", Context.MODE_PRIVATE)
     private val recentDocumentGrants = RecentDocumentGrants(
         prefs, application.contentResolver, folderSearch::configuredTreeUrisForGrantCleanup
@@ -159,6 +160,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("new-link", "Create a quicklink", "Turn a website or search into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
         Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),
         Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
+        Command("open-camera", "Open camera", "See yourself live and take a photo", icon = "camera", keywords = "photo picture selfie webcam mirror capture"),
         Command("save-clip", "Save clipboard text", "Keep the current clip in your local collection", icon = "clipboard", keywords = "copy paste history save", alias = "clip"),
         Command("shortcuts", "Keyboard shortcuts", "Record global and per-command shortcuts", icon = "keyboard", keywords = "help hotkey keys ctrl space global configure bindings", alias = "keys"),
         Command("settings", "Android settings", "Open device settings", icon = "settings", keywords = "android system device configuration preferences", alias = "settings"),

@@ -37,7 +37,7 @@ Droidcast reproduces the central summon → search → run → dismiss workflow.
 | Settings workspace | Partial | Separate Raycast-inspired native preferences, settings search, central shortcuts/aliases, inline editing, folder scopes and backup. Appearance and advanced keyboard options remain open. |
 | Settings mirror/history | Missing | No editable settings file mirror or change history; [#27](https://github.com/moikdev/droidcast/issues/27). |
 | Dictation | Missing | No local speech model, microphone flow or dictation command; [#28](https://github.com/moikdev/droidcast/issues/28). |
-| Camera | Missing | No camera preview/capture command; [#29](https://github.com/moikdev/droidcast/issues/29). |
+| Camera | Partial | [Open camera](docs/CAMERA.md): live preview, front/back switch, front mirroring shared by preview and photo, explicit capture to Pictures/Droidcast, then copy, share or delete. Camera access is asked for only by the command, and the camera closes whenever the palette is hidden. The front camera and mirroring have not been checked on a device that has one. No pre-meeting preview or PNG copy; [#29](https://github.com/moikdev/droidcast/issues/29). |
 | MCP | Missing | No MCP transport/tool capability flow; [#30](https://github.com/moikdev/droidcast/issues/30). |
 | Frontmost app menu search | Replacement | No supported Android action-search equivalent; [#31](https://github.com/moikdev/droidcast/issues/31). |
 | Custom command library | Replacement | No scoped automation catalog/argument workflow; [#32](https://github.com/moikdev/droidcast/issues/32). |
