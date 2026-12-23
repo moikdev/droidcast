@@ -4,6 +4,7 @@ gradlew text eol=lf
 *.pdf binary
 *.png binary
 *.jar binary
+*.dict binary
 # Native captures and evidence logs are byte-hashed in their manifests.
 docs/validation/readiness/*.xml -text -whitespace
 docs/validation/touch-readability/*.xml -text -whitespace

@@ -373,7 +373,7 @@ internal fun primaryActionTitle(command:Command):String = when(command.kind) {
     Kind.FILE -> if(command.mimeType == "vnd.android.document/directory")"Browse Folder" else "Open File"
     Kind.LINK -> "Open Link"
     Kind.EXTENSION -> "Run Command"
-    Kind.COMMAND -> if(command.id=="web")"Search Web" else "Open Command"
+    Kind.COMMAND -> when(command.id) { "web" -> "Search Web"; "define" -> "Define Word"; else -> "Open Command" }
 }
 
 @Composable
@@ -485,6 +485,7 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "terminal", "command" -> { line(5f, 5f, 12f, 11f); line(12f, 11f, 5f, 17f); line(13f, 19f, 21f, 19f) }
             "note" -> { rect(5f, 3f, 14f, 18f); line(9f, 8f, 15f, 8f); line(9f, 12f, 15f, 12f); line(9f, 16f, 13f, 16f) }
             "snippet" -> { line(8f,4f,5f,4f); line(5f,4f,5f,20f); line(5f,20f,8f,20f); line(16f,4f,19f,4f); line(19f,4f,19f,20f); line(19f,20f,16f,20f); line(9f,9f,15f,9f); line(9f,12f,15f,12f); line(9f,15f,13f,15f) }
+            "book" -> { rect(5f,3f,14f,18f); line(9f,3f,9f,21f); line(12f,8f,16f,8f); line(12f,12f,16f,12f) }
             "calculator" -> { rect(5f, 2f, 14f, 20f); rect(8f, 5f, 8f, 4f, .5f); listOf(12f, 16f, 19f).forEach { y -> line(8f, y, 10f, y); line(14f, y, 16f, y) } }
             "folder" -> { val p = Path().apply { moveTo(3f*scale,7f*scale); lineTo(3f*scale,5f*scale); lineTo(10f*scale,5f*scale); lineTo(12f*scale,8f*scale); lineTo(21f*scale,8f*scale); lineTo(21f*scale,20f*scale); lineTo(3f*scale,20f*scale); close() }; drawPath(p,tint,style=Stroke(1.6f*scale)) }
             "clipboard" -> { rect(5f, 5f, 14f, 17f); rect(9f, 2f, 6f, 5f, 1f); line(9f,12f,15f,12f); line(9f,16f,14f,16f) }

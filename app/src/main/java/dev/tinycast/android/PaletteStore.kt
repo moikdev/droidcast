@@ -89,6 +89,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     /** An open snippet expansion. Held here so filled-in values survive rotation. */
     internal var snippetSession by mutableStateOf<SnippetSession?>(null)
 
+    internal val dictionary by lazy(LazyThreadSafetyMode.NONE) { DictionarySession(application, viewModelScope) }
+
     var actionCommand by mutableStateOf<Command?>(null)
     var message by mutableStateOf<String?>(null)
     var backupCategories by mutableStateOf(BackupCategory.entries.toSet())
@@ -151,6 +153,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     private fun catalog(): List<Command> = (listOf(
         Command("calculator", "Calculator", "Math, percentages & unit conversions", icon = "calculator", keywords = "math convert units temperature length weight", alias = "calc"),
         Command("emoji", "Search Emoji & Symbols", "Offline emoji, flags and common text symbols", icon = "keyboard", keywords = "emoji smiley face unicode characters picker symbols"),
+        Command("define", "Define word", "Look up a word offline, or type define and the word", icon = "book", keywords = "dictionary definition meaning synonym thesaurus lookup"),
         Command("new-note", "Create a note", "Capture a thought without breaking your flow", icon = "note", keywords = "write markdown new memo", alias = "note"),
         Command("browse-files", "Open a document", "Browse device & connected storage", icon = "folder", keywords = "file document storage picker", alias = "files"),
         Command("search-files", "Search files", "Search names and paths in folders you choose", icon = "folder", keywords = "file folder filename index find"),
@@ -341,6 +344,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (filter == null && category != "Pinned") {
             val calculation = Calculator.evaluateSearch(q)
             calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.result)) }
+            all.firstOrNull { it.id == "define" }?.let { define ->
+                val term = wordToDefine(q, define.alias) ?: return@let
+                result.removeAll { it.id == define.id }
+                result.add(0, define.copy(title = "Define “$term”", payload = term))
+            }
             val word = q.substringBefore(' ')
             all.firstOrNull { it.kind == Kind.LINK && it.alias.isNotBlank() && it.alias.equals(word, true) && q.contains(' ') }?.let {
                 result.removeAll { c -> c.id == it.id }

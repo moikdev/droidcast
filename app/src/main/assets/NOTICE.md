@@ -15,3 +15,5 @@ Tinycast Copyright (C) 2026 Abue Ammar. Android implementation and modifications
 Android/Compose dependencies and the Gradle wrapper retain their own upstream licenses. No upstream copyright or license notice is replaced by the Droidcast branding.
 
 The Android emoji picker also includes Unicode Emoji 18.0 and CLDR 49 data under Unicode-3.0. The full notice is bundled as `UNICODE-LICENSE`.
+
+Dictionary definitions come from [Open English WordNet](https://en-word.net/) 2026, Copyright 2019-present The Open English WordNet Team, under CC BY 4.0, derived from Princeton WordNet, Copyright 2011 Princeton University. `scripts/generate-dictionary.py` reformats them into `dictionary.dict`: relations other than synonyms, pronunciations and identifiers are left out. The exact release and checksum are in `third_party/open-english-wordnet`; both notices are bundled as `OEWN-LICENSE`.
