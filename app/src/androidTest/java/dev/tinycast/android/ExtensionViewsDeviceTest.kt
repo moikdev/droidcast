@@ -58,10 +58,12 @@ class ExtensionViewsDeviceTest {
         for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) instrumentation.sendKeySync(KeyEvent(now, now, action, code, 0, meta))
         compose.waitForIdle()
     }
-    private fun copied(expected: String) = compose.waitUntil(5_000) {
+    private fun copied(expected: String) {
         var text = ""
-        compose.runOnUiThread { text = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text.toString() }
-        text == expected
+        try { compose.waitUntil(5_000) {
+            compose.runOnUiThread { text = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text.toString() }
+            text == expected
+        } } catch (_: ComposeTimeoutException) { assertEquals(expected, text) }
     }
     private fun clearClipboard() = compose.runOnUiThread {
         compose.activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("test", "before"))
@@ -191,7 +193,7 @@ class ExtensionViewsDeviceTest {
         compose.onNodeWithText("It costs $5 and $6.", substring = true).assertExists()
         compose.onNodeWithTag("extension-markdown-formula-source").assertTextContains("pmatrix", substring = true)
         compose.onNodeWithTag("extension-link-title").assertTextEquals("reference link: Circle geometry, chapter 2")
-        assertTrue(shown("icon-check-circle-16") && shown("icon-compass-16"))
+        compose.waitUntil(10_000) { shown("icon-check-circle-16") && shown("icon-compass-16") }
         compose.onNodeWithText("Ink").assertExists()
         capture("detail-math-meta")
     }

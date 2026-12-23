@@ -342,6 +342,6 @@ private fun GridImage(visual: GridVisual.Image, tint: Color?, fill: Boolean, ima
         modifier = (if (visual.mask == "circle") Modifier.size(side) else Modifier.fillMaxSize()).clip(maskShape(visual.mask)).testTag("extension-grid-image-$index"),
         contentScale = if (fill || visual.mask == "circle") ContentScale.Crop else ContentScale.Fit, colorFilter = tint?.let { androidx.compose.ui.graphics.ColorFilter.tint(it) })
     else if (loaded == null) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-    else if (fallback != null) VisualIcon(fallback, tint, images, Modifier.size(side), side, "Fallback image")
+    else if (fallback != null) (if (fallback is GridVisual.Image) side else minOf(side * .8f, 56.dp)).let { VisualIcon(fallback, tint, images, Modifier.size(it), it, "Fallback image") }
     else Text("Image unavailable", color = PaletteTheme.secondary, fontSize = 10.sp, modifier = Modifier.testTag("extension-grid-image-error-$index"))
 }

@@ -723,9 +723,10 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         }else if(root==null){
             Column(Modifier.weight(1f).fillMaxWidth().testTag("extension-completion")) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
-                    if(!catalog.runtimeReady)CircularProgressIndicator(Modifier.size(30.dp))else Glyph("extension",ink,36)
+                    val unsupported=if(catalog.runtimeReady && command.mode == "view")unsupportedView(catalog.runtimeTree) else null
+                    if(!catalog.runtimeReady)CircularProgressIndicator(Modifier.size(30.dp))else if(unsupported==null)Glyph("extension",ink,36)
                     Text(catalog.runtimeStatus,fontSize=16.sp,color=ink,modifier=Modifier.padding(top=20.dp).testTag("extension-status"))
-                    if(catalog.runtimeReady && command.mode == "view") unsupportedView(catalog.runtimeTree)?.let {
+                    unsupported?.let {
                         Text("Droidcast cannot show this command’s $it view.",color=muted,fontSize=13.sp,lineHeight=20.sp,modifier=Modifier.padding(top=10.dp).testTag("extension-unsupported-view"))
                     }
                     if(catalog.runtimeReady && command.mode != "no-view")

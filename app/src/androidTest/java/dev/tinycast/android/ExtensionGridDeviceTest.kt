@@ -525,8 +525,10 @@ class ExtensionGridDeviceTest {
         compose.onNodeWithTag("extension-grid-count").assertTextEquals("17 results")
         key(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.onNodeWithTag("extension-actions").performClick(); compose.onNodeWithTag("extension-action-2").performClick()
-        compose.waitUntil(5000) { compose.onAllNodesWithTag("extension-grid-cell-15").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("extension-grid-cell-15").assertIsSelected()
+        // Reversing puts the selected card near the end, where the last page can arrive ahead of it.
+        val selected = hasContentDescription("Landscape 02") and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
+        compose.waitUntil(5000) { compose.onAllNodes(selected).fetchSemanticsNodes().size == 1 }
+        compose.onNode(selected).assertIsDisplayed()
         key(KeyEvent.KEYCODE_ENTER); compose.waitUntil(5000) { clip() == "grid-fixture:image-2" }
         capture("reordered-selection", "Landscape 02")
     }
