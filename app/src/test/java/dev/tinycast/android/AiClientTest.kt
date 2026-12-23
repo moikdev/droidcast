@@ -63,6 +63,30 @@ class AiClientTest {
         assertTrue(sent, sent.startsWith("POST /v1/messages ") && sent.contains("anthropic-version: 2026-10-21"))
     }
 
+    @Test fun aLongReplyIsShownLessOften() {
+        val start = "x".repeat(150_000)
+        respond { out, _ ->
+            out.head(); out.send("data: {\"choices\":[{\"delta\":{\"content\":\"$start\"}}]}\n\n")
+            repeat(50) { Thread.sleep(20); out.send("data: {\"choices\":[{\"delta\":{\"content\":\"y\"}}]}\n\n") }
+            out.send("data: {\"choices\":[{\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
+        }
+        val seen = mutableListOf<Int>()
+        runBlocking { client().reply(request) { if (it.length >= start.length) seen += it.length } }
+        assertEquals(start.length + 50, seen.last())
+        assertTrue("Shown ${seen.size} times in a second", seen.size <= 4)
+    }
+
+    @Test fun theRequestIsBuiltOffTheCallersThread() = runBlocking {
+        val caller = Thread.currentThread(); var builder: Thread? = null
+        val turns = object : AbstractList<AiTurn>() {
+            override val size = 1
+            override fun get(index: Int): AiTurn { builder = Thread.currentThread(); return AiTurn(true, "hi") }
+        }
+        respond { out, _ -> out.head(); out.send("data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n") }
+        client().reply(AiRequest("mock", turns)) { }
+        assertTrue(builder != null && builder !== caller)
+    }
+
     @Test fun aTruncatedStreamKeepsItsTextButFails() {
         respond { out, _ -> out.head(); out.send("data: {\"choices\":[{\"delta\":{\"content\":\"Half an ans\"}}]}\n\ndata: {\"choi") }
         val seen = mutableListOf<String>()

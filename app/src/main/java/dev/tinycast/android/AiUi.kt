@@ -31,6 +31,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -134,7 +135,27 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
     val chat = ai.chat
     val list = rememberLazyListState()
     val focus = remember { FocusRequester() }
-    LaunchedEffect(chat, chat.messages.size) { list.scrollToItem(0) }
+    // Remembered through rotation, so only a new message or another chat moves the list.
+    val latest = "${chat.id} ${chat.messages.size}"
+    var scrolled by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(latest) { if (scrolled != latest) { scrolled = latest; list.scrollToItem(0) } }
+    // The list is anchored to its newest end. Someone who scrolled up to read keeps their place while the reply grows below.
+    LaunchedEffect(list) {
+        var previous: Pair<Any, Int>? = null
+        snapshotFlow { list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }?.run { key to size } }.collect { newest ->
+            val grown = previous?.takeIf { it.first == newest?.first && ai.chat.replying }?.let { newest!!.second - it.second } ?: 0
+            if (grown > 0 && list.firstVisibleItemScrollOffset > 0) list.dispatchRawDelta(grown.toFloat())
+            previous = newest
+        }
+    }
+    // A failed or stopped reply shows a note that is read out. A finished one would only make "Replying…" disappear.
+    val view = LocalView.current
+    val message = chat.messages.lastOrNull()
+    var waiting by remember(message) { mutableStateOf(false) }
+    LaunchedEffect(message, message?.state) {
+        if (message?.state == AiMessageState.REPLYING) waiting = true
+        else if (waiting) { waiting = false; if (message?.state == AiMessageState.COMPLETE && message.note == null) view.announceForAccessibility("Reply finished") }
+    }
     AiFrame(chat.title ?: "AI chat", "Back to commands", close, {
         AiIcon("menu", "Saved chats", "ai-open-chats") { go("ai-chats") }
         AiIcon("settings", "AI settings", "ai-open-setup") { go("ai-setup") }
@@ -192,7 +213,9 @@ private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, 
         if (message.text.isNotBlank()) SelectionContainer(Modifier.testTag("ai-answer")) {
             // Pictures are named, never loaded: fetching one would contact an address the model chose.
             NativeMarkdownContent(message.text, onLink = { if (it.destination.startsWith("https://") || it.destination.startsWith("http://")) runCatching { links.openUri(it.destination) } },
-                image = { picture, modifier, _ -> Text("[Image: ${picture.alternative.ifBlank { picture.source }}]", fontSize = 13.sp, color = PaletteTheme.secondary, modifier = modifier) })
+                image = { picture, modifier, _ -> Text("[Image: ${picture.alternative.ifBlank { picture.source }}]", fontSize = 13.sp, color = PaletteTheme.secondary, modifier = modifier) },
+                // About as tall as the result, so the list doesn't jump when a reply finishes or the screen rotates.
+                loading = { Text(message.text, fontSize = 14.sp, lineHeight = 22.sp) })
         }
         message.note?.let { AiNote(it, message.state == AiMessageState.FAILED, "ai-note") }
         Row {
@@ -252,6 +275,7 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
 /** The form's text, kept in memory only: a typed key must never reach saved instance state. */
 internal class AiSetup(app: Application) : AndroidViewModel(app) {
     private val ai = Ai.get(app)
+    private var loaded: AiConfig? = null
     var provider by mutableStateOf(AiProvider.OPENAI); private set
     var address by mutableStateOf("")
     var localHttp by mutableStateOf(false)
@@ -264,12 +288,14 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     init { reset() }
 
     fun reset() {
-        val config = ai.config
+        val config = ai.config.also { loaded = it }
         provider = config?.provider ?: AiProvider.OPENAI
         address = config?.endpoint?.base ?: provider.address
         localHttp = config?.endpoint?.local == true
         key = ""; model = config?.model.orEmpty(); models = emptyList(); choosing = false; error = null
     }
+    /** The provider may have been changed or removed in another window since this form was filled in. */
+    fun refresh() { if (ai.config != loaded) reset() }
     fun choose(value: AiProvider) {
         if (value == provider) return
         provider = value; address = value.address; key = ""; model = ""; models = emptyList(); error = null
@@ -279,7 +305,11 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     val keepsKey get() = ai.config?.let { it.hasKey && it.endpoint == runCatching { endpoint() }.getOrNull() } == true
 
     fun loadModels() = work("Loading models…") {
-        models = ai.models(endpoint(), key.trim())
+        val endpoint = endpoint()
+        val listed = runCatching { ai.models(endpoint, key.trim()) }
+        // Another provider or address may have been entered while the list was loading.
+        if (runCatching { endpoint() }.getOrNull() != endpoint) return@work
+        models = listed.getOrThrow()
         if (models.isEmpty()) error = "This provider returned no models. Type the model name instead." else choosing = true
     }
     fun save(done: () -> Unit) = work("Saving…") {
@@ -308,6 +338,7 @@ private fun AiExactField(label: String, value: String, change: (String) -> Unit,
 @Composable
 internal fun AiSetupForm(ai: Ai, saved: () -> Unit) {
     val form = viewModel<AiSetup>()
+    LaunchedEffect(ai.config) { form.refresh() }
     var removing by remember { mutableStateOf(false) }
     val window = LocalActivity.current?.window
     // Keep a key that is being entered out of screenshots, recordings and the recent apps preview.

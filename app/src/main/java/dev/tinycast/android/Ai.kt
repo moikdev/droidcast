@@ -90,6 +90,10 @@ internal class Ai private constructor(private val app: Application) {
     suspend fun configure(provider: AiProvider, endpoint: AiEndpoint, typed: String, model: AiModel) {
         if (!AiProtocol.validModel(model.id)) throw AiFailure("Enter a model name.")
         val key = key(endpoint, typed)
+        // Finishes even if the screen closes: a saved address with the old one still in memory couldn't use its key.
+        withContext(NonCancellable) { save(provider, endpoint, key, model) }
+    }
+    private suspend fun save(provider: AiProvider, endpoint: AiEndpoint, key: String?, model: AiModel) {
         val stored = withContext(Dispatchers.IO) {
             val encrypted = key?.let {
                 // A damaged Keystore entry can be replaced, because the key it protected is being replaced too.
@@ -168,6 +172,7 @@ internal class Ai private constructor(private val app: Application) {
                 message.state = if (outcome.complete) AiMessageState.COMPLETE else AiMessageState.FAILED
                 message.note = outcome.note
             } catch (failure: Exception) {
+                ensureActive() // A failure that arrives after Stop or Delete must not be shown or saved.
                 message.note = aiProblem(failure)
                 message.state = AiMessageState.FAILED
             }
@@ -203,7 +208,12 @@ internal class Ai private constructor(private val app: Application) {
 
     fun find(query: String) {
         search?.cancel()
-        search = scope.launch { store { saved.chats(query) }.await()?.let { chats = it; if (query.isBlank()) hasChats = it.isNotEmpty() } }
+        search = scope.launch {
+            // Each search reads every saved message, so typing waits for a pause and drops searches that haven't started.
+            if (query.isNotBlank()) delay(SEARCH_DELAY_MILLIS)
+            val found = store { saved.chats(query) }
+            try { found.await()?.let { chats = it; if (query.isBlank()) hasChats = it.isNotEmpty() } } finally { found.cancel() }
+        }
     }
 
     fun delete(id: String, query: String) {
@@ -237,6 +247,7 @@ internal class Ai private constructor(private val app: Application) {
         const val MAX_MESSAGES = 400
         private const val RESUME_MILLIS = 10 * 60_000L
         private const val CHECKPOINT_NANOS = 2_000_000_000L
+        private const val SEARCH_DELAY_MILLIS = 150L
         private var instance: Ai? = null
         @Synchronized fun get(app: Application): Ai = instance ?: Ai(app).also { instance = it }
     }
