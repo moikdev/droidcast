@@ -184,7 +184,7 @@ internal fun rememberQuicklinkStrip(store: PaletteStore, selected: Command?, sea
 internal fun QuicklinkHeaderFields(strip: QuicklinkStrip, showKeyboard: Boolean) {
     if (strip.placement == ArgumentPlacement.HEADER && strip.item != null) Row(Modifier.widthIn(max = 380.dp).testTag("quicklink-arguments")
         .horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        strip.fields.forEach { ArgumentField(strip, strip.item, it, showKeyboard, Modifier.width(fieldWidth(quicklinkFieldLabel(strip.item.body, it.name), 72.dp))) }
+        strip.fields.forEach { ArgumentField(strip, strip.item, it, showKeyboard, Modifier.width(fieldWidth(quicklinkFieldLabel(strip.item.body, it.name), if (it.options.isEmpty()) 140.dp else 72.dp))) }
     }
 }
 
