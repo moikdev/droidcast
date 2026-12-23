@@ -1,6 +1,6 @@
-# Typing on Android 8
+# Android 8
 
-What the palette does with keys on its oldest supported versions, Android 8.0 to 10. Tracked in [#69](https://github.com/moikdev/droidcast/issues/69) and [#118](https://github.com/moikdev/droidcast/issues/118).
+How the palette behaves on its oldest supported versions, Android 8.0 to 10: mostly typing, plus the emoji those versions can draw. Tracked in [#69](https://github.com/moikdev/droidcast/issues/69) and [#118](https://github.com/moikdev/droidcast/issues/118).
 
 ## Cause
 
@@ -18,7 +18,18 @@ The keyboard passed the arrows and Enter on. Droidcast dropped them. Escape was 
 
 Text being converted still keeps its keys. Below Android 11, a composition counts as a conversion when it contains Han, Hiragana, Katakana, Bopomofo or Hangul characters, or when the keyboard language is Chinese, Japanese or Korean. Android 11 and later are unchanged: any composition keeps its keys.
 
+## Emoji the device cannot draw
+
+The picker leaves out any emoji, or whole sequence, that the system font cannot draw. On Android 8.0 that is 1,342 of 4,042. This applies to every Android version, so newer versions also hide the few they lack.
+
+- Favorites, recents and custom keywords for a hidden emoji stay saved. Backups still include every favorite, and a device that can draw them shows them again.
+- A skin tone menu appears only when the device can draw the whole set.
+
+At large text, Copy and Actions now stay in view after copying an emoji with a long name.
+
 ## Limits
+
+- Droidcast asks the system font only. An emoji that Android could draw through a downloaded font is still hidden.
 
 - The language check relies on what the keyboard reports. A keyboard that reports no language falls back to the device language.
 - Only Android 8.0 with its stock keyboard was run. Android 8.1 to 10 use the same rule but were not tested.
@@ -27,7 +38,5 @@ Text being converted still keeps its keys. Below Android 11, a composition count
 ## Not implemented
 
 - Extension lists and grids still ignore Enter while a word is composing. Android 8.0's own WebView 58 cannot run extensions ([#68](https://github.com/moikdev/droidcast/issues/68)); Droidcast says "WebView update needed" and does not start the command.
-- Emoji newer than the system font show as empty boxes. They can still be found by name and copied.
-- At 200% font on a short screen, a long "Copied…" message pushes the Copy and Actions buttons out of the Emoji palette until you type again.
 
 Screenshots: [`docs/screenshots/android-8-input`](screenshots/android-8-input).
