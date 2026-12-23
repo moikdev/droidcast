@@ -1,0 +1,114 @@
+package dev.tinycast.android
+
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+class CustomCommandsTest {
+    private val hostile = "a&b=c#d/../e?f;end \"q\" \$(id) `x` {date}\n日本"
+    private val intent = CustomSpec(CustomAction.INTENT, intentAction = "android.intent.action.VIEW")
+    private fun CustomSpec.fill(values: Map<String, String> = emptyMap(), clipboard: String = "", selection: String = "") = expand(values) { encode ->
+        TemplateEngine.Context({ if (it == 0) clipboard else "" }, selection, ZonedDateTime.of(2026, 12, 23, 9, 5, 0, 0, ZoneOffset.UTC), Locale.US, { "u-1" }, percentEncodeValues = encode)
+    }
+    private fun rejected(spec: CustomSpec, message: String) {
+        val error = assertThrows(IllegalArgumentException::class.java) { spec.validate() }
+        assertTrue(error.message, error.message!!.contains(message))
+    }
+
+    @Test fun insertedValuesCannotChangeTheStructureOfTheData() {
+        val spec = intent.copy(data = "https://example.com/find?q={argument name=\"Q\"}&clip={clipboard | trim}&sel={selection | percent-encode}&safe=1#end")
+        val filled = spec.fill(mapOf("Q" to hostile), clipboard = " x&y ", selection = "s#t").spec.data
+        assertEquals("https://example.com/find?q=${TemplateEngine.percentEncode(hostile)}&clip=x%26y&sel=s%23t&safe=1#end", filled)
+        assertEquals(1, filled.count { it == '#' }); assertEquals(3, filled.count { it == '&' })
+        // Raw is a formatting choice in snippets. It must not switch the encoding off here.
+        assertEquals("tel:1%2C2%23", intent.copy(data = "tel:{argument | raw}").fill(mapOf("Argument" to "1,2#")).spec.data)
+        assertEquals("tel:%2B62%208", intent.copy(data = "tel:{argument default=\"+62 8\"}").fill().spec.data)
+    }
+
+    @Test fun valuesStayExactAndSeparateInTextAndExtras() {
+        val spec = intent.copy(extras = listOf(CustomExtra("a", ExtraType.TEXT, "{argument name=\"One\"}"), CustomExtra("b", ExtraType.TEXT, "{argument name=\"Two\"}")))
+        val filled = spec.fill(mapOf("One" to hostile, "Two" to "{argument name=\"One\"}")).spec
+        assertEquals(listOf("a" to hostile, "b" to "{argument name=\"One\"}"), filled.extras.map { it.name to it.parsed() })
+        assertEquals(hostile, CustomSpec(CustomAction.SEND, text = "{argument}").fill(mapOf("Argument" to hostile)).spec.text)
+    }
+
+    @Test fun oneArgumentIsSharedByFieldsAndRequiredWhereverItHasNoDefault() {
+        val spec = intent.copy(data = "tel:{argument name=\"N\" default=\"5\"}", extras = listOf(
+            CustomExtra("n", ExtraType.INT, "{argument name=\"N\"}"), CustomExtra("size", ExtraType.TEXT, "{argument name=\"Size\" options=\"s, m\"}")))
+        val open = spec.fill()
+        assertEquals(listOf("N", "Size"), open.arguments.map { it.name })
+        assertTrue(open.arguments.first().required); assertEquals("5", open.arguments.first().default)
+        assertEquals(setOf("N", "Size"), open.missing); assertFalse(open.ready)
+        val filled = spec.fill(mapOf("N" to "7", "Size" to "m"))
+        assertTrue(filled.ready); assertEquals("tel:7", filled.spec.data); assertEquals(7, filled.spec.extras[0].parsed())
+    }
+
+    @Test fun extrasKeepTheirTypeAndExplainAWrongValue() {
+        assertEquals(42, ExtraType.INT.parse(" 42 ")); assertEquals(5_000_000_000L, ExtraType.LONG.parse("5000000000"))
+        assertEquals(1.5f, ExtraType.FLOAT.parse("1.5")); assertEquals(1.5, ExtraType.DOUBLE.parse("1.5"))
+        assertEquals(true, ExtraType.BOOLEAN.parse("TRUE")); assertEquals(" 42 ", ExtraType.TEXT.parse(" 42 "))
+        assertNull(ExtraType.INT.parse("5000000000")); assertNull(ExtraType.INT.parse("1; 2")); assertNull(ExtraType.INT.parse(""))
+        assertNull(ExtraType.DOUBLE.parse("NaN")); assertNull(ExtraType.FLOAT.parse("Infinity")); assertNull(ExtraType.BOOLEAN.parse("yes"))
+        val filled = intent.copy(extras = listOf(CustomExtra("length", ExtraType.INT, "{argument}"))).fill(mapOf("Argument" to "ten"))
+        assertEquals("“length” needs a whole number", filled.problem); assertFalse(filled.ready)
+    }
+
+    @Test fun unsafeOrIncompleteCommandsCannotBeSaved() {
+        rejected(CustomSpec(CustomAction.APP), "Choose an app")
+        rejected(CustomSpec(CustomAction.SHORTCUT, "com.example"), "Choose an app shortcut")
+        rejected(CustomSpec(CustomAction.SEND, text = " "), "Add the text")
+        rejected(CustomSpec(CustomAction.INTENT), "Add an action")
+        rejected(intent.copy(className = "com.example.Main"), "Add the package")
+        rejected(intent.copy(packageName = BuildConfig.APPLICATION_ID, className = "dev.tinycast.android.SettingsActivity"), "can't open Droidcast itself")
+        rejected(intent.copy(packageName = "com.example;x"), "Package names")
+        rejected(intent.copy(packageName = "com.example", className = "a b"), "Activity names")
+        rejected(intent.copy(intentAction = "two words"), "Actions look like")
+        rejected(intent.copy(data = "{argument}"), "fixed scheme"); rejected(intent.copy(data = "example.com"), "fixed scheme")
+        rejected(intent.copy(data = "FILE:///sdcard/a"), "file:")
+        rejected(intent.copy(extras = List(2) { CustomExtra("same", ExtraType.TEXT, "") }), "different name")
+        rejected(intent.copy(extras = listOf(CustomExtra(" ", ExtraType.TEXT, ""))), "a name")
+        rejected(intent.copy(extras = listOf(CustomExtra("n", ExtraType.INT, "x"))), "whole number")
+        rejected(intent.copy(extras = List(21) { CustomExtra("$it", ExtraType.TEXT, "") }), "Use up to")
+        CustomSpec(CustomAction.INTENT, "com.example", ".Main").relevant().also { it.validate(); assertEquals("com.example.Main", it.className) }
+    }
+
+    @Test fun tooMuchTextIsStoppedBeforeAndroidSeesIt() {
+        val spec = intent.copy(extras = List(3) { CustomExtra("$it", ExtraType.TEXT, "{argument}") })
+        assertTrue(spec.fill(mapOf("Argument" to "x".repeat(33_000))).ready)
+        assertTrue(spec.fill(mapOf("Argument" to "x".repeat(34_000))).problem!!.contains("too much text"))
+        assertTrue(spec.fill(mapOf("Argument" to "x".repeat(300_000))).problem!!.contains("too much text"))
+    }
+
+    @Test fun storedCommandsRoundTripAndDropWhatTheirActionDoesNotUse() {
+        val spec = CustomSpec(CustomAction.INTENT, "com.example", "com.example.Main", intentAction = "a.B", data = "tel:{argument}",
+            extras = listOf(CustomExtra("on", ExtraType.BOOLEAN, "true")), confirm = true)
+        assertEquals(spec, CustomSpec.decode(JSONObject(spec.encode().toString())))
+        val smuggled = spec.copy(action = CustomAction.APP, text = "hidden").encode()
+        assertEquals(CustomSpec(CustomAction.APP, "com.example", "com.example.Main", confirm = true), CustomSpec.decode(smuggled))
+    }
+
+    @Test fun backupsRejectMalformedEntriesAndCannotSayACommandIsOn() {
+        val item = SavedItem("custom:one", "Call", intent.encode().toString())
+        fun entry() = CustomCommands.encodeBackup(listOf(item)).getJSONObject(0)
+        // Host JSON does not keep key order, so compare meaning rather than text.
+        assertEquals(item.customSpec(), CustomCommands.decodeBackup(JSONArray().put(entry())).single().customSpec())
+        fun rejected(edit: (JSONObject) -> Unit) {
+            val entry = JSONObject(entry().toString()).also(edit)
+            assertThrows(Exception::class.java) { CustomCommands.decodeBackup(JSONArray().put(entry)) }
+        }
+        rejected { it.put("enabled", 1) }
+        rejected { it.getJSONObject("command").put("enabled", 1) }
+        rejected { it.put("id", "notes:one") }
+        rejected { it.put("title", " ") }
+        rejected { it.getJSONObject("command").put("action", "SHELL") }
+        rejected { it.getJSONObject("command").put("confirm", 2) }
+        rejected { it.getJSONObject("command").put("data", 5) }
+        rejected { it.getJSONObject("command").put("package", BuildConfig.APPLICATION_ID) }
+        rejected { it.getJSONObject("command").put("extras", JSONArray().put(JSONObject().put("name", "x").put("type", "PARCELABLE").put("value", ""))) }
+        assertThrows(IllegalArgumentException::class.java) { CustomCommands.decodeBackup(JSONArray().put(entry()).put(entry())) }
+    }
+}

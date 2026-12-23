@@ -8,7 +8,7 @@ import java.util.Locale
 import kotlin.math.*
 
 enum class Kind(val label: String) {
-    APP("Applications"), COMMAND("Commands"), NOTE("Notes"), LINK("Quicklinks"), CLIP("Saved clips"), SNIPPET("Snippets"), FILE("Files"), CALC("Calculator"), EXTENSION("Extensions")
+    APP("Applications"), COMMAND("Commands"), NOTE("Notes"), LINK("Quicklinks"), CLIP("Saved clips"), SNIPPET("Snippets"), FILE("Files"), CALC("Calculator"), EXTENSION("Extensions"), CUSTOM("Custom commands")
 }
 
 data class Command(

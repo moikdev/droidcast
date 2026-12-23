@@ -28,7 +28,9 @@ internal object TemplateEngine {
         val makeUuid: () -> String,
         /** Patterns honoring the device's 12/24-hour setting; null uses the locale's own style. */
         val timePattern: String? = null,
-        val dateTimePattern: String? = null
+        val dateTimePattern: String? = null,
+        /** For templates that are a URI: no inserted value can add or end one of its parts. */
+        val percentEncodeValues: Boolean = false
     )
 
     /** One field to fill in. It is optional only when every occurrence carries a default. */
@@ -84,22 +86,26 @@ internal object TemplateEngine {
             if (output.length + value.length > MAX_OUTPUT) throw TooLarge()
             output.append(value)
         }
+        private fun insert(value: String, modifiers: List<Modifier>) {
+            val text = modify(value, modifiers)
+            append(if (context.percentEncodeValues && Modifier.PERCENT_ENCODE !in modifiers) percentEncode(text) else text)
+        }
         private fun expand(items: List<Segment>, visited: Set<String>, depth: Int) {
             for (segment in items) {
                 // Bounds fan-out: a few nested references can multiply without producing text.
                 if (++segments > MAX_SEGMENTS) throw TooLarge()
                 when (segment) {
                     is Segment.Literal -> append(segment.text)
-                    is Segment.Clipboard -> { readsClipboard = true; append(modify(context.clipboard(segment.offset), segment.modifiers)) }
-                    is Segment.Selection -> { readsSelection = true; append(modify(context.selection, segment.modifiers)) }
-                    is Segment.Moment -> append(format(segment.token)?.let { modify(it, segment.modifiers) } ?: segment.source)
-                    is Segment.Uuid -> append(modify(context.makeUuid(), segment.modifiers))
+                    is Segment.Clipboard -> { readsClipboard = true; insert(context.clipboard(segment.offset), segment.modifiers) }
+                    is Segment.Selection -> { readsSelection = true; insert(context.selection, segment.modifiers) }
+                    is Segment.Moment -> format(segment.token)?.let { insert(it, segment.modifiers) } ?: append(segment.source)
+                    is Segment.Uuid -> insert(context.makeUuid(), segment.modifiers)
                     is Segment.Field -> {
                         val known = arguments[segment.name]
                         arguments[segment.name] = Argument(segment.name, known?.options?.ifEmpty { null } ?: segment.options,
                             known?.default ?: segment.default, (known?.required ?: false) || segment.default == null)
                         val value = values[segment.name] ?: segment.default
-                        if (value != null) append(modify(value, segment.modifiers))
+                        if (value != null) insert(value, segment.modifiers)
                         else { missing += segment.name; append(segment.source) }
                     }
                     Segment.Cursor -> if (cursor == null) cursor = output.length

@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     val store: PaletteStore by viewModels()
     var shortcutEnabled by mutableStateOf(false)
+    private val customCommands by lazy { CustomCommandRunner(this) }
     private val modifierShortcuts = ModifierShortcutObserver()
     private var documentNameJob: Job? = null
     private var documentOpenJob: Job? = null
@@ -118,7 +119,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 // A resumed palette may still be waiting for its window. Starting
                 // the MIME lookup here can discard a valid file launch at its focus check,
                 // and Android hides the clipboard from a snippet until the window has focus.
-                if (command?.kind in setOf(Kind.FILE, Kind.SNIPPET) && !windowFocused) return@LaunchedEffect
+                if (command?.kind in setOf(Kind.FILE, Kind.SNIPPET, Kind.CUSTOM) && !windowFocused) return@LaunchedEffect
                 store.pendingShortcut = null
                 if (command != null) execute(command)
                 else store.message = "This shortcut's command is unavailable. Clear or reassign it in Keyboard shortcuts."
@@ -278,7 +279,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.pendingShortcut = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
-        if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
+        if (command.kind !in setOf(Kind.LINK, Kind.CUSTOM) && command.id !in setOf("custom-command-run", "backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
@@ -299,6 +300,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 }
             }
             Kind.SNIPPET -> openSnippet(command.id, preview = false)
+            Kind.CUSTOM -> customCommands.open(command.id)
             Kind.FILE -> openRecentDocument(command)
             Kind.EXTENSION -> {
                 val parts = command.payload.split('/', limit = 2)
@@ -320,6 +322,9 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "new-snippet" -> { store.discardEditorDraft(); store.editing = null; store.dialog = "snippet" }
                 "search-snippets" -> store.filter("Snippets")
                 "snippet-preview" -> openSnippet(command.payload, preview = true)
+                "new-custom-command" -> editCustomCommand(store, null)
+                "search-custom-commands" -> store.filter(CustomCommands.CATEGORY)
+                "custom-command-run" -> customCommands.run()
                 "browse-files" -> openDocument.launch(arrayOf("*/*"))
                 "search-files" -> store.filter("Files")
                 "search-folders" -> openSettings("folders")
