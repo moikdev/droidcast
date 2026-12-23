@@ -22,7 +22,9 @@ data class Command(
     val alias: String = "",
     val mimeType: String? = null,
     /** A snippet's own trigger word: found like an alias, but user text rather than a palette alias. */
-    val keyword: String = ""
+    val keyword: String = "",
+    /** What a calculator card writes under the question and the answer. */
+    val badges: Pair<String, String>? = null
 ) {
     val trigger: String get() = alias.ifBlank { keyword }
 }
@@ -59,7 +61,7 @@ object CommandSearch {
     }
 }
 
-data class Calculation(val expression: String, val result: String, val explanation: String)
+data class Calculation(val expression: String, val result: String, val explanation: String, val copy: String = result, val badges: Pair<String, String>? = null)
 
 object Calculator {
     private data class UnitDef(val dimension: String, val factor: Double, val origin: Double = 0.0)
@@ -102,7 +104,12 @@ object Calculator {
 
     // Root search remains a search for ordinary numbers. Explicit calculator
     // mode, operations, functions, constants and conversions express intent.
-    fun evaluateSearch(input: String): Calculation? = calculate(input, requireIntent = true)
+    // Without a clock there are no dates, times or worded forms.
+    fun evaluateSearch(input: String, clock: CalcClock? = null): Calculation? =
+        if (clock == null) calculate(input, requireIntent = true) else CalcForms.evaluate(input, clock) { calculate(input, requireIntent = true) }
+
+    /** One operand of a worded form, at full precision. */
+    internal fun value(text: String): Double? = runCatching { Parser(text).parse() }.getOrNull()?.takeIf(Double::isFinite)
 
     private fun calculate(input: String, requireIntent: Boolean): Calculation? = runCatching {
         val source = input.trim()

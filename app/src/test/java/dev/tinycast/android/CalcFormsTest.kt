@@ -1,0 +1,236 @@
+package dev.tinycast.android
+
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
+import org.junit.Assert.*
+import org.junit.Test
+
+/** Cases marked "upstream" keep Tinycast's queries and answers, apart from Droidcast's ungrouped numbers and unit spellings. */
+class CalcFormsTest {
+    /** Friday 24 July 2026, 12:18 AM UTC: the moment upstream asks its cases at. */
+    private fun clock(now: String = "2026-07-24T00:18:00Z", zone: String = "UTC", locale: Locale = Locale.US, use24Hour: Boolean = false) =
+        CalcClock(Instant.parse(now).atZone(ZoneId.of(zone)), locale, use24Hour)
+    private fun ask(query: String, clock: CalcClock = clock()) = Calculator.evaluateSearch(query, clock)
+    private fun check(clock: CalcClock, vararg rows: Pair<String, String?>) = assertEquals(
+        rows.joinToString("\n") { (query, expected) -> "$query → $expected" }, rows.joinToString("\n") { (query, _) -> "$query → ${ask(query, clock)?.result}" })
+    private fun check(vararg rows: Pair<String, String?>) = check(clock(), *rows)
+    private fun silent(vararg queries: String) = check(*queries.map { it to null }.toTypedArray())
+    private fun badges(query: String, source: String, target: String, clock: CalcClock = clock()) = assertEquals(query, source to target, ask(query, clock)?.badges)
+
+    // Dates, upstream.
+
+    @Test fun countdownsAndCountsSince() {
+        check("hrs till 9am" to "8.7 hours", "hrs till july" to "8207.7 hours", "days till 9april" to "259 days", "days till july" to "342 days",
+            "days until tomorrow" to "1 day", "weeks till 9april" to "37 weeks", "days since 9jul" to "15 days", "weeks since 3jul" to "3 weeks",
+            "days since yesterday" to "1 day", "days until christmas" to "154 days", "days until 25 Dec" to "154 days", "days until new year's eve" to "160 days",
+            "days until valentine’s day" to "205 days", "days since halloween" to "266 days", "days until easter" to "247 days",
+            "how many days until xmas?" to "154 days", "days until next week" to "7 days", "days until end of month" to "7 days")
+        badges("hrs till 9am", "12:18 AM", "9:00 AM")
+        badges("days till 9april", "Friday, 24 July", "Friday, 9 April, 2027")
+        badges("days since 9jul", "Thursday, 9 July", "Friday, 24 July")
+        check(clock("2026-12-25T12:00:00Z"), "hrs till christmas at 9am" to "8757 hours")
+    }
+    @Test fun ordinalsAndShortDatesAreDayFirstOnlyAfterUntil() {
+        check("days until 29th of october" to "97 days", "days until the 29th of october" to "97 days", "days until 29.10" to "97 days", "days until 29.10." to "97 days",
+            "days until 29/10" to "97 days", "days until 10/29" to "97 days", "days since 20.7" to "4 days", "october 28th" to "28 October", "oct 28th at 1pm" to "28 October at 1:00 PM")
+        silent("29.10", "5th")
+    }
+    @Test fun dateArithmeticChainsLeftToRight() {
+        check("today + 3 weeks" to "14 August", "now + 90 min" to "24 July at 1:48 AM", "in 3 days" to "27 July", "in 90 min" to "24 July at 1:48 AM",
+            "christmas + 3 days" to "28 December", "new year's eve + 3 days" to "3 January, 2027", "19.2.27 + 3" to "22 February, 2027", "31.12.26 + 1" to "1 January, 2027",
+            "28. aug + 3" to "31 August", "28.aug + 3" to "31 August", "28. aug 2027 + 3" to "31 August, 2027", "17.2.26 + 100 week days - 4 + 2" to "5 July",
+            "today + 3 weeks - 2 days" to "12 August", "today + 5 + 2" to "31 July", "3:45pm + 5 - 2" to "24 July at 6:45 PM", "5 p.m. + 2 hours" to "24 July at 7:00 PM",
+            "august 5 - 5" to "31 July", "next monday at 7:30 + 1 day 2h 15min - 1" to "28 July at 8:45 AM", "tomorrow at 23:30 + 1.5 hours" to "26 July at 1:00 AM",
+            "31.1.26 at 7:30 + 1 month" to "28 February at 7:30 AM", "29.2.24 + 1 year" to "28 February, 2025", "today + 1 year 2 months - 1 day" to "23 September, 2027",
+            "now + 5 seconds" to "24 July at 12:18:05 AM", "next\u00a0monday at\t7:30 + 5" to "27 July at 12:30 PM", "august 26 2026 + 15 days" to "10 September",
+            "august 26, 2026 + 15 days" to "10 September")
+        badges("today + 3 weeks", "Friday, 24 July", "Friday")
+        badges("19.2.27 + 3", "Friday, 19 February, 2027", "Monday")
+        silent("today + 3 weeks - kg", "today + 5 - abc", "1.2.3 + 1", "30.2.27 + 1", "28.5 aug + 1", "tomorrow at 7:99", "tomorrow at 7::30", "today + 1.5 months", "today + 1h 30",
+            "today + -9223372036854775808 weekdays", "today + 9223372036854775807 weeks", "today + 99999999999999999999 days", "today + 9999 years")
+    }
+    @Test fun differencesBetweenMoments() {
+        check("jul 4 - today" to "345 days", "9/4 - today" to "42 days", "today - 9/4" to "-42 days", "today - 1.1.2026 + 3" to "207 days", "today - 1.1.2026 + 1 week - 1" to "210 days",
+            "2026-08-01 - 2026-07-24" to "8 days", "next monday at 9:30 - next monday at 7:00" to "2 hr 30 min", "next monday at 9:30 - next monday at 7:00 to minutes" to "150 minutes",
+            "7:30 - 13:30" to "-6 hr", "may 1 to may 31" to "30 days", "may 1 through may 31" to "31 days", "from jan 1 through jan 31" to "31 days", "weeks between june 1 and june 29" to "4 weeks",
+            "from 9:15 to 17:45" to "8 hr 30 min", "10pm to 2am" to "4 hr", "hours from 8am to 6pm" to "10 hours", "workdays between july 27 and august 7" to "9 workdays",
+            "august 3 to august 14 in workdays" to "9 workdays", "days between monday and friday" to "-3 days")
+        badges("jul 4 - today", "Sunday, 4 July, 2027", "Friday, 24 July")
+        badges("10pm to 2am", "Friday, 24 July at 10:00 PM", "Saturday, 25 July at 2:00 AM")
+        silent("5/2 to 1/2")
+    }
+    @Test fun offsetsFromAMomentAndWeekdaysInAWeek() {
+        check("5 weekdays from now" to "31 July", "10 business days from today" to "7 August", "2 weeks ago" to "10 July", "1h 30min ago" to "23 July at 10:48 PM",
+            "3 days from next monday at 7:30" to "30 July at 7:30 AM", "2 weeks after august 3" to "17 August", "3 days before christmas" to "22 December",
+            "monday in 3 weeks" to "10 August", "monday in 2 weeks" to "3 August", "monday in 1 week" to "27 July", "friday in 2 weeks" to "7 August")
+        badges("monday in 3 weeks", "Friday, 24 July", "Monday")
+        silent("monday in 3 kg", "5 from 10")
+    }
+    @Test fun workdaysSkipWeekends() {
+        check("today + 1 business day" to "27 July", "today - 3 business days" to "21 July", "tomorrow + 10 work days" to "7 August", "tomorrow - 5 weekdays" to "20 July",
+            "august 26 2026 + 15 workdays" to "16 September", "today + 10000 weekdays" to "21 November, 2064", "today + 10001 weekdays" to null)
+    }
+    @Test fun writtenDaysAnswerWithTheirWeekday() {
+        check("25. aug" to "25 August", "aug 25" to "25 August", "tomorrow at 9am" to "25 July at 9:00 AM", "next monday" to "27 July",
+            "last friday" to "17 July", "previous friday" to "17 July", "this sunday" to "26 July", "easter 2027" to "28 March, 2027", "easter 2038" to "25 April, 2038", "good friday 2027" to "26 March, 2027")
+        badges("tomorrow at 9am", "Friday, 24 July", "Saturday")
+        silent("30 feb", "feb 29 2027", "25.8.27", "2026-07-24T07:30:00Z")
+    }
+    @Test fun recurringClocksFollowTheirBias() = check("hours till tomorrow at 7:30" to "31.2 hours", "hours since yesterday at noon" to "12.3 hours",
+        "hours till friday at midnight" to "167.7 hours", "hours since friday at midnight" to "0.3 hours", "hours since friday at noon" to "156.3 hours", "hours till jul 24 at midnight" to "8759.7 hours")
+    @Test fun daylightSavingKeepsCalendarDaysAndElapsedHoursApart() {
+        val vienna = clock(zone = "Europe/Vienna")
+        check(vienna, "2026-03-28 at 7:30 + 1 day" to "29 March at 7:30 AM", "2026-03-28 at 7:30 + 24 hours" to "29 March at 8:30 AM",
+            "2026-03-29 at 7:30 - 2026-03-28 at 7:30 to hours" to "23 hours", "2026-10-25 at 7:30 - 2026-10-24 at 7:30 to hours" to "25 hours", "2026-03-29 at 2:30 + 1 hour" to null)
+        check(clock("2026-03-29T00:00:00Z", "Europe/Vienna"), "2:30am vienna in london" to null)
+    }
+    @Test fun factsAboutADate() {
+        check("week number" to "30", "what week is it" to "30", "week number of christmas" to "52", "day of year" to "205", "day of the year for dec 31" to "365", "age 1990-05-03" to "36 years",
+            "born 3 may 1990" to "36 years", "age 1990-08-03" to "35 years", "weekday on 1 january 2030" to "Tuesday", "week 44 2026" to "Sun, 25 Oct – Sat, 31 Oct, 2026", "day of the month on dec 25" to "25",
+            "days left in the year" to "160 days", "days left in 2026" to "160 days", "days remaining in this month" to "7 days", "hours left in today" to "23.7 hours", "workdays left in this month" to "5 workdays",
+            "days in 2028" to "366 days", "weeks in 2026" to "52.14 weeks", "workdays in march" to "22 workdays", "days left in 2027" to "365 days", "days in february 2028" to "29 days", "days in april" to "30 days")
+        badges("weekday on 1 january 2030", "1 January, 2030", "Day of the week")
+        badges("days left in 2026", "2026", "Remaining")
+        silent("age 3 may", "age 2030-01-01", "ages ago", "age of empires", "week 54 2026", "days left in 2025", "days left")
+        check(clock(locale = Locale.GERMANY), "week 1 2026" to "Mo., 29 Dez. – So., 4 Jan., 2026")
+    }
+    @Test fun isoAndUnixTimestamps() {
+        check("1970-01-01T01:00:00+01:00 to unix" to "0", "1970-01-01T00:00:00.125Z to unix ms" to "125", "1969-12-31T23:59:59.999Z to unix ms" to "-1", "unix 1234567890.125 to unix ms" to "1234567890125",
+            "1970-01-01T00:00:00Z + 1h to unix" to "3600", "unix 0 to date" to "1 January, 1970 at 12:00 AM", "1800000000 to date" to "15 January, 2027 at 8:00 AM", "1800000000000 to date" to "15 January, 2027 at 8:00 AM",
+            "unix 1234567890" to "13 February, 2009 at 11:31:30 PM", "2026-07-24T07:30:00+02:00 + 30min" to "24 July at 6:00 AM", "now to unix" to "1784852280", "current timestamp" to "1784852280",
+            "now to iso" to "2026-07-24T00:18:00+00:00", "today + 3 days to iso8601" to "2026-07-27T00:00:00+00:00", "= unix -1" to "31 December, 1969 at 11:59:59 PM", "= 1000 unix ms" to "1 January, 1970 at 12:00:01 AM")
+        silent("2026-02-30T00:00:00Z", "2026-07-24T24:00:00Z", "2026-07-24T00:00:00Z junk", "unix 1e30", "unix 999999999999999", "unix 7", "unix v7")
+    }
+
+    // Time zones, upstream.
+
+    @Test fun theTimeInAPlace() {
+        check("time in tokyo" to "9:18 AM", "time in Jakarta" to "7:18 AM", "time in sf" to "5:18 PM (yesterday)", "what time is it in london" to "1:18 AM", "what's the time in london?" to "1:18 AM", "time in kolkata" to "5:48 AM",
+            "time in nyc" to "8:18 PM (yesterday)", "time in cet" to "2:18 AM", "time in vie" to "2:18 AM", "time in são paulo" to "9:18 PM (yesterday)", "time in zürich" to "2:18 AM", "time in graz" to "2:18 AM",
+            "time in uk" to "1:18 AM", "time in the united kingdom" to "1:18 AM", "time in japan" to "9:18 AM", "now in usa" to "8:18 PM (yesterday)", "SF time" to "5:18 PM (yesterday)", "time SF" to "5:18 PM (yesterday)",
+            "timezone in tokyo" to "9:18 AM", "Tokyo time zone" to "9:18 AM", "local time in tokyo" to "9:18 AM", "tokyo local time" to "9:18 AM", "time now in tokyo" to "9:18 AM", "time in tokyo now" to "9:18 AM",
+            "time\u2009in\ttokyo" to "9:18 AM", "date in tokyo" to "Friday, 24 July", "tokyo date" to "Friday, 24 July", "time in kyiv" to "3:18 AM")
+        badges("time in sf", "UTC", "Los Angeles"); badges("time in kyiv", "UTC", "Kyiv"); badges("time in australia", "UTC", "Sydney")
+        silent("time in xyzzy", "in tokyo", "time in antarctica", "time in 4")
+    }
+    @Test fun aClockConvertsBetweenPlaces() {
+        check("5pm london in sf" to "9:00 AM", "5pm London in Tokyo" to "1:00 AM (tomorrow)", "9:30am in nyc" to "5:30 AM", "5pm in tokyo" to "2:00 AM (tomorrow)", "5:30 am SF to London" to "1:30 PM", "12 am SF to London" to "8:00 AM",
+            "12 pm SF to London" to "8:00 PM", "17:30 london in tokyo" to "1:30 AM (tomorrow)", "10am utc+5" to "5:00 AM", "9am gmt-5 in tokyo" to "11:00 PM", "10am utc+5:30 in london" to "5:30 AM", "Canada time to China" to "8:18 AM (tomorrow)",
+            "time in tokyo when it's 5pm in london" to "1:00 AM (tomorrow)", "what time is it in tokyo when it is 9am in new york" to "10:00 PM", "23:30 Pago Pago to Kiritimati" to "12:30 AM (in 2 days)", "00:30 Kiritimati to Pago Pago" to "11:30 PM (2 days ago)")
+        badges("5pm london in sf", "London", "Los Angeles"); badges("10am utc+5:30 in london", "UTC+5:30", "London")
+        silent("10am utc+15", "13 pm SF to London", "5:60 pm SF to London", "5pm PSTT to London", "5pm SF junk to London", "5pm pm SF to London", "5:30 pm SF London", "5pm", "17:30", "5 SF", "pm SF", "now SF", "5pm SF time",
+            "17:30 pm SF", "25:30 SF", "5:30pm SF to", "5:30pm SF to PSTT", "time in sf in 4 hours", ": from to at sf", ": at sf")
+        // Any home zone gives the same answer when both places are named.
+        for (home in listOf("UTC", "Asia/Shanghai", "America/Los_Angeles")) check(clock("2026-09-15T12:00:00Z", home),
+            "5:30pm SF to London" to "1:30 AM (tomorrow)", "5:30 pm in SF to London" to "1:30 AM (tomorrow)", "5:30 pm at SF to London" to "1:30 AM (tomorrow)", "5:30 pm SF at London" to "1:30 AM (tomorrow)")
+    }
+    @Test fun aTrailingOffsetShiftsTheClock() {
+        check("5pm london in sf + 2h" to "11:00 AM", "5pm london in sf + 30 min" to "9:30 AM", "5pm london in sf + 3" to "12:00 PM", "time in tokyo - 2" to "7:18 AM (tomorrow)", "time in 4 hours" to "4:18 AM",
+            "time in 4 hours in san francisco" to "9:18 PM (yesterday)", "5pm london in sf + 2 kg" to null)
+    }
+    @Test fun daysSpansAndListsConvert() {
+        check("October 28th at 1PM ET" to "Wednesday, 28 October at 5:00 PM", "nov 2 1pm et" to "Monday, 2 November at 6:00 PM", "2026-10-28 13:00 est" to "Wednesday, 28 October at 5:00 PM",
+            "oct 28 1pm new york in tokyo" to "Thursday, 29 October at 2:00 AM", "oct 28 1pm et + 2h" to "Wednesday, 28 October at 7:00 PM", "tomorrow 3pm pst" to "Friday, 24 July at 10:00 PM", "1pm et tomorrow" to "Friday, 24 July at 5:00 PM",
+            "9am-5pm et in cet" to "3:00 PM – 11:00 PM", "9am to 5pm et in tokyo" to "10:00 PM – 6:00 AM", "10pm-2am london in sf" to "2:00 PM – 6:00 PM", "9:30 am to 5:30 pm et in cet" to "3:30 PM – 11:30 PM",
+            "oct 28 9am-5pm et in london" to "Wednesday, 28 October, 1:00 PM – 9:00 PM", "dec 31 10pm-2am et in london" to "Friday, 1 January, 2027, 3:00 AM – 7:00 AM",
+            "1pm et in london, tokyo, sydney" to "6:00\u00a0PM · 2:00\u00a0AM (tomorrow) · 3:00\u00a0AM (tomorrow)", "time in london, tokyo and sydney" to "1:18\u00a0AM · 9:18\u00a0AM · 10:18\u00a0AM",
+            "2026-03-07 11pm-2:30am et in london" to null, "2026-03-08 2:30am et in london" to null, "9am-5pm" to null, "9am-5pm et in new york" to null, "oct 28 et" to null, "1pm et in london, nowhere" to null)
+        assertEquals("London 6:00 PM, Tokyo 2:00 AM, Sydney 3:00 AM", ask("1pm et in london, tokyo, sydney")?.copy)
+    }
+    @Test fun differencesBetweenPlaces() {
+        check("diff paris" to "2:18 AM (+2h)", "diff kolkata" to "5:48 AM (+5h 30m)", "time difference between london and tokyo" to "9:18 AM (+8h)", "diff london tokyo" to "9:18 AM (+8h)", "diff new york and san francisco" to "5:18 PM (-3h)", "diff xyzzy" to null)
+        assertEquals("+8h", ask("diff london tokyo")?.copy)
+    }
+    @Test fun everyListedPlaceNamesARealZone() {
+        // Loading either table with a bad identifier would throw here rather than on a device.
+        for (place in listOf("the hague", "ho chi minh", "quito", "ukraine", "zimbabwe", "north korea", "gold coast", "port of spain")) assertNotNull(place, CalcZones.zone(place))
+        val text = java.io.File("src/main/java/dev/tinycast/android/CalcZones.kt").readText()
+        val ids = Regex("(?:^ {8}|=)([A-Z][A-Za-z]+/[A-Za-z_/]+)", RegexOption.MULTILINE).findAll(text).map { it.groupValues[1] }.toList()
+        assertTrue(ids.size > 150)
+        ids.forEach { ZoneId.of(it) }
+    }
+
+    // Clock style and language.
+
+    @Test fun hourCycleAndLanguageFollowTheInjectedSettings() {
+        check(clock(use24Hour = true), "time in tokyo" to "09:18", "now + 90 min" to "24 July at 01:48", "5pm in tokyo" to "02:00 (tomorrow)")
+        check(clock(locale = Locale.GERMANY, use24Hour = true), "today + 3 weeks" to "14 August", "days until 25 dec" to "154 days", "hrs till 9am" to "8.7 hours", "20% of 7" to "1.4")
+        assertEquals("Freitag", ask("today + 3 weeks", clock(locale = Locale.GERMANY))?.badges?.second)
+        val before = Locale.getDefault()
+        try { Locale.setDefault(Locale.forLanguageTag("tr-TR")); check("TIME IN PARIS" to "2:18 AM", "10 MILES TO KM" to "16.09344 km") } finally { Locale.setDefault(before) }
+    }
+
+    // Percent phrases, number bases and units.
+
+    @Test fun percentPhrases() {
+        check("20% of 450" to "90", "20 percent of 50" to "10", "what is 20% of 50?" to "10", "20% off 500" to "400", "20% off of 100" to "80", "15% on 80" to "92", "15% tip on 42" to "6.3", "20% tip of 80" to "16",
+            "50 as % of 200" to "25%", "30 as a percent of 120" to "25%", "50 is what % of 200" to "25%", "what % is 25 of 100" to "25%", "what % of 200 is 50" to "25%", "30 is 20% of what" to "150",
+            "% change from 10 to 20" to "100%", "percent decrease from 20 to 10" to "-50%", "0.125 as %" to "12.5%", "3/8 as percent" to "37.5%", "10% of (2+3)*2" to "1")
+        badges("20% off 500", "Expression", "Discounted")
+        silent("% change from 0 to 5", "50 as % of 0", "100% of nothing", "is what % of", "tip on", "20% off shoes", "15% 80")
+    }
+    @Test fun numberBases() {
+        check("255 to hex" to "0xFF", "256 as hex" to "0x100", "2*128 to hex" to "0x100", "255 to binary" to "0b11111111", "255 to octal" to "0o377", "0xff to decimal" to "255", "0b1010 to decimal" to "10", "0xff to binary" to "0b11111111",
+            "255 to base 7" to "513", "35 to base 36" to "Z", "255 to base 16" to "0xFF", "-255 to hex" to "-0xFF", "9007199254740992 to hex" to "0x20000000000000")
+        badges("0xff to decimal", "Hexadecimal", "Decimal"); badges("255 to base 7", "Decimal", "Base 7")
+        silent("2.5 to hex", "255 to base 1", "255 to base 37", "9007199254740994 to hex", "0xffffffffffffffffffffff to decimal", "0xzz to decimal", "hello to hex")
+    }
+    @Test fun namedUnits() {
+        check("10 km to miles" to "6.2137119224 mi", "convert 10 kg to pounds" to "22.0462262185 lb", "250 sq ft to m2" to "23.22576 m²", "3 cubic feet to l" to "84.950539776 L", "2 nautical miles to km" to "3.704 km",
+            "100 fahrenheit to celsius" to "37.7777777778 c", "-40 fahrenheit to celsius" to "-40 c", "100 km/h to mph" to "62.1371192237 mph", "60 miles per hour in km/h" to "96.56064 km/h", "100 Mbps to MB/s" to "12.5 MB/s", "2 tb to gb" to "2000 gb",
+            "55h in workdays" to "6.875 workday", "3 workdays in hours" to "24 h", "12 months to years" to "1 yr", "180 degrees to rad" to "3.1415926536 rad", "10 gallons to liters" to "37.85411784 L", "1 atm to psi" to "14.6959487755 psi",
+            "how many feet in a mile" to "5280 ft", "how many seconds are in a day" to "86400 s", "seconds in 3 days" to "259200 s", "cm in 5 inches" to "12.7 cm")
+        badges("how many feet in a mile", "Miles", "Feet")
+        silent("10 to mi", "10km to", "2 kg to miles", "xyz in a mile", "5 km", "10 nautical miles", "100 fahrenheit + 5 celsius", "5 miles to go", "1 cup of tea")
+    }
+    @Test fun sumsAndCompoundAmounts() {
+        check("5 ft 3 in in cm" to "160.02 cm", "5'10\" in cm" to "177.8 cm", "5 feet 3 inches" to "5.25 ft", "10kg + 500g" to "10500 g", "10kg + 500g to lb" to "23.1485375294 lb", "1hr 30min" to "1.5 h", "1h 30m + 45m" to "135 min", "2h 15m - 30m" to "105 min",
+            "30 sec + 1 min" to "1.5 min", "145 mins to timespan" to "2 hr 25 min", "1h 30min + 45min as duration" to "2 hr 15 min", "90 min - 2h to timespan" to "-30 min", "1h30min to minutes" to "90 min")
+        silent("1kg + 1m", "1hr 30", "3 in 5 cm", "10 km to timespan", "5 m 6 m", "+ 5 km")
+    }
+
+    // Searches stay searches.
+
+    @Test fun ordinarySearchesHaveNoAnswer() = silent("today", "now", "time", "tomorrow", "monday", "july", "noon", "christmas", "easter", "Today", "todays", "next week", "last month", "next year", "end of month", "end of year",
+        "monday to friday", "mon - fri", "may - june", "march madness", "may 2026", "new york", "easter egg", "christmas time", "easter date", "nice time", "Screen Time", "Time Machine", "QuickTime Player", "FaceTime", "Safari SF", "time time", "time to eat",
+        "time to paris", "time settings", "date time", "Date & time", "timezone", "time zone", "timezone settings", "SF junk time", "4 hours time", "tip calculator", "a4 paper", "1.2.24", "10.15.7", "192.168.1.1", "ages ago", "born to run",
+        "5 star hotels", "7 days to die", "24 hours", "28 days later", "3 in 1", "catch 22", "area 51", "back to school", "hex to rgb", "in 5 cm", "sat 5", "note 10", "unix time", "week 3", "days gone", "from dusk to dawn", "before sunrise", "photos from last week")
+    @Test fun explicitModeAlsoReadsLoneMoments() {
+        check("= today" to "24 July", "= tomorrow" to "25 July", "= now" to "24 July at 12:18 AM", "= time" to "12:18 AM", "= 25.8.27" to "25 August, 2027", "= monday" to "27 July", "= 2026-07-24T07:30:00+02:00" to "24 July at 5:30 AM", "= next week" to "31 July", "= last month" to "24 June", "= end of next month" to "31 August", "= start of the month" to "1 July", "= end of year" to "31 December")
+        silent("= hello", "= new york", "=")
+    }
+    @Test fun arithmeticKeepsItsAnswers() {
+        check("2 + 3 * 4" to "14", "5/2 - 1/2" to "2", "10 - 3" to "7", "10 km to mi" to "6.2137119224 mi", "10 in in cm" to "25.4 cm", "1.5 + 3" to "4.5", "pi" to "3.1415926536", "= 5 km" to "5 km", "2026-12-25" to "1989")
+        for (query in listOf("12x3", "= 1 cm", "sqrt(81)", "1024 mib to gib")) assertEquals(query, Calculator.evaluateSearch(query), ask(query))
+        // Without a clock nothing here is read, which is also what keeps a date from being offered as the next expression.
+        for (query in listOf("today + 3 weeks", "20% of 450", "10 km to miles")) assertNull(query, Calculator.evaluateSearch(query))
+    }
+    @Test fun hostileInputNeverThrows() {
+        val parts = listOf("now", "today", "+", "-", "to", "in", "at", "5pm", ":", "/", ".", "'", "\"", "%", "0x", "99999999999999999999", "1e999", "unix", "week", "of", "🎄", "٣", "²", "utc+99", "9.9.9999", "9999-12-31", "between", "and", ",", "=", "km", "ms", "base 99", "日本", "ago")
+        val random = java.util.Random(13)
+        repeat(20_000) { ask((0..random.nextInt(6)).joinToString(if (random.nextInt(4) == 0) "" else " ") { parts[random.nextInt(parts.size)] }) }
+        ask("today + 1 day ".repeat(18)); ask("1h ".repeat(80)); ask("a".repeat(257)); ask(" - ".repeat(80))
+    }
+    @Test fun oneQueryKeepsOneAnswerUntilRefreshed() {
+        var now = Instant.parse("2026-07-24T00:18:00Z")
+        val memo = CalculatorMemo { CalcClock(now.atZone(ZoneId.of("UTC")), Locale.US, false) }
+        assertEquals("9:18 AM", memo.answer("time in tokyo")?.result)
+        now = now.plusSeconds(60)
+        assertEquals("9:18 AM", memo.answer("time in tokyo")?.result)
+        memo.refresh()
+        assertEquals("9:19 AM", memo.answer("time in tokyo")?.result)
+        assertNull(memo.answer("tokyo")); assertEquals("9:19 AM", memo.answer("time in tokyo")?.result)
+    }
+    @Test fun copyLeavesTheDayNoteOutAndDatesAreNotOfferedAsExpressions() {
+        fun snapshot(query: String): CalculatorActionSnapshot {
+            val answer = ask(query)!!
+            return CalculatorActionSnapshot.capture(CalculatorSelection(query, "All", 0, 0, 0, null, Command("result", answer.result, answer.expression, Kind.CALC, payload = answer.copy, badges = answer.badges)))!!
+        }
+        assertEquals("1:00 AM", snapshot("5pm london in tokyo").answer)
+        assertEquals("5pm london in tokyo = 1:00 AM", snapshot("5pm london in tokyo").calculation)
+        for (query in listOf("5pm london in tokyo", "today + 3 weeks", "days until christmas")) assertNull(query, snapshot(query).chainQuery)
+        assertEquals("= 90", snapshot("20% of 450").chainQuery)
+        assertEquals("= 6.2137119224 mi", snapshot("10 km to miles").chainQuery)
+    }
+}

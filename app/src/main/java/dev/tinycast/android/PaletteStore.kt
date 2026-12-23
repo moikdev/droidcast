@@ -149,7 +149,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     }
 
     private fun catalog(): List<Command> = (listOf(
-        Command("calculator", "Calculator", "Math, percentages & unit conversions", icon = "calculator", keywords = "math convert units temperature length weight", alias = "calc"),
+        Command("calculator", "Calculator", "Math, units, dates & time zones", icon = "calculator", keywords = "math convert units temperature length weight percentages date time zone", alias = "calc"),
         Command("emoji", "Search Emoji & Symbols", "Offline emoji, flags and common text symbols", icon = "keyboard", keywords = "emoji smiley face unicode characters picker symbols"),
         Command("new-note", "Create a note", "Capture a thought without breaking your flow", icon = "note", keywords = "write markdown new memo", alias = "note"),
         Command("browse-files", "Open a document", "Browse device & connected storage", icon = "folder", keywords = "file document storage picker", alias = "files"),
@@ -331,6 +331,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    internal val calculations = CalculatorMemo { CalcClock(java.time.ZonedDateTime.now(), java.util.Locale.getDefault(), android.text.format.DateFormat.is24HourFormat(getApplication())) }
     fun results(): List<Command> {
         val prefixKind = when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
         val q = if (prefixKind != null) query.drop(1).trimStart() else query
@@ -339,8 +340,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             .filter { category != "Files" || folderSearch.type == FileSearchType.ALL || it.mimeType?.let(folderSearch.type::acceptsMime) == true }
         val result = CommandSearch.find(all, q, pins, usage).toMutableList()
         if (filter == null && category != "Pinned") {
-            val calculation = Calculator.evaluateSearch(q)
-            calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.result)) }
+            val calculation = calculations.answer(q)
+            calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
             val word = q.substringBefore(' ')
             all.firstOrNull { it.kind == Kind.LINK && it.alias.isNotBlank() && it.alias.equals(word, true) && q.contains(' ') }?.let {
                 result.removeAll { c -> c.id == it.id }
