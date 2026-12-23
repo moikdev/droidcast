@@ -21,7 +21,7 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | `getSelectedText` | Partial | Only [text you select or share and approve](REVIEWED-TEXT-INPUT.md) |
 | `getPreferenceValues`, `environment` | Yes | `environment.canAccess` is always false |
 | `fetch`, `http`, `https` | Partial | HTTPS only, 8 MB replies, no streaming |
-| `fs` | Partial | The extension's own package (read) and data folder. No file descriptors, permissions or `watch` |
+| `fs` | Partial | The extension's own package (read) and data folder. 64 open file descriptors for each command, closed with it. No permissions or `watch` |
 | `crypto` | Partial | Hashes, HMAC, PBKDF2, AES-CBC/ECB, random values. No GCM or public keys |
 | `os` | Partial | `cpus` and fixed values |
 | Views, forms and actions | Partial | Tracked in [#6](https://github.com/moikdev/droidcast/issues/6) |

@@ -36,11 +36,25 @@ class ExtensionWorkflowFixesDeviceTest {
             File(directory, "plain.js").writeText("""
                 const api=require('@raycast/api');
                 module.exports.default=async()=>{api.environment.canAccess(api.BrowserExtension);await api.showHUD('Plain result')};""")
+            File(directory, "files.js").writeText("""
+                const api=require('@raycast/api'),fs=require('fs'),path=require('path');
+                const cell=new Int32Array(new SharedArrayBuffer(4));
+                module.exports.default=async()=>{
+                  const code=run=>{try{run();return 'no error'}catch(e){return e.code||e.message}};
+                  const home=api.environment.supportPath,file=path.join(home,'list.lock'),data=path.join(home,'data.txt');
+                  const lock=fs.openSync(file,'wx');
+                  const out=[Object.prototype.toString.call(cell.buffer),code(()=>fs.openSync(file,'wx'))];
+                  fs.closeSync(lock);fs.rmSync(file);out.push(code(()=>fs.closeSync(lock)),code(()=>fs.openSync(file)));
+                  const w=fs.openSync(data,'w');fs.writeSync(w,Buffer.from('café 東京'));fs.closeSync(w);
+                  const r=fs.openSync(data),part=Buffer.alloc(5);fs.readSync(r,part,0,5,0);out.push(part.toString(),code(()=>fs.writeSync(r,Buffer.from('x'))));
+                  const manifest=path.join(api.environment.assetsPath,'..','package.json');
+                  fs.closeSync(fs.openSync(manifest));out.push(code(()=>fs.openSync(manifest,'a')),code(()=>fs.openSync('/data/system/users/0.xml')));
+                  await api.showHUD(out.join(' | '))};""")
             File(directory, "package.json").writeText("""{"name":"$ID","preferences":[
                 {"name":"language","type":"dropdown","title":"Language","required":true,"data":[${options(30)}]},
                 {"name":"size","type":"dropdown","title":"Size","required":false,"default":"value-1","data":[${options(3)}]}],
-                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"}]}""")
-            File(directory, ".tinycast-store.json").writeText(StoreExtension(ID, ID, "Workflow fixes", "", "Test", "test", "https://example.com", "", "", 3).json().toString())
+                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"}]}""")
+            File(directory, ".tinycast-store.json").writeText(StoreExtension(ID, ID, "Workflow fixes", "", "Test", "test", "https://example.com", "", "", 4).json().toString())
         }
         @AfterClass @JvmStatic fun remove() {
             directory.deleteRecursively(); File(target.filesDir, "extension-data/$ID").deleteRecursively()
@@ -86,6 +100,16 @@ class ExtensionWorkflowFixesDeviceTest {
         compose.onNodeWithTag("extension-choice-long").performClick(); compose.waitForIdle()
         choose("19", "Option 19")
         compose.waitUntil(10000) { activeRoot(catalog.runtimeTree)?.nodes("Form.Description")?.single()?.props()?.optString("text") == "chosen value-19 value-27" }
+    }
+
+    @Test fun lockFilesAndSharedMemoryWorkAsInNode() {
+        target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
+        open("files")
+        compose.waitUntil(30000) { catalog.runtimeReady || catalog.runtimeError != null }
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        assertEquals(listOf("[object SharedArrayBuffer]", "EEXIST", "EBADF", "ENOENT", "café", "EBADF", "ENOTSUP", "ENOTSUP"), catalog.runtimeStatus.split(" | "))
+        assertEquals("café 東京", File(target.filesDir, "extension-data/$ID/data.txt").readText())
+        assertFalse(File(target.filesDir, "extension-data/$ID/list.lock").exists())
     }
 
     @Test fun aCommandThatWantsAiSaysWhyItCannotHaveIt() {

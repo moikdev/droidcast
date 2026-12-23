@@ -7,6 +7,12 @@
                       "ReadableStream", "WritableStream", "TransformStream"]) {
     Object.defineProperty(globalThis, name, {value: undefined, writable: true, configurable: true, enumerable: true});
   }
+  // Node always has SharedArrayBuffer, and libraries such as webidl-conversions read it while they
+  // load. WebView hides only the name: the type is still there behind shared WebAssembly memory.
+  if (typeof globalThis.SharedArrayBuffer === "undefined") try {
+    const value = new WebAssembly.Memory({initial: 0, maximum: 0, shared: true}).buffer.constructor;
+    if (value !== ArrayBuffer) Object.defineProperty(globalThis, "SharedArrayBuffer", {value, writable: true, configurable: true});
+  } catch {} // An older WebView without shared memory.
   const timers = new Map();
   const later = window.setTimeout.bind(window), cancel = window.clearTimeout.bind(window);
   const every = window.setInterval.bind(window), cancelEvery = window.clearInterval.bind(window);

@@ -41,6 +41,7 @@ class Screen:
     def __init__(self, adb, serial, output):
         self.command = [adb, '-s', serial]
         self.output = output
+        self.slow = set()  # Fields that lost or mixed up quick typing.
 
     def adb(self, *values):
         return subprocess.run(self.command + list(values), capture_output=True, timeout=90).stdout
@@ -123,21 +124,28 @@ class Screen:
         self.shell('input keycombination ' + ' '.join(codes))
         time.sleep(.6)
 
-    def type(self, value):
+    def type(self, value, burst=10):
         # A long `input text` can be dropped as stale on a loaded host.
-        for start in range(0, len(value), 10):
-            self.shell('input text ' + shlex.quote(value[start:start + 10].replace(' ', '%s')))
+        for number, line in enumerate(value.split('\n')):
+            if number:
+                self.keys('ENTER')
+            for start in range(0, len(line), burst):
+                self.shell('input text ' + shlex.quote(line[start:start + burst].replace(' ', '%s')))
+                if burst == 1:
+                    time.sleep(.3)
         time.sleep(.5)
 
     def enter(self, selector, value):
-        """Type into a field and make sure the characters arrived."""
-        for _ in range(4):
+        """Type into a field and make sure the characters arrived. Slow typing after a miss is recorded."""
+        for attempt in range(4):
             self.reveal(selector)
             self.tap(selector)
             self.combo('CTRL_LEFT', 'A')
             self.keys('DEL')
-            self.type(value)
+            self.type(value, 1 if attempt else 10)
             if self.text(selector) == value:
+                if attempt:
+                    self.slow.add(selector)
                 return
         raise WorkflowError(f'{selector} did not keep the typed text')
 
@@ -304,6 +312,7 @@ def main():
                 check(screen.installed_files(extension) == archive_files(archive, extension['manifest_path']),
                       'the Store installed different files from the frozen archive')
                 installed.add(case.extension)
+            screen.slow.clear()
             record.update(case.run(screen, extension, command, name))
             check(record['status'] in STATUSES, 'unknown status')
         except (WorkflowError, subprocess.TimeoutExpired) as error:
@@ -313,6 +322,8 @@ def main():
                 record['screen'] = screen.texts()[:40]
             except WorkflowError:
                 pass
+        if screen.slow:
+            record['quick_typing_failed_in'] = sorted(screen.slow)
         if record['status'] == 'needs-triage' or not (args.output / (name + '.png')).exists():
             screen.shot(name)
         record['capture'] = name + '.png'
