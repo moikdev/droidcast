@@ -68,7 +68,8 @@ class SystemActionsDeviceTest {
         else shell("cmd notification ${if (on) "allow" else "disallow"}_dnd ${context.packageName}")
     }
     private fun notificationAccess(on: Boolean) {
-        if (Build.VERSION.SDK_INT < 28) setting("enabled_notification_listeners", if (on) listener else "null")
+        // Android's own list is empty, not missing, once an app is turned off. AndroidX keeps its last answer when the setting is missing.
+        if (Build.VERSION.SDK_INT < 28) setting("enabled_notification_listeners", if (on) listener else ":")
         else shell("cmd notification ${if (on) "allow" else "disallow"}_listener $listener")
     }
     /** Android 8's shell cannot post, but there an app may post its own without asking. */
@@ -103,6 +104,7 @@ class SystemActionsDeviceTest {
             shell("cmd notification set_dnd off")
             doNotDisturbAccess(false)
             notificationAccess(false)
+            if (Build.VERSION.SDK_INT < 28) setting("enabled_notification_listeners", "null")
             setting("enabled_accessibility_services", originalServices)
             setting("accessibility_enabled", originalEnabled)
         } finally { Configurator.getInstance().uiAutomationFlags = originalFlags }
