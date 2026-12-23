@@ -114,12 +114,13 @@ internal fun DictationScreen(store: PaletteStore, copy: (String) -> Unit, close:
             it.type != KeyEventType.KeyDown || it.nativeKeyEvent.repeatCount > 0 -> false
             command && it.key == Key.Enter && hasText() -> { copyText(); true }
             command && it.key == Key.S && hasText() && !dictation.busy -> { save("notes", "Note saved"); true }
-            it.key in listOf(Key.Enter, Key.NumPadEnter) && dictation.busy -> { dictation.stop(); true }
             else -> false
         }
     }.onKeyEvent {
-        // After the focused control: Enter on a button presses that button.
-        if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0 && !it.isCtrlPressed && !it.isMetaPressed && it.key in listOf(Key.Enter, Key.NumPadEnter) && !hasText()) { begin(); true } else false
+        // After the focused control: Enter on a button, such as Cancel, presses that button.
+        if (it.type != KeyEventType.KeyDown || it.nativeKeyEvent.repeatCount > 0 || it.isCtrlPressed || it.isMetaPressed || it.key !in listOf(Key.Enter, Key.NumPadEnter)) false
+        else if (dictation.busy) { dictation.stop(); true }
+        else if (!hasText()) { begin(); true } else false
     }, footer = {
         Spacer(Modifier.weight(1f))
         when {

@@ -15,7 +15,7 @@ Droidcast bundles no speech model. It uses the recognizer Android provides.
 | Device | What happens |
 | --- | --- |
 | Android 12 or later with an on-device recognizer | Speech is turned into text on the device |
-| Only another speech service is installed | Droidcast names the service, says it may send your speech over the internet, and waits for you to choose it. The choice is for that service only, and you can undo it on the same screen |
+| Only another speech service is installed | Droidcast names the service, says it may send your speech over the internet, and waits for you to choose it. The choice is for that service only. If the device switches to another one, nothing is recorded until you choose again. You can undo the choice on the same screen |
 | Android 8 to 11 | Android has no on-device recognizer interface, so only the second route exists |
 | No speech service | Droidcast says that it can't dictate |
 

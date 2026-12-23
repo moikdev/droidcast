@@ -188,6 +188,21 @@ class DictationTest {
         assertEquals(SpeechRoute.DEVICE, dictation.route)
     }
 
+    @Test fun speechNeverGoesToAServiceThatReplacedTheChosenOne() {
+        val chosen = SpeechService("a/A", "Chosen"); val other = SpeechService("b/B", "Other")
+        engine.device = false; engine.installedService = chosen
+        dictation.refresh(); dictation.allowService(chosen)
+        engine.installedService = other // The screen has not looked again yet.
+        dictation.start()
+        assertTrue(engine.sessions.isEmpty()); assertEquals(0, engine.focusHeld); assertEquals(Phase.IDLE, dictation.phase)
+        assertTrue(dictation.notice!!.text.contains("changed")); assertEquals(other, dictation.service); assertNull(dictation.route)
+
+        engine.installedService = chosen; dictation.refresh(); dictation.start()
+        engine.sessions.single().listener.failed(SpeechRecognizer.ERROR_RECOGNIZER_BUSY)
+        engine.installedService = other; elapse(Dictation.RETRY_DELAY)
+        assertEquals("Nor on the second try", 1, engine.sessions.size); assertFalse(dictation.busy); assertEquals(0, engine.focusHeld)
+    }
+
     @Test fun languagesMustBeOnTheDeviceAndDownloadsReport() {
         dictation.refresh()
         dictation.chooseLanguage("fr-FR")

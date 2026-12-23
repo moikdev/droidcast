@@ -225,6 +225,11 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         fun wait(limit: Long, late: () -> Unit) { cancelWait(); cancelWait = after(limit) { if (live) late() } }
 
         fun connect() {
+            // Apps can be removed, updated or made the default at any time. Speech goes only to the service the user chose.
+            if (route == SpeechRoute.SERVICE && engine.service()?.id != allowedService) {
+                finishWith("The speech service on this device changed. Nothing was recorded. Check which one is used, then start again.")
+                return refresh()
+            }
             wait(REPLY_LIMIT) { finishWith("The speech recognizer did not answer. Try again.") }
             val opened = engine.listen(route, language, this)
             // The engine may fail before it returns.

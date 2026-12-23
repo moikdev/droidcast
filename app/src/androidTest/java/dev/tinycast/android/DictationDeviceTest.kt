@@ -36,10 +36,12 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 import org.junit.After
+import org.junit.AfterClass
 import org.junit.Assert.*
 import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.BeforeClass
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
@@ -87,6 +89,22 @@ class DictationDeviceTest {
             (activity.store.notes + activity.store.clips).filter { it.body.startsWith("Book a") }.forEach { activity.store.delete(it.id) }
         }
         compose.waitForIdle()
+    }
+    companion object {
+        private var constants = "null"
+        private fun shell(command: String) = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).executeShellCommand(command).trim()
+
+        /**
+         * Android 16 refuses the microphone to the fake service once the test APK has been out of the foreground for
+         * 5 seconds, which a busy machine easily exceeds. The app under test is always in front and not affected.
+         */
+        @BeforeClass @JvmStatic fun keepTheFakeServiceAllowed() {
+            constants = shell("settings get global app_ops_constants")
+            shell("settings put global app_ops_constants top_state_settle_time=1800000")
+        }
+        @AfterClass @JvmStatic fun restoreAndroid() {
+            shell(if (constants == "null") "settings delete global app_ops_constants" else "settings put global app_ops_constants $constants")
+        }
     }
     private fun microphoneAllowed() = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     private fun open(language: String = ScriptedSpeechService.UNTIL_STOPPED, allow: Boolean = true) {
@@ -140,7 +158,8 @@ class DictationDeviceTest {
         compose.onNodeWithTag("dictate-app-settings").assertDoesNotExist()
         answer("permission_allow_foreground_only_button")
         // Allowing it is part of the same request, so listening starts without another press.
-        compose.waitUntil(20_000) { dictation.phase == Phase.LISTENING || dictation.notice != null }
+        // The refusal's message stays until Android reports the new answer.
+        compose.waitUntil(20_000) { dictation.phase == Phase.LISTENING || dictation.notice?.text?.contains("asked again") == false }
         assertNull(dictation.notice?.text, dictation.notice); assertEquals(Phase.LISTENING, dictation.phase)
     }
 
@@ -207,6 +226,18 @@ class DictationDeviceTest {
         device.pressKeyCode(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON)
         compose.waitUntil(5000) { store.dialog == null }
         assertEquals(spoken, copied())
+    }
+
+    @Test fun enterOnCancelCancels() {
+        listen(); heard()
+        repeat(8) {
+            if (compose.onAllNodes(hasTestTag("dictate-cancel") and isFocused()).fetchSemanticsNodes().isEmpty()) { device.pressKeyCode(KeyEvent.KEYCODE_TAB); compose.waitForIdle() }
+        }
+        compose.onNodeWithTag("dictate-cancel").assertIsFocused()
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        idle(); Thread.sleep(600); compose.waitForIdle()
+        assertEquals("", dictation.text.text)
+        compose.onNodeWithTag("dictate-notice").assertTextContains("Cancelled", substring = true)
     }
 
     @Test fun rotationKeepsListeningButLeavingTheScreenStopsAndKeepsTheWords() {
