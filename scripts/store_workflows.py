@@ -100,7 +100,7 @@ class Screen:
 
     def reveal(self, selector):
         """Scroll a form until the keyboard and the footer no longer cover the field."""
-        for _ in range(12):
+        for attempt in range(16):
             nodes = self.nodes()
             node = self.find(selector, nodes)
             form = self.find('extension-configuration', nodes) or self.find('extension-form', nodes)
@@ -109,10 +109,14 @@ class Screen:
             left, top, right, bottom = map(int, re.findall(r'\d+', form['bounds']))
             if node:
                 field = list(map(int, re.findall(r'\d+', node['bounds'])))
-                if field[3] - field[1] >= 48 and field[3] <= bottom:
+                # A control needs its touch height; one line of text is lower.
+                if field[3] - field[1] >= (48 if node.get('resource-id') else 20) and field[3] <= bottom:
                     return
             middle, travel = (left + right) // 2, (bottom - top) // 3
-            self.shell(f'input swipe {middle} {bottom - 12} {middle} {bottom - 12 - travel} 400')
+            start, end = bottom - 12, bottom - 12 - travel
+            if attempt >= 8:  # Not further down, so look above.
+                start, end = end, start
+            self.shell(f'input swipe {middle} {start} {middle} {end} 400')
             time.sleep(.7)
         raise WorkflowError(f'could not reach {selector}')
 

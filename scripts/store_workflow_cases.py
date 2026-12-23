@@ -499,7 +499,7 @@ def check_diff(screen, extension, command, name):
     screen.primary()
     message = wait_text(screen, 'delta')
     screen.shot(name)
-    check(message.split('\n') == ['  alpha', '- beta', '+ delta', '  gamma'], f'unexpected: {message!r}')
+    check(message.rstrip('\n').split('\n') == ['  alpha', '- beta', '+ delta', '  gamma'], f'unexpected: {message!r}')
     return {'status': WORKING, 'observed': 'One removed and one added line'}
 
 
@@ -536,12 +536,14 @@ def unicode_symbols(screen, extension, command, name):
     screen.enter('extension-search', 'snowman')
     screen.wait(lambda node: 'Snowman' in node.get('text', '') + node.get('content-desc', ''))
     screen.shot(name)
+    pictures = 'Image unavailable' not in screen.texts()
     screen.action('Copy Character to Clipboard')
     clip = screen.clipboard()
     check(clip == '\u2603', f'unexpected: {clip!r}')
     screen.open_command(extension, command)
     screen.wait(lambda node: 'Snowman' in node.get('text', '') + node.get('content-desc', ''))
-    return {'status': WORKING, 'observed': 'Copied U+2603; listed first after the app was opened again'}
+    observed = 'Copied U+2603; listed first after the app was opened again'
+    return {'status': WORKING if pictures else PARTIAL, 'observed': observed + ('' if pictures else ', but every symbol says “Image unavailable”')}
 
 
 @case('todo-list', 'index', 'Type “Buy tea”, create it, stop the app and open the command again: the item is still there; mark it as completed: it leaves the list')
