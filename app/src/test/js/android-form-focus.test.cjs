@@ -12,7 +12,7 @@ function fixture() {
     Form[name] = function (props) { return props; };
   Form.Dropdown.Item = function Item() {};
   Form.Dropdown.Section = function Section() {};
-  const api = {Clipboard: {copy() {}}, marker: {}};
+  const api = {Clipboard: {copy() {}}, Toast: class { _serialize() {} }, marker: {}};
   Object.defineProperty(api, 'Form', {enumerable: true, get: () => Form});
   for (const kind of ['TextField', 'TextArea', 'Checkbox', 'Dropdown', 'DatePicker', 'TagPicker']) api['Form' + kind] = Form[kind];
   Form.DatePicker.Type = Object.freeze({Date: 'date', DateTime: 'date_time'});
@@ -146,6 +146,17 @@ test('throwing and nested dispatch restore their caller context', () => {
   f.native('session', 'first', 'first', 'blur', '["native first"]');
   first.onBlur({target: {value: 'outside'}});
   assert.deepEqual(values, ['native first', 'native first', 'outside']);
+});
+test('only a refused AI check is reported, and the environment is otherwise untouched', () => {
+  const f = fixture(), told = [];
+  f.context.AndroidHost.aiRefused = () => told.push('ai');
+  Object.assign(f.api, {AI: {}, BrowserExtension: {}, environment: {commandName: 'owned', canAccess: () => false}});
+  const api = f.load()[0];
+  assert.equal(api.environment, f.load()[0].environment); assert.equal(api.environment.commandName, 'owned');
+  assert.equal(api.environment.canAccess(api.BrowserExtension), false); assert.deepEqual(told, []);
+  assert.equal(api.environment.canAccess(api.AI), false); assert.deepEqual(told, ['ai']);
+  f.api.environment.canAccess = () => true;
+  assert.equal(api.environment.canAccess(api.AI), true); assert.deepEqual(told, ['ai']);
 });
 test('malformed payload cannot retain a previous event value', () => {
   const f = fixture(), api = f.load()[0]; let value;

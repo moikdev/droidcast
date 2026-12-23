@@ -268,6 +268,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         @JavascriptInterface fun failed(message: String) = post { fail(message.take(3000)) }
         @JavascriptInterface fun finished() = post { ready(); if(command.mode=="no-view")catalog.releaseText(textContext.owner); catalog.runtimeStatus = if (catalog.runtimeStatus.isBlank() || catalog.runtimeStatus == "Starting extension…") "Command completed" else catalog.runtimeStatus
             popToRoot?.let { screen?.popToRoot(it, lastFeedback?.take(300)) } }
+        @JavascriptInterface fun aiRefused() = post { catalog.runtimeNote = "Droidcast does not offer AI to extensions yet." }
         @JavascriptInterface fun depth(value: String) = post { catalog.navigationDepth = value.toIntOrNull() ?: 1 }
         @JavascriptInterface fun log(message: String) = post { if (catalog.runtimeTree == null) catalog.runtimeStatus = message.take(300) }
         @JavascriptInterface fun invoke(id: String, api: String, method: String, raw: String) {

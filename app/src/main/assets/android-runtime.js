@@ -179,11 +179,28 @@
     }));
     return nativeActions.get(action);
   }
+  // Extensions answer a refusal with words such as "You don't have access to AI", which reads like
+  // a missing subscription. Tell the host, so that the screen can name the real reason.
+  const environments = new WeakMap();
+  function nativeEnvironment(environment, api) {
+    if (!environments.has(environment)) environments.set(environment, new Proxy(environment, {
+      get(target, name, receiver) {
+        const value = Reflect.get(target, name, receiver);
+        return name !== "canAccess" || typeof value !== "function" ? value : feature => {
+          const allowed = value(feature);
+          if (!allowed && feature === api.AI) AndroidHost.aiRefused();
+          return allowed;
+        };
+      }
+    }));
+    return environments.get(environment);
+  }
   function nativeApi(api, react) {
     if (!nativeApis.has(api)) nativeApis.set(api, new Proxy(api, {
       get(target, name, receiver) {
         const value = Reflect.get(target, name, receiver);
         if (name === "default" && value === target) return nativeApis.get(target);
+        if (name === "environment" && value) return nativeEnvironment(value, target);
         if (name === "Action" && typeof value === "function") return nativeAction(value, react);
         if (name === "SubmitFormAction" && typeof value === "function") return nativeSubmit(value, react);
         if (typeof name === "string" && name.startsWith("Form") && inputFields.has(name.slice(4)) && typeof value === "function")

@@ -99,8 +99,7 @@ class Screen:
 
     def reveal(self, selector):
         """Scroll a form until the keyboard and the footer no longer cover the field."""
-        self.wait(selector)
-        for _ in range(6):
+        for _ in range(12):
             nodes = self.nodes()
             node = self.find(selector, nodes)
             form = self.find('extension-configuration', nodes) or self.find('extension-form', nodes)

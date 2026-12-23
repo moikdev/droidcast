@@ -146,6 +146,19 @@ def pack_typeid(screen, extension, command, name):
     return {'status': WORKING, 'observed': message}
 
 
+# The extension formats with js-beautify, which keeps `[{` together. This text comes from running
+# the separate Python port of js-beautify on the same value.
+JSON_FORMATTED = '''{
+\t"city": "東京",
+\t"note": "café “quoted” \\\\ slash",
+\t"items": [{
+\t\t"id": 1,
+\t\t"ok": true
+\t}, {
+\t\t"id": 2,
+\t\t"ok": null
+\t}]
+}'''
 JSON_VALUE = {'city': '東京', 'note': 'café “quoted” \\ slash', 'items': [{'id': 1, 'ok': True}, {'id': 2, 'ok': None}]}
 
 
@@ -155,7 +168,7 @@ def format_selection(screen, extension, command, name):
     message = selected(screen, extension, command, name, source)
     back_to_source(screen, source)
     clip = screen.clipboard()
-    check(clip == json.dumps(JSON_VALUE, ensure_ascii=False, indent='\t'), f'unexpected: {clip!r}')
+    check(clip == JSON_FORMATTED and json.loads(clip) == JSON_VALUE, f'unexpected: {clip!r}')
     return {'status': WORKING, 'observed': message}
 
 

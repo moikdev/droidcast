@@ -54,6 +54,7 @@ import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.PaletteChoice
 import dev.tinycast.android.PaletteChoiceMenu
+import dev.tinycast.android.LONG_CHOICE_LIST
 import dev.tinycast.android.paletteHeaderSurface
 import dev.tinycast.android.paletteFooterSurface
 import dev.tinycast.android.paletteFocusBookmark
@@ -434,7 +435,7 @@ private fun CommandSetup(store:PaletteStore,extension:InstalledExtension,command
                                         menuOwner = null
                                         if (current) change(option.value)
                                     }
-                                }, title = label)
+                                }, title = label, searchable = options.size > LONG_CHOICE_LIST, noun = "options")
                             }
                             if (options.isEmpty()) Text("No choices available", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
                         }
@@ -712,6 +713,8 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
                     if(!catalog.runtimeReady)CircularProgressIndicator(Modifier.size(30.dp))else Glyph("extension",ink,36)
                     Text(catalog.runtimeStatus,fontSize=16.sp,color=ink,modifier=Modifier.padding(top=20.dp).testTag("extension-status"))
+                    if(catalog.runtimeReady && catalog.runtimeNote.isNotEmpty())
+                        Text(catalog.runtimeNote,color=muted,fontSize=13.sp,lineHeight=20.sp,modifier=Modifier.padding(top=8.dp).testTag("extension-note"))
                     if(catalog.runtimeReady && command.mode != "no-view")
                         Text("Escape to return to the palette",color=muted,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
                 }
