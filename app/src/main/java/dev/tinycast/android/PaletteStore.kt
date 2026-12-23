@@ -131,6 +131,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { extensions.loadInstalled() }
         refreshApps()
     }
+    private val stopObservingApps = ProfileApps.observe(application, ::refreshApps)
 
     fun refreshApps() {
         viewModelScope.launch {
@@ -141,8 +142,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 context.packageManager.queryIntentActivities(intent, 0)
                     .filter { it.activityInfo.packageName != context.packageName }
                     .distinctBy { "${it.activityInfo.packageName}/${it.activityInfo.name}" }
-                    .map { Command("app:${it.activityInfo.packageName}/${it.activityInfo.name}", it.loadLabel(context.packageManager).toString(), "Open application", Kind.APP, "app", it.activityInfo.packageName, "${it.activityInfo.packageName}/${it.activityInfo.name}") }
-                    .sortedBy { it.title.lowercase() }
+                    .map { Command("app:${it.activityInfo.packageName}/${it.activityInfo.name}", it.loadLabel(context.packageManager).toString(), AppActions.OPEN, Kind.APP, "app", it.activityInfo.packageName, "${it.activityInfo.packageName}/${it.activityInfo.name}") }
+                    .plus(ProfileApps.load(context)).sortedBy { it.title.lowercase() }
             }
             loadingApps = false
         }
@@ -167,7 +168,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("backup", "Backup and restore", "Export your collections or preview an import", icon = "folder", keywords = "export import restore json data transfer"),
         Command("backup-export", "Export Droidcast backup", "Choose categories and save a JSON backup", icon = "folder", keywords = "backup save collections"),
         Command("backup-import", "Import Droidcast backup", "Preview a backup before applying changes", icon = "folder", keywords = "backup restore collections")
-    ) + SystemSettings.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
+    ) + AppActions.commands() + SystemSettings.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
         notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
@@ -231,6 +232,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         runCatching { setShortcut(target, chord) }.onSuccess { cancelShortcutRecording() }.onFailure { recordingError = it.message }
     }
     override fun onCleared() {
+        stopObservingApps()
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
         clearTextReview()
         extensions.close()
@@ -331,7 +333,12 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    internal var appView by mutableStateOf<AppView?>(null); private set
+    internal fun showAppView(view: AppView) { appView = view; dialog = null; actionCommand = null; filter(view.title) }
+    internal val shownAppView get() = appView?.takeIf { it.title == category }
+
     fun results(): List<Command> {
+        shownAppView?.let { return it.results(query) }
         val prefixKind = when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
         val q = if (prefixKind != null) query.drop(1).trimStart() else query
         val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Snippets" -> Kind.SNIPPET; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }

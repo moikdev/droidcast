@@ -50,6 +50,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog == "text-input") { ReviewedTextScreen(store, close); return }
     if (dialog == "search-folders") { FolderSearchDialog(store, run, close); return }
     if (dialog.startsWith("extension")) { dev.tinycast.android.extensions.ExtensionDialogs(store, close); return }
+    if (dialog == "usage-access" || dialog == "shortcut-access") { AppAccessDialog(dialog, run, close); return }
     if (dialog.startsWith("backup")) { BackupDialog(store, run, close); return }
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     when (dialog) {
@@ -189,7 +190,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
     // Keep the opening's exact query/selection even if its shared result ID is reused.
     val calculator = remember(command) { CalculatorActionSnapshot.capture(store.calculatorSelection(command)) }
     val ownerView = LocalView.current
-    data class Action(val label: String, val key: String, val enabled: Boolean = true, val perform: () -> Unit)
+    data class Action(val label: String, val key: String, val enabled: Boolean = true, val icon: String? = null, val perform: () -> Unit)
     val actions = buildList {
         if (calculator != null) {
             add(Action("Copy Answer", "Enter") { calculatorAction(calculator, CalculatorAction.COPY_ANSWER) })
@@ -199,7 +200,8 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
         } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
-        if (command.id !in listOf("result", "web")) {
+        if (command.kind == Kind.APP && !command.isTransient) AppActions.forApp(ownerView.context, command).forEach { add(Action(it.label, "", icon = it.icon) { close(); run(it.command) }) }
+        if (!command.isTransient) {
             add(Action(if (command.id in store.pins) "Unpin command" else "Pin command", "Ctrl D") { store.togglePin(command.id); close() })
             add(Action("Configure command", "Ctrl Shift ,") { close(); run(Command("configure-command", "Configure command", "", payload = command.id)) })
             add(Action("Set alias", "") { close(); run(Command("configure-alias", "Set alias", "", payload = command.id)) })
@@ -224,7 +226,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             else -> null
         }
         PaletteChoice("action-${action.label}", action.label, shortcut=if(action.key.isBlank()) emptyList() else action.key.replace("Enter","↵").split(' '),
-            icon=when { action.label.startsWith("Copy")->"clipboard"; action.label.startsWith("Delete")->"trash"; action.label.startsWith("Edit")->"note";
+            icon=action.icon ?: when { action.label.startsWith("Copy")->"clipboard"; action.label.startsWith("Delete")->"trash"; action.label.startsWith("Edit")->"note";
                 action.label.contains("shortcut")->"keyboard"; action.label.contains("Pin")||action.label.startsWith("Unpin")->"star"; action.label.startsWith("Configure")->"settings"; else->"command" },
             separator=index==1,chord=chord,enabled=action.enabled,activateBeforeDismiss=calculator!=null,
             isCurrent={ calculator == null || (!store.backupBusy && store.textReview == null && ShortcutRuntime.recordingOwner == null && ownerView.hasWindowFocus() &&

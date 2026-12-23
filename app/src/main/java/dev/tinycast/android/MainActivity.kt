@@ -3,7 +3,6 @@ package dev.tinycast.android
 import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ComponentName
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -130,6 +129,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         super.onResume()
         ShortcutRuntime.resumed(this)
         store.folderSearch.revalidate()
+        resumeAppAccess()
         if (store.dialog == "updates") store.updates.refresh()
         shortcutEnabled = KeyboardServiceConsent.read(this) == KeyboardConsent.APPROVED
     }
@@ -254,7 +254,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Droidcast", text))
         store.message = "Copied to clipboard"
     }
-    private fun open(intent: Intent, unavailableMessage: String = "No available app can open this item"): Boolean {
+    internal fun open(intent: Intent, unavailableMessage: String = "No available app can open this item"): Boolean {
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             finish()
@@ -278,13 +278,14 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.pendingShortcut = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
+        if (runAppCommand(command)) return
         if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
         when (command.kind) {
             Kind.CALC, Kind.CLIP -> copyText(command.payload)
-            Kind.APP -> open(Intent.makeMainActivity(ComponentName.unflattenFromString(command.payload)))
+            Kind.APP -> openApp(command)
             Kind.NOTE -> { store.editing = store.notes.firstOrNull { it.id == command.id }; store.dialog = "note" }
             Kind.LINK -> {
                 if (isFinishing) return
