@@ -45,6 +45,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 private val LocalSettingsCompact = compositionLocalOf { false }
 private val settingsBackground = Color(0xFF18181B)
@@ -422,6 +424,8 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
     }
 }
 
+private class AliasReveal { var commandId: String? = null; var keyboardHeight = 0; var job: Job? = null }
+
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsRow) {
@@ -449,13 +453,25 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
     // Focus alone scrolls to the text, which can leave Save alias behind the keyboard.
     val aliasCardVisibility = remember(row.id) { BringIntoViewRequester() }
     val aliasFieldVisibility = remember(row.id) { BringIntoViewRequester() }
-    var aliasFocused by remember(row.id) { mutableStateOf(false) }
+    // Another command reuses this field while it keeps focus, so focus is not tied to the command.
+    var aliasFocused by remember { mutableStateOf(false) }
     val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
-    LaunchedEffect(aliasFocused, keyboardHeight) {
-        if (!aliasFocused) return@LaunchedEffect
-        withFrameNanos { }
-        aliasCardVisibility.bringIntoView()
-        aliasFieldVisibility.bringIntoView() // The field wins when the whole card does not fit.
+    val revealed = remember { AliasReveal() }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(row.id, aliasFocused, keyboardHeight) {
+        val newlyFocused = aliasFocused && revealed.commandId != row.id
+        val covered = aliasFocused && keyboardHeight > revealed.keyboardHeight
+        revealed.commandId = if (aliasFocused) row.id else null
+        revealed.keyboardHeight = keyboardHeight
+        // A keyboard that closes covers nothing new. Scrolling then would undo the user's own scrolling.
+        if (!aliasFocused) revealed.job?.cancel()
+        if (!newlyFocused && !covered) return@LaunchedEffect
+        revealed.job?.cancel()
+        revealed.job = scope.launch {
+            withFrameNanos { }
+            aliasCardVisibility.bringIntoView()
+            aliasFieldVisibility.bringIntoView() // The field wins when the whole card does not fit.
+        }
     }
     var aliasErrorPlaced by remember(row.id, aliasError) { mutableStateOf(false) }
     LaunchedEffect(aliasError, aliasErrorPlaced) { if (aliasError != null && aliasErrorPlaced) aliasErrorVisibility.bringIntoView() }
@@ -488,7 +504,7 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
     }
     if (row.id != ShortcutRules.PALETTE) {
         Spacer(Modifier.height(16.dp))
-        Box(Modifier.bringIntoViewRequester(aliasCardVisibility)) { SettingsCard {
+        Box(Modifier.bringIntoViewRequester(aliasCardVisibility).testTag("settings-alias-card")) { SettingsCard {
             Text("ALIAS", fontSize = 10.sp, color = PaletteTheme.secondary)
             SettingsInput(alias, { alias = it; aliasError = null }, "Add an alias", "settings-alias", enabled = !recording && row.available, done = { saveAlias() },
                 modifier = Modifier.padding(top = 10.dp).bringIntoViewRequester(aliasFieldVisibility).onFocusChanged { aliasFocused = it.hasFocus }.focusRequester(aliasFocus).onGloballyPositioned { aliasReady = true })

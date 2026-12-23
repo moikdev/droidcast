@@ -247,16 +247,19 @@ class SettingsRouteDeviceTest {
         alias.assert(editableCharactersExactly(""))
         compose.waitUntil(5000) { compose.runOnUiThread { imeVisible() } }
         val samples = JSONArray()
+        fun visibleFrame(): Rect {
+            val decor = workspace.window.decorView
+            val frame = Rect().also(decor::getWindowVisibleDisplayFrame)
+            val screen = IntArray(2).also(decor::getLocationOnScreen)
+            val window = IntArray(2).also(decor::getLocationInWindow)
+            return frame.apply { offset(window[0] - screen[0], window[1] - screen[1]) }
+        }
         fun measure(): Boolean {
             val node = alias.fetchSemanticsNode()
             return compose.runOnUiThread {
                 val clipped = node.boundsInWindow
                 val whole = node.size
-                val decor = workspace.window.decorView
-                val frame = Rect().also(decor::getWindowVisibleDisplayFrame)
-                val screen = IntArray(2).also(decor::getLocationOnScreen)
-                val window = IntArray(2).also(decor::getLocationInWindow)
-                frame.offset(window[0] - screen[0], window[1] - screen[1])
+                val frame = visibleFrame()
                 val full = whole.height > 0 && whole.width > 0 &&
                     clipped.left + 1 >= frame.left && clipped.right <= frame.right + 1 &&
                     clipped.top + 1 >= frame.top && clipped.bottom <= frame.bottom + 1 &&
@@ -285,13 +288,27 @@ class SettingsRouteDeviceTest {
             }
             return measure()
         }
+        // Save alias shows whenever the whole card fits above the keyboard. Otherwise the field has priority.
+        fun checkSaveButton(moment: String) {
+            val card = compose.onNodeWithTag("settings-alias-card").fetchSemanticsNode()
+            val viewport = compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag("settings-alias"))).fetchSemanticsNode().boundsInWindow
+            val save = compose.onNodeWithTag("settings-save-alias").fetchSemanticsNode()
+            compose.runOnUiThread {
+                val frame = visibleFrame()
+                assertTrue("The keyboard must be open $moment", imeVisible())
+                val fits = minOf(viewport.bottom, frame.bottom.toFloat()) - maxOf(viewport.top, frame.top.toFloat()) >= card.size.height
+                val config = workspace.resources.configuration
+                if (config.smallestScreenWidthDp >= 600 && config.fontScale <= 1f) assertTrue("The alias card fits on a tablet $moment", fits)
+                val shown = save.boundsInWindow
+                if (fits) assertTrue("Save alias must be visible above the keyboard $moment", save.size.height > 0 && save.size.width > 0 &&
+                    shown.top + 1 >= frame.top && shown.bottom <= frame.bottom + 1 &&
+                    shown.height + 1 >= save.size.height && shown.width + 1 >= save.size.width)
+            }
+        }
         val openingVisible = settleViewport()
         capture("opening")
         assertTrue("Opening the inspector must reveal the complete alias field above the keyboard", openingVisible)
-        if (workspace.resources.configuration.screenWidthDp >= 700) {
-            val save = compose.onNodeWithTag("settings-save-alias").fetchSemanticsNode()
-            assertTrue("Save alias must be visible above the keyboard", save.boundsInWindow.height + 1 >= save.size.height)
-        }
+        checkSaveButton("when the inspector opens")
         val controller = WindowCompat.getInsetsController(workspace.window, workspace.window.decorView)
         compose.runOnUiThread { controller.hide(WindowInsetsCompat.Type.ime()) }
         compose.waitUntil(5000) { !compose.runOnUiThread { imeVisible() } }
@@ -301,12 +318,14 @@ class SettingsRouteDeviceTest {
         compose.waitUntil(5000) { measure(); compose.runOnUiThread { imeVisible() } }
         val visibleBefore = settleViewport()
         capture("settled")
+        checkSaveButton("when the keyboard returns")
         assertTrue(device.pressKeyCode(KeyEvent.KEYCODE_X))
         alias.assertIsFocused().assert(editableCharactersExactly("x"))
         assertEquals(id, workspace.requestedCommand)
         assertEquals("", workspace.requestedEditor)
         val visibleAfter = measure()
         capture("typed")
+        checkSaveButton("after typing")
         // Move the inspector back to the top while the IME is open. An offscreen
         // field may still be focused and editable; both dimensions must catch it.
         val inspector = compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag("settings-alias")))
@@ -335,6 +354,27 @@ class SettingsRouteDeviceTest {
         assertTrue("The focused alias field must be fully visible with the keyboard before typing", visibleBefore)
         assertTrue("The typed alias field must remain fully visible with the keyboard", visibleAfter)
         assertTrue("User scroll must be preserved with focus and keyboard intact", scrollStable)
+        compose.runOnUiThread { controller.hide(WindowInsetsCompat.Type.ime()) }
+        compose.waitUntil(5000) { !compose.runOnUiThread { imeVisible() } }
+        SystemClock.sleep(600)
+        alias.assertIsFocused()
+        assertTrue("Closing the keyboard must not scroll back to the alias", scrollOffset() <= afterPan + 1)
+    }
+
+    @Test fun aliasForAnotherCommandIsRevealedWhileTheFieldKeepsFocus() {
+        val ids = List(2) { "notes:${java.util.UUID.randomUUID()}" }
+        main!!.onActivity { activity -> ids.forEachIndexed { index, id -> activity.store.save("notes", "Owned alias viewport $index", "Fixture", id = id) } }
+        key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
+        val workspace = settings()
+        instrumentation.runOnMainSync { workspace.configure(ids[0], "alias") }
+        val controller = compose.runOnUiThread { WindowCompat.getInsetsController(workspace.window, workspace.window.decorView) }
+        compose.waitUntil(5000) { runCatching { compose.onNodeWithTag("settings-alias").assertIsFocused() }.isSuccess }
+        compose.runOnUiThread { controller.hide(WindowInsetsCompat.Type.ime()) }
+        SystemClock.sleep(600)
+        instrumentation.runOnMainSync { workspace.configure(ids[1], "alias") }
+        compose.waitUntil(5000) { workspace.requestedCommand == ids[1] && workspace.requestedEditor.isEmpty() }
+        compose.runOnUiThread { controller.show(WindowInsetsCompat.Type.ime()) }
+        checkAliasViewport(workspace, ids[1], "switched")
     }
 
     @Test fun aliasActionFocusesCorrectCommandAndPersistsWithoutPopup() {
