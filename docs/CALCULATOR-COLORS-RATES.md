@@ -9,7 +9,7 @@ Type a color or a currency conversion in the launcher and the answer appears abo
 - Enter copies hex, with alpha when the color has any. Actions copies any of the notations shown.
 - Hue and saturation keep one decimal. `oklch()` is rounded, so converting it back can differ slightly.
 - Without `#`, only six digits that mix letters and numbers count. `645075` may be a code and `facade` is a word. Tinycast also accepts all-letter values such as `facade`; Droidcast asks for the `#`.
-- `#` also searches notes. For letters only, such as `#add`, notes with that word in their title stay first.
+- `#` also searches notes. For letters only, such as `#add`, notes with that word in their title stay first. For anything else, such as `#2024`, notes whose title begins with it do.
 
 ## Currency and crypto
 
@@ -34,7 +34,8 @@ Above each answer is the source and the date the source gives. If two rates have
 - A request is made only after you type a conversion that needs rates, and only when the saved ones are missing or too old. There is no background refresh.
 - Each request asks for the same fixed list. It never contains the amount, the currencies or your search. As with any web request, the source can see your IP address.
 - HTTPS only, no redirects, five seconds to connect or read, ten seconds in all, 256 KB at most. An incomplete, malformed, negative, zero or future-dated rate is dropped, and a broken response never replaces saved rates.
-- If an update fails, the card says **Couldn't update** and shows the saved rates with their date. With nothing saved it says so and offers **Try again**. Otherwise the next automatic try is a minute later when offline, or 30 minutes later when the source is at fault.
+- If an update fails, the card says **Couldn't update** and shows the saved rates with their date. With nothing saved it says so and offers **Try again**. Otherwise it tries by itself at the next check, after at least a minute when offline or 30 minutes when the source is at fault.
+- The age of the rates is checked when you type and when you return to Droidcast. A card left on screen does not change by itself.
 - Rates are kept in the app's cache, which Android may clear. They are not in backups.
 
 Rates are for reference. A bank, card or exchange will charge something different.

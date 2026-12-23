@@ -2,6 +2,7 @@ package dev.tinycast.android
 
 import android.content.ClipboardManager
 import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -85,7 +86,22 @@ class LeadCardsDeviceTest {
         search("100 usd in eur")
         waitForText("Couldn’t get rates. Check your connection.")
         respond = { fiat }
+        val click = compose.onNodeWithTag("result-result").fetchSemanticsNode().config[SemanticsActions.OnClick]
+        assertEquals("Try again", click.label)
         compose.onNodeWithTag("result-result").performClick()
         waitForText("90.00 EUR")
+    }
+
+    @Test fun actionsStillCopyWhenSavedRatesAreDueForAnotherTry() {
+        val start = Instant.parse("2026-12-23T10:00:00Z").toEpochMilli()
+        search("100 usd in eur"); waitForText("90.00 EUR")
+        respond = { throw IOException("offline") }
+        store.rates.now = { start + 25 * 3_600_000L }
+        search("200 usd in eur")
+        waitForText("Calculator · Couldn’t update · Rates from 22 Dec 2026 · Frankfurter")
+        store.rates.now = { start + 26 * 3_600_000L }
+        compose.onNodeWithTag("actions-button").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("action-Copy Answer").performClick(); compose.waitForIdle()
+        assertEquals("180.00 EUR", copied())
     }
 }

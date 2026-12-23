@@ -44,6 +44,22 @@ class ExchangeRatesTest {
         assertEquals("Rates from 22 Dec 2026 · Frankfurter", answer.note)
         assertEquals(listOf(RateFeed.FIAT), requests)
     }
+    @Test fun timeAloneNeverChangesACard() = runBlocking {
+        val rates = rates(this)
+        rates.ask("100 usd in eur")
+        time += 25 * hour
+        respond = { throw IOException("offline") }
+        rates.ask("200 usd in eur")
+        val shown = card("100 usd in eur", rates)
+        assertEquals("Couldn’t update · Rates from 22 Dec 2026 · Frankfurter", shown.note)
+        time += 2 * 60_000
+        assertEquals(shown, card("100 usd in eur", rates))
+        rates.recheck()
+        assertEquals("Getting rates…", card("100 usd in eur", rates).title)
+        rates.ask("100 usd in eur")
+        time += 2 * 60_000
+        assertEquals("Another query looks at the clock", "Getting rates…", card("300 usd in eur", rates).title)
+    }
     @Test fun aCoinInAnotherCurrencyUsesBothTables() = runBlocking {
         val answer = rates(this).ask("1 btc to eur")
         assertEquals("18,000.00 EUR", answer.title); assertEquals("18000.00 EUR", answer.payload)

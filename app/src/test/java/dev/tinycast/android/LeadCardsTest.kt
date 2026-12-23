@@ -19,6 +19,7 @@ class LeadCardsTest {
         assertEquals(listOf("#FF5733"), titles("ff5733"))
         assertEquals(listOf("Add milk", "#AADDDD", "Android daily duties"), titles("#add", "Add milk", "Android daily duties"))
         assertEquals(listOf("#FFFFFF", "Fluffy"), titles("#fff", "Fluffy"))
+        assertEquals(listOf("2024 taxes", "#22002244", "Plan for 2024"), titles("#2024", "2024 taxes", "Plan for 2024"))
     }
     @Test fun conversionsThatNeedNoRatesAnswerWithoutThem() {
         val card = mutableListOf<Command>().also { LeadCards.add(it, "1 btc to sats", rates) }.single()

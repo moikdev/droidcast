@@ -31,11 +31,12 @@ internal object LeadCards {
 
     /** [results] are already the matches for [query]. A leading # also searches notes, which keep working below the card. */
     fun add(results: MutableList<Command>, query: String, rates: ExchangeRates) {
-        val card = color(query) ?: CurrencyConversion.parse(query)?.let { conversion(it, rates) } ?: return
+        val askedAt = rates.askedAt(query)
+        val card = color(query) ?: CurrencyConversion.parse(query)?.let { conversion(it, rates, askedAt) } ?: return
         if (Calculator.evaluateSearch(query) != null) return
-        // `#add` is a color and a note search. A note with that word in its title stays first.
+        // `#add` and `#2024` are colors and note searches. A note with that word in its title, or a number at its start, stays first.
         val word = query.trim().removePrefix("#")
-        val first = if (query.startsWith('#') && word.all(Char::isLetter)) results.takeWhile { it.title.contains(word, true) }.size else 0
+        val first = if (!query.startsWith('#')) 0 else results.takeWhile { if (word.all(Char::isLetter)) it.title.contains(word, true) else it.title.startsWith(word, true) }.size
         results.add(first, card)
     }
 
@@ -43,9 +44,9 @@ internal object LeadCards {
         Command("result", it.hex, query.trim(), Kind.CALC, COLOR, payload = it.hex)
     }
 
-    private fun conversion(conversion: CurrencyConversion, rates: ExchangeRates): Command {
+    private fun conversion(conversion: CurrencyConversion, rates: ExchangeRates, askedAt: Long): Command {
         fun card(title: String, icon: String) = Command("result", title, conversion.expression, Kind.CALC, icon)
-        return when (val state = rates.state(conversion.feeds)) {
+        return when (val state = rates.state(conversion.feeds, askedAt)) {
             ExchangeRates.State.Pending -> card("Getting rates…", PENDING)
             is ExchangeRates.State.Failed -> card(if (state.offline) "Couldn’t get rates. Check your connection." else "The rate service isn’t working right now.", FAILED)
             is ExchangeRates.State.Ready -> {
@@ -88,7 +89,7 @@ internal fun LeadCard(command: Command, query: String, rates: ExchangeRates, act
             }
         }
         LeadCards.PENDING, LeadCards.FAILED -> Column(
-            Modifier.leadCard(active, run, actions, "${command.subtitle}. ${command.title}").semantics { liveRegion = LiveRegionMode.Polite },
+            Modifier.leadCard(active, run, actions, "${command.subtitle}. ${command.title}", clickLabel = if (command.icon == LeadCards.FAILED) "Try again" else null).semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
             Text(command.subtitle, fontSize = 18.sp, lineHeight = 24.sp)
             Text(command.title, fontSize = 14.sp, lineHeight = 20.sp, color = PaletteTheme.secondary)
@@ -99,11 +100,11 @@ internal fun LeadCard(command: Command, query: String, rates: ExchangeRates, act
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-private fun Modifier.leadCard(active: Boolean, run: () -> Unit, actions: () -> Unit, description: String): Modifier {
+private fun Modifier.leadCard(active: Boolean, run: () -> Unit, actions: () -> Unit, description: String, clickLabel: String? = null): Modifier {
     val shape = RoundedCornerShape(PaletteTheme.rowRadius)
     return fillMaxWidth().heightIn(min = 118.dp).clip(shape).background(if (active) PaletteTheme.selection else PaletteTheme.hover)
         .border(1.dp, PaletteTheme.separator, shape)
-        .combinedClickable(onClick = run, onLongClick = actions, onLongClickLabel = "Open actions", role = Role.Button)
+        .combinedClickable(onClickLabel = clickLabel, onClick = run, onLongClick = actions, onLongClickLabel = "Open actions", role = Role.Button)
         .semantics { selected = active; contentDescription = description }.testTag("result-result").padding(18.dp)
 }
 

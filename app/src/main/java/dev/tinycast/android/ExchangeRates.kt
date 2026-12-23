@@ -1,6 +1,7 @@
 package dev.tinycast.android
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
@@ -85,10 +86,22 @@ internal class ExchangeRates(private val directory: File, private val scope: Cor
         data class Ready(val quotes: Map<RateFeed, Map<String, Quote>>, val current: Boolean) : State
     }
 
-    fun state(feeds: Set<RateFeed>): State {
+    private var checks by mutableIntStateOf(0)
+    private var asked: Triple<String, Any?, Int>? = null
+    private var askedAt = 0L
+
+    /** When [query] was asked. It moves only with new rates or [recheck], so that time alone never changes a card under its open Actions menu. */
+    fun askedAt(query: String): Long {
+        val key = Triple(query, entries, checks)
+        if (asked != key) { asked = key; askedAt = now() }
+        return askedAt
+    }
+    /** Looks at the age of the rates again, for a query still on screen when the palette returns. */
+    fun recheck() { checks++ }
+
+    fun state(feeds: Set<RateFeed>, time: Long): State {
         if (feeds.isEmpty()) return State.Ready(emptyMap(), true)
         val known = entries ?: return State.Pending
-        val time = now()
         if (feeds.any { known.getValue(it).pending(it, time) }) return State.Pending
         feeds.firstOrNull { known.getValue(it).quotes == null }?.let { return State.Failed(known.getValue(it).retryDelay == OFFLINE_DELAY) }
         return State.Ready(feeds.associateWith { known.getValue(it).quotes!! }, feeds.all { known.getValue(it).fresh(it, time) })
