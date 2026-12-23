@@ -327,9 +327,9 @@ class AiLibraryDeviceTest {
         compose.runOnUiThread { library.save(action); library.save(AiPrompt("ai-preset:kept", "Trip", "Plan.")); library.saveInstructions("Be brief.") }
         val saved = library.content
         val text = BackupCodec.encode(store.backupSnapshot(), setOf(BackupCategory.AI))
-        assertEquals(5, JSONObject(text).get("version")); assertEquals(saved, BackupCodec.decode(text).data.ai)
+        assertEquals(6, JSONObject(text).get("version")); assertEquals(saved, BackupCodec.decode(text).data.ai)
         assertFalse(text.contains("mock-key") || text.contains("127.0.0.1"))
-        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(text.replace("\"version\": 5", "\"version\": 3")) }
+        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(text.replace("\"version\": 6", "\"version\": 3")) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(text.replace("\"provider\": \"custom\"", "\"provider\": \"custom\", \"address\": \"x\"")) }
         compose.runOnUiThread { store.delete(action.id); store.delete("ai-preset:kept"); library.saveInstructions("") }
         assertEquals(AiContent(), library.content)

@@ -132,14 +132,14 @@ class BackupDeviceTest {
         assertEquals(setOf(BackupCategory.NOTES), partial.categories)
         assertEquals(data.notes, partial.data.notes); assertTrue(partial.data.links.isEmpty()); assertTrue(partial.data.aliases.isEmpty())
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("accessibilityEnabled", true).toString()) }
-        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 4).toString()) }
+        for (version in listOf(4, 5, 7)) assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", version).toString()) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded + " trailing") }
-        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded.replace("\"version\": 5", "\"version\": 5, \"version\": 5")) }
+        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded.replace("\"version\": 6", "\"version\": 6, \"version\": 6")) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("[".repeat(20) + "0" + "]".repeat(20)) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("not a backup") }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.read(ByteArrayInputStream(ByteArray(BackupCodec.MAX_BYTES + 1))) }
         assertThrows(Exception::class.java) { BackupCodec.read(ByteArrayInputStream(byteArrayOf(0xc3.toByte(), 0x28))) }
-        assertEquals(5, JSONObject(encoded).getInt("version"))
+        assertEquals(6, JSONObject(encoded).getInt("version"))
         assertEquals(3, JSONObject(BackupCodec.encode(data, all - BackupCategory.AI)).getInt("version"))
         assertEquals(2, JSONObject(BackupCodec.encode(data, all - BackupCategory.AI - BackupCategory.SNIPPETS)).getInt("version"))
         assertEquals(1, JSONObject(BackupCodec.encode(data, all - BackupCategory.AI - BackupCategory.SNIPPETS - BackupCategory.EMOJI)).getInt("version"))

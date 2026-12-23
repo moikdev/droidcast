@@ -59,7 +59,7 @@ OpenAI's and Gemini's lists don't describe effort, so their rows are a rule abou
 
 ## Backups
 
-Your actions, changed prompts, presets and custom instructions are in the new backup category **AI actions, presets and instructions**. It needs backup format 5, and older versions of Droidcast can't read a backup that includes it. A chosen model is saved with the provider's kind, such as "Anthropic", but never its address. Keys, addresses, chats and attachments are not in backups. Tinycast leaves actions and presets out of its backups.
+Your actions, changed prompts, presets and custom instructions are in the new backup category **AI actions, presets and instructions**. It needs backup format 6, and older versions of Droidcast can't read a backup that includes it. A chosen model is saved with the provider's kind, such as "Anthropic", but never its address. Keys, addresses, chats and attachments are not in backups. Tinycast leaves actions and presets out of its backups.
 
 ## Not implemented
 

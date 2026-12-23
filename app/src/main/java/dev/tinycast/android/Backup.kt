@@ -141,15 +141,15 @@ object BackupCodec {
             keys(root, setOf("format", "version", "categories"))
             require(root.get("format") == "dev.droidcast.backup") { "Choose a Droidcast JSON backup" }
             val version = root.get("version")
-            // Version 4 is taken by a category that this build does not have.
-            require(version is Int && version in setOf(1, 2, 3, 5)) { "Unsupported backup version" }
+            // Versions 4 and 5 are taken by categories that this build does not have.
+            require(version is Int && version in setOf(1, 2, 3, 6)) { "Unsupported backup version" }
             val sections = root.getJSONObject("categories")
             val names = sections.keys().asSequence().toSet()
             require(names.isNotEmpty() && names.all { name -> BackupCategory.entries.any { it.name == name } }) { "Unknown or empty backup categories" }
             val categories = names.map { BackupCategory.valueOf(it) }.toSet()
             require((version as Int) >= 2 || BackupCategory.EMOJI !in categories) { "Emoji settings require backup version 2" }
             require(version >= 3 || BackupCategory.SNIPPETS !in categories) { "Snippets require backup version 3" }
-            require(version >= 5 || BackupCategory.AI !in categories) { "AI actions require backup version 5" }
+            require(version >= 6 || BackupCategory.AI !in categories) { "AI actions require backup version 6" }
             fun items(category: BackupCategory, prefix: String): List<SavedItem> {
                 if (category !in categories) return emptyList()
                 val array = sections.getJSONArray(category.name)
@@ -231,7 +231,7 @@ object BackupCodec {
                 BackupCategory.SHORTCUTS -> sections.put(category.name, ShortcutCodec.encode(ShortcutConfiguration(data.shortcuts.bindings.filterKeys { !it.startsWith("files:") })))
             }
         }
-        val text = JSONObject().put("format", "dev.droidcast.backup").put("version", if (BackupCategory.AI in categories) 5 else if (BackupCategory.SNIPPETS in categories) 3 else if (BackupCategory.EMOJI in categories) 2 else 1).put("categories", sections).toString(2)
+        val text = JSONObject().put("format", "dev.droidcast.backup").put("version", if (BackupCategory.AI in categories) 6 else if (BackupCategory.SNIPPETS in categories) 3 else if (BackupCategory.EMOJI in categories) 2 else 1).put("categories", sections).toString(2)
         decode(text) // Export must meet the same limits and schema as import.
         return text
     }
