@@ -194,7 +194,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (!isTextIntent(intent)) store.reset()
         receive(intent)
     }
-    private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT)
+    private fun isTextIntent(value: Intent) = !AiFiles.isShare(value) && value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT)
     private fun scrubTextIntent(value: Intent) {
         // Keep neither extras nor ClipData on this Activity's retained intent.
         runCatching { value.removeExtra(Intent.EXTRA_TEXT); value.removeExtra(Intent.EXTRA_PROCESS_TEXT); value.clipData = null }
@@ -202,6 +202,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     }
     private fun receive(intent: Intent) {
         if (!isTextIntent(intent)) TextReviewOwnership.revoke()
+        if (AiFiles.isShare(intent)) { store.receiveAiShare(intent); scrubTextIntent(intent); return }
         if (isTextIntent(intent) && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
             TextReviewOwnership.revoke()
             store.expireTextReview(if (intent.action == Intent.ACTION_SEND) TextInputOrigin.SHARE else TextInputOrigin.SELECTION)

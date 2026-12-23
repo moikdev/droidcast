@@ -172,7 +172,9 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
             ai.problem?.let { AiNote(it, true, "ai-problem"); Spacer(Modifier.height(6.dp)) }
             if (config != null && chat.messages.isNotEmpty()) AiChatCaption(ai, config)
             if (config == null) Button(onClick = { go("ai-setup") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-set-up")) { Text("Set up AI") }
-            else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            else AiFileStrip(ai, config.endpoint.host)
+            if (config != null) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AiAttachButton(ai)
                 LaunchedEffect(Unit) { if (chat.messages.isEmpty()) runCatching { focus.requestFocus() } }
                 OutlinedTextField(ai.draft, { ai.draft = it; ai.problem = null }, placeholder = { Text("Message", fontSize = 14.sp) }, maxLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
@@ -181,18 +183,19 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                         if (it.key == Key.Enter && !it.isShiftPressed && !it.isAltPressed) { if (it.type == KeyEventType.KeyDown) ai.send(); true } else false
                     })
                 if (chat.replying) Button(onClick = ai::stop, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text("Stop") }
-                else Button(onClick = ai::send, enabled = ai.draft.isNotBlank(), modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text("Send") }
+                else Button(onClick = ai::send, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text("Send") }
             }
         }
     }
 }
 
 @Composable
-private fun AiQuestion(message: AiMessage) = Box(Modifier.fillMaxWidth().padding(start = 32.dp), contentAlignment = Alignment.CenterEnd) {
+private fun AiQuestion(message: AiMessage) = Column(Modifier.fillMaxWidth().padding(start = 32.dp), horizontalAlignment = Alignment.End) {
     SelectionContainer {
         Text(message.text, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.semantics { contentDescription = "You: ${message.text}" }
             .background(PaletteTheme.control, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 9.dp).testTag("ai-question"))
     }
+    if (message.fileNames.isNotEmpty()) Text("Attached: ${message.fileNames.joinToString(", ")}", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp).testTag("ai-question-files"))
 }
 
 @Composable
@@ -301,7 +304,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     fun save(done: () -> Unit) = work("Saving…") {
         val endpoint = endpoint()
         val name = model.trim()
-        val known = models.firstOrNull { it.id == name } ?: AiModel(name, name, ai.config?.takeIf { it.endpoint == endpoint && it.model == name }?.use?.model?.maxOutput)
+        val known = models.firstOrNull { it.id == name } ?: ai.config?.takeIf { it.endpoint == endpoint && it.model == name }?.use?.model ?: AiModel(name, name)
         ai.configure(provider, endpoint, key.trim(), known)
         reset(); done()
     }

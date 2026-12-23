@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -57,7 +58,8 @@ internal class AiKeyStore(private val prefs: SharedPreferences) {
 }
 
 internal enum class AiMessageState { COMPLETE, REPLYING, STOPPED, FAILED }
-internal data class AiSavedMessage(val user: Boolean, val text: String, val state: AiMessageState, val note: String?)
+/** [files] holds the names of attached files. Their contents are never saved. */
+internal data class AiSavedMessage(val user: Boolean, val text: String, val state: AiMessageState, val note: String?, val files: List<String> = emptyList())
 internal data class AiSavedChat(val id: String, val title: String, val updated: Long)
 
 /** What a chat was started with. Later changes to its preset, the custom instructions or AI settings don't reach it. */
@@ -80,10 +82,10 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE chat (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated INTEGER NOT NULL, settings TEXT)")
         db.execSQL("CREATE TABLE message (chat TEXT NOT NULL REFERENCES chat(id) ON DELETE CASCADE, position INTEGER NOT NULL, " +
-            "user INTEGER NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL, note TEXT, PRIMARY KEY (chat, position))")
+            "user INTEGER NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL, note TEXT, files TEXT, PRIMARY KEY (chat, position))")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 2) db.execSQL("ALTER TABLE chat ADD COLUMN settings TEXT")
+        if (oldVersion < 2) { db.execSQL("ALTER TABLE chat ADD COLUMN settings TEXT"); db.execSQL("ALTER TABLE message ADD COLUMN files TEXT") }
     }
 
     /** A reply still marked as running belongs to a process that ended. */
@@ -102,6 +104,7 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
             db.replaceOrThrow("message", null, ContentValues().apply {
                 put("chat", chat.id); put("position", position + index); put("user", message.user)
                 put("text", message.text); put("state", message.state.name); put("note", message.note)
+                put("files", if (message.files.isEmpty()) null else JSONArray(message.files).toString())
             })
         }
     }
@@ -115,9 +118,11 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
     }
 
     fun messages(id: String): List<AiSavedMessage> =
-        readableDatabase.rawQuery("SELECT user, text, state, note FROM message WHERE chat = ? ORDER BY position", arrayOf(id)).use {
-            buildList { while (it.moveToNext()) add(AiSavedMessage(it.getInt(0) != 0, it.getString(1), AiMessageState.valueOf(it.getString(2)), it.getString(3))) }
+        readableDatabase.rawQuery("SELECT user, text, state, note, files FROM message WHERE chat = ? ORDER BY position", arrayOf(id)).use {
+            buildList { while (it.moveToNext()) add(AiSavedMessage(it.getInt(0) != 0, it.getString(1), AiMessageState.valueOf(it.getString(2)), it.getString(3), names(it.getString(4)))) }
         }
+
+    private fun names(text: String?): List<String> = if (text == null) emptyList() else JSONArray(text).run { List(length()) { getString(it) } }
 
     /** Null for a chat saved before chats kept their settings. */
     fun settings(id: String): AiChatSettings? = readableDatabase.rawQuery("SELECT settings FROM chat WHERE id = ?", arrayOf(id)).use {

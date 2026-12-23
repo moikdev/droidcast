@@ -5,8 +5,8 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.net.URI
 
-/** A failure whose message is written for the user and never holds a key. */
-internal class AiFailure(message: String) : Exception(message)
+/** A failure whose message is written for the user and never holds a key. [refused] means the provider turned down the request itself. */
+internal class AiFailure(message: String, val refused: Boolean = false) : Exception(message)
 
 internal enum class AiFormat { OPENAI, ANTHROPIC }
 
@@ -56,7 +56,7 @@ internal data class AiEndpoint(val format: AiFormat, val base: String) {
 
 /** [efforts] and [images] are what the provider's model list says; null [images] means it doesn't say. */
 data class AiModel(val id: String, val name: String, val maxOutput: Int? = null, val efforts: List<String> = emptyList(), val images: Boolean? = null)
-internal data class AiTurn(val user: Boolean, val text: String)
+internal data class AiTurn(val user: Boolean, val text: String, val files: List<AiFile> = emptyList())
 /** Ephemeral round-trip exchange kept only inside one live turn; never saved to chat history. */
 internal data class AiToolExchange(val assistantText: String, val calls: List<McpToolCall>, val results: List<McpToolResult>)
 internal data class AiRequest(
@@ -91,7 +91,7 @@ internal object AiProtocol {
     fun body(format: AiFormat, request: AiRequest): String {
         val messages = JSONArray()
         if (format == AiFormat.OPENAI) request.instructions?.let { messages.put(JSONObject().put("role", "system").put("content", it)) }
-        request.turns.forEach { messages.put(JSONObject().put("role", if (it.user) "user" else "assistant").put("content", it.text)) }
+        request.turns.forEach { messages.put(JSONObject().put("role", if (it.user) "user" else "assistant").put("content", content(format, it))) }
         request.toolExchanges.forEach { exchange ->
             if (format == AiFormat.OPENAI) {
                 val calls = JSONArray()
@@ -142,6 +142,20 @@ internal object AiProtocol {
         return body.toString()
     }
 
+    private fun content(format: AiFormat, turn: AiTurn): Any {
+        val text = turn.text + AiFiles.inline(turn.files)
+        val images = turn.files.mapNotNull { it.jpeg }.map { java.util.Base64.getEncoder().encodeToString(it) }
+        if (images.isEmpty()) return text
+        val words = JSONObject().put("type", "text").put("text", text)
+        return JSONArray().apply {
+            // Anthropic asks for images before the text about them. OpenAI's examples put them after it.
+            if (format == AiFormat.OPENAI) put(words)
+            images.forEach { put(if (format == AiFormat.OPENAI) JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$it"))
+                else JSONObject().put("type", "image").put("source", JSONObject().put("type", "base64").put("media_type", "image/jpeg").put("data", it))) }
+            if (format == AiFormat.ANTHROPIC) put(words)
+        }
+    }
+
     /** The newest turns that fit the budget. The latest message is always kept, and an answer never comes first. */
     fun history(turns: List<AiTurn>): List<AiTurn> {
         var used = 0
@@ -160,9 +174,12 @@ internal object AiProtocol {
             val item = data.optJSONObject(index) ?: return@mapNotNull null
             val id = (item.opt("id") as? String)?.takeIf(::validModel) ?: return@mapNotNull null
             val name = (item.opt("display_name") as? String)?.take(MAX_MODEL)?.takeIf { it.isNotBlank() } ?: id
-            AiModel(id, name, (item.opt("max_tokens") as? Number)?.toInt()?.takeIf { it > 0 })
+            AiModel(id, name, (item.opt("max_tokens") as? Number)?.toInt()?.takeIf { it > 0 }, images = images(item))
         }.distinctBy { it.id }
     }
+    /** Anthropic's and OpenRouter's lists say whether a model takes images. The others don't. */
+    private fun images(model: JSONObject): Boolean? = (model.optJSONObject("capabilities")?.optJSONObject("image_input")?.opt("supported") as? Boolean)
+        ?: model.optJSONObject("architecture")?.optJSONArray("input_modalities")?.let { list -> (0 until list.length()).any { list.opt(it) == "image" } }
     fun validModel(value: String) = value.isNotBlank() && value.length <= MAX_MODEL && value.none { it.isISOControl() || it.isWhitespace() }
     fun validKey(value: String) = value.length <= MAX_KEY && value.all { it in '!'..'~' }
 }
