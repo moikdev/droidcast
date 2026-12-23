@@ -95,7 +95,8 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             store.dialog = null; store.actionCommand = null; store.focusEpoch++
         }
         if (store.dialog != null && store.dialog !in setOf("emoji", "actions")) {
-            val selected = store.actionCommand ?: store.results().getOrNull(store.selected)
+            // Notes save while they are typed, so an open note must not search every command again.
+            val selected = store.actionCommand ?: if (store.dialog == "note") null else store.results().getOrNull(store.selected)
             PaletteDialogs(store, selected, globalEnabled, enableGlobal, run, copy, ::closeRoute)
             return@PaletteMenuHost
         }

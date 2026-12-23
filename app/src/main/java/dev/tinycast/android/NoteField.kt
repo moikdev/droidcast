@@ -1,0 +1,263 @@
+package dev.tinycast.android
+
+import android.annotation.SuppressLint
+import android.content.ClipboardManager
+import android.content.Context
+import android.text.Editable
+import android.text.InputType
+import android.text.Spanned
+import android.text.TextWatcher
+import android.text.style.CharacterStyle
+import android.text.style.SuggestionSpan
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewTreeObserver
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.inputmethod.BaseInputConnection
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputConnectionWrapper
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
+import kotlin.math.abs
+
+/**
+ * The Markdown source of a note, styled in place. The platform field lays out only the lines that change, so a long note
+ * stays quick, and it leaves the word a keyboard is still composing alone.
+ */
+@SuppressLint("ViewConstructor", "AppCompatCustomView")
+internal class NoteField(context: Context, private val draft: NoteDraft, private val formats: Boolean) : EditText(context), NoteBodyView, TextWatcher {
+    private val styler = NoteStyler(this)
+    // Styles lines just before they are shown, after the keyboard has finished its batch of changes.
+    private val beforeDraw = ViewTreeObserver.OnPreDrawListener { !(formats && styler.cover()) }
+    var formatting by mutableStateOf(NoteFormatting()); private set
+    // The superclass calls into this one before its fields exist.
+    private var ready = false
+    private var syncing = false
+    private var gesture = false
+    private var removed = ""
+    private var before = NoteSpan(0, 0)
+    private var changedAt = 0
+    private var added = 0
+    private var pressedBox: NoteLine? = null
+
+    init {
+        id = R.id.note_text
+        hint = "Start writing…"
+        background = null
+        gravity = Gravity.TOP
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
+        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        // The draft keeps the text. A long note would not fit in the saved state of an Activity.
+        isSaveEnabled = false
+        setTextColor(PaletteTheme.ink.toArgb())
+        setHintTextColor(PaletteTheme.secondary.toArgb())
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        setLineSpacing(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 5f, resources.displayMetrics), 1f)
+        val edge = (18 * resources.displayMetrics.density).toInt()
+        setPadding(edge, edge * 2 / 3, edge, edge * 2 / 3)
+        setText(draft.body)
+        styler.reset(draft.body)
+        select(draft.selection)
+        addTextChangedListener(this)
+        ready = true
+        report()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        NoteEdit.between(text.toString(), draft.body)?.let(::receive)
+        draft.views += this
+        viewTreeObserver.addOnPreDrawListener(beforeDraw)
+    }
+    override fun onDetachedFromWindow() {
+        draft.views -= this
+        viewTreeObserver.removeOnPreDrawListener(beforeDraw)
+        super.onDetachedFromWindow()
+    }
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(info); info.hintText = "Note" }
+
+    // MARK: Text and selection
+
+    override fun beforeTextChanged(text: CharSequence, start: Int, count: Int, after: Int) {
+        if (syncing) return
+        removed = text.substring(start, start + count)
+        before = NoteSpan(selectionStart.coerceAtLeast(0), selectionEnd.coerceAtLeast(0)).let { if (it.start > it.end) NoteSpan(it.end, it.start) else it }
+    }
+    override fun onTextChanged(text: CharSequence, start: Int, before: Int, count: Int) { if (ready) { changedAt = start; added = count } }
+    override fun afterTextChanged(text: Editable) {
+        if (syncing) return
+        val source = text.toString()
+        val edit = NoteEdit(changedAt, removed, source.substring(changedAt, changedAt + added))
+        removed = ""
+        if (edit.old == edit.new) return
+        stripStyles(text, changedAt, changedAt + added)
+        styler.changed(source, edit)
+        draft.typed(edit, source, before, this, whole = gesture)
+        report()
+    }
+    /** Text dropped in from another app can bring its own fonts and colors. */
+    private fun stripStyles(text: Editable, start: Int, end: Int) {
+        for (span in text.getSpans(start, end, CharacterStyle::class.java))
+            if (span !is NoteLookSpan && span !is SuggestionSpan && text.getSpanFlags(span) and Spanned.SPAN_COMPOSING == 0) text.removeSpan(span)
+    }
+    /** An edit made in another window, in the preview, or by undo. */
+    override fun receive(edit: NoteEdit) {
+        syncing = true
+        try { text.replace(edit.start, edit.start + edit.old.length, edit.new) } finally { syncing = false }
+        styler.changed(text.toString(), edit)
+        report()
+    }
+    override fun onSelectionChanged(start: Int, end: Int) {
+        super.onSelectionChanged(start, end)
+        if (!ready || start < 0 || end < 0) return
+        draft.selection = NoteSpan(minOf(start, end), maxOf(start, end))
+        report()
+    }
+    private fun report() {
+        // While an edit is being applied the parsed lines are still those of the text before it.
+        if (ready && formats && styler.markdown.text.length == length()) formatting = NoteEditing(styler.markdown).formatting(selection())
+    }
+    private fun selection() = draft.selection.let { NoteSpan(it.start.coerceAtMost(length()), it.end.coerceAtMost(length())) }
+    private fun select(span: NoteSpan) = setSelection(span.start.coerceIn(0, length()), span.end.coerceIn(0, length()))
+    private val composing get() = BaseInputConnection.getComposingSpanStart(text) in 0 until BaseInputConnection.getComposingSpanEnd(text)
+
+    // MARK: Editing
+
+    fun undo() = travel { draft.undo() }
+    fun redo() = travel { draft.redo() }
+    private fun travel(step: () -> NoteSpan?) { finishWord(); step()?.let(::select); bringCaretIntoView() }
+
+    /** A key's own Markdown behavior. False leaves the key to Android, which also happens while a word is being composed. */
+    private fun onKey(action: NoteAction): Boolean = !composing && apply(action)
+
+    /** A button or a shortcut. The word being typed is finished first. */
+    fun format(action: NoteAction) { finishWord(); apply(action); bringCaretIntoView() }
+
+    private fun apply(action: NoteAction): Boolean {
+        if (!formats || styler.markdown.text.length != length()) return false
+        val plan = NoteEditing(styler.markdown).plan(action, selection()) ?: return false
+        gesture = true
+        try { text.replace(plan.start, plan.end, plan.replacement) } finally { gesture = false }
+        select(plan.selection)
+        draft.history.landed(plan.selection)
+        return true
+    }
+    private fun finishWord() {
+        if (!composing) return
+        BaseInputConnection.removeComposingSpans(text)
+        context.getSystemService(InputMethodManager::class.java).restartInput(this)
+    }
+    private fun bringCaretIntoView() { post { if (length() >= selectionEnd) bringPointIntoView(selectionEnd.coerceAtLeast(0)) } }
+
+    // MARK: Keys
+
+    override fun onCreateInputConnection(info: EditorInfo): InputConnection? = super.onCreateInputConnection(info)?.let { connection ->
+        object : InputConnectionWrapper(connection, true) {
+            override fun commitText(text: CharSequence, position: Int): Boolean =
+                position == 1 && (text.contentEquals("\n") && onKey(NoteAction.Newline) || text.contentEquals(" ") && onKey(NoteAction.TypedSpace)) || super.commitText(text, position)
+            override fun deleteSurroundingText(before: Int, after: Int): Boolean =
+                before == 1 && after == 0 && onKey(NoteAction.DeleteBackward) || super.deleteSurroundingText(before, after)
+            override fun deleteSurroundingTextInCodePoints(before: Int, after: Int): Boolean =
+                before == 1 && after == 0 && onKey(NoteAction.DeleteBackward) || super.deleteSurroundingTextInCodePoints(before, after)
+        }
+    }
+    override fun onKeyDown(code: Int, event: KeyEvent): Boolean {
+        val command = event.isCtrlPressed xor event.isMetaPressed
+        if (command && !event.isAltPressed && (code == KeyEvent.KEYCODE_Z || code == KeyEvent.KEYCODE_Y && !event.isShiftPressed)) {
+            if (code == KeyEvent.KEYCODE_Z && !event.isShiftPressed) undo() else redo()
+            return true
+        }
+        val chord = if (command && formats) chord(code, event) else null
+        if (chord != null) { if (event.repeatCount == 0) format(chord); return true }
+        val plain = !event.isCtrlPressed && !event.isMetaPressed && !event.isAltPressed
+        val handled = plain && when (code) {
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> !event.isShiftPressed && onKey(NoteAction.Newline)
+            KeyEvent.KEYCODE_DEL -> !event.isShiftPressed && onKey(NoteAction.DeleteBackward)
+            KeyEvent.KEYCODE_SPACE -> !event.isShiftPressed && onKey(NoteAction.TypedSpace)
+            KeyEvent.KEYCODE_TAB -> onKey(if (event.isShiftPressed) NoteAction.Outdent else NoteAction.Indent)
+            else -> false
+        }
+        return handled || super.onKeyDown(code, event)
+    }
+    override fun onTextContextMenuItem(id: Int): Boolean = when (id) {
+        android.R.id.undo -> { undo(); true }
+        android.R.id.redo -> { redo(); true }
+        android.R.id.paste -> {
+            val pasted = context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount == 1 }?.getItemAt(0)?.text
+            pasted != null && onKey(NoteAction.PasteUrl(pasted.toString())) || super.onTextContextMenuItem(android.R.id.pasteAsPlainText)
+        }
+        else -> super.onTextContextMenuItem(id)
+    }
+
+    // MARK: Checkboxes
+
+    /** A tap on `[ ]` ticks it and leaves the cursor where it was. */
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) pressedBox = boxAt(event.x, event.y)
+        val box = pressedBox ?: return super.onTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_UP -> {
+                pressedBox = null
+                if (event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout() && boxAt(event.x, event.y)?.start == box.start) { finishWord(); apply(NoteAction.Tick(styler.markdown.indexAt(box.start))) }
+            }
+            MotionEvent.ACTION_CANCEL -> pressedBox = null
+        }
+        return true
+    }
+    private fun boxAt(x: Float, y: Float): NoteLine? {
+        val layout = layout ?: return null
+        if (!formats || styler.markdown.text.length != length()) return null
+        val row = layout.getLineForVertical(y.toInt() - totalPaddingTop)
+        val line = styler.markdown.lines[styler.markdown.indexAt(layout.getLineStart(row))]
+        if (line.checkbox < 0 || layout.getLineForOffset(line.checkbox) != row || y - totalPaddingTop > layout.getLineBottom(row)) return null
+        val left = layout.getPrimaryHorizontal(line.checkbox); val right = layout.getPrimaryHorizontal(line.checkbox + 3)
+        val slop = 4 * resources.displayMetrics.density
+        return line.takeIf { x - totalPaddingLeft in minOf(left, right) - slop..minOf(left, right) + abs(right - left) + slop }
+    }
+
+    fun focusForTyping(keyboard: Boolean) {
+        requestFocus()
+        if (keyboard) post { context.getSystemService(InputMethodManager::class.java).showSoftInput(this, InputMethodManager.SHOW_IMPLICIT) }
+    }
+
+    companion object {
+        /** Digits go by key, because Shift changes the character. */
+        private fun chord(code: Int, event: KeyEvent): NoteAction? = when {
+            !event.isShiftPressed && !event.isAltPressed -> when (code) {
+                KeyEvent.KEYCODE_B -> NoteAction.Inline(NoteInlineStyle.BOLD)
+                KeyEvent.KEYCODE_I -> NoteAction.Inline(NoteInlineStyle.ITALIC)
+                KeyEvent.KEYCODE_E -> NoteAction.Inline(NoteInlineStyle.CODE)
+                KeyEvent.KEYCODE_K -> NoteAction.Link
+                else -> null
+            }
+            event.isShiftPressed && !event.isAltPressed -> when (code) {
+                KeyEvent.KEYCODE_X -> NoteAction.Inline(NoteInlineStyle.STRIKETHROUGH)
+                KeyEvent.KEYCODE_B -> NoteAction.Quote
+                KeyEvent.KEYCODE_7 -> NoteAction.ListOf(NoteListStyle.ORDERED)
+                KeyEvent.KEYCODE_8 -> NoteAction.ListOf(NoteListStyle.BULLET)
+                KeyEvent.KEYCODE_9 -> NoteAction.ListOf(NoteListStyle.TASK)
+                else -> null
+            }
+            event.isAltPressed && !event.isShiftPressed -> when (code) {
+                KeyEvent.KEYCODE_C -> NoteAction.CodeBlock
+                KeyEvent.KEYCODE_1 -> NoteAction.Heading(1)
+                KeyEvent.KEYCODE_2 -> NoteAction.Heading(2)
+                KeyEvent.KEYCODE_3 -> NoteAction.Heading(3)
+                KeyEvent.KEYCODE_0 -> NoteAction.Heading(0)
+                else -> null
+            }
+            else -> null
+        }
+    }
+}

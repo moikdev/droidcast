@@ -79,7 +79,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     internal val noteDrafts = NoteDrafts.get(application)
     internal val noteTransfer = NoteTransfer(this)
     internal fun editorDraft(kind: String): PaletteEditorDraft {
-        if (kind == "note") return noteDrafts.open(editing)
+        if (kind == "note") return noteDrafts.open(editing?.id)
         val identity = EditorIdentity(kind, editing?.id, focusEpoch)
         retainedEditorDraft?.takeIf { it.identity == identity }?.let { return it }
         val item = editing
@@ -113,7 +113,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
 
     // MainActivity and SettingsActivity keep separate ViewModels over the same preferences.
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == null || key == "notes") { notes = read("notes"); noteDrafts.notesChanged(notes) }
+        if (key == null || key == "notes") { notes = read("notes"); noteDrafts.notesChanged() }
         if (key == null || key == "links") links = read("links")
         if (key == null || key == "clips") clips = read("clips")
         if (key == null || key == "snippets") snippets = read("snippets")
@@ -156,6 +156,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("emoji", "Search Emoji & Symbols", "Offline emoji, flags and common text symbols", icon = "keyboard", keywords = "emoji smiley face unicode characters picker symbols"),
         Command("new-note", "Create a note", "Capture a thought without breaking your flow", icon = "note", keywords = "write markdown new memo", alias = "note"),
         Command("note-window", "Open the note window", "Write in a separate window beside your other apps", icon = "note", keywords = "floating scratchpad split screen resize companion"),
+        Command("search-notes", "Search notes", "Find a note by its name or text", icon = "note", keywords = "browse list markdown memo"),
         Command("import-notes", "Import notes", "Add Markdown and text files to your notes", icon = "folder", keywords = "md markdown txt file open add"),
         Command("export-notes", "Export all notes", "Save every note as a Markdown file in one ZIP", icon = "folder", keywords = "md markdown zip file share save"),
         Command("browse-files", "Open a document", "Browse device & connected storage", icon = "folder", keywords = "file document storage picker", alias = "files"),
@@ -175,7 +176,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("backup-import", "Import Droidcast backup", "Preview a backup before applying changes", icon = "folder", keywords = "backup restore collections")
     ) + SystemSettings.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
-        notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
+        notes.map { Command(it.id, NoteTitles.display(it), it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
         clips.map { Command(it.id, it.title, "Saved text · Enter to copy", Kind.CLIP, "clipboard", it.body, it.body) } +
         snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", it.body, it.body, keyword = it.alias) } +
@@ -254,6 +255,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     fun discardImport() { if (!backupBusy) { backupDocument = null; backupError = null; dialog = "backup" } }
     fun prepareExport(ready: () -> Unit) {
         if (backupBusy) return
+        noteDrafts.flush()
         val snapshot = backupSnapshot(); val selected = backupCategories.toSet()
         backupBusy = true; backupError = null
         viewModelScope.launch {
@@ -302,6 +304,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             backupError = "A backup is being applied in another window. Try again when it finishes."
             return
         }
+        noteDrafts.flush()
         val plan = runCatching { restorePlan() }.getOrElse { backupError = it.message; return }
         // One SharedPreferences transaction: no category is published independently.
         val data = plan.data
@@ -333,7 +336,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 }
                 backupDocument = null; dialog = "backup"; selected = 0
                 message = plan.completionMessage()
-            } finally { backupBusy = false }
+            } finally { backupBusy = false; noteDrafts.notesChanged() }
         }
     }
 
@@ -448,7 +451,6 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         when (kind) { "notes" -> notes = next; "links" -> links = next; "clips" -> clips = next; "snippets" -> snippets = next; else -> files = next }
         return item.id
     }
-    internal fun saveNote(draft: NoteDraft): String = save("notes", draft.title, draft.body, id = draft.noteId).also { noteDrafts.discard(draft) }
     internal fun addNotes(items: List<SavedItem>) { val next = items + notes; write("notes", next); notes = next }
     fun delete(id: String) {
         listOf("notes", "links", "clips", "snippets", "files").forEach { key ->
@@ -481,7 +483,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             catch (_: Exception) { message = "Document permission cleanup is pending. Reopen Droidcast to retry." }
         }
     }
-    private fun read(key: String): List<SavedItem> = runCatching {
+    private fun read(key: String): List<SavedItem> = if (key == NoteStorage.KEY) NoteStorage.readOrNull(prefs).orEmpty() else runCatching {
         val array = JSONArray(prefs.getString(key, "[]"))
         (0 until array.length()).map { array.getJSONObject(it).let { o -> SavedItem(o.getString("id"), o.getString("title"), o.getString("body"), o.optString("alias")) } }
     }.getOrDefault(emptyList())

@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             scrubTextIntent(intent)
         } else if (isTextIntent(intent)) scrubTextIntent(intent)
         savedInstanceState?.getString("note")?.takeIf { store.dialog == null && store.textReview == null }?.let { id ->
-            store.editing = store.notes.firstOrNull { it.id == id }; store.dialog = "note"
+            store.editing = store.notes.firstOrNull { it.id == id } ?: SavedItem(id, "", ""); store.dialog = "note"
         }
         setContent {
             val windowFocused = LocalWindowInfo.current.isWindowFocused

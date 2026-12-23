@@ -5,6 +5,16 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 internal object NoteRules {
     const val MAX_COUNT = 2000
@@ -23,85 +33,235 @@ internal object NoteRules {
     }
 }
 
-/** The editable text of one note. Every change is written to disk until it is saved or discarded. */
-internal class NoteDraft(private val owner: NoteDrafts, val key: String, saved: SavedItem?) :
-    PaletteEditorDraft(EditorIdentity("note", saved?.id, 0), saved, "") {
-    private var base by mutableStateOf(saved)
-    val noteId: String? get() = key.takeIf { it != NoteDrafts.NEW }
-    /** Kept with the draft, so a rotated or reopened note stays in the same view. */
-    var preview by mutableStateOf(false)
-    val dirty: Boolean get() = title != base?.title.orEmpty() || body != base?.body.orEmpty()
+/** The saved notes, as every PaletteStore stores them. */
+internal object NoteStorage {
+    const val KEY = "notes"
+    // Saving while typing must not parse every note again in each open window.
+    private var cached: Pair<String, List<SavedItem>>? = null
 
-    override var title: String
-        get() = super.title
-        set(value) { super.title = value; owner.persist(this) }
-    override var body: String
-        get() = super.body
-        set(value) { super.body = value; owner.persist(this) }
-
-    /** Unsaved text stays; otherwise the editor follows the saved note. */
-    fun rebase(saved: SavedItem) {
-        val keep = dirty
-        base = saved
-        if (keep) owner.persist(this) else revert()
+    /** Null when the stored text cannot be read. It must then be left alone. */
+    @Synchronized fun readOrNull(prefs: SharedPreferences): List<SavedItem>? {
+        val raw = runCatching { prefs.getString(KEY, null) }.getOrElse { return null } ?: return emptyList()
+        cached?.let { (text, notes) -> if (text === raw) return notes }
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).map { array.getJSONObject(it).run { SavedItem(getString("id"), getString("title"), getString("body"), optString("alias")) } }
+        }.getOrNull()?.also { cached = raw to it }
     }
-    fun revert() {
-        super.title = base?.title.orEmpty()
-        super.body = base?.body.orEmpty()
-        if (base == null) preview = false
-        owner.persist(this)
+    @Synchronized fun write(prefs: SharedPreferences, notes: List<SavedItem>) {
+        val array = JSONArray()
+        notes.forEach { array.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("alias", it.alias)) }
+        val raw = array.toString()
+        cached = raw to notes
+        PalettePreferences.write(prefs, KEY, raw)
     }
 }
 
+/** A text field that shows a draft. */
+internal interface NoteBodyView { fun receive(edit: NoteEdit) }
+
+/** The text of one note as last typed. Every window that shows the note edits this one object. */
+internal class NoteDraft(private val owner: NoteDrafts, val key: String, saved: SavedItem?) :
+    PaletteEditorDraft(EditorIdentity("note", key, 0), saved?.copy(title = NoteTitles.editable(saved.title)), "") {
+    var base by mutableStateOf(saved); private set
+    /** Why the text is not saved yet. */
+    var problem by mutableStateOf<String?>(null)
+    /** Kept with the draft, so a rotated or reopened note stays in the same view and place. */
+    var preview by mutableStateOf(false)
+    var selection = NoteSpan(0, 0)
+    val views = ArrayList<NoteBodyView>()
+    val history = NoteHistory()
+    var canUndo by mutableStateOf(false); private set
+    var canRedo by mutableStateOf(false); private set
+
+    val dirty: Boolean get() {
+        val name = title.trim(); val saved = base ?: return name.isNotEmpty() || body.isNotBlank()
+        return name != saved.title && name != NoteTitles.editable(saved.title) || body != saved.body
+    }
+    val displayTitle: String get() = title.trim().ifEmpty { NoteTitles.firstLine(body) ?: NoteTitles.UNTITLED }
+
+    override var title: String
+        get() = super.title
+        set(value) { if (value != super.title) { super.title = value; owner.changed(this) } }
+    override var body: String
+        get() = super.body
+        set(value) { NoteEdit.between(super.body, value)?.let { replace(it); history.record(it, selection, whole = true); edited() } }
+
+    /** [from] already shows this change. */
+    fun typed(edit: NoteEdit, text: String, before: NoteSpan, from: NoteBodyView, whole: Boolean) {
+        super.body = text
+        views.forEach { if (it !== from) it.receive(edit) }
+        history.record(edit, before, whole)
+        edited()
+    }
+    /** Returns the selection that goes with the restored text. */
+    fun undo(): NoteSpan? = history.undo()?.let { replace(it.edit.reversed()); edited(); it.before }
+    fun redo(): NoteSpan? = history.redo()?.let { replace(it.edit); edited(); it.after }
+
+    fun saved(item: SavedItem) { base = item; if (problem != NoteDrafts.NOT_STORED) problem = null }
+    /** The saved note was changed by something other than this draft. Unsaved text wins, as the newer edit. */
+    fun rebase(saved: SavedItem) {
+        if (saved == base) return
+        val keep = dirty
+        base = saved
+        if (keep) return
+        super.title = NoteTitles.editable(saved.title)
+        NoteEdit.between(super.body, saved.body)?.let { replace(it); history.clear(); undoable() }
+        problem = null
+    }
+    fun restore(title: String, body: String) { super.title = title; super.body = body }
+
+    private fun replace(edit: NoteEdit) {
+        super.body = super.body.replaceRange(edit.start, edit.start + edit.old.length, edit.new)
+        views.forEach { it.receive(edit) }
+    }
+    private fun edited() { undoable(); owner.changed(this) }
+    private fun undoable() { canUndo = history.canUndo; canRedo = history.canRedo }
+}
+
 /**
- * One live draft per note, shared by the palette and the note window, so two editors never
- * hold different text for the same note. Edits reach this file, never an Activity's saved state.
+ * Saves notes by themselves, 300 ms after the last change, as Tinycast does.
+ *
+ * Every change also goes to a file of its own at once. That copy is dropped only after the saved note has reached the disk,
+ * so a killed process or a full disk loses nothing that was typed. [recover] picks up what is left at the next start.
  */
-internal class NoteDrafts(private val disk: SharedPreferences) {
-    private val live = mutableMapOf<String, NoteDraft>()
+internal class NoteDrafts(context: Context) {
+    private val disk = context.getSharedPreferences("note-drafts", Context.MODE_PRIVATE)
+    private val palette = context.getSharedPreferences("palette", Context.MODE_PRIVATE)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val live = LinkedHashMap<String, NoteDraft>()
+    /** The new note that has not been saved yet. */
+    private var fresh: NoteDraft? = null
+    private var saving: Job? = null
+    private var saves = 0
 
     /** The note shown in the note window, or [NEW]. */
     var windowNote by mutableStateOf(disk.getString(WINDOW, NEW)!!); private set
     fun showInWindow(key: String) { windowNote = key; disk.edit().putString(WINDOW, key).apply() }
 
-    fun open(note: SavedItem?): NoteDraft {
-        val key = note?.id ?: NEW
-        return live.getOrPut(key) {
-            val title = disk.getString(TITLE + key, null)
-            val body = disk.getString(BODY + key, null)
-            NoteDraft(this, key, note).also { if (title != null && body != null) { it.title = title; it.body = body } }
+    private var formatsValue by mutableStateOf(disk.getBoolean(FORMATS, true))
+    /** Off gives plain text, with Android's own Enter, Tab and Backspace. */
+    var formats: Boolean get() = formatsValue; set(value) { formatsValue = value; disk.edit().putBoolean(FORMATS, value).apply() }
+    private var barValue by mutableStateOf(disk.getBoolean(BAR, true))
+    var formattingBar: Boolean get() = barValue; set(value) { barValue = value; disk.edit().putBoolean(BAR, value).apply() }
+
+    init { recover(); scope.launch { flush() } }
+
+    /** The draft of a note, or of the new note when there is none with this [id]. */
+    fun open(id: String?): NoteDraft {
+        live[id]?.let { return it }
+        val note = NoteStorage.readOrNull(palette)?.firstOrNull { it.id == id }
+        if (note != null) return NoteDraft(this, note.id, note).also { live[note.id] = it }
+        return fresh ?: NoteDraft(this, newId(), null).also { fresh = it; live[it.key] = it }
+    }
+
+    /** A note as last typed, including text that could not be saved. */
+    fun latest(id: String): SavedItem? {
+        val draft = live[id] ?: return NoteStorage.readOrNull(palette)?.firstOrNull { it.id == id }?.let { it.copy(title = NoteTitles.display(it)) }
+        return SavedItem(id, draft.displayTitle, draft.body)
+    }
+
+    fun changed(draft: NoteDraft) {
+        // Typing into a note that was deleted elsewhere brings it back.
+        live[draft.key] = draft
+        keep(draft)
+        saveIn(DELAY)
+    }
+    private fun keep(draft: NoteDraft) = disk.edit().putString(TITLE + draft.key, draft.title).putString(BODY + draft.key, draft.body)
+        .putString(BASE + draft.key, stamp(draft.base)).apply()
+    private fun saveIn(time: Long) { saving?.cancel(); saving = scope.launch { delay(time); saving = null; flush() } }
+
+    /** Saves everything that is unsaved now. Leaving a note, hiding its window and making a backup call this. */
+    fun flush() {
+        saving?.cancel(); saving = null
+        // A restore that fails puts the old notes back. Saving meanwhile would keep some of the new ones.
+        if (PalettePreferences.restoring) { saveIn(DELAY); return }
+        val dirty = live.values.filter { draft -> draft.dirty.also { if (!it && draft.problem != NOT_STORED) draft.problem = null } }
+        if (dirty.isNotEmpty()) {
+            val before = NoteStorage.readOrNull(palette)
+            if (before == null) { dirty.forEach { it.problem = "Your saved notes can’t be read. This text is kept as a draft." }; return }
+            var notes: List<SavedItem> = before
+            for (draft in dirty) try {
+                val old = notes.firstOrNull { it.id == draft.key }
+                val title = draft.title.trim().ifEmpty { old?.title?.takeIf(NoteTitles::isUnnamed) ?: NoteTitles.claim(notes) }
+                val item = SavedItem(draft.key, title, draft.body, old?.alias.orEmpty())
+                NoteRules.validate(item, notes)
+                notes = listOf(item) + notes.filter { it.id != item.id }
+                draft.saved(item)
+                if (draft === fresh) { fresh = null; if (windowNote == NEW) showInWindow(draft.key) }
+            } catch (refused: IllegalArgumentException) { draft.problem = refused.message }
+            if (notes !== before) { saves++; NoteStorage.write(palette, notes) }
+        }
+        settle()
+    }
+
+    /** Drops the copies of saved notes, once the notes are really on the disk. */
+    private fun settle() {
+        val ids = drafted()
+        if (ids.isEmpty()) return
+        val save = saves
+        scope.launch {
+            // An empty commit waits for, or repeats, any write that has not reached the disk.
+            val stored = withContext(Dispatchers.IO) { try { palette.edit().commit() } catch (_: RuntimeException) { false } }
+            if (save != saves) return@launch
+            val done = ids.filter { live[it]?.dirty != true }
+            if (stored) {
+                disk.edit().apply { done.forEach { forget(it) } }.apply()
+                live.values.forEach { if (it.problem == NOT_STORED) it.problem = null }
+            } else {
+                done.forEach { live[it]?.problem = NOT_STORED }
+                if (saving == null) saveIn(RETRY)
+            }
         }
     }
-    fun discard(draft: NoteDraft) = draft.revert()
 
-    /** The note as last typed, including unsaved changes. */
-    fun latest(note: SavedItem): SavedItem = if (!disk.contains(BODY + note.id)) note
-        else open(note).let { note.copy(title = it.title.ifBlank { note.title }, body = it.body) }
-
-    /** SharedPreferences writes off the main thread and skips superseded edits, so no extra delay is needed. */
-    fun persist(draft: NoteDraft) = disk.edit().apply {
-        if (draft.dirty) { putString(TITLE + draft.key, draft.title); putString(BODY + draft.key, draft.body) }
-        else { remove(TITLE + draft.key); remove(BODY + draft.key) }
-    }.apply()
-
-    fun notesChanged(notes: List<SavedItem>) {
+    /** The saved notes changed, in this or another window, or through a backup. */
+    fun notesChanged() {
         // A restore that fails puts the old notes back. Their drafts must still be here.
         if (PalettePreferences.restoring) return
-        val byId = notes.associateBy { it.id }
-        live.keys.removeAll { it != NEW && it !in byId }
-        live.values.forEach { draft -> byId[draft.key]?.let(draft::rebase) }
-        val orphans = disk.all.keys.filter { key ->
-            (key.startsWith(TITLE) || key.startsWith(BODY)) && key.substringAfter('/').let { it != NEW && it !in byId }
-        }
-        if (orphans.isNotEmpty()) disk.edit().apply { orphans.forEach(::remove) }.apply()
+        val notes = NoteStorage.readOrNull(palette)?.associateBy { it.id } ?: return
+        val removed = live.values.filter { it.base != null && it.key !in notes }
+        removed.forEach { live.remove(it.key) }
+        if (removed.isNotEmpty()) disk.edit().apply { removed.forEach { forget(it.key) } }.apply()
+        live.values.forEach { draft -> notes[draft.key]?.let(draft::rebase) }
     }
+
+    private fun recover() {
+        val notes = NoteStorage.readOrNull(palette)?.associateBy { it.id } ?: return
+        for (id in drafted()) {
+            val title = disk.getString(TITLE + id, null).orEmpty(); val body = disk.getString(BODY + id, null).orEmpty()
+            val note = notes[id]
+            // A note saved after this copy was written is newer. The copy then becomes a note of its own rather than replacing it.
+            val newer = note != null && disk.getString(BASE + id, null) != stamp(note)
+            val draft = NoteDraft(this, if (newer) newId() else id, note.takeUnless { newer })
+            draft.restore(title, body)
+            if (newer) {
+                if (!NoteDraft(this, id, note).apply { restore(title, body) }.dirty) continue
+                draft.restore("${draft.displayTitle.take(NoteRules.MAX_TITLE - 12)} (recovered)", body)
+                keep(draft)
+            } else if (!draft.dirty) continue
+            live[draft.key] = draft
+            if (draft.base == null) fresh = draft
+        }
+    }
+
+    private fun drafted() = disk.all.keys.filter { it.startsWith(BODY) }.map { it.removePrefix(BODY) }
+    private fun SharedPreferences.Editor.forget(id: String) { remove(TITLE + id); remove(BODY + id); remove(BASE + id) }
+    private fun stamp(note: SavedItem?) = note?.run { "${title.hashCode()}/${body.hashCode()}/${body.length}" }.orEmpty()
+    private fun newId() = "notes:${UUID.randomUUID()}"
 
     companion object {
         const val NEW = "new"
+        const val NOT_STORED = "This note could not be stored. Free up some space. Droidcast keeps trying."
+        private const val DELAY = 300L
+        private const val RETRY = 5000L
         private const val TITLE = "title/"
         private const val BODY = "body/"
+        private const val BASE = "base/"
         private const val WINDOW = "window"
+        private const val FORMATS = "formats"
+        private const val BAR = "formatting-bar"
         private var shared: NoteDrafts? = null
-        fun get(context: Context): NoteDrafts = shared ?: NoteDrafts(context.getSharedPreferences("note-drafts", Context.MODE_PRIVATE)).also { shared = it }
+        fun get(context: Context): NoteDrafts = shared ?: NoteDrafts(context.applicationContext ?: context).also { shared = it }
     }
 }
