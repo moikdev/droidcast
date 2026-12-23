@@ -69,6 +69,10 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
     val initialFocus = remember { FocusRequester() }
     var placed by remember { mutableStateOf(false) }
     var hasFocus by remember { mutableStateOf(false) }
+    // Android gives Settings input focus only once its first frame is drawn. Build the page
+    // in the next frame, so a slow device spends less time without a focused window.
+    var firstFrameDone by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { withFrameNanos { }; firstFrameDone = true }
     val focusBackground = remember { activity.requestedEditor !in setOf("alias", "hotkey") }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
@@ -125,7 +129,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                         }
                     }
                     if (query.isNotEmpty()) SettingsSearchResults(activity, query, ::leaveSearch)
-                    else when (activity.page) {
+                    else if (firstFrameDone) when (activity.page) {
                         "shortcuts" -> SettingsShortcuts(activity)
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
                         "backup" -> SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
@@ -336,7 +340,7 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
     var category by rememberSaveable { mutableStateOf("all") }
     var categoryMenu by remember { mutableStateOf(false) }
     var mobileDetail by rememberSaveable { mutableStateOf(false) }
-    val rows = shortcutRows(store)
+    val rows by remember(store) { derivedStateOf { shortcutRows(store) } }
     val selectedId = activity.requestedCommand ?: ShortcutRules.PALETTE
     val selected = rows.firstOrNull { it.id == selectedId } ?: ShortcutSettingsRow(selectedId, "Unavailable command", selectedId, "", null, false)
     LaunchedEffect(activity.requestedCommand) { if (activity.requestedCommand != null) mobileDetail = true }
@@ -500,7 +504,8 @@ private fun shortcutTint(row: ShortcutSettingsRow) = when (row.kind) {
 @Composable
 private fun SettingsSearchResults(activity: SettingsActivity, query: String, selected: () -> Unit) {
     val pages = settingsPages.filter { "${it.title} ${it.keywords}".contains(query, true) }
-    val commands = shortcutRows(activity.store).filter { "${it.title} ${it.detail} ${it.alias}".contains(query, true) }.take(80)
+    val rows by remember(activity.store) { derivedStateOf { shortcutRows(activity.store) } }
+    val commands = rows.filter { "${it.title} ${it.detail} ${it.alias}".contains(query, true) }.take(80)
     Column(Modifier.fillMaxSize().padding(28.dp)) {
         SettingsHeading("Search settings", "Jump to a page or configure a command.")
         LazyColumn {
