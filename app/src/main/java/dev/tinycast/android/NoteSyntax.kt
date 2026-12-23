@@ -43,8 +43,10 @@ internal class NoteLines(val text: String, val lines: List<NoteLine>, /** From t
         val first = indexAt(selection.start)
         return first..if (selection.length > 0) maxOf(first, indexAt(selection.end - 1)) else first
     }
-    /** Outer spans come before the ones inside them. */
-    fun inlines(line: NoteLine): List<NoteInline> = when (line.kind) {
+    private var last: Pair<NoteLine, List<NoteInline>>? = null
+    /** Outer spans come before the ones inside them. The line with the cursor is asked for several times at each key. */
+    fun inlines(line: NoteLine): List<NoteInline> = last?.takeIf { it.first === line }?.second ?: scan(line).also { last = line to it }
+    private fun scan(line: NoteLine): List<NoteInline> = when (line.kind) {
         NoteLineKind.PARAGRAPH, NoteLineKind.HEADING, NoteLineKind.QUOTE, NoteLineKind.BULLET, NoteLineKind.ORDERED, NoteLineKind.TASK ->
             NoteInlineScanner(text).scan(line.contentStart, line.contentEnd)
         else -> emptyList()

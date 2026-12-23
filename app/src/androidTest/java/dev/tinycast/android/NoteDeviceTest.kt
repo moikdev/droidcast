@@ -231,7 +231,7 @@ class NoteDeviceTest {
         opened = SystemClock.elapsedRealtime()
         preview()
         println("NOTE_PERF preview=${SystemClock.elapsedRealtime() - opened}")
-        compose.onNodeWithTag("note-preview-rows").performScrollToIndex(rows - 1)
+        compose.onNodeWithTag("note-preview-rows").performScrollToIndex(rows - 2)
         // At the start of the row, because its middle is a link.
         compose.onAllNodesWithTag("note-task").onLast().performTouchInput { click(Offset(24f, height / 2f)) }.assertIsOn()
         click("note-preview"); field().let { ui { it.requestFocus() } }

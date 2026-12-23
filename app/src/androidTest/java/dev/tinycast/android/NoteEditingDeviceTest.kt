@@ -57,7 +57,8 @@ class NoteEditingDeviceTest {
         ui { field.setText(source) }
         assertEquals(source, text())
         assertTrue(looks().containsAll(setOf(NoteLook.HEADING_1 to "# Title", NoteLook.CHECKBOX to "[x]", NoteLook.BOLD to "bold", NoteLook.CODE to "code", NoteLook.LINK to "link", NoteLook.CODE_LINE to "# code")))
-        assertEquals("One span for each look", looks().size, ui { field.text.getSpans(0, field.length(), NoteLookSpan::class.java).size })
+        val spans = ui { field.text.run { getSpans(0, length, NoteLookSpan::class.java).map { Triple(it.look, getSpanStart(it), getSpanEnd(it)) } } }
+        assertEquals("One span for each look", spans.distinct(), spans)
         // Closing the fence earlier restyles every line below it.
         ui { field.text.insert(0, "```\n") }
         assertTrue(looks().contains(NoteLook.CODE_LINE to "# Title")); assertFalse(looks().contains(NoteLook.HEADING_1 to "# Title"))
@@ -123,11 +124,12 @@ class NoteEditingDeviceTest {
         for ((steps, word) in listOf(listOf("に", "にほ", "にほん", "日本") to "日本", listOf("ㅎ", "하", "한") to "한", listOf("n", "ni", "ni h", "ni hao") to "你好", listOf("h", "he", "hel") to "hello")) {
             put("# T\n- **|**\n")
             for (step in steps) {
-                ui { keyboard.setComposingText(step, 1) }
-                assertEquals("# T\n- **$step|**\n", marked()); assertEquals(8 to 8 + step.length, composing())
+                // Styles run before the next frame. The device's own keyboard may answer after it, so the word is checked in the same turn.
+                val word = ui { keyboard.setComposingText(step, 1); field.viewTreeObserver.dispatchOnPreDraw(); BaseInputConnection.getComposingSpanStart(field.text) to BaseInputConnection.getComposingSpanEnd(field.text) }
+                assertEquals("# T\n- **$step|**\n", marked()); assertEquals(8 to 8 + step.length, word)
             }
             // The keyboard owns these keys until the word is finished.
-            key(KeyEvent.KEYCODE_TAB); assertTrue(text().contains(steps.last()))
+            put("- a\n- |"); ui { keyboard.setComposingText(steps.last(), 1); assertTrue(!field.onKeyDown(KeyEvent.KEYCODE_TAB, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_TAB)) || "    - " !in field.text) }
             put("# T\n- **|**\n"); ui { keyboard.setComposingText(steps.last(), 1); keyboard.commitText(word, 1) }
             assertEquals("# T\n- **$word|**\n", marked()); assertEquals(-1 to -1, composing())
             assertTrue(looks().contains(NoteLook.BOLD to word))

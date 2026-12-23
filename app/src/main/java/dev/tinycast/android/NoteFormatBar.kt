@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -54,7 +55,7 @@ private val tools = listOf(
 
 /** The same actions as the shortcuts, for touch. The buttons never take the focus, so the cursor and the keyboard stay. */
 @Composable
-internal fun RowScope.NoteTools(draft: NoteDraft, drafts: NoteDrafts, field: NoteField?) {
+internal fun RowScope.NoteTools(draft: NoteDraft, drafts: NoteDrafts, field: NoteField?, writing: FocusRequester) {
     val open = drafts.formats && drafts.formattingBar
     if (drafts.formats) Tool("format", "Formatting", lit = open, state = if (open) "Shown" else "Hidden") { drafts.formattingBar = !open }
     Row(Modifier.weight(1f).then(if (open) Modifier.horizontalScroll(rememberScrollState()) else Modifier).testTag("note-tools"), verticalAlignment = Alignment.CenterVertically) {
@@ -63,7 +64,7 @@ internal fun RowScope.NoteTools(draft: NoteDraft, drafts: NoteDrafts, field: Not
         if (!open) { NoteCounts(draft, Modifier.weight(1f)); return@Row }
         val formatting = field?.formatting ?: NoteFormatting()
         Spacer(Modifier.width(8.dp))
-        HeadingTool(formatting.heading, field)
+        HeadingTool(formatting.heading, field, writing)
         tools.forEach { tool ->
             if (tool.group) Spacer(Modifier.width(8.dp))
             val lit = tool.lit(formatting)
@@ -73,7 +74,7 @@ internal fun RowScope.NoteTools(draft: NoteDraft, drafts: NoteDrafts, field: Not
 }
 
 @Composable
-private fun HeadingTool(level: Int?, field: NoteField?) {
+private fun HeadingTool(level: Int?, field: NoteField?, writing: FocusRequester) {
     var choosing by remember { mutableStateOf(false) }
     val heading = level != null && level > 0
     Box {
@@ -82,9 +83,8 @@ private fun HeadingTool(level: Int?, field: NoteField?) {
             // Choosing the current heading again would remove it.
             PaletteChoice("note-heading-$choice", if (choice == 0) "Text" else "Heading $choice", checked = level == choice, shortcut = listOf("Ctrl", "Alt", "$choice")) {
                 if (choice != level) field?.format(NoteAction.Heading(choice))
-                field?.focusForTyping(keyboard = false)
             }
-        }, title = "Heading")
+        }, title = "Heading", returnFocus = writing)
     }
 }
 

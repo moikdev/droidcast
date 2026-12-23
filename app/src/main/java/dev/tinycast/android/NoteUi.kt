@@ -151,6 +151,8 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
     var menu by remember { mutableStateOf(false) }
     // Kept out of the preview, so its buttons do nothing there.
     var field by remember(draft) { mutableStateOf<NoteField?>(null) }
+    val writing = remember { FocusRequester() }
+    LaunchedEffect(field) { field?.focusForTyping(keyboard = draft.base == null && !draft.dirty) }
     val lifecycle = LocalLifecycleOwner.current
     DisposableEffect(lifecycle, draft) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) drafts.flush() }
@@ -165,7 +167,7 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
     }
     HorizontalDivider(color = PaletteTheme.separator)
     if (draft.preview) key(draft) { NotePreview(store, draft, Modifier.weight(1f)) }
-    else key(draft, drafts.formats) { NoteBody(draft, drafts.formats, Modifier.weight(1f)) { field = it } }
+    else key(draft, drafts.formats) { NoteBody(draft, drafts.formats, Modifier.weight(1f).paletteFocusBookmark(writing)) { field = it } }
     HorizontalDivider(color = PaletteTheme.separator)
     Column(Modifier.fillMaxWidth().paletteFooterSurface().testTag("palette-footer").padding(horizontal = 8.dp, vertical = 4.dp)) {
         draft.problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,
@@ -177,7 +179,7 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
                     PaletteChoice("note-export", "Export note", icon = "folder", enabled = draft.base != null || draft.dirty) { run(Command("note-export", "", "", payload = draft.key)) } +
                     PaletteChoice("note-formats", "Format while typing", checked = drafts.formats) { drafts.formats = !drafts.formats }, title = "Note options")
             }
-            if (!draft.preview) NoteTools(draft, drafts, field)
+            if (!draft.preview) NoteTools(draft, drafts, field, writing)
         }
     }
 }
@@ -201,9 +203,8 @@ private fun NoteBody(draft: NoteDraft, formats: Boolean, modifier: Modifier, sho
     AndroidView({ context ->
         val field = NoteField(context, draft, formats)
         shown(field)
-        field.focusForTyping(keyboard = draft.base == null && !draft.dirty)
-        ScrollView(context).apply { isFillViewport = true; addView(field) }
-    }, modifier.fillMaxWidth().paletteFocusBookmark().testTag("editor-body"), onRelease = { shown(null) })
+        ScrollView(context).apply { isFillViewport = true; isFocusable = false; addView(field) }
+    }, modifier.fillMaxWidth().testTag("editor-body"), onRelease = { shown(null) })
 }
 
 @Composable
