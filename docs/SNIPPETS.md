@@ -50,6 +50,12 @@ Real captures from `Tinycast_Tablet_API_36` (API 36), debug build of `2b66fe8`. 
 | --- | --- | --- |
 | ![Phone fill-in](screenshots/snippets/phone-filled.png) | ![Phone fill-in at 200%](screenshots/snippets/phone200-filled.png) | ![Oversize explanation](screenshots/snippets/phone-error.png) |
 
+A notice about the last command closes when another one opens. Before, “Snippet saved” stayed over the choices, and taps on them did nothing until it timed out. Captured on `Tinycast_Tablet_API_36_D` (API 36), debug builds of `e29e068` and `c39adfc`.
+
+| Before | After |
+| --- | --- |
+| ![Notice over the form](screenshots/snippets/notice-before.png) | ![Form with no notice](screenshots/snippets/notice-after.png) |
+
 Known gap shared by every form: with the keyboard open, Back leaves the form instead of only hiding the keyboard ([#165](https://github.com/moikdev/droidcast/issues/165)).
 
 Snippets stay on the device and are included in [backups](BACKUP.md) when you select them.
