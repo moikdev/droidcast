@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ResolveInfo
-import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -45,40 +44,45 @@ internal object ExtensionApplications {
         }.sortedBy { it.getString("name").lowercase() }
 
     @Suppress("DEPRECATION")
-    fun list(context: Context, target: String?): JSONArray = JSONArray(json(context, if (target == null)
+    fun list(context: Context, extension: InstalledExtension, target: String?): JSONArray = JSONArray(json(context, if (target == null)
         context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-        else context.packageManager.queryIntentActivities(view(target), android.content.pm.PackageManager.MATCH_ALL)))
+        else context.packageManager.queryIntentActivities(view(context, extension, target), android.content.pm.PackageManager.MATCH_ALL)))
 
     @Suppress("DEPRECATION")
-    fun default(context: Context, target: String): JSONObject {
-        val found = context.packageManager.resolveActivity(view(target), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+    fun default(context: Context, extension: InstalledExtension, target: String): JSONObject {
+        val found = context.packageManager.resolveActivity(view(context, extension, target), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
         // "android" is the system's own chooser, which means nothing is the default.
-        return json(context, listOfNotNull(found?.takeIf { it.activityInfo.packageName != "android" })).firstOrNull() ?: error("No default app opens this link")
+        return json(context, listOfNotNull(found?.takeIf { it.activityInfo.packageName != "android" })).firstOrNull() ?: error("No default app opens this")
     }
 
-    private fun view(target: String) = Intent(Intent.ACTION_VIEW, link(target)).addCategory(Intent.CATEGORY_BROWSABLE)
-    private fun link(target: String): Uri {
-        require(!target.startsWith("/") && !target.startsWith("file:")) { "Opening files is not supported on Android. Extension files are private to Droidcast." }
-        return extensionLinkUri(target)
-    }
+    private fun view(context: Context, extension: InstalledExtension, target: String) =
+        if (ExtensionFiles.isPath(target)) ExtensionFiles.view(context, extension, target)
+        else Intent(Intent.ACTION_VIEW, extensionLinkUri(target)).addCategory(Intent.CATEGORY_BROWSABLE)
 
-    fun open(context: Context, target: String, app: String?) {
+    /** Naming an app, or asking for one by package name, reveals whether it is installed. */
+    fun needsAppList(target: String, app: String?) = app != null || ':' !in target && !ExtensionFiles.isPath(target)
+
+    fun open(context: Context, extension: InstalledExtension, target: String, app: String?) {
         val packages = context.packageManager
         if (app == null) {
-            if (!target.contains(':') && !target.startsWith("/")) packages.getLaunchIntentForPackage(target)?.let { return start(context, it) }
-            link(target); return openExtensionLink(context, target)
+            if (ExtensionFiles.isPath(target)) return start(context, view(context, extension, target))
+            if (!target.contains(':')) packages.getLaunchIntentForPackage(target)?.let { return start(context, it) }
+            // Extensions fall back to such a link when another extension is missing.
+            if (target.startsWith("raycast://", true)) error("Droidcast cannot open Raycast links." +
+                (Regex("raycast://extensions/[\\w.-]+/([\\w.-]+).*", RegexOption.IGNORE_CASE).matchEntire(target)?.let { " Look for “${it.groupValues[1]}” in Raycast Store." } ?: ""))
+            return openExtensionLink(context, target)
         }
         // Extensions name an app by bundle ID, path or title. Only a package name exists here.
         if (packages.getLaunchIntentForPackage(app) == null) error("The app “${app.take(100)}” is not installed on this device")
-        start(context, view(target).setPackage(app))
+        start(context, view(context, extension, target).setPackage(app))
     }
 
-    fun openWith(context: Context, target: String) = start(context, Intent.createChooser(view(target), null))
+    fun openWith(context: Context, extension: InstalledExtension, target: String) = start(context, Intent.createChooser(view(context, extension, target), null))
 
     private fun start(context: Context, intent: Intent) {
         try { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        catch (_: ActivityNotFoundException) { error("No app can open this link") }
-        catch (_: SecurityException) { error("Android could not open this link") }
+        catch (_: ActivityNotFoundException) { error(if (intent.type == null) "No app can open this link" else "No app on this device can open this kind of file") }
+        catch (_: SecurityException) { error("Android could not open this") }
     }
 }
 

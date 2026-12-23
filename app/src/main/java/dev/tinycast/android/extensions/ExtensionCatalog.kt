@@ -105,6 +105,7 @@ class ExtensionCatalog(private val context: Context) {
     internal val prompts = ExtensionPrompts()
     internal val access = ExtensionAccess(context)
     @Volatile private var invocationOwner: Any = Any()
+    internal var runtimeToast by mutableStateOf<ExtensionToast?>(null)
     private var runtimeStop: Pair<Any, () -> Unit>? = null
     private var commandText: CommandTextInput? = null
     private var invocationLaunchProperties = ordinaryLaunchProperties(emptyMap())
@@ -120,7 +121,8 @@ class ExtensionCatalog(private val context: Context) {
     private var preparedText: PreparedText? = null
     internal class RuntimeText(val owner: Any, val target: TextInputTarget, val input: CommandTextInput?, val launchProperties: String)
     internal class PreparedCommandLaunch internal constructor(
-        val owner: Any, val extension: InstalledExtension, val source: ExtensionCommand, val target: ExtensionCommand,
+        val owner: Any, val extension: InstalledExtension, val source: ExtensionCommand,
+        val targetExtension: InstalledExtension, val target: ExtensionCommand,
         val epoch: Int, val preferenceEpoch: Int, val sourceDefinition: String, val targetDefinition: String,
         val launchProperties: String, val depth: Int,
     )
@@ -217,7 +219,7 @@ class ExtensionCatalog(private val context: Context) {
         commandText?.let(reviewedText::release)
         commandText = input
         invocationLaunchProperties = launchProperties; commandHandoffDepth = handoffDepth
-        running = extension to command; arguments = args.toMap(); runtimeTree = null; runtimeError = null; runtimeStatus = "Starting extension…"; runtimeReady = false; navigationDepth = 1; launchEpoch++
+        running = extension to command; arguments = args.toMap(); runtimeTree = null; runtimeError = null; runtimeToast = null; runtimeStatus = "Starting extension…"; runtimeReady = false; navigationDepth = 1; launchEpoch++
     }
     internal fun launchReviewed(extension: InstalledExtension, command: ExtensionCommand, preview: TextInputPreview, needsSetup: Boolean) {
         val target = TextInputTarget(extension.listing.id,command.name)
@@ -275,14 +277,17 @@ class ExtensionCatalog(private val context: Context) {
         preparedCommandLaunch = null
         check(busy == null && installed.any { it === extension }) { "Wait for extension installation to finish before launching a command" }
         check(extension.commands.any { it.name == source.name && it.definition === source.definition }) { "The source command has changed" }
-        val target = extension.commands.filter { it.name == request.name }.singleOrNull()
+        val targetExtension = request.target(extension, installed, { it.listing.name }) {
+            listOf(it.listing.handle, it.manifest.optString("owner"), it.manifest.optString("author"))
+        }
+        val target = targetExtension.commands.filter { it.name == request.name }.singleOrNull()
             ?: error("The requested command is unavailable in this extension")
         require(target.mode in listOf("view", "no-view")) { "The target command requires an unsupported desktop mode" }
         require(!target.definition.optBoolean("disabled") && target.definition.opt("enabled") != false) { "The target command is disabled" }
         require(commandHandoffDepth < 16) { "The command launch chain reached its Android limit" }
-        requireLaunchFile(extension, target)
-        ExtensionCommandLaunch.requireConfigured(extension.fields(target), preferences(extension, target))
-        val prepared = PreparedCommandLaunch(owner, extension, source, target, launchEpoch, preferencesEpoch,
+        requireLaunchFile(targetExtension, target)
+        ExtensionCommandLaunch.requireConfigured(targetExtension.fields(target), preferences(targetExtension, target))
+        val prepared = PreparedCommandLaunch(owner, extension, source, targetExtension, target, launchEpoch, preferencesEpoch,
             source.definition.toString(), target.definition.toString(), request.launchProperties(target.definition), commandHandoffDepth + 1)
         preparedCommandLaunch = prepared
         return prepared
@@ -292,19 +297,19 @@ class ExtensionCatalog(private val context: Context) {
         preparedCommandLaunch = null // Every commit attempt consumes its reservation.
         if (!ownsRuntime(prepared.owner, prepared.extension, prepared.source) || runtimeError != null || busy != null ||
             launchEpoch != prepared.epoch || preferencesEpoch != prepared.preferenceEpoch || commandHandoffDepth + 1 != prepared.depth ||
-            installed.none { it === prepared.extension }) return false
+            installed.none { it === prepared.extension } || installed.none { it === prepared.targetExtension }) return false
         if (prepared.extension.commands.none { it.name == prepared.source.name && it.definition === prepared.source.definition &&
                 it.definition.toString() == prepared.sourceDefinition }) return false
-        val target = prepared.extension.commands.filter { it.name == prepared.target.name }.singleOrNull() ?: return false
+        val target = prepared.targetExtension.commands.filter { it.name == prepared.target.name }.singleOrNull() ?: return false
         if (target.definition !== prepared.target.definition || target.definition.toString() != prepared.targetDefinition) return false
-        requireLaunchFile(prepared.extension, target)
-        ExtensionCommandLaunch.requireConfigured(prepared.extension.fields(target), preferences(prepared.extension, target))
+        requireLaunchFile(prepared.targetExtension, target)
+        ExtensionCommandLaunch.requireConfigured(prepared.targetExtension.fields(target), preferences(prepared.targetExtension, target))
         // Context is explicit output of the approved parent. Its raw input lease
         // and pending approval are never inherited by the new invocation.
         val arguments = JSONObject(prepared.launchProperties).getJSONObject("arguments")
         val values = arguments.keys().asSequence().associateWith { arguments.getString(it) }
         reviewedText.invalidate(); preparedText = null
-        begin(prepared.extension, prepared.target, values, Any(), null, prepared.launchProperties, prepared.depth)
+        begin(prepared.targetExtension, prepared.target, values, Any(), null, prepared.launchProperties, prepared.depth)
         return true
     }
     internal fun ownsRuntime(owner: Any, extension: InstalledExtension, command: ExtensionCommand): Boolean =
@@ -374,5 +379,5 @@ class ExtensionCatalog(private val context: Context) {
         runtimeEngineProblem = problem
         return true
     }
-    fun close() { revokeReviewedText(); running = null; runtimeTree = null; runtimeError = null; runtimeStatus = ""; runtimeReady = false }
+    fun close() { revokeReviewedText(); running = null; runtimeTree = null; runtimeError = null; runtimeToast = null; runtimeStatus = ""; runtimeReady = false }
 }
