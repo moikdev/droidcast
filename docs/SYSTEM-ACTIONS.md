@@ -16,7 +16,7 @@ Each action is a palette command. It works with search, aliases, pins, usage ran
 | Toggle Mute | Works | Mutes media sound only, not calls, alarms or ringtones. |
 | Lock Screen | Works, Android 9 or later | Through the opt-in **Droidcast app actions** accessibility service. Not listed on Android 8, which has no such action. |
 | Sleep, Sleep Displays | Replaced by **Lock screen** | It turns the screen off. Android has no separate sleep for apps. |
-| Restart, Shut Down | Replaced by **Power menu** | Opens Android's own menu through the same service, so Android's own confirmation applies. |
+| Restart, Shut Down | Replaced by **Power menu** | Opens Android's own menu through the same service. Nothing happens until you choose there. |
 | Show Desktop | Replaced by **Show Home screen** | |
 | Dismiss Notifications | Works | Needs notification access. See below. |
 | Toggle Bluetooth | Replaced by **Bluetooth settings** | Since Android 13 an app cannot turn Bluetooth on or off directly. Android's request to turn it on would need another permission and has no counterpart for turning it off. |
@@ -37,7 +37,7 @@ Each action is a palette command. It works with search, aliases, pins, usage ran
 Nothing is requested until you run the action. Then Droidcast explains the access and opens Android's page for it. If the access is refused or removed later, the same explanation comes back.
 
 - **Lock screen and Power menu** use the service that [Search app actions](MENU-SEARCH.md) uses. That service can read the screen, and does so only for Search app actions. These two actions make one request to Android and read nothing.
-- **Toggle Do Not Disturb** uses Android's Do Not Disturb access. It keeps your exceptions. Since Android 15 an app can end only the Do Not Disturb it started itself. If something else turned it on, Droidcast says that it is still on.
+- **Toggle Do Not Disturb** uses Android's Do Not Disturb access, which newer versions call Modes access. It keeps your exceptions. Since Android 15 an app can end only the Do Not Disturb it started itself. If something else turned it on, Droidcast says that it is still on.
 - **Dismiss notifications** needs notification access, which Android grants only together with reading notifications. To keep that small, Droidcast disconnects as soon as Android connects it. It reconnects only while the command runs, checks whether each notification can be cleared, clears them and disconnects. It does not look at their text, and saves, logs and sends nothing. Android's notification access also includes Do Not Disturb access.
 
 ## Recorded shortcuts

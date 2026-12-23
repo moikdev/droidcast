@@ -69,7 +69,7 @@ private const val BLOCKED = "You can turn it off there at any time. If the switc
 
 private fun explanation(action: SystemAction): List<String> = when (action.access) {
     ActionAccess.DO_NOT_DISTURB -> listOf(
-        "Android asks you to allow this once. In Android settings, choose Droidcast and allow Do Not Disturb access. You can remove it there at any time.",
+        "Android asks you to allow this once. In Android settings, choose Droidcast and allow Do Not Disturb access. Newer Android versions call it Modes access. You can remove it there at any time.",
         "Droidcast turns Do Not Disturb on or off only when you run this command. The people and apps you let through in Android still get through."
     )
     ActionAccess.NOTIFICATIONS -> listOf(
@@ -80,7 +80,7 @@ private fun explanation(action: SystemAction): List<String> = when (action.acces
     )
     else -> listOf(
         if (action == SystemAction.LOCK_SCREEN) "Android lets an app lock the screen only through an accessibility service."
-        else "Android lets an app open the power menu only through an accessibility service. Restart and shut down are choices in that menu, and Android asks before it does either.",
+        else "Android lets an app open the power menu only through an accessibility service. Restart and shut down are choices in that menu. Nothing happens until you choose one.",
         "Droidcast uses “Droidcast app actions”, the service that Search app actions also uses. It can read the screen, but does so only when you run Search app actions. This command reads nothing.",
         "In Android settings, choose “Droidcast app actions” and turn it on. $BLOCKED"
     )

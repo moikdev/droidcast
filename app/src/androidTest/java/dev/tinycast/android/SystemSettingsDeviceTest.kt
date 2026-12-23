@@ -57,7 +57,7 @@ class SystemSettingsDeviceTest {
                 "system:wifi" -> listOf(By.desc("Internet"), By.text("Wi-Fi"))
                 "system:bluetooth" -> listOf(By.desc("Connected devices"), By.text("Pair new device"))
                 "system:display" -> listOf(By.text("Brightness level"), By.text("Dark theme"))
-                "system:screen-saver" -> listOf(By.text("Screen saver"))
+                "system:screen-saver" -> listOf(By.desc("Screen saver"), By.text("Use screen saver"))
                 "system:sound" -> listOf(By.text("Media volume"), By.text("Alarm volume"))
                 "system:notifications" -> listOf(By.text("All Droidcast notifications"))
                 "system:apps" -> listOf(By.text("Android System WebView"), By.text("Calendar"))

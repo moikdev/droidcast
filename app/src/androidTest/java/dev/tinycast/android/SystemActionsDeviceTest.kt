@@ -1,6 +1,8 @@
 package dev.tinycast.android
 
 import android.app.KeyguardManager
+import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.UiAutomation
 import android.content.ComponentName
@@ -60,6 +62,22 @@ class SystemActionsDeviceTest {
         if (on || others.isEmpty()) setting("accessibility_enabled", if (on) "1" else "0")
         until("service $on") { (MenuSearch.service != null) == on }
     }
+    // Android 8 has no shell command for these, but still reads the settings behind them.
+    private fun doNotDisturbAccess(on: Boolean) {
+        if (Build.VERSION.SDK_INT < 28) setting("enabled_notification_policy_access_packages", if (on) context.packageName else "null")
+        else shell("cmd notification ${if (on) "allow" else "disallow"}_dnd ${context.packageName}")
+    }
+    private fun notificationAccess(on: Boolean) {
+        if (Build.VERSION.SDK_INT < 28) setting("enabled_notification_listeners", if (on) listener else "null")
+        else shell("cmd notification ${if (on) "allow" else "disallow"}_listener $listener")
+    }
+    /** Android 8's shell cannot post, but there an app may post its own without asking. */
+    private fun postTwo() {
+        if (Build.VERSION.SDK_INT >= 28) { shell("cmd notification post droidcast-one Hello"); shell("cmd notification post droidcast-two Hello"); return }
+        notifications.createNotificationChannel(NotificationChannel("test", "Test", NotificationManager.IMPORTANCE_LOW))
+        for (id in 1..2) notifications.notify(id, Notification.Builder(context, "test").setSmallIcon(R.drawable.ic_palette_tile).setContentTitle("Hello").build())
+    }
+    private fun posted() = if (Build.VERSION.SDK_INT >= 28) shell("cmd notification list").lines().count { "|droidcast-" in it } else notifications.activeNotifications.size
     private fun wake() { shell("input keyevent KEYCODE_WAKEUP"); shell("wm dismiss-keyguard") }
 
     @Before fun setup() {
@@ -83,8 +101,8 @@ class SystemActionsDeviceTest {
             shell("am force-stop $fixture")
             level = originalLevel
             shell("cmd notification set_dnd off")
-            shell("cmd notification disallow_dnd ${context.packageName}")
-            shell("cmd notification disallow_listener $listener")
+            doNotDisturbAccess(false)
+            notificationAccess(false)
             setting("enabled_accessibility_services", originalServices)
             setting("accessibility_enabled", originalEnabled)
         } finally { Configurator.getInstance().uiAutomationFlags = originalFlags }
@@ -185,7 +203,7 @@ class SystemActionsDeviceTest {
             closed()
             shell("input keyevent KEYCODE_WAKEUP")
             until("locked") { context.getSystemService(KeyguardManager::class.java).isKeyguardLocked }
-            shell("cmd notification allow_dnd ${context.packageName}"); until("access") { notifications.isNotificationPolicyAccessGranted }
+            doNotDisturbAccess(true); until("access") { notifications.isNotificationPolicyAccessGranted }
             instrumentation.runOnMainSync { ShortcutRuntime.dispatch(context, SystemAction.DO_NOT_DISTURB.id, chord) }
             Thread.sleep(1000)
             assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, notifications.currentInterruptionFilter)
@@ -202,7 +220,7 @@ class SystemActionsDeviceTest {
         run(SystemAction.DO_NOT_DISTURB); compose.waitForIdle()
         compose.onNodeWithTag("system-action-enable").performClick()
         assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings").text("Droidcast")), 10_000))
-        shell("cmd notification allow_dnd ${context.packageName}"); until("access") { notifications.isNotificationPolicyAccessGranted }
+        doNotDisturbAccess(true); until("access") { notifications.isNotificationPolicyAccessGranted }
         openPaletteAfterSettings()
         compose.onNodeWithTag("system-action-run").performClick()
         says("Do Not Disturb is on"); assertNull(store.dialog)
@@ -213,7 +231,7 @@ class SystemActionsDeviceTest {
             shell("cmd notification set_dnd priority"); until("on") { notifications.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_PRIORITY }
             run(SystemAction.DO_NOT_DISTURB); assertTrue(message(), message().startsWith("Do Not Disturb is still on."))
         }
-        shell("cmd notification disallow_dnd ${context.packageName}"); until("removed") { !notifications.isNotificationPolicyAccessGranted }
+        doNotDisturbAccess(false); until("removed") { !notifications.isNotificationPolicyAccessGranted }
         run(SystemAction.DO_NOT_DISTURB); compose.waitForIdle()
         compose.onNodeWithTag("system-action-enable").assertIsDisplayed()
     }
@@ -223,12 +241,11 @@ class SystemActionsDeviceTest {
     @Test fun dismissNotificationsNeedsAccessAndStaysDisconnectedBetweenRuns() {
         run(SystemAction.DISMISS_NOTIFICATIONS); compose.waitForIdle()
         compose.onNodeWithTag("system-action-enable").assertIsDisplayed()
-        shell("cmd notification allow_listener $listener")
+        notificationAccess(true)
         until("access") { ActionAccess.NOTIFICATIONS.granted(context) }
         until("disconnected after access is given") { !connected() }
         compose.runOnUiThread { store.reset() }; compose.waitForIdle()
-        shell("cmd notification post droidcast-one Hello"); shell("cmd notification post droidcast-two Hello")
-        fun posted() = shell("cmd notification list").lines().count { "|droidcast-" in it }
+        postTwo()
         until("both are posted") { posted() == 2 }
         run(SystemAction.DISMISS_NOTIFICATIONS); says("Notifications dismissed"); assertEquals(0, posted())
         run(SystemAction.DISMISS_NOTIFICATIONS); says("No notifications to dismiss")
@@ -236,7 +253,7 @@ class SystemActionsDeviceTest {
         compose.runOnUiThread { store.message = null; repeat(2) { SystemActions.run(compose.activity, SystemAction.DISMISS_NOTIFICATIONS) } }
         assertEquals("No notifications to dismiss", message())
         until("disconnected after a run") { !connected() }
-        shell("cmd notification disallow_listener $listener"); until("removed") { !ActionAccess.NOTIFICATIONS.granted(context) }
+        notificationAccess(false); until("removed") { !ActionAccess.NOTIFICATIONS.granted(context) }
         run(SystemAction.DISMISS_NOTIFICATIONS); compose.waitForIdle()
         compose.onNodeWithTag("system-action-enable").assertIsDisplayed()
     }
