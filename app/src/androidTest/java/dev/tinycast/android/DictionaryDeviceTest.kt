@@ -69,6 +69,34 @@ class DictionaryDeviceTest {
         assertNull(store.dialog); assertEquals("define happy", store.query)
     }
 
+    @Test fun enterOnTheBackButtonGoesBackAndCopiesNothing() {
+        define("happy")
+        compose.runOnUiThread { compose.activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("", "untouched")) }
+        compose.onNodeWithTag("dictionary-search").assertIsFocused()
+        press(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON)
+        compose.onNodeWithTag("dictionary-back").assertIsFocused()
+        press(KeyEvent.KEYCODE_ENTER)
+        compose.waitUntil(5000) { store.dialog == null }
+        assertEquals("untouched", copied())
+    }
+
+    @Test fun enterDoesNotCopyThePreviousWordWhileTheNextIsLookedUp() {
+        define("happy")
+        compose.runOnUiThread { compose.activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("", "untouched")) }
+        val source = session.source
+        val gate = java.util.concurrent.CountDownLatch(1)
+        try {
+            session.source = { gate.await(); source() }
+            compose.onNodeWithTag("dictionary-search").performTextReplacement("glad"); compose.waitForIdle()
+            assertEquals("happy", session.result?.term)
+            press(KeyEvent.KEYCODE_ENTER); press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON)
+            assertEquals("untouched", copied())
+        } finally { gate.countDown(); session.source = source }
+        settled("glad")
+        press(KeyEvent.KEYCODE_ENTER)
+        assertEquals((session.choice as DictionaryRow.Sense).sense.definition, copied())
+    }
+
     @Test fun arrowsReachTheLastSenseOfALongEntry() {
         define("run")
         // The page opens at its very top, not scrolled to the first sense.

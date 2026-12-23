@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -99,7 +100,7 @@ internal fun DictionaryResult.Found.text(): String = rows().joinToString("\n") {
 internal class DictionarySession(application: Application, private val scope: CoroutineScope) {
     internal var source: () -> DictionaryFile = { DictionaryFile.get(application) }
     var term by mutableStateOf(""); private set
-    /** The last page that resolved. It stays up while the next word is looked up, and actions apply to it. */
+    /** The last page that resolved. It stays up while the next word is looked up. */
     var result by mutableStateOf<DictionaryResult?>(null); private set
     var failed by mutableStateOf(false); private set
     var selected by mutableIntStateOf(0)
@@ -111,6 +112,8 @@ internal class DictionarySession(application: Application, private val scope: Co
     val choices: List<DictionaryRow> by derivedStateOf { rows.filter { it is DictionaryRow.Sense || it is DictionaryRow.Suggestion } }
     val choice: DictionaryRow? get() = choices.getOrNull(selected)
     val canGoBack get() = trail.isNotEmpty()
+    /** False while the page still shows an earlier word than the one in the search field. */
+    val current get() = result?.term == term.trim()
 
     fun open(word: String) { trail.clear(); result = null; opening++; look(word) }
     fun type(text: String) { trail.clear(); look(text, 120) }
@@ -143,6 +146,7 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
     val shown = if (field.text == session.term) field else TextFieldValue(session.term, TextRange(session.term.length))
     SideEffect { if (field != shown) field = shown }
     var actions by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf(false) }
     // Only a tap, or opening without a word, asks for the keyboard. Otherwise the definition needs the room.
     var keyboardRequested by remember(session.opening) { mutableStateOf(false) }
     val touches = remember { MutableInteractionSource() }
@@ -166,7 +170,10 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
         if (!ctrl && (event.isCtrlPressed || event.isMetaPressed)) return false
         val enter = event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
         when {
-            enter -> if (field.composition == null && event.repeatCount == 0) { if (ctrl) copyEntry() else activate() }
+            // On Back, Clear or another button, Enter belongs to that button.
+            enter && !ctrl && !searching -> return false
+            // Right after typing, the page is still the previous word's.
+            enter -> if (field.composition == null && event.repeatCount == 0 && session.current) { if (ctrl) copyEntry() else activate() }
             ctrl && event.keyCode == KeyEvent.KEYCODE_K -> actions = session.choice != null
             ctrl && event.keyCode == KeyEvent.KEYCODE_L -> { focus.requestFocus(); field = field.copy(selection = TextRange(0, field.text.length)) }
             ctrl -> return false
@@ -199,11 +206,11 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
             IconButton(onClick = ::back, modifier = Modifier.size(48.dp).semantics { contentDescription = if (session.canGoBack) "Back to the previous word" else "Back to commands" }.testTag("dictionary-back")) { Glyph("back", PaletteTheme.ink, 24) }
             Spacer(Modifier.width(2.dp))
             BasicTextField(shown, ::type, singleLine = true, interactionSource = touches,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).testTag("dictionary-search"),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }.testTag("dictionary-search"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), cursorBrush = SolidColor(PaletteTheme.accent),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = keyboardRequested || (!wide && session.term.isBlank())),
                 // The touch keyboard's Search key shows the page instead of copying something the reader has not seen.
-                keyboardActions = KeyboardActions(onSearch = { if (session.choice is DictionaryRow.Suggestion) activate(); keyboardRequested = false }),
+                keyboardActions = KeyboardActions(onSearch = { if (session.choice is DictionaryRow.Suggestion && session.current) activate(); keyboardRequested = false }),
                 decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                     if (session.term.isEmpty()) Text("Define a word…", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()

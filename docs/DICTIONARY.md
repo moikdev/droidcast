@@ -17,6 +17,8 @@ Look up English words without a network connection. Tracked in [#12](https://git
 | Ctrl+L | Tap the field | Select the word to replace it |
 | Esc | Back | Return to the previous word, then to the palette |
 
+Enter does this while the word field has focus. On a focused button it presses that button, and right after typing it waits for the new word's page.
+
 **Search the web** is the only action that leaves the device, and only when you choose it.
 
 ## Data
