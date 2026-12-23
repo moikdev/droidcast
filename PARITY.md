@@ -38,7 +38,7 @@ Droidcast reproduces the central summon → search → run → dismiss workflow.
 | Settings mirror/history | Missing | No editable settings file mirror or change history; [#27](https://github.com/moikdev/droidcast/issues/27). |
 | Dictation | Missing | No local speech model, microphone flow or dictation command; [#28](https://github.com/moikdev/droidcast/issues/28). |
 | Camera | Missing | No camera preview/capture command; [#29](https://github.com/moikdev/droidcast/issues/29). |
-| MCP | Missing | No MCP transport/tool capability flow; [#30](https://github.com/moikdev/droidcast/issues/30). |
+| MCP | Partial | Opt-in remote HTTPS [MCP client](docs/MCP.md) (Streamable HTTP JSON/SSE, Keystore-bound header credentials outside backups, `@handle` tool scoping, three-way trust dialog, bounded rounds/output/history, OpenAI & Anthropic tool loops). Tested against local mock servers only. No `stdio` local-process servers, browser OAuth/dynamic registration, or persisted tool-use rows; [#30](https://github.com/moikdev/droidcast/issues/30). |
 | Frontmost app menu search | Replacement | No supported Android action-search equivalent; [#31](https://github.com/moikdev/droidcast/issues/31). |
 | Custom command library | Replacement | No scoped automation catalog/argument workflow; [#32](https://github.com/moikdev/droidcast/issues/32). |
 | Appearance, localization, accessibility | Partial | Dark theme and extensive keyboard handling. No light/system appearance, language translations or comprehensive TalkBack/large-font/physical-device audit. |

@@ -15,6 +15,8 @@ internal class AiMessage(val user: Boolean, text: String, state: AiMessageState 
     var text by mutableStateOf(text)
     var state by mutableStateOf(state)
     var note by mutableStateOf(note)
+    /** Render-only MCP call rows from this live turn; raw tool outputs never enter saved chat history. */
+    val toolUses = mutableStateListOf<McpToolUse>()
     fun saved() = AiSavedMessage(user, text, state, note)
 }
 internal class AiChat(val id: String = UUID.randomUUID().toString(), val title: String? = null, messages: List<AiMessage> = emptyList()) {
@@ -40,6 +42,7 @@ internal class Ai private constructor(private val app: Application) {
     private val prefs = app.getSharedPreferences("ai", Context.MODE_PRIVATE)
     private val keys = AiKeyStore(prefs)
     private val saved = AiChatStore(app)
+    val mcp = McpManager.get(app)
     private var reply: Job? = null
     private var search: Job? = null
 
@@ -54,6 +57,7 @@ internal class Ai private constructor(private val app: Application) {
         set(value) { prefs.edit().putString("language", value).apply() }
 
     init {
+        mcp.syncAiActive(config != null)
         store {
             saved.repair()
             val recent = saved.chats("").firstOrNull() ?: return@store null
@@ -104,12 +108,14 @@ internal class Ai private constructor(private val app: Application) {
         if (!stored) throw AiFailure("Couldn't save. Check available storage and try again.")
         if (config?.endpoint != endpoint) stop()
         config = load()
+        mcp.syncAiActive(config != null)
     }
 
     /** Forgets the provider and its key. Saved chats stay until they are deleted. */
     suspend fun remove() {
         stop()
         config = null
+        mcp.syncAiActive(false)
         withContext(NonCancellable + Dispatchers.IO) {
             prefs.edit().clear().commit()
             keys.destroy()
@@ -125,6 +131,76 @@ internal class Ai private constructor(private val app: Application) {
         val config = config ?: throw AiFailure("Add a provider in AI settings first.")
         val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
         return AiClient(config.endpoint, key).reply(AiRequest(config.model, turns, instructions, config.maxOutput)) { withContext(Dispatchers.Main) { update(it) } }
+    }
+
+    private suspend fun askWithTools(turns: List<AiTurn>, chatId: String, message: AiMessage, update: (String) -> Unit): AiOutcome {
+        val config = config ?: throw AiFailure("Add a provider in AI settings first.")
+        val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
+        val client = AiClient(config.endpoint, key)
+        if (!mcp.enabled) {
+            return client.reply(AiRequest(config.model, turns, null, config.maxOutput)) { withContext(Dispatchers.Main) { update(it) } }
+        }
+        val last = turns.lastOrNull() ?: return AiOutcome(false, "Enter a message.")
+        val mention = McpMentions.parse(last.text, mcp.activeSlugs())
+        val scopedTurns = if (mention.slug != null) turns.dropLast(1) + last.copy(text = mention.prompt.ifEmpty { last.text }) else turns
+        val (tools, connectNotes) = mcp.toolsForTurn(mention.slug)
+        val byWireName = tools.associateBy { it.wireName }
+        val connectNote = connectNotes.takeIf { it.isNotEmpty() }?.joinToString("\n")
+        if (tools.isEmpty()) {
+            val outcome = client.reply(AiRequest(config.model, scopedTurns, null, config.maxOutput)) { withContext(Dispatchers.Main) { update(it) } }
+            return if (connectNote != null && outcome.note == null) outcome.copy(note = "MCP unavailable: $connectNote") else outcome
+        }
+
+        val exchanges = mutableListOf<AiToolExchange>()
+        val roundLimit = mcp.rounds.limit
+        var resultBytes = 0
+        var historyBytes = scopedTurns.sumOf { it.text.toByteArray(Charsets.UTF_8).size }
+        var round = 0
+        while (true) {
+            round++
+            var roundText = ""
+            val outcome = client.reply(AiRequest(config.model, scopedTurns, null, config.maxOutput, tools, exchanges)) {
+                roundText = it
+                withContext(Dispatchers.Main) { update(it) }
+            }
+            if (outcome.toolCalls.isEmpty()) {
+                return if (connectNote != null && outcome.note == null) outcome.copy(note = "Some MCP servers were unavailable: $connectNote") else outcome
+            }
+            if (roundLimit != null && round > roundLimit) {
+                throw AiFailure("Stopped after $roundLimit tool call rounds before the model finished answering.")
+            }
+            val results = mutableListOf<McpToolResult>()
+            for (call in outcome.toolCalls) {
+                val tool = byWireName[call.wireName]
+                val useIndex = message.toolUses.size
+                val serverLabel = tool?.serverName ?: "MCP"
+                val toolLabel = tool?.name ?: call.wireName
+                message.toolUses += McpToolUse(call.id, serverLabel, toolLabel, "Running…", "", running = true)
+                val res = if (tool == null) {
+                    McpToolResult(call.id, "Unknown tool: ${call.wireName}", isError = true)
+                } else if (resultBytes >= McpProtocol.MAX_TURN_RESULT_BYTES) {
+                    McpToolResult(call.id, "Turn tool output limit reached; no more tool output can be added this turn.", isError = true)
+                } else {
+                    val remaining = (McpProtocol.MAX_TURN_RESULT_BYTES - resultBytes).coerceAtMost(McpProtocol.MAX_RESULT_BYTES)
+                    mcp.invoke(chatId, tool, call.argumentsJson, remaining).copy(callId = call.id)
+                }
+                val contentSize = res.content.toByteArray(Charsets.UTF_8).size
+                resultBytes += contentSize
+                historyBytes += roundText.toByteArray(Charsets.UTF_8).size + call.argumentsJson.toByteArray(Charsets.UTF_8).size + contentSize
+                message.toolUses[useIndex] = McpToolUse(
+                    call.id, serverLabel, toolLabel,
+                    if (res.isError) res.content.take(120) else "Done",
+                    res.content.take(160),
+                    running = false,
+                    failed = res.isError
+                )
+                results += res
+            }
+            exchanges += AiToolExchange(roundText, outcome.toolCalls, results)
+            if (historyBytes > McpProtocol.MAX_TURN_HISTORY_BYTES) {
+                throw AiFailure("Stopped because tool output filled this turn's context limit.")
+            }
+        }
     }
 
     // Chat
@@ -161,7 +237,7 @@ internal class Ai private constructor(private val app: Application) {
         reply = scope.launch {
             var checkpoint = System.nanoTime()
             try {
-                val outcome = ask(turns, null) {
+                val outcome = askWithTools(turns, current.id, message) {
                     message.text = it
                     if (System.nanoTime() - checkpoint > CHECKPOINT_NANOS) { checkpoint = System.nanoTime(); save(current, position) }
                 }
@@ -183,7 +259,7 @@ internal class Ai private constructor(private val app: Application) {
         save(chat, chat.messages.lastIndex)
     }
 
-    fun newChat() { stop(); chat = AiChat(); problem = null }
+    fun newChat() { stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); problem = null }
 
     fun open(id: String) {
         if (id == chat.id) return

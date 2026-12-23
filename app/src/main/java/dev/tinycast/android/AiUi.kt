@@ -89,6 +89,7 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
         "ai-chats" -> AiChatsScreen(ai, ::showChat, backLabel, back)
         "ai-setup" -> Shell("AI settings", "AI is optional. Nothing is sent until you add a provider and use it.", back, backLabel = backLabel) {
             AiSetupForm(ai) { store.message = "AI is on"; showChat() }
+            McpSettingsSection(ai.mcp, ai.config != null)
         }
         "ai-text" -> store.textAction?.let { TextActionScreen(it, copy, null) { close(); store.textAction = null } }
     }
@@ -140,6 +141,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
         AiIcon("settings", "AI settings", "ai-open-setup") { go("ai-setup") }
         AiIcon("plus", "New chat", "ai-new", enabled = chat.messages.isNotEmpty()) { ai.newChat(); runCatching { focus.requestFocus() } }
     }) {
+        ai.mcp.pendingApproval?.let { McpTrustDialog(it) }
         val config = ai.config
         if (chat.messages.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp)) {
             if (config == null) Text("AI is off. Add a provider to start a chat.", fontSize = 15.sp, lineHeight = 22.sp)
@@ -185,6 +187,9 @@ private fun AiQuestion(message: AiMessage) = Box(Modifier.fillMaxWidth().padding
 @Composable
 private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, retry: () -> Unit) = Column(Modifier.fillMaxWidth()) {
     val links = LocalUriHandler.current
+    if (message.toolUses.isNotEmpty()) Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        message.toolUses.forEach { McpToolUseRow(it) }
+    }
     if (message.state == AiMessageState.REPLYING) {
         if (message.text.isNotEmpty()) Text(message.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.testTag("ai-answer"))
         Text("Replying…", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp).testTag("ai-replying").semantics { liveRegion = LiveRegionMode.Polite })
