@@ -18,6 +18,8 @@ internal fun gridTracks(columns: List<Int>): Int {
     fun divisor(a: Int, b: Int): Int = if (b == 0) a else divisor(b, a % b)
     return columns.fold(1) { tracks, next -> tracks / divisor(tracks, next) * next }
 }
+/** Leftover pixels are spread across the row, so columns stay within a pixel of each other however many tracks they span. */
+internal fun evenTracks(width: Int, count: Int): List<Int> = List(count) { ((it + 1L) * width / count - it.toLong() * width / count).toInt() }
 
 internal fun gridSections(root: JSONObject, query: String): List<ExtensionGridSection> {
     val filtering = root.props().opt("filtering") != false

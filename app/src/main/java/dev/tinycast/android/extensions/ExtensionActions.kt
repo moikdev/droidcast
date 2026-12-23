@@ -1,6 +1,7 @@
 package dev.tinycast.android.extensions
 
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -81,8 +82,9 @@ internal fun extensionShortcut(value: Any?): KeyChord? {
 }
 
 /** The first claim on a chord wins, so one press never runs two actions. Ctrl+Enter is a form's submit, or a list's second action. */
-internal fun extensionActionChords(entries: List<ExtensionActionEntry>, form: Boolean): Map<KeyChord, JSONObject> = buildMap {
+internal fun extensionActionChords(entries: List<ExtensionActionEntry>, form: Boolean, submenu: Boolean = false): Map<KeyChord, JSONObject> = buildMap {
     for (entry in entries) extensionShortcut(entry.node.props().opt("shortcut"))?.let { if (it !in this) put(it, entry.node) }
+    if (submenu) return@buildMap
     val enter = KeyChord(KeyEvent.KEYCODE_ENTER, ShortcutRules.CTRL)
     entries.getOrNull(if (form) 0 else 1)?.node?.let { if (enter !in this) put(enter, it) }
 }
@@ -124,7 +126,7 @@ internal fun ExtensionActionMenu(state: ExtensionActionMenuState, scope: Extensi
     val submenu = reached.lastOrNull()
     val path = reached.map { it.optString("id") }
     val entries = if (submenu == null) scope.entries else extensionActionEntries(submenu)
-    val chords = extensionActionChords(entries, form && submenu == null).entries.reversed().associate { (chord, node) -> node to chord } // An action's own keys are the ones to show.
+    val chords = extensionActionChords(entries, form, submenu != null).entries.reversed().associate { (chord, node) -> node to chord } // An action's own keys are the ones to show.
     LaunchedEffect(state.open, path) { home = if (state.open) home ?: menus.restoreTarget else null }
     key(path) {
         PaletteChoiceMenu(state.open, { if (path.isNotEmpty() && window.isWindowFocused) state.path = path.dropLast(1) else state.close() },
@@ -141,7 +143,7 @@ internal fun ExtensionActionMenu(state: ExtensionActionMenuState, scope: Extensi
                     iconContent = visual?.let { value -> {
                         val plain = gridVisual(value)
                         val color = visualTint(value) ?: if (props.optString("style") == "destructive") extensionColor("raycast-red") else PaletteTheme.secondary
-                        VisualIcon(plain, color.takeIf { plain is GridVisual.Icon || visualTint(value) != null }, images, Modifier.clearAndSetSemantics { }, 20.dp, "")
+                        VisualIcon(plain, color.takeIf { plain is GridVisual.Icon || visualTint(value) != null }, images, Modifier.size(20.dp).clearAndSetSemantics { }, 20.dp, "")
                     } }) {
                     if (isSubmenu(node)) { state.path = path + node.optString("id"); state.open = true; dispatch(node.handle("onOpen"), JSONArray()) }
                     else { state.close(); run(node, scope) }

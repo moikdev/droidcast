@@ -10,7 +10,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalContext
@@ -20,7 +24,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.tinycast.android.Glyph
 import dev.tinycast.android.PaletteTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -150,14 +153,19 @@ internal fun BuiltInIcon(name: String, tint: Color, modifier: Modifier = Modifie
     val path = loaded?.getOrNull()
     if (path != null) Canvas(modifier.testTag("icon-$name")) {
         val scale = size.minDimension / 960
-        withTransform({ translate((size.width - size.minDimension) / 2, (size.height - size.minDimension) / 2); scale(scale, scale, androidx.compose.ui.geometry.Offset.Zero); translate(0f, 960f) }) {
+        withTransform({ translate((size.width - size.minDimension) / 2, (size.height - size.minDimension) / 2); scale(scale, scale, Offset.Zero); translate(0f, 960f) }) {
             drawPath(path, tint)
         }
     } else Box(modifier, contentAlignment = Alignment.Center) { if (loaded != null) UnavailableIcon() }
 }
 
 @Composable
-private fun UnavailableIcon() = Box(Modifier.semantics { contentDescription = "Icon unavailable" }) { Glyph("extension", PaletteTheme.secondary, 20) }
+private fun UnavailableIcon() = Canvas(Modifier.size(18.dp).semantics { contentDescription = "Icon unavailable" }) {
+    // An empty frame with a line through it, so it cannot be taken for one of the extension's own icons.
+    val line = 1.5.dp.toPx(); val edge = line / 2
+    drawRoundRect(PaletteTheme.secondary, Offset(edge, edge), Size(size.width - line, size.height - line), CornerRadius(3.dp.toPx()), Stroke(line))
+    drawLine(PaletteTheme.secondary, Offset(size.width * .25f, size.height * .75f), Offset(size.width * .75f, size.height * .25f), line, StrokeCap.Round)
+}
 
 /** Any extension image position: built-in icon, emoji, color, package file, data or HTTPS image, with its fallback. */
 @Composable

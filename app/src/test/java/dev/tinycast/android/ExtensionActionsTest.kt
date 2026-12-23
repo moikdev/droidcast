@@ -41,6 +41,7 @@ class ExtensionActionsTest {
         val list = extensionActionChords(entries, form = false)
         assertSame(entries[0].node, list[KeyChord(KeyEvent.KEYCODE_E, ShortcutRules.CTRL)]); assertSame(entries[1].node, list[enter]); assertEquals(2, list.size)
         assertNull(extensionActionChords(extensionActionEntries(panel(action(2))), form = false)[enter])
+        assertNull(extensionActionChords(entries, form = false, submenu = true)[enter])
         assertEquals("4", extensionActionChords(extensionActionEntries(panel(action(4), action(5))), form = true)[enter]?.optString("id"))
     }
 }

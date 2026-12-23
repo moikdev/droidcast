@@ -101,8 +101,8 @@ private fun MarkdownBlocks(blocks: List<MarkdownBlock>, onLink: (MarkdownLink) -
             }
             is MarkdownBlock.Table -> MarkdownTable(block, onLink, image)
             is MarkdownBlock.Formula -> if (block.text != null) Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                Text(block.text, Modifier.horizontalScroll(rememberScrollState()).testTag("extension-markdown-formula"), color = PaletteTheme.ink,
-                    fontFamily = FontFamily.Serif, fontSize = 18.sp, lineHeight = 28.sp, softWrap = false)
+                Text(block.text, Modifier.testTag("extension-markdown-formula"), color = PaletteTheme.ink,
+                    fontFamily = FontFamily.Serif, fontSize = 18.sp, lineHeight = 28.sp, textAlign = TextAlign.Center)
             } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Droidcast cannot draw this formula. This is its TeX source:", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
                 Text(block.source, Modifier.fillMaxWidth().background(PaletteTheme.ink.copy(alpha = .06f), RoundedCornerShape(8.dp)).padding(12.dp)

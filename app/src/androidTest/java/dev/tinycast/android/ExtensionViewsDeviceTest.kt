@@ -135,6 +135,10 @@ class ExtensionViewsDeviceTest {
         compose.onNodeWithTag("extension-action-2").assertTextContains("Set priority…").performClick(); compose.waitForIdle()
         compose.onNodeWithTag("inline-menu-heading").assertTextEquals("Set priority")
         compose.onNodeWithTag("extension-action-0").assertTextContains("High")
+        compose.waitUntil("the red dot beside High", 5_000) {
+            val row = compose.onNodeWithTag("extension-action-0").captureToImage().asAndroidBitmap()
+            (0 until row.width / 4).any { row.getPixel(it, row.height / 2) == 0xffef4444.toInt() }
+        }
         capture("action-submenu")
         key(KeyEvent.KEYCODE_ESCAPE)
         compose.onNodeWithTag("extension-action-0").assertTextContains("Copy name") // Back to the parent, not out of the menu.
@@ -160,6 +164,7 @@ class ExtensionViewsDeviceTest {
         val iconWidth = bounds(0).width
         compose.onNodeWithTag("extension-grid").performScrollToNode(hasTestTag("extension-grid-cell-11"))
         compose.waitUntil(10_000) { shown("extension-grid-image-10") && shown("extension-grid-image-11") }
+        assertEquals("Columns are equally wide", bounds(10).width, bounds(11).width, 1.5f)
         assertEquals("Two columns share a row", bounds(10).top, bounds(11).top, 1f)
         assertTrue("$wide icon columns are narrower than two picture columns", wide > 2 && bounds(10).width > iconWidth * 1.4f)
         val filled = compose.onNodeWithTag("extension-grid-image-10", useUnmergedTree = true)

@@ -37,6 +37,9 @@ import kotlinx.coroutines.flow.collect
 import org.json.JSONArray
 import org.json.JSONObject
 
+private data class EvenGridCells(val count: Int) : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int) = evenTracks(availableSize, count)
+}
 private class GridVisibilityRecovery { var pending = false }
 private data class GridMeasurement(val height: Int, val selected: Int, val visible: Boolean,
                                    val rows: List<Triple<Int, Int, Int>>, val scrolling: Boolean)
@@ -64,7 +67,7 @@ internal class ExtensionGridState {
     }
 }
 
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun NativeExtensionGrid(
     state: ExtensionGridState, rootProvider: () -> JSONObject?, images: ExtensionDetailImages,
@@ -248,15 +251,16 @@ internal fun NativeExtensionGrid(
             }
             if (items.isEmpty()) NativeExtensionEmptyView(extensionEmptyView(root,0,state.search.text),props.optBoolean("isLoading") && state.search.text.isEmpty(),images,
                 "extension-grid-empty",Modifier.weight(1f).fillMaxWidth().testTag("extension-grid-empty"))
-            else LazyVerticalGrid(GridCells.Fixed(tracks), state = state.scroll, modifier = Modifier.weight(1f).fillMaxWidth().onFocusChanged { gridFocused = it.hasFocus }.focusable().onSizeChanged { gridHeight = it.height }.testTag("extension-grid"),
+            else LazyVerticalGrid(EvenGridCells(tracks), state = state.scroll, modifier = Modifier.weight(1f).fillMaxWidth().onFocusChanged { gridFocused = it.hasFocus }.focusable().onSizeChanged { gridHeight = it.height }.testTag("extension-grid"),
                 contentPadding = PaddingValues(11.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 slots.forEach { slot ->
                     when (slot) {
                     is GridSlot.Boundary -> {
                         val section = sections[slot.sectionIndex]
                         item(key = "header-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
-                            if (slot.heading) Row(Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(section.title, color = PaletteTheme.ink, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text(section.subtitle, color = PaletteTheme.secondary, fontSize = 11.sp)
+                            // The subtitle moves below a title it no longer fits beside.
+                            if (slot.heading) FlowRow(Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(section.title, color = PaletteTheme.ink, fontSize = 12.sp, modifier = Modifier.padding(end = 12.dp)); Text(section.subtitle, color = PaletteTheme.secondary, fontSize = 11.sp)
                             } else Spacer(Modifier.fillMaxWidth().height(0.dp))
                         }
                     }

@@ -49,6 +49,12 @@ class ExtensionCollectionsTest {
         for (a in 1..8) for (b in 1..8) gridTracks(listOf(a, b)).let { assertEquals(0, it % a); assertEquals(0, it % b) }
         assertEquals(840, gridTracks((1..8).toList())); assertEquals(1, gridTracks(emptyList()))
     }
+    @Test fun columnsStayWithinAPixelWithAnyTrackCount() {
+        for (width in listOf(320, 1001, 1077)) for (columns in listOf(listOf(5, 2, 3), (1..8).toList())) {
+            val tracks = evenTracks(width, gridTracks(columns)); assertEquals(width, tracks.sum())
+            for (count in columns) tracks.chunked(tracks.size / count).map { it.sum() }.let { assertTrue("$width/$count: $it", it.max() - it.min() <= 1) }
+        }
+    }
     @Test fun verticalMovesKeepTheirPlaceAcrossDifferentColumnCounts() {
         val sizes = listOf(6, 4); val columns = listOf(6, 2)
         assertEquals(6, gridMove(2, GridMove.DOWN, sizes, columns)); assertEquals(7, gridMove(3, GridMove.DOWN, sizes, columns))
