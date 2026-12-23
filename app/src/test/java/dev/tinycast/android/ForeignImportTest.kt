@@ -177,6 +177,16 @@ class ForeignImportTest {
         assertEquals(100_000, SnippetFile.parse("x.md", "---\nname: \"${"n".repeat(100_000)}\"\n---\n").name.length)
     }
 
+    @Test fun aFileThatNeedsTooMuchMemoryIsRefusedInsteadOfCrashing() {
+        val full = object : InputStream() { override fun read(): Int = throw OutOfMemoryError() }
+        assertTrue("more memory" in refusal { ForeignImport(validate, inUse::get).read(full, null) { throw AssertionError() } })
+        // Names are cut long before thousands of them could fill the memory, so these two become one.
+        val key = "k".repeat(100_000)
+        val document = read(archive("settings.json" to """{"launcherAliases":{"${key}a":"one","${key}b":"two"}}""", "learning/ranking.json" to
+            """{"${key}a":{"anchor":"2026-12-02T08:00:00Z"},"${key}b":{"anchor":"2026-12-02T08:00:00Z"}}"""))
+        assertEquals(1, document.skip("Aliases", "doesn't have").count); assertEquals(1, document.skip("Ranking", "doesn't have").count)
+    }
+
     @Test fun interruptingTheReaderStopsIt() {
         val endless = object : InputStream() {
             private val start = ByteArrayInputStream("RAYCFG3\n".toByteArray())

@@ -45,6 +45,8 @@ internal fun InputStream.readExactly(count: Int): ByteArray {
  */
 internal object AppleArchive {
     private const val MAX_BLOCK = 8L * 1024 * 1024
+    /** A Mac file name has at most 255 bytes, and a backup's folders have short names. */
+    private const val MAX_PATH = 512
 
     fun isArchive(head: ByteArray): Boolean = head.size >= 4 &&
         String(head, 0, 4, Charsets.ISO_8859_1).let { it.startsWith("pbz") || it == "AA01" || it == "YAA1" }
@@ -99,7 +101,7 @@ internal object AppleArchive {
                     'P' -> {
                         val length = number(2).toInt()
                         val text = strictUtf8(bytes, take(length), length)
-                        if (key == "PAT") path = text
+                        if (key == "PAT") { if (length > MAX_PATH) damaged(); path = text }
                     }
                     else -> damaged()
                 }

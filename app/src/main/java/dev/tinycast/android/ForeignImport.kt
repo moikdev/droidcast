@@ -45,6 +45,8 @@ internal class ForeignImport(
     } catch (error: IOException) {
         if (Thread.interrupted()) throw InterruptedException()
         throw ImportFailure("This file is damaged or could not be read to the end.")
+    } catch (_: OutOfMemoryError) {
+        throw ImportFailure("Opening this file needs more memory than this device has.")
     }
 
     private fun fill(input: InputStream, buffer: ByteArray): Int {
@@ -64,7 +66,7 @@ internal class ForeignImport(
         val references = HashMap<String, String>()
         val pins = ArrayList<String>()
         val aliases = LinkedHashMap<String, Any?>()
-        val ranking = LinkedHashMap<String, Any?>()
+        val ranking = LinkedHashMap<String, Instant>()
         var notes = 0; var snippets = 0; var clips = 0
 
         fun entry(path: String, content: InputStream) {
@@ -91,8 +93,8 @@ internal class ForeignImport(
                 path == "settings.json" -> json().run {
                     members { key ->
                         when {
-                            key == "launcherAliases" && isObject -> members { target -> if (aliases.size < MAX_REFERENCES) aliases[target] = value() else skip() }
-                            key == "favoriteApps" && isArray -> elements { (value() as? String)?.let { if (pins.size < MAX_REFERENCES) pins += it } }
+                            key == "launcherAliases" && isObject -> members { target -> if (aliases.size < MAX_REFERENCES) aliases[target.take(MAX_KEY)] = (value() as? String)?.take(MAX_KEY) else skip() }
+                            key == "favoriteApps" && isArray -> elements { (value() as? String)?.let { if (pins.size < MAX_REFERENCES) pins += it.take(MAX_KEY) } }
                             key == "hotkeys" && isObject -> members { group ->
                                 // The launcher's own key sits beside the groups that hold every other one.
                                 if (group != "togglePalette" && isObject) members { target -> skip(); items.skip("Keyboard shortcuts", SHORTCUTS, target) }
@@ -107,7 +109,7 @@ internal class ForeignImport(
                     while (!isEnd) { clips++; tinycastClip(value(), items) }
                 }
                 path == "learning/ranking.json" -> json().run {
-                    members { key -> if (ranking.size < MAX_REFERENCES) ranking[key] = value() else skip() }
+                    members { key -> if (ranking.size < MAX_REFERENCES) ranking[key.take(MAX_KEY)] = date((value() as? Map<*, *>)?.get("anchor")) ?: damaged() else skip() }
                 }
                 path.startsWith("clipboard/images/") -> Unit // counted from the clip that names it
                 isDocumentIn("notes") -> {
@@ -143,8 +145,7 @@ internal class ForeignImport(
             ?: TINYCAST_COMMANDS[key]
         val resolvedPins = pins.mapNotNull { key -> resolve(key).also { if (it == null) items.skip("Favorites", NO_TARGET, key) } }
         aliases.forEach { (key, alias) -> items.alias(resolve(key), alias, key) }
-        ranking.forEach { (key, visit) ->
-            val anchor = date((visit as? Map<*, *>)?.get("anchor")) ?: damaged()
+        ranking.forEach { (key, anchor) ->
             val target = resolve(key)
             // Tinycast adds 100 per use and halves every ten days. The anchor is when that reaches 1.
             val uses = Math.round(Math.exp(minOf(20.0, Math.log(2.0) * (anchor.epochSecond - createdAt.epochSecond) / (10 * 86_400))) / 100)
@@ -163,7 +164,9 @@ internal class ForeignImport(
         if (link["isEnabled"] == false) { items.skip("Quicklinks", DISABLED, name); return }
         val id = items.quicklink(name, link["link"] as? String ?: damaged()) ?: return
         if (link["openWithBundleID"] is String) items.skip("Quicklink apps", DEFAULT_APP, name)
-        val key = "quicklink:" + (link["id"] as? String).orEmpty().lowercase()
+        // The file can repeat one link under any number of ids.
+        if (references.size >= MAX_REFERENCES) return
+        val key = "quicklink:" + (link["id"] as? String).orEmpty().take(MAX_KEY).lowercase()
         references[key] = id
         if (link["pinnedAt"] != null) pins += key
     }
@@ -250,7 +253,7 @@ internal class ForeignImport(
         val name = id.substringAfterLast("::").substringAfterLast('/')
         if (command["macosHotkey"] != null) items.skip("Keyboard shortcuts", SHORTCUTS, name)
         if (command["favoriteOrder"] != null) { if (target != null) pins += target else items.skip("Favorites", NO_TARGET, name) }
-        if (!(command["alias"] as? String).isNullOrBlank() && aliases.size < MAX_REFERENCES) aliases += Triple(target, command["alias"], name)
+        if (!(command["alias"] as? String).isNullOrBlank() && aliases.size < MAX_REFERENCES) aliases += Triple(target, (command["alias"] as String).trim().take(MAX_KEY), name.take(MAX_KEY))
     }
 
     private fun date(value: Any?): Instant? = (value as? String)?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
@@ -356,6 +359,8 @@ internal class ForeignImport(
         private const val MAX_TITLE = 512
         private const val MAX_NAMES = 200
         private const val MAX_REFERENCES = 5000
+        /** Longer than any key that names something here, so a cut key still names nothing. */
+        private const val MAX_KEY = 1024
         private const val ITEM_OVERHEAD = 160
         private const val MAX_HOST_LINK = 2048
         /** Leaves room under the backup limit for pins, aliases and ranking, so an import can be exported again. */

@@ -45,7 +45,7 @@ internal object Lzfse {
         private fun long64(index: Int) = (int32(index).toLong() and 0xffffffffL) or (int32(index + 4).toLong() shl 32)
 
         fun run(): ByteArray {
-            while (true) when (int32(at)) {
+            while (true) when (int32(at).also { if (Thread.currentThread().isInterrupted) throw InterruptedException() }) {
                 END -> {
                     if (out != dst.size || at + 4 != src.size) damaged()
                     return dst

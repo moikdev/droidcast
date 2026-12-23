@@ -5,7 +5,7 @@ Bring notes, quicklinks, snippets, text clips, aliases, favorites and launcher r
 1. On the Mac, export a backup from Tinycast (`.tinycast`) or your data from Raycast 2 (`.rayconfig`), and copy the file to the device.
 2. In Droidcast, open **Settings → Backup → Choose backup to preview…**, or run **Import Droidcast backup** from the palette.
 3. For a Raycast export, enter the password you chose in Raycast.
-4. Check the preview. **Show what is not imported** names everything left out and says why. Pick categories, choose merge or replace, then apply.
+4. Check the preview. **Show what is not imported** counts everything left out, says why, and names the first 200 of each kind. Pick categories, choose merge or replace, then apply.
 
 Nothing is saved before you apply. Importing the same file twice adds nothing the second time.
 
@@ -33,13 +33,13 @@ Your own data wins when merging. An alias already in use here stays where it is 
 
 ## How the file is read
 
-The file type is decided by its content, not its name. Reading happens in the background and can be cancelled. Archive entries are never written to storage, and entries with unsafe paths or links make the whole file fail. A damaged, cut-off or unsupported file changes nothing.
+The file type is decided by its content, not its name. Reading happens in the background and can be cancelled. Archive entries are never written to storage, and entries with unsafe paths or links make the whole file fail. A damaged, cut-off or unsupported file changes nothing. So does a file that needs more memory than the device has.
 
 The password is used once in memory. It is not saved or logged, and the field empties after each attempt.
 
 | Limit | Value |
 | --- | --- |
-| `.tinycast` file | 256 MiB, 50,000 entries |
+| `.tinycast` file | 256 MiB, 50,000 entries, 512 bytes per path |
 | `.rayconfig` file | 32 MiB |
 | Unpacked size | 512 MiB |
 | JSON nesting | 64 levels |
@@ -61,7 +61,7 @@ A Raycast export is encrypted and authenticated, so a changed file is refused. A
 
 **These checks used synthetic files, never a real Tinycast or Raycast export.** [`make.mjs`](../test-fixtures/import/make.mjs) builds them from the format in Tinycast's source, and Apple's own framework on macOS packs the `.tinycast` archives. The app and Raycast may write something those files don't cover.
 
-Captures come from the real app on `Tinycast_Tablet_API_36` emulators (API 36), debug build of `0825036`, driven through Android's own file picker. Phone captures use the same emulators at 1080×2340 and 420 dpi. The fixture files were copied to Downloads first. Devices older than API 36 were not tried.
+Captures come from the real app on `Tinycast_Tablet_API_36` emulators (API 36), debug build of `0825036`, driven through Android's own file picker. Phone captures use the same emulators at 1080×2340 and 420 dpi. The fixture files were copied to Downloads first. The device tests also pass on Android 8 (`Tinycast_Phone_API_26`), which covers reading both formats and Raycast's encryption there. Versions in between were not tried.
 
 | Raycast password | Raycast preview | Tinycast preview |
 | --- | --- | --- |

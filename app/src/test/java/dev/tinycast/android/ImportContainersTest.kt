@@ -104,6 +104,8 @@ class ImportContainersTest {
             assertTrue("links or special files" in refusal { files(ArchiveBuilder().entry(type, "notes", extra = link).seal()) })
         }
         assertTrue("twice" in refusal { files(ArchiveBuilder().file("a", "1").file("a", "2").seal()) })
+        assertTrue("damaged" in refusal { files(ArchiveBuilder().file("notes/" + "a".repeat(600), "1").seal()) })
+        assertEquals(1, files(ArchiveBuilder().file("notes/" + "a".repeat(255), "1").seal()).size)
         assertTrue("too many files" in refusal { files(ArchiveBuilder().file("a", "1").file("b", "2").file("c", "3").seal(), maxEntries = 2) })
         assertTrue("isn't compressed" in refusal { files(ArchiveBuilder().file("a", "1").seal(magic = "pbzx")) })
         assertThrows(Exception::class.java) { files(ArchiveBuilder().file("a", "1").raw("junk!!".toByteArray()).seal()) }
@@ -140,6 +142,13 @@ class ImportContainersTest {
         assertTrue("${bomb.blocks}", bomb.blocks <= 12)
     }
 
+    @Test fun cancellingStopsABlockThatDecodesToNothing() {
+        // Raw blocks of zero bytes, which are valid and never fill the output.
+        val block = ("bvx-".toByteArray() + ByteArray(4)).let { empty -> ByteArray(8 * 1024) { empty[it % 8] } }
+        Thread.currentThread().interrupt()
+        try { assertThrows(InterruptedException::class.java) { Lzfse.decode(block, 1) } } finally { Thread.interrupted() }
+    }
+
     @Test fun scryptMatchesRfc7914() {
         assertEquals("77d6576238657b203b19ca42c18a0497f16b4844e3074ae8dfdffa3fede21442fcd0069ded0948f8326a753a0fc81f17e8d3e0fb2e0d3628cf35e20c38d18906",
             hex(Scrypt.derive(ByteArray(0), ByteArray(0), 16, 1, 64)))
@@ -159,6 +168,8 @@ class ImportContainersTest {
         assertTrue("nested" in refusal { value("[".repeat(100_000)) })
         assertTrue("nested" in refusal { BoundedJson(ByteArrayInputStream("[".repeat(100_000).toByteArray())).skip() })
         assertTrue("too large" in refusal { value("[" + "1,".repeat(5_000_000) + "1]") })
+        // Empty objects are short in the file and large in memory.
+        assertTrue("too large" in refusal { value("[" + "{},".repeat(200_000) + "1]") })
         assertEquals(BoundedJson.MAX_TEXT + 1, (value("\"" + "x".repeat(300_000) + "\"") as String).length)
         // A skipped section may be larger than any value the reader would keep.
         val skipped = BoundedJson(ByteArrayInputStream(("[" + "{\"some key\":[1,2]},".repeat(600_000) + "1] 7").toByteArray()))

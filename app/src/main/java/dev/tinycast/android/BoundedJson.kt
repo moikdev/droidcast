@@ -49,7 +49,7 @@ internal class BoundedJson(input: InputStream) {
     }
 
     private fun parse(keep: Boolean): Any? {
-        if (keep) hold(1)
+        if (keep) hold(VALUE)
         return when (val start = peek()) {
             '{'.code -> LinkedHashMap<String, Any?>().also { map ->
                 members(keep) { name ->
@@ -133,8 +133,9 @@ internal class BoundedJson(input: InputStream) {
     companion object {
         const val MAX_TEXT = 131_072
         private const val MAX_DEPTH = 64
-        /** Characters and values one [value] call may keep. */
+        /** Characters one [value] call may keep. Every value also counts as [VALUE], because an empty object takes more memory than its two characters. */
         private const val MAX_HELD = 4 * 1024 * 1024
+        private const val VALUE = 32
 
         fun plain(number: Double): String = if (number == Math.rint(number) && kotlin.math.abs(number) < 1e15) number.toLong().toString() else number.toString()
     }
