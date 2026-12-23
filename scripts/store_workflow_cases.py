@@ -546,7 +546,7 @@ def unicode_symbols(screen, extension, command, name):
     return {'status': WORKING if pictures else PARTIAL, 'observed': observed + ('' if pictures else ', but every symbol says “Image unavailable”')}
 
 
-@case('todo-list', 'index', 'Type “Buy tea”, create it, stop the app and open the command again: the item is still there; mark it as completed: it leaves the list')
+@case('todo-list', 'index', 'Type “Buy tea”, create it, stop the app and open the command again: the item is still there; mark it as completed and open the command once more: it is still completed')
 def todo_list(screen, extension, command, name):
     screen.open_command(extension, command)
     screen.enter('extension-search', 'Buy tea')
@@ -557,8 +557,10 @@ def todo_list(screen, extension, command, name):
     check('Buy tea' in screen.texts(), f'the item was not kept: {screen.texts()}')
     screen.shot(name)
     screen.action('Mark as Completed')
-    screen.wait('No Todos')
-    return {'status': WORKING, 'observed': 'Kept after the app was stopped; gone from the list once completed'}
+    screen.wait('Mark as Uncompleted')
+    screen.open_command(extension, command)
+    screen.wait('Mark as Uncompleted')
+    return {'status': WORKING, 'observed': 'The item and its completion were kept each time the app was stopped'}
 
 
 @case('xkcd', 'index', 'Find comic 2347: its title, text and picture; open the command again: Last Viewed shows the same comic')
