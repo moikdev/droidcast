@@ -52,6 +52,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog.startsWith("extension")) { dev.tinycast.android.extensions.ExtensionDialogs(store, close); return }
     if (dialog.startsWith("backup")) { BackupDialog(store, run, close); return }
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
+    SystemActions.find(dialog)?.let { SystemActionScreen(it, close); return }
     when (dialog) {
         MenuSearch.COMMAND -> MenuSearchScreen(enableGlobal, close)
         "updates" -> UpdatesPalette(store.updates, close)

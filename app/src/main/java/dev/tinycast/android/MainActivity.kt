@@ -285,6 +285,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
+            SystemActions.find(command.id)?.let { SystemActions.run(this, it); return }
         }
         when (command.kind) {
             Kind.CALC, Kind.CLIP -> copyText(command.payload)
