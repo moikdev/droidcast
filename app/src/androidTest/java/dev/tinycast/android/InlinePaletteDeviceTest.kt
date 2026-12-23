@@ -242,8 +242,9 @@ class InlinePaletteDeviceTest {
     }
     private fun setMenuKeyboard(visible: Boolean) {
         if(imeVisible() != visible) {
-            compose.onNodeWithTag("inline-menu-keyboard").assertContentDescriptionEquals(
-                if(visible) "Show action search keyboard" else "Hide action search keyboard")
+            // The label follows the keyboard once its animation reaches composition.
+            val label = if(visible) "Show action search keyboard" else "Hide action search keyboard"
+            compose.waitUntil(5000) { compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().size == 1 }
             pointer("inline-menu-keyboard")
         }
         compose.waitUntil(10000) { imeVisible() == visible }
