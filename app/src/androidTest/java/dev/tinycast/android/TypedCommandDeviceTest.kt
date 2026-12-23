@@ -176,6 +176,42 @@ class TypedCommandDeviceTest {
         compose.runOnUiThread { assertTrue(connection().finishComposingText()); zoomOut() }
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
     }
+    @Test fun emojiThisDeviceCannotDrawAreLeftOutButStaySaved() {
+        val paint = android.graphics.Paint()
+        val all = compose.activity.assets.open("emoji-catalog.tsv").bufferedReader().useLines { lines ->
+            lines.filter { it.isNotBlank() && !it.startsWith('#') }.map { it.split('\t') }.associate { it[0] to it[1] }
+        }
+        val shown = emoji.entries.map { it.id }
+        assertEquals(all.filterValues(paint::hasGlyph).keys.toList(), shown)
+        emoji.entries.forEach { entry -> assertTrue(emoji.skinTones(entry.id).all { paint.hasGlyph(it.glyph) }) }
+        val hidden = (all.keys - shown.toSet()).firstOrNull() ?: return
+        val palette = compose.activity.getSharedPreferences("palette", Context.MODE_PRIVATE)
+        val history = compose.activity.getSharedPreferences("emoji", Context.MODE_PRIVATE)
+        val before = listOf(palette.getString(EmojiStore.FAVORITES_KEY, null), history.getString("recent", null))
+        val remembered = history.getBoolean("rememberRecent", false)
+        try {
+            val saved = listOf(shown[0], hidden, shown[1])
+            compose.runOnUiThread {
+                palette.edit().putString(EmojiStore.FAVORITES_KEY, org.json.JSONArray(saved).toString()).commit()
+                history.edit().putBoolean("rememberRecent", true).putString("recent", org.json.JSONArray(listOf(hidden)).toString()).commit()
+            }
+            compose.waitUntil(5000) { emoji.recent == listOf(hidden) && hidden in emoji.favorites }
+            compose.runOnUiThread {
+                emoji.chooseFilter("Favorites"); assertEquals(listOf(shown[0], shown[1]), emoji.results().map { it.id })
+                emoji.chooseFilter("Recent"); assertEquals(emptyList<String>(), emoji.results().map { it.id })
+                emoji.chooseFilter("All")
+                emoji.copied(emoji.entries[2]); emoji.toggleFavorite(emoji.entries[2])
+            }
+            compose.waitUntil(5000) { emoji.recent.size == 2 && emoji.favorites.size == 4 }
+            assertEquals("A backup still holds every saved favorite", saved + shown[2], emoji.portableSettings().favorites)
+            assertEquals(listOf(shown[2], hidden), emoji.recent)
+        } finally {
+            compose.runOnUiThread {
+                palette.edit().putString(EmojiStore.FAVORITES_KEY, before[0]).commit()
+                history.edit().putBoolean("rememberRecent", remembered).putString("recent", before[1]).commit()
+            }
+        }
+    }
     @Test fun selectionInATypedQuerySurvivesLeavingAndReturning() {
         type("search", "note")
         for (route in listOf("updates", "note", "emoji")) {

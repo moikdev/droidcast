@@ -176,10 +176,15 @@ class EmojiDeviceTest {
     }
     @Test fun commandOpensOfflineGridWithinTheFloatingPalette() {
         compose.onAllNodes(isDialog()).assertCountEquals(0)
-        compose.onNodeWithTag("emoji-count").assertTextEquals("4042 results · offline")
+        val catalog = context.assets.open("emoji-catalog.tsv").bufferedReader().useLines { lines ->
+            lines.filter { it.isNotBlank() && !it.startsWith('#') }.map { it.split('\t')[1] }.toList()
+        }
+        assertEquals(4042, catalog.size)
+        val shown = catalog.count(android.graphics.Paint()::hasGlyph)
+        compose.onNodeWithTag("emoji-count").assertTextEquals("$shown results · offline")
         val bounds = compose.onNodeWithTag("emoji-palette").fetchSemanticsNode().boundsInRoot
         assertTrue(bounds.width < device.displayWidth)
-        evidence("grid", "4042 results")
+        evidence("grid", "$shown results")
         filter("Text symbols")
         compose.onNodeWithTag("emoji-count").assertTextEquals("70 results · offline")
         search("math")
@@ -235,16 +240,17 @@ class EmojiDeviceTest {
     }
 
     @Test fun unicodeSequenceLookupCopiesExactMixedTones() {
-        search("cracking face")
-        if (store.results().isEmpty()) evidence("unicode-empty", "No matching emoji")
-        assertEquals("The Unicode 18 name must resolve", "🫫", store.results().firstOrNull()?.glyph)
-        key(KeyEvent.KEYCODE_ENTER)
-        assertEquals("🫫", clipboard())
-        search("handshake: medium skin tone, light skin tone")
-        assertEquals("🫱🏽‍🫲🏻", store.results().first().glyph)
-        evidence("mixed-tone", "handshake: medium skin tone, light skin tone")
-        key(KeyEvent.KEYCODE_ENTER)
-        assertEquals("🫱🏽‍🫲🏻", clipboard())
+        for ((name, glyph) in listOf("cracking face" to "🫫", "handshake: medium skin tone, light skin tone" to "🫱🏽‍🫲🏻",
+            "victory hand: medium skin tone" to "✌🏽")) {
+            search(name)
+            if (!android.graphics.Paint().hasGlyph(glyph)) {
+                assertTrue("$name would show as an empty box", store.results().none { it.glyph == glyph })
+                continue
+            }
+            assertEquals("$name must resolve", glyph, store.results().firstOrNull()?.glyph)
+            key(KeyEvent.KEYCODE_ENTER)
+            assertEquals(glyph, clipboard())
+        }
     }
 
     private fun captureVisibleNode(name: String, tag: String) {
@@ -274,22 +280,26 @@ class EmojiDeviceTest {
     }
 
     @Test fun pointerCopiesMixedToneWithoutChangingTheCallerOrOriginalFavorite() {
-        search("🤝")
+        val mixed = android.graphics.Paint().hasGlyph("🫱🏽‍🫲🏻")
+        // Android 8 has no mixed tones, so it offers the single-tone hand instead.
+        val caller = if (mixed) "🤝" else "✌️"
+        search(caller)
         compose.onNodeWithTag("emoji-favorite").performClick()
+        val callerId = store.results()[store.selected].id
         compose.activityRule.scenario.onActivity { store.rememberRecent(true) }
         openToneMenu()
-        val glyph = "🫱🏽‍🫲🏻"
-        val id = "1faf1-1f3fd-200d-1faf2-1f3fb"
-        compose.onNodeWithTag("inline-menu-search").performTextReplacement("Medium + Light")
+        val glyph = if (mixed) "🫱🏽‍🫲🏻" else "✌🏽"
+        val id = if (mixed) "1faf1-1f3fd-200d-1faf2-1f3fb" else store.entries.single { it.glyph == glyph }.id
+        compose.onNodeWithTag("inline-menu-search").performTextReplacement(if (mixed) "Medium + Light" else "Medium")
         compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("emoji-tone-$id"))
         captureVisibleNode("mixed-choice", "emoji-tone-$id")
         compose.onNodeWithTag("emoji-tone-$id").performTouchInput { click(center) }
         assertEquals(glyph, clipboard())
-        assertEquals("🤝", store.query)
-        assertEquals("🤝", store.results()[store.selected].glyph)
-        assertEquals(setOf("1f91d"), storedFavorites())
+        assertEquals(caller, store.query)
+        assertEquals(caller, store.results()[store.selected].glyph)
+        assertEquals(setOf(callerId), storedFavorites())
         assertEquals(id, store.recent.first())
-        evidence("mixed-copied", "Copied handshake")
+        evidence("mixed-copied", if (mixed) "Copied handshake" else "Copied victory hand")
     }
 
     @Test fun keyboardCanCancelAndCopyTheExactDefaultFromAnExistingTone() {
