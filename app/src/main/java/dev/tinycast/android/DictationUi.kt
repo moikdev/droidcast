@@ -53,8 +53,15 @@ internal fun DictationScreen(store: PaletteStore, copy: (String) -> Unit, close:
     val context = LocalContext.current
     val view = LocalView.current
     fun allowed() = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val isWindowFocused by rememberUpdatedState(windowFocused)
+    var startWhenFocused by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) dictation.start() else {
+        if (granted) {
+            dictation.notice = null
+            // Foreground-only microphone access isn't active until the permission dialog finishes closing.
+            if (isWindowFocused) dictation.start() else startWhenFocused = true
+        } else {
             // Android stops showing its question after a second refusal, and only app settings can undo that.
             val canAskAgain = (context as? Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == true
             dictation.notice = Dictation.Notice(if (canAskAgain) "Dictation needs the microphone. Press Start listening to be asked again."
@@ -67,16 +74,20 @@ internal fun DictationScreen(store: PaletteStore, copy: (String) -> Unit, close:
         val start: () -> Unit = { latestBegin() }
         dictation.requestStart = start
         onDispose {
+            startWhenFocused = false
             if (dictation.requestStart === start) dictation.requestStart = null
             // Rotation also disposes this screen, but leaves the route in place.
             if (store.dialog != "dictate") dictation.close()
         }
     }
-    val windowFocused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(windowFocused) {
+    LaunchedEffect(windowFocused, startWhenFocused) {
         if (!windowFocused) return@LaunchedEffect
         dictation.refresh()
         if (dictation.notice?.opensSettings == true && allowed()) dictation.notice = null
+        if (startWhenFocused) {
+            startWhenFocused = false
+            if (allowed() && dictation.canStart) dictation.start()
+        }
     }
     DisposableEffect(view, dictation.busy) { view.keepScreenOn = dictation.busy; onDispose { view.keepScreenOn = false } }
 

@@ -115,7 +115,16 @@ class DictationDeviceTest {
     // Must run first and on a fresh install: revoking a permission kills the process under test.
     @Test fun aFirstStartAsksForTheMicrophoneAndARefusalExplainsItself() {
         assumeFalse("needs a fresh install", microphoneAllowed())
-        open()
+        val real = AndroidSpeechEngine(context)
+        val useReal = real.onDeviceAvailable()
+        open(allow = !useReal)
+        if (useReal) {
+            // Android 16 denies a cold non-privileged test RecognitionService under foreground-only RECORD_AUDIO;
+            // use the device's real on-device recognizer here so the permission auto-start flow is tested unmocked.
+            compose.runOnUiThread { dictation.engine = real; dictation.chooseLanguage(null); dictation.refresh() }
+            compose.waitUntil(Dictation.CHECK_LIMIT + 2000) { !dictation.checking }
+            assumeTrue("English is not on this device", dictation.route == SpeechRoute.DEVICE && dictation.language.second == DictationLanguages.Status.INSTALLED)
+        }
         compose.onNodeWithText("The microphone is off.", substring = true).assertIsDisplayed()
         assertFalse(device.hasObject(By.pkg(Pattern.compile(".*permissioncontroller"))))
         fun answer(button: String) {
@@ -131,7 +140,7 @@ class DictationDeviceTest {
         compose.onNodeWithTag("dictate-app-settings").assertDoesNotExist()
         answer("permission_allow_foreground_only_button")
         // Allowing it is part of the same request, so listening starts without another press.
-        compose.waitUntil(20_000) { dictation.partial.isNotEmpty() || dictation.notice != null }
+        compose.waitUntil(20_000) { dictation.phase == Phase.LISTENING || dictation.notice != null }
         assertNull(dictation.notice?.text, dictation.notice); assertEquals(Phase.LISTENING, dictation.phase)
     }
 
