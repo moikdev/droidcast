@@ -341,7 +341,7 @@ internal fun AiSetupForm(ai: Ai, saved: () -> Unit) {
         onDispose { if (secure) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
     val host = runCatching { AiEndpoint.parse(form.provider.format, form.address, true).host }.getOrNull()
-    Text("What you send leaves this device. ${host?.let { "$it receives" } ?: "The provider you choose receives"} your chat messages, the chat's earlier messages, and any text you run an action on. That provider's prices and privacy terms apply.",
+    Text("What you send leaves this device. ${host?.let { "$it receives" } ?: "The provider you choose receives"} your chat messages and attached files, the chat's earlier messages, any text you run an action on, and the prompt or instructions you use with them. That provider's prices and privacy terms apply.",
         fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.testTag("ai-setup-disclosure"))
     FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
         AiProvider.entries.forEach { AiChip(it.label, form.provider == it, "ai-provider-${it.id}") { form.choose(it) } }

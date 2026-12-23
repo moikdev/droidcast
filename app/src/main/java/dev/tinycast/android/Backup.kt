@@ -141,14 +141,14 @@ object BackupCodec {
             keys(root, setOf("format", "version", "categories"))
             require(root.get("format") == "dev.droidcast.backup") { "Choose a Droidcast JSON backup" }
             val version = root.get("version")
-            require(version is Int && version in 1..5) { "Unsupported backup version" }
+            // Version 4 is taken by a category that this build does not have.
+            require(version is Int && version in setOf(1, 2, 3, 5)) { "Unsupported backup version" }
             val sections = root.getJSONObject("categories")
             val names = sections.keys().asSequence().toSet()
             require(names.isNotEmpty() && names.all { name -> BackupCategory.entries.any { it.name == name } }) { "Unknown or empty backup categories" }
             val categories = names.map { BackupCategory.valueOf(it) }.toSet()
             require((version as Int) >= 2 || BackupCategory.EMOJI !in categories) { "Emoji settings require backup version 2" }
             require(version >= 3 || BackupCategory.SNIPPETS !in categories) { "Snippets require backup version 3" }
-            // Version 4 belongs to another category that is still under review.
             require(version >= 5 || BackupCategory.AI !in categories) { "AI actions require backup version 5" }
             fun items(category: BackupCategory, prefix: String): List<SavedItem> {
                 if (category !in categories) return emptyList()

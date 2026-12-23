@@ -200,7 +200,7 @@ internal fun TextActionScreen(session: TextActionSession, copy: (String) -> Unit
             if (session.state != null) Text(when (session.state) { AiMessageState.REPLYING -> "Working…"; AiMessageState.COMPLETE -> "Result"; else -> "Not finished" },
                 fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 14.dp).testTag("text-action-status").semantics { liveRegion = LiveRegionMode.Polite })
             val comparable = finished && session.action.builtIn != TextAction.SUMMARIZE && session.result.isNotBlank()
-            if (comparable) FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp)) {
+            if (comparable) FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
                 AiChip("Before and after", comparing, "text-action-compare") { comparing = true }
                 AiChip("Result only", !comparing, "text-action-plain") { comparing = false }
             }

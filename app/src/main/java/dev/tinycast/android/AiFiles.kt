@@ -92,7 +92,7 @@ internal object AiFiles {
     /** Runs off the main thread. Reads one byte past the limit at most, whatever size the source claims. */
     suspend fun read(context: Context, uri: Uri): AiFile {
         // Another app must not be able to name one of Droidcast's own files.
-        if (uri.scheme != "content" || uri.authority.orEmpty().startsWith(context.packageName)) throw AiFailure("This file can't be attached.")
+        if (uri.scheme != "content" || context.packageManager.resolveContentProvider(uri.authority.orEmpty(), 0)?.packageName == context.packageName) throw AiFailure("This file can't be attached.")
         val documents = DocumentProviderQueries(context.contentResolver)
         val type = runCatching { documents.mimeType(uri) }.getOrNull()
         val name = cleanName(runCatching { documents.displayName(uri) }.getOrNull())

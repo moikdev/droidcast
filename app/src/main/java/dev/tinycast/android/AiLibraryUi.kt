@@ -9,7 +9,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -106,7 +108,7 @@ internal fun AiLibrarySection(store: PaletteStore, embedded: Boolean, back: () -
     val ai = store.ai
     val editor = viewModel<AiEditor>()
     if (editor.target != null) { AiEditorForm(ai, editor, embedded) { store.delete(it) }; return }
-    if (!embedded) { Shell("Actions and presets", "Your prompts stay on this device and in your backups until you run one.", back) { AiLibraryList(ai, editor) }; return }
+    if (!embedded) { Shell("Actions and presets", "Saved on this device and in your backups. A prompt is sent only when you use it.", back) { AiLibraryList(ai, editor) }; return }
     HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 20.dp))
     AiLibraryList(ai, editor)
 }
@@ -133,7 +135,7 @@ private fun AiLibraryList(ai: Ai, editor: AiEditor) {
     }
     AiAddButton("Add chat preset…", "ai-add-preset") { editor.open(AiLibraryCodec.PRESET) }
     AiListHeading("Custom instructions", "Sent with each new chat that has no preset.")
-    AiLibraryRow(content.instructions.ifBlank { "None" }, "Edit", "ai-library-instructions") { editor.open(AiEditor.INSTRUCTIONS) }
+    AiLibraryRow(content.instructions.ifBlank { "None" }, "", "ai-library-instructions") { editor.open(AiEditor.INSTRUCTIONS) }
 }
 
 private fun modelNote(config: AiConfig, choice: AiModelChoice?): String? = choice?.takeIf { it.provider == config.provider.id }?.use?.let(::describe)
@@ -157,10 +159,13 @@ private fun AiListHeading(title: String, detail: String) {
     Text(detail, fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
 }
 @Composable
-private fun AiLibraryRow(title: String, detail: String, tag: String, open: () -> Unit) = Column(Modifier.fillMaxWidth()
-    .clickable(role = Role.Button, onClickLabel = "Edit", onClick = open).heightIn(min = 52.dp).padding(vertical = 7.dp).testTag(tag), verticalArrangement = Arrangement.Center) {
-    Text(title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    Text(detail.replace(Regex("\\s+"), " "), fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
+private fun AiLibraryRow(title: String, detail: String, tag: String, open: () -> Unit) = Row(Modifier.fillMaxWidth()
+    .clickable(role = Role.Button, onClickLabel = "Edit", onClick = open).heightIn(min = 52.dp).padding(vertical = 7.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+        Text(title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (detail.isNotEmpty()) Text(detail.replace(Regex("\\s+"), " "), fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
+    }
+    Text("Edit", fontSize = 13.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp))
 }
 @Composable
 private fun AiAddButton(label: String, tag: String, click: () -> Unit) =
@@ -197,6 +202,7 @@ private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (S
     val instructions = editor.target == AiEditor.INSTRUCTIONS
     val kind = if (editor.preset) "preset" else "action"
     var deleting by remember { mutableStateOf(false) }
+    val keyboard = LocalSoftwareKeyboardController.current // The list needs the room.
     val title = when { instructions -> "Custom instructions"; builtIn != null -> builtIn.label; editor.isNew -> "New ${if (editor.preset) "chat preset" else "text action"}"; else -> "Edit $kind" }
     val subtitle = when {
         instructions -> "Sent with every message of a new chat that has no preset. A chat keeps the ones it started with. Text actions don't use them."
@@ -222,7 +228,7 @@ private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (S
         if (!instructions && config != null) {
             AiExactField("Model", editor.model, editor::changeModel, "Same as AI settings (${config.model})", "ai-edit-model", Modifier.padding(top = 8.dp))
             editor.foreign?.let { other -> AiNote("${other.use.model.id} belongs to ${AiProvider.entries.first { it.id == other.provider }.label}, so the model in AI settings is used.", false, "ai-edit-foreign") }
-            TextButton(onClick = editor::loadModels, enabled = !editor.loading, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-models")) { Text(if (editor.loading) "Loading models…" else "Choose from the provider's list…") }
+            TextButton(onClick = { keyboard?.hide(); editor.loadModels() }, enabled = !editor.loading, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-models")) { Text(if (editor.loading) "Loading models…" else "Choose from the provider's list…") }
             PaletteChoiceMenu(editor.choosing, { editor.choosing = false }, listOf(PaletteChoice("ai-model-default", "Same as AI settings", checked = editor.model.isBlank()) { editor.changeModel(""); editor.choosing = false }) + editor.models.map {
                 PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == editor.model) { editor.changeModel(it.id); editor.choosing = false }
             }, title = "Choose a model", searchable = true)
