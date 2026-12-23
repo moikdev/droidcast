@@ -48,7 +48,7 @@ The `EMOJI` section contains exactly `favorites` and `gridColumns`. Favorites is
 
 Exporting **Calculator history** uses version **5** and the category `CALCULATIONS`. Other categories keep their versions. The section is a list, newest first. Each entry contains exactly `question`, `answer`, `copy` (the exact text Copy answer uses), `savedAt` (ISO 8601 date and time) and `pinned` (0 or 1). Droidcast rejects the file if an entry is blank, repeated or malformed, if a question is over 512 characters or an answer over 2,048, or if there are more than 300 entries or 100 pinned ones.
 
-Merge keeps existing entries, with their date and pin, and skips entries with the same question and answer. It keeps the newest 200 unpinned entries, and the review counts any existing ones that would be dropped. Whether history is on is not part of the backup.
+Merge keeps existing entries, with their date and pin, and skips entries with the same question and answer. It keeps the newest 200 unpinned entries, and the review counts any existing ones that would be dropped. **Inspect backup contents** shows each answer, and the text it copies where that differs. Whether history is on is not part of the backup.
 
 ## Initial portable emoji verification
 

@@ -19,6 +19,8 @@ data class SavedCalculation(val question: String, val answer: String, val copy: 
     val asked: String get() = question.trim().removePrefix("=").trimStart()
     val calculation: String get() = "$asked = $copy"
     val key: String get() = "${asked.length}:${answer.length}:$asked$answer$copy"
+    /** Folded once and not on every typed key. Search words hold no line breaks, so none can match across two fields. */
+    internal val searched by lazy(LazyThreadSafetyMode.NONE) { listOf(question, answer, copy).joinToString("\n", transform = CalculationRules::fold) }
 }
 
 /** What is saved, how much, and in which form. The behavior follows Tinycast's CalculatorHistory (AGPL-3.0). */
@@ -45,15 +47,14 @@ internal object CalculationRules {
         return bounded(listOf(item.copy(pinned = previous?.pinned == true)) + items.filterNot { it.key == item.key })
     }
 
-    private fun fold(text: String) = text.lowercase(Locale.ROOT).filterNot(Char::isWhitespace).replace('×', 'x').replace('*', 'x')
+    fun fold(text: String) = text.lowercase(Locale.ROOT).filterNot(Char::isWhitespace).replace('×', 'x').replace('*', 'x')
 
     /** Pinned entries first. Every typed word must appear somewhere in the question or the answer. */
     fun search(items: List<SavedCalculation>, query: String): List<SavedCalculation> {
-        val words = query.split(Regex("\\s+")).map(::fold).filter(String::isNotEmpty)
-        return items.filter { item ->
-            val texts = listOf(item.question, item.answer, item.copy).map(::fold)
-            words.all { word -> texts.any { word in it } }
-        }.sortedByDescending { it.pinned }
+        // Searched on every typed key, so a large paste must not hold up the screen.
+        if (query.length > MAX_QUESTION) return emptyList()
+        val words = query.split(Regex("\\s+")).map(::fold).filter(String::isNotEmpty).distinct()
+        return items.filter { item -> words.all { it in item.searched } }.sortedByDescending { it.pinned }
     }
 
     fun encode(items: List<SavedCalculation>) = JSONArray().also { array ->

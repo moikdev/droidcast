@@ -63,7 +63,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                     if (BackupCategory.LINKS in selected) data.links.forEach { add("Quicklink · ${it.title}" to "${it.body}\nAlias: ${it.alias.ifEmpty { "None" }}") }
                     if (BackupCategory.CLIPS in selected) data.clips.forEach { add("Saved clip · ${it.title}" to it.body.take(200)) }
                     if (BackupCategory.SNIPPETS in selected) data.snippets.forEach { add("Snippet · ${it.title}" to it.body.take(200) + if (it.alias.isEmpty()) "" else "\nKeyword: ${it.alias}") }
-                    if (BackupCategory.CALCULATIONS in selected) data.calculations.forEach { add("Saved answer · ${it.asked}" to it.answer.take(200)) }
+                    if (BackupCategory.CALCULATIONS in selected) data.calculations.forEach { add("Saved answer · ${it.asked}" to it.answer.take(200) + if (it.copy == it.answer) "" else "\nCopies: ${it.copy.take(200)}") }
                     if (BackupCategory.PREFERENCES in selected) {
                         data.pins.sorted().forEach { add("Pin" to it) }
                         data.aliases.toSortedMap().forEach { (id, alias) -> add("Alias · $id" to alias.ifEmpty { "Disabled" }) }

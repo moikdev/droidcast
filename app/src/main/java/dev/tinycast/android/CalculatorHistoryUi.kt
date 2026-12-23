@@ -119,12 +119,16 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
     }
     val notice = if (history.enabled) 0 else 1
     val height by remember { derivedStateOf { list.layoutInfo.viewportSize.height } }
-    LaunchedEffect(index, selected?.key, history.query, height) {
+    val viewport = remember { PaletteScrollHistory() }
+    fun visible(): Boolean {
         val layout = list.layoutInfo
         val row = layout.visibleItemsInfo.firstOrNull { it.index == index + notice }
-        val visible = row != null && row.offset >= layout.viewportStartOffset && row.offset + row.size <= layout.viewportEndOffset
-        if (selected != null && !visible) list.scrollToItem(if (index == 0) 0 else index + notice)
+        return row != null && row.offset >= layout.viewportStartOffset && row.offset + row.size <= layout.viewportEndOffset
     }
+    suspend fun reveal() { if (selected != null && !visible()) list.scrollToItem(if (index == 0) 0 else index + notice) }
+    LaunchedEffect(index, selected?.key, history.query) { reveal() }
+    // Closing the keyboard makes room and must not undo the reader's own scrolling.
+    LaunchedEffect(height) { if (viewport.viewportMeasured(height, visible())) reveal() }
 
     PaletteFrame(::back, Modifier.onPreviewKeyEvent { key ->
         val event = key.nativeKeyEvent

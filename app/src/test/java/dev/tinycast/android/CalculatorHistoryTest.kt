@@ -49,6 +49,13 @@ class CalculatorHistoryTest {
         assertEquals(listOf("5 km to mi"), find("MI 3.1068"))
         assertEquals(listOf("100 usd to eur"), find("1234.5")); assertEquals(listOf("100 usd to eur"), find("1,234"))
         assertEquals(emptyList<String>(), find("usd 36"))
+        assertEquals("A word never joins the question to its answer", emptyList<String>(), find("336"))
+    }
+
+    @Test(timeout = 5000) fun aLargePasteIntoSearchIsNotWorkedThrough() {
+        val full = many(300).map { it.copy(answer = "0".repeat(2047) + "9") }
+        assertEquals(emptyList<SavedCalculation>(), CalculationRules.search(full, "9 ".repeat(100_000)))
+        assertEquals(300, CalculationRules.search(full, "9 ".repeat(256)).size)
     }
 
     @Test fun storageKeepsExactTextAndSkipsOnlyDamagedEntries() {

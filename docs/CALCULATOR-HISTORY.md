@@ -28,6 +28,7 @@ Entries stay on this device. They leave it only in a [backup](BACKUP.md#calculat
 
 - The newest 200 unpinned answers and up to 100 pinned ones are kept.
 - A question over 512 characters or an answer over 2,048 is not saved.
+- A search over 512 characters finds nothing.
 - An answer that is copied from history keeps its original date.
 
 ## Not implemented

@@ -106,6 +106,17 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         compose.mainClock.advanceTimeBy(1000); compose.waitForIdle(); keyboardIs(true)
     }
 
+    @Test fun closingTheKeyboardKeepsTheScrollPosition() {
+        seed(*Array(40) { SavedCalculation("$it + 0", "$it", "$it", date - it) })
+        open(); compose.onNodeWithTag("calc-history-search").performClick(); keyboardIs(true)
+        compose.onNodeWithTag("calc-history-list").performScrollToNode(hasTestTag("calc-history-39")); compose.waitForIdle()
+        compose.runOnUiThread { ViewCompat.getWindowInsetsController(compose.activity.window.decorView)!!.hide(WindowInsetsCompat.Type.ime()) }
+        keyboardIs(false); compose.mainClock.advanceTimeBy(1000); compose.waitForIdle()
+        compose.onNodeWithTag("calc-history-39").assertIsDisplayed()
+        // Moving the selection still brings it back into view.
+        key(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("calc-history-1").assertIsDisplayed()
+    }
+
     @Test fun keyboardSearchSelectionPinAndUseAgain() {
         seed(SavedCalculation("= 5", "5", "5", date + 2), SavedCalculation("6 × 7", "42", "42", date + 1), SavedCalculation("1 + 1", "2", "2", date))
         open()
@@ -191,10 +202,14 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         seed(mine)
         val file = File.createTempFile("calc-history-", ".json", context.cacheDir).apply { writeText(encoded) }
         try {
-            repeat(2) {
+            repeat(2) { pass ->
                 compose.activityRule.scenario.onActivity { store.beginBackup(); store.readBackup(android.net.Uri.fromFile(file)) }
                 compose.waitUntil(10000) { !store.backupBusy && store.backupDocument != null }
                 assertEquals(selected, store.restoreCategories)
+                if (pass == 0) {
+                    compose.onNodeWithTag("backup-inspect").performScrollTo().performClick()
+                    compose.onNodeWithTag("backup-contents").performScrollTo().performScrollToNode(hasText("Copies: 92.1", substring = true))
+                }
                 compose.activityRule.scenario.onActivity { store.applyBackup() }
                 compose.waitUntil(10000) { !store.backupBusy && store.backupDocument == null }
                 assertEquals(listOf(mine, other), history.entries)
