@@ -201,7 +201,8 @@ class QuicklinkTargetsDeviceTest {
         assertTrue(id in store.pins)
         compose.onNodeWithTag("results").performScrollToNode(hasTestTag("result-fallback-$id"))
         compose.onNodeWithTag("result-fallback-$id").performSemanticsAction(SemanticsActions.OnLongClick); compose.waitForIdle()
-        action("Open with default app")
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-Open with default app"))
+        press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON)
         awaitOpened().let { assertEquals("https://example.com/?q=zebra%20%26%20co", it.dataString); assertNull(it.`package`) }
     }
 
