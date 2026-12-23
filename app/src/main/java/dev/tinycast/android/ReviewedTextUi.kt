@@ -23,7 +23,7 @@ internal fun ReviewedTextScreen(store: PaletteStore, close: () -> Unit, run: (Co
     }
     Shell("Review text", if (flow.origin == TextInputOrigin.SELECTION) "Selected text · choose where it goes." else "Shared text · choose where it goes.", close) {
         if (preview != null) {
-            Text("Nothing runs until you press Run. The chosen extension can use, save, or send this text.",
+            Text("Nothing uses this text until you choose where it goes. An extension or quicklink can use, save, or send it.",
                 color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
             Text("Preview", fontSize = 12.sp,
                 color = PaletteTheme.secondary, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
