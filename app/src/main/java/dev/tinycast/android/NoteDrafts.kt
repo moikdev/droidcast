@@ -134,6 +134,7 @@ internal class NoteDrafts(context: Context) {
     private var fresh: NoteDraft? = null
     private var saving: Job? = null
     private var saves = 0
+    private var recovered = false
 
     /** The note shown in the note window, or [NEW]. */
     var windowNote by mutableStateOf(disk.getString(WINDOW, NEW)!!); private set
@@ -176,6 +177,7 @@ internal class NoteDrafts(context: Context) {
         saving?.cancel(); saving = null
         // A restore that fails puts the old notes back. Saving meanwhile would keep some of the new ones.
         if (PalettePreferences.restoring) { saveIn(DELAY); return }
+        if (!recovered) recover()
         val dirty = live.values.filter { draft -> draft.dirty.also { if (!it && draft.problem != NOT_STORED) draft.problem = null } }
         if (dirty.isNotEmpty()) {
             val before = NoteStorage.readOrNull(palette)
@@ -198,7 +200,8 @@ internal class NoteDrafts(context: Context) {
     /** Drops the copies of saved notes, once the notes are really on the disk. */
     private fun settle() {
         val ids = drafted()
-        if (ids.isEmpty()) return
+        // Copies that have not been read yet are the only trace of their text.
+        if (ids.isEmpty() || !recovered) return
         val save = saves
         scope.launch {
             // An empty commit waits for, or repeats, any write that has not reached the disk.
@@ -228,19 +231,21 @@ internal class NoteDrafts(context: Context) {
 
     private fun recover() {
         val notes = NoteStorage.readOrNull(palette)?.associateBy { it.id } ?: return
+        recovered = true
         for (id in drafted()) {
+            if (id in live) continue
             val title = disk.getString(TITLE + id, null).orEmpty(); val body = disk.getString(BODY + id, null).orEmpty()
             val note = notes[id]
             // A note saved after this copy was written is newer. The copy then becomes a note of its own rather than replacing it.
             val newer = note != null && disk.getString(BASE + id, null) != stamp(note)
-            val draft = NoteDraft(this, if (newer) newId() else id, note.takeUnless { newer })
+            val draft = NoteDraft(this, if (newer || id == NEW) newId() else id, note.takeUnless { newer })
             draft.restore(title, body)
             if (newer) {
                 if (!NoteDraft(this, id, note).apply { restore(title, body) }.dirty) continue
                 draft.restore("${draft.displayTitle.take(NoteRules.MAX_TITLE - 12)} (recovered)", body)
-                keep(draft)
             } else if (!draft.dirty) continue
             live[draft.key] = draft
+            if (draft.key != id) { keep(draft); disk.edit().apply { forget(id) }.apply() }
             if (draft.base == null) fresh = draft
         }
     }
