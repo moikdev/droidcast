@@ -168,7 +168,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         outState.putBoolean("text-review-shared", store.textReview?.origin == TextInputOrigin.SHARE)
         super.onSaveInstanceState(outState)
     }
-    override fun onStop() { MenuSearch.paletteStopped(); if (!isChangingConfigurations) store.cancelShortcutRecording(); super.onStop() }
+    override fun onStop() { if (!isChangingConfigurations) { MenuSearch.paletteStopped(); store.cancelShortcutRecording() }; super.onStop() }
     fun acceptShortcut(token: String?, toggleExisting: Boolean = false) {
         val request = ShortcutRuntime.requests.consume(token)
         cancelDocumentOpen()

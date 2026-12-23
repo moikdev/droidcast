@@ -39,7 +39,7 @@ Droidcast reproduces the central summon → search → run → dismiss workflow.
 | Dictation | Missing | No local speech model, microphone flow or dictation command; [#28](https://github.com/moikdev/droidcast/issues/28). |
 | Camera | Missing | No camera preview/capture command; [#29](https://github.com/moikdev/droidcast/issues/29). |
 | MCP | Missing | No MCP transport/tool capability flow; [#30](https://github.com/moikdev/droidcast/issues/30). |
-| Frontmost app menu search | Replacement | No supported Android action-search equivalent; [#31](https://github.com/moikdev/droidcast/issues/31). |
+| Frontmost app menu search | Replacement | [Search app actions](docs/MENU-SEARCH.md) reads labelled clickable, long-clickable and custom accessibility actions from the app behind Droidcast on demand, through its own opt-in accessibility service (separate from keyboard shortcuts). Skips password/text fields, bounds walk size/depth/time, re-validates before activating, keeps nothing past close or 2 minutes, and never opens unopened menus. Android has no macOS menu-bar hierarchy; [#31](https://github.com/moikdev/droidcast/issues/31). |
 | Custom command library | Replacement | No scoped automation catalog/argument workflow; [#32](https://github.com/moikdev/droidcast/issues/32). |
 | Appearance, localization, accessibility | Partial | Dark theme and extensive keyboard handling. No light/system appearance, language translations or comprehensive TalkBack/large-font/physical-device audit. |
 

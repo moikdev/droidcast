@@ -1,5 +1,6 @@
 package dev.tinycast.android;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -25,13 +26,17 @@ public class ActionFixtureActivity extends Activity {
         @Override public void onReceive(Context context, Intent intent) {
             switch (String.valueOf(intent.getStringExtra("to"))) {
                 case "swap": invoice.setText("Payroll 99"); break;
-                case "recreate": recreate(); break;
+                case "recreate":
+                    new android.app.AlertDialog.Builder(ActionFixtureActivity.this)
+                        .setTitle("Another window").setMessage("Changed").setPositiveButton("OK", null).show();
+                    break;
                 case "close": finish(); break;
                 case "hang": last.post(() -> { try { Thread.sleep(6000); } catch (InterruptedException ignored) { } }); break;
             }
         }
     };
 
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(changes, new IntentFilter(CHANGE), Context.RECEIVER_EXPORTED);

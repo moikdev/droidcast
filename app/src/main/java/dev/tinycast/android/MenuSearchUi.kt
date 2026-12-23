@@ -80,7 +80,7 @@ private fun ActionList(ready: MenuSearchState.Ready, activate: (MenuAction) -> U
     val rows = remember(ready, query.text) { MenuReader.search(ready.actions, query.text) }
     val list = rememberLazyListState()
     val focus = remember { FocusRequester() }
-    LaunchedEffect(ready) { focus.requestFocus() }
+    LaunchedEffect(ready) { withFrameNanos { runCatching { focus.requestFocus() } } }
     LaunchedEffect(rows, selected) {
         val layout = list.layoutInfo
         val row = layout.visibleItemsInfo.firstOrNull { it.index == selected }

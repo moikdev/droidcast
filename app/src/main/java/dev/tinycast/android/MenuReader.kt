@@ -69,14 +69,18 @@ internal class MenuReader(private val now: () -> Long) {
     }
 
     private fun walk(element: ScreenElement, path: List<Int>): Node? {
+        count++
         // Checked before anything else is asked of the element, and its children are skipped with it.
         if (element.isPrivate) return null
-        if (path.size > MAX_DEPTH) { truncated = true; return null }
-        count++
         val children = ArrayList<Node>()
-        for (index in 0 until element.childCount) {
-            if (count >= MAX_ELEMENTS || now() >= deadline) { truncated = true; break }
-            element.child(index)?.let { walk(it, path + index) }?.let(children::add)
+        val childCount = element.childCount
+        if (path.size >= MAX_DEPTH) {
+            if (childCount > 0) truncated = true
+        } else {
+            for (index in 0 until childCount) {
+                if (count >= MAX_ELEMENTS || now() >= deadline) { truncated = true; break }
+                element.child(index)?.let { walk(it, path + index) }?.let(children::add)
+            }
         }
         return Node(element, path, if (element.isVisible) clean(element.label) else null, children)
     }
@@ -107,8 +111,8 @@ internal class MenuReader(private val now: () -> Long) {
         }
         val own = found.size
         node.text?.let { spoken += it }
-        title?.let(inner::add)
-        node.children.forEach { list(it, inner) }
+        // Give each child the row's title without letting sibling subtitle text leak across to nested controls.
+        node.children.forEach { list(it, Heading(heading).apply { title?.let(::add) }) }
         for (index in from until own) found[index] = found[index].copy(third = spoken.size)
         heading.closed = true
         return true

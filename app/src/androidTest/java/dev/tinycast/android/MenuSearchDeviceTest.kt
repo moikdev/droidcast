@@ -103,9 +103,20 @@ class MenuSearchDeviceTest {
     private fun change(to: String) { shell("am broadcast -a dev.tinycast.android.test.CHANGE_ACTIONS --es to $to"); Thread.sleep(700) }
     private fun assertMessage(title: String) { paletteReturned(); compose.onNodeWithTag("menu-search-message", useUnmergedTree = true).assertTextEquals(title) }
     private fun assertFixture(last: String) = assertTrue("Expected Last: $last", device.wait(Until.hasObject(By.pkg(fixture).text("Last: $last")), 10_000))
-    private fun choose(title: String, detail: String? = null) =
-        compose.onNode(hasTestTag("menu-action") and hasText(title) and (detail?.let { hasText(it) } ?: hasTestTag("menu-action"))).performScrollTo().performClick()
-    private fun paletteClosed() = until("palette closed") { compose.activityRule.scenario.state == Lifecycle.State.DESTROYED }
+    private val fixtureName get() = context.packageManager.run { getApplicationLabel(getApplicationInfo(fixture, 0)).toString() }
+    private fun choose(title: String, detail: String? = null) {
+        val matcher = hasTestTag("menu-action") and hasText(title) and (detail?.let { hasText(it) } ?: hasTestTag("menu-action"))
+        compose.onNodeWithTag("menu-search-list").performScrollToNode(matcher)
+        compose.waitForIdle()
+        compose.onNode(matcher).performClick()
+    }
+    private fun paletteClosed() {
+        val end = System.currentTimeMillis() + 15_000
+        while (compose.activityRule.scenario.state != Lifecycle.State.DESTROYED) {
+            assertTrue("Timed out: palette closed", System.currentTimeMillis() < end)
+            Thread.sleep(50)
+        }
+    }
 
     @Test fun offUntilTurnedOnAndSeparateFromTheKeyboardService() {
         openFixture(); run(); compose.waitForIdle()
@@ -124,7 +135,7 @@ class MenuSearchDeviceTest {
     @Test fun listsActionsWithoutPrivateTextAndRunsACustomActionFromTheKeyboard() {
         service(true); openFixture()
         val ready = list()
-        assertEquals("Action fixture", ready.app); assertFalse(ready.truncated)
+        assertEquals(fixtureName, ready.app); assertFalse(ready.truncated)
         val rows = ready.actions.map { "${it.title}|${it.detail}|${it.kind}|${it.checked}" }
         listOf("Delete|Last: none, Invoice 12|TAP|null", "Delete|Contract 7|TAP|null", "Message from Ann|Contract 7|HOLD|null",
             "Mark as done|Message from Ann|CUSTOM|null", "Alerts|Contract 7|TAP|false").forEach { assertTrue("$it in $rows", it in rows) }
@@ -162,23 +173,24 @@ class MenuSearchDeviceTest {
         change("swap")
         choose("Delete", "Last: none, Invoice 12")
         assertMessage("This control changed or is gone")
-        device.pressBack(); device.pressBack()
+        compose.onNodeWithTag("inline-back").performClick(); compose.waitForIdle()
+        compose.runOnUiThread { compose.activity.finish() }
         assertFixture("none")
     }
 
     @Test fun refusesAnotherWindowAndAClosedApp() {
         service(true); openFixture(); list()
         change("recreate"); choose("More")
-        assertMessage("Action fixture opened or closed a window")
+        assertMessage("$fixtureName opened or closed a window")
         compose.onNodeWithTag("menu-search-read").performClick(); paletteReturned()
         compose.onNodeWithTag("menu-search-list").assertIsDisplayed()
-        change("close"); choose("More")
-        assertMessage("Action fixture is no longer in front")
+        change("close"); choose("OK")
+        assertMessage("$fixtureName is no longer in front")
     }
 
     @Test fun saysWhenThereIsNothingToRead() {
         service(true); openFixture("empty"); run()
-        assertMessage("No actions found in Action fixture")
+        assertMessage("No actions found in $fixtureName")
         shell("am force-stop $fixture"); device.pressHome(); run()
         assertMessage("No app behind Droidcast")
     }
@@ -189,7 +201,7 @@ class MenuSearchDeviceTest {
         choose("More")
         paletteReturned()
         val message = onMain { MenuSearch.state } as MenuSearchState.Message
-        assertTrue(message.title, message.title in setOf("Action fixture did not answer", "Action fixture is no longer in front"))
+        assertTrue(message.title, message.title in setOf("$fixtureName did not answer", "$fixtureName is no longer in front"))
         assertTrue(message.text, message.text.endsWith("Droidcast did not press anything."))
     }
 

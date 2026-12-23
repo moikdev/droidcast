@@ -105,14 +105,16 @@ internal object MenuSearch {
                 if (attempt > 0) delay(100)
                 val reading = scan(service, window.id) ?: return@stepAside MenuSearchState.Message("${from.app} did not answer", "It may be busy. $NOTHING_DONE")
                 val element = reading.found.firstOrNull { it.first == action }?.second ?: continue
-                val done = withContext(Dispatchers.IO) {
-                    if (!MenuReader.stillOffers(element, action)) null
-                    else (element as NodeElement).node.performAction(when (action.kind) {
+                val stillThere = callWithLimit { MenuReader.stillOffers(element, action) }
+                    ?: return@stepAside MenuSearchState.Message("${from.app} did not answer", "It may be busy. $NOTHING_DONE")
+                if (!stillThere) continue
+                val done = callWithLimit {
+                    (element as NodeElement).node.performAction(when (action.kind) {
                         MenuActionKind.TAP -> AccessibilityNodeInfo.ACTION_CLICK
                         MenuActionKind.HOLD -> AccessibilityNodeInfo.ACTION_LONG_CLICK
                         MenuActionKind.CUSTOM -> action.customId
                     })
-                } ?: continue
+                } ?: return@stepAside MenuSearchState.Message("${from.app} did not answer", "The action may not have finished. Check the app before you try again.")
                 return@stepAside if (done) null else MenuSearchState.Message("${from.app} did not confirm the action", "It may not have run. Check the app before you try again.")
             }
             MenuSearchState.Message("This control changed or is gone", "${from.app} is showing something different now. $NOTHING_DONE")
@@ -145,8 +147,10 @@ internal object MenuSearch {
     /** Waits for the palette to be gone and another app's window to have focus. Null for Home and for Droidcast itself. */
     private suspend fun windowInFront(service: MenuSearchService): Front? {
         val home = service.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
-        repeat(40) {
-            val front = withContext(Dispatchers.IO) {
+        val deadline = SystemClock.uptimeMillis() + ANSWER_MILLIS
+        while (SystemClock.uptimeMillis() < deadline) {
+            val remaining = (deadline - SystemClock.uptimeMillis()).coerceAtLeast(1L)
+            val front = callWithLimit(remaining) {
                 service.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused }
                     ?.let { window -> window.root?.packageName?.let { Front(window.id, it.toString()) } }
             }
@@ -156,15 +160,16 @@ internal object MenuSearch {
         return null
     }
 
+    /** Null when the app does not answer in time. Runs detached so a stalled Binder call cannot block the timeout. */
+    private suspend fun <T> callWithLimit(limitMillis: Long = ANSWER_MILLIS, block: () -> T): T? {
+        val deferred = scope.async(Dispatchers.IO) { runCatching(block).getOrNull() }
+        return withTimeoutOrNull(limitMillis) { deferred.await() }
+    }
+
     /** Null when the app does not answer in time. A late answer is discarded. */
-    private suspend fun scan(service: MenuSearchService, windowId: Int): ScreenReading? {
-        val reading = scope.async(Dispatchers.IO) {
-            runCatching {
-                if (Build.VERSION.SDK_INT >= 33) service.clearCache()
-                service.windows.firstOrNull { it.id == windowId }?.root?.let { MenuReader(SystemClock::uptimeMillis).read(NodeElement(it)) }
-            }.getOrNull()
-        }
-        return withTimeoutOrNull(ANSWER_MILLIS) { reading.await() }
+    private suspend fun scan(service: MenuSearchService, windowId: Int): ScreenReading? = callWithLimit {
+        if (Build.VERSION.SDK_INT >= 33) service.clearCache()
+        service.windows.firstOrNull { it.id == windowId }?.root?.let { MenuReader(SystemClock::uptimeMillis).read(NodeElement(it)) }
     }
 
     private fun appName(service: MenuSearchService, packageName: String): String = runCatching {
