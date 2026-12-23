@@ -29,6 +29,7 @@ The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown
 | `shortcuts` | Selected keyboard bindings; recent and indexed-document bindings excluded and preserved locally |
 | `files` | Excluded: recent/indexed-document URIs, folder scopes/indexes and grants are device-specific |
 | Extension preferences, credentials, code and storage | Separate store, never read by backup |
+| [Settings file](SETTINGS-FILE.md) switch, chosen file and earlier settings | Separate private storage, never read or turned on by backup |
 | Accessibility consent and other Android permissions | Android-owned state, never read or written by import |
 
 This is an Android-native format. It does **not** read Tinycast's AppleArchive/LZFSE `.tinycast` files or Raycast export containers. That compatibility remains tracked in [#24](https://github.com/moikdev/droidcast/issues/24). A JSON backup is not encrypted. It contains no filesystem archive entries to extract and cannot grant file access or enable a service.

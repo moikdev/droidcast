@@ -177,6 +177,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         folderSearch.matches.map { it.command() } + folderSearch.retainedCommands(pins + aliases.keys)
     ).distinctBy { it.id }
     fun commands(): List<Command> = catalog().map { it.copy(alias = aliases[it.id] ?: it.alias) }
+    internal fun settingsFileCommands(): List<Command> = catalog().filter { SettingsFileSchema.recordPath(it.id) != null }
     fun configurationCommands(): List<Command> = (commands() + folderSearch.configurationCommands().map { it.copy(alias = aliases[it.id] ?: it.alias) }).distinctBy { it.id }
     fun command(id: String): Command? = commands().firstOrNull { it.id == id } ?: folderSearch.command(id)?.let { it.copy(alias = aliases[id].orEmpty()) }
 

@@ -130,6 +130,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         super.onResume()
         ShortcutRuntime.resumed(this)
         store.folderSearch.revalidate()
+        SettingsFile.get(this).resumed(store)
         if (store.dialog == "updates") store.updates.refresh()
         shortcutEnabled = KeyboardServiceConsent.read(this) == KeyboardConsent.APPROVED
     }
