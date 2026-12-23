@@ -177,7 +177,7 @@ class AppSwitchingDeviceTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             activity.execute(AppActions.pairs(app(first, "First"), emptyList(), listOf(app(second, "Second"))).single())
         }
-        val end = System.currentTimeMillis() + 25_000
+        val end = System.currentTimeMillis() + 75_000
         while (System.currentTimeMillis() < end && (!split().keys.containsAll(packages) || palettePackage in split())) Thread.sleep(500)
         Thread.sleep(3_000)
         val result = split()
@@ -186,7 +186,7 @@ class AppSwitchingDeviceTest {
         // Android also lists apps covered inside a half as visible, so others may appear here.
         assertEquals("Two different halves: $result", 2, packages.mapNotNull { result[it] }.toSet().size)
         assertFalse(palettePackage in result)
-        packages.forEach { assertTrue("$it is really drawn", device.hasObject(By.pkg(it))) }
+        packages.forEach { assertTrue("$it is really drawn", device.wait(Until.hasObject(By.pkg(it)), 20_000)) }
     }
 
     @Test fun twoAppsOpenSideBySideFromFullScreenAndFromAnExistingSplit() {
@@ -216,7 +216,7 @@ class AppSwitchingDeviceTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             activity.execute(AppActions.pairs(app(first, "First"), emptyList(), listOf(app(second, "Second"))).single())
         }
-        val end = System.currentTimeMillis() + 20_000
+        val end = System.currentTimeMillis() + 75_000
         Thread.sleep(3_000)
         while (System.currentTimeMillis() < end && palettePackage in split()) Thread.sleep(500)
         Thread.sleep(3_000)

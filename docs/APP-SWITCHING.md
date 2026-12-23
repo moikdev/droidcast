@@ -47,6 +47,7 @@ All 39 commands in Tinycast's `WindowCommand.swift` were checked.
 
 - Opening two apps together needs Android 12L or later on a device with split screen. On older versions Droidcast says so.
 - On a phone, an app that does not allow resizing cannot be in split screen. Droidcast then opens that app alone. Large screens put it in split screen anyway.
+- Split screen usually opens in a few seconds. If a very busy device has not managed it after a minute, each app opens on its own, the second one in front, and a message says so.
 - Android hides apps in a locked private space, so they are not listed.
 - Device makers can change split screen. Only the emulators below were tested.
 
