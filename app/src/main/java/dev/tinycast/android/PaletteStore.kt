@@ -27,6 +27,7 @@ internal class PaletteEditorDraft(val identity: EditorIdentity, item: SavedItem?
 
 class PaletteStore(application: Application) : AndroidViewModel(application) {
     internal val updates = dev.tinycast.android.updates.Updates.get(application)
+    internal val ai = Ai.get(application)
     val extensions = ExtensionCatalog(application)
     val folderSearch = FolderSearch(application, viewModelScope)
     val emoji = EmojiStore(application, viewModelScope)
@@ -88,6 +89,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     internal fun discardEditorDraft() { retainedEditorDraft = null }
     /** An open snippet expansion. Held here so filled-in values survive rotation. */
     internal var snippetSession by mutableStateOf<SnippetSession?>(null)
+    internal var textAction by mutableStateOf<TextActionSession?>(null)
 
     var actionCommand by mutableStateOf<Command?>(null)
     var message by mutableStateOf<String?>(null)
@@ -167,7 +169,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("backup", "Backup and restore", "Export your collections or preview an import", icon = "folder", keywords = "export import restore json data transfer"),
         Command("backup-export", "Export Droidcast backup", "Choose categories and save a JSON backup", icon = "folder", keywords = "backup save collections"),
         Command("backup-import", "Import Droidcast backup", "Preview a backup before applying changes", icon = "folder", keywords = "backup restore collections")
-    ) + SystemSettings.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
+    ) + aiCommands(ai) + SystemSettings.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
         notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
@@ -380,7 +382,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         catch (e: Throwable) { extensions.error = e.message ?: "Uninstallation failed" }
     } }
     fun filter(value: String) { category = value; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
-    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; cancelShortcutRecording(toManager = false); category = "All"; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
+    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; textAction?.stop(); textAction = null; cancelShortcutRecording(toManager = false); category = "All"; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
     fun used(id: String) { usage = usage + (id to ((usage[id] ?: 0).coerceAtMost(Int.MAX_VALUE - 1) + 1)); PalettePreferences.write(prefs, "usage", JSONObject(usage).toString()) }
     fun togglePin(id: String) { pins = if (id in pins) pins - id else pins + id; PalettePreferences.write(prefs, "pins", pins) }
     private fun aliasInUse(id: String?, alias: String, commands: List<Command>, overrides: Map<String, String>): Boolean =

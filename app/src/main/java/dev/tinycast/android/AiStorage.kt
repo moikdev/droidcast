@@ -1,0 +1,118 @@
+package dev.tinycast.android
+
+import android.content.ContentValues
+import android.content.Context
+import android.content.SharedPreferences
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * The provider key, encrypted by a key that never leaves the Android Keystore. The endpoint is
+ * authenticated with it, so the stored key cannot be decrypted for any other address.
+ */
+internal class AiKeyStore(private val prefs: SharedPreferences) {
+    fun encrypt(endpoint: AiEndpoint, key: String): String {
+        val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secret()); updateAAD(binding(endpoint)) }
+        return "${encode(cipher.iv)}.${encode(cipher.doFinal(key.toByteArray()))}"
+    }
+
+    fun read(endpoint: AiEndpoint): String? {
+        val stored = prefs.getString(PREFERENCE, null) ?: return null
+        return try {
+            val (iv, text) = stored.split('.').map { Base64.decode(it, Base64.NO_WRAP) }
+            val secret = keyStore().getKey(ALIAS, null) as SecretKey
+            Cipher.getInstance(TRANSFORMATION).run {
+                init(Cipher.DECRYPT_MODE, secret, GCMParameterSpec(128, iv)); updateAAD(binding(endpoint))
+                String(doFinal(text))
+            }
+        } catch (_: Exception) { throw AiFailure("The saved API key can't be read on this device any more. Enter it again in AI settings.") }
+    }
+
+    fun destroy() { runCatching { keyStore().deleteEntry(ALIAS) } }
+
+    private fun binding(endpoint: AiEndpoint) = "${endpoint.format} ${endpoint.base}".toByteArray()
+    private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
+    private fun keyStore() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+    private fun secret(): SecretKey = keyStore().getKey(ALIAS, null) as? SecretKey
+        ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
+            init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build())
+            generateKey()
+        }
+
+    companion object {
+        const val PREFERENCE = "key"
+        private const val ALIAS = "droidcast-ai-key"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+    }
+}
+
+internal enum class AiMessageState { COMPLETE, REPLYING, STOPPED, FAILED }
+internal data class AiSavedMessage(val user: Boolean, val text: String, val state: AiMessageState, val note: String?)
+internal data class AiSavedChat(val id: String, val title: String, val updated: Long)
+
+/** Saved chats, in app-private storage only. Every call belongs off the main thread. */
+internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQLiteOpenHelper(context, name, null, 1) {
+    override fun onConfigure(db: SQLiteDatabase) {
+        db.setForeignKeyConstraintsEnabled(true)
+        // Overwrite deleted text instead of leaving it in free pages.
+        db.rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() }
+    }
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE chat (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE message (chat TEXT NOT NULL REFERENCES chat(id) ON DELETE CASCADE, position INTEGER NOT NULL, " +
+            "user INTEGER NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL, note TEXT, PRIMARY KEY (chat, position))")
+    }
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+
+    /** A reply still marked as running belongs to a process that ended. */
+    fun repair() {
+        writableDatabase.execSQL("UPDATE message SET state = ?, note = ? WHERE state = ?",
+            arrayOf(AiMessageState.FAILED.name, "The reply was interrupted.", AiMessageState.REPLYING.name))
+    }
+
+    fun put(chat: AiSavedChat, position: Int, messages: List<AiSavedMessage>) = transaction { db ->
+        val row = ContentValues().apply { put("id", chat.id); put("title", chat.title); put("updated", chat.updated) }
+        if (db.update("chat", row, "id = ?", arrayOf(chat.id)) == 0) {
+            db.insertOrThrow("chat", null, row)
+            db.execSQL("DELETE FROM chat WHERE id != ?1 AND id NOT IN (SELECT id FROM chat ORDER BY id = ?1 DESC, updated DESC LIMIT $MAX_CHATS)", arrayOf(chat.id))
+        }
+        messages.forEachIndexed { index, message ->
+            db.replaceOrThrow("message", null, ContentValues().apply {
+                put("chat", chat.id); put("position", position + index); put("user", message.user)
+                put("text", message.text); put("state", message.state.name); put("note", message.note)
+            })
+        }
+    }
+
+    fun chats(query: String): List<AiSavedChat> {
+        val words = "%${query.trim().take(200).replace(Regex("[\\\\%_]")) { "\\" + it.value }}%"
+        return readableDatabase.rawQuery("SELECT id, title, updated FROM chat WHERE title LIKE ?1 ESCAPE '\\' OR EXISTS " +
+            "(SELECT 1 FROM message WHERE chat = chat.id AND text LIKE ?1 ESCAPE '\\') ORDER BY updated DESC", arrayOf(words)).use {
+            buildList { while (it.moveToNext()) add(AiSavedChat(it.getString(0), it.getString(1), it.getLong(2))) }
+        }
+    }
+
+    fun messages(id: String): List<AiSavedMessage> =
+        readableDatabase.rawQuery("SELECT user, text, state, note FROM message WHERE chat = ? ORDER BY position", arrayOf(id)).use {
+            buildList { while (it.moveToNext()) add(AiSavedMessage(it.getInt(0) != 0, it.getString(1), AiMessageState.valueOf(it.getString(2)), it.getString(3))) }
+        }
+
+    fun delete(id: String) { writableDatabase.delete("chat", "id = ?", arrayOf(id)) }
+    fun deleteAll() { writableDatabase.delete("chat", null, null) }
+
+    private fun transaction(work: (SQLiteDatabase) -> Unit) = writableDatabase.run {
+        beginTransaction()
+        try { work(this); setTransactionSuccessful() } finally { endTransaction() }
+    }
+
+    companion object { const val MAX_CHATS = 500 }
+}
