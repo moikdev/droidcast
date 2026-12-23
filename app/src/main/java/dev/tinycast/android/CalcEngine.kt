@@ -27,7 +27,10 @@ internal class CalcEngine(private val explicit: Boolean, private val moment: (St
     /** Where the last query tokenized has a multiplication. */
     var multiplications: List<Int> = emptyList(); private set
 
-    fun evaluate(query: String): CalcAnswer? {
+    fun evaluate(query: String): CalcAnswer? =
+        answer(query) ?: CalcNumberWords.digits(query)?.let { answer(it) }?.also { multiplications = emptyList() }
+
+    private fun answer(query: String): CalcAnswer? {
         if (explicit) itself(query)?.let { return it }
         if (query.any { it == '"' || it == '“' || it == '”' }) CalcText.evaluate(query)?.let { return it }
         val answer = solve(query, 0)
@@ -41,9 +44,14 @@ internal class CalcEngine(private val explicit: Boolean, private val moment: (St
         CalcScience.molarMass(query)?.let { return it }
         if (depth < 3) CalcScience.evaluate(query) { solve(it, 3) }?.let { return it }
         val typed = CalcTokenizer.read(pace.replace(query) { (it.groupValues[1].toDouble() + it.groupValues[2].toDouble() / 60).toString() })
-        val answer = typed?.takeIf { it.isNotEmpty() }?.let { solve(CalcQuestion.conversion(it) ?: it) }
+        var answer = typed?.takeIf { it.isNotEmpty() }?.let { solve(CalcQuestion.conversion(it) ?: it) }
+        if (answer === CalcAnswer.MISMATCH) answer = minutes(typed!!)?.let(::solve)
         return if (answer === CalcAnswer.MISMATCH) null else answer ?: brackets(query, depth)
     }
+
+    /** `1h 30m + 45m`: meters cannot be added to hours, so the `m` was for minutes. Tinycast leaves these out. */
+    private fun minutes(tokens: CalcTokens): CalcTokens? =
+        if (tokens.none { CalcUnits.byName[it.name]?.kind == UnitKind.TIME }) null else tokens.map { if (it.name == "m") word("min") else it }
 
     private fun solve(tokens: CalcTokens): CalcAnswer? {
         CalcSplit.evaluate(tokens)?.let { return it }

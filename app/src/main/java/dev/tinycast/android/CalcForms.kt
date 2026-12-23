@@ -28,6 +28,8 @@ data class CalcClock(val now: ZonedDateTime, val locale: Locale, val use24Hour: 
 internal object CalcForms {
     private val spaces = Regex("[\\s\\p{Z}]+")
     private val question = Regex("^(?:what is|what's|whats|how much is|calculate|compute|evaluate) ", RegexOption.IGNORE_CASE)
+    /** `5pm + 20%` is an unfinished time and not a sum of picometers, which `5 pm to nm` still converts. */
+    private val afternoon = Regex("(?<![\\d.])(?:1[0-2]|[1-9]) ?pm(?! +(?:to|in|as) )\\b", RegexOption.IGNORE_CASE)
     private val times = Regex("\\s*×\\s*")
     /** `8207.7 hours`, but not a date. */
     private val counted = Regex("(-?\\d+(?:\\.\\d+)?)((?: [a-z]+)?)")
@@ -43,7 +45,8 @@ internal object CalcForms {
         // A lone word is a search, even when it names a moment.
         val moment = { text: String -> if (clock == null || (!explicit && ' ' !in text)) null else moment(text.lowercase(Locale.ROOT), clock, explicit) }
         val engine = CalcEngine(explicit, moment)
-        val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: engine.evaluate(asked) else engine.evaluate(asked) ?: moment(typed)) ?: return null
+        val sums = clock == null || explicit || !afternoon.containsMatchIn(asked)
+        val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: if (sums) engine.evaluate(asked) else null else engine.evaluate(asked) ?: moment(typed)) ?: return null
         val shown = StringBuilder(typed)
         for (at in engine.multiplications) shown[typed.length - asked.length + at] = '×'
         return Calculation((if (source.startsWith('=')) "= " else "") + shown.replace(times, " × ").trimEnd(), answer.result, "Computed on device", answer.copy, answer.source to answer.target)

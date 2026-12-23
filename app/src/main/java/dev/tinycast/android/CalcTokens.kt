@@ -200,6 +200,8 @@ internal class CalcTokenizer(private val text: String) {
         // `pix2`, `2xpixpi`: x may follow a constant when an operand follows the x.
         constantTimes.matchAt(text, at)?.let { tokens += word(it.value.dropLast(1).lowercase(Locale.ROOT)); at = it.range.last; multiply(1); return }
         while (at < text.length && (text[at].isLetter() || combining(text[at]) || text[at] in "°²³" || digit(text[at]))) at++
+        // `1h30min` is two amounts, while the `m2` of `5m2` is one unit.
+        if (tokens.lastOrNull() is CalcToken.Number && text.substring(start, lettersFrom(start)).lowercase(Locale.ROOT) in hours) at = lettersFrom(start)
         val typed = text.substring(start, at)
         val lower = typed.lowercase(Locale.ROOT)
         if (endsOperand(tokens.lastOrNull()) && !numeric(peek(0)) && spokenSign(lower)) return
@@ -259,6 +261,7 @@ internal class CalcTokenizer(private val text: String) {
     companion object {
         fun read(text: String): CalcTokens? = CalcTokenizer(text).read()
         fun superscripts(text: String) = text.replace('²', '2').replace('³', '3')
+        private val hours = setOf("h", "hr", "hrs")
         private val opening = setOf("to", "in", "of", "mod", "power", "and")
         private val magnitudes = mapOf("thousand" to 1e3, "million" to 1e6, "billion" to 1e9, "trillion" to 1e12, "quadrillion" to 1e15)
         private val temperatureTarget = Regex("^\\s*(?:to|in|->|→)\\s*(?:[°º]?[cf]|k|kelvins?|celsius|centigrade|fahrenheit)\\s*$", RegexOption.IGNORE_CASE)

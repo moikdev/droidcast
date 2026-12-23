@@ -78,8 +78,10 @@ internal object CalcUnits {
 
     /** Null when the answer is too large, or so small that it would read as zero. */
     fun convert(amount: Double, from: CalcUnit, to: CalcUnit): Double? {
-        val direct = (amount * from.factor + from.offset - to.offset) / to.factor
-        if (direct.isFinite() && (direct != 0.0 || amount == 0.0 || from.offset != to.offset)) return direct
+        // `-459.67 f to k` is zero, without the last binary digits of 255.37.
+        if (from.offset != to.offset) return (amount * from.factor + from.offset - to.offset).let { if (abs(it) < 1e-12) 0.0 else it / to.factor }.takeIf(Double::isFinite)
+        val direct = amount * from.factor / to.factor
+        if (direct.isFinite() && (direct != 0.0 || amount == 0.0)) return direct
         return (amount * (from.factor / to.factor)).takeIf { it.isFinite() && it != 0.0 }
     }
 
