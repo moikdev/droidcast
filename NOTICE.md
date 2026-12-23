@@ -15,3 +15,5 @@ Tinycast Copyright (C) 2026 Abue Ammar. Android implementation and modifications
 Android/Compose dependencies and the Gradle wrapper retain their own upstream licenses. No upstream copyright or license notice is replaced by the Droidcast branding.
 
 The Android emoji picker also includes Unicode Emoji 18.0 and CLDR 49 data under Unicode-3.0. The full notice is bundled as `UNICODE-LICENSE`.
+
+The calculator's color parser, currency names and conversion rules are ported from Tinycast under the AGPL; its currency names come from Unicode CLDR under Unicode-3.0. Exchange rates are downloaded at runtime and not shipped: currencies from [Frankfurter](https://frankfurter.dev), and data provided by [CoinLore](https://www.coinlore.com/) for coins.
