@@ -243,7 +243,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         super.onCleared()
     }
 
-    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets)
+    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets, ai.library.content)
     fun restorePlan(): RestorePlan = BackupPlanner.plan(backupSnapshot(), requireNotNull(backupDocument), restoreCategories, restorePolicy,
         catalog().filter { it.kind !in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET) }.associate { it.id to it.alias } + aliases.filterKeys { it.startsWith("files:") }, shortcutConfiguration.bindings.filterKeys { it.startsWith("files:") })
     fun beginBackup() { backupError = null; backupDocument = null; dialog = "backup" }
@@ -314,6 +314,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 }
                 BackupCategory.LEARNING -> put("usage", JSONObject(data.usage + usage.filterKeys { it.startsWith("files:") }).toString())
                 BackupCategory.SHORTCUTS -> put("shortcuts", ShortcutCodec.encode(restoredShortcuts).toString())
+                BackupCategory.AI -> put(AiLibrary.KEY, AiLibrary.encode(data.ai))
                 BackupCategory.EMOJI -> {
                     put(EmojiStore.FAVORITES_KEY, JSONArray(data.emoji.favorites).toString())
                     put(EmojiStore.GRID_KEY, data.emoji.gridColumns ?: 0)
@@ -455,6 +456,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             }
             when (key) { "notes" -> notes = next; "links" -> links = next; "clips" -> clips = next; "snippets" -> snippets = next; else -> files = next }
         }
+        ai.library.delete(id)
         pins = pins - id; PalettePreferences.write(prefs, "pins", pins)
         aliases = aliases - id; PalettePreferences.write(prefs, "aliases", JSONObject(aliases).toString())
         if (id in shortcutConfiguration.bindings) saveShortcuts(ShortcutConfiguration(shortcutConfiguration.bindings - id))

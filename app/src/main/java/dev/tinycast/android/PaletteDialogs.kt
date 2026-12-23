@@ -213,6 +213,10 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             })
             add(Action(if (command.kind == Kind.SNIPPET) "Copy template" else "Copy content", "") { copy(command.payload); close() })
         }
+        if (command.kind == Kind.COMMAND && store.ai.library.action(command.id) != null) {
+            add(Action("Edit text action", "") { store.editAi(command.id) })
+            if (command.id.startsWith(AiLibraryCodec.ACTION)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
+        }
         if (command.id.startsWith("files:index:")) add(Action("Manage search folder", "") { close(); run(Command("search-folders", "Search folders", "")) })
         else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET, Kind.FILE)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
     }

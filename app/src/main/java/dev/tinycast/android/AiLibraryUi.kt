@@ -1,0 +1,181 @@
+package dev.tinycast.android
+
+import android.app.Application
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+/** What the open editor changes. Kept apart from saved instance state, because prompts can be long. */
+internal class AiEditor(app: Application) : AndroidViewModel(app) {
+    private val ai = Ai.get(app)
+    /** An action or preset id, a bare prefix for a new one, [INSTRUCTIONS], or null when closed. */
+    var target by mutableStateOf<String?>(null); private set
+    var name by mutableStateOf("")
+    var text by mutableStateOf("")
+    var model by mutableStateOf(""); private set
+    var models by mutableStateOf<List<AiModel>>(emptyList()); private set
+    var choosing by mutableStateOf(false)
+    var loading by mutableStateOf(false); private set
+    var error by mutableStateOf<String?>(null)
+    /** The saved choice. It is kept when it belongs to another provider and no new model is picked. */
+    var saved by mutableStateOf<AiModelChoice?>(null); private set
+    val foreign get() = saved?.takeIf { it.provider != ai.config?.provider?.id }
+
+    val builtIn get() = TextAction.entries.firstOrNull { it.id == target }
+    val preset get() = target?.startsWith(AiLibraryCodec.PRESET) == true
+    val isNew get() = target == AiLibraryCodec.ACTION || target == AiLibraryCodec.PRESET
+
+    fun open(id: String) {
+        val item = ai.library.content.run { actions + presets }.firstOrNull { it.id == id }
+        target = id; error = null; choosing = false; models = emptyList()
+        name = builtIn?.label ?: item?.name.orEmpty()
+        text = if (id == INSTRUCTIONS) ai.library.content.instructions else item?.text.orEmpty().ifBlank { builtIn?.let(TextActionPrompt::task).orEmpty() }
+        saved = item?.choice
+        model = saved?.takeIf { foreign == null }?.use?.model?.id.orEmpty()
+    }
+    fun close() { target = null }
+    fun changeModel(value: String) { model = value; error = null }
+    fun loadModels() {
+        val config = ai.config ?: return
+        if (loading) return
+        loading = true; error = null
+        viewModelScope.launch {
+            try {
+                models = ai.models(config.endpoint, "")
+                if (models.isEmpty()) error = "This provider returned no models. Type the model name instead." else choosing = true
+            } catch (failure: Exception) { error = aiProblem(failure) } finally { loading = false }
+        }
+    }
+    private fun choice(): AiModelChoice? {
+        val id = model.trim()
+        val config = ai.config
+        if (id.isEmpty() || config == null) return foreign
+        require(AiProtocol.validModel(id)) { "Enter a model name without spaces" }
+        val known = models.firstOrNull { it.id == id } ?: saved?.takeIf { foreign == null }?.use?.model?.takeIf { it.id == id } ?: config.use.model.takeIf { it.id == id } ?: AiModel(id, id)
+        return AiModelChoice(config.provider.id, AiModelUse(known.copy(name = id)))
+    }
+    fun save() {
+        val id = target ?: return
+        try {
+            if (id == INSTRUCTIONS) ai.library.saveInstructions(text)
+            else {
+                val choice = choice()
+                val own = builtIn
+                val body = if (own != null && text.trim() == TextActionPrompt.task(own)) "" else text.trim()
+                if (own != null && text.isBlank()) throw IllegalArgumentException("Write the instructions first")
+                if (own != null && body.isEmpty() && choice == null) ai.library.delete(id)
+                else ai.library.save(AiPrompt(if (isNew) id + UUID.randomUUID() else id, name.trim(), body, choice))
+            }
+            close()
+        } catch (failure: IllegalArgumentException) { error = failure.message }
+    }
+    companion object { const val INSTRUCTIONS = "instructions" }
+}
+
+/** The list of actions, presets and instructions, or the editor for one of them. */
+@Composable
+internal fun AiLibrarySection(store: PaletteStore, embedded: Boolean, back: () -> Unit) {
+    val ai = store.ai
+    val editor = viewModel<AiEditor>()
+    if (editor.target != null) { AiEditorForm(ai, editor, embedded) { store.delete(it) }; return }
+    if (!embedded) { Shell("Actions and presets", "Your prompts stay on this device and in your backups until you run one.", back) { AiLibraryList(ai, editor) }; return }
+    HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 20.dp))
+    AiLibraryList(ai, editor)
+}
+
+@Composable
+private fun AiLibraryList(ai: Ai, editor: AiEditor) {
+    val content = ai.library.content
+    val config = ai.config
+    if (config == null) {
+        Text(if (content.size == 0) "Add a provider in AI settings to make text actions, chat presets and custom instructions."
+            else "Your text actions, chat presets and custom instructions are kept. Add a provider in AI settings to use them.",
+            fontSize = 13.sp, lineHeight = 19.sp, color = PaletteTheme.secondary, modifier = Modifier.testTag("ai-library-off"))
+        return
+    }
+    AiListHeading("Text actions", "Each action is a command you can search for, and give an alias or shortcut.")
+    ai.library.actions.forEach { action ->
+        val detail = listOfNotNull(if (action.builtIn != null && action.edited != null) "Edited" else if (action.builtIn == null) action.edited else null, modelNote(config, action.choice))
+        AiLibraryRow(action.name, detail.joinToString(" · ").ifEmpty { "Built in" }, "ai-library-${action.id}") { editor.open(action.id) }
+    }
+    AiAddButton("Add text action…", "ai-add-action") { editor.open(AiLibraryCodec.ACTION) }
+}
+
+private fun modelNote(config: AiConfig, choice: AiModelChoice?): String? = choice?.takeIf { it.provider == config.provider.id }?.use?.model?.id
+
+@Composable
+private fun AiListHeading(title: String, detail: String) {
+    Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
+    Text(detail, fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp))
+}
+@Composable
+private fun AiLibraryRow(title: String, detail: String, tag: String, open: () -> Unit) = Column(Modifier.fillMaxWidth()
+    .clickable(role = Role.Button, onClickLabel = "Edit", onClick = open).heightIn(min = 52.dp).padding(vertical = 7.dp).testTag(tag), verticalArrangement = Arrangement.Center) {
+    Text(title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(detail.replace(Regex("\\s+"), " "), fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
+}
+@Composable
+private fun AiAddButton(label: String, tag: String, click: () -> Unit) =
+    OutlinedButton(onClick = click, modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 20.dp).heightIn(min = 48.dp).testTag(tag)) { Text(label) }
+
+@Composable
+private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (String) -> Unit) {
+    val builtIn = editor.builtIn
+    val instructions = editor.target == AiEditor.INSTRUCTIONS
+    val kind = if (editor.preset) "preset" else "action"
+    var deleting by remember { mutableStateOf(false) }
+    val title = when { instructions -> "Custom instructions"; builtIn != null -> builtIn.label; editor.isNew -> "New ${if (editor.preset) "chat preset" else "text action"}"; else -> "Edit $kind" }
+    val subtitle = when {
+        instructions -> "Sent at the start of each new chat that has no preset. Text actions don't use them."
+        editor.preset -> "A preset's instructions are sent with each message, instead of your custom instructions. A chat keeps the ones it started with."
+        else -> "Droidcast adds a rule that the reply is only the new text, then sends your prompt and the text you choose."
+    }
+    Shell(title, subtitle, editor::close, embedded = embedded, backLabel = "Back to actions and presets", footer = {
+        if (!editor.isNew && !instructions && builtIn == null) TextButton(onClick = { deleting = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-delete")) { Text("Delete…") }
+        Spacer(Modifier.weight(1f))
+        if (embedded) TextButton(onClick = editor::close, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-cancel")) { Text("Cancel") }
+        Button(onClick = editor::save, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-save")) { Text("Save") }
+    }) {
+        if (!instructions && builtIn == null) Field("Name", editor.name, { editor.name = it.filterNot(Char::isISOControl).take(AiLibraryCodec.MAX_NAME); editor.error = null },
+            if (editor.preset) "Travel planner" else "Make it friendlier", "ai-edit-name")
+        OutlinedTextField(editor.text, { editor.text = it; editor.error = null }, label = { Text(if (instructions || editor.preset) "Instructions" else "Prompt", fontSize = 12.sp) },
+            placeholder = { Text(if (instructions || editor.preset) "Answer in plain language and keep it short." else "Rewrite the text so it sounds friendlier.", fontSize = 13.sp) },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
+            modifier = Modifier.padding(top = 8.dp).paletteFocusBookmark().fillMaxWidth().heightIn(min = 120.dp, max = 240.dp).testTag("ai-edit-text"))
+        if (builtIn == TextAction.TRANSLATE) Text("${TextActionPrompt.LANGUAGE} becomes the language you pick when you run it.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp))
+        if (builtIn != null && editor.text.trim() != TextActionPrompt.task(builtIn)) TextButton(onClick = { editor.text = TextActionPrompt.task(builtIn); editor.error = null },
+            modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-default")) { Text("Use the original prompt") }
+        val config = ai.config
+        if (!instructions && config != null) {
+            AiExactField("Model", editor.model, editor::changeModel, "Same as AI settings (${config.model})", "ai-edit-model", Modifier.padding(top = 8.dp))
+            editor.foreign?.let { other -> AiNote("${other.use.model.id} belongs to ${AiProvider.entries.first { it.id == other.provider }.label}, so the model in AI settings is used.", false, "ai-edit-foreign") }
+            TextButton(onClick = editor::loadModels, enabled = !editor.loading, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-models")) { Text(if (editor.loading) "Loading models…" else "Choose from the provider's list…") }
+            PaletteChoiceMenu(editor.choosing, { editor.choosing = false }, listOf(PaletteChoice("ai-model-default", "Same as AI settings", checked = editor.model.isBlank()) { editor.changeModel(""); editor.choosing = false }) + editor.models.map {
+                PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == editor.model) { editor.changeModel(it.id); editor.choosing = false }
+            }, title = "Choose a model", searchable = true)
+        }
+        editor.error?.let { AiNote(it, true, "ai-edit-error") }
+    }
+    PaletteChoiceMenu(deleting, { deleting = false }, listOf(
+        PaletteChoice("ai-confirm-delete-item", "Delete $kind", icon = "trash") { deleting = false; editor.target?.let(delete); editor.close() },
+        PaletteChoice("ai-keep-item", "Keep $kind", icon = "close") { deleting = false }), title = "Delete “${editor.name}”?")
+}

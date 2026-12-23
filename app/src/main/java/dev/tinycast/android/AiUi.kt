@@ -60,17 +60,23 @@ internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNo
     Command(TextAction.REWRITE.id, "Rewrite text", "Make text clearer with AI", icon = "note", keywords = "ai improve rephrase"),
     Command(TextAction.TRANSLATE.id, "Translate text", "Translate with AI", icon = "note", keywords = "ai language"),
     Command(TextAction.SUMMARIZE.id, "Summarize text", "Shorten text to its main points with AI", icon = "note", keywords = "ai summary tldr"),
+    *ai.library.actions.filter { it.builtIn == null }.map { Command(it.id, it.name, "Your text action", icon = "note", keywords = "ai text prompt") }.toTypedArray(),
+    Command("ai-new-action", "Create a text action", "Save a prompt you can run on any text", icon = "note", keywords = "ai prompt custom new quick action"),
+    Command("ai-library", "AI actions and presets", "Edit prompts, chat presets and custom instructions", icon = "settings", keywords = "ai prompt model edit system instructions"),
     Command("ai-setup", "AI settings", "Provider, model and API key", icon = "settings", keywords = "ai provider key model openai anthropic remove")
 )
 
 /** Returns false for a command that isn't an AI command. */
 internal fun PaletteStore.runAiCommand(id: String): Boolean {
-    val action = TextAction.entries.firstOrNull { it.id == id }
-    if (action != null) openTextAction(action)
-    else if (id in setOf("ai-setup", "ai-chat", "ai-chats")) { dialog = id; focusEpoch++ }
+    if (ai.library.action(id) != null) openTextAction(id)
+    else if (id == "ai-new-action") editAi(AiLibraryCodec.ACTION)
+    else if (id in setOf("ai-setup", "ai-chat", "ai-chats", "ai-library")) { dialog = id; focusEpoch++ }
     else return false
     return true
 }
+
+/** Opens the editor for a text action or preset, or for a new one when [target] is only its prefix. */
+internal fun PaletteStore.editAi(target: String) { dialog = "ai-edit $target"; focusEpoch++ }
 
 @Composable
 internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () -> Unit) {
@@ -80,6 +86,8 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
     val back = { if (fromChat) { fromChat = false; store.dialog = "ai-chat" } else close() }
     val backLabel = if (fromChat) "Back to chat" else "Back to commands"
     fun showChat() { fromChat = false; store.dialog = "ai-chat" }
+    val editor = viewModel<AiEditor>()
+    store.dialog?.takeIf { it.startsWith("ai-edit ") }?.let { route -> LaunchedEffect(route) { editor.open(route.removePrefix("ai-edit ")); store.dialog = "ai-library" } }
     when (store.dialog) {
         "ai-chat" -> AiChatScreen(ai, copy, {
             fromChat = true
@@ -91,6 +99,7 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
             AiSetupForm(ai) { store.message = "AI is on"; showChat() }
             McpSettingsSection(ai.mcp, ai.config != null)
         }
+        "ai-library" -> AiLibrarySection(store, embedded = false, back)
         "ai-text" -> store.textAction?.let { TextActionScreen(it, copy, null) { close(); store.textAction = null } }
     }
 }
@@ -290,7 +299,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     fun save(done: () -> Unit) = work("Saving…") {
         val endpoint = endpoint()
         val name = model.trim()
-        val known = models.firstOrNull { it.id == name } ?: AiModel(name, name, ai.config?.takeIf { it.endpoint == endpoint && it.model == name }?.maxOutput)
+        val known = models.firstOrNull { it.id == name } ?: AiModel(name, name, ai.config?.takeIf { it.endpoint == endpoint && it.model == name }?.use?.model?.maxOutput)
         ai.configure(provider, endpoint, key.trim(), known)
         reset(); done()
     }
@@ -305,7 +314,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
 
 /** Without autocorrect, which changes http:// to https:// and rewrites model names. */
 @Composable
-private fun AiExactField(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, modifier: Modifier) = OutlinedTextField(value, change,
+internal fun AiExactField(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, modifier: Modifier) = OutlinedTextField(value, change,
     label = { Text(label, fontSize = 12.sp) }, placeholder = { Text(placeholder, fontSize = 13.sp) }, singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false), shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
     modifier = modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))

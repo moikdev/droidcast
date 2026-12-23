@@ -54,7 +54,8 @@ internal data class AiEndpoint(val format: AiFormat, val base: String) {
     }
 }
 
-internal data class AiModel(val id: String, val name: String, val maxOutput: Int? = null)
+/** [efforts] and [images] are what the provider's model list says; null [images] means it doesn't say. */
+data class AiModel(val id: String, val name: String, val maxOutput: Int? = null, val efforts: List<String> = emptyList(), val images: Boolean? = null)
 internal data class AiTurn(val user: Boolean, val text: String)
 /** Ephemeral round-trip exchange kept only inside one live turn; never saved to chat history. */
 internal data class AiToolExchange(val assistantText: String, val calls: List<McpToolCall>, val results: List<McpToolResult>)

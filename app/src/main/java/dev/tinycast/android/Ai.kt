@@ -9,7 +9,11 @@ import androidx.compose.runtime.*
 import kotlinx.coroutines.*
 import java.util.UUID
 
-internal data class AiConfig(val provider: AiProvider, val endpoint: AiEndpoint, val model: String, val maxOutput: Int?, val hasKey: Boolean)
+internal data class AiConfig(val provider: AiProvider, val endpoint: AiEndpoint, val use: AiModelUse, val hasKey: Boolean) {
+    val model get() = use.model.id
+    /** The model picked for an action or preset, unless it belongs to a provider that is no longer set up. */
+    fun use(choice: AiModelChoice?): AiModelUse = choice?.takeIf { it.provider == provider.id }?.use ?: use
+}
 
 internal class AiMessage(val user: Boolean, text: String, state: AiMessageState = AiMessageState.COMPLETE, note: String? = null) {
     var text by mutableStateOf(text)
@@ -43,6 +47,7 @@ internal class Ai private constructor(private val app: Application) {
     private val keys = AiKeyStore(prefs)
     private val saved = AiChatStore(app)
     val mcp = McpManager.get(app)
+    val library = AiLibrary(app)
     private var reply: Job? = null
     private var search: Job? = null
 
@@ -77,7 +82,7 @@ internal class Ai private constructor(private val app: Application) {
         val provider = AiProvider.entries.firstOrNull { it.id == prefs.getString("provider", null) } ?: return null
         val endpoint = try { AiEndpoint.parse(provider.format, prefs.getString("address", "")!!, prefs.getBoolean("localHttp", false)) } catch (_: AiFailure) { return null }
         val model = prefs.getString("model", "")!!.takeIf(AiProtocol::validModel) ?: return null
-        return AiConfig(provider, endpoint, model, prefs.getInt("maxOutput", 0).takeIf { it > 0 }, prefs.contains(AiKeyStore.PREFERENCE))
+        return AiConfig(provider, endpoint, AiModelUse(AiModel(model, model, prefs.getInt("maxOutput", 0).takeIf { it > 0 })), prefs.contains(AiKeyStore.PREFERENCE))
     }
 
     /** The key to use for [endpoint]: the one just typed, or the saved one if it belongs to this address. */
@@ -127,18 +132,20 @@ internal class Ai private constructor(private val app: Application) {
     private fun offerTextActions(on: Boolean) = app.packageManager.setComponentEnabledSetting(ComponentName(app, TextActionActivity::class.java),
         if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
 
-    suspend fun ask(turns: List<AiTurn>, instructions: String?, update: (String) -> Unit): AiOutcome {
+    suspend fun ask(turns: List<AiTurn>, instructions: String?, choice: AiModelChoice?, update: (String) -> Unit): AiOutcome {
         val config = config ?: throw AiFailure("Add a provider in AI settings first.")
         val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
-        return AiClient(config.endpoint, key).reply(AiRequest(config.model, turns, instructions, config.maxOutput)) { withContext(Dispatchers.Main) { update(it) } }
+        return AiClient(config.endpoint, key).reply(request(config.use(choice), turns, instructions)) { withContext(Dispatchers.Main) { update(it) } }
     }
+
+    private fun request(use: AiModelUse, turns: List<AiTurn>, instructions: String?) = AiRequest(use.model.id, turns, instructions, use.model.maxOutput)
 
     private suspend fun askWithTools(turns: List<AiTurn>, chatId: String, message: AiMessage, update: (String) -> Unit): AiOutcome {
         val config = config ?: throw AiFailure("Add a provider in AI settings first.")
         val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
         val client = AiClient(config.endpoint, key)
         if (!mcp.enabled) {
-            return client.reply(AiRequest(config.model, turns, null, config.maxOutput)) { withContext(Dispatchers.Main) { update(it) } }
+            return client.reply(request(config.use, turns, null)) { withContext(Dispatchers.Main) { update(it) } }
         }
         val last = turns.lastOrNull() ?: return AiOutcome(false, "Enter a message.")
         val mention = McpMentions.parse(last.text, mcp.activeSlugs())
@@ -147,7 +154,7 @@ internal class Ai private constructor(private val app: Application) {
         val byWireName = tools.associateBy { it.wireName }
         val connectNote = connectNotes.takeIf { it.isNotEmpty() }?.joinToString("\n")
         if (tools.isEmpty()) {
-            val outcome = client.reply(AiRequest(config.model, scopedTurns, null, config.maxOutput)) { withContext(Dispatchers.Main) { update(it) } }
+            val outcome = client.reply(request(config.use, scopedTurns, null)) { withContext(Dispatchers.Main) { update(it) } }
             return if (connectNote != null && outcome.note == null) outcome.copy(note = "MCP unavailable: $connectNote") else outcome
         }
 
@@ -159,7 +166,7 @@ internal class Ai private constructor(private val app: Application) {
         while (true) {
             round++
             var roundText = ""
-            val outcome = client.reply(AiRequest(config.model, scopedTurns, null, config.maxOutput, tools, exchanges)) {
+            val outcome = client.reply(request(config.use, scopedTurns, null).copy(tools = tools, toolExchanges = exchanges)) {
                 roundText = it
                 withContext(Dispatchers.Main) { update(it) }
             }
