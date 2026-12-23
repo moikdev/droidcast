@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     val store: PaletteStore by viewModels()
     var shortcutEnabled by mutableStateOf(false)
     private val modifierShortcuts = ModifierShortcutObserver()
+    private val calendar = CalendarActions(this)
     private var documentNameJob: Job? = null
     private var documentOpenJob: Job? = null
     private val documentReader by lazy { DocumentProviderQueries(applicationContext.contentResolver) }
@@ -104,6 +105,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             store.expireTextReview(store.textReview?.origin ?: if (savedInstanceState.getBoolean("text-review-shared")) TextInputOrigin.SHARE else TextInputOrigin.SELECTION)
             scrubTextIntent(intent)
         } else if (isTextIntent(intent)) scrubTextIntent(intent)
+        calendar.start()
         setContent {
             val windowFocused = LocalWindowInfo.current.isWindowFocused
             LaunchedEffect(store.pendingShortcut, store.loading, store.folderSearch.loading, windowFocused) {
@@ -254,7 +256,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Droidcast", text))
         store.message = "Copied to clipboard"
     }
-    private fun open(intent: Intent, unavailableMessage: String = "No available app can open this item"): Boolean {
+    internal fun open(intent: Intent, unavailableMessage: String = "No available app can open this item"): Boolean {
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             finish()
@@ -279,6 +281,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
         if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
+        if (calendar.run(command)) return
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
@@ -300,6 +303,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             }
             Kind.SNIPPET -> openSnippet(command.id, preview = false)
             Kind.FILE -> openRecentDocument(command)
+            Kind.EVENT -> Unit // Handled by CalendarActions above.
             Kind.EXTENSION -> {
                 val parts = command.payload.split('/', limit = 2)
                 val extension = store.extensions.installed.firstOrNull { it.listing.id == parts[0] }
