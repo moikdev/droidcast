@@ -54,6 +54,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     when (dialog) {
         "updates" -> UpdatesPalette(store.updates, close)
+        "calculator-history" -> CalculatorHistoryScreen(store, copy, close)
         "note", "link", "clip", "snippet" -> Editor(store, dialog, close)
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, copy, close) }
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {

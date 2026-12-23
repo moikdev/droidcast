@@ -43,6 +43,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     var snippets by mutableStateOf(read("snippets")); private set
     var files by mutableStateOf(read("files")); private set
     var pins by mutableStateOf(readPins()); private set
+    val calculatorHistory = CalculatorHistory(application, viewModelScope)
     var usage by mutableStateOf(readMap("usage")); private set
     var aliases by mutableStateOf(readAliases()); private set
     private var queryValue by mutableStateOf("")
@@ -151,6 +152,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     private fun catalog(): List<Command> = (listOf(
         Command("calculator", "Calculator", "Math, percentages & unit conversions", icon = "calculator", keywords = "math convert units temperature length weight", alias = "calc"),
         Command("emoji", "Search Emoji & Symbols", "Offline emoji, flags and common text symbols", icon = "keyboard", keywords = "emoji smiley face unicode characters picker symbols"),
+        Command("calculator-history", "Calculator history", "Find and copy answers you used before", icon = "calculator", keywords = "math previous results past saved calculations"),
         Command("new-note", "Create a note", "Capture a thought without breaking your flow", icon = "note", keywords = "write markdown new memo", alias = "note"),
         Command("browse-files", "Open a document", "Browse device & connected storage", icon = "folder", keywords = "file document storage picker", alias = "files"),
         Command("search-files", "Search files", "Search names and paths in folders you choose", icon = "folder", keywords = "file folder filename index find"),
@@ -241,7 +243,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         super.onCleared()
     }
 
-    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets)
+    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets, calculations = calculatorHistory.entries)
     fun restorePlan(): RestorePlan = BackupPlanner.plan(backupSnapshot(), requireNotNull(backupDocument), restoreCategories, restorePolicy,
         catalog().filter { it.kind !in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET) }.associate { it.id to it.alias } + aliases.filterKeys { it.startsWith("files:") }, shortcutConfiguration.bindings.filterKeys { it.startsWith("files:") })
     fun beginBackup() { backupError = null; backupDocument = null; dialog = "backup" }
@@ -306,6 +308,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 BackupCategory.LINKS -> put("links", encodeItems(data.links))
                 BackupCategory.CLIPS -> put("clips", encodeItems(data.clips))
                 BackupCategory.SNIPPETS -> put("snippets", encodeItems(data.snippets))
+                BackupCategory.CALCULATIONS -> put(CalculatorHistory.ITEMS, CalculationRules.encode(data.calculations).toString())
                 BackupCategory.PREFERENCES -> {
                     put("pins", data.pins + pins.filter { it.startsWith("files:") })
                     put("aliases", JSONObject(data.aliases + aliases.filterKeys { it.startsWith("files:") }).toString())
