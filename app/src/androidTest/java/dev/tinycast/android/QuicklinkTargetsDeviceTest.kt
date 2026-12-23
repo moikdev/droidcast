@@ -169,7 +169,7 @@ class QuicklinkTargetsDeviceTest {
         assertEquals("intent://example.com/{query}#Intent;scheme=https;package=${expected.id};end", saved.body)
         val backup = BackupCodec.encode(BackupData(links = listOf(saved)), setOf(BackupCategory.LINKS))
         assertEquals(listOf(saved), BackupCodec.decode(backup).data.links)
-        search("Quicklink app"); compose.onNodeWithTag("result-${saved.id}").assertTextContains("https://example.com/{query}", substring = true)
+        search("Quicklink app"); compose.onNodeWithTag("result-${saved.id}").assertContentDescriptionContains("https://example.com/{query}", substring = true)
         click("result-${saved.id}")
         field("Argument").performTextInput("a b"); press(KeyEvent.KEYCODE_ENTER)
         awaitOpened().let { assertEquals("https://example.com/a%20b", it.dataString); assertEquals(expected.id, it.`package`); assertNull(it.component) }
@@ -233,12 +233,28 @@ class QuicklinkTargetsDeviceTest {
         }))
         context.contentResolver.openOutputStream(media!!)!!.use { it.write("quicklink fixture".toByteArray()) }
     }
-    private fun tapPicker(text: String) = requireNotNull(device.wait(Until.findObject(By.pkg(picker).text(text)), 10_000)) { "No picker control: $text" }.click()
-    private fun showDownloads() {
-        assertTrue(device.wait(Until.hasObject(By.pkg(picker)), 10_000)); device.waitForIdle()
-        requireNotNull(device.wait(Until.findObject(By.desc("Show roots")), 10_000)).click(); device.waitForIdle()
-        (device.wait(Until.findObject(By.res("android:id/title").text("Downloads")), 3000) ?: device.findObject(By.res("android:id/title").text("Download"))).click()
-        device.waitForIdle()
+    private fun tapNow(selector: androidx.test.uiautomator.BySelector) = try { device.findObject(selector)?.click() != null }
+        catch (_: androidx.test.uiautomator.StaleObjectException) { false }
+    private fun tapPicker(text: String) {
+        val end = android.os.SystemClock.uptimeMillis() + 10_000
+        while (!tapNow(By.pkg(picker).text(text))) { if (android.os.SystemClock.uptimeMillis() > end) missingControl(text); device.waitForIdle(300) }
+    }
+    private fun missingControl(text: String): Nothing {
+        device.takeScreenshot(java.io.File(context.filesDir, "quicklink-picker.png"))
+        throw AssertionError("No picker control: $text")
+    }
+    /** The picker opens wherever it was last used, so go to Downloads until [text] is listed. */
+    private fun tapInDownloads(text: String) {
+        assertTrue(device.wait(Until.hasObject(By.pkg(picker)), 10_000))
+        val end = android.os.SystemClock.uptimeMillis() + 20_000
+        while (true) {
+            device.waitForIdle()
+            if (tapNow(By.pkg(picker).text(text))) return
+            // A folder picker can start at the storage root, which lists the same place as "Download".
+            tapNow(By.res("android:id/title").text("Downloads")) || tapNow(By.res("android:id/title").text("Download")) || tapNow(By.desc("Show roots"))
+            if (android.os.SystemClock.uptimeMillis() > end) missingControl(text)
+            Thread.sleep(700)
+        }
     }
     private fun awaitEditorFile(title: String) = compose.waitUntil(15_000) {
         compose.onAllNodes(hasTestTag("quicklink-file") and hasText(title)).fetchSemanticsNodes().isNotEmpty() && compose.activity.hasWindowFocus()
@@ -248,7 +264,7 @@ class QuicklinkTargetsDeviceTest {
         makeFile()
         search("Create a quicklink"); click("result-new-link")
         compose.onNodeWithTag("quicklink-choose-file").performScrollTo().performClick()
-        showDownloads(); tapPicker("$name.txt")
+        tapInDownloads("$name.txt")
         awaitEditorFile("$name.txt")
         compose.onNodeWithTag("editor-title").assertTextContains("$name.txt")
         click("save-editor")
@@ -302,7 +318,7 @@ class QuicklinkTargetsDeviceTest {
         device.executeShellCommand("mkdir -p /sdcard/Download/$name")
         search("Create a quicklink"); click("result-new-link")
         compose.onNodeWithTag("quicklink-choose-folder").performScrollTo().performClick()
-        showDownloads(); tapPicker(name); tapPicker("USE THIS FOLDER"); tapPicker("ALLOW")
+        tapInDownloads(name); tapPicker("USE THIS FOLDER"); tapPicker("ALLOW")
         awaitEditorFile(name)
         compose.onNodeWithTag("quicklink-app").assertDoesNotExist()
         click("save-editor")

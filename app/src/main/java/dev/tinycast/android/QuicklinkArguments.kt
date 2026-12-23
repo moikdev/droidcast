@@ -227,8 +227,9 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
     val missing = state.missing(item.id, field)
     val requester = state.requester(item.id, field.name)
     val edge = when { focused -> PaletteTheme.accent; missing -> MaterialTheme.colorScheme.error; else -> PaletteTheme.border }
-    val box = Modifier.fillMaxWidth().padding(vertical = 5.dp).heightIn(min = 38.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
-        .background(PaletteTheme.control).border(1.dp, edge, RoundedCornerShape(PaletteTheme.rowRadius)).padding(horizontal = 10.dp, vertical = 6.dp)
+    // The minimum includes the padding, so rounding never makes a field taller than the search row.
+    val box = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 5.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
+        .background(PaletteTheme.control).border(1.dp, edge, RoundedCornerShape(PaletteTheme.rowRadius)).padding(horizontal = 10.dp, vertical = 4.dp)
     val described = when {
         field.required -> "$label, required"
         field.default.isNullOrEmpty() -> "$label, optional"
