@@ -358,6 +358,12 @@ class FolderDeviceTest {
         compose.onNodeWithTag("search").performTextReplacement(name)
         val row = By.pkg(context.packageName).descStartsWith("$name.")
         assertTrue("Cached result is visible", device.wait(Until.hasObject(row), 7000))
+        // On a wide screen a tap opens only the selected row, so wait until the new search has selected it.
+        compose.waitUntil(7000) { compose.runOnUiThread {
+            val store = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<MainActivity>().single().store
+            !store.folderSearch.searching && store.results().getOrNull(store.selected)?.title == name
+        } }
+        compose.waitForIdle()
         val source = "/sdcard/Download/$rootName/$path"
         device.executeShellCommand("mv $source ${source}-moved")
         val siblings = device.executeShellCommand("ls ${source.substringBeforeLast('/')}").lineSequence().toSet()
@@ -379,6 +385,7 @@ class FolderDeviceTest {
             assertTrue(device.takeScreenshot(File(evidence, "moved-$kind-cached.png")))
             device.findObject(row).click()
             compose.waitUntil(8000) {
+                testAutomation().clearCacheForTest()
                 attempts.isNotEmpty() || device.hasObject(By.pkg(context.packageName).text(message))
             }
             val hasMessage = device.hasObject(By.pkg(context.packageName).text(message))
@@ -897,7 +904,7 @@ class FolderDeviceTest {
         compose.onNodeWithTag("file-type-ARCHIVES").performScrollTo().performClick()
         compose.onNodeWithTag("search").performTextReplacement("")
         compose.waitUntil(5000) {
-            runCatching { compose.onNodeWithText("Bundle.zip", useUnmergedTree = true).assertIsDisplayed() }.isSuccess
+            runCatching { compose.onNode(hasText("Bundle.zip") and hasAnyAncestor(hasTestTag("results")), useUnmergedTree = true).assertIsDisplayed() }.isSuccess
         }
         assertTrue(device.wait(Until.hasObject(By.descStartsWith("Bundle.zip.")), 5000))
         assertFalse(device.hasObject(By.descStartsWith("Unclassified recent fixture.txt.")))
