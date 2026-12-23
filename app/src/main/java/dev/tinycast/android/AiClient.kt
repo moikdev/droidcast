@@ -22,7 +22,7 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
 
     /** [update] receives the whole reply so far, and always its last state before this returns or fails. */
     suspend fun reply(request: AiRequest, update: suspend (String) -> Unit): AiOutcome =
-        exchange(endpoint.chatUrl, AiProtocol.body(endpoint.format, request)) { connection, deadline ->
+        exchange(endpoint.chatUrl, withContext(Dispatchers.Default) { AiProtocol.body(endpoint.format, request) }) { connection, deadline ->
             if (connection.contentType?.substringBefore(';')?.trim()?.equals("text/event-stream", true) != true)
                 throw AiFailure("This address didn't answer with an AI reply. Check it in AI settings.")
             val reply = AiReply(endpoint.format, key)
@@ -42,7 +42,7 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
                     if (received > MAX_STREAM_CHARS) throw AiFailure("The provider sent too much data, so Droidcast stopped it.")
                     if (System.nanoTime() > deadline) throw AiFailure("This reply took too long, so Droidcast stopped it.")
                     parser.accept(buffer, count)
-                    if (System.nanoTime() >= next) { show(); next = System.nanoTime() + UPDATE_NANOS }
+                    if (System.nanoTime() >= next) { show(); next = System.nanoTime() + UPDATE_NANOS + shown.length * UPDATE_NANOS_PER_CHAR }
                 }
                 reply.finish()
             } catch (failure: IOException) {
@@ -114,5 +114,7 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
         const val MAX_STREAM_CHARS = 8_000_000L
         const val ERROR_NANOS = 5_000_000_000L
         const val UPDATE_NANOS = 60_000_000L
+        // Every update lays out the whole reply again, so a long one is shown less often.
+        const val UPDATE_NANOS_PER_CHAR = 10_000L
     }
 }

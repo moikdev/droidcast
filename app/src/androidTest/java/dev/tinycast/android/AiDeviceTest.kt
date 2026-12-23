@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Intent
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.test.*
@@ -12,6 +13,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -40,6 +46,7 @@ class AiDeviceTest {
     private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     private val requests = LinkedBlockingQueue<String>()
     private val replies = LinkedBlockingQueue<(OutputStream) -> Unit>()
+    @Volatile private var beforeModels: () -> Unit = {}
 
     @Before fun start() {
         clean()
@@ -51,7 +58,7 @@ class AiDeviceTest {
             while (read < length) read += input.read(body, read, length - read)
             requests += head.joinToString("\n") + "\n\n" + String(String(body).toByteArray(Charsets.ISO_8859_1))
             val out = it.getOutputStream()
-            if (head[0].startsWith("GET")) out.head("application/json", body = """{"data":[{"id":"mock-chat"},{"id":"mock-other"}]}""") else replies.take()(out)
+            if (head[0].startsWith("GET")) { beforeModels(); out.head("application/json", body = """{"data":[{"id":"mock-chat"},{"id":"mock-other"}]}""") } else replies.take()(out)
         } } } } }
     }
     @After fun stop() { clean(); server.close() }
@@ -171,6 +178,89 @@ class AiDeviceTest {
         compose.onNodeWithTag("ai-set-up").assertIsDisplayed()
         assertFalse(offered())
         compose.runOnUiThread { assertTrue(store.command("ai-chat") == null && store.command("ai-chats") != null) }
+    }
+
+    @Test fun aReaderKeepsTheirPlaceWhileAReplyGrowsFinishesAndRotates() {
+        setUp(); run("ai-chat")
+        val more = CountDownLatch(1); val finish = CountDownLatch(1)
+        replies += { out -> out.head(); out.say((1..120).joinToString("\n\n") { "Line $it" }); more.await(20, TimeUnit.SECONDS)
+            out.say((1..40).joinToString("") { "\n\nLater $it" }); finish.await(20, TimeUnit.SECONDS); out.end() }
+        send("Write a lot")
+        shows("ai-answer", "Line 120")
+        compose.onNodeWithTag("ai-messages").performTouchInput { swipeDown(durationMillis = 500) }
+        compose.waitForIdle()
+        fun top() = compose.onNodeWithTag("ai-answer").fetchSemanticsNode().positionInRoot.y
+        val before = top()
+        more.countDown()
+        shows("ai-answer", "Later 40")
+        compose.waitForIdle()
+        assertEquals("The text moved while it was being read", before, top(), 2f)
+        // Nothing on screen says that a reply finished, so TalkBack is told.
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeAndWaitForEvent({ finish.countDown() },
+            { it.eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT && it.text.toString().contains("Reply finished") }, 10_000)
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-copy").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("ai-copy").assertIsNotDisplayed()
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-copy").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("ai-copy").assertIsNotDisplayed()
+    }
+
+    @Test fun aFailureThatArrivesAfterStopIsIgnored() {
+        setUp(); run("ai-chat")
+        val fail = CountDownLatch(1)
+        replies += { out -> fail.await(20, TimeUnit.SECONDS); out.head("application/json", "401 Unauthorized", "{}") }
+        send("Hello")
+        shows("ai-replying", "Replying")
+        requests.poll(5, TimeUnit.SECONDS)
+        // The failure is waiting for the main thread when Stop is pressed.
+        compose.runOnUiThread { fail.countDown(); Thread.sleep(1500); ai.stop() }
+        compose.waitForIdle()
+        shows("ai-note", "Stopped.")
+        compose.runOnUiThread { assertEquals(AiMessageState.STOPPED, ai.chat.messages.last().state) }
+    }
+
+    @Test fun setupFinishesAfterItsScreenClosesAndShowsAChangeMadeElsewhere() {
+        run("ai-setup")
+        val endpoint = AiEndpoint.parse(AiFormat.OPENAI, "http://127.0.0.1:${server.localPort}/v1", true)
+        compose.runOnUiThread {
+            val screen = CoroutineScope(Job() + Dispatchers.Main.immediate)
+            screen.launch { ai.configure(AiProvider.CUSTOM, endpoint, key, AiModel("mock-chat", "mock-chat")) }
+            screen.cancel()
+        }
+        compose.waitUntil(10_000) { ai.config?.endpoint == endpoint }
+        field("ai-model").assertTextContains("mock-chat")
+        field("ai-address").assertTextContains(endpoint.base)
+        compose.runOnUiThread { runBlocking { ai.remove() } }
+        compose.waitForIdle()
+        field("ai-address").assertTextContains("https://api.openai.com/v1")
+    }
+
+    @Test fun aModelListThatArrivesAfterAnotherProviderIsPickedIsDropped() {
+        val asked = CountDownLatch(1); val release = CountDownLatch(1)
+        beforeModels = { asked.countDown(); release.await(10, TimeUnit.SECONDS) }
+        run("ai-setup")
+        field("ai-provider-custom").performClick()
+        field("ai-address").performTextReplacement("http://127.0.0.1:${server.localPort}/v1")
+        field("ai-local-http").performClick()
+        field("ai-models").performClick()
+        assertTrue(asked.await(10, TimeUnit.SECONDS))
+        field("ai-provider-openai").performClick()
+        release.countDown()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-setup-busy").fetchSemanticsNodes().isEmpty() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("ai-model-mock-chat").assertDoesNotExist()
+    }
+
+    @Test fun typingASearchDoesNotQueueOneScanPerKey() {
+        AiChatStore(context).use { chats -> repeat(60) { chats.put(AiSavedChat("big$it", "Big $it", 1L + it), 0, listOf(AiSavedMessage(false, "x".repeat(200_000), AiMessageState.COMPLETE, null))) } }
+        fun time(work: () -> Unit): Long { val start = System.nanoTime(); compose.runOnUiThread(work)
+            compose.waitUntil(60_000) { ai.chats?.size == 1 }; return (System.nanoTime() - start) / 1_000_000 }
+        val one = time { ai.find("Big 7") }
+        compose.runOnUiThread { ai.find("") }
+        compose.waitUntil(10_000) { ai.chats?.size == 60 }
+        val many = time { repeat(100) { ai.find("none $it") }; ai.find("Big 8") }
+        assertTrue("One search took $one ms, 101 took $many ms", many < one * 5 + 1000)
     }
 
     @Test fun storageRepairsInterruptedRepliesAndKeepsItsLimit() {
