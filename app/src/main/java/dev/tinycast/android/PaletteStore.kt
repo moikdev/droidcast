@@ -155,6 +155,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("browse-files", "Open a document", "Browse device & connected storage", icon = "folder", keywords = "file document storage picker", alias = "files"),
         Command("search-files", "Search files", "Search names and paths in folders you choose", icon = "folder", keywords = "file folder filename index find"),
         Command("search-folders", "Search folders", "Choose, refresh and manage searchable folders", icon = "folder", keywords = "directory scope grant index"),
+        Command(MenuSearch.COMMAND, "Search app actions", "Find and press a control in the app behind Droidcast", icon = "app", keywords = "menu bar items buttons controls frontmost screen"),
         Command("folder-add", "Add search folder", "Choose a folder with Android's system picker", icon = "folder", keywords = "directory scope choose grant"),
         Command("new-link", "Create a quicklink", "Turn a website or search into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
         Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),

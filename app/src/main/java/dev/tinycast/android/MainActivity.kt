@@ -168,7 +168,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         outState.putBoolean("text-review-shared", store.textReview?.origin == TextInputOrigin.SHARE)
         super.onSaveInstanceState(outState)
     }
-    override fun onStop() { if (!isChangingConfigurations) store.cancelShortcutRecording(); super.onStop() }
+    override fun onStop() { MenuSearch.paletteStopped(); if (!isChangingConfigurations) store.cancelShortcutRecording(); super.onStop() }
     fun acceptShortcut(token: String?, toggleExisting: Boolean = false) {
         val request = ShortcutRuntime.requests.consume(token)
         cancelDocumentOpen()
@@ -182,6 +182,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     }
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == MenuSearch.SHOW) { receive(intent); return }
         cancelDocumentOpen()
         modifierShortcuts.clear(); store.clearModifierRecording()
         if (store.backupBusy) {
@@ -208,6 +209,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             scrubTextIntent(intent)
             return
         }
+        if (intent.action == MenuSearch.SHOW) { MenuSearch.returned(); store.dialog = MenuSearch.COMMAND; return }
         if (intent.action == "dev.droidcast.SHOW_FILES") { store.filter("Files"); return }
         if (intent.action == ShortcutRuntime.ACTION) { acceptShortcut(intent.getStringExtra(ShortcutRuntime.TOKEN)); return }
         if (isTextIntent(intent)) {
@@ -332,6 +334,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                     if (text.isNullOrBlank()) store.message = "No clipboard text available. Copy some text first."
                     else { store.editing = SavedItem("", text.take(60).lineSequence().first(), text); store.dialog = "clip" }
                 }
+                MenuSearch.COMMAND -> { store.dialog = MenuSearch.COMMAND; MenuSearch.read(this) }
                 "shortcuts" -> openSettings("shortcuts")
                 "configure-command" -> openSettings("shortcuts", command.payload)
                 "configure-shortcut" -> openSettings("shortcuts", command.payload, "hotkey")

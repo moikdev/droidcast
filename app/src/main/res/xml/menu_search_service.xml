@@ -1,0 +1,7 @@
+<!-- Separate from keyboard_service.xml, which must stay unable to read window content. No event types: nothing is observed. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/menu_search_description"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRetrieveInteractiveWindows|flagReportViewIds"
+    android:canRetrieveWindowContent="true"
+    android:settingsActivity="dev.tinycast.android.MainActivity"/>
