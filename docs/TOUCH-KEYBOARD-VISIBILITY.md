@@ -4,6 +4,12 @@
 
 Actual pointer Hide reveals the selected launcher result or Emoji cell; pointer Show returns to editing with the exact query, selection range, category/filter, selected result, route and focus intact. Selected launcher text retains 14 sp. This covers the selected target; long rows, the whole grid and every footer line are not certified. The enlarged Emoji footer can still require scrolling after Hide. Narrow phone layouts retain their existing controls.
 
+## When Android never shows the keyboard
+
+Android 16 can accept a request to show the keyboard and then never show it. It drops every repeated request until the first one ends, about ten seconds later, so pressing **Show** again does nothing ([#200](https://github.com/moikdev/droidcast/issues/200)). If the keyboard is still hidden 1.5 seconds after **Show**, Droidcast withdraws the request and asks once more. Pressing the button again, leaving the search or losing focus cancels that retry.
+
+The retry belongs to this button only. It does not cover the keyboard request Android makes itself when a search field is tapped. `KeyboardStallDeviceTest` causes the fault with a test keyboard that ignores one request.
+
 ## Sources and binary boundaries
 
 The executed app is the exact archived `f30bebd6c414307a5b5fe690d80dfffe5fc58ccc` binary:
