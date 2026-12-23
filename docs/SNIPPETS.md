@@ -36,7 +36,7 @@ References expand five levels deep. A reference that would repeat an open snippe
 ## Not implemented
 
 - Droidcast does not watch what you type in other apps, so a keyword never expands by itself outside the palette. Pasting is up to you.
-- Tinycast's Markdown snippet files and the encrypted Raycast export are not read yet ([#24](https://github.com/moikdev/droidcast/issues/24)).
+- Snippets come in with a whole [Tinycast backup or Raycast export](FOREIGN-IMPORT.md). A single Markdown snippet file can't be imported by itself ([#24](https://github.com/moikdev/droidcast/issues/24)).
 
 ## Verified on Android
 
