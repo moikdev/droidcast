@@ -183,6 +183,11 @@ class NoteEditingDeviceTest {
         compose.waitUntil(3000) { ui { field.layout.run { val line = getLineForVertical(scroll.scrollY + scroll.height / 2); field.text.getSpans(getLineStart(line), getLineEnd(line), NoteLookSpan::class.java).isNotEmpty() } } }
         val top = ui { scroll.scrollY to field.layout.getLineStart(field.layout.getLineForVertical(scroll.scrollY)) }
         SystemClock.sleep(300); assertEquals("The text stays still", top, ui { scroll.scrollY to field.layout.getLineStart(field.layout.getLineForVertical(scroll.scrollY)) })
+        // A finger's way down passes many lines that get their styles late, with the cursor still at the top.
+        repeat(12) { ui { scroll.scrollBy(0, scroll.height / 2) }; SystemClock.sleep(60) }
+        assertTrue("Scrolling goes on downwards", ui { scroll.scrollY } > top.first + scroll.height * 4)
+        key(KeyEvent.KEYCODE_X)
+        compose.waitUntil(3000) { ui { scroll.scrollY < scroll.height } }
     }
 
     @Test fun twoFieldsOnOneNoteAlwaysShowTheSameText() {

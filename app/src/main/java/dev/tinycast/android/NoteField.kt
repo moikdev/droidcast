@@ -48,6 +48,9 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
     private var changedAt = 0
     private var added = 0
     private var pressedBox: NoteLine? = null
+    /** The cursor moved, or its place on screen did. */
+    private var follow = true
+    private val resized = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom -> if (bottom - top < oldBottom - oldTop && isFocused) bringCaretIntoView() }
 
     init {
         id = R.id.note_text
@@ -78,10 +81,12 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         NoteEdit.between(text.toString(), draft.body)?.let(::receive)
         draft.views += this
         viewTreeObserver.addOnPreDrawListener(beforeDraw)
+        (parent as? View)?.addOnLayoutChangeListener(resized)
     }
     override fun onDetachedFromWindow() {
         draft.views -= this
         viewTreeObserver.removeOnPreDrawListener(beforeDraw)
+        (parent as? View)?.removeOnLayoutChangeListener(resized)
         super.onDetachedFromWindow()
     }
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(info); info.hintText = "Note" }
@@ -120,6 +125,7 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
     override fun onSelectionChanged(start: Int, end: Int) {
         super.onSelectionChanged(start, end)
         if (!ready || start < 0 || end < 0) return
+        follow = true
         draft.selection = NoteSpan(minOf(start, end), maxOf(start, end))
         report()
     }
@@ -159,7 +165,14 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         edit()
         if (wasComposing) context.getSystemService(InputMethodManager::class.java).restartInput(this)
     }
-    private fun bringCaretIntoView() { post { if (length() >= selectionEnd) bringPointIntoView(selectionEnd.coerceAtLeast(0)) } }
+    /** Android goes to the cursor after every new layout, so styling the lines someone scrolls to would throw them back. */
+    override fun bringPointIntoView(offset: Int): Boolean {
+        if (ready && !follow) return false
+        // It repeats the call after a layout that is still to come.
+        if (!isLayoutRequested) follow = false
+        return super.bringPointIntoView(offset)
+    }
+    private fun bringCaretIntoView() { follow = true; post { if (length() >= selectionEnd) bringPointIntoView(selectionEnd.coerceAtLeast(0)) } }
 
     // MARK: Keys
 
