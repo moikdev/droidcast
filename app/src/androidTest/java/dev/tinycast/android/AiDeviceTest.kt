@@ -175,7 +175,9 @@ class AiDeviceTest {
 
     @Test fun storageRepairsInterruptedRepliesAndKeepsItsLimit() {
         val name = "ai-test.db"; context.deleteDatabase(name)
-        AiChatStore(context, name).use { chats ->
+        // SQLiteOpenHelper is AutoCloseable only from API 29.
+        val chats = AiChatStore(context, name)
+        java.io.Closeable(chats::close).use {
             chats.put(AiSavedChat("a", "100% sure", 1), 0, listOf(AiSavedMessage(true, "hi", AiMessageState.COMPLETE, null), AiSavedMessage(false, "half", AiMessageState.REPLYING, null)))
             chats.repair()
             assertEquals(AiSavedMessage(false, "half", AiMessageState.FAILED, "The reply was interrupted."), chats.messages("a")[1])

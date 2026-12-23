@@ -83,7 +83,10 @@ class AiLibraryDeviceTest {
     private fun JSONObject.message(index: Int): JSONObject = getJSONArray("messages").getJSONObject(index)
     private fun field(tag: String) = compose.onNodeWithTag(tag).performScrollTo()
     private fun tap(tag: String) { field(tag).performClick(); compose.waitForIdle() }
-    private fun send(text: String) { compose.onNodeWithTag("ai-input").performTextReplacement(text); compose.onNodeWithTag("ai-send").performClick() }
+    private fun send(text: String) {
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-input").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("ai-input").performTextReplacement(text); compose.onNodeWithTag("ai-send").performClick()
+    }
     private fun pickModel(id: String) {
         tap("ai-edit-models")
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("inline-menu-choices").fetchSemanticsNodes().isNotEmpty() }
@@ -213,7 +216,9 @@ class AiLibraryDeviceTest {
             it.execSQL("INSERT INTO chat VALUES ('a', 'Old', 5)"); it.execSQL("INSERT INTO message VALUES ('a', 0, 1, 'hi', 'COMPLETE', NULL)")
             it.version = 1
         }
-        AiChatStore(context, name).use { chats ->
+        // SQLiteOpenHelper is AutoCloseable only from API 29.
+        val chats = AiChatStore(context, name)
+        java.io.Closeable(chats::close).use {
             val old = AiSavedMessage(true, "hi", AiMessageState.COMPLETE, null)
             assertEquals(listOf(old), chats.messages("a")); assertNull(chats.settings("a"))
             val settings = AiChatSettings(null, "Be brief.", "https://a.example", AiModelUse(AiModel("m", "m", 9, listOf("low"), false), "low"))
