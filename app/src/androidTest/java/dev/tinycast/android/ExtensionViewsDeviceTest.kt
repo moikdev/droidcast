@@ -204,6 +204,8 @@ class ExtensionViewsDeviceTest {
         compose.onNodeWithTag("extension-choice-city").performClick(); compose.onNodeWithText("Osaka").performClick(); compose.waitForIdle()
         compose.onNodeWithTag("extension-field-name").performClick()
         key(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON); copied("saved:Sari:osaka")
+        compose.waitForIdle(); Thread.sleep(300)
+        assertEquals("Releasing the keys leaves the form open", "Form", activeRoot(catalog.runtimeTree)?.optString("type"))
     }
     @Test fun aViewWithNoNativeCounterpartSaysSo() {
         open("tray")

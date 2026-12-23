@@ -618,6 +618,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
     val query = listSearch.text
     var selected by listState::selected
     val menu = remember { ExtensionActionMenuState() }
+    val shortcutPresses = remember { mutableMapOf<Pair<Int, Int>, Long>() }
     val rows = extensionListRows(root, query)
     val item=rows.getOrNull(selected.coerceIn(0,(rows.size-1).coerceAtLeast(0)))
     val actionScope=extensionActionScope(root,item,rows.size,query)
@@ -703,9 +704,13 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         keys={ event, frameFocused ->
             // Descendant buttons and links own their normal Enter/arrow keys.
             // Search receives the same list navigation explicitly below.
+            val press = event.nativeKeyEvent; val pressed = press.deviceId to press.keyCode
             val live = if (root?.optString("type") != "Grid" && catalog.runtimeError == null) liveActionScope() else null
-            val shortcut = live?.shortcutAction(event.nativeKeyEvent, root?.optString("type") == "Form")
-            if (shortcut != null) { action(shortcut, live); true }
+            val shortcut = live?.shortcutAction(press, root?.optString("type") == "Form")
+            // Submitting moves focus, often to Back, and an Enter released there would click it.
+            // The shortcut therefore owns its repeats and its release as well.
+            if (shortcutPresses[pressed] == press.downTime) { if (press.action == android.view.KeyEvent.ACTION_UP) shortcutPresses.remove(pressed); true }
+            else if (shortcut != null) { shortcutPresses[pressed] = press.downTime; action(shortcut, live); true }
             else if (frameFocused || (event.isCtrlPressed && event.key in listOf(Key.K, Key.P))) defaultKeys(event) else false
         },headerActions={
         if(failed || pasteCopy!=null)TextButton(onClick=close,modifier=Modifier.testTag("extension-error-close")){Text("Close",fontSize=11.sp)}

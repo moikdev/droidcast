@@ -19,6 +19,7 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 ## Keys and touch
 
 - Raycast's Command becomes Ctrl and Option becomes Alt. A shortcut is not shown, and does nothing, when it would take a key from typing or from Ctrl+A, C, V, X, Z, K, L or P, or when it needs both Command and Control. If two actions ask for the same keys, the first one gets them.
+- Ctrl+Enter submits a form once and leaves it open unless the extension closes it.
 - Every action and submenu is also in the **Actions** menu. Back or Escape leaves a submenu first, then the menu.
 - Ctrl+P opens the search-bar dropdown. On a phone, or with large text, the dropdown sits under the search field.
 - The next page loads when the end of the results is close. **Load more** stays for a page that did not arrive. While you filter results on the device, pages load only when you ask.
@@ -37,6 +38,19 @@ All decoding runs on four worker threads that belong to the running command. Lea
 | Network | HTTPS only, at most three redirects |
 
 SVG files are checked before they are drawn. Scripts, external references, embedded images, animation, filters, patterns and alpha masks are refused and the image counts as unavailable, so the extension's fallback is used. References inside the file may not loop, and what they expand to is limited, so a small file cannot ask for unbounded work. Of 260 logos from the svgl library, 248 pass; the rest use filters, blend modes, alpha masks, patterns or references to something missing.
+
+## What was run
+
+The captures compare the base `c39adfc7` with this branch on `Tinycast_Tablet_API_36` emulators at tablet size, phone size (1080 × 2340, 420 dpi) and phone size with 200% text. The fixture bundle was placed in the app's extension folder; the Store bundles were installed through the Store screen and need no account.
+
+| Store bundle | Command | Before | Now |
+| --- | --- | --- | --- |
+| `1weiho/svgl` | Search SVG Logos | Every logo said "Image unavailable" | Logos are drawn |
+| `thomas/hacker-news` | Hacker News | "No results", because the topic dropdown was missing | Stories, rank images, scores and the topic dropdown |
+| `Alex_/http-status-codes` | Search HTTP Status Codes | A flat list | Sections and colored icons |
+| `vimtor/wikipedia` | Search Page | Titles only, with the same icon on every action | Thumbnails, language dropdown, grouped actions with icons and keys |
+
+These runs show that those views draw. They do not certify every action in those extensions.
 
 ## Icon artwork
 

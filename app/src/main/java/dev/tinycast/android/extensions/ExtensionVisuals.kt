@@ -119,7 +119,7 @@ internal fun extensionColor(name: String): Color? = when (name) {
 internal fun metadataTint(value: Any?, fallback: Color = PaletteTheme.ink): Color {
     var color = extensionColor(metadataColorName(value)) ?: return fallback
     if ((value as? JSONObject)?.opt("adjustContrast") == false) return color
-    while (color.luminance() < .12f) color = lerp(color, Color.White, .2f).copy(alpha = color.alpha)
+    if (color.luminance() < .12f) while (color.luminance() < .35f) color = lerp(color, Color.White, .2f).copy(alpha = color.alpha)
     return color
 }
 

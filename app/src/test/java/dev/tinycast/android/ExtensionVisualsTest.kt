@@ -1,5 +1,7 @@
 package dev.tinycast.android
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import dev.tinycast.android.extensions.*
 import java.io.File
 import java.nio.file.Files
@@ -39,6 +41,11 @@ class ExtensionVisualsTest {
         assertEquals(0xffff8000.toInt(), cssColor("rgb(255, 128, 0)")); assertEquals(0x80ff0000.toInt(), cssColor("rgba(100% 0% 0% / 50%)"))
         assertEquals(0xff00ff00.toInt(), cssColor("hsl(120, 100%, 50%)")); assertEquals(0xff0000ff.toInt(), cssColor("hsl(-120deg 100% 50%)"))
         for (bad in listOf("", "#12", "#gggggg", "rgb(1,2)", "rgb(a,b,c)", "hsl(1,2,3", "url(#x)", "#١٢٣")) assertNull(bad, cssColor(bad))
+    }
+    @Test fun colorsTooDarkForThePaletteBecomeReadableUnlessTheExtensionOptsOut() {
+        for (dark in listOf("#000", "#111122", "#0000ff")) assertTrue(dark, metadataTint(dark).luminance() >= .35f)
+        assertEquals(Color(0xffff0000), metadataTint("#f00")); assertEquals(Color(0xff228833), metadataTint("#228833"))
+        assertEquals(Color.Black, metadataTint(JSONObject("""{"dark":"#000","adjustContrast":false}""")))
     }
     @Test fun darkAssetVariantIsUsedOnlyInsideThePackage() {
         val parent = Files.createTempDirectory("owned-dark-variant").toFile()
