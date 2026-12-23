@@ -262,7 +262,8 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).clearAndSetSemantics { })
             Text("▾", color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp).clearAndSetSemantics { })
         }
-        PaletteChoiceMenu(state.choosing == field.name, { state.choosing = null }, (listOfNotNull(field.default) + field.options).distinct().map { option ->
+        // Before Android 9 a closing menu gives focus to the first field on screen, so ask for this one again.
+        PaletteChoiceMenu(state.choosing == field.name, { state.choosing = null; state.wanted = field.name }, (listOfNotNull(field.default) + field.options).distinct().map { option ->
             PaletteChoice("quicklink-option-$option", option, checked = value.text == option) { state.set(item.id, field.name, TextFieldValue(option)) }
         }, title = label, returnFocus = requester)
     }

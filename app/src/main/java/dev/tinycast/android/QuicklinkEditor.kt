@@ -119,7 +119,7 @@ private fun OpenWith(store: PaletteStore, draft: PaletteEditorDraft, target: Qui
         }
         PaletteChoiceMenu(apps != null, { apps = null }, listOf(PaletteChoice("quicklink-app-default", "Default app", checked = target.app == null) { target.app = null; clearError() }) +
             apps.orEmpty().map { app -> PaletteChoice("quicklink-app-${app.id}", app.label, checked = target.app == app.id) { target.app = app.id; clearError() } },
-            title = "Open with", searchable = true)
+            title = "Open with")
     }
     problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,
         modifier = Modifier.padding(top = 4.dp).testTag("quicklink-app-problem").semantics { liveRegion = LiveRegionMode.Polite }) }

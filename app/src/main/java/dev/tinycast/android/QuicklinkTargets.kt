@@ -94,7 +94,7 @@ internal class QuicklinkDraft(body: String) {
          * (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar).
          */
         fun isBareHost(value: String): Boolean {
-            if (value.any(Char::isWhitespace)) return false
+            // Spaces after the host are fine: a placeholder can contain them.
             var host = value.takeWhile { it !in "/?#" }
             if (':' in host) {
                 val port = host.substringAfter(':')

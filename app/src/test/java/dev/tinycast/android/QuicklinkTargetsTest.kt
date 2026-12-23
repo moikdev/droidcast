@@ -55,6 +55,8 @@ class QuicklinkTargetsTest {
     @Test fun theEditorCompletesAPlainWebsiteOnly() {
         fun saved(text: String, with: String? = null) = QuicklinkDraft("").apply { this.app = with }.body(text)
         assertEquals("https://github.com/a?q={query}", saved("github.com/a?q={query}"))
+        val named = "github.com/search?q={argument name=\"Words\"}&type={argument name=\"Type\" options=\"a, b\"}"
+        assertEquals("https://$named", saved(named))
         assertEquals("https://example.com:8080/a", saved(" example.com:8080/a "))
         assertEquals("intent://example.com#Intent;scheme=https;package=$app;end", saved("example.com", app))
         for (text in listOf("localhost", "1.2.3", "10.5", "a..com", ".com", "example.com b", "example.c", "javascript:alert(1)", "tel:555", "example.com:x/a", "{query}.com x"))
