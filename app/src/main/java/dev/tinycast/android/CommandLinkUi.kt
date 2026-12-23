@@ -76,7 +76,7 @@ private fun LinkQuestion(question: CommandLinks.Question, focused: Boolean, unsa
             Text(question.command?.let { CommandLinkPolicy.visible(it.title) } ?: "Search Droidcast", fontSize = 16.sp, lineHeight = 22.sp,
                 fontWeight = FontWeight.Medium, modifier = Modifier.testTag("link-title"))
             question.command?.let { command ->
-                Text(CommandLinkPolicy.visible(command.linkDetail()).take(SHOWN), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,
+                Text(CommandLinkPolicy.visible(command.linkDetail(), lines = command.kind == Kind.SNIPPET), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,
                     modifier = Modifier.padding(top = 4.dp).testTag("link-detail"))
             }
         }
@@ -106,10 +106,13 @@ private fun LinkCard(content: @Composable ColumnScope.() -> Unit) = Surface(colo
 /** Names what will really open, since a title can say anything. */
 private fun Command.linkDetail() = when (kind) {
     Kind.APP -> "Application · ${payload.substringBefore('/')}"
-    Kind.LINK -> "Quicklink · $payload"
+    Kind.LINK -> "Quicklink · ${start(payload)}"
+    Kind.SNIPPET -> "Snippet · Copies this text to your clipboard:\n${start(payload)}"
     Kind.EXTENSION -> "Extension · $subtitle"
     else -> kind.label.removeSuffix("s")
 }
+
+private fun start(text: String) = if (text.length > SHOWN) text.take(SHOWN) + "…" else text
 
 @Composable
 internal fun commandLinkActions(store: PaletteStore, command: Command, copy: (String) -> Unit): List<Pair<String, () -> Unit>> {

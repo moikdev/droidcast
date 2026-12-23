@@ -94,6 +94,8 @@ class CommandLinkDeviceTest {
         val id = main { store.save("snippets", "$owned snippet", "First") }
         clipboard("untouched")
         send(url(id)); question("$owned snippet"); assertEquals("untouched", copied())
+        // A title can say anything, so the question shows the text that would replace the clipboard.
+        compose.onNodeWithTag("link-detail").assertTextContains("First", substring = true)
         answer("link-always"); assertEquals("First", copied())
         assertFalse(BackupCodec.encode(store.backupSnapshot(), BackupCategory.entries.toSet()).contains(CommandLinks.KEY))
 

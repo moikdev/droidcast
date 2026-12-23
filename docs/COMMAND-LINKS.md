@@ -33,13 +33,13 @@ A link may be 32,768 characters long, with 8,192 characters per value and 64 nam
 
 ## Permission
 
-Any app or web page can open a link, so Droidcast asks before it runs a command and shows what will open, with any text. Characters that hide or reorder text are spelled out, for example `[U+202E]`.
+Any app or web page can open a link, so Droidcast asks before it runs a command and shows what will open, with any text. For a snippet it shows the text that would replace your clipboard. Characters that hide or reorder text are spelled out, for example `[U+202E]`.
 
 - **Always allow** covers one command as it is now, for every app and web page. Android does not reliably say who opened a link, so there is no permission per sender.
 - It ends when the command changes: a snippet's text, a quicklink's address, or an extension's version or definition. It does not notice a change in another snippet that the allowed one refers to.
 - It never covers a link with text, and Droidcast always asks for quicklinks that open another app's address.
 - An always-allowed command does what a tap on its row does. An allowed snippet replaces your clipboard, and an allowed extension command can do whatever that extension does when you run it.
-- A second link never replaces the question on screen. An open form stays underneath, and closes only if you continue.
+- A second link never replaces the question on screen. An open form for a note, quicklink, clip or snippet stays underneath, and closes only if you continue. An extension's screen, including its forms, and shared text you are reviewing close as soon as a link arrives, as they do when you open Droidcast again.
 - The buttons wait a moment before they work, and ignore taps while another app draws over them.
 - The list stays on this device. It is not part of a backup.
 
