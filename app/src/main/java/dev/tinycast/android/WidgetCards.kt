@@ -41,13 +41,14 @@ internal fun rememberMinute(): Long {
     return now
 }
 
-/** [day] is set only when the date there differs from the date here. */
-internal data class ClockReading(val city: String, val time: String, val day: String?)
+/** [day] and its short form [shift], such as +1, are set only when the date there differs from the date here. */
+internal data class ClockReading(val city: String, val time: String, val day: String? = null, val shift: String? = null)
 
 internal fun clockReading(zone: String, city: String, now: Instant, home: ZoneId, pattern: String, locale: Locale): ClockReading {
     val there = now.atZone(ZoneId.of(zone))
-    val day = there.dayOfWeek.takeIf { there.toLocalDate() != now.atZone(home).toLocalDate() }?.getDisplayName(TextStyle.SHORT, locale)
-    return ClockReading(city, there.format(DateTimeFormatter.ofPattern(pattern, locale)), day)
+    val days = there.toLocalDate().toEpochDay() - now.atZone(home).toLocalDate().toEpochDay()
+    val time = there.format(DateTimeFormatter.ofPattern(pattern, locale))
+    return if (days == 0L) ClockReading(city, time) else ClockReading(city, time, there.dayOfWeek.getDisplayName(TextStyle.SHORT, locale), if (days > 0) "+$days" else "−${-days}")
 }
 
 internal fun cityName(zone: String, locale: Locale): String =
@@ -76,9 +77,10 @@ internal fun clockFace(scope: WidgetScope): WidgetFace {
             shown.chunked(3).forEach { column ->
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     column.forEach { clock ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(clock.city, fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            clock.day?.let { Text(it, fontSize = 11.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, maxLines = 1) }
+                            // The weekday would leave a narrow card too little room for the city.
+                            (if (scope.room / columns < 200.dp) clock.shift else clock.day)?.let { Text(it, fontSize = 11.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, maxLines = 1) }
                             Text(clock.time, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                         }
                     }

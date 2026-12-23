@@ -85,8 +85,9 @@ class WidgetsTest {
     @Test fun clocksShowTheDayOnlyWhenItDiffers() {
         val now = Instant.parse("2026-03-29T00:30:00Z")
         fun read(zone: String, home: String) = clockReading(zone, zone, now, ZoneId.of(home), "HH:mm", Locale.US)
-        assertEquals(ClockReading("Asia/Tokyo", "09:30", null), read("Asia/Tokyo", "Europe/London"))
-        assertEquals(ClockReading("America/New_York", "20:30", "Sat"), read("America/New_York", "Europe/London"))
+        assertEquals(ClockReading("Asia/Tokyo", "09:30"), read("Asia/Tokyo", "Europe/London"))
+        assertEquals(ClockReading("America/New_York", "20:30", "Sat", "−1"), read("America/New_York", "Europe/London"))
+        assertEquals(ClockReading("Asia/Tokyo", "09:30", "Sun", "+1"), read("Asia/Tokyo", "America/New_York"))
         assertEquals("06:15", read("Asia/Kathmandu", "UTC").time)
         assertEquals("After summer time starts", "02:00", clockReading("Europe/London", "", Instant.parse("2026-03-29T01:00:00Z"), ZoneId.of("UTC"), "HH:mm", Locale.US).time)
     }
