@@ -4,7 +4,20 @@ import org.json.JSONObject
 import kotlin.math.ceil
 
 internal data class ExtensionGridItem(val node: JSONObject, val key: String, val id: String, val title: String, val subtitle: String)
-internal data class ExtensionGridSection(val key: String, val title: String, val subtitle: String, val items: List<ExtensionGridItem>)
+internal data class ExtensionGridSection(val key: String, val title: String, val subtitle: String, val items: List<ExtensionGridItem>, val props: JSONObject = JSONObject())
+
+/** A section's own columns, aspectRatio, fit and inset win over the grid's. */
+internal data class GridGeometry(val columns: Int, val aspectRatio: Float, val fill: Boolean, val inset: String)
+internal fun gridGeometry(root: JSONObject, section: ExtensionGridSection, widthDp: Float): GridGeometry {
+    fun value(name: String): String = listOf(section.props, root.props()).firstOrNull { it.has(name) && !it.isNull(name) }?.optString(name).orEmpty()
+    return GridGeometry(gridColumns(widthDp, value("columns").toDoubleOrNull()?.toInt() ?: 0, root.props().optString("itemSize")),
+        gridAspectRatio(value("aspectRatio")), value("fit") == "fill", value("inset"))
+}
+/** One shared track count that every section's columns divide exactly. */
+internal fun gridTracks(columns: List<Int>): Int {
+    fun divisor(a: Int, b: Int): Int = if (b == 0) a else divisor(b, a % b)
+    return columns.fold(1) { tracks, next -> tracks / divisor(tracks, next) * next }
+}
 
 internal fun gridSections(root: JSONObject, query: String): List<ExtensionGridSection> {
     val filtering = root.props().opt("filtering") != false
@@ -33,7 +46,7 @@ internal fun gridSections(root: JSONObject, query: String): List<ExtensionGridSe
             "Grid.Section" -> {
                 flush()
                 val found = items(node)
-                if (found.isNotEmpty()) sections.add(ExtensionGridSection(node.optString("id"), node.props().optString("title"), node.props().optString("subtitle"), found))
+                if (found.isNotEmpty()) sections.add(ExtensionGridSection(node.optString("id"), node.props().optString("title"), node.props().optString("subtitle"), found, node.props()))
             }
             "Grid.Item" -> loose.add(node)
             else -> node.children().forEach(::visit)
@@ -79,15 +92,17 @@ internal fun gridSlots(sectionSizes: List<Int>, headings: List<Boolean>): List<G
 }
 
 /** Visual rows restart at each section; short final rows never point into headers. */
-internal fun gridMove(index: Int, move: GridMove, sectionSizes: List<Int>, columns: Int): Int {
-    require(columns > 0)
-    val rows = mutableListOf<IntRange>()
+internal fun gridMove(index: Int, move: GridMove, sectionSizes: List<Int>, columns: Int): Int =
+    gridMove(index, move, sectionSizes, sectionSizes.map { columns })
+internal fun gridMove(index: Int, move: GridMove, sectionSizes: List<Int>, sectionColumns: List<Int>): Int {
+    require(sectionColumns.size == sectionSizes.size && sectionColumns.all { it > 0 })
+    val rows = mutableListOf<IntRange>(); val widths = mutableListOf<Int>()
     var start = 0
-    sectionSizes.forEach { count ->
+    sectionSizes.zip(sectionColumns).forEach { (count, columns) ->
         require(count >= 0)
         repeat(ceil(count.toDouble() / columns).toInt()) { row ->
             val first = start + row * columns
-            rows.add(first..minOf(first + columns - 1, start + count - 1))
+            rows.add(first..minOf(first + columns - 1, start + count - 1)); widths.add(columns)
         }
         start += count
     }
@@ -101,8 +116,9 @@ internal fun gridMove(index: Int, move: GridMove, sectionSizes: List<Int>, colum
         GridMove.HOME -> 0
         GridMove.END -> start - 1
         GridMove.UP, GridMove.DOWN -> {
-            val target = rows[(rowIndex + if (move == GridMove.UP) -1 else 1).coerceIn(rows.indices)]
-            (target.first + column).coerceAtMost(target.last)
+            val next = (rowIndex + if (move == GridMove.UP) -1 else 1).coerceIn(rows.indices)
+            // Keep the same horizontal place when the next section has other columns.
+            (rows[next].first + column * widths[next] / widths[rowIndex]).coerceAtMost(rows[next].last)
         }
     }
 }

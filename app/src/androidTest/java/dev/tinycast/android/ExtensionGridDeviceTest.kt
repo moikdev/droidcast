@@ -39,7 +39,7 @@ internal fun gridFixture(context: Context, mode: String = "normal"): InstalledEx
     canvas.drawRect(0f, 130f, 320f, 180f, Paint().apply { color = Color.rgb(30, 140, 95) })
     File(assets, "landscape.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }; bitmap.recycle()
     File(assets, "landscape.png").copyTo(File(context.filesDir, "grid-private-fixture.png"), overwrite = true)
-    File(assets, "unsupported.svg").writeText("<svg xmlns='http://www.w3.org/2000/svg'><circle r='8'/></svg>")
+    File(assets, "unsupported.svg").writeText("<svg xmlns='http://www.w3.org/2000/svg'><circle r='8'/><script>1</script></svg>")
     File(directory, "grid.js").writeText("""
         const React=require('react'); const {Grid,Form,Action,ActionPanel,Detail,Clipboard}=require('@raycast/api');
         if(${mode == "dispatch-probe"}) {
@@ -204,11 +204,10 @@ class ExtensionGridDeviceTest {
     }
     @Test fun deferredControlledSelectionSurvivesUntilItsItemArrives() {
         launch("deferred")
-        compose.onNodeWithTag("extension-grid-count").assertTextEquals("4 results")
-        capture("controlled-pending", "4 results")
-        compose.onNodeWithTag("extension-grid-more").performClick()
-        compose.waitUntil(5000) { activeRoot(compose.activity.store.extensions.runtimeTree)?.nodes("Grid.Item")?.size == 7 }
-        capture("controlled-deferred", "7 results")
+        // Four items do not fill the grid, so the next pages load by themselves.
+        compose.waitUntil(5000) { (activeRoot(compose.activity.store.extensions.runtimeTree)?.nodes("Grid.Item")?.size ?: 0) >= 7 }
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("extension-grid-cell-6").fetchSemanticsNodes().isNotEmpty() }
+        capture("controlled-deferred", "Grid fixture")
         compose.onNodeWithTag("extension-grid-cell-6").assertIsSelected()
         key(KeyEvent.KEYCODE_ENTER)
         compose.waitUntil(5000) { clip() == "grid-fixture:image-6" }

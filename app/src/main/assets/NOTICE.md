@@ -15,3 +15,5 @@ Tinycast Copyright (C) 2026 Abue Ammar. Android implementation and modifications
 Android/Compose dependencies and the Gradle wrapper retain their own upstream licenses. No upstream copyright or license notice is replaced by the Droidcast branding.
 
 The Android emoji picker also includes Unicode Emoji 18.0 and CLDR 49 data under Unicode-3.0. The full notice is bundled as `UNICODE-LICENSE`.
+
+Built-in icons in extension views use Material Symbols Rounded by Google under the Apache License 2.0, matched to Raycast icon names. Raycast's own icon artwork is not included. The mapping and source revision are in `third_party/material-symbols`; the notice is bundled as `MATERIAL-SYMBOLS-NOTICE`.

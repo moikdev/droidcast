@@ -115,6 +115,16 @@ internal class ExtensionListState {
     var detailRowId by mutableStateOf<String?>(null)
     var detailOnly by mutableStateOf(false)
     val details = mutableMapOf<String, ScrollState>()
+    val dropdown = ExtensionDropdownState()
+    val echo = SearchEcho()
+    private var remoteSelection: String? = null
+    /** Applies a controlled search text or selection once; a wanted row may still be on its way. */
+    fun adopt(root: JSONObject, rows: List<JSONObject>) {
+        echo.receive(root.props().opt("searchText") as? String, search.text)?.let { search = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)); selected = 0 }
+        val wanted = root.props().opt("selectedItemId") as? String
+        if (wanted == null) remoteSelection = null
+        else if (wanted != remoteSelection) rows.indexOfFirst { it.props().opt("id") == wanted }.takeIf { it >= 0 }?.let { selected = it; remoteSelection = wanted }
+    }
 }
 
 @Composable
@@ -136,13 +146,12 @@ private fun ExtensionSession(store: PaletteStore, extension: InstalledExtension,
     val runtime = remember { ExtensionRuntime(context, store.extensions, extension, command) {
         store.dialog == "extension-run" && !store.backupBusy
     } }
-    val images = remember { ExtensionGridImages(extension.directory) }
     val detailImages = remember { ExtensionDetailImages(extension.directory) }
     val grids = remember { mutableMapOf<String, ExtensionGridState>() }
     val lists = remember { mutableMapOf<String, ExtensionListState>() }
     val details = remember { mutableMapOf<String, ScrollState>() }
     var started by remember { mutableStateOf(false) }
-    DisposableEffect(runtime) { onDispose { runtime.close(); images.close(); detailImages.close() } }
+    DisposableEffect(runtime) { onDispose { runtime.close(); detailImages.close() } }
     LaunchedEffect(store.dialog) {
         if(store.dialog == "extension-run" && !started) { started = true; runtime.start() }
     }
@@ -154,7 +163,7 @@ private fun ExtensionSession(store: PaletteStore, extension: InstalledExtension,
             else close()
         }
     }
-    else CommandRunner(store, extension, command, runtime, images, detailImages, grids, lists, details, close)
+    else CommandRunner(store, extension, command, runtime, detailImages, grids, lists, details, close)
 }
 
 @Composable
@@ -355,7 +364,7 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
             }
         }
         HorizontalDivider(color=line)
-        Text("Native lists/image grids, basic forms, clipboard, local storage & HTTPS are supported. Mac apps, shell commands, OAuth and menu-bar integrations need desktop APIs.",color=muted,fontSize=10.sp,lineHeight=15.sp,modifier=Modifier.padding(18.dp,12.dp))
+        Text("Native lists, grids, details, forms, clipboard, local storage & HTTPS are supported. Mac apps, shell commands, OAuth and menu-bar integrations need desktop APIs.",color=muted,fontSize=10.sp,lineHeight=15.sp,modifier=Modifier.padding(18.dp,12.dp))
     }
 
 }
@@ -493,6 +502,10 @@ internal fun activeRoot(tree:JSONObject?):JSONObject? {
     return find(start)
 }
 
+/** The name of a view that rendered but has no native counterpart, such as a menu bar item. */
+internal fun unsupportedView(tree:JSONObject?):String? = if(tree==null||activeRoot(tree)!=null)null
+    else (tree.nodes("__screen").lastOrNull{it.props().optBoolean("active")}?:tree).children().firstOrNull()?.optString("type")?.takeIf{it.isNotBlank()&&!it.startsWith("__")&&!it.startsWith("#")}
+
 private class CommandChromeLifetime { var active = true }
 
 private class PasteCopyLifetime { var active = true; var consumed = false }
@@ -566,7 +579,7 @@ private fun ColumnScope.PasteCopyFallback(catalog: ExtensionCatalog, offer: Exte
 
 @Composable
 private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,command:ExtensionCommand,
-                          runtime:ExtensionRuntime,gridImages:ExtensionGridImages,detailImages:ExtensionDetailImages,gridStates:MutableMap<String,ExtensionGridState>,
+                          runtime:ExtensionRuntime,detailImages:ExtensionDetailImages,gridStates:MutableMap<String,ExtensionGridState>,
                           listStates:MutableMap<String,ExtensionListState>,detailStates:MutableMap<String,ScrollState>,closeRoute:()->Unit){
     val catalog=store.extensions
     val launchEpoch=remember(runtime){catalog.launchEpoch}
@@ -604,11 +617,11 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
     var listSearch by listState::search
     val query = listSearch.text
     var selected by listState::selected
-    var menu by remember{mutableStateOf(false)}
+    val menu = remember { ExtensionActionMenuState() }
     val rows = extensionListRows(root, query)
     val item=rows.getOrNull(selected.coerceIn(0,(rows.size-1).coerceAtLeast(0)))
     val actionScope=extensionActionScope(root,item,rows.size,query)
-    val actions=actionScope.nodes
+    val primary=actionScope.primary
     fun liveRows(): List<JSONObject> {
         val liveRoot = liveRoot() ?: return emptyList()
         if (liveRoot.optString("type") != "List" || liveRoot.optString("id") != root?.optString("id")) return emptyList()
@@ -621,7 +634,6 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         val liveRows = liveRows()
         return extensionActionScope(liveRoot,liveRows.getOrNull(listState.selected.coerceIn(0, liveRows.lastIndex.coerceAtLeast(0))),liveRows.size,listState.search.text)
     }
-    fun liveActions() = liveActionScope().nodes
     fun notifyCurrentSelection() {
         val currentRoot = liveRoot() ?: return
         if (catalog.runtimeError != null || currentRoot.optString("type") != "List" || currentRoot.optString("id") != root?.optString("id")) return
@@ -639,21 +651,20 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         } else null
         if (catalog.runtimeError == null && current != null) {
             if (liveRoot()?.optString("type") == "Form" && isFormSubmit(current)) {
-                if (formSubmitBlocked(liveRoot(), current) || !formSubmission.prepare()) { menu = false; return }
+                if (formSubmitBlocked(liveRoot(), current) || !formSubmission.prepare()) { menu.close(); return }
                 val after = liveActionScope()
                 current = if (after.rootId == live.rootId && after.owner == live.owner) liveFormSubmitAction(live.rootId, current, liveRoot()) else null
-                if (current == null || formSubmitBlocked(liveRoot(), current)) { menu = false; return }
+                if (current == null || formSubmitBlocked(liveRoot(), current)) { menu.close(); return }
             }
             listState.search = listState.search.copy(composition = null)
             // Queue selection before activation, including back-to-back keys
             // before Compose's selection effect can run. JS refs see this first.
             notifyCurrentSelection()
-            runtime.dispatch(current.handle("onAction"))
-        }
-        menu = false
+            menu.perform(current, live) { handle, args -> runtime.dispatch(handle, args) }
+        } else menu.close()
     }
     fun activateCurrent() {
-        if (root?.optString("type") != "List" || listState.search.composition == null) action(liveActions().firstOrNull())
+        if (root?.optString("type") != "List" || listState.search.composition == null) action(liveActionScope().primary)
     }
     fun moveSelection(delta: Int) {
         val current = liveRows()
@@ -678,7 +689,8 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         if(!currentChrome() || catalog.pasteCopyOffer!=null || catalog.runtimeError!=null || root?.optString("type")=="Grid" || type!=KeyEventType.KeyDown)false else {
         val eventRows=if(key in listOf(Key.DirectionDown,Key.DirectionUp)) liveRows() else emptyList()
         when{
-            key==Key.K&&isCtrlPressed->{menu=true;true}
+            key==Key.K&&isCtrlPressed->{if(liveActionScope().entries.isNotEmpty())menu.show();true}
+            key==Key.P&&isCtrlPressed&&root?.let(::searchDropdown)!=null->{listState.dropdown.open=true;true}
             key==Key.DirectionDown&&eventRows.isNotEmpty()->{moveSelection(1);true}
             key==Key.DirectionUp&&eventRows.isNotEmpty()->{moveSelection(-1);true}
             key in listOf(Key.Enter, Key.NumPadEnter)&&root?.optString("type")!="Form"->{activateCurrent();true}
@@ -691,7 +703,10 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         keys={ event, frameFocused ->
             // Descendant buttons and links own their normal Enter/arrow keys.
             // Search receives the same list navigation explicitly below.
-            if (frameFocused || (event.key == Key.K && event.isCtrlPressed)) defaultKeys(event) else false
+            val live = if (root?.optString("type") != "Grid" && catalog.runtimeError == null) liveActionScope() else null
+            val shortcut = live?.shortcutAction(event.nativeKeyEvent, root?.optString("type") == "Form")
+            if (shortcut != null) { action(shortcut, live); true }
+            else if (frameFocused || (event.isCtrlPressed && event.key in listOf(Key.K, Key.P))) defaultKeys(event) else false
         },headerActions={
         if(failed || pasteCopy!=null)TextButton(onClick=close,modifier=Modifier.testTag("extension-error-close")){Text("Close",fontSize=11.sp)}
         else {
@@ -710,6 +725,9 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
                     if(!catalog.runtimeReady)CircularProgressIndicator(Modifier.size(30.dp))else Glyph("extension",ink,36)
                     Text(catalog.runtimeStatus,fontSize=16.sp,color=ink,modifier=Modifier.padding(top=20.dp).testTag("extension-status"))
+                    if(catalog.runtimeReady && command.mode == "view") unsupportedView(catalog.runtimeTree)?.let {
+                        Text("Droidcast cannot show this command’s $it view.",color=muted,fontSize=13.sp,lineHeight=20.sp,modifier=Modifier.padding(top=10.dp).testTag("extension-unsupported-view"))
+                    }
                     if(catalog.runtimeReady && command.mode != "no-view")
                         Text("Escape to return to the palette",color=muted,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
                 }
@@ -722,24 +740,30 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         }else when(root.optString("type")){
             "Grid" -> Box(Modifier.weight(1f).fillMaxWidth()) {
                 val state = gridStates.getOrPut(root.optString("id")) { ExtensionGridState() }
-                NativeExtensionGrid(state, { liveRoot()?.takeIf { it.optString("type")=="Grid" } }, gridImages, extension.listing.title, catalog.runtimeStatus, context.getSharedPreferences("extension-${extension.listing.id}", android.content.Context.MODE_PRIVATE), command.name, { handle,args -> if(liveRoot()?.optString("type")=="Grid")runtime.dispatch(handle,args) }, back=::back, configure=::configure)
+                NativeExtensionGrid(state, { liveRoot()?.takeIf { it.optString("type")=="Grid" } }, detailImages, extension.listing.title, catalog.runtimeStatus, context.getSharedPreferences("extension-${extension.listing.id}", android.content.Context.MODE_PRIVATE), command.name, { handle,args -> if(liveRoot()?.optString("type")=="Grid")runtime.dispatch(handle,args) }, back=::back, configure=::configure)
             }
             "List"->{
+                val roomy=dev.tinycast.android.LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f
+                val filter: @Composable () -> Unit = { ExtensionSearchDropdown(root,listState.dropdown,
+                    context.getSharedPreferences("extension-${extension.listing.id}", android.content.Context.MODE_PRIVATE),command.name,detailImages,
+                    if(roomy)160.dp else 280.dp,null,{ selected=0 },{ handle,args -> if(liveRoot()?.optString("type")=="List")runtime.dispatch(handle,args) }) }
                 NativeExtensionList(root, rows, listState, runtime, detailImages, ::liveRoot, ::liveRows,
                     select = { expected ->
                         val current = liveRows().indexOfFirst { it.optString("id") == expected.optString("id") &&
                             it.props().opt("title") == expected.props().opt("title") }
                         if (current < 0) false else { selected = current; notifyCurrentSelection(); true }
                     }, dispatch = { handle, args -> runtime.dispatch(handle, args) }, status = { if(currentChrome())catalog.runtimeStatus = it },
-                    empty = { modifier -> NativeExtensionEmptyView(extensionEmptyView(root,0,query),root.props().optBoolean("isLoading") && query.isEmpty(),gridImages,
+                    empty = { modifier -> NativeExtensionEmptyView(extensionEmptyView(root,0,query),root.props().optBoolean("isLoading") && query.isEmpty(),detailImages,
                         "extension-list-empty", modifier) }, modifier = Modifier.weight(1f).fillMaxWidth(), searchHeader = {
                 ExtensionSearchHeader(listSearch,{next->
                     val current = liveRoot()?.takeIf { it.optString("type") == "List" && it.optString("id") == root.optString("id") }
-                    if(current != null && next.text != query){selected=0;listState.detailRowId=null;runtime.dispatch(current.handle("onSearchTextChange"),JSONArray().put(next.text))}
+                    if(current != null && next.text != query){listState.echo.sent(next.text);selected=0;listState.detailRowId=null;runtime.dispatch(current.handle("onSearchTextChange"),JSONArray().put(next.text))}
                     listSearch=next
                 },root.props().optString("searchBarPlaceholder","Search extension…"),"extension-search",::back,keys=::defaultKeys) {
+                    if(roomy) filter()
                     IconButton(onClick=::configure,modifier=Modifier.size(48.dp).semantics{contentDescription="Extension preferences"}){Glyph("settings",muted,16)}
                 }
+                if(!roomy && searchDropdown(root)!=null) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp)) { filter() }
                 })
             }
             "Detail"->NativeExtensionDetail(root,
@@ -757,29 +781,22 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         HorizontalDivider(color=line)
         dev.tinycast.android.PaletteFooter(metadata={ modifier ->
             Column(modifier) {
-                if (root?.optString("type") == "Form" && formHasErrors(root) && actions.any(::isFormSubmit)) {
+                if (root?.optString("type") == "Form" && formHasErrors(root) && actionScope.nodes.any(::isFormSubmit)) {
                     Text("Correct the highlighted fields before submitting.", color = MaterialTheme.colorScheme.error,
                         fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.testTag("extension-form-validation-summary"))
                 }
                 Text(extension.listing.title,color=muted,fontSize=12.sp,lineHeight=16.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
                 Text(catalog.runtimeStatus,color=muted,fontSize=11.sp,lineHeight=15.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
             }
-        },showActions=actions.isNotEmpty()) {
-            if(actions.isNotEmpty()){
+        },showActions=primary!=null) {
+            if(primary!=null){
                 Box {
-                    dev.tinycast.android.PaletteActionCapsule(actions.first().props().optString("title","Run action"),{
-                        if (root?.optString("type") == "Form") action(actions.first(), actionScope) else action(liveActions().firstOrNull())
-                    },{menu=true}, "extension-primary","extension-actions",compact=!dev.tinycast.android.LocalPaletteWide.current,
-                        enabled = !formSubmitBlocked(root, actions.first()), actionsEnabled = true)
-                    PaletteChoiceMenu(menu,{menu=false},actions.mapIndexed { i, a ->
-                        val blocked = formSubmitBlocked(root, a)
-                        val title = a.props().optString("title", "Action")
-                        PaletteChoice("extension-action-${a.optString("id",i.toString())}",
-                            if (blocked) "$title · Correct highlighted fields" else title, enabled = !blocked,
-                            tag="extension-action-$i",shortcut=if(i==0)listOf("↵")else emptyList(),icon="command",
-                            labelLines = if (blocked) Int.MAX_VALUE else 3) { action(a, actionScope) }
-                    },title=item?.let { extensionLabelText(it.props().opt("title")) } ?: command.title,searchable=true)
-
+                    dev.tinycast.android.PaletteActionCapsule(primary.props().optString("title","Run action"),{
+                        if (root?.optString("type") == "Form") action(primary, actionScope) else action(liveActionScope().primary)
+                    },menu::show, "extension-primary","extension-actions",compact=!dev.tinycast.android.LocalPaletteWide.current,
+                        enabled = !formSubmitBlocked(root, primary), actionsEnabled = true)
+                    ExtensionActionMenu(menu, actionScope, item?.let { extensionLabelText(it.props().opt("title")) } ?: command.title, detailImages, ::liveActionScope,
+                        { handle, args -> if (liveRoot() != null) runtime.dispatch(handle, args) }, ::action, form = root?.optString("type") == "Form", blocked = { formSubmitBlocked(root, it) })
                 }
             }
         }

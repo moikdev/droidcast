@@ -100,6 +100,14 @@ private fun MarkdownBlocks(blocks: List<MarkdownBlock>, onLink: (MarkdownLink) -
                 }
             }
             is MarkdownBlock.Table -> MarkdownTable(block, onLink, image)
+            is MarkdownBlock.Formula -> if (block.text != null) Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                Text(block.text, Modifier.horizontalScroll(rememberScrollState()).testTag("extension-markdown-formula"), color = PaletteTheme.ink,
+                    fontFamily = FontFamily.Serif, fontSize = 18.sp, lineHeight = 28.sp, softWrap = false)
+            } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Droidcast cannot draw this formula. This is its TeX source:", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+                Text(block.source, Modifier.fillMaxWidth().background(PaletteTheme.ink.copy(alpha = .06f), RoundedCornerShape(8.dp)).padding(12.dp)
+                    .testTag("extension-markdown-formula-source"), color = PaletteTheme.ink, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 21.sp)
+            }
             MarkdownBlock.Divider -> HorizontalDivider(Modifier.padding(vertical = 4.dp), color = PaletteTheme.ink.copy(alpha = .15f))
         }
     } }
@@ -122,7 +130,7 @@ private fun MarkdownInlineText(content: List<MarkdownInline>, onLink: (MarkdownL
     val density = LocalDensity.current
     val text = buildAnnotatedString {
         content.forEachIndexed { index, part ->
-            val link = when (part) { is MarkdownInline.Words -> part.link; is MarkdownInline.Picture -> part.link }
+            val link = when (part) { is MarkdownInline.Words -> part.link; is MarkdownInline.Math -> part.link; is MarkdownInline.Picture -> part.link }
             val linkAnnotation = link?.let { destination ->
                 LinkAnnotation.Clickable("markdown-link-$index", TextLinkStyles(SpanStyle(color = PaletteTheme.ink,
                     textDecoration = TextDecoration.Underline)), LinkInteractionListener { onLink(destination) })
@@ -138,6 +146,8 @@ private fun MarkdownInlineText(content: List<MarkdownInline>, onLink: (MarkdownL
                         fontFamily = if (marks.code) FontFamily.Monospace else null,
                         background = if (marks.code) PaletteTheme.ink.copy(alpha = .08f) else Color.Unspecified)) { append(part.value) }
                 }
+                is MarkdownInline.Math -> withStyle(if (part.text != null) SpanStyle(fontFamily = FontFamily.Serif)
+                    else SpanStyle(fontFamily = FontFamily.Monospace, background = PaletteTheme.ink.copy(alpha = .08f))) { append(part.text ?: part.source) }
                 is MarkdownInline.Picture -> {
                     val key = "markdown-inline-image-$index"
                     val side = with(density) { 24.dp.toSp() }
@@ -152,8 +162,16 @@ private fun MarkdownInlineText(content: List<MarkdownInline>, onLink: (MarkdownL
             if (linkAnnotation != null) pop()
         }
     }
-    Text(text, modifier.fillMaxWidth(), color = PaletteTheme.ink, fontSize = size.sp,
-        lineHeight = (size * 1.55f).sp, fontWeight = weight, textAlign = alignment, inlineContent = inlineContent)
+    // Raycast shows a link's title on hover. Here it stays visible under the text, for touch and TalkBack alike.
+    val titles = content.mapNotNull { (it as? MarkdownInline.Words)?.link }.distinct().mapNotNull { link ->
+        val words = content.filterIsInstance<MarkdownInline.Words>().filter { it.link == link }.joinToString("") { it.value }.trim()
+        link.title?.trim()?.takeIf { it.isNotEmpty() && it != words }?.let { if (words.isEmpty()) it else "$words: $it" }
+    }
+    Column(Modifier.fillMaxWidth()) {
+        Text(text, modifier.fillMaxWidth(), color = PaletteTheme.ink, fontSize = size.sp,
+            lineHeight = (size * 1.55f).sp, fontWeight = weight, textAlign = alignment, inlineContent = inlineContent)
+        titles.forEach { Text(it, Modifier.fillMaxWidth().testTag("extension-link-title"), color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp, textAlign = alignment) }
+    }
 }
 
 @Composable

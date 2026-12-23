@@ -94,6 +94,33 @@ class ExtensionDetailImagePolicyTest {
         rejected { ExtensionSvgPolicy.inspect("<svg><rect width='1e99'/></svg>") }
         rejected { ExtensionSvgPolicy.inspect("<svg><rect width='NaN'/></svg>") }
     }
+    @Test fun svgAcceptsWhatDrawingToolsExport() {
+        val source = """<?xml version="1.0" encoding="utf-8"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:tool="urn:tool" viewBox="0 0 24 24" class="icon" aria-hidden="true" data-name="Layer 1" tool:zoom="2">
+            <style type="text/css">.a{fill:url(#a);stroke-width:2}</style><tool:view><tool:grid/></tool:view><metadata><tool:note>Made here</tool:note></metadata>
+            <defs><clipPath id="c"><rect width="24" height="24"/></clipPath><mask id="m" style="mask-type:luminance;flex:none"><circle r="9" fill="#fff"/></mask><symbol id="s"><path d="M1 1h2"/></symbol>
+            <linearGradient id="a"><stop offset="0"/></linearGradient><linearGradient id="b" xlink:href="#a"/></defs>
+            <g clip-path="url(#c)" mask="url(#m)"><use xlink:href="#s"/><path class="a" d="M0 0h9" fill="url(#b)"/></g><text x="1" y="2" font-size="8">Badge</text></svg>"""
+        val safe = ExtensionSvgPolicy.inspect("\uFEFF" + source)
+        assertFalse(safe.contains("DOCTYPE")); assertTrue(safe.startsWith("<?xml"))
+    }
+    @Test fun svgReferencesCannotLoopOrMultiplyWithoutLimit() {
+        rejected { ExtensionSvgPolicy.inspect("<svg><g id='a'><use href='#a'/></g></svg>") }
+        rejected { ExtensionSvgPolicy.inspect("<svg><g id='a'><use href='#b'/></g><g id='b'><use href='#a'/></g></svg>") }
+        val doubling = (1..20).joinToString("") { "<g id='n$it'><use href='#n${it - 1}'/><use href='#n${it - 1}'/></g>" }
+        rejected { ExtensionSvgPolicy.inspect("<svg><path id='n0' d='M0 0h1'/>$doubling</svg>") }
+        val chain = (1..200).joinToString("") { "<g id='n$it'><use href='#n${it - 1}'/></g>" }
+        rejected { ExtensionSvgPolicy.inspect("<svg><path id='n0' d='M0 0h1'/>$chain</svg>") }
+        rejected { ExtensionSvgPolicy.inspect("<svg><mask id='m'/>" + "<g mask='url(#m)'/>".repeat(40) + "</svg>") }
+    }
+    @Test fun svgHidesNothingBehindOtherVocabulariesOrStylesheets() {
+        for (source in listOf("<svg xmlns:x='urn:x'><x:a><image href='file:///outside'/></x:a></svg>", "<svg><metadata><image href='a.png'/></metadata></svg>",
+            "<svg><style>.a{fill:url(https://example.com/a)}</style></svg>", "<svg><style>.a{mask:url(#m)}</style><mask id='m'/></svg>", "<svg><style>.a{fill:url(#missing)}</style></svg>", "<svg><mask id='m' style='mask-type:alpha'/></svg>", "<svg><style>@im\\port 'x';</style></svg>",
+            "<svg><use href='other.svg#a'/></svg>", "<svg><rect filter='url(#f)'/></svg>", "<svg><animate/></svg>", "<svg><rect clip-path='url(#r)'/><rect id='r'/></svg>",
+            "<svg><style>" + ".a{}".repeat(129) + "</style></svg>", "<!DOCTYPE svg [<!ENTITY a 'b'>]><svg/>", "<svg xmlns:x='urn:x'><rect x:width='1e99'/></svg>")) {
+            rejected { ExtensionSvgPolicy.inspect(source) }
+        }
+    }
     @Test fun svgInspectionHonorsCancellation() {
         var calls = 0
         try {
