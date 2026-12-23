@@ -264,27 +264,59 @@ internal class CalcZones(private val clock: CalcClock) {
             """.trim().lines().flatMap { line -> line.substringAfter('|').split(',').map { it to line.trim().substringBefore('|') } }.toMap()
         }
 
-        /** Each country's most populous or capital clock. */
+        /** Each country's main clock. Names from Unicode CLDR and clocks from the IANA time zone database, as in Tinycast's CountryZoneData. */
         private val countries: Map<String, String> by lazy {
             """
-        argentina=America/Argentina/Buenos_Aires australia=Australia/Sydney austria=Europe/Vienna bahrain=Asia/Bahrain bangladesh=Asia/Dhaka
-        belgium=Europe/Brussels brazil=America/Sao_Paulo bulgaria=Europe/Sofia cambodia=Asia/Phnom_Penh canada=America/Toronto chile=America/Santiago
-        china=Asia/Shanghai colombia=America/Bogota costa_rica=America/Costa_Rica croatia=Europe/Zagreb cuba=America/Havana cyprus=Asia/Nicosia
-        czech_republic=Europe/Prague czechia=Europe/Prague denmark=Europe/Copenhagen dominican_republic=America/Santo_Domingo egypt=Africa/Cairo
-        estonia=Europe/Tallinn ethiopia=Africa/Addis_Ababa finland=Europe/Helsinki france=Europe/Paris georgia=Asia/Tbilisi germany=Europe/Berlin
-        ghana=Africa/Accra greece=Europe/Athens hong_kong=Asia/Hong_Kong hungary=Europe/Budapest iceland=Atlantic/Reykjavik india=Asia/Kolkata
-        indonesia=Asia/Jakarta iran=Asia/Tehran iraq=Asia/Baghdad ireland=Europe/Dublin israel=Asia/Jerusalem italy=Europe/Rome ivory_coast=Africa/Abidjan
-        jamaica=America/Jamaica japan=Asia/Tokyo jordan=Asia/Amman kazakhstan=Asia/Almaty kenya=Africa/Nairobi kuwait=Asia/Kuwait laos=Asia/Vientiane
-        latvia=Europe/Riga lebanon=Asia/Beirut lithuania=Europe/Vilnius luxembourg=Europe/Luxembourg malaysia=Asia/Kuala_Lumpur maldives=Indian/Maldives
-        malta=Europe/Malta mexico=America/Mexico_City morocco=Africa/Casablanca myanmar=Asia/Yangon nepal=Asia/Kathmandu netherlands=Europe/Amsterdam
-        new_zealand=Pacific/Auckland nigeria=Africa/Lagos north_korea=Asia/Pyongyang norway=Europe/Oslo oman=Asia/Muscat pakistan=Asia/Karachi
-        panama=America/Panama peru=America/Lima philippines=Asia/Manila poland=Europe/Warsaw portugal=Europe/Lisbon puerto_rico=America/Puerto_Rico
-        qatar=Asia/Qatar romania=Europe/Bucharest russia=Europe/Moscow saudi_arabia=Asia/Riyadh serbia=Europe/Belgrade singapore=Asia/Singapore
-        slovakia=Europe/Bratislava slovenia=Europe/Ljubljana south_africa=Africa/Johannesburg south_korea=Asia/Seoul spain=Europe/Madrid sri_lanka=Asia/Colombo
-        sudan=Africa/Khartoum sweden=Europe/Stockholm switzerland=Europe/Zurich syria=Asia/Damascus taiwan=Asia/Taipei tanzania=Africa/Dar_es_Salaam
-        thailand=Asia/Bangkok tunisia=Africa/Tunis turkey=Europe/Istanbul uganda=Africa/Kampala uk=Europe/London ukraine=Europe/Kiev
-        united_arab_emirates=Asia/Dubai united_kingdom=Europe/London united_states=America/New_York uruguay=America/Montevideo us=America/New_York
-        uzbekistan=Asia/Tashkent venezuela=America/Caracas vietnam=Asia/Ho_Chi_Minh yemen=Asia/Aden zambia=Africa/Lusaka zimbabwe=Africa/Harare
+        afghanistan=Asia/Kabul aland_islands=Europe/Mariehamn albania=Europe/Tirane algeria=Africa/Algiers american_samoa=Pacific/Pago_Pago
+        andorra=Europe/Andorra angola=Africa/Luanda anguilla=America/Anguilla antigua_and_barbuda=America/Antigua aotearoa_new_zealand=Pacific/Auckland
+        argentina=America/Argentina/Buenos_Aires armenia=Asia/Yerevan aruba=America/Aruba australia=Australia/Sydney austria=Europe/Vienna
+        azerbaijan=Asia/Baku bahamas=America/Nassau bahrain=Asia/Bahrain bangladesh=Asia/Dhaka barbados=America/Barbados belarus=Europe/Minsk
+        belgium=Europe/Brussels belize=America/Belize benin=Africa/Porto-Novo bermuda=Atlantic/Bermuda bhutan=Asia/Thimphu bolivia=America/La_Paz
+        bosnia=Europe/Sarajevo bosnia_and_herzegovina=Europe/Sarajevo botswana=Africa/Gaborone brazil=America/Sao_Paulo
+        british_indian_ocean_territory=Indian/Chagos british_virgin_islands=America/Tortola brunei=Asia/Brunei bulgaria=Europe/Sofia
+        burkina_faso=Africa/Ouagadougou burundi=Africa/Bujumbura cabo_verde=Atlantic/Cape_Verde cambodia=Asia/Phnom_Penh cameroon=Africa/Douala
+        canada=America/Toronto cape_verde=Atlantic/Cape_Verde caribbean_netherlands=America/Kralendijk cayman_islands=America/Cayman
+        central_african_republic=Africa/Bangui chad=Africa/Ndjamena chagos_archipelago=Indian/Chagos chile=America/Santiago china=Asia/Shanghai
+        christmas_island=Indian/Christmas cocos_islands=Indian/Cocos colombia=America/Bogota comoros=Indian/Comoro cook_islands=Pacific/Rarotonga
+        costa_rica=America/Costa_Rica cote_d'ivoire=Africa/Abidjan croatia=Europe/Zagreb cuba=America/Havana curacao=America/Curacao cyprus=Asia/Nicosia
+        czech_republic=Europe/Prague czechia=Europe/Prague denmark=Europe/Copenhagen djibouti=Africa/Djibouti dominica=America/Dominica
+        dominican_republic=America/Santo_Domingo east_timor=Asia/Dili ecuador=America/Guayaquil egypt=Africa/Cairo el_salvador=America/El_Salvador
+        equatorial_guinea=Africa/Malabo eritrea=Africa/Asmara estonia=Europe/Tallinn eswatini=Africa/Mbabane ethiopia=Africa/Addis_Ababa
+        falkland_islands=Atlantic/Stanley faroe_islands=Atlantic/Faroe fiji=Pacific/Fiji finland=Europe/Helsinki france=Europe/Paris
+        french_guiana=America/Cayenne french_polynesia=Pacific/Tahiti french_southern_territories=Indian/Kerguelen gabon=Africa/Libreville
+        gambia=Africa/Banjul georgia=Asia/Tbilisi germany=Europe/Berlin ghana=Africa/Accra gibraltar=Europe/Gibraltar greece=Europe/Athens
+        greenland=America/Nuuk grenada=America/Grenada guadeloupe=America/Guadeloupe guam=Pacific/Guam guatemala=America/Guatemala guernsey=Europe/Guernsey
+        guinea-bissau=Africa/Bissau guinea=Africa/Conakry guyana=America/Guyana haiti=America/Port-au-Prince honduras=America/Tegucigalpa
+        hong_kong=Asia/Hong_Kong hong_kong_sar_china=Asia/Hong_Kong hungary=Europe/Budapest iceland=Atlantic/Reykjavik india=Asia/Kolkata
+        indonesia=Asia/Jakarta iran=Asia/Tehran iraq=Asia/Baghdad ireland=Europe/Dublin isle_of_man=Europe/Isle_of_Man israel=Asia/Jerusalem italy=Europe/Rome
+        ivory_coast=Africa/Abidjan jamaica=America/Jamaica japan=Asia/Tokyo jersey=Europe/Jersey jordan=Asia/Amman kazakhstan=Asia/Almaty kenya=Africa/Nairobi
+        kiribati=Pacific/Tarawa kuwait=Asia/Kuwait kyrgyzstan=Asia/Bishkek laos=Asia/Vientiane latvia=Europe/Riga lebanon=Asia/Beirut lesotho=Africa/Maseru
+        liberia=Africa/Monrovia libya=Africa/Tripoli liechtenstein=Europe/Vaduz lithuania=Europe/Vilnius luxembourg=Europe/Luxembourg macao=Asia/Macau
+        macao_sar_china=Asia/Macau madagascar=Indian/Antananarivo malawi=Africa/Blantyre malaysia=Asia/Kuala_Lumpur maldives=Indian/Maldives
+        mali=Africa/Bamako malta=Europe/Malta marshall_islands=Pacific/Majuro martinique=America/Martinique mauritania=Africa/Nouakchott
+        mauritius=Indian/Mauritius mayotte=Indian/Mayotte mexico=America/Mexico_City micronesia=Pacific/Pohnpei moldova=Europe/Chisinau monaco=Europe/Monaco
+        mongolia=Asia/Ulaanbaatar montenegro=Europe/Podgorica montserrat=America/Montserrat morocco=Africa/Casablanca mozambique=Africa/Maputo
+        myanmar=Asia/Yangon namibia=Africa/Windhoek nauru=Pacific/Nauru nepal=Asia/Kathmandu netherlands=Europe/Amsterdam new_caledonia=Pacific/Noumea
+        new_zealand=Pacific/Auckland nicaragua=America/Managua niger=Africa/Niamey nigeria=Africa/Lagos niue=Pacific/Niue norfolk_island=Pacific/Norfolk
+        north_korea=Asia/Pyongyang north_macedonia=Europe/Skopje northern_mariana_islands=Pacific/Saipan norway=Europe/Oslo oman=Asia/Muscat
+        pakistan=Asia/Karachi palau=Pacific/Palau palestine=Asia/Gaza palestinian_territories=Asia/Gaza panama=America/Panama
+        papua_new_guinea=Pacific/Port_Moresby paraguay=America/Asuncion peru=America/Lima philippines=Asia/Manila pitcairn=Pacific/Pitcairn
+        pitcairn_islands=Pacific/Pitcairn poland=Europe/Warsaw portugal=Europe/Lisbon puerto_rico=America/Puerto_Rico qatar=Asia/Qatar reunion=Indian/Reunion
+        romania=Europe/Bucharest russia=Europe/Moscow rwanda=Africa/Kigali samoa=Pacific/Apia san_marino=Europe/San_Marino
+        sao_tome_and_principe=Africa/Sao_Tome saudi_arabia=Asia/Riyadh senegal=Africa/Dakar serbia=Europe/Belgrade seychelles=Indian/Mahe
+        sierra_leone=Africa/Freetown singapore=Asia/Singapore sint_maarten=America/Lower_Princes slovakia=Europe/Bratislava slovenia=Europe/Ljubljana
+        solomon_islands=Pacific/Guadalcanal somalia=Africa/Mogadishu south_africa=Africa/Johannesburg
+        south_georgia_and_south_sandwich_islands=Atlantic/South_Georgia south_korea=Asia/Seoul south_sudan=Africa/Juba spain=Europe/Madrid
+        sri_lanka=Asia/Colombo st._barthelemy=America/St_Barthelemy st._helena=Atlantic/St_Helena st._kitts_and_nevis=America/St_Kitts
+        st._lucia=America/St_Lucia st._martin=America/Marigot st._pierre_and_miquelon=America/Miquelon st._vincent_and_grenadines=America/St_Vincent
+        sudan=Africa/Khartoum suriname=America/Paramaribo svalbard_and_jan_mayen=Arctic/Longyearbyen swaziland=Africa/Mbabane sweden=Europe/Stockholm
+        switzerland=Europe/Zurich syria=Asia/Damascus taiwan=Asia/Taipei tajikistan=Asia/Dushanbe tanzania=Africa/Dar_es_Salaam thailand=Asia/Bangkok
+        timor-leste=Asia/Dili togo=Africa/Lome tokelau=Pacific/Fakaofo tonga=Pacific/Tongatapu trinidad_and_tobago=America/Port_of_Spain tunisia=Africa/Tunis
+        turkey=Europe/Istanbul turkiye=Europe/Istanbul turkmenistan=Asia/Ashgabat turks_and_caicos_islands=America/Grand_Turk tuvalu=Pacific/Funafuti
+        u.s._virgin_islands=America/St_Thomas uganda=Africa/Kampala uk=Europe/London ukraine=Europe/Kiev united_arab_emirates=Asia/Dubai
+        united_kingdom=Europe/London united_states=America/New_York uruguay=America/Montevideo us=America/New_York uzbekistan=Asia/Tashkent
+        vanuatu=Pacific/Efate vatican_city=Europe/Vatican venezuela=America/Caracas vietnam=Asia/Ho_Chi_Minh wallis_and_futuna=Pacific/Wallis
+        western_sahara=Africa/El_Aaiun yemen=Asia/Aden zambia=Africa/Lusaka zimbabwe=Africa/Harare
             """.trim().split(Regex("\\s+")).associate { it.substringBefore('=').replace('_', ' ') to it.substringAfter('=') }
         }
     }
