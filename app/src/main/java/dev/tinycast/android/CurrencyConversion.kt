@@ -75,7 +75,7 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
             val (expression, name) = arithmetic.matchEntire(text)?.destructured ?: return null
             val currency = Currencies.find(name) ?: return null
             if (expression.trimEnd().last() in "+-−*/×÷^x") return null // unfinished sum
-            return (Calculator.evaluate(expression)?.result?.toDoubleOrNull() ?: return null) to currency
+            return (Calculator.evaluate(expression)?.result?.replace(",", "")?.toDoubleOrNull() ?: return null) to currency
         }
 
         /** Two decimals, more for coins, and four significant digits below a cent. Plain digits, so it pastes as a number. */
