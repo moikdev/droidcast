@@ -177,8 +177,10 @@ internal object CalcText {
     private val part = Regex("(first|last) (\\d{1,4}) (characters?|chars?|letters|words?)")
     private val blanks = Regex("[\\s\\p{Z}]+")
 
-    fun evaluate(query: String): CalcAnswer? {
-        val (before, text, after) = quoted.matchEntire(query)?.destructured ?: return null
+    /** Asks with [query] about the text exactly as it stands in [typed]. */
+    fun evaluate(query: String, typed: String): CalcAnswer? {
+        val (before, _, after) = quoted.matchEntire(query)?.destructured ?: return null
+        val text = quoted.matchEntire(typed)?.groupValues?.get(2) ?: return null
         var ask = before.trim().lowercase(Locale.ROOT).replace(blanks, " ").removeSuffix(" of").removeSuffix(" in")
         val tail = after.trim().lowercase(Locale.ROOT).replace(blanks, " ")
         if (tail.isNotEmpty()) {

@@ -6,6 +6,9 @@ internal data class CalcAnswer(val result: String, val source: String, val targe
         /** Stops the engine: the query is understood, and adds or converts amounts of different kinds. */
         val MISMATCH = CalcAnswer("", "", "")
 
+        /** For answers written in several parts, such as `1,653 wk 3 day`. */
+        fun parts(result: String, source: String, target: String) = CalcAnswer(result, source, target, result.replace(",", ""))
+
         fun of(number: Double, target: String, suffix: String = ""): CalcAnswer? =
             if (number.isFinite()) CalcAnswer(CalcFormat.display(number) + suffix, "Expression", target, CalcFormat.copy(number) + suffix) else null
 
@@ -21,9 +24,9 @@ internal data class CalcAnswer(val result: String, val source: String, val targe
  * Everything the calculator answers without a clock. Ported from Tinycast's CalcEngine (AGPL-3.0).
  *
  * What is only a number, one amount or a few words stays a search, unless [explicit]: the query began with `=`.
- * [moment] answers brackets that hold dates.
+ * [typed] is the query with its quoted text untouched. [moment] answers brackets that hold dates.
  */
-internal class CalcEngine(private val explicit: Boolean, private val moment: (String) -> CalcAnswer? = { null }) {
+internal class CalcEngine(private val explicit: Boolean, private val typed: String, private val moment: (String) -> CalcAnswer? = { null }) {
     /** Where the last query tokenized has a multiplication. */
     var multiplications: List<Int> = emptyList(); private set
 
@@ -32,7 +35,7 @@ internal class CalcEngine(private val explicit: Boolean, private val moment: (St
 
     private fun answer(query: String): CalcAnswer? {
         if (explicit) itself(query)?.let { return it }
-        if (query.any { it == '"' || it == '“' || it == '”' }) CalcText.evaluate(query)?.let { return it }
+        if (query.any { it == '"' || it == '“' || it == '”' }) CalcText.evaluate(query, typed)?.let { return it }
         val answer = solve(query, 0)
         val reader = CalcTokenizer(query)
         val tokens = reader.read()
@@ -43,9 +46,9 @@ internal class CalcEngine(private val explicit: Boolean, private val moment: (St
     private fun solve(query: String, depth: Int): CalcAnswer? {
         CalcScience.molarMass(query)?.let { return it }
         if (depth < 3) CalcScience.evaluate(query) { solve(it, 3) }?.let { return it }
-        val typed = CalcTokenizer.read(pace.replace(query) { (it.groupValues[1].toDouble() + it.groupValues[2].toDouble() / 60).toString() })
-        var answer = typed?.takeIf { it.isNotEmpty() }?.let { solve(CalcQuestion.conversion(it) ?: it) }
-        if (answer === CalcAnswer.MISMATCH) answer = minutes(typed!!)?.let(::solve)
+        val tokens = CalcTokenizer.read(pace.replace(query) { (it.groupValues[1].toDouble() + it.groupValues[2].toDouble() / 60).toString() })
+        var answer = tokens?.takeIf { it.isNotEmpty() }?.let { solve(CalcQuestion.conversion(it) ?: it) }
+        if (answer === CalcAnswer.MISMATCH) answer = minutes(tokens!!)?.let(::solve)
         return if (answer === CalcAnswer.MISMATCH) null else answer ?: brackets(query, depth)
     }
 
@@ -81,7 +84,7 @@ internal class CalcEngine(private val explicit: Boolean, private val moment: (St
         val amount = CalcParser.scalar(tokens.dropLast(1)) ?: return null
         val companion = CalcUnits.companion(to) ?: return CalcAnswer.of(CalcValue(amount, to))
         val value = CalcUnits.convert(amount, to, companion) ?: return null
-        return if (to.symbol == "m") CalcAnswer(CalcFormat.feetAndInches(value), to.name, companion.name) else CalcAnswer.of(CalcValue(value, companion))?.copy(source = to.name)
+        return if (to.symbol == "m") CalcAnswer.parts(CalcFormat.feetAndInches(value), to.name, companion.name) else CalcAnswer.of(CalcValue(value, companion))?.copy(source = to.name)
     }
 
     /** `10kg + 500g +`: the finished part keeps its answer while the rest is typed. */

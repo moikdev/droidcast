@@ -98,9 +98,9 @@ internal object CalcNumberForm {
         return when (form) {
             "dms" -> {
                 val degrees = if (value.unit == null) value.plain else if (value.unit.kind == UnitKind.ANGLE) CalcUnits.convert(value.amount, value.unit, CalcUnits.byName.getValue("deg")) else null
-                degrees?.let { CalcAnswer(sixtieths(it, "° ", "′ ", "″"), "Expression", "Degrees, minutes, seconds") }
+                degrees?.let { CalcAnswer.parts(sixtieths(it, "° ", "′ ", "″"), "Expression", "Degrees, minutes, seconds") }
             }
-            "hms" -> seconds?.let { CalcAnswer(sixtieths(it / 3600, "h ", "m ", "s"), "Expression", "Hours, minutes, seconds") }
+            "hms" -> seconds?.let { CalcAnswer.parts(sixtieths(it / 3600, "h ", "m ", "s"), "Expression", "Hours, minutes, seconds") }
             "laptime", "lap time" -> seconds?.takeIf { it in 0.0..1e12 }?.let { CalcAnswer(lapTime(it), "Expression", "Lap time") }
             else -> if (value.unit != null) null else when (form) {
                 "multiplier", "multiple" -> CalcAnswer.of(value.plain, "Multiplier", "x")

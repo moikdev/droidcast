@@ -405,10 +405,10 @@ internal object CalcQuantity {
             unit != null && source != null && value.unit != null && onlySelf.any { (value.unit.kind == it) != (unit.kind == it) } && UnitKind.FUEL_ECONOMY !in setOf(value.unit.kind, unit.kind) -> CalcAnswer.MISMATCH
             unit != null -> parser.converted(value, unit)?.let { CalcAnswer.of(it) }?.let { it.copy(source = source ?: it.source) }
             value.unit == null -> null
-            name == "timespan" || name == "duration" -> if (value.unit.kind != UnitKind.TIME) null else CalcAnswer(CalcFormat.timespan(value.amount * value.unit.factor), source ?: "Expression", "Timespan")
+            name == "timespan" || name == "duration" -> if (value.unit.kind != UnitKind.TIME) null else CalcAnswer.parts(CalcFormat.timespan(value.amount * value.unit.factor), source ?: "Expression", "Timespan")
             else -> CalcMixedUnits.pair(name)?.let { (larger, smaller) ->
                 if (value.unit.kind != larger.kind) null else CalcMixedUnits.format(value.amount, value.unit, larger, smaller)
-                    ?.let { CalcAnswer(it, source ?: "Expression", if (larger.kind == UnitKind.TIME) "Timespan" else "${larger.name} and ${smaller.name.replaceFirstChar(Char::lowercase)}") }
+                    ?.let { CalcAnswer.parts(it, source ?: "Expression", if (larger.kind == UnitKind.TIME) "Timespan" else "${larger.name} and ${smaller.name.replaceFirstChar(Char::lowercase)}") }
             }
         }
         return if (parser.mismatch) CalcAnswer.MISMATCH else answer

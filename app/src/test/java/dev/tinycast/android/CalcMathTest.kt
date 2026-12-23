@@ -57,6 +57,27 @@ class CalcMathTest {
         }
     }
 
+    @Test fun aCommaGroupsThousandsAndNothingElse() {
+        for ((query, answer) in listOf("1,000 + 234" to "1,234", "1,234,567.5 * 2" to "2,469,135", "12,34,567 + 1" to "1,234,568", "1,00,000 / 2" to "50,000", "average of 3,4 and 8" to "5", "average of 1,000 and 3,000" to "2,000",
+            // Decimals as written in other languages: no answer is better than 17 or 628.
+            "1,5 + 2" to null, "3,14 * 2" to null, "0,125 * 2" to null, "1.234,5 + 1" to null, "1,000 + 2,5" to null, "12,34 + 1" to null, "1,2345 + 1" to null, "1,234,56 + 1" to null)) assertEquals(query, answer, ask(query)?.result)
+    }
+
+    @Test fun copiesHaveNoThousandsSeparators() {
+        for ((query, shown, copy) in listOf(Triple("1000000000 s to timespan", "1,653 wk 3 day 1 hr 46 min 40 s", "1653 wk 3 day 1 hr 46 min 40 s"), Triple("ratio of 30000 to 21", "10,000 : 7", "10000 : 7"),
+            Triple("1234.5 to dms", "1,234° 30′ 0″", "1234° 30′ 0″"), Triple("5000000 s to hms", "1,388h 53m 20s", "1388h 53m 20s"), Triple("5 km to ft and in", "16,404 ft 2.393700787 in", "16404 ft 2.393700787 in"))) {
+            assertEquals(query, shown, ask(query)?.result)
+            assertEquals(query, copy, ask(query)?.copy)
+        }
+        for (query in listOf("= 5000m", "download 5000000 gb at 1 mbps")) { assertTrue(query, "," in ask(query)!!.result); assertFalse(query, "," in ask(query)!!.copy) }
+    }
+
+    @Test fun quotedTextIsReadAsItWasTyped() {
+        for ((query, answer) in listOf("length of \"a  b\"" to "4", "uppercase \"it’s\"" to "IT’S", "reverse \"a\u00a0 b\"" to "b \u00a0a", "\"a  b\"  to  uppercase?" to "A  B", "= length of \"a  b\"" to "4")) assertEquals(query, answer, ask(query)?.result)
+    }
+
+    @Test fun numbersTooLargeToWriteHaveNoAnswer() = silent("1e305 to dms", "-1e305 to dms", "1e308 s to hms")
+
     /** The search field asks on every key, so the worst text allowed must still answer or give up at once. */
     @Test(timeout = 20_000) fun hostileTextIsBounded() {
         val texts = listOf("(".repeat(256), "(".repeat(127) + "1" + ")".repeat(127), "((((1+2".repeat(36), "-".repeat(255) + "1", "~".repeat(250) + "1", "2" + "^9".repeat(120), "9^9^9^9^9^9", "1" + "!".repeat(250), "170!!", "171!", "100000000!", "3" + "%".repeat(250),

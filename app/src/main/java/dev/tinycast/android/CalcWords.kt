@@ -106,7 +106,7 @@ internal object CalcPercent {
     private fun ratioOf(tokens: CalcTokens): CalcAnswer? {
         val (a, b) = ratioOf.match(tokens)?.map { part -> CalcParser.scalar(part)?.takeIf { it == floor(it) && abs(it) <= 1e15 }?.toLong() ?: return null } ?: return null
         val divisor = CalcMath.divisor(abs(a), abs(b)).takeIf { it > 0 } ?: return null
-        return CalcAnswer("${CalcFormat.display((a / divisor).toDouble())} : ${CalcFormat.display((b / divisor).toDouble())}", "Expression", "Ratio")
+        return CalcAnswer.parts("${CalcFormat.display((a / divisor).toDouble())} : ${CalcFormat.display((b / divisor).toDouble())}", "Expression", "Ratio")
     }
 }
 
@@ -359,7 +359,7 @@ internal object CalcRatePhrases {
         if (tokens[0].name !in verbs) return null
         val (size, rate) = sent.match(tokens.drop(1)) ?: return null
         val time = CalcParser.value(combined(size, CalcOp.DIVIDE, rate))?.takeIf { it.isTime && it.amount >= 0 } ?: return null
-        return CalcAnswer(CalcFormat.timespan(time.amount * time.unit!!.factor), "Expression", "Duration")
+        return CalcAnswer.parts(CalcFormat.timespan(time.amount * time.unit!!.factor), "Expression", "Duration")
     }
 
     private fun playback(tokens: CalcTokens): CalcAnswer? {

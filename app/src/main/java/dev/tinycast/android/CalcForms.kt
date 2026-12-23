@@ -44,9 +44,10 @@ internal object CalcForms {
         if (asked.isEmpty()) return null
         // A lone word is a search, even when it names a moment.
         val moment = { text: String -> if (clock == null || (!explicit && ' ' !in text)) null else moment(text.lowercase(Locale.ROOT), clock, explicit) }
-        val engine = CalcEngine(explicit, moment)
+        val engine = CalcEngine(explicit, source, moment)
+        val sum = { attempt { engine.evaluate(asked) } }
         val sums = clock == null || explicit || !afternoon.containsMatchIn(asked)
-        val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: if (sums) engine.evaluate(asked) else null else engine.evaluate(asked) ?: moment(typed)) ?: return null
+        val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: if (sums) sum() else null else sum() ?: moment(typed)) ?: return null
         val shown = StringBuilder(typed)
         for (at in engine.multiplications) shown[typed.length - asked.length + at] = '×'
         return Calculation((if (source.startsWith('=')) "= " else "") + shown.replace(times, " × ").trimEnd(), answer.result, "Computed on device", answer.copy, answer.source to answer.target)

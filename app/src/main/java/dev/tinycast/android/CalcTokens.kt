@@ -72,7 +72,7 @@ internal class CalcTokenizer(private val text: String) {
     /** Null on any character that cannot be calculator input. */
     fun read(): CalcTokens? {
         var depth = 0
-        // Inside a function a comma parts the arguments, elsewhere it groups thousands.
+        // Inside a function a comma always parts the arguments, elsewhere it can also group thousands.
         var function: Int? = null
         while (at < text.length) {
             val c = text[at]
@@ -123,9 +123,11 @@ internal class CalcTokenizer(private val text: String) {
     private fun number(grouped: Boolean): Boolean {
         unitFraction()?.let { (value, end) -> tokens += CalcToken.Number(value); at = end; return true }
         val digits = StringBuilder()
+        // `1,5` is a list or a decimal in another language, never fifteen.
+        if (grouped) thousands.matchAt(text, at)?.let { digits.append(it.value.replace(",", "")); at = it.range.last + 1 }
         while (at < text.length) {
             val c = text[at]
-            if (digit(c) || (c == '.' && '.' !in digits)) digits.append(c) else if (!(c == ',' && grouped && digit(peek(1)))) break
+            if (digit(c) || (c == '.' && '.' !in digits)) digits.append(c) else break
             at++
         }
         // Only an exponent that touches its number: `2 e` is 2 × e.
@@ -262,6 +264,8 @@ internal class CalcTokenizer(private val text: String) {
         fun read(text: String): CalcTokens? = CalcTokenizer(text).read()
         fun superscripts(text: String) = text.replace('²', '2').replace('³', '3')
         private val hours = setOf("h", "hr", "hrs")
+        /** `1,234,567`, and `12,34,567` as in India. */
+        private val thousands = Regex("[1-9](?:\\d{0,2}(?:,\\d{3})+|\\d?(?:,\\d{2})+,\\d{3})(?![\\d]|,\\d)")
         private val opening = setOf("to", "in", "of", "mod", "power", "and")
         private val magnitudes = mapOf("thousand" to 1e3, "million" to 1e6, "billion" to 1e9, "trillion" to 1e12, "quadrillion" to 1e15)
         private val temperatureTarget = Regex("^\\s*(?:to|in|->|→)\\s*(?:[°º]?[cf]|k|kelvins?|celsius|centigrade|fahrenheit)\\s*$", RegexOption.IGNORE_CASE)
