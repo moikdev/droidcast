@@ -36,12 +36,12 @@ internal object CalcPercent {
     private fun share(part: CalcTokens, whole: CalcTokens) = ratio(part, whole)?.let { it * 100 }
     private fun growth(from: CalcTokens, to: CalcTokens) = share(to, from)?.let { it - 100 }
     private val shares = listOf(
-        Share("Percent Change", "_ is what % off _", "_ as discount off _", "_ is what discount off _") { (a, b) -> share(a, b)?.let { 100 - it } },
-        Share("Percent Change", "_ is what % on _") { (a, b) -> growth(b, a) },
-        Share("Percent Change", "_ to _ is what %", "_ to _ as %", "% change from _ to _", "% increase from _ to _", "% decrease from _ to _", "what % change is _ to _") { (a, b) -> growth(a, b) },
+        Share("Percent change", "_ is what % off _", "_ as discount off _", "_ is what discount off _") { (a, b) -> share(a, b)?.let { 100 - it } },
+        Share("Percent change", "_ is what % on _") { (a, b) -> growth(b, a) },
+        Share("Percent change", "_ to _ is what %", "_ to _ as %", "% change from _ to _", "% increase from _ to _", "% decrease from _ to _", "what % change is _ to _") { (a, b) -> growth(a, b) },
         Share("Percentage", "_ is what % with _", "_ as % with _") { (a, b) -> share(a, combined(a, CalcOp.ADD, b)) },
         // `15 as % after adding 3` grew from 12.
-        Share("Percent Change", "_ as % after adding _", "_ is what % after adding _", "_ as % after _", "_ is what % after _") { (total, added) -> share(added, combined(total, CalcOp.SUBTRACT, added)) },
+        Share("Percent change", "_ as % after adding _", "_ is what % after adding _", "_ as % after _", "_ is what % after _") { (total, added) -> share(added, combined(total, CalcOp.SUBTRACT, added)) },
         Share("Percentage", "_ as % of _", "_ as a % of _", "_ is what % of _", "what % is _ of _", "_ is % of _", "_ is what % _", "_ as % _", "_ out of _") { (a, b) -> share(a, b) },
         Share("Percentage", "what % of _ is _") { (all, part) -> share(part, all) },
         Share("Percentage", "_ as %", "_ as a %", "_ is what %") { (a) -> CalcParser.scalar(a)?.let { it * 100 } })
@@ -127,7 +127,7 @@ internal object CalcSpokenMath {
     private val primes = patterns("is _ a prime number", "is _ a prime", "is _ prime", "is prime _")
     private fun prime(tokens: CalcTokens): CalcAnswer? {
         val value = primes.match(tokens)?.let { CalcParser.scalar(it[0]) }?.takeIf { it == floor(it) && it in 0.0..CalcFormat.EXACT } ?: return null
-        return CalcAnswer(value.toLong().toBigInteger().isProbablePrime(100).toString(), "Expression", "Prime Number")
+        return CalcAnswer(value.toLong().toBigInteger().isProbablePrime(100).toString(), "Expression", "Prime number")
     }
 
     private val clamps = patterns("clamp _ between _ and _", "clamp _ from _ to _")
@@ -175,7 +175,7 @@ internal object CalcSpokenMath {
         return CalcAnswer.of(if (combinations != null) Math.rint(result) else result, if (combinations != null) "Combinations" else "Permutations")
     }
 
-    private val ofValue = patterns("logarithm _ base _", "logarithm of _ to base _", "logarithm of _ with base _", "_ is _ ^ what", "_ is _ to what power")
+    private val ofValue = patterns("logarithm of _ to base _", "logarithm of _ with base _", "logarithm of _ base _", "logarithm _ base _", "_ is _ ^ what", "_ is _ to what power")
     private val ofBase = patterns("logarithm base _ of _", "log base _ of _", "logarithm _ of _", "_ to what power is _", "_ to what ^ is _", "_ with what power is _", "_ with what ^ is _")
     private fun logarithm(tokens: CalcTokens): CalcAnswer? {
         val (value, base) = (ofValue.match(tokens) ?: ofBase.match(tokens)?.reversed())?.map { CalcParser.scalar(it) ?: return null } ?: return null
@@ -195,7 +195,7 @@ internal object CalcSpokenMath {
 /** `average of 10, 20 and 30`, `median of 3 km, 1 km, 2 km`. */
 internal object CalcStatistics {
     private class Named(val words: CalcTokens, val function: String, val label: String)
-    private val names = listOf("average" to "Average", "sum" to "Sum", "min" to "Minimum", "max" to "Maximum", "median" to "Median", "count" to "Count", "stddev" to "Standard Deviation", "gcd" to "Result", "lcm" to "Result")
+    private val names = listOf("average" to "Average", "sum" to "Sum", "min" to "Minimum", "max" to "Maximum", "median" to "Median", "count" to "Count", "stddev" to "Standard deviation", "gcd" to "Result", "lcm" to "Result")
         .zip(listOf("average of|avg of|mean of|midpoint between|midpoint of|halfway between", "sum of|total of", "min of|smaller of|lesser of", "max of|larger of|greater of", "median of", "count of",
             "standard deviation of|std dev of|stddev of", "gcd of|gcf of|greatest common divisor of|greatest common factor of", "lcm of|lowest common multiple of|least common multiple of"))
         .flatMap { (function, phrases) -> phrases.split('|').map { Named(calcTokens(it), function.first, function.second) } }
@@ -221,11 +221,11 @@ internal object CalcFinance {
     private class Question(text: String, val ask: Ask, val label: String, val months: Int = 0) { val words = calcTokens(text) }
     private val questions = buildList {
         add(Question("interest on", Ask.INTEREST, "Interest"))
-        add(Question("present value of", Ask.PRESENT, "Present Value"))
-        add(Question("interest repayment on", Ask.LOAN_INTEREST, "Total Interest"))
+        add(Question("present value of", Ask.PRESENT, "Present value"))
+        add(Question("interest repayment on", Ask.LOAN_INTEREST, "Total interest"))
         for ((lead, label, months) in listOf(Triple("monthly", "Monthly", 1), Triple("annual", "Annual", 12), Triple("yearly", "Annual", 12), Triple("total", "Total", 0))) {
-            for (noun in listOf("payment", "payments", "repayment", "repayments")) add(Question("$lead $noun on", Ask.PAYMENT, "$label Payment", months))
-            for (noun in listOf("interest", "interest repayment")) add(Question("$lead $noun on", Ask.LOAN_INTEREST, "$label Interest", months))
+            for (noun in listOf("payment", "payments", "repayment", "repayments")) add(Question("$lead $noun on", Ask.PAYMENT, "$label payment", months))
+            for (noun in listOf("interest", "interest repayment")) add(Question("$lead $noun on", Ask.LOAN_INTEREST, "$label interest", months))
         }
     }
     private val periods = mapOf("daily" to 365, "weekly" to 52, "monthly" to 12, "quarterly" to 4, "yearly" to 1, "annually" to 1, "annual" to 1, "annualized" to 1)
@@ -265,7 +265,7 @@ internal object CalcFinance {
             // What the payments add to the loan, spread as the payments are.
             Ask.LOAN_INTEREST -> (monthly * months - 1) * covered / months
         }
-        return CalcAnswer.of(amount.copy(amount = amount.amount * factor), question?.label ?: "Future Value")
+        return CalcAnswer.of(amount.copy(amount = amount.amount * factor), question?.label ?: "Future value")
     }
 
     private fun invested(typed: CalcTokens): CalcAnswer? {
@@ -306,7 +306,7 @@ internal object CalcGrowth {
         val start = CalcParser.value(parts[0])?.takeIf { !it.isPercent } ?: return null
         val periods = ratio(parts[1], parts[3])?.takeIf { it >= 0 } ?: return null
         val rate = sign((CalcParser.scalar(parts[2]) ?: return null) / 100)
-        return CalcAnswer.of(start.copy(amount = start.amount * (1 + rate).pow(periods)), "Future Value")
+        return CalcAnswer.of(start.copy(amount = start.amount * (1 + rate).pow(periods)), "Future value")
     }
 
     /** [unit] is `time`, or the unit the time is wanted in. */
@@ -332,7 +332,7 @@ internal object CalcGrowth {
         val direction = when (lead.singleOrNull().name) { "growth" -> 1; "decay" -> -1; else -> return null }
         val change = ratio(to, from)?.takeIf { it > 0 } ?: return null
         val periods = ratio(over, every)?.takeIf { it > 0 } ?: return null
-        return percent(direction * (change.pow(1 / periods) - 1) * 100, "Growth Rate")
+        return percent(direction * (change.pow(1 / periods) - 1) * 100, "Growth rate")
     }
 }
 
@@ -369,7 +369,7 @@ internal object CalcRatePhrases {
         val speed = rest[0].amount?.takeIf { it > 0 } ?: return null
         val lead = saved.find { tokens.take(at).size > it.size && tokens.subList(0, it.size) == it }
         val time = CalcParser.value(tokens.subList(lead?.size ?: 0, at))?.takeIf { it.isTime } ?: return null
-        return CalcAnswer.of(time.copy(amount = time.amount * if (lead != null) 1 - 1 / speed else 1 / speed), if (lead != null) "Time Saved" else "Duration")
+        return CalcAnswer.of(time.copy(amount = time.amount * if (lead != null) 1 - 1 / speed else 1 / speed), if (lead != null) "Time saved" else "Duration")
     }
 
     private fun perUnit(tokens: CalcTokens): CalcAnswer? {
@@ -396,10 +396,10 @@ internal object CalcSplit {
             else if (rest.lastOrNull().name in setOf("split", "between", "among") || (counted && rest.lastOrNull() == sign(CalcOp.DIVIDE))) rest.dropLast(1)
             else return null
         if (amount.isEmpty()) return null
-        CalcPercent.amount(amount)?.let { return CalcAnswer.of(it.copy(amount = it.amount / count), "Per Person") }
+        CalcPercent.amount(amount)?.let { return CalcAnswer.of(it.copy(amount = it.amount / count), "Per person") }
         // The division comes before any conversion and rounding.
         val end = CalcQuantity.target(amount)?.first ?: amount.size
         val tokensEach = combined(amount.take(end), CalcOp.DIVIDE, listOf(CalcToken.Number(count))) + amount.drop(end)
-        return CalcQuantity.evaluate(tokensEach)?.let { if (it === CalcAnswer.MISMATCH) it else it.copy(target = "Per Person") }
+        return CalcQuantity.evaluate(tokensEach)?.let { if (it === CalcAnswer.MISMATCH) it else it.copy(target = "Per person") }
     }
 }

@@ -29,6 +29,8 @@ internal object CalcForms {
     private val spaces = Regex("[\\s\\p{Z}]+")
     private val question = Regex("^(?:what is|what's|whats|how much is|calculate|compute|evaluate) ", RegexOption.IGNORE_CASE)
     private val times = Regex("\\s*×\\s*")
+    /** `8207.7 hours`, but not a date. */
+    private val counted = Regex("(-?\\d+(?:\\.\\d+)?)((?: [a-z]+)?)")
     // `2026-08-01 - 2026-07-24` is two dates, not five subtractions, and `3pm` is no length in picometers.
     private val dated = Regex("\\d{4}-\\d{2}-\\d{2}|\\p{L}|\\d:\\d")
 
@@ -38,17 +40,21 @@ internal object CalcForms {
         val typed = source.removePrefix("=").replace('’', '\'').trim().split(spaces).joinToString(" ").removeSuffix("?").trimEnd()
         val asked = typed.replace(question, "")
         if (asked.isEmpty()) return null
-        val engine = CalcEngine(explicit)
         // A lone word is a search, even when it names a moment.
-        val moment = { if (clock == null || (!explicit && ' ' !in asked)) null else moment(typed.lowercase(Locale.ROOT), asked.lowercase(Locale.ROOT).removePrefix("convert "), clock, explicit) }
-        val answer = (if (dated.containsMatchIn(asked)) moment() ?: engine.evaluate(asked) else engine.evaluate(asked) ?: moment()) ?: return null
+        val moment = { text: String -> if (clock == null || (!explicit && ' ' !in text)) null else moment(text.lowercase(Locale.ROOT), clock, explicit) }
+        val engine = CalcEngine(explicit, moment)
+        val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: engine.evaluate(asked) else engine.evaluate(asked) ?: moment(typed)) ?: return null
         val shown = StringBuilder(typed)
         for (at in engine.multiplications) shown[typed.length - asked.length + at] = '×'
         return Calculation((if (source.startsWith('=')) "= " else "") + shown.replace(times, " × "), answer.result, "Computed on device", answer.copy, answer.source to answer.target)
     }
 
-    private fun moment(typed: String, asked: String, clock: CalcClock, explicit: Boolean): CalcAnswer? =
-        attempt { CalcDates(clock, explicit).evaluate(asked) } ?: attempt { CalcZones(clock).evaluate(typed) ?: CalcZones(clock).evaluate(asked) }
+    private fun moment(typed: String, clock: CalcClock, explicit: Boolean): CalcAnswer? {
+        val asked = typed.replace(question, "").removePrefix("convert ")
+        val answer = attempt { CalcDates(clock, explicit).evaluate(asked) } ?: attempt { CalcZones(clock).evaluate(typed) ?: CalcZones(clock).evaluate(asked) } ?: return null
+        val result = counted.matchEntire(answer.result)?.let { CalcFormat.grouped(it.groupValues[1]) + it.groupValues[2] } ?: answer.result
+        return answer.copy(result = if (CalcHolidays.mayMove(asked)) "$result (±1 day)" else result)
+    }
 
     /** Dates and numbers out of range throw from java.time and BigDecimal; they are simply not answers. */
     private fun attempt(read: () -> CalcAnswer?): CalcAnswer? =

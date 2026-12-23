@@ -40,7 +40,7 @@ internal object CalcScience {
     fun evaluate(query: String, solve: (String) -> CalcAnswer?): CalcAnswer? {
         val found = named.find(query) ?: return null
         val literal = constants.getValue(found.value.lowercase(Locale.ROOT))
-        val name = found.value.lowercase(Locale.ROOT).split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+        val name = found.value.lowercase(Locale.ROOT).replaceFirstChar(Char::uppercase)
         val rest = query.removeRange(found.range).trim()
         if (rest.isNotEmpty() && !rest.equals("the", ignoreCase = true)) return solve(query.replaceRange(found.range, literal))?.copy(source = name)
         val number = literal.substringBefore(' ').toDouble()
@@ -61,7 +61,7 @@ internal object CalcScience {
         val match = molar.matchEntire(query) ?: return null
         val formula = (match.groups[1] ?: match.groups[2])!!.value.trim()
         val grams = if (formula.length <= 64) mass(formula) else null
-        return grams?.let { CalcAnswer.of(Math.rint(it * 1000) / 1000, "Molar Mass", " g/mol") }?.copy(source = formula)
+        return grams?.let { CalcAnswer.of(Math.rint(it * 1000) / 1000, "Molar mass", " g/mol") }?.copy(source = formula)
     }
 
     private fun mass(formula: String): Double? {
@@ -131,7 +131,7 @@ internal object CalcSubstance {
     private fun ingredient(tokens: CalcTokens): Pair<String, Int>? = (3 downTo 1).firstNotNullOfOrNull { length ->
         tokens.takeLast(length).joinToString(" ") { it.name.orEmpty() }.takeIf { tokens.size >= length && it in cups }?.let { it to length }
     }
-    private fun label(name: String) = name.split(' ').joinToString(" ") { it.replaceFirstChar(Char::uppercase) }
+    private fun label(name: String) = name.replaceFirstChar(Char::uppercase)
 
     fun evaluate(tokens: CalcTokens): CalcAnswer? {
         if (tokens.none { it.name in words }) return null

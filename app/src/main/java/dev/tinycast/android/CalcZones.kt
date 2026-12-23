@@ -13,7 +13,7 @@ internal class CalcZones(private val clock: CalcClock) {
     private val home = now.zone
 
     fun evaluate(raw: String): CalcAnswer? {
-        val text = raw.replace(leadIn, "time ").replace(Regex("\\b(?:time zone|timezone)\\b"), "time")
+        val text = raw.replace(timeTo, "time in ").replace(leadIn, "time ").replace(Regex("\\b(?:time zone|timezone)\\b"), "time")
             .replace(Regex("^(.+) local time$"), "$1 time").replace(Regex("^(time in .+) now$"), "$1")
         whenPattern.matchEntire(text)?.destructured?.let { (place, given) -> return convert("${given.replace(Regex("\\b(?:in|at) "), "")} in $place") }
         datePattern.matchEntire(text)?.let { match ->
@@ -136,6 +136,8 @@ internal class CalcZones(private val clock: CalcClock) {
 
     companion object {
         private const val SUB_DAY = "h|hrs?|hours?|m|mins?|minutes?|s|secs?|seconds?"
+        /** `time to paris` is a search, but `current time to paris` is not. */
+        private val timeTo = Regex("^(?:current time|what time is it) to ")
         private val leadIn = Regex("^(?:what(?:'s| is|s)? )?(?:the )?(?:(?:current|local) )?time (?:zone )?(?:is it )?(?:now |right now )?")
         private val whenPattern = Regex("time (?:in |at )?(.+?) when (?:it's |it is |its )?(.+)")
         private val datePattern = Regex("date (?:in|at) (.+)|(.+) date")

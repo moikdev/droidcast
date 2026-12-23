@@ -21,8 +21,9 @@ internal data class CalcAnswer(val result: String, val source: String, val targe
  * Everything the calculator answers without a clock. Ported from Tinycast's CalcEngine (AGPL-3.0-only).
  *
  * What is only a number, one amount or a few words stays a search, unless [explicit]: the query began with `=`.
+ * [moment] answers brackets that hold dates.
  */
-internal class CalcEngine(private val explicit: Boolean) {
+internal class CalcEngine(private val explicit: Boolean, private val moment: (String) -> CalcAnswer? = { null }) {
     /** Where the last query tokenized has a multiplication. */
     var multiplications: List<Int> = emptyList(); private set
 
@@ -64,6 +65,8 @@ internal class CalcEngine(private val explicit: Boolean) {
     /** `= 5ft` is in meters, and `= day s` a day in seconds. */
     private fun lone(tokens: CalcTokens): CalcAnswer? {
         if (!explicit) return null
+        // Brackets keep an amount as it is.
+        if (tokens.last() == sign(CalcOp.CLOSE)) return CalcParser.value(tokens)?.let { CalcAnswer.of(it) }
         val to = CalcUnits.byName[tokens.last().name] ?: return null
         val from = CalcUnits.byName[tokens[0].name]
         if (tokens.size == 2 && from != null) return if (from.kind == to.kind) CalcUnits.convert(1.0, from, to)?.let { CalcAnswer.of(CalcValue(it, to)) }?.copy(source = from.name) else null
@@ -94,7 +97,7 @@ internal class CalcEngine(private val explicit: Boolean) {
             from = close + 1
             val tokens = CalcTokenizer.read(inner)
             if (inner.isBlank() || (tokens != null && tokens.size < 3)) continue
-            val copy = solve(inner, depth + 1)?.copy?.takeIf { CalcTokenizer.read(it)?.let(CalcParser::value) != null } ?: continue
+            val copy = (moment(inner) ?: solve(inner, depth + 1))?.copy?.takeIf { CalcTokenizer.read(it)?.let(CalcParser::value) != null } ?: continue
             text = text.replaceRange(open, close + 1, "($copy)")
             from = open + copy.length + 2
         }

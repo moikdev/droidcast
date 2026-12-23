@@ -60,10 +60,10 @@ internal object CalcUnits {
             }
             for ((prefix, label, factor) in listOf(Triple("", "", 1.0), Triple("k", "Kilo", 1e3), Triple("M", "Mega", 1e6), Triple("G", "Giga", 1e9), Triple("T", "Tera", 1e12),
                 Triple("Ki", "Kibi", 1024.0), Triple("Mi", "Mebi", 1048576.0), Triple("Gi", "Gibi", 1073741824.0), Triple("Ti", "Tebi", 1099511627776.0))) {
-                put("${prefix}B/s", CalcUnit("${prefix}B/s", "${label}bytes per Second".replaceFirstChar(Char::uppercase), UnitKind.DATA_RATE, factor))
+                put("${prefix}B/s", CalcUnit("${prefix}B/s", "${label}bytes per second".replaceFirstChar(Char::uppercase), UnitKind.DATA_RATE, factor))
                 if (prefix.isEmpty()) continue
                 put("${prefix}bit", CalcUnit("${prefix}bit", "${label}bits", UnitKind.DIGITAL_STORAGE, factor / 8))
-                put("${prefix}bit/s", CalcUnit("${prefix}bit/s", "${label}bits per Second", UnitKind.DATA_RATE, factor / 8))
+                put("${prefix}bit/s", CalcUnit("${prefix}bit/s", "${label}bits per second", UnitKind.DATA_RATE, factor / 8))
             }
         }
     }
@@ -149,7 +149,7 @@ internal object CalcUnitExpression {
     }
 
     private fun compound(symbol: String, factor: Double, dimension: CalcDimension) =
-        if (factor.isFinite() && factor > 0) CalcUnit(symbol, "Compound Units", UnitKind.COMPOUND, factor, dimension = dimension) else null
+        if (factor.isFinite() && factor > 0) CalcUnit(symbol, "Compound units", UnitKind.COMPOUND, factor, dimension = dimension) else null
 
     private class Reader(private val tokens: CalcTokens, var at: Int) {
         private val op get() = (tokens.getOrNull(at) as? CalcToken.Sign)?.op

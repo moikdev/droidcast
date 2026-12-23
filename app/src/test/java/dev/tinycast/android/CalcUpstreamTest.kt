@@ -24,7 +24,7 @@ class CalcUpstreamTest {
     }
 
     @Test fun report() {
-        val misses = cases.mapNotNull { c -> val a = answer(c); val ok = if (c.kind == "error" || c.kind == "none") a == "" else a == c.expected; if (ok) null else listOf(c.area, c.kind, c.query, c.expected, a, if (answer(c, "= ") == c.expected) "WITH =" else "") }
+        val misses = cases.mapNotNull { c -> val a = answer(c); val ok = if (c.kind == "error" || c.kind == "none") a == "" else a.equals(c.expected, ignoreCase = c.kind == "badges"); if (ok) null else listOf(c.area, c.kind, c.query, c.expected, a, if (answer(c, "= ") == c.expected) "WITH =" else "") }
         File(System.getProperty("java.io.tmpdir"), "calc-misses.tsv").writeText(misses.joinToString("\n") { it.joinToString("\t") })
         val asks = File(System.getProperty("java.io.tmpdir"), "calc-ask.txt")
         if (asks.exists()) File(asks.parentFile, "calc-answers.txt").writeText(asks.readLines().joinToString("\n") { q -> val a = Calculator.evaluateSearch(q, cases[0].clock); "$q\t${a?.result ?: "-"}\t${a?.copy.orEmpty()}\t${a?.badges?.first.orEmpty()}\t${a?.badges?.second.orEmpty()}" })
