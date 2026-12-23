@@ -105,6 +105,17 @@ class SnippetDeviceTest {
         assertNull(store.dialog); assertNull(store.snippetSession)
     }
 
+    @Test fun theSavedNoticeDoesNotCoverTheChoicesOpenedRightAfterwards() {
+        search("Create a snippet"); open("new-snippet")
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned notice")
+        compose.onNodeWithTag("editor-body").performTextReplacement("{argument name=\"Name\"} {argument name=\"Tone\" options=\"warm, brief\"}")
+        compose.onNodeWithTag("save-editor").performClick(); compose.waitForIdle()
+        compose.onNodeWithText("Snippet saved").assertIsDisplayed()
+        search("$owned notice"); open(store.snippets.first { it.title == "$owned notice" }.id)
+        compose.onNodeWithText("Snippet saved").assertDoesNotExist()
+        compose.onNodeWithTag("snippet-option-Tone-brief").performScrollTo().performClick().assertIsSelected()
+    }
+
     @Test fun choicesDefaultsReferencesAndUuidSurviveRotationAndMatchTheCopy() {
         add("footer", "[{uuid}|{argument name=\"Team\" default=\"Android\"}]")
         val id = add("root", "{argument name=\"Tone\" options=\"warm, brief\"} {snippet:$owned footer} {argument name=\"Who\"}{cursor}")
