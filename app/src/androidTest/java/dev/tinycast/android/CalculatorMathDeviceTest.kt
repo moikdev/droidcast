@@ -14,8 +14,8 @@ class CalculatorMathDeviceTest : CalculatorDeviceFixture() {
     @Test fun moneyStatisticsAndWordsAnswer() {
         for ((query, expected) in listOf("85 + 20% split 3" to "34", "20% tip on 42" to "8.4", "average of 3, 4 and 8" to "5", "two plus three" to "5", "is 97 prime" to "true", "0.75 as fraction" to "3/4",
             "molar mass of H2O" to "18.015 g/mol", "a4 to hz" to "440 Hz", "2 cups butter to g" to "454 g", "60 mph * 2 h" to "120 mi", "1h 30m + 45m" to "135 min", "uppercase \"tiny\"" to "TINY")) result(query, expected)
-        result("monthly payment on 200000 at 5% for 30 years", "1073.643246")
-        card("1,073.643246")
+        search("monthly payment on 200000 at 5% for 30 years")
+        card("1,073.643246", "Monthly payment")
     }
 
     @Test fun largeNumbersAreGroupedOnTheCardAndPlainWhenCopiedOrContinued() {
