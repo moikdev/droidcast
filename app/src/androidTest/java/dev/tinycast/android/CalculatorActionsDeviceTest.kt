@@ -458,6 +458,8 @@ class CalculatorActionsDeviceTest {
     @Test fun stalePointerCallbacksRejectQueryCategorySelectionAndReplacementRoutes() {
         for (change in listOf("query","query-aba","selection-aba","category-aba","route")) {
             search("6x7","42"); actions()
+            // With the keyboard open the menu can be too short to compose its last row.
+            compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-Copy Calculation"))
             val click = compose.onNodeWithTag("action-Copy Calculation").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
             compose.runOnUiThread {
                 when(change) {
