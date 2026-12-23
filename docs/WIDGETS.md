@@ -6,7 +6,7 @@ Run **Manage widgets**, or open Settings and choose **Widgets**, to add the firs
 
 | Card | Shows | Enter or tap |
 | --- | --- | --- |
-| World Clocks | Up to twelve cities, with the day when it differs from yours | Copies the time |
+| World Clocks | Up to twelve cities, with the weekday when it differs from yours, or +1 or −1 on a narrow card | Copies the time |
 | Weather | The next 48 hours for one city | Turns the page, or opens Settings when no city is chosen |
 | Now Playing | Title, artist and artwork from the app that is playing | Plays or pauses |
 | Memory | Memory in use and the last minute | Opens app settings |
@@ -18,7 +18,7 @@ Run **Manage widgets**, or open Settings and choose **Widgets**, to add the firs
 - **Enter** runs the card. **Ctrl+K** opens its actions: pages, move, width and remove.
 - Tap a card to run it, or hold it for the same actions. TalkBack reads each card's contents once and says whether it is selected.
 - The first result stays selected when the palette opens.
-- Widths use Tinycast's twelve tracks: one card is full width, two are 25% to 75%, three are 25% to 50%, and four are 25% each. When a card would be narrower than 160 dp, scaled with the text size, the row scrolls sideways instead.
+- Widths use Tinycast's twelve tracks: one card is full width, two are 25% to 75%, three are 25% to 50%, and four are 25% each. When a card would be narrower than 170 dp, scaled with the text size, the row scrolls sideways instead.
 
 ## What each card may use
 
@@ -56,3 +56,31 @@ The row, keys, actions, Settings page and backup read that list. The settings bl
 - **Flight Tracker:** Tinycast uses its own service. No general keyless source was found that Droidcast may use.
 - **Agenda, Notes and AI Chat:** these belong to [#172](https://github.com/moikdev/droidcast/issues/172), [#173](https://github.com/moikdev/droidcast/issues/173) and [#178](https://github.com/moikdev/droidcast/issues/178) and can be registered once those merge. The switch that hides their titles belongs with them.
 - **AI Usage, extension widgets, the compact palette's row, Ctrl+plus and Ctrl+minus for width, and the live preview in Settings.**
+
+## Verified on Android
+
+Real captures from debug builds on API 36 emulators. The three rows of cards are from `155857d1` on `Tinycast_Tablet_API_36_B`. The Now Playing track is from `e6dcc549` on the same emulator, and the rest are from `9bbd2cb5` on `Tinycast_Tablet_API_36_C`. Phone captures use the same emulators at 1080×2340 and 420 dpi.
+
+The cards were added in Settings, the city came from Android's geocoder, and the forecast from MET Norway. Offline captures used airplane mode. The track is a media session created by the device test.
+
+| Before, or with no cards | With four cards |
+| --- | --- |
+| ![Palette without widgets](screenshots/widgets/tablet-before.png) | ![Row of four cards](screenshots/widgets/tablet-row.png) |
+
+| Card selected by keyboard | Weather with no connection |
+| --- | --- |
+| ![Selected Weather card](screenshots/widgets/tablet-selected.png) | ![Offline Weather card](screenshots/widgets/tablet-offline.png) |
+
+| Phone | Card actions | Phone, 200% font | Now Playing without access |
+| --- | --- | --- | --- |
+| ![Phone row](screenshots/widgets/phone-row.png) | ![Phone actions](screenshots/widgets/phone-actions.png) | ![Row at 200%](screenshots/widgets/phone200-row.png) | ![Needs access](screenshots/widgets/phone200-needs-access.png) |
+
+| Widgets page | City found | City search with no connection |
+| --- | --- | --- |
+| ![Settings](screenshots/widgets/tablet-settings.png) | ![Oslo found](screenshots/widgets/tablet-weather-found.png) | ![Search error](screenshots/widgets/tablet-search-offline.png) |
+
+| Now Playing with a test session | Access explained, 200% font |
+| --- | --- |
+| ![Test track](screenshots/widgets/tablet-now-playing.png) | ![Access explanation](screenshots/widgets/phone200-settings-access.png) |
+
+On the Android 8 phone emulator (API 26) the widget tests pass and the row draws correctly. Its DNS could not find MET Norway while the app was open, so the card showed its offline message there. A live forecast in the app was seen only on API 36.
