@@ -150,7 +150,7 @@ private fun CustomRun(session: CustomSession, run: () -> Unit, close: () -> Unit
         if (session.readsSelection) {
             OutlinedTextField(session.selection, { session.failure = null; session.selection = it }, label = { Text("Selected text", fontSize = 12.sp) },
                 supportingText = { Text("Android doesn't share another app's selection. Type or paste the text here.") },
-                shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp), maxLines = 5,
+                shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp), maxLines = 5, keyboardOptions = KeyboardOptions(autoCorrectEnabled = session.prose),
                 modifier = Modifier.paletteFocusBookmark().initial(true).fillMaxWidth().testTag("custom-selection"))
             Spacer(Modifier.height(12.dp))
         }
@@ -163,7 +163,7 @@ private fun CustomRun(session: CustomSession, run: () -> Unit, close: () -> Unit
                 label = { Text(argument.name, fontSize = 12.sp) }, singleLine = true,
                 supportingText = if (argument.name in expansion.missing) { { Text("Required") } }
                     else argument.default?.takeIf { !argument.required && it.isNotEmpty() }?.let { { Text("Leave empty to use “$it”", maxLines = 2, overflow = TextOverflow.Ellipsis) } },
-                keyboardOptions = KeyboardOptions(imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = session.prose, imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
                 keyboardActions = KeyboardActions(onDone = { run() }),
                 shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
                 modifier = Modifier.paletteFocusBookmark().initial(argument == firstField).fillMaxWidth().testTag("custom-argument-${argument.name}"))
