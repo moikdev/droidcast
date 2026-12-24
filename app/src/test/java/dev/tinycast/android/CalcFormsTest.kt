@@ -26,7 +26,7 @@ class CalcFormsTest {
             "days since yesterday" to "1 day", "days until christmas" to "154 days", "days until 25 Dec" to "154 days", "days until new year's eve" to "160 days",
             "days until valentine’s day" to "205 days", "days since halloween" to "266 days", "days until easter" to "247 days",
             "how many days until xmas?" to "154 days", "days until next week" to "7 days", "days until end of month" to "7 days")
-        badges("hrs till 9am", "12:18 AM", "9:00 AM")
+        badges("hrs till 9am", "12:18 AM", "9:00 AM"); badges("hours until saturday", "Friday, 24 July at 12:18 AM", "Saturday, 25 July at 12:00 AM")
         badges("days till 9april", "Friday, 24 July", "Friday, 9 April, 2027")
         badges("days since 9jul", "Thursday, 9 July", "Friday, 24 July")
         check(clock("2026-12-25T12:00:00Z"), "hrs till christmas at 9am" to "8,757 hours")
@@ -64,7 +64,7 @@ class CalcFormsTest {
         check("christmas at 5pm in tokyo" to "Saturday, 26 December at 2:00 AM", "easter 5pm in tokyo" to "Monday, 6 April at 2:00 AM", "easter sunday at 5pm in tokyo" to "Monday, 6 April at 2:00 AM", "easter monday 5pm in tokyo" to "Tuesday, 7 April at 2:00 AM",
             "london christmas 5pm in tokyo" to "Saturday, 26 December at 2:00 AM", "5pm london christmas" to "Friday, 25 December at 5:00 PM", "5pm christmas island in tokyo" to "7:00 PM", "5pm in easter island" to "11:00 AM", "time in christmas" to "7:18 AM")
         badges("christmas at 5pm in tokyo", "UTC", "Tokyo")
-        silent("christmas 5pm", "easter sunday 5pm", "5pm at christmas", "difference between christmas and easter", "diff christmas easter", "5pm london in christmas, tokyo")
+        silent("christmas 5pm", "easter sunday 5pm", "5pm at christmas", "difference between christmas and easter", "diff christmas easter", "5pm london in christmas, tokyo", "london time to christmas", "time london to christmas")
         // Everyday words name a place only beside a destination.
         silent("7am wake", "5pm nice", "nice time to london"); check("5pm nice in london" to "4:00 PM", "5pm pt" to "12:00 AM (tomorrow)", "pt time to london" to "1:18 AM (tomorrow)")
         check("today − 3 days" to "21 July", "time in tokyo − 2h" to "7:18 AM", "450 × 20 percent" to "90", "10kg − 20%" to "8 kg", "10kg ÷ 25%" to "40 kg")
@@ -196,6 +196,10 @@ class CalcFormsTest {
             "time in uk" to "1:18 AM", "time in the united kingdom" to "1:18 AM", "time in japan" to "9:18 AM", "now in usa" to "8:18 PM (yesterday)", "SF time" to "5:18 PM (yesterday)", "time SF" to "5:18 PM (yesterday)",
             "timezone in tokyo" to "9:18 AM", "Tokyo time zone" to "9:18 AM", "local time in tokyo" to "9:18 AM", "tokyo local time" to "9:18 AM", "time now in tokyo" to "9:18 AM", "time in tokyo now" to "9:18 AM",
             "time\u2009in\ttokyo" to "9:18 AM", "date in tokyo" to "Friday, 24 July", "tokyo date" to "Friday, 24 July", "time in kyiv" to "3:18 AM")
+        // Cities whose clock is not that of the best-known city near them.
+        check("time in bali" to "8:18 AM", "5pm denpasar in tokyo" to "6:00 PM", "time in nashville" to "7:18 PM (yesterday)", "5pm nashville in new york" to "6:00 PM", "time in jakarta" to "7:18 AM",
+            "time in san juan" to "8:18 PM (yesterday)", "time in norfolk" to "8:18 PM (yesterday)", "time in davis" to "5:18 PM (yesterday)", "time in tucson" to "5:18 PM (yesterday)", "time in honolulu" to "2:18 PM (yesterday)",
+            "time in hawaii" to "2:18 PM (yesterday)", "time in cape town" to "2:18 AM", "time in abu dhabi" to "4:18 AM", "time in saint petersburg" to "3:18 AM", "time in ho chi minh city" to "7:18 AM", "5pm brooklyn in xi'an" to "5:00 AM (tomorrow)")
         badges("time in sf", "UTC", "Los Angeles"); badges("time in kyiv", "UTC", "Kyiv"); badges("time in australia", "UTC", "Sydney")
         silent("time in xyzzy", "in tokyo", "time in antarctica", "time in 4")
     }
