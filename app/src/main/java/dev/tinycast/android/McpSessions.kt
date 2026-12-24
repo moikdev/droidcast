@@ -30,13 +30,19 @@ internal interface McpBearer {
  * Browser sign-in for MCP servers: finds the sign-in page, registers, exchanges the code, renews and forgets tokens.
  * Call it from one thread. Only network and decryption leave that thread, so each check and the write after it can't be split.
  */
-internal class McpSessions(private val secrets: McpSecrets, private val now: () -> Long = System::currentTimeMillis, private val millis: Int = 15_000, private val changed: () -> Unit = {}) {
+internal class McpSessions(private val secrets: McpSecrets, private val now: () -> Long = System::currentTimeMillis, private val millis: Int = 15_000,
+                           /** Whether a server is still saved with this address and browser sign-in. */
+                           private val current: (McpServerConfig) -> Boolean = { true }, private val changed: () -> Unit = {}) {
     private val renewing = mutableMapOf<String, Mutex>()
 
     private fun storedToken(server: McpServerConfig) = secret(tokenKey(server.id), server)?.let(McpToken::decode)
     private fun storedRegistration(server: McpServerConfig) = secret(registrationKey(server.id), server)?.let(McpRegistration::decode)
     // A key this device lost, or a value for another address, means signing in again.
     private fun secret(key: String, server: McpServerConfig): String? = try { secrets.read(key, server.url) } catch (_: AiFailure) { null }
+    private fun session(server: McpServerConfig): Pair<McpToken, McpRegistration>? {
+        val registration = storedRegistration(server)?.takeIf { it.resource == McpOAuth.resource(McpEndpoint.parse(server.url, server.localHttp)) } ?: return null
+        return storedToken(server)?.let { it to registration }
+    }
 
     /** [browser] asks the user, opens the page and returns the address the browser was sent back to. Nothing is kept unless every step works. */
     suspend fun signIn(server: McpServerConfig, browser: suspend (McpSignInPage) -> String) {
@@ -58,7 +64,9 @@ internal class McpSessions(private val secrets: McpSecrets, private val now: () 
 
     private suspend fun register(server: McpServerConfig, resource: String, auth: McpAuthServer): McpRegistration {
         val stored = storedRegistration(server)
-        val secret = secret(clientKey(server.id), server)
+        // Without its secret, a typed client would be sent as one that never had any.
+        val secret = if (server.clientId.isEmpty()) null else try { secrets.read(clientKey(server.id), server.url) }
+            catch (_: AiFailure) { throw AiFailure("The saved client secret can't be read on this device any more. Edit this server and enter it again.") }
         if (stored != null && stored.resource == resource && stored.issuer == auth.issuer && stored.tokenUrl == auth.tokenUrl &&
             (server.clientId.isEmpty() || stored.clientId == server.clientId && stored.clientSecret == secret)) return stored
         if (server.clientId.isNotEmpty()) {
@@ -74,9 +82,13 @@ internal class McpSessions(private val secrets: McpSecrets, private val now: () 
     /** The sign-in [server] uses now. Requests for the same server wait for one renewal instead of each starting their own. */
     fun bearer(server: McpServerConfig) = object : McpBearer {
         override suspend fun token(rejected: String?): String = renewing.getOrPut(server.id, ::Mutex).withLock {
-            val (token, registration) = withContext(Dispatchers.IO) { storedToken(server) to storedRegistration(server) }
-            if (token == null || registration == null || registration.resource != McpOAuth.resource(McpEndpoint.parse(server.url, server.localHttp))) throw required(server)
-            if (token.access != rejected && !token.due(now())) return@withLock token.access
+            val (token, registration) = withContext(Dispatchers.IO) { session(server) } ?: run {
+                // Unless a new sign-in has just finished, what is stored can't be used any more, so it must not look signed in.
+                if (current(server) && session(server) == null) signOut(server.id)
+                throw required(server)
+            }
+            // Only the server knows whether a token that can't be renewed has ended. This device's clock may be wrong.
+            if (token.access != rejected && (token.refresh == null || !token.due(now()))) return@withLock token.access
             val refresh = token.refresh ?: throw refused(token.access)
             // A service that replaces refresh tokens has already spent this one, so stopping a reply must not lose the new one.
             withContext(NonCancellable) {
