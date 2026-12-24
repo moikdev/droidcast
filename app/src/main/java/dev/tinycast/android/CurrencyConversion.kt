@@ -33,7 +33,8 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
     }
 
     companion object {
-        private const val NUMBER = "-?(?:\\d{1,3}(?:,\\d{3})+|\\d+)?(?:\\.\\d+)?"
+        /** `0,500` is no group of thousands: whoever writes it means a half. */
+        private const val NUMBER = "-?(?:[1-9]\\d{0,2}(?:,\\d{3})+|\\d+)?(?:\\.\\d+)?"
         private const val WORD = "[^\\s\\d.,+*/×÷−()^%=<>-]+"
         private val connected = Regex("(.+?)(?:\\s+(?:to|in|as)\\s+|\\s*(?:->|→)\\s*)($WORD)")
         private val adjacent = Regex("(.+?)\\s+($WORD)")
@@ -100,10 +101,10 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
             return if (digits.length <= 40) digits else Calculator.format(amount)
         }
 
-        /** Two decimals, or four significant digits below 1, where cents alone would make 1 INR 0.01 USD. Coins keep all eight of theirs. Plain digits, so it pastes as a number. */
+        /** Two decimals, or four significant digits below 1, where cents alone would make 1 INR 0.01 USD. Coins keep all eight of theirs. Plain digits up to forty, so it pastes as a number. */
         fun format(value: Double, currency: Currency, grouped: Boolean): String {
             val magnitude = abs(value)
-            val number = if (magnitude == 0.0 || magnitude >= if (currency.isCoin) 1e-5 else 1.0) {
+            val number = if (magnitude >= 1e40) Calculator.format(value) else if (magnitude == 0.0 || magnitude >= if (currency.isCoin) 1e-5 else 1.0) {
                 val pattern = (if (grouped) "#,##0.00" else "0.00") + if (currency.isCoin) "######" else ""
                 DecimalFormat(pattern, DecimalFormatSymbols(Locale.US)).apply { roundingMode = RoundingMode.HALF_EVEN }.format(value)
             } else BigDecimal(value).round(MathContext(4)).stripTrailingZeros().let { it.setScale(maxOf(it.scale(), 2)) }.let { if (magnitude < 1e-12) it.toString() else it.toPlainString() }
