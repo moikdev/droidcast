@@ -91,8 +91,7 @@ private fun LiveCamera(model: CameraModel, close: () -> Unit) {
 
     fun retry() { issue = CameraModel.issueBeforeOpening(context, model.blocked); attempt++ }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        // Android shows no dialog after a second refusal, so a button that asks again would do nothing.
-        model.blocked = !granted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == false
+        model.answered(granted, activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == true)
         retry()
     }
     LaunchedEffect(Unit) {
