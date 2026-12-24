@@ -31,12 +31,35 @@ class ExtensionCollectionsTest {
         val found = rowAccessories(row, now, ZoneOffset.UTC)
         assertEquals(listOf("12", "Open", "1d", "in 2h", "", "7"), found.map { it.text })
         assertEquals(listOf(false, true, false, true, false, false), found.map { it.tag })
-        assertEquals("Due", found[3].description); assertEquals("Later", found[4].description); assertTrue(found[2].description.contains("2026"))
+        assertEquals("in 2h, Due", found[3].description); assertEquals("Later", found[4].description); assertTrue(found[2].description.contains("2026"))
         assertEquals("star-16", found[1].icon); assertEquals("raycast-green", found[1].color)
     }
     @Test fun aDateOutsideTheCalendarIsLeftOut() {
         val row = JSONObject("""{"props":{"accessories":[{"date":{"${'$'}date":"+1000000000-12-31T23:59:59Z"}},{"date":{"${'$'}date":"-1000000000-01-01T00:00:00Z"}},{"text":"kept"}]}}""")
         assertEquals(listOf("kept"), rowAccessories(row, now, ZoneOffset.UTC).map { it.text })
+    }
+    @Test fun aTooltipThatAlreadySaysTheValueIsNotRepeated() {
+        fun spoken(json: String) = rowAccessories(JSONObject("""{"props":{"accessories":[$json]}}""")).single().description
+        assertEquals("42, Votes", spoken("""{"text":"42","tooltip":"Votes"}""")); assertEquals("42 votes", spoken("""{"text":"42","tooltip":"42 votes"}"""))
+        assertEquals("4, 42 votes", spoken("""{"text":"4","tooltip":"42 votes"}""")); assertEquals("42", spoken("""{"text":"42","tooltip":" "}"""))
+    }
+    @Test fun theSameNumberOfRowsMayAskAgainAfterAnotherSearchOrPage() {
+        val pages = PageRequests()
+        assertTrue(pages.waiting("", 20)); pages.ask("", 20); assertFalse(pages.waiting("", 20))
+        assertTrue(pages.waiting("", 40)); assertTrue("Back to one page after a reload", pages.waiting("", 20))
+        pages.ask("a", 20); assertFalse(pages.waiting("a", 20)); assertTrue(pages.waiting("b", 20)); assertTrue(pages.waiting("a", 20))
+        pages.ask("", 40); assertTrue(pages.waiting("", 20)); assertFalse("Rows that only shrank and returned do not ask twice", pages.waiting("", 40))
+    }
+    private fun listRows(vararg ids: Int) = ids.map { JSONObject().put("id", it).put("type", "List.Item").put("props", JSONObject().put("id", "row$it")) }
+    @Test fun theChosenRowStaysChosenWhileOthersArriveOrLeave() {
+        val state = ExtensionListState(); val root = node("List", "0")
+        val first = listRows(1, 2, 3); assertEquals("Without a choice the first row", 0, state.selected(listRows(9, 1)))
+        state.choose(1, first); state.adopt(root, first)
+        val more = listRows(8, 9, 1, 2, 3); assertEquals(3, state.selected(more)); state.adopt(root, more)
+        state.adopt(root, emptyList()); assertEquals(3, state.selected(more))
+        assertEquals("The next row takes the place of a missing one", 3, state.selected(listRows(8, 9, 1, 3)))
+        state.startOver(); assertEquals(0, state.selected(more))
+        state.adopt(node("List", "0", JSONObject("""{"selectedItemId":"row3"}""")), more); assertEquals(1, state.selected(listRows(1, 3)))
     }
     @Test fun relativeDatesCoverEveryUnitInBothDirections() {
         fun at(seconds: Long) = relativeDate(now.plusSeconds(seconds), now)
