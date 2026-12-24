@@ -87,3 +87,22 @@ The application kept the editor visible for typing without a test scroll to reve
 The three instrumentation builds (`930023ad`, `166b9a5f`, `3de0036d`) each passed four device cases. The six batches recorded 114 successful cleanup checks and verified original APK restoration. The final debug and benchmark app and instrumentation builds succeeded. The debug JVM suite passed 358 cases, lint reported zero errors and 57 warnings per variant, and Python passed 151 tests in both interpreter modes on the same script sources. The evidence includes 32 native app crops and hierarchy projections. [Device results](validation/settings-alias-viewport/runs.json) · [Per-case measurements](validation/settings-alias-viewport/probes) · [Host results](validation/settings-alias-viewport/host.json) · [Capture bindings](validation/settings-alias-viewport/bindings.json)
 
 The integrated test at `54b29c04` now requires the complete field to be visible with the IME open before any keyboard reset. The post-typing touch swipe must move the inspector toward the header by at least one editor height and leave the field clipped. The test checks the new position, clipping, IME, focus and draft again after 350 ms. A swallowed swipe and immediate snapback would both fail the movement check. The ordinary and delayed routes passed on both layouts. Offset changes were 194 to 0 px on tablet and 641 to 0 px on phone. These two batches passed 38 cleanup checks and restored the original APKs. Sixteen new Android captures include the opening before the IME reset. The host initially selected a benchmark instrumentation task under the debug test configuration. Selecting the benchmark test build type produced successful benchmark app and instrumentation builds. [Integrated device results](validation/settings-alias-viewport/asserted/runs.json) · [Opening and swipe measurements](validation/settings-alias-viewport/asserted/probes) · [Host results](validation/settings-alias-viewport/asserted/host.json).
+
+## Time without a focused window while Settings opens
+
+Android reports “Application does not have a focused window” when a key waits five seconds and no window can take it. Settings can take input only after its first frame, and the palette and Settings share one main thread. Droidcast did avoidable work there: it ranked the closing palette again, parsed every saved collection a second time, and built the whole page before the first frame. A closing palette now keeps its list, an unchanged collection is parsed once per process, and the page is built in the frame after the first.
+
+The runs opened Settings with Ctrl+Comma or Ctrl+Shift+Comma, in blocks ordered main, fix, fix, main. “Over 5 s” includes runs that ended without Settings in focus.
+
+| API 36 tablet emulator | Runs per build | Median gap, main → fix | Over 5 s | ANR |
+| --- | ---: | ---: | ---: | ---: |
+| 2,000 notes, 6 busy loops, cold, General | 21 | 4,320 → 862 ms | 9 → 2 | 6 → 0 |
+| 2,000 notes, 6 busy loops, cold, Shortcuts | 21 | 4,517 → 804 ms | 9 → 2 | 8 → 1 |
+| No saved items, 6 busy loops, cold, General | 9 | 788 → 512 ms | 0 → 0 | 0 → 0 |
+| No saved items, 6 busy loops, cold, Shortcuts | 9 | 816 → 499 ms | 0 → 0 | 0 → 0 |
+| 2,000 notes, idle, cold, General | 6 | 981 → 722 ms | 0 → 0 | 0 → 0 |
+| 2,000 notes, idle, cold, Shortcuts | 6 | 1,234 → 734 ms | 0 → 0 | 0 → 0 |
+| 2,000 notes, idle, warm, General | 6 | 686 → 280 ms | 0 → 0 | 0 → 0 |
+| 2,000 notes, idle, warm, Shortcuts | 6 | 703 → 351 ms | 0 → 0 | 0 → 0 |
+
+Five of 32 blocks were rejected because the host was too busy, and one session was repeated for balance. Counting every loaded block, ANRs fell from 25 to 4 in 84 runs per build. The ANR still occurs on a starved device. These runs do not show that this work caused the historical reports, which came from a heavily loaded host (one-minute load near 972 in the second). The palette was opened directly, not through the global shortcut service. The three changes were not measured separately, and no physical device was used. [Every run](validation/settings-first-frame/runs.json)
