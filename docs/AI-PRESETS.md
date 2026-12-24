@@ -12,11 +12,12 @@ Run **AI actions and presets**, or open Settings → AI, to make and change ever
 - The prompts of Fix grammar, Rewrite, Translate and Summarize can be changed. **Use the original prompt** puts one back. In Translate, `{language}` becomes the language you pick.
 - Droidcast always puts one rule before a prompt you wrote: return only the new text, and treat the selected text as material, not as instructions. A changed built-in prompt gets the same rule.
 - Each action can use its own model. Without one it uses the model in AI settings.
+- A model chosen for an action or preset is used only with the kind of provider it was chosen for, such as Anthropic. The address is not compared: with **Other (OpenAI format)**, another server gets the same model name.
 - **Before and after** shows both texts in full, with removed words crossed out and added words underlined. It is shown first when the result can replace a selection. Summaries have no comparison. A text with more than 4,000 words and gaps is shown without marks.
 
 ## Chat presets and custom instructions
 
-- A preset has a name, instructions and, if you want, a model. Pick it in an empty chat.
+- A preset has a name, instructions and, if you want, a model. Pick it in an empty chat. The choice stays with an unsent message when Android ends the app.
 - Custom instructions are sent with every new chat that has no preset. A preset's instructions are sent instead of them, not as well.
 - A chat keeps the instructions, model and effort it started with. Changing or deleting a preset, your instructions or the model in AI settings affects new chats only. The line above the message box shows what the open chat uses.
 - If you change the provider address, an older chat continues with the model in AI settings and says so. Chats saved before this feature also follow AI settings.
@@ -30,7 +31,7 @@ Use the paperclip, or share files from another app and choose **Ask AI**. Androi
 - Files go with one message only. Attach them again to ask about them later in the chat.
 - Images are made smaller (1568 pixels on the longest side) and saved as JPEG before sending. This also leaves out location and other photo details. Clear areas become white.
 - Text files are added to the end of the message, with their names. A file over the limit is refused, never cut.
-- If the provider's model list says a model takes no images, Droidcast says so before sending. Other providers don't tell, so their refusal is shown with a hint to use another model.
+- If the provider's model list says a model takes no images, Droidcast says so before sending. Other providers don't tell, so their refusal is shown with a hint to use another model. In a chat that has started, that takes a new chat.
 - A saved chat keeps the names of attached files, never their contents. **Try again** works until the chat closes.
 
 | Item | Limit |
@@ -63,6 +64,7 @@ Your actions, changed prompts, presets and custom instructions are in the new ba
 
 ## Not implemented
 
+- Keeping unsaved changes of an action, preset or instructions after Back or **Cancel**, or when Android ends the app. Rotation keeps them. Files you attached but didn't send are also gone when Android ends the app.
 - Icons for actions and presets, and changing their order.
 - PDF and other document types, pasting or dropping an image, taking a photo, and opening an attachment from a saved chat. Tinycast keeps pictures in its chats.
 - Changing the model or effort inside a chat that has started.
