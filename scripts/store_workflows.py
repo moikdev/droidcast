@@ -17,6 +17,8 @@ import time
 import zipfile
 from xml.etree import ElementTree
 
+from extension_bundle_snapshot import skipped_on_install
+
 APP = 'dev.tinycast.android'
 CALLER = APP + '.test/dev.tinycast.android.ReviewedTextCallerActivity'
 SEARCH = 'Search for apps and commands…'
@@ -243,7 +245,8 @@ class Screen:
         self.combo('CTRL_LEFT', 'L')
         self.type('Raycast Store')
         self.tap(self.result('Raycast Store', 'Find, install & manage extensions'))
-        self.enter('store-search', extension['title'])
+        # A device keyboard types ASCII, so “Iconify — Search Icons” is found by its first word.
+        self.enter('store-search', re.split('[^ -~]', extension['title'])[0].strip())
         # The previous list stays until the answer arrives. Scrolling that one would pass the match.
         try:
             self.wait('install-' + extension['store_name'], 30)
@@ -269,7 +272,7 @@ def archive_files(path, manifest_path):
     prefix = manifest_path.removesuffix('package.json')
     with zipfile.ZipFile(path) as archive:
         return {entry.filename.removeprefix(prefix): hashlib.sha256(archive.read(entry)).hexdigest()
-                for entry in archive.infolist() if not entry.is_dir()}
+                for entry in archive.infolist() if not entry.is_dir() and not skipped_on_install(entry)}
 
 
 def main():
@@ -281,6 +284,7 @@ def main():
     parser.add_argument('--only', help='comma-separated extension or extension/command names')
     args = parser.parse_args()
     from store_workflow_cases import CASES
+    import store_workflow_cases_003  # Adds its workflows to CASES.
     args.output.mkdir(parents=True, exist_ok=True)
     snapshot = json.loads((args.bundles / 'snapshot.json').read_text())
     extensions = {item['store_name']: item for item in snapshot['extensions'] if item['state'] == 'frozen'}
