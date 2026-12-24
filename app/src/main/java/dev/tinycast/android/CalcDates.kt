@@ -185,7 +185,11 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
 
     /** The occurrence of a day without a year that is nearest after or before [other]. */
     private fun beside(phrase: String, other: Moment, bias: Bias) = CalcDates(clock.copy(now = other.at)).moment(phrase, bias)
-    private fun dated(phrase: String) = fourDigits.containsMatchIn(phrase)
+    private fun dated(phrase: String): Boolean {
+        if (fourDigits.containsMatchIn(phrase)) return true
+        val atoms = atoms(phrase.substringBefore(" at "))
+        return atoms.any { slashed.matches(it) || dotted.matches(it) } || (atoms.size == 3 && atoms.any { it in months } && shortYear.matches(atoms[2]))
+    }
     private fun yearless(phrase: String): Boolean {
         val day = phrase.substringBefore(" at ")
         val atoms = atoms(day)
@@ -241,7 +245,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         // `dec 25 to jan 5` runs into the next year, `jan 5 to mar 1 2025` lies in one year, and `monday to friday` in one week.
         val backwards = end.at < start.at
         if (yearless(first) && (dated(last) || (backwards && anchorWords.containsMatchIn(last)))) start = beside(first, end, Bias.PAST) ?: return null
-        else if (yearless(last) && (dated(first) || (backwards && (anchorWords.containsMatchIn(first) || ChronoUnit.DAYS.between(end.at, start.at) > 182)))) end = beside(last, start, Bias.FUTURE) ?: return null
+        else if (yearless(last) && (dated(first) || backwards)) end = beside(last, start, Bias.FUTURE) ?: return null
         else if (backwards && first in weekdays && last in weekdays) end = Moment(start(end.at.toLocalDate().plusWeeks(1)), false)
         if (!anchored(text) && step == null) return null
         if (step == null && !start.hasTime && !end.hasTime && !readsAsDate(first) && !readsAsDate(last)) return null
@@ -457,7 +461,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
 
     /** `monday to friday` may be a title; a digit or a word such as `today` makes it a question. */
     private fun anchored(text: String) = explicit || text.any(Char::isDigit) || anchorWords.containsMatchIn(text)
-    private fun readsAsDate(text: String) = text.any(Char::isLetter) || isoDay.matches(text) || dotted.matches(text) || (slashed.matches(text) && dated(text))
+    private fun readsAsDate(text: String) = text.any(Char::isLetter) || isoDay.matches(text) || dotted.matches(text) || (slashed.matches(text) && fourDigits.containsMatchIn(text))
 
     companion object {
         private val steps = Step.entries.flatMap { step -> step.names.split(' ').map { it to step } }.toMap()
