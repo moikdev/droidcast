@@ -42,6 +42,7 @@ internal object CalcScience {
         val literal = constants.getValue(found.value.lowercase(Locale.ROOT))
         val name = found.value.lowercase(Locale.ROOT).replaceFirstChar(Char::uppercase)
         val rest = query.removeRange(found.range).trim()
+        if (rest.equals("the", ignoreCase = true) && name == "Gravity") return null
         if (rest.isNotEmpty() && !rest.equals("the", ignoreCase = true)) return solve(query.replaceRange(found.range, "($literal)"))?.copy(source = name)
         val number = literal.substringBefore(' ').toDouble()
         val unit = literal.substring(literal.substringBefore(' ').length)
