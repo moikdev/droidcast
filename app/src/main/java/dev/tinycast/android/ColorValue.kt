@@ -93,6 +93,8 @@ internal data class ColorValue(val red: Double, val green: Double, val blue: Dou
             return srgb(component(0), component(8), component(4), alpha)
         }
         private fun oklch(lightness: Double, chroma: Double, hue: Double, alpha: Double): ColorValue? {
+            // CSS: no light is black and full light is white, whatever the chroma.
+            if (lightness <= 0 || lightness >= 1) return lightness.coerceIn(0.0, 1.0).let { srgb(it, it, it, alpha) }
             val a = chroma * cos(Math.toRadians(hue)); val b = chroma * sin(Math.toRadians(hue))
             val long = (lightness + .3963377774 * a + .2158037573 * b).pow(3)
             val medium = (lightness - .1055613458 * a - .0638541728 * b).pow(3)
