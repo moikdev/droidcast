@@ -124,7 +124,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 // A resumed palette may still be waiting for its window. Starting
                 // the MIME lookup here can discard a valid file launch at its focus check,
                 // and Android hides the clipboard from a template until the window has focus.
-                if ((command?.kind in setOf(Kind.FILE, Kind.SNIPPET, Kind.LINK, Kind.CUSTOM) || command?.id == "save-clip") && !windowFocused) return@LaunchedEffect
+                // Joining a meeting checks focus the same way once the calendar is read.
+                if ((command?.kind in setOf(Kind.FILE, Kind.SNIPPET, Kind.LINK, Kind.CUSTOM) || command?.id in setOf("save-clip", CalendarCommands.JOIN_NEXT)) && !windowFocused) return@LaunchedEffect
                 store.pendingShortcut = null
                 if (command != null) execute(command)
                 else store.message = "This shortcut's command is unavailable. Clear or reassign it in Keyboard shortcuts."
