@@ -81,7 +81,7 @@ private fun explanation(action: SystemAction): List<String> = when (action.acces
     else -> listOf(
         if (action == SystemAction.LOCK_SCREEN) "Android lets an app lock the screen only through an accessibility service."
         else "Android lets an app open the power menu only through an accessibility service. Restart and shut down are choices in that menu. Nothing happens until you choose one.",
-        "Droidcast uses “Droidcast app actions”, the service that Search app actions also uses. It can read the screen, but does so only when you run Search app actions. This command reads nothing.",
+        "Droidcast uses “Droidcast app actions”, the service that Search app actions also uses. It can read the screen, but does so only when you run Search app actions, or to paste for you if you turned that on. This command reads nothing.",
         "In Android settings, choose “Droidcast app actions” and turn it on. $BLOCKED"
     )
 }
