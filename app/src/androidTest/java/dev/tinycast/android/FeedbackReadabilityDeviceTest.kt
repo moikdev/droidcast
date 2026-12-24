@@ -41,7 +41,10 @@ class FeedbackReadabilityDeviceTest {
             it.store.search("10 km to mi")
         }
         compose.onNodeWithTag("search").performTouchInput { click(center) }
-        compose.onNodeWithContentDescription("Show on-screen keyboard").performTouchInput { click(center) }
+        // The tap opens the keyboard by itself. The button is the way when it does not.
+        compose.waitForIdle()
+        runCatching { compose.waitUntil(3000) { imeVisible() } }
+        if (!imeVisible()) compose.onNodeWithContentDescription("Show on-screen keyboard").performTouchInput { click(center) }
         compose.waitUntil(10000) { imeVisible() }
         var last: Pair<Rect, Boolean>? = null
         var since = 0L
