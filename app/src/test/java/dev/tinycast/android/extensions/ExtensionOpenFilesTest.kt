@@ -39,6 +39,18 @@ class ExtensionOpenFilesTest {
         val append = files.open(file, a); files.write(append, "+".toByteArray(), 0L); assertEquals("012x456789+", file.readText())
         files.open(file, w); assertEquals("", file.readText())
     }
+    /** Node: `position` may be null or -1, and writing at the end of a file moves the position there. */
+    @Test fun minusOneIsTheOwnPositionAndAppendingMovesIt() {
+        file.writeText("0123456789")
+        val fd = files.open(file, rPlus)
+        assertEquals("012", String(files.read(fd, 3, -1L))); assertEquals("345", String(files.read(fd, 3, null)))
+        files.write(fd, "x".toByteArray(), -1L); assertEquals("012345x789", file.readText())
+        val append = files.open(file, 2 or 512 or 8)
+        assertEquals("01", String(files.read(append, 2, null)))
+        files.write(append, "+".toByteArray(), 0L); assertEquals("2", String(files.read(append, 1, null)))
+        files.write(append, "-".toByteArray(), null); assertEquals("", String(files.read(append, 9, null)))
+        assertEquals("012345x789+-", file.readText())
+    }
     @Test fun wrongDirectionClosedAndForeignDescriptorsFail() {
         file.writeText("data")
         val read = files.open(file, r); val write = files.open(file, 1)
