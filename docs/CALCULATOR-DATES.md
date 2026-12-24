@@ -38,7 +38,7 @@ Type a question about a date, a clock or an amount and the answer appears above 
 ## Not implemented
 
 - [Currency and crypto rates, and colors](CALCULATOR-COLORS-RATES.md) have their own page.
-- Chinese holidays, calculator history and locale number formats.
+- Chinese holidays and locale number formats.
 - [Sums, units, finance and statistics](CALCULATOR-MATH.md) have their own page.
 - Questions in languages other than English.
 

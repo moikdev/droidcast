@@ -2,7 +2,7 @@
 
 Search **Backup and restore**, **Export Droidcast backup** or **Import Droidcast backup**. These open the Backup pane in the separate settings workspace. Preview, inspection and confirmation stay inline; Android still owns the storage chooser. Available in development builds after the original 0.4.0-preview release.
 
-Select notes, quicklinks, saved clips, snippets, pins and aliases, usage ranking, keyboard bindings, and emoji favorites and grid size independently. Export opens Android's document picker. The output is readable JSON: notes, saved clips and snippets may contain private text, so choose its destination accordingly. Cancelling a picker does not change your collections.
+Select notes, quicklinks, saved clips, snippets, pins and aliases, usage ranking, keyboard bindings, emoji favorites and grid size, and calculator history independently. Export opens Android's document picker. The output is readable JSON: notes, saved clips, snippets and calculator history may contain private text, so choose its destination accordingly. Cancelling a picker does not change your collections.
 
 Import first reads and validates the selected file. Select available categories, inspect their contents, choose a policy, review the confirmation, then apply. The preview opens [at its top](screenshots/backup-preview/after.png), wherever the backup page was scrolled to. Escape and Back return from it to the backup page. Previewing, cancelling and invalid input do not change stored data. Import does not open imported links or execute commands.
 
@@ -15,7 +15,7 @@ Apply publishes all selected values in one preferences edit on the main thread. 
 
 ## Format and limits
 
-Droidcast reads versions **1** to **3** of `dev.droidcast.backup`. Exporting snippets uses version 3 and emoji settings version 2. Excluding both categories produces version 1 for older readers. Root fields are exactly `format`, `version`, `categories`. Categories are `NOTES`, `LINKS`, `CLIPS`, `PREFERENCES`, `LEARNING`, `SHORTCUTS`, from version 2 `EMOJI`, and from version 3 `SNIPPETS`. Unchecked categories are absent. Items carry `id`, `title`, `body`, `alias`. Preferences carry `pins` and `aliases`; learning is a command-ID-to-count map. Shortcuts contain `version: 1` and a `bindings` map from command ID to `keyCode`/`modifiers`. Up to 2,048 bindings are accepted using the same rules as the recorder.
+Droidcast reads versions **1** to **5** of `dev.droidcast.backup`. Exporting [calculator history](#calculator-history) uses version 5, snippets version 3 and emoji settings version 2. Version 4 is kept for custom commands and is not written yet. Excluding all three categories produces version 1 for older readers. Root fields are exactly `format`, `version`, `categories`. Categories are `NOTES`, `LINKS`, `CLIPS`, `PREFERENCES`, `LEARNING`, `SHORTCUTS`, from version 2 `EMOJI`, from version 3 `SNIPPETS`, and from version 5 `CALCULATIONS`. Unchecked categories are absent. Items carry `id`, `title`, `body`, `alias`. Preferences carry `pins` and `aliases`; learning is a command-ID-to-count map. Shortcuts contain `version: 1` and a `bindings` map from command ID to `keyCode`/`modifiers`. Up to 2,048 bindings are accepted using the same rules as the recorder.
 
 The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown fields, trailing data, excessive nesting, invalid identities and unsupported values. Limits: 2,000 notes, quicklinks or snippets per category, 100 saved clips, 5,000 pins/aliases/ranking entries, 512-character titles and 131,072-character bodies. Links use the same HTTP/HTTPS host validation as the Android editor, preserving accepted internationalized URLs and raw values. Aliases follow the palette's existing syntax. A snippet stores its keyword in `alias`: one word of up to 64 characters, which other items may share. Export validates against the same schema and limits.
 
@@ -25,6 +25,8 @@ The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown
 | --- | --- |
 | `notes`, `links`, `clips`, `snippets` | Selected content categories |
 | `pins`, `aliases` | Selected command preferences; document references excluded |
+| `calcHistory` | Selected calculator history |
+| `calcHistoryOn` | Excluded: whether history is on stays on this device |
 | `usage` | Selected launcher learning; document references excluded |
 | `shortcuts` | Selected keyboard bindings; recent and indexed-document bindings excluded and preserved locally |
 | `files` | Excluded: recent/indexed-document URIs, folder scopes/indexes and grants are device-specific |
