@@ -47,7 +47,8 @@ internal data class ClockReading(val city: String, val time: String, val day: St
 internal fun clockReading(zone: String, city: String, now: Instant, home: ZoneId, pattern: String, locale: Locale): ClockReading {
     val there = now.atZone(ZoneId.of(zone))
     val days = there.toLocalDate().toEpochDay() - now.atZone(home).toLocalDate().toEpochDay()
-    val time = there.format(DateTimeFormatter.ofPattern(pattern, locale))
+    // Toki Pona's times start with a plain "#", which java.time refuses unless it is quoted.
+    val time = there.format(DateTimeFormatter.ofPattern(pattern.replace("#", "'#'"), locale))
     return if (days == 0L) ClockReading(city, time) else ClockReading(city, time, there.dayOfWeek.getDisplayName(TextStyle.SHORT, locale), if (days > 0) "+$days" else "−${-days}")
 }
 
