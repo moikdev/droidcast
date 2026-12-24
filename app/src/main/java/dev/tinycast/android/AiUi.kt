@@ -48,6 +48,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.tinycast.android.extensions.NativeMarkdownContent
@@ -178,6 +179,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
         AiIcon("plus", "New chat", "ai-new", enabled = chat.messages.isNotEmpty()) { ai.newChat(); runCatching { focus.requestFocus() } }
     }) {
         ai.mcp.pendingApproval?.let { McpTrustDialog(it, ai::stop) }
+        LifecycleStartEffect(ai) { onStopOrDispose { ai.keepDraft() } }
         val config = ai.config
         if (chat.messages.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp)) {
             if (config == null) Text("AI is off. Add a provider to start a chat.", fontSize = 15.sp, lineHeight = 22.sp)
@@ -251,7 +253,7 @@ private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, 
             NativeMarkdownContent(message.text, onLink = { if (it.destination.startsWith("https://") || it.destination.startsWith("http://")) runCatching { links.openUri(it.destination) } },
                 image = { picture, modifier, _ -> Text("[Image: ${picture.alternative.ifBlank { picture.source }}]", fontSize = 13.sp, color = PaletteTheme.secondary, modifier = modifier) },
                 // About as tall as the result, so the list doesn't jump when a reply finishes or the screen rotates.
-                loading = { Text(message.text, fontSize = 14.sp, lineHeight = 22.sp) })
+                loading = { Text(message.text, fontSize = 14.sp, lineHeight = 22.sp) }, tooLarge = { Text(message.text, fontSize = 14.sp, lineHeight = 22.sp) })
         }
         message.note?.let { AiNote(it, message.state == AiMessageState.FAILED, "ai-note") }
         Row {
@@ -265,7 +267,7 @@ private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, 
 
 @Composable
 private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: () -> Unit) {
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf<AiSavedChat?>(null) }
     var clearing by remember { mutableStateOf(false) }
     LaunchedEffect(query) { ai.find(query) }

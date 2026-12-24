@@ -230,6 +230,8 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
     private class PendingCall(var id: String = "", var name: String = "", val args: StringBuilder = StringBuilder(), var extra: String? = null)
     private val raw = StringBuilder()
     private val pendingCalls = sortedMapOf<Int, PendingCall>()
+    /** Where the call that a provider last gave each index is kept. */
+    private val callSlots = mutableMapOf<Int, Int>()
     private var reason: String? = null
     private var ended = false
     val done get() = ended
@@ -247,9 +249,14 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
             delta?.optJSONArray("tool_calls")?.let { calls ->
                 for (i in 0 until calls.length()) {
                     val item = calls.optJSONObject(i) ?: continue
-                    val idx = item.optInt("index", i).coerceIn(0, MAX_TOOL_CALLS)
+                    val given = item.optInt("index", i).coerceIn(0, MAX_TOOL_CALLS)
+                    val id = (item.opt("id") as? String)?.takeIf(String::isNotBlank)
+                    var idx = callSlots[given] ?: given
+                    // Gemini can number every call of a round 0. A new id with a name is then another call, not more of the same one.
+                    pendingCalls[idx]?.let { if (id != null && it.id.isNotEmpty() && it.id != id && !(item.optJSONObject("function")?.opt("name") as? String).isNullOrBlank()) idx = (pendingCalls.lastKey() + 1).coerceAtMost(MAX_TOOL_CALLS) }
+                    callSlots[given] = idx
                     val entry = pendingCalls.getOrPut(idx) { PendingCall() }
-                    (item.opt("id") as? String)?.takeIf(String::isNotBlank)?.let { entry.id = it }
+                    id?.let { entry.id = it }
                     item.optJSONObject("extra_content")?.let { entry.extra = it.toString() }
                     item.optJSONObject("function")?.let { fn ->
                         (fn.opt("name") as? String)?.let { entry.name += it }
@@ -374,7 +381,8 @@ internal object AiErrors {
 
     /** The provider's own explanation, or nothing when the body is not one of the two error formats. */
     private fun detail(body: String, key: String?): String {
-        val json = json(body) ?: return ""
+        // Gemini wraps its error in a list.
+        val json = json(body.trim().removePrefix("[")) ?: return ""
         val error = json.opt("error")
         return clean((error as? JSONObject)?.opt("message") as? String ?: error as? String ?: json.opt("message") as? String ?: "", key)
     }

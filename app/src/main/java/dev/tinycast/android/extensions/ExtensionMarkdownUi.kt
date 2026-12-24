@@ -35,7 +35,11 @@ private data class ParsedMarkdown(val source: String, val document: MarkdownDocu
 @Composable
 internal fun NativeMarkdownContent(source: String, onLink: (MarkdownLink) -> Unit,
     image: @Composable (MarkdownInline.Picture, Modifier, Boolean) -> Unit, modifier: Modifier = Modifier,
-    loading: @Composable () -> Unit = { LinearProgressIndicator(Modifier.fillMaxWidth().testTag("extension-markdown-loading")) }) {
+    loading: @Composable () -> Unit = { LinearProgressIndicator(Modifier.fillMaxWidth().testTag("extension-markdown-loading")) },
+    tooLarge: @Composable () -> Unit = {
+        Text("This document is too large to preview.", color = PaletteTheme.secondary,
+            fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.testTag("extension-markdown-unavailable"))
+    }) {
     val result by produceState<ParsedMarkdown?>(null, source) {
         value = withContext(Dispatchers.Default) {
             val work = currentCoroutineContext()
@@ -47,8 +51,7 @@ internal fun NativeMarkdownContent(source: String, onLink: (MarkdownLink) -> Uni
         when {
             source.isEmpty() -> Unit
             current == null -> loading()
-            current.problem != null -> Text("This document is too large to preview.", color = PaletteTheme.secondary,
-                fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.testTag("extension-markdown-unavailable"))
+            current.problem != null -> tooLarge()
             else -> key(source) { MarkdownBlocks(current.blocks, onLink, image, 0) }
         }
     }

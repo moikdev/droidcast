@@ -32,6 +32,8 @@ class McpTest {
         assertEquals(McpTrustPolicy.Decision.ALLOW, McpTrustPolicy.decide(McpTrust.ASK, "s1", setOf("s1")))
 
         assertEquals(McpMentionResult("docs", "list issues"), McpMentions.parse("@docs list issues", setOf("docs")))
+        // Unmatched, this would offer the message to every server.
+        assertEquals(McpMentionResult("docs", "list issues"), McpMentions.parse("@Docs list issues", setOf("docs")))
         assertEquals(McpMentionResult(null, "@unknown hello"), McpMentions.parse("@unknown hello", setOf("docs")))
         assertEquals(McpMentionResult(null, "plain message"), McpMentions.parse("plain message", setOf("docs")))
     }
@@ -112,6 +114,16 @@ class McpTest {
         val oaiOut = oaiReply.finish()
         assertEquals(listOf(McpToolCall("call_9", "docs__lookup", """{"q":"ok"}""")), oaiOut.toolCalls)
 
+        // Two calls that both say index 0, as Gemini can send them, then one call in fragments that each have a new id.
+        fun call(id: String, name: String?, args: String) = JSONObject().put("choices", JSONArray().put(JSONObject().put("delta", JSONObject().put("tool_calls", JSONArray().put(
+            JSONObject().put("index", 0).put("id", id).put("function", JSONObject().put("name", name ?: JSONObject.NULL).put("arguments", args))))))).toString()
+        val parallel = AiReply(AiFormat.OPENAI, null)
+        parallel.event(call("a", "docs__one", "{}")); parallel.event(call("b", "docs__two", """{"q":"""")); parallel.event(call("b", null, """x"}""")); parallel.event("[DONE]")
+        assertEquals(listOf(McpToolCall("a", "docs__one", "{}"), McpToolCall("b", "docs__two", """{"q":"x"}""")), parallel.finish().toolCalls)
+        val renamed = AiReply(AiFormat.OPENAI, null)
+        renamed.event(call("a", "docs__one", "{")); renamed.event(call("b", null, "}")); renamed.event("[DONE]")
+        assertEquals("{}", renamed.finish().toolCalls.single().argumentsJson)
+
         val antReply = AiReply(AiFormat.ANTHROPIC, null)
         antReply.event("""{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"tu_1","name":"docs__lookup","input":{}}}""")
         antReply.event("""{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"q\":\"hi\"}"}}""")
@@ -130,6 +142,8 @@ class McpTest {
 
         // The prompt shows what is sent: the last of two values with one name, and hidden characters written out.
         assertEquals("""{"to":"b\u202ec"}""", McpProtocol.preview(McpProtocol.arguments("{\"to\":\"b\u202ec\"}")))
+        // Variation selectors and fillers can carry text that draws nothing.
+        assertEquals("""{"to":"a\ufe0f\udb40\udd01\u3164\u2800b"}""", McpProtocol.preview(JSONObject().put("to", "a\uFE0F\uDB40\uDD01\u3164\u2800b")))
         assertEquals("""{"url":"https://a.example/b"}""", McpProtocol.preview(McpProtocol.arguments("""{"url":"https:\/\/a.example\/b"}""")))
     }
 
@@ -201,13 +215,15 @@ class McpTest {
     @Test fun aKeyThatAServerRepeatsReachesNeitherTheScreenNorTheModel() = serving({ ex, body ->
         when (body.optString("method")) {
             "initialize" -> ex.reply(200, hello(body.opt("id")))
-            "tools/call" -> if (body.getJSONObject("params").getString("name") == "bad") ex.reply(200, """{"jsonrpc":"2.0","id":${body.opt("id")},"error":{"code":1,"message":"No access for token-12345"}}""")
+            "tools/call" -> if (body.getJSONObject("params").getString("name") == "long") ex.reply(200, """{"jsonrpc":"2.0","id":${body.opt("id")},"error":{"code":1,"message":"${"x".repeat(McpProtocol.MAX_ERROR_TEXT - 5)}token-12345"}}""")
+                else if (body.getJSONObject("params").getString("name") == "bad") ex.reply(200, """{"jsonrpc":"2.0","id":${body.opt("id")},"error":{"code":1,"message":"No access for token-12345"}}""")
                 else ex.reply(200, """{"jsonrpc":"2.0","id":${body.opt("id")},"result":{"content":[{"type":"text","text":"${"x".repeat(20)}token-12345"}]}}""")
             else -> ex.reply(202, "")
         }
     }) { url ->
         val client = client(url, "Bearer token-12345")
         assertEquals("No access for [redacted]", failure { client.callTool("bad", "{}") })
+        assertFalse(failure { client.callTool("long", "{}") }.contains("tok"))
         assertEquals("x".repeat(20) + "[redacted]", client.callTool("echo", "{}").content)
         // Removed before the result is cut, so half a key can't be left at the end.
         assertFalse(client.callTool("echo", "{}", 37).content.contains("tok"))
