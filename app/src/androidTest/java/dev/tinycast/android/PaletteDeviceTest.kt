@@ -76,6 +76,11 @@ class PaletteDeviceTest {
         key(KeyEvent.KEYCODE_K, true)
         check("inline-menu-search")
     }
+    @Test fun newFindsTheCommandsThatCreateSomething() {
+        for ((query, id) in listOf("new note" to "new-note", "new quicklink" to "new-link", "new snippet" to "new-snippet", "new custom command" to "new-custom-command", "new event" to CalendarCommands.CREATE)) {
+            search(query); assertEquals(query, id, compose.activity.store.results().first().id)
+        }
+    }
     @Test fun splitWordStillFindsTheCommand() {
         search("Create a quick link")
         assertEquals("new-link", compose.activity.store.results().first().id)
