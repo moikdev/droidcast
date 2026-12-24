@@ -9,5 +9,5 @@ module.exports.default = function Tips() {
       accessories: [{text: '¥48k', tooltip: 'Budget: ¥48,000'}, {icon: Icon.Star, tooltip: 'Favorite'}], quickLook: {path: notes, name: 'Packing list'}, actions: look}),
     h(List.Item, {title: 'Lisbon', subtitle: 'No tooltips here', accessories: [{text: 'Plain'}], quickLook: {path: '/etc/hosts'}, actions: look}),
     h(List.Item, {title: 'Bandung', quickLook: {path: '~/missing.txt'}, actions: look}),
-    h(List.Item, {title: 'Nowhere', actions: look}));
+    h(List.Item, {title: {value: 'Nowhere', tooltip: 'Not planned yet'}, actions: look}));
 };
