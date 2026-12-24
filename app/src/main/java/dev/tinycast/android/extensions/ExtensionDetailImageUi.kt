@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import dev.tinycast.android.Appearance
 import dev.tinycast.android.BuildConfig
 import dev.tinycast.android.PaletteTheme
 import kotlinx.coroutines.CancellationException
@@ -125,7 +126,7 @@ internal fun NativeDetailImage(source: String, alternative: String, images: Exte
     DisposableEffect(view, refresh) { onDispose { view.removeCallbacks(refresh) } }
     LaunchedEffect(source, images, started) { refreshAfterPlacement() }
     var aspect by remember(source) { mutableFloatStateOf(1.6f) }
-    val observed by produceState(DetailImageResult(source), source, images, visible, started, inline) {
+    val observed by produceState(DetailImageResult(source), source, images, visible, started, inline, Appearance.dark) {
         val generation = trace?.let { ++it.generation } ?: 0
         fun phase(value: String) {
             if (trace != null && trace.generation == generation) trace.phase = value

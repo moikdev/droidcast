@@ -168,6 +168,15 @@ class ExtensionTypingDeviceTest {
         SystemClock.sleep(300); assertEquals("QUICK FIND", shown("extension-search"))
         assertEquals("Searching QUICK FIND", activeRoot(catalog.runtimeTree)!!.nodes("List.Item").single().props().optString("title"))
     }
+    private fun searchBecomes(expected: String) {
+        try { compose.waitUntil(8_000) { shown("extension-search") == expected && compose.onAllNodesWithText("Searching $expected").fetchSemanticsNodes().isNotEmpty() } }
+        catch (_: ComposeTimeoutException) { assertEquals(expected, shown("extension-search")); fail("The extension never searched $expected") }
+        SystemClock.sleep(400); assertEquals(expected, shown("extension-search"))
+    }
+    @Test fun aRewrittenSearchKeepsTheCaretWhereItWas() {
+        open("finder"); val field = connection("extension-search"); field.type("abef"); searchBecomes("ABEF")
+        field.edit { setSelection(2, 2) }; field.type("c"); searchBecomes("ABCEF"); field.type("d"); searchBecomes("ABCDEF")
+    }
     /** The last searches all get the same answer, so the extension's own state stops changing. */
     @Test fun aSearchTheExtensionCutsShortShowsItsAnswer() {
         open("finder"); connection("extension-search").type("quick finder")
