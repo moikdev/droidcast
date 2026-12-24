@@ -336,6 +336,7 @@ class EmojiDeviceTest {
             captureVisibleNode("keywords-before", "inline-menu-empty")
         compose.onNodeWithTag("emoji-action-keywords").assertIsDisplayed().performTouchInput { click(center) }
         compose.onNodeWithTag("emoji-keywords-field").assertIsFocused()
+        assertFocusedAutoCorrect("Custom keywords", false)
     }
 
     @Test fun customKeywordEditSearchCopyCancelAndRemove() {

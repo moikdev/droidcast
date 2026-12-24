@@ -827,7 +827,9 @@ class ExtensionDetailDeviceTest {
         assertEquals(0, probe().getInt("tagCalls")); capture("successor-rejects-old-callback")
         record.put("passed", true)
     }
-    private fun image(label: String) = compose.onNodeWithContentDescription(label, useUnmergedTree = true)
+    /** A loaded image reports its state; a built-in icon with the same label, such as the tag's star, does not. */
+    private fun isImage(label: String) = hasContentDescription(label) and SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription)
+    private fun image(label: String) = compose.onNode(isImage(label), useUnmergedTree = true)
     private fun imageStage(snapshot: JSONObject, stage: String): JSONObject? {
         snapshot.optJSONObject("latest")?.optJSONObject(stage)?.let { return it }
         val events = snapshot.getJSONArray("events")
@@ -865,7 +867,7 @@ class ExtensionDetailDeviceTest {
     private fun readyImage(label: String) {
         // A root publication can precede the off-Main Markdown parse. Wait
         // for its actual image node before attempting any scroll action.
-        compose.waitUntil(10000) { compose.onAllNodesWithContentDescription(label, useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
+        compose.waitUntil(10000) { compose.onAllNodes(isImage(label), useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
         reveal(image(label)); observeImage(label, "before-wait")
         try { compose.waitUntil(10000) {
             val node = image(label).fetchSemanticsNode()
@@ -952,8 +954,10 @@ class ExtensionDetailDeviceTest {
     }
     @Test fun recreationStartsAnewOwnerAndRejectsThePriorNativeCallback() {
         launch("detail"); val oldEngine = engine(); val oldCallback = tagCallback("standalone")
+        val oldTree = catalog.runtimeTree
         compose.activityRule.scenario.recreate()
-        compose.waitUntil(25000) { engineOrNull()?.let { it !== oldEngine } == true && catalog.runtimeReady &&
+        // The old view stays up until the new engine draws its own.
+        compose.waitUntil(25000) { catalog.runtimeTree !== oldTree && engineOrNull()?.let { it !== oldEngine } == true && catalog.runtimeReady &&
             activeRoot(catalog.runtimeTree)?.props()?.optString("navigationTitle") == "Detail publication 0" }
         assertNull(catalog.runtimeError); witness("recreated", 0); ime(false)
         callStale("activity-recreation", oldCallback); touch(show("Owned tag standalone")); witness("fresh-owner-activation", 1)

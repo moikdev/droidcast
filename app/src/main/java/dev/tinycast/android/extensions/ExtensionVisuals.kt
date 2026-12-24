@@ -134,10 +134,12 @@ internal object ExtensionIcons {
     private val paths = ConcurrentHashMap<String, Path>()
     fun parse(text: String): Map<String, String> = text.lineSequence().filter { '\t' in it }
         .associate { it.substringBefore('\t') to it.substringAfter('\t') }
-    fun cached(name: String): Path? = paths[name]
-    suspend fun load(context: Context, name: String): Path? = paths[name] ?: withContext(Dispatchers.IO) {
-        val rows = table ?: parse(context.assets.open("extension-icons.tsv").bufferedReader().use { it.readText() }).also { table = it }
+    /** Once the table is in memory an icon is ready at once, so it is there in the first frame. */
+    fun cached(name: String): Path? = paths[name] ?: table?.let { path(it, name) }
+    private fun path(rows: Map<String, String>, name: String): Path? =
         rows[name]?.let { data -> PathParser().parsePathString(data).toPath().also { paths[name] = it } }
+    suspend fun load(context: Context, name: String): Path? = paths[name] ?: withContext(Dispatchers.IO) {
+        path(table ?: parse(context.assets.open("extension-icons.tsv").bufferedReader().use { it.readText() }).also { table = it }, name)
     }
 }
 
