@@ -66,9 +66,13 @@ internal object CalcForms {
         return answer.copy(result = if (CalcHolidays.mayMove(asked)) "$result (±1 day)" else result)
     }
 
+    /** Tests set this, so that a bug fails them. Someone typing in the launcher only gets no answer. */
+    internal var throwsBugs = false
+
     /** Dates and numbers out of range throw from java.time and BigDecimal; they are simply not answers. */
     private fun attempt(read: () -> CalcAnswer?): CalcAnswer? =
         try { read() } catch (_: java.time.DateTimeException) { null } catch (_: ArithmeticException) { null } catch (_: NumberFormatException) { null }
+        catch (bug: RuntimeException) { if (throwsBugs) throw bug else null }
 }
 
 /** Keeps one query's answer, so the clock cannot change it between the card, its Actions menu and the copy. */
