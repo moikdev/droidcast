@@ -17,7 +17,9 @@ function fixture() {
   for (const kind of ['TextField', 'TextArea', 'Checkbox', 'Dropdown', 'DatePicker', 'TagPicker']) api['Form' + kind] = Form[kind];
   Form.DatePicker.Type = Object.freeze({Date: 'date', DateTime: 'date_time'});
   const http = {STATUS_CODES: {}};
-  const react = {publications: 0, useReducer() { return [0, () => { react.publications++; }]; }};
+  const react = {publications: 0, useReducer() { return [0, () => { react.publications++; }]; },
+    // One slot per component: a re-render of the same field keeps its reference.
+    refs: {}, component: '', useRef(value) { return react.refs[react.component] ||= {current: value}; }};
   const other = {};
   const context = vm.createContext({window: {setTimeout, clearTimeout, setInterval, clearInterval}, AndroidHost: {}});
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../main/assets/android-runtime.js'), 'utf8'), context);
@@ -49,8 +51,34 @@ test('field props, callbacks and absent focus handlers are preserved', () => {
     const before = f.react.publications; field.onChange('owned edit'); assert.equal(f.react.publications, before + 1);
     assert.equal(field.onFocus, undefined); assert.equal(field.onBlur, undefined);
   }
-  assert.equal(api.Form.TextField({id: 'uncontrolled', onChange: change}).onChange, change);
-  assert.equal(api.Form.TextField({id: 'undefined', value: undefined, onChange: change}).onChange, change);
+  for (const props of [{id: 'uncontrolled'}, {id: 'undefined', value: undefined}]) {
+    let received; assert.equal(api.Form.TextField({...props, onChange: value => { received = value; return child; }}).onChange('text'), child);
+    assert.equal(received, 'text');
+  }
+});
+test('a field reports how many edits it has answered, never one still being handled', () => {
+  const f = fixture(), api = f.load()[0], render = onChange => { f.react.component = 'name'; return api.Form.TextField({id: 'name', value: '', onChange}); };
+  assert.equal(render().__androidEdits, 0);
+  render(() => assert.equal(render().__androidEdits, 0)).onChange('D');
+  assert.equal(render().__androidEdits, 1);
+  assert.throws(() => render(() => { throw new Error('Owned change failure'); }).onChange('De'), /Owned change failure/);
+  assert.equal(render().__androidEdits, 2);
+  f.react.component = 'other'; assert.equal(api.Form.TextArea({id: 'other', value: ''}).__androidEdits, 0);
+});
+test('lists and grids report the last search text they were given', () => {
+  for (const kind of ['List', 'Grid']) {
+    const f = fixture(), marker = {}, received = [];
+    f.api[kind] = props => props; f.api[kind].Item = marker;
+    const api = f.load()[0], render = () => { f.react.component = kind; return api[kind]({searchText: 'x', onSearchTextChange: text => { received.push(text); return marker; }}); };
+    assert.equal(api[kind], api[kind]); assert.equal(api[kind].Item, marker);
+    assert.equal(render().__androidSearchReceived, undefined);
+    assert.equal(render().onSearchTextChange('ab'), marker); assert.deepEqual(received, ['ab']);
+    assert.equal(render().__androidSearchReceived, 'ab');
+    const plain = Object.freeze({searchText: 'x'}); assert.equal(api[kind](plain), plain);
+    // The same answer to two searches changes no state, so the adapter publishes that it covers the newer one.
+    assert.equal(f.react.publications, 1); render().onSearchTextChange('abc'); assert.equal(f.react.publications, 2);
+    api[kind]({onSearchTextChange() {}}).onSearchTextChange('uncontrolled'); assert.equal(f.react.publications, 2);
+  }
 });
 test('full-day dates use the reserved millisecond, including non-midnight and invalid dates', () => {
   const f = fixture(), api = f.load()[0], helper = api.Form.DatePicker.isFullDay;

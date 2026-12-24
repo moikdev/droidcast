@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
@@ -112,7 +114,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
     val owner = formFieldOwner(root, node)
     val errorText = (p.opt("error") as? String).orEmpty()
     val info = (p.opt("info") as? String).orEmpty()
-    owner?.let { values.observe(it, root, formFieldValue(node)) }
+    owner?.let { values.observe(it, root, formFieldValue(node), formEditsAnswered(node)) }
     DisposableEffect(owner, values) { onDispose { owner?.let(values::remove) } }
     var nativeFocused by remember(owner) { mutableStateOf(false) }
     val focusModifier = Modifier.onFocusChanged {
@@ -143,18 +145,20 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
         val fieldOwner = owner ?: return null
         val latest = liveRoot() ?: return null
         val current = liveFormField(fieldOwner, latest) ?: return null
-        values.observe(fieldOwner, latest, formFieldValue(current))
+        values.observe(fieldOwner, latest, formFieldValue(current), formEditsAnswered(current))
         return values.value(fieldOwner)
     }
     when (type) {
         "Form.TextField", "Form.PasswordField", "Form.TextArea" -> {
-            val supplied = (p.opt("value") as? String).orEmpty()
-            // A new publication is authoritative even when a controlled field
-            // rejects an edit and repeats its previous prop value.
-            var text by remember(owner, root) { mutableStateOf(supplied) }
+            // Typing runs ahead of the extension. Only its answer to the newest edit
+            // may change the text, so an older value cannot undo or reorder typing.
+            val current = owner?.let(values::value) as? String ?: (p.opt("value") as? String).orEmpty()
+            var field by remember(owner) { mutableStateOf(TextFieldValue(current, TextRange(current.length))) }
+            val shown = if (field.text == current) field else adoptFieldText(field, current)
+            SideEffect { if (field.text != current) field = shown }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ExtensionFieldLabel(title, "extension-field-title-$id")
-                OutlinedTextField(text, { next -> if (change(next)) text = next },
+                OutlinedTextField(shown, { next -> if (next.text == field.text || change(next.text)) field = next },
                     placeholder = { Text(p.optString("placeholder")) }, singleLine = type != "Form.TextArea",
                     minLines = 1, maxLines = if (type == "Form.TextArea") 8 else 1,
                     isError = errorText.isNotBlank(),

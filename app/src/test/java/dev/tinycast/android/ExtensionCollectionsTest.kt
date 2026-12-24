@@ -14,10 +14,15 @@ class ExtensionCollectionsTest {
     @Test fun lateSearchEchoesNeverUndoNewerTypingButRealChangesApply() {
         val echo = SearchEcho()
         echo.sent("a"); echo.sent("ab"); echo.sent("abc")
-        assertNull(echo.receive("a", "abc")); assertNull(echo.receive("a", "abc")); assertNull(echo.receive("abc", "abc"))
-        assertEquals("", echo.receive("", "abc"))
-        assertNull(echo.receive(null, "")); assertEquals("preset", echo.receive("preset", ""))
-        echo.sent("draft"); assertEquals("DRAFT", echo.receive("DRAFT", "draft"))
+        assertNull(echo.receive("a", "a", "abc")); assertNull(echo.receive("a", "a", "abc")); assertNull(echo.receive("abc", "abc", "abc"))
+        assertEquals("", echo.receive("", "abc", "abc"))
+        assertNull(echo.receive(null, "abc", "")); assertEquals("preset", echo.receive("preset", null, ""))
+        echo.sent("draft"); assertEquals("DRAFT", echo.receive("DRAFT", "draft", "draft"))
+    }
+    @Test fun aTransformedSearchWaitsForTheAnswerToTheNewestTyping() {
+        val echo = SearchEcho()
+        echo.sent("a"); echo.sent("ab")
+        assertNull(echo.receive("A", "a", "ab")); assertEquals("AB", echo.receive("AB", "ab", "ab"))
     }
     @Test fun accessoriesKeepTextTagsDatesIconsAndSpokenHints() {
         val row = JSONObject("""{"props":{"accessories":[{"text":"12"},{"tag":{"value":"Open","color":"raycast-green"},"icon":"star-16"},
