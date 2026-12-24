@@ -54,7 +54,8 @@ internal object CalcForms {
         return Calculation((if (source.startsWith('=')) "= " else "") + question, answer.result, "Computed on device", answer.copy, answer.source to answer.target)
     }
 
-    private fun moment(typed: String, clock: CalcClock, explicit: Boolean): CalcAnswer? {
+    private fun moment(written: String, clock: CalcClock, explicit: Boolean): CalcAnswer? {
+        val typed = written.replace('−', '-')
         val asked = typed.replace(question, "").removePrefix("convert ")
         val answer = attempt { CalcDates(clock, explicit).evaluate(asked) } ?: attempt { CalcZones(clock).evaluate(typed) ?: CalcZones(clock).evaluate(asked) } ?: return null
         val result = counted.matchEntire(answer.result)?.let { CalcFormat.grouped(it.groupValues[1]) + it.groupValues[2] } ?: answer.result
