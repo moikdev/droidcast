@@ -39,16 +39,17 @@ class NoteEditingDeviceTest {
     private fun text() = ui { field.text.toString() }
     private fun place(marked: String) { field.setText(marked.replace("|", "")); field.requestFocus(); field.setSelection(marked.indexOf('|')) }
     /** Puts the cursor at `|`, and shows it there again. */
-    private fun put(marked: String) {
-        ui { place(marked) }
-        // Replacing the whole text restarts the keyboard, and a key sent before that is done goes to its old session.
-        SystemClock.sleep(500)
-    }
+    private fun put(marked: String) { ui { place(marked) } }
     private fun marked() = ui { StringBuilder(field.text).insert(field.selectionStart, '|').toString().also { assertEquals(field.selectionStart, field.selectionEnd) } }
+    /**
+     * Goes past the device's keyboard, as Android does for a key the keyboard leaves alone. Replacing the whole text restarts
+     * the keyboard, and on a busy device it drops a key that arrives before it is ready.
+     */
     private fun key(code: Int, meta: Int = 0) {
         val time = SystemClock.uptimeMillis()
-        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) instrumentation.sendKeySync(KeyEvent(time, time, action, code, 0, meta))
-        compose.waitForIdle()
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) KeyEvent(time, time, action, code, 0, meta).let {
+            ui { compose.activity.run { currentFocus?.dispatchKeyEventPreIme(it) == true || window.decorView.dispatchKeyEvent(it) || action == KeyEvent.ACTION_DOWN && it.isCtrlPressed && window.decorView.dispatchKeyShortcutEvent(it) } }
+        }
     }
     private val ctrl = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
     private val shift = KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
@@ -180,6 +181,10 @@ class NoteEditingDeviceTest {
         ui { field.setText((1..600).joinToString("\n") { if (it % 3 == 0) "# Heading $it" else "Line $it with **bold**" }) }
         val scroll = ui { field.parent as ScrollView }
         fun styled() = ui { field.text.getSpans(0, field.length(), NoteLookSpan::class.java).size }
+        // Nobody can scroll before the text has been drawn, and until then it goes to the cursor.
+        var drawn = false
+        ui { field.viewTreeObserver.addOnDrawListener { drawn = drawn || !field.isLayoutRequested && field.height > scroll.height * 10 }; field.invalidate() }
+        compose.waitUntil(5000) { ui { drawn } && styled() > 0 }
         assertTrue("Only what is near the window is styled", styled() in 1..600)
         ui { scroll.scrollTo(0, field.height / 2) }
         compose.waitUntil(3000) { ui { field.layout.run { val line = getLineForVertical(scroll.scrollY + scroll.height / 2); field.text.getSpans(getLineStart(line), getLineEnd(line), NoteLookSpan::class.java).isNotEmpty() } } }
@@ -190,6 +195,10 @@ class NoteEditingDeviceTest {
         assertTrue("Scrolling goes on downwards", ui { scroll.scrollY } > top.first + scroll.height * 4)
         key(KeyEvent.KEYCODE_X)
         compose.waitUntil(3000) { ui { scroll.scrollY < scroll.height } }
+        ui { field.setSelection(field.length()) }
+        compose.waitUntil(3000) { ui { scroll.scrollY > field.height - scroll.height * 2 } }
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(5000) { ui { (field.parent as ScrollView).run { height > 0 && scrollY > field.height - height * 2 } } }
     }
 
     @Test fun twoFieldsOnOneNoteAlwaysShowTheSameText() {

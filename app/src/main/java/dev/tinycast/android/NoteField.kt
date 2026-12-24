@@ -37,7 +37,11 @@ import kotlin.math.abs
 internal class NoteField(context: Context, private val draft: NoteDraft, private val formats: Boolean) : EditText(context), NoteBodyView, TextWatcher {
     private val styler = NoteStyler(this)
     // Styles lines just before they are shown, after the keyboard has finished its batch of changes.
-    private val beforeDraw = ViewTreeObserver.OnPreDrawListener { !(formats && styler.cover()) }
+    private val beforeDraw = ViewTreeObserver.OnPreDrawListener {
+        if (formats && styler.cover()) return@OnPreDrawListener false
+        if (follow >= 0 && !isLayoutRequested) bringPointIntoView(follow.coerceAtMost(length()))
+        true
+    }
     var formatting by mutableStateOf(NoteFormatting()); private set
     // The superclass calls into this one before its fields exist.
     private var ready = false
@@ -48,8 +52,8 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
     private var changedAt = 0
     private var added = 0
     private var pressedBox: NoteLine? = null
-    /** The cursor moved, or its place on screen did. */
-    private var follow = true
+    /** Where the cursor went, until a frame shows it there. */
+    private var follow = 0
     private val resized = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom -> if (bottom - top < oldBottom - oldTop && isFocused) bringCaretIntoView() }
 
     init {
@@ -71,6 +75,7 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         setText(draft.body)
         styler.reset(draft.body)
         select(draft.selection)
+        follow = selectionEnd
         addTextChangedListener(this)
         ready = true
         report()
@@ -125,7 +130,8 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
     override fun onSelectionChanged(start: Int, end: Int) {
         super.onSelectionChanged(start, end)
         if (!ready || start < 0 || end < 0) return
-        follow = true
+        // Dragging the first handle of a selection moves only its start.
+        follow = if (end == draft.selection.end && start < end) start else end
         draft.selection = NoteSpan(minOf(start, end), maxOf(start, end))
         report()
     }
@@ -165,14 +171,16 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         edit()
         if (wasComposing) context.getSystemService(InputMethodManager::class.java).restartInput(this)
     }
-    /** Android goes to the cursor after every new layout, so styling the lines someone scrolls to would throw them back. */
+    /**
+     * Android goes to the cursor after every new layout, so styling the lines someone scrolls to would throw them back.
+     * It also puts that off while a layout is pending, at times for good. [beforeDraw] repeats it until the cursor is in view,
+     * because lines that get their styles on the way there can push it further.
+     */
     override fun bringPointIntoView(offset: Int): Boolean {
-        if (ready && !follow) return false
-        // It repeats the call after a layout that is still to come.
-        if (!isLayoutRequested) follow = false
-        return super.bringPointIntoView(offset)
+        if (ready && follow < 0) return false
+        return super.bringPointIntoView(offset).also { scrolled -> if (!scrolled && !isLayoutRequested) follow = -1 }
     }
-    private fun bringCaretIntoView() { follow = true; post { if (length() >= selectionEnd) bringPointIntoView(selectionEnd.coerceAtLeast(0)) } }
+    private fun bringCaretIntoView() { follow = selectionEnd.coerceAtLeast(0); invalidate() }
 
     // MARK: Keys
 

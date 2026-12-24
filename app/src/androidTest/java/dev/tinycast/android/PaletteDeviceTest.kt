@@ -63,7 +63,7 @@ class PaletteDeviceTest {
         compose.onNodeWithTag("editor-title").assertDoesNotExist()
         search("#Device test note")
         compose.onAllNodesWithText("Device test note", useUnmergedTree = true)[0].assertIsDisplayed()
-        compose.onNodeWithTag("result-${compose.activity.store.notes.first { it.title == "Device test note" }.id}").performClick()
+        compose.onNodeWithTag("result-${compose.activity.store.notes.first { it.title == "Device test note" }.id}").performClick(); compose.waitForIdle()
         compose.runOnUiThread { assertEquals("Written on the Android tablet.", compose.activity.noteText()) }
         key(KeyEvent.KEYCODE_ESCAPE)
     }
