@@ -38,7 +38,7 @@ All decoding runs on four worker threads that belong to the running command. Lea
 | Time | 15 seconds per image, 5 seconds to connect or read |
 | Network | HTTPS only, at most three redirects |
 
-SVG files are checked before they are drawn. Scripts, external references, embedded images, animation, filters, patterns and alpha masks are refused and the image counts as unavailable, so the extension's fallback is used. References inside the file may not loop, and what they expand to is limited, so a small file cannot ask for unbounded work. Of 260 logos from the svgl library, 248 pass; the rest use filters, blend modes, alpha masks, patterns or references to something missing.
+SVG files are checked before they are drawn. Scripts, external references, embedded images, animation, filters, patterns, alpha masks and text that hangs from its position are refused and the image counts as unavailable, so the extension's fallback is used. References inside the file may not loop, and what they expand to is limited, so a small file cannot ask for unbounded work. Of 260 logos from the svgl library, 248 pass; the rest use filters, blend modes, alpha masks, patterns or references to something missing.
 
 ## What was run
 
