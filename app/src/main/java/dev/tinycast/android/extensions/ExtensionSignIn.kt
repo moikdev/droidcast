@@ -85,7 +85,7 @@ internal object ExtensionSignIn {
     /** Returns the redirect address. Nothing opens until the person agrees, and closing the command cancels it. */
     suspend fun authorize(prompts: ExtensionPrompts, extension: String, request: ExtensionSignInRequest,
                           timeoutMillis: Long = TIMEOUT_MILLIS, returnTo: Class<out Activity> = MainActivity::class.java,
-                          message: String = "$extension opens this site in your browser. After you sign in, it can use the access you approve there. Droidcast keeps the sign-in encrypted on this device.",
+                          message: String = "${shownName(extension)} opens this site in your browser. After you sign in, it can use the access you approve there. Droidcast keeps the sign-in encrypted on this device.",
                           open: (String) -> Unit): String {
         val current = Pending(request)
         if (!pending.compareAndSet(null, current)) throw SignInFailure(SignInFailure.Reason.ALREADY_OPEN)

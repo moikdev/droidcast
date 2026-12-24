@@ -16,7 +16,6 @@ import dev.tinycast.android.AiConfig
 import dev.tinycast.android.AiFailure
 import dev.tinycast.android.AiFormat
 import dev.tinycast.android.AiTurn
-import dev.tinycast.android.CommandLinkPolicy
 import dev.tinycast.android.PaletteFooter
 import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
@@ -74,7 +73,7 @@ internal val AiConfig.receiver get() = if (URI(provider.address).host == endpoin
 
 /** The extension wrote its own [title], so characters in it that hide or reorder text are spelled out. */
 internal fun extensionAiQuestion(title: String, receiver: String): ExtensionPrompt {
-    val name = CommandLinkPolicy.visible(title.take(100))
+    val name = shownName(title)
     return ExtensionPrompt("Let $name use your AI?",
         "$name wants to send text to $receiver, with the key from your AI settings. The text can include what you type or select here, and each request can cost money. The extension can’t see your key or your chats. You can undo this in Raycast Store, under Installed.",
         "Allow", "Cancel", cautious = true)
