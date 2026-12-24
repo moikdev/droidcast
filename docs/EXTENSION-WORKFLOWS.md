@@ -45,6 +45,7 @@ Each change is general. Nothing in the app knows the name of an extension, and e
 - **Iconify showed a Java error.** It asks for up to 100 icons with one request per icon set, and Droidcast refused more than 36 requests at once. It now takes 264.
 - **Easy Dictionary showed an error for one of its services.** When an extension's `fetch` chose the compression, the answer arrived packed. Android now chooses, and unpacks it.
 - **IP Geolocation stopped on `net.isIP`.** That call and its two relatives now work. The command still fails, for the reason below.
+- **Requests that no recorded workflow needed.** Addresses with characters such as `|` are accepted, and a redirect to another host is followed even when the request has headers. [Details](EXTENSION-FETCH-ROUTING.md#redirects-and-addresses-since-223).
 - **Cheatsheets showed HTML comments as code.** Comments are now left out.
 - **Timezone Converter drew its world map as small as a letter.** A picture with a line to itself now gets its own size.
 
@@ -224,7 +225,7 @@ Seven #95 declarations were unattempted at that point; batch 002 above covers th
 
 ## Native Detail audit repair
 
-The [repair checkpoint](EXTENSION-MARKDOWN-DETAIL-REPAIR.md) records four commands in three frozen bundles on the `8e75546` app/test pair. Its twelve workflow executions are part of the 185 positive same-APK executions: six Blue cases retain their completed v2 receipts; JSON three and the two-command Mood scenario three execute in v3 after transport recovery with the bounded runner. The failed transport cohort and separate recovery earn no workflow credit. Actual output/Copy/source return, owned persistence/detail toggles and SVG/metadata retain their listed scope. The initial `4bb10aa` observations below remain historical. The blank-image observation is still unexplained; later passes establish no repair. Static inventory remains untested.
+The [repair checkpoint](EXTENSION-MARKDOWN-DETAIL-REPAIR.md) records four commands in three frozen bundles on the `8e75546` app/test pair. Its twelve workflow executions are part of the 185 positive same-APK executions: six Blue cases retain their completed v2 receipts; JSON three and the two-command Mood scenario three execute in v3 after transport recovery with the bounded runner. The failed transport cohort and separate recovery earn no workflow credit. Actual output/Copy/source return, owned persistence/detail toggles and SVG/metadata retain their listed scope. The initial `4bb10aa` observations below remain historical. The blank-image observation had no explanation then; its [cause](EXTENSION-IMAGE-READINESS.md#cause-of-the-blank-image) was found later, in the tests and not in the app. Static inventory remains untested.
 
 ## Native Markdown/Detail follow-up
 
@@ -311,7 +312,7 @@ python3 scripts/extension_bundle_snapshot.py \
 
 The first metadata response and archive are pinned in an owner-only local cache. Repeat the command to resume; `--limit 0` rebuilds the export without new retrievals. Permanent errors need `--retry-errors`. An incomplete batch, a missing planned command or an integrity failure returns a nonzero exit status. A frozen snapshot remains **untested**, including after a separate execution report has been written.
 
-The downloader requests only the fixed public Store metadata endpoint and the exact HTTPS Store release host. Requests have a 20-second timeout, one retry for transient failures and serial pacing. Each archive is bounded to 32 MiB, 4,000 entries, 16 MiB per file and 96 MiB expanded data. Unsafe, duplicate, encrypted and special-file entries are rejected. The tool hashes the archive, manifest, file inventory and each declared command; it executes no extension code, package script or dependency.
+The downloader requests only the fixed public Store metadata endpoint and the exact HTTPS Store release host. Requests have a 20-second timeout, one retry for transient failures and serial pacing. Each archive is bounded to 32 MiB, 4,000 entries, 16 MiB per file and 96 MiB expanded data. A larger source map is left out, as in the app. Unsafe, duplicate, encrypted and special-file entries are rejected. The tool hashes the archive, manifest, file inventory and each declared command; it executes no extension code, package script or dependency.
 
 Raw metadata can contain signed download addresses. It stays in the private cache and is never the device fixture or a public evidence file. The export omits those addresses, preference defaults and non-semver dependency addresses. A Store-reported commit is identified as reported metadata; it is not independent certification of source correspondence. A fresh cache may retrieve a different Store version. Reuse the original hash-matching archives for the same checkpoint; never silently substitute a newer build.
 
