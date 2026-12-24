@@ -48,6 +48,16 @@ internal class SearchEcho {
     }
 }
 
+/** One request for each state of the results. After a page arrived, or for another search, the same number of rows may ask again. */
+internal class PageRequests {
+    private var asked: Pair<String, Int>? = null
+    fun waiting(query: String, loaded: Int): Boolean {
+        asked?.let { (search, rows) -> if (search != query || loaded > rows) asked = null }
+        return asked != query to loaded
+    }
+    fun ask(query: String, loaded: Int) { asked = query to loaded }
+}
+
 /** Asks for the next page once as the end of the results comes near. The visible button stays for a page that never arrived. */
 @Composable
 internal fun ExtensionNextPage(root: JSONObject, loaded: Int, query: String, nearEnd: () -> Boolean, load: () -> Unit) {
@@ -55,15 +65,14 @@ internal fun ExtensionNextPage(root: JSONObject, loaded: Int, query: String, nea
     // Results filtered here are short because of the query, not because a page is missing.
     val ready = props.optJSONObject("pagination")?.optBoolean("hasMore") == true && !props.optBoolean("isLoading") &&
         (query.isBlank() || props.opt("filtering") == false)
-    val asked = remember(root.optString("id")) { arrayOfNulls<Any>(1) }
+    val asked = remember(root.optString("id")) { PageRequests() }
     val atEnd by rememberUpdatedState(nearEnd)
     val request by rememberUpdatedState(load)
     LaunchedEffect(root.optString("id"), ready, query, loaded) {
-        val page = query to loaded
-        if (!ready || asked[0] == page) return@LaunchedEffect
+        if (!asked.waiting(query, loaded) || !ready) return@LaunchedEffect
         delay(100) // Lets the answer to a new search replace the previous results first.
         snapshotFlow { atEnd() }.first { it }
-        asked[0] = page
+        asked.ask(query, loaded)
         request()
     }
 }
@@ -116,6 +125,10 @@ internal fun ExtensionSearchDropdown(root: JSONObject, state: ExtensionDropdownS
     }
 }
 
+private fun hint(value: Any?): String = ((value as? JSONObject)?.opt("tooltip") as? String).orEmpty().trim()
+/** Raycast shows a picture's tooltip on hover. Here TalkBack reads it; without one the picture is decoration. */
+internal fun Modifier.spokenHint(value: Any?) = hint(value).let { text -> clearAndSetSemantics { if (text.isNotEmpty()) contentDescription = text } }
+
 /** The titled section each row belongs to, by the row's native id. */
 internal fun listRowSections(root: JSONObject): Map<String, JSONObject> = buildMap {
     root.nodes("List.Section").forEach { section -> section.nodes("List.Item").forEach { put(it.optString("id"), section) } }
@@ -134,7 +147,11 @@ internal fun rowAccessories(row: JSONObject, now: Instant = Instant.now(), zone:
         val icon = accessory.opt("icon")?.takeIf { it != JSONObject.NULL }
         if (text.isBlank() && icon == null) null
         else RowAccessory(text, (wrapped as? JSONObject)?.opt("color"), icon, kind == "tag" && text.isNotBlank(),
-            (accessory.opt("tooltip") as? String).orEmpty().ifBlank { date?.let(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)::format) ?: text })
+            // The description replaces the text for TalkBack, so it has to repeat the value.
+            hint(accessory).let { hint ->
+                if (hint.isEmpty()) date?.let(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)::format) ?: text
+                else if (text.isBlank() || text in hint.split(' ')) hint else "$text, $hint"
+            })
     }
 
 internal fun relativeDate(date: Instant, now: Instant): String {
