@@ -27,7 +27,8 @@ internal val LocalPaletteWide = staticCompositionLocalOf { false }
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal fun PaletteFrame(back: () -> Unit, modifier: Modifier = Modifier, tag: String = "palette-screen",
                           content: @Composable ColumnScope.() -> Unit) {
-    BackHandler(onBack = back)
+    val keyboard = rememberKeyboardBack()
+    BackHandler { if (!keyboard.take()) back() }
     PaletteViewport { wide, top, height ->
       CompositionLocalProvider(LocalPaletteWide provides wide) {
         Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = back).semantics { role = Role.Button; contentDescription = "Close" }.testTag("inline-backdrop"))
