@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -168,11 +169,13 @@ private fun AiListHeading(title: String, detail: String) {
 @Composable
 private fun AiLibraryRow(title: String, detail: String, tag: String, open: () -> Unit) = Row(Modifier.fillMaxWidth()
     .clickable(role = Role.Button, onClickLabel = tr(R.string.edit), onClick = open).heightIn(min = 52.dp).padding(vertical = 7.dp).testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+    val stacked = LocalDensity.current.fontScale > 1.3f
     Column(Modifier.weight(1f)) {
         Text(title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (detail.isNotEmpty()) Text(detail.replace(Regex("\\s+"), " "), fontSize = 12.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
+        if (stacked) Text(tr(R.string.edit), fontSize = 13.sp, color = PaletteTheme.secondary)
     }
-    Text(tr(R.string.edit), fontSize = 13.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp))
+    if (!stacked) Text(tr(R.string.edit), fontSize = 13.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp))
 }
 @Composable
 private fun AiAddButton(label: String, tag: String, click: () -> Unit) =

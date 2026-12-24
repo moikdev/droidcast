@@ -186,7 +186,7 @@ internal fun AiFileStrip(ai: Ai, host: String) {
                     if (preview != null) Image(preview, null, Modifier.size(44.dp).clip(RoundedCornerShape(6.dp)), contentScale = ContentScale.Crop) else Glyph("note", PaletteTheme.secondary, 24)
                     Column(Modifier.padding(start = 10.dp, top = 6.dp, bottom = 6.dp).widthIn(max = 200.dp)) {
                         Text(file.name, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(file.detail, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = PaletteTheme.secondary)
+                        Text(file.detail, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = PaletteTheme.secondary)
                     }
                     IconButton(onClick = { ai.files.remove(file) }, modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.ai_remove, file.name) }.testTag("ai-file-remove")) { Glyph("close", PaletteTheme.secondary, 18) }
                 }

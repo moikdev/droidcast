@@ -29,6 +29,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -140,7 +141,7 @@ private fun AiFrame(title: String, backLabel: String, back: () -> Unit, actions:
     PaletteFrame(back, Modifier.focusRequester(focus).onFocusChanged { hasFocus = it.hasFocus }.onGloballyPositioned { ready = true }.onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { back(); true } else false }.focusable()) {
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             AiIcon("back", backLabel, "inline-back", click = back)
-            Text(title, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 2.dp))
+            Text(title, fontSize = 20.sp, maxLines = if (LocalDensity.current.fontScale > 1.3f) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 2.dp))
             actions()
         }
         HorizontalDivider(color = PaletteTheme.separator)
@@ -207,6 +208,11 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
             if (config != null) AiChatOptions(ai, config)
             if (config == null) Button(onClick = { go("ai-setup") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-set-up")) { Text(tr(R.string.ai_set_up_ai)) }
             else AiFileStrip(ai, config.endpoint.host)
+            val stacked = LocalDensity.current.fontScale > 1.3f
+            val action = @Composable { modifier: Modifier ->
+                if (chat.replying) Button(onClick = ai::stop, modifier = modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text(tr(R.string.stop)) }
+                else Button(onClick = ai::send, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text(tr(R.string.ai_send)) }
+            }
             if (config != null) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AiAttachButton(ai)
                 LaunchedEffect(Unit) { if (chat.messages.isEmpty()) runCatching { focus.requestFocus() } }
@@ -224,9 +230,9 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                     modifier = Modifier.weight(1f).paletteFocusBookmark(focus).testTag("ai-input").semantics { contentDescription = tr(R.string.ai_message) }
                         // Gboard turns Enter into a line break before the field sees the key. Text being converted keeps its Enter.
                         .onPreInterceptKeyBeforeSoftKeyboard { !message.isConverting(view) && send(it) }.onPreviewKeyEvent(::send))
-                if (chat.replying) Button(onClick = ai::stop, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text(tr(R.string.stop)) }
-                else Button(onClick = ai::send, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text(tr(R.string.ai_send)) }
+                if (!stacked) action(Modifier)
             }
+            if (config != null && stacked) action(Modifier.align(Alignment.End).padding(top = 6.dp))
         }
     }
 }

@@ -50,7 +50,7 @@ internal fun ReviewedTextScreen(store: PaletteStore, close: () -> Unit, run: (Co
                 Text(tr(R.string.ai_run_with_this_text), fontSize = 14.sp, lineHeight = 21.sp)
             }
             QuicklinkTextButton(store, flow, preview, run)
-            if (store.ai.config != null) TextButton(onClick = { store.actOnReviewedText(flow, preview) },
+            if (store.ai.config != null) TextButton(onClick = { store.actOnReviewedText(flow, preview) }, shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("text-input-ai")) {
                 Text(tr(R.string.ai_fix_rewrite_translate_or_summarize), fontSize = 14.sp, lineHeight = 21.sp)
             }

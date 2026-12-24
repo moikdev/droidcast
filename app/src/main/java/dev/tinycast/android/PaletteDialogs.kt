@@ -296,7 +296,7 @@ internal fun Shell(title: String, subtitle: String, close: () -> Unit, modifier:
         Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = backLabel }.testTag("inline-back")) { Glyph("back",PaletteTheme.ink,24) }
             Spacer(Modifier.width(2.dp))
-            Text(title, fontSize = 20.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
+            Text(title, fontSize = 20.sp, maxLines = if (LocalDensity.current.fontScale > 1.3f) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
         }
         HorizontalDivider(color = line)
         Column(Modifier.weight(1f).fillMaxWidth().testTag("shell-content-scroll").verticalScroll(rememberScrollState()).padding(18.dp)) {

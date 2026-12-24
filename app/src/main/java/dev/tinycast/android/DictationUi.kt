@@ -122,16 +122,15 @@ internal fun DictationScreen(store: PaletteStore, copy: (String) -> Unit, close:
         else if (dictation.busy) { dictation.stop(); true }
         else if (!hasText()) { begin(); true } else false
     }, footer = {
-        Spacer(Modifier.weight(1f))
+        if (dictation.busy || !hasText()) Spacer(Modifier.weight(1f))
         when {
             dictation.busy -> {
                 TextButton(dictation::cancel, Modifier.heightIn(min = 48.dp).testTag("dictate-cancel")) { Text(tr(R.string.cancel), color = PaletteTheme.secondary) }
                 Spacer(Modifier.width(8.dp))
                 Button({ dictation.stop() }, Modifier.heightIn(min = 48.dp).testTag("dictate-stop"), enabled = dictation.phase != Phase.FINISHING) { Text(tr(R.string.stop)) }
             }
-            hasText() -> {
+            hasText() -> FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 TextButton(::begin, Modifier.heightIn(min = 48.dp).testTag("dictate-start"), enabled = dictation.canStart) { Text(tr(R.string.mcp_dictate_more)) }
-                Spacer(Modifier.width(8.dp))
                 Button(::copyText, Modifier.heightIn(min = 48.dp).testTag("dictate-copy")) { Text(tr(R.string.copy)) }
             }
             else -> Button(::begin, Modifier.heightIn(min = 48.dp).testTag("dictate-start"), enabled = dictation.canStart) { Text(tr(R.string.mcp_start_listening)) }
