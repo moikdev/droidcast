@@ -183,4 +183,27 @@ class TemplateEngineTest {
                 TemplateEngine.expand(root, listOf(root, child), context()).text)
         }
     }
+    @Test fun importedTemplatesCannotAskForThousandsOfFields() {
+        fun fields(count: Int) = (1..count).joinToString("") { "{argument name=a$it}{argument name=a$it}" }
+        assertEquals(TemplateEngine.MAX_ARGUMENTS, expand(fields(TemplateEngine.MAX_ARGUMENTS)).arguments.size)
+        assertThrows(TemplateEngine.TooManyFields::class.java) { expand(fields(TemplateEngine.MAX_ARGUMENTS + 1)) }
+        fun choices(count: Int) = (0 until count).chunked(50).withIndex().joinToString("") { (at, options) ->
+            val token = "{argument name=c$at options=\"${options.joinToString()}\"}"
+            token + token // Asking twice for the same choice is one choice.
+        }
+        assertEquals(TemplateEngine.MAX_CHOICES, expand(choices(TemplateEngine.MAX_CHOICES)).arguments.sumOf { it.options.size })
+        assertThrows(TemplateEngine.TooManyFields::class.java) { expand(choices(TemplateEngine.MAX_CHOICES + 1)) }
+        // The limit covers included snippets, and a later occurrence that brings the choices.
+        assertThrows(TemplateEngine.TooManyFields::class.java) {
+            expand("{argument name=c0}{argument name=c1}{argument name=c2}{argument name=c3}{argument name=c4}" + choices(TemplateEngine.MAX_CHOICES + 1))
+        }
+    }
+    @Test fun caseModifiersFollowTheCapturedLanguage() {
+        val before = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"))
+            assertEquals("PICKED", expand("{selection | uppercase}").text)
+            assertEquals("i", expand("{selection | lowercase}", context = context(selection = "I")).text)
+        } finally { Locale.setDefault(before) }
+    }
 }
