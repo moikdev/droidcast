@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package dev.tinycast.android
 
 import androidx.activity.compose.BackHandler
@@ -42,7 +44,7 @@ internal fun FolderSearchDialog(store: PaletteStore, run: (Command) -> Unit, clo
         }
         Text(tr(R.string.settings_the_files_filter_always_searches_enabled), fontSize = 11.sp, color = PaletteTheme.secondary)
         FileRulesSection(model)
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp)) {
             Button(onClick = { run(Command("folder-add", "Add search folder", "")) }, enabled = !model.changing && !model.loading && !model.selecting, modifier = Modifier.testTag("folder-add")) { Text(tr(R.string.settings_add_folder)) }
             TextButton(onClick = model::refresh, enabled = model.enabled && !model.changing && !model.busy, modifier = Modifier.testTag("folder-refresh")) { Text(tr(R.string.refresh)) }
             if (model.busy) TextButton(onClick = model::cancelRefresh, modifier = Modifier.testTag("folder-cancel")) { Text(tr(R.string.settings_cancel_scan)) }
@@ -62,7 +64,7 @@ internal fun FolderSearchDialog(store: PaletteStore, run: (Command) -> Unit, clo
                 TextButton(onClick = { removing = folder }, enabled = !model.changing, modifier = Modifier.testTag("folder-remove-${folder.uri}")) { Text(tr(R.string.remove)) }
             }
         }
-        Text("Index limits: ${FolderIndexRules.MAX_ENTRIES} items, ${FolderIndexRules.MAX_DEPTH} levels, ${FolderIndexRules.MAX_FOLDERS} folders. Cloud availability and metadata completeness depend on the provider. Refresh checks changes; this does not watch every filesystem event.", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 18.dp))
+        Text(tr(R.string.settings_index_limits_items_levels_folders_cloud, FolderIndexRules.MAX_ENTRIES, FolderIndexRules.MAX_DEPTH, FolderIndexRules.MAX_FOLDERS), fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 18.dp))
         TextButton(onClick = { if (embedded) run(Command("open-file-search", "Search files", "")) else { close(); store.filter("Files") } }, enabled = !model.busy && !model.changing, modifier = Modifier.testTag("folder-search-now")) { Text(tr(R.string.search_files)) }
     }
 }

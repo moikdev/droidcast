@@ -198,4 +198,7 @@
         <item quantity="many">%1$d d’éléments indexés</item>
         <item quantity="other">%1$d éléments indexés</item>
     </plurals>
+    <string name="settings_keyboard_service_steps">1. Enregistrez un raccourci global avec Modifier ci-dessus (par exemple Alt + Q).\n\n2. Si Android bloque l’accès, ouvrez Infos sur l’app → ⋮ → Autoriser les paramètres restreints, si cette option existe. N’approuvez qu’un APK de confiance. Si ce menu est absent, passez par Paramètres Android → Applis → Droidcast. Les noms peuvent varier sur tablette.\n\n3. Ouvrez Accessibilité, choisissez Raccourcis clavier Droidcast parmi les applis installées ou téléchargées, puis activez le service.\n\n4. Vérifiez le raccourci ici, puis essayez-le depuis une autre app.</string>
+    <string name="settings_index_limits_items_levels_folders_cloud">Limites de l’index : %1$s éléments, %2$s niveaux, %3$s dossiers. La disponibilité dans le cloud et les métadonnées dépendent du fournisseur. Actualiser recherche les changements ; toutes les modifications de fichiers ne sont pas suivies en continu.</string>
+    <string name="settings_use_ctrl_alt_or_meta_plain_typing_is_never_a">Utilisez Ctrl, Alt ou Meta ; une touche seule n’est jamais un raccourci global</string>
 </resources>

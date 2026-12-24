@@ -194,4 +194,7 @@
     <plurals name="settings_indexed_items">
         <item quantity="other">색인된 항목 %1$d개</item>
     </plurals>
+    <string name="settings_keyboard_service_steps">1. 위의 ‘변경’으로 전역 단축키를 저장하세요(예: Alt + Q).\n\n2. Android가 접근을 차단하면 앱 정보 → ⋮ → ‘제한된 설정 허용’을 여세요(표시되는 경우). 신뢰하는 APK만 승인하세요. 이 메뉴가 없으면 Android 설정 → 앱 → Droidcast로 이동하세요. 태블릿에서는 이름이 다를 수 있습니다.\n\n3. 접근성을 열고 설치되었거나 다운로드한 앱에서 ‘Droidcast 키보드 단축키’를 선택해 켜세요.\n\n4. 여기에서 단축키가 전달되는지 확인한 다음 다른 앱에서 사용해 보세요.</string>
+    <string name="settings_index_limits_items_levels_folders_cloud">색인 한도: 항목 %1$s개, 단계 %2$s개, 폴더 %3$s개. 클라우드 파일의 사용 가능 여부와 정보의 완전성은 제공업체에 따라 다릅니다. ‘새로 고침’은 변경 사항을 확인합니다. 모든 파일 변경을 계속 감시하지는 않습니다.</string>
+    <string name="settings_use_ctrl_alt_or_meta_plain_typing_is_never_a">Ctrl, Alt 또는 Meta를 사용하세요. 일반 입력은 전역 단축키가 될 수 없습니다</string>
 </resources>

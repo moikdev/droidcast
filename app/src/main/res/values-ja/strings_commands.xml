@@ -212,7 +212,7 @@
     <string name="commands_language_settings">言語設定</string>
     <string name="commands_open_device_language_controls">デバイスの言語設定を開く</string>
     <string name="commands_app_shortcut">アプリのショートカット</string>
-    <string name="commands_open_application">アプリケーションを開く</string>
+    <string name="commands_open_application">アプリを開く</string>
     <string name="commands_recently_used_apps">最近使ったアプリ</string>
     <string name="commands_apps_by_last_use_android_does_not_say_which">最後に使った順のアプリ。Androidは実行中のアプリを知らせません</string>
     <string name="commands_show_home_screen">ホーム画面を表示</string>

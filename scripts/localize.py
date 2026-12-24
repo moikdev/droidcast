@@ -399,7 +399,7 @@ def shown_text(source):
             parts, end = literal(source, i)
             text = ''.join(p if isinstance(p, str) else '…' for p in parts)
             words = re.findall(r"[A-Za-z’']{2,}", text)
-            looks = (len(words) > 1 and ' ' in text and not re.search(r'[{}<>=;]|^[a-z0-9 ]+$', text)) or re.fullmatch(r'[A-Z][a-z]+[….]?', text)
+            looks = (len(words) > 1 and ' ' in text and not re.search(r'[{}<>=]|[a-z-]+: ?[^ ]+;|^[a-z0-9 ]+$', text)) or re.fullmatch(r'[A-Z][a-z]+[….]?', text)
             if looks and not NOT_SHOWN.search(source[max(0, i - 40):i]):
                 yield text
             for part in parts:

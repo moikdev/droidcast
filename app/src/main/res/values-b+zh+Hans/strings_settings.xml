@@ -194,4 +194,7 @@
     <plurals name="settings_indexed_items">
         <item quantity="other">已编入索引 %1$d 项</item>
     </plurals>
+    <string name="settings_keyboard_service_steps">1. 用上方的“更改”保存一个全局快捷键（例如 Alt + Q）。\n\n2. 如果 Android 阻止访问，请打开“应用信息”→ ⋮ →“允许受限制的设置”（如果有）。仅批准你信任的 APK。如果没有这个菜单，请前往 Android 设置 → 应用 → Droidcast。平板电脑上的名称可能不同。\n\n3. 打开“无障碍”，在已安装或已下载的应用中选择“Droidcast 键盘快捷键”并启用。\n\n4. 先在这里检查快捷键是否有效，再到其他应用中试用。</string>
+    <string name="settings_index_limits_items_levels_folders_cloud">索引上限：%1$s 个项目、%2$s 层、%3$s 个文件夹。云端文件是否可用以及信息是否完整取决于提供方。“刷新”会检查更改，但不会持续监视每一次文件变动。</string>
+    <string name="settings_use_ctrl_alt_or_meta_plain_typing_is_never_a">请使用 Ctrl、Alt 或 Meta；普通按键不能作为全局快捷键</string>
 </resources>

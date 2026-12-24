@@ -65,7 +65,7 @@ object ShortcutRules {
         if (key !in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z && key !in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 &&
             key !in KeyEvent.KEYCODE_COMMA..KeyEvent.KEYCODE_PERIOD && key !in KeyEvent.KEYCODE_GRAVE..KeyEvent.KEYCODE_SLASH && key !in navigation && !function)
             return tr(R.string.settings_choose_a_letter_number_navigation_key_or_f1)
-        if (modifiers and (CTRL or ALT or META) == 0 && !function) return "Use Ctrl, Alt or Meta; plain typing is never a global shortcut"
+        if (modifiers and (CTRL or ALT or META) == 0 && !function) return tr(R.string.settings_use_ctrl_alt_or_meta_plain_typing_is_never_a)
         if (modifiers in setOf(CTRL, META) && key in editing) return tr(R.string.settings_reserved_for_droidcasts_search_editor_or)
         if (modifiers in setOf(ALT, ALT or SHIFT) && key in setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_F4)) return tr(R.string.settings_reserved_for_android_window_navigation)
         if (modifiers in setOf(META, META or SHIFT) && key in setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_SLASH)) return tr(R.string.settings_reserved_for_android_system_navigation)

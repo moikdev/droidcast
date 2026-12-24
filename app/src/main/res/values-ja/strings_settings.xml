@@ -19,7 +19,7 @@
     <string name="settings_keep_droidcast_up_to_date_without_leaving">アプリを離れてAPKをダウンロードしなくても、Droidcastを最新に保てます。</string>
     <string name="settings_search_settings">設定を検索</string>
     <string name="settings_make_droidcast_fit_the_way_you_work">Droidcastを自分の使い方に合わせます。</string>
-    <string name="settings_appearance">外観モード</string>
+    <string name="settings_appearance">外観</string>
     <string name="settings_activation">起動方法</string>
     <string name="settings_android_assistant">Androidのアシスタント</string>
     <string name="settings_droidcast_is_selected_use_your_system">Droidcastを選択中 · アシスタントのジェスチャーかキーを使ってください。</string>
@@ -194,4 +194,7 @@
     <plurals name="settings_indexed_items">
         <item quantity="other">%1$d項目をインデックス済み</item>
     </plurals>
+    <string name="settings_keyboard_service_steps">1. 上の「変更」でグローバルショートカットを保存します（例: Alt + Q）。\n\n2. Androidがアクセスをブロックする場合は、「アプリ情報」→ ⋮ →「制限付き設定を許可」を開きます（表示される場合）。信頼できるAPKだけを許可してください。メニューがない場合は、Androidの設定 → アプリ → Droidcastを開きます。タブレットでは名称が異なることがあります。\n\n3. 「ユーザー補助」を開き、インストールまたはダウンロードしたアプリの中から「Droidcastキーボードショートカット」を選んでオンにします。\n\n4. ここでショートカットが届くことを確認してから、別のアプリで試します。</string>
+    <string name="settings_index_limits_items_levels_folders_cloud">インデックスの上限: 項目%1$s件、階層%2$s、フォルダ%3$s個。クラウド上のファイルの利用可否と情報の完全さは提供元によって異なります。「更新」で変更を確認します。ファイルのすべての変更を常に監視するわけではありません。</string>
+    <string name="settings_use_ctrl_alt_or_meta_plain_typing_is_never_a">Ctrl、Alt、Metaのいずれかを使ってください。通常の文字入力はグローバルショートカットになりません</string>
 </resources>

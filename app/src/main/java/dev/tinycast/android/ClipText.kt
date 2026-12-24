@@ -44,9 +44,9 @@ internal object ClipText {
 
     /** The backup reader's limits, so a saved clip can always be exported. */
     fun validate(item: SavedItem) {
-        require(item.title.length <= 512) { "Use a name of up to 512 characters" }
-        require(item.body.isNotBlank()) { "Add the text you want to keep" }
-        require(item.body.length <= MAX_BODY) { "This clip is too long. Use up to $MAX_BODY characters." }
+        require(item.title.length <= 512) { tr(R.string.launcher_use_a_name_of_up_to_512_characters) }
+        require(item.body.isNotBlank()) { tr(R.string.launcher_add_the_text_you_want_to_keep) }
+        require(item.body.length <= MAX_BODY) { tr(R.string.launcher_this_clip_is_too_long_use_up_to_characters, MAX_BODY) }
     }
 
     fun type(text: String): ClipType = when {

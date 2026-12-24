@@ -254,4 +254,7 @@
     <string name="launcher_turn_off_command">Turn off command</string>
     <string name="launcher_turned_off_find_it_in_search_custom_commands">Turned off. Find it in Search custom commands.</string>
     <string name="launcher_upcoming">Upcoming</string>
+    <string name="launcher_use_a_name_of_up_to_512_characters">Use a name of up to 512 characters</string>
+    <string name="launcher_add_the_text_you_want_to_keep">Add the text you want to keep</string>
+    <string name="launcher_this_clip_is_too_long_use_up_to_characters">This clip is too long. Use up to %1$s characters.</string>
 </resources>

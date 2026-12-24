@@ -254,4 +254,7 @@
     <string name="launcher_turn_off_command">Désactiver la commande</string>
     <string name="launcher_turned_off_find_it_in_search_custom_commands">Désactivée. Retrouvez-la dans Rechercher des commandes personnalisées.</string>
     <string name="launcher_upcoming">À venir</string>
+    <string name="launcher_use_a_name_of_up_to_512_characters">Utilisez un nom de 512 caractères au maximum</string>
+    <string name="launcher_add_the_text_you_want_to_keep">Ajoutez le texte à conserver</string>
+    <string name="launcher_this_clip_is_too_long_use_up_to_characters">Ce clip est trop long. Limitez-le à %1$s caractères.</string>
 </resources>

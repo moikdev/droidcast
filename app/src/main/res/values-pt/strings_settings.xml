@@ -198,4 +198,7 @@
         <item quantity="many">%1$d de itens indexados</item>
         <item quantity="other">%1$d itens indexados</item>
     </plurals>
+    <string name="settings_keyboard_service_steps">1. Salve um atalho global com Alterar, acima (por exemplo, Alt + Q).\n\n2. Se o Android bloquear o acesso, abra Informações do app → ⋮ → Permitir configurações restritas, se disponível. Aprove somente um APK em que você confia. Se esse menu não aparecer, abra Configurações do Android → Apps → Droidcast. Em tablets, os nomes podem variar.\n\n3. Abra Acessibilidade, escolha Atalhos de teclado do Droidcast entre os apps instalados ou baixados e ative o serviço.\n\n4. Verifique o atalho aqui e depois experimente em outro app.</string>
+    <string name="settings_index_limits_items_levels_folders_cloud">Limites do índice: %1$s itens, %2$s níveis, %3$s pastas. A disponibilidade na nuvem e os metadados dependem do provedor. Atualizar procura mudanças; nem toda mudança nos arquivos é acompanhada.</string>
+    <string name="settings_use_ctrl_alt_or_meta_plain_typing_is_never_a">Use Ctrl, Alt ou Meta; uma tecla sozinha nunca é um atalho global</string>
 </resources>

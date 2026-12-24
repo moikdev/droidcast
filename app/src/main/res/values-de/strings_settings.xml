@@ -9,7 +9,7 @@
     <string name="settings_about">Info</string>
     <string name="settings_preferences">Einstellungen</string>
     <string name="settings_development_build">Entwicklungs-Build</string>
-    <string name="settings_droidcast_settings">Droidcast-Einstellungen</string>
+    <string name="settings_droidcast_settings">Einstellungen für Droidcast</string>
     <string name="settings_palette">Launcher</string>
     <string name="settings_up_to_four_live_cards_above_the_results">Bis zu vier Live-Karten über den Ergebnissen, solange die Suche leer ist.</string>
     <string name="settings_choose_where_file_search_can_look">Wähle, wo die Dateisuche suchen darf.</string>
@@ -28,7 +28,7 @@
     <string name="settings_manage">Verwalten</string>
     <string name="settings_choose_droidcast">Droidcast wählen</string>
     <string name="settings_swipe_from_a_bottom_corner">Aus einer unteren Ecke wischen</string>
-    <string name="settings_with_gesture_navigation_swipe_diagonally">Wische bei Gestennavigation aus einer der unteren Ecken diagonal nach innen. Schalte in den Android-Navigationseinstellungen „Wischen, um Assistenten aufzurufen“ ein, falls vorhanden.</string>
+    <string name="settings_with_gesture_navigation_swipe_diagonally">Wische bei Gestennavigation aus einer der unteren Ecken diagonal nach innen. Schalte in den Android-Einstellungen für die Navigation „Wischen, um Assistenten aufzurufen“ ein, falls vorhanden.</string>
     <string name="settings_press_and_hold_home">Startbildschirm-Taste gedrückt halten</string>
     <string name="settings_with_button_navigation_hold_the_on_screen">Halte bei Navigation über Schaltflächen die Startbildschirm-Taste gedrückt. Schalte die Option für den Assistenten ein, falls vorhanden.</string>
     <string name="settings_choose_droidcast_as_your_digital_assistant">Wähle Droidcast zuerst als digitalen Assistenten. Android steuert diese Gesten; manche Geräte belegen die Startbildschirm-Taste mit „Circle to Search“ oder einer anderen Systemaktion. Ändere das in den Android-Einstellungen. Namen und Verfügbarkeit hängen vom Gerät ab.</string>
@@ -196,4 +196,7 @@
         <item quantity="one">%1$d indiziertes Objekt</item>
         <item quantity="other">%1$d indizierte Objekte</item>
     </plurals>
+    <string name="settings_keyboard_service_steps">1. Lege oben mit „Ändern“ einen globalen Kurzbefehl fest, zum Beispiel Alt + Q.\n\n2. Wenn Android den Zugriff blockiert, öffne „App-Info“ → ⋮ → „Eingeschränkte Einstellungen zulassen“, falls vorhanden. Erlaube das nur für eine APK, der du vertraust. Wenn das Menü fehlt, öffne Android-Einstellungen → Apps → Droidcast. Auf Tablets können die Namen abweichen.\n\n3. Öffne „Bedienungshilfen“, wähle unter den installierten oder heruntergeladenen Apps „Droidcast-Tastaturkurzbefehle“ und schalte den Dienst ein.\n\n4. Prüfe den Kurzbefehl hier und probiere ihn dann in einer anderen App aus.</string>
+    <string name="settings_index_limits_items_levels_folders_cloud">Grenzen des Index: %1$s Objekte, %2$s Ebenen, %3$s Ordner. Ob Cloud-Dateien verfügbar und die Angaben vollständig sind, hängt vom Anbieter ab. „Aktualisieren“ sucht nach Änderungen. Nicht jede Änderung an Dateien wird von selbst bemerkt.</string>
+    <string name="settings_use_ctrl_alt_or_meta_plain_typing_is_never_a">Verwende Ctrl, Alt oder Meta. Eine einzelne Taste ist nie ein globaler Kurzbefehl</string>
 </resources>

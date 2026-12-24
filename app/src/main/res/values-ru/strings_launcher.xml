@@ -254,4 +254,7 @@
     <string name="launcher_turn_off_command">Выключить команду</string>
     <string name="launcher_turned_off_find_it_in_search_custom_commands">Выключена. Её можно найти через «Поиск своих команд».</string>
     <string name="launcher_upcoming">Предстоящие</string>
+    <string name="launcher_use_a_name_of_up_to_512_characters">Используйте название не длиннее 512 символов</string>
+    <string name="launcher_add_the_text_you_want_to_keep">Добавьте текст, который хотите сохранить</string>
+    <string name="launcher_this_clip_is_too_long_use_up_to_characters">Клип слишком длинный. Допустимая длина в символах: %1$s.</string>
 </resources>

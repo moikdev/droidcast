@@ -196,4 +196,7 @@
         <item quantity="one">%1$d indexed item</item>
         <item quantity="other">%1$d indexed items</item>
     </plurals>
+    <string name="settings_keyboard_service_steps">1. Save a global shortcut with Change above (for example Alt + Q).\n\n2. If Android blocks access, open App info → ⋮ → Allow restricted settings, when available. Only approve an APK you trust. If that menu is missing, use Android Settings → Apps → Droidcast; tablet labels may differ.\n\n3. Open Accessibility, choose Droidcast keyboard shortcuts under Installed / Downloaded apps and enable it.\n\n4. Check delivery here, then try the shortcut from another app.</string>
+    <string name="settings_index_limits_items_levels_folders_cloud">Index limits: %1$s items, %2$s levels, %3$s folders. Cloud availability and metadata completeness depend on the provider. Refresh checks changes; this does not watch every filesystem event.</string>
+    <string name="settings_use_ctrl_alt_or_meta_plain_typing_is_never_a">Use Ctrl, Alt or Meta; plain typing is never a global shortcut</string>
 </resources>

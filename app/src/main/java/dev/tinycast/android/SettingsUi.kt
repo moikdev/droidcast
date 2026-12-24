@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+
 package dev.tinycast.android
 
 import androidx.annotation.StringRes
@@ -308,9 +310,9 @@ private fun SettingsGeneral(activity: SettingsActivity) {
                 modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }.testTag("settings-shortcut-test-result"))
             if (readiness.ready) TextButton(onClick = { showSetup = !showSetup }, modifier = Modifier.testTag("settings-shortcut-help")) { Text(if (showSetup) tr(R.string.settings_hide_setup_steps) else tr(R.string.settings_setup_steps), fontSize = 12.sp) }
             if (!readiness.ready || showSetup) {
-                Text("1. Save a global shortcut with Change above (for example Alt + Q).\n\n2. If Android blocks access, open App info → ⋮ → Allow restricted settings, when available. Only approve an APK you trust. If that menu is missing, use Android Settings → Apps → Droidcast; tablet labels may differ.\n\n3. Open Accessibility, choose Droidcast keyboard shortcuts under Installed / Downloaded apps and enable it.\n\n4. Check delivery here, then try the shortcut from another app.",
+                Text(tr(R.string.settings_keyboard_service_steps),
                     color = PaletteTheme.secondary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.testTag("settings-shortcut-steps"))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = activity::openAppInfo, modifier = Modifier.testTag("settings-shortcut-app-info")) { Text(tr(R.string.settings_app_info), fontSize = 12.sp) }
                     TextButton(onClick = { activity.command(Command("web", "Android help", "", payload = "https://support.google.com/android/answer/12623953?hl=en")) }) { Text(tr(R.string.settings_androids_instructions), fontSize = 12.sp) }
                 }
@@ -396,9 +398,9 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
     }
     Column(Modifier.fillMaxSize().padding(if (LocalSettingsCompact.current) 16.dp else 24.dp)) {
         SettingsHeading(tr(R.string.shortcuts), tr(R.string.settings_manage_command_aliases_and_keyboard))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SettingsInput(query, { query = it }, tr(R.string.settings_search_commands_aliases_or_hotkeys), "settings-command-search", Modifier.weight(1f), leading = true)
-            Spacer(Modifier.width(8.dp))
+        SettingsRow(Modifier.fillMaxWidth(), gap = 8.dp, text = {
+            SettingsInput(query, { query = it }, tr(R.string.settings_search_commands_aliases_or_hotkeys), "settings-command-search", Modifier.fillMaxWidth(), leading = true)
+        }) {
             Box {
                 OutlinedButton(onClick = { focusManager.clearFocus(); keyboard?.hide(); categoryMenu = true }, contentPadding = PaddingValues(10.dp, 5.dp), modifier = Modifier.heightIn(min = 40.dp).testTag("settings-category").paletteFocusBookmark()) {
                     Text(Kind.entries.firstOrNull { it.name == category }?.label ?: if (category == "global") tr(R.string.settings_activation) else tr(R.string.settings_all_commands), fontSize = 11.sp)
@@ -408,7 +410,6 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
                         PaletteChoice("settings-category-$id", label, checked = category == id) { category = id; categoryMenu = false }
                     }, title = tr(R.string.settings_command_categories))
             }
-            Spacer(Modifier.width(10.dp))
             FilterChip(assigned, onClick = { assigned = !assigned }, label = { Text(tr(R.string.settings_assigned), fontSize = 11.sp) }, modifier = Modifier.testTag("settings-assigned"))
         }
         Spacer(Modifier.height(16.dp))
@@ -459,8 +460,7 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
                 if (split) Column(Modifier.width(310.dp).fillMaxHeight().verticalScroll(rememberScrollState())) { ShortcutInspector(activity, selected) }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(trCount(R.plurals.settings_commands, visible.size), fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.weight(1f))
+        SettingsRow(Modifier.fillMaxWidth().padding(top = 12.dp), text = { Text(trCount(R.plurals.settings_commands, visible.size), fontSize = 11.sp, color = PaletteTheme.secondary) }) {
             TextButton(onClick = { store.cancelShortcutRecording(false); store.dialog = "shortcut-reset"; mobileDetail = true }, modifier = Modifier.testTag("settings-reset-shortcuts")) { Text(tr(R.string.settings_reset_shortcuts), fontSize = 11.sp) }
         }
     }
