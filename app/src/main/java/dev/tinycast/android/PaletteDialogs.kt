@@ -63,6 +63,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
         "link", "clip", "snippet" -> Editor(store, dialog, close)
         "clip-image" -> store.clipImage?.let { ClipImageScreen(store, it, run) { if (store.clipImage === it) { store.closeClipImage(); close() } } }
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, { text -> if (it.link) run(Command("link-open", it.item.title, "", payload = text)) else { copy(text); close() } }, close) }
+        "define" -> DictionaryScreen(store.dictionary, run, copy, close)
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
             Text("IN DROIDCAST", color = ink, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 8.dp))
             listOf("Focus search" to "Ctrl + L", "Open actions" to "Ctrl + K", "Navigate results" to "↑ / ↓", "Run selected command" to "Enter", "Pin / unpin selected" to "Ctrl + D", "Create a note" to "Ctrl + N", "Switch category" to "Ctrl + 1…8", "Save an editor" to "Ctrl + S / Ctrl + Enter", "Clear, go back, dismiss" to "Esc").forEach { ShortcutRow(it.first, it.second) }
@@ -89,7 +90,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
         }
         "licenses" -> Shell("License and attribution", "Droidcast · Android adaptation of Tinycast", close) {
             Text("Tinycast Copyright (C) 2026 Abue Ammar. Android implementation and modifications: Droidcast contributors, 2026.", fontSize = 13.sp, lineHeight = 20.sp)
-            Text("Licensed under the GNU Affero General Public License, version 3 or later. Distributed without warranty. React and the GitHub gemoji dataset are distributed under their MIT licenses. Full notices and corresponding source are included in the source repository and app assets.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
+            Text("Licensed under the GNU Affero General Public License, version 3 or later. Distributed without warranty. React and the GitHub gemoji dataset are distributed under their MIT licenses. Dictionary data: $DICTIONARY_CREDIT, reformatted for Droidcast. Full notices and corresponding source are included in the source repository and app assets.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
             TextButton(onClick = { run(Command("web", "License", "", payload = "https://github.com/moikdev/droidcast/blob/main/LICENSE")) }) { Text("View full license") }
             TextButton(onClick = { run(Command("web", "Source code", "", payload = "https://github.com/moikdev/droidcast")) }) { Text("Get source code") }
         }
