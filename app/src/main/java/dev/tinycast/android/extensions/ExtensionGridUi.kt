@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import dev.tinycast.android.Glyph
 import dev.tinycast.android.PaletteScrollHistory
+import dev.tinycast.android.Appearance
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.paletteHeaderSurface
 import dev.tinycast.android.paletteFocusBookmark
@@ -323,10 +324,10 @@ private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, ge
                 else -> minOf(side * .8f, 56.dp).let { VisualIcon(visual, tint, images, Modifier.size(it).clearAndSetSemantics { }, it, "") }
             }
         }
-        val accessory = entry.node.props().optJSONObject("accessory")?.opt("icon")?.takeIf { it != JSONObject.NULL }
+        val accessory = entry.node.props().optJSONObject("accessory")?.takeIf { !it.isNull("icon") }
         if (entry.title.isNotBlank() || accessory != null) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(entry.title, color = PaletteTheme.ink, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            accessory?.let { NativeDetailIcon(it, images, Modifier.clearAndSetSemantics { }, 16.dp) }
+            accessory?.let { NativeDetailIcon(it.opt("icon"), images, Modifier.spokenHint(it), 16.dp) }
         }
         if (entry.subtitle.isNotBlank()) Text(entry.subtitle, color = PaletteTheme.secondary, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -335,7 +336,7 @@ private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, ge
 @Composable
 private fun GridImage(visual: GridVisual.Image, tint: Color?, fill: Boolean, images: ExtensionDetailImages, index: Int, side: Dp) {
     val edge = if (with(LocalDensity.current) { side.toPx() } > 320) 512 else 256
-    val loaded by key(visual.source, edge) { produceState<Result<android.graphics.Bitmap>?>(null, images, visual.source, edge) {
+    val loaded by key(visual.source, edge) { produceState<Result<android.graphics.Bitmap>?>(null, images, visual.source, edge, Appearance.dark) {
         value = try { Result.success(images.load(detailImageRequest(visual.source).source, edge)) }
             catch (cancel: CancellationException) { throw cancel } catch (error: Exception) { Result.failure(error) }
     } }
