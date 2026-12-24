@@ -63,6 +63,7 @@ Anyone who can edit the file can change these settings, including which shortcut
 
 ## Not implemented
 
+- Color mode. Tinycast's `appearance.theme` is listed as unknown and kept.
 - Tinycast settings that Droidcast does not have, `showInLauncher`, and shortcuts for extension commands.
 - Folder search options, because they belong to folder access on this device.
 - iCloud-style sync between devices. A file kept in a cloud app can travel, but Droidcast does not merge two devices' files itself.
