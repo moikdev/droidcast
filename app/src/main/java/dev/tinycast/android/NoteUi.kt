@@ -148,7 +148,7 @@ private fun NoteWindow(store: PaletteStore, run: (Command) -> Unit, close: () ->
                         }
                         PaletteChoiceMenu(switching, { switching = false }, store.notes.map { item ->
                             PaletteChoice("switch-${item.id}", item.title, checked = item.id == note?.id) { drafts.showInWindow(item.id) }
-                        }, title = "Switch note", searchable = true)
+                        }, title = "Switch note", searchable = true, noun = "notes")
                     }
                 }
             }

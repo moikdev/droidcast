@@ -133,7 +133,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                         "shortcuts" -> SettingsShortcuts(activity)
                         "widgets" -> SettingsScrollPane("Widgets", "Up to four live cards above the results while search is empty.") { WidgetSettings(store) }
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
-                        "ai" -> SettingsScrollPane("AI", "Optional chat and text actions with a provider you choose.") { AiSetupForm(store.ai) { store.message = "AI is on" } }
+                        "ai" -> SettingsScrollPane("AI", "Optional chat and text actions with a provider you choose.") { AiSetupForm(store.ai, { activity.page == "ai" }) { store.message = it } }
                         "backup" -> SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
                             BackupDialog(store, activity::command, activity::back, embedded = true)
                         }
