@@ -19,8 +19,8 @@ import kotlin.math.abs
 /** Date and duration grammar. Adapted from Tinycast's CalcDateTime, CalcDateFacts, CalcHolidays and CalcTimestamp (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar). */
 internal class CalcDates(private val clock: CalcClock, private val explicit: Boolean = false) {
     private data class Moment(val at: ZonedDateTime, val hasTime: Boolean)
-    /** Which occurrence a date without a year means: `until` looks ahead, `since` looks back. */
-    private enum class Bias { FUTURE, PAST, NEAREST }
+    /** Which occurrence a date without a year means: `until` looks ahead, `since` looks back. COMING is the next date with its clock, even one that has passed today. */
+    private enum class Bias { FUTURE, COMING, PAST, NEAREST }
     private enum class Step(val seconds: Long, val names: String) {
         SECOND(1, "s sec secs second seconds"), MINUTE(60, "min mins minute minutes"), HOUR(3600, "h hr hrs hour hours"),
         DAY(86400, "d day days"), WEEK(604800, "wk week weeks"), WORKDAY(0, "workday workdays"),
@@ -162,7 +162,8 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
 
         val (operator, right) = shifts.first()
         if (operator != "-" || !anchored(text) || !(target != null || base.hasTime || readsAsDate(left) || readsAsDate(right))) return null
-        val other = moment(right, if (base.hasTime) Bias.NEAREST else Bias.FUTURE) ?: return null
+        // Not Tinycast's FUTURE: there `today - 9am` means tomorrow's 9 AM once today's has passed.
+        val other = moment(right, if (base.hasTime) Bias.NEAREST else Bias.COMING) ?: return null
         val end = if (shifts.size == 1) base else shifted(base, shifts.drop(1)) ?: return null
         val result = if (target == null) difference(other, end) else if (target.subDay) target.count(elapsed(other.at, end.at) / target.seconds)
             // Days and weeks are read off the calendar, so a daylight-saving change does not make one 23 hours long.
@@ -285,7 +286,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
     private fun dayAtClock(dayPhrase: String, clockPhrase: String, bias: Bias): Moment? {
         val time = clockTime(clockPhrase) ?: clockPhrase.toIntOrNull()?.takeIf { it in 0..23 }?.let { LocalTime.of(it, 0) } ?: return null
         val atoms = atoms(dayPhrase)
-        val recurring = bias != Bias.NEAREST && (dayPhrase in weekdays || dayPhrase in months || holiday(dayPhrase, today.year) != null ||
+        val recurring = bias in setOf(Bias.FUTURE, Bias.PAST) && (dayPhrase in weekdays || dayPhrase in months || holiday(dayPhrase, today.year) != null ||
             shortSlash.matches(dayPhrase) || (atoms.size == 2 && atoms.any { it in months } && atoms.any { ordinalDay(it) != null }))
         val day = moment(dayPhrase, if (recurring) Bias.FUTURE else bias)?.takeUnless { it.hasTime }?.at?.toLocalDate() ?: return null
         if (!recurring) return at(day, time)
@@ -343,7 +344,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         return when (bias) {
             Bias.FUTURE -> found?.takeIf { it.at.isAfter(now) } ?: at(today.plusDays(1), time)
             Bias.PAST -> found?.takeUnless { it.at.isAfter(now) } ?: at(today.minusDays(1), time)
-            Bias.NEAREST -> found
+            Bias.COMING, Bias.NEAREST -> found
         }
     }
     private fun weekday(day: DayOfWeek, past: Boolean, strict: Boolean) = Moment(start(today.with(when {
@@ -353,7 +354,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
     private fun nearestYear(bias: Bias, on: (Int) -> LocalDate?): Moment? {
         // 29 February can be eight years away, as it is from 1896 to 1904.
         val date = when (bias) {
-            Bias.FUTURE -> (0..8).firstNotNullOfOrNull { ahead -> on(today.year + ahead)?.takeIf { it >= today } }
+            Bias.FUTURE, Bias.COMING -> (0..8).firstNotNullOfOrNull { ahead -> on(today.year + ahead)?.takeIf { it >= today } }
             Bias.PAST -> (0..8).firstNotNullOfOrNull { back -> on(today.year - back)?.takeIf { it <= today } }
             Bias.NEAREST -> on(today.year)
         }

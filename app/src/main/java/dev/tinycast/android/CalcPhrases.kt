@@ -18,7 +18,10 @@ internal object CalcPhrases {
     /** Tinycast's limit for a written number, 2^53. A computed one has to stay below it, where every whole number is exact. */
     private const val EXACT = 9007199254740992L
 
-    fun evaluate(raw: String): CalcAnswer? = base(raw) ?: percent(raw.replace(percentWord, "%").replace("a% of", "a % of").replace(Regex("\\b(as|to|what)( a)?%"), "$1$2 %"))
+    fun evaluate(typed: String): CalcAnswer? {
+        val raw = typed.replace('÷', '/').replace('−', '-')
+        return base(raw) ?: percent(raw.replace(percentWord, "%").replace("a% of", "a % of").replace(Regex("\\b(as|to|what)( a)?%"), "$1$2 %"))
+    }
 
     private fun percent(text: String): CalcAnswer? {
         if (text.any { it in "+-*/" } && '%' in text) Calculator.value(text)?.let { return number(it, "Result") }

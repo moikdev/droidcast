@@ -60,6 +60,13 @@ class CalcFormsTest {
         badges("10pm to 2am", "Friday, 24 July at 10:00 PM", "Saturday, 25 July at 2:00 AM")
         silent("5/2 to 1/2")
     }
+    /** Not upstream: Tinycast reads `today - 9am` with tomorrow's 9 AM once today's has passed. */
+    @Test fun aClockInADifferenceIsTodaysOrOnItsOwnDay() {
+        for (now in listOf("2026-07-24T00:18:00Z", "2026-07-24T12:00:00Z")) check(clock(now), "today - 9am" to "-9 hr", "9am - today" to "9 hr", "tomorrow - 9am" to "15 hr", "tomorrow - 9am to hours" to "15 hours",
+            "jul 24 - jul 24 at 9am" to "-9 hr", "jul 24 at 9am - jul 24" to "9 hr", "today - friday at 9am" to "-9 hr", "jan 5 - jan 4 at 9am" to "15 hr", "2026-07-25 - noon" to "12 hr", "today - 9/4" to "-42 days")
+        check(clock("2026-07-24T12:00:00Z"), "now - 9am" to "3 hr", "now - jan 5" to "28 wk 4 day 12 hr", "hours until 9am" to "21 hours")
+        check(clock("2026-03-08T15:00:00Z", "America/New_York"), "today - 2:30am" to null, "2026-03-08 - 2:30am" to null, "2:30am - today" to null)
+    }
     @Test fun offsetsFromAMomentAndWeekdaysInAWeek() {
         check("5 weekdays from now" to "31 July", "10 business days from today" to "7 August", "2 weeks ago" to "10 July", "1h 30min ago" to "23 July at 10:48 PM",
             "3 days from next monday at 7:30" to "30 July at 7:30 AM", "2 weeks after august 3" to "17 August", "3 days before christmas" to "22 December",
@@ -152,6 +159,8 @@ class CalcFormsTest {
     @Test fun yearsStayWithinFourDigits() {
         silent("monday in 1000000 weeks", "monday in -1000000 weeks", "week 1 0000", "= 0000-01-01T00:00:00Z", "0000-01-01T00:00:00Z + 1h")
         check(clock("9999-12-31T23:30:00Z", "Asia/Tokyo"), "= 9999-12-31T23:30:00Z" to null)
+        silent("0001-01-01 1am tokyo in london", "9999-12-31 11pm london in tokyo", "9999-12-31 1pm - 11pm london in tokyo")
+        check("9999-12-31 1pm london in tokyo" to "Friday, 31 December, 9999 at 10:00 PM")
         check("week 52 9999" to "Sun, 19 Dec – Sat, 25 Dec, 9999")
         // This one would end in the year 10000.
         check(clock(locale = Locale.GERMANY), "week 52 9999" to null)
@@ -276,7 +285,7 @@ class CalcFormsTest {
             "how many feet in a mile" to "5280 ft", "how many seconds are in a day" to "86400 s", "seconds in 3 days" to "259200 s", "cm in 5 inches" to "12.7 cm")
         badges("how many feet in a mile", "Miles", "Feet")
         check("100 mb/s to MB/s" to "12.5 MB/s", "100 Mb/s to MB/s" to "12.5 MB/s", "1 GB/s to gb/s" to "8 Gbps", "1H 30M + 45M" to "135 min", "20% OFF 10KG" to "8 kg", "20% ON 10KG" to "12 kg", "20% OF 10KG" to "2 kg", "10KG X 20%" to "2 kg", "300K to C" to "26.85 c", "300k to celsius" to "26.85 c", "300K to celsius" to "26.85 c",
-            "0.5 as a percent" to "50%", "3/8 to a percent" to "37.5%")
+            "0.5 as a percent" to "50%", "3/8 to a percent" to "37.5%", "20% of 10 ÷ 2" to "1", "10 − 5 to hex" to "0x5", "450 − 20%" to "360")
         silent("5K + 10%", "5k + 10%", "5k to miles", "300000000000 yr to timespan")
         silent("10 to mi", "10km to", "2 kg to miles", "xyz in a mile", "5 km", "10 nautical miles", "100 fahrenheit + 5 celsius", "5 miles to go", "1 cup of tea")
     }

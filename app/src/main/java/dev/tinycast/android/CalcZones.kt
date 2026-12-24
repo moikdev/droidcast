@@ -94,6 +94,7 @@ internal class CalcZones(private val clock: CalcClock) {
         val begin = asked + shift
         val lead = { at: ZonedDateTime -> if (day.isEmpty()) "" else clock.date(at, weekday = true) }
         val local = begin.withZoneSameInstant(destination)
+        if (local.year !in 1..9999) return null
         val note = if (day.isEmpty()) dayNote(asked, local) else ""
         if (closing == null) {
             val answer = (if (day.isEmpty()) "" else lead(local) + " at ") + clock.time(local)
@@ -104,6 +105,7 @@ internal class CalcZones(private val clock: CalcClock) {
         val closes = clockWord(closing) ?: return null
         val wanted = asked.toLocalDate().plusDays(if (closes > asked.toLocalTime()) 0 else 1).atTime(closes)
         val end = (wanted.atZone(source).takeIf { it.toLocalDateTime() == wanted } ?: return null) + shift
+        if (end.withZoneSameInstant(destination).year !in 1..9999) return null
         val answer = (if (day.isEmpty()) "" else lead(local) + ", ") + clock.time(local) + " – " + clock.time(end.withZoneSameInstant(destination))
         return CalcAnswer(answer + note, label(source), label(destination), answer)
     }
