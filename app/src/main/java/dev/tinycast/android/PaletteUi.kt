@@ -304,6 +304,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         requested = { keyboardRequested = it })
                 }
                 if (store.category == "Files") FileSearchToolbar(store, run)
+                if (store.category == "Clips") ClipToolbar(store, run)
                 LaunchedEffect(store.folderSearch.includeInLauncher) { store.syncFileSearch() }
                 if(results.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                     .padding(horizontal=24.dp,vertical=if(compactEmpty)0.dp else 24.dp),
@@ -314,8 +315,8 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     // text and full-size footer controls.
                     if(!compactEmpty) { Glyph("search",PaletteTheme.tertiary,28);Spacer(Modifier.height(12.dp)) }
                     val loadingExtensions = store.category in setOf("Extensions", "Pinned", "All") && !store.extensions.inventoryReady
-                    Text(if (loadingExtensions) "Loading installed extensions…" else "No matching commands",fontSize=14.sp,lineHeight=if(compactEmpty)18.sp else TextUnit.Unspecified)
-                    if(!compactEmpty && !loadingExtensions) Text("Try another name or category.",fontSize=12.sp,color=PaletteTheme.secondary)
+                    Text(if (loadingExtensions) "Loading installed extensions…" else if (store.category == "Clips" && store.query.isBlank()) store.clipType.emptyLabel else "No matching commands",fontSize=14.sp,lineHeight=if(compactEmpty)18.sp else TextUnit.Unspecified)
+                    if(!compactEmpty && !loadingExtensions) Text(if(store.category=="Clips" && store.query.isBlank()) "Copy text or an image, then choose Save clipboard. You can also share it to Droidcast." else "Try another name or category.",fontSize=12.sp,color=PaletteTheme.secondary)
                     if(store.category=="Files") TextButton(onClick={run(Command("search-folders","Search folders",""))}){Text("Choose search folders")}
                     if(store.category=="Snippets") TextButton(onClick={run(Command("new-snippet","Create a snippet",""))},modifier=Modifier.testTag("empty-new-snippet")){Text("Create a snippet")}
                     if(store.category=="Extensions") TextButton(onClick={store.dialog="extensions"}){Text("Browse Raycast Store")}
@@ -386,7 +387,7 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val shortcutHint=LocalDensity.current.fontScale<=1.3f &&
         (!compact || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=360)
-    val kind=when(command.kind){Kind.APP->"Application";Kind.COMMAND->"Command";Kind.EXTENSION->command.subtitle;else->command.kind.label.removeSuffix("s")}
+    val kind=when(command.kind){Kind.APP->"Application";Kind.COMMAND->"Command";Kind.EXTENSION->command.subtitle;Kind.CLIP->remember(command) { ClipType.of(command).rowLabel };else->command.kind.label.removeSuffix("s")}
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else if(hovered)PaletteTheme.hover else Color.Transparent)
         .hoverable(interaction).combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button).padding(horizontal=8.dp,vertical=6.dp)
@@ -458,6 +459,7 @@ private fun CalculatorColumn(value:String,badge:String,strong:Boolean,modifier:M
 
 @Composable
 private fun CommandIcon(command:Command){
+    if(command.kind==Kind.CLIP) { ClipIcon(command); return }
     val context=LocalContext.current
     val appIcon=remember(command.id){if(command.kind==Kind.APP) runCatching {
         val icon=context.packageManager.getActivityIcon(ComponentName.unflattenFromString(command.payload)!!)
@@ -492,6 +494,7 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "calculator" -> { rect(5f, 2f, 14f, 20f); rect(8f, 5f, 8f, 4f, .5f); listOf(12f, 16f, 19f).forEach { y -> line(8f, y, 10f, y); line(14f, y, 16f, y) } }
             "folder" -> { val p = Path().apply { moveTo(3f*scale,7f*scale); lineTo(3f*scale,5f*scale); lineTo(10f*scale,5f*scale); lineTo(12f*scale,8f*scale); lineTo(21f*scale,8f*scale); lineTo(21f*scale,20f*scale); lineTo(3f*scale,20f*scale); close() }; drawPath(p,tint,style=Stroke(1.6f*scale)) }
             "clipboard" -> { rect(5f, 5f, 14f, 17f); rect(9f, 2f, 6f, 5f, 1f); line(9f,12f,15f,12f); line(9f,16f,14f,16f) }
+            "image" -> { rect(3f,4f,18f,16f); drawCircle(tint,1.6f*scale,androidx.compose.ui.geometry.Offset(8f*scale,9f*scale),style=Stroke(1.5f*scale)); line(4f,18f,10f,13f); line(10f,13f,13f,15.5f); line(13f,15.5f,16f,12f); line(16f,12f,20f,16f) }
             "trash" -> { line(5f,6f,19f,6f); line(9f,3f,15f,3f); line(7f,6f,8f,21f); line(8f,21f,16f,21f); line(16f,21f,17f,6f); line(10f,10f,10f,17f); line(14f,10f,14f,17f) }
             "star", "star-filled" -> { val p=Path(); for(i in 0 until 10) { val angle=-Math.PI/2+i*Math.PI/5; val radius=if(i%2==0)9f else 4f; val x=(12f+kotlin.math.cos(angle)*radius).toFloat()*scale; val y=(12f+kotlin.math.sin(angle)*radius).toFloat()*scale; if(i==0)p.moveTo(x,y)else p.lineTo(x,y) }; p.close(); drawPath(p,tint,style=if(name=="star-filled")androidx.compose.ui.graphics.drawscope.Fill else Stroke(1.6f*scale)) }
             "keyboard" -> { rect(2f, 5f, 20f, 14f); for (y in listOf(9f,12f)) for (x in listOf(6f,10f,14f,18f)) line(x,y,x+.4f,y); line(7f,16f,17f,16f) }

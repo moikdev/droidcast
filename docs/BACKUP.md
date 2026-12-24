@@ -28,6 +28,7 @@ The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown
 | `usage` | Selected launcher learning; document references excluded |
 | `shortcuts` | Selected keyboard bindings; recent and indexed-document bindings excluded and preserved locally |
 | `files` | Excluded: recent/indexed-document URIs, folder scopes/indexes and grants are device-specific |
+| Saved images and their pins, aliases, ranking and shortcuts | Excluded: they do not fit the 5 MiB limit. Merge and Replace keep the images on the device. See [Saved clips](CLIPBOARD.md#backup) |
 | Extension preferences, credentials, code and storage | Separate store, never read by backup |
 | Accessibility consent and other Android permissions | Android-owned state, never read or written by import |
 

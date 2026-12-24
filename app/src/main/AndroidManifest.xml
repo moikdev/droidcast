@@ -13,6 +13,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.ASSIST"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+            <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="image/*"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
         </activity>
         <activity android:name=".EmojiSelectionActivity" android:label="Replace with emoji" android:exported="true"
@@ -21,6 +22,9 @@
             <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
         </activity>
         <activity android:name=".SettingsActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="dev.tinycast.android.settings" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize"/>
+        <provider android:name=".ClipImageProvider" android:authorities="${applicationId}.clips" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/clip_images"/>
+        </provider>
         <receiver android:name=".updates.UpdateInstallReceiver" android:exported="false"/>
         <service android:name=".DroidcastInteractionService" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION">
             <intent-filter><action android:name="android.service.voice.VoiceInteractionService"/></intent-filter>

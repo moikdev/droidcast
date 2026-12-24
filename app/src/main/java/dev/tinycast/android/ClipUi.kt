@@ -1,0 +1,262 @@
+package dev.tinycast.android
+
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
+import android.text.format.Formatter
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.IntentCompat
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
+
+private const val IMAGE_GONE = "This image is no longer available. Delete it and save it again."
+
+/** One visit to the image screen. Held by the store so it survives rotation. */
+internal class ClipImageSession(val mode: Mode, image: ClipImage? = null) {
+    enum class Mode { NEW, PREVIEW, RENAME }
+    /** Null while a new image is still being read. */
+    var image by mutableStateOf(image)
+    var title by mutableStateOf(image?.title.orEmpty())
+    var problem by mutableStateOf<String?>(null)
+    var job: Job? = null
+}
+
+internal fun PaletteStore.openClipImage(session: ClipImageSession) {
+    closeClipImage()
+    discardEditorDraft(); editing = null; actionCommand = null
+    clipImage = session
+    dialog = "clip-image"; focusEpoch++
+}
+
+internal fun PaletteStore.closeClipImage() {
+    val session = clipImage ?: return
+    clipImage = null
+    session.job?.cancel()
+    if (session.mode == ClipImageSession.Mode.NEW) session.image?.let(clipImages::discard)
+}
+
+/** Reads an image the user shared or copied, then waits for them to save it. */
+internal fun PaletteStore.openNewClipImage(uri: Uri?) {
+    val session = ClipImageSession(ClipImageSession.Mode.NEW)
+    openClipImage(session)
+    session.job = viewModelScope.launch {
+        try {
+            if (uri == null) throw ClipImageRejected(ClipImageRules.UNREADABLE)
+            val name = try { DocumentProviderQueries(getApplication<android.app.Application>().contentResolver).displayName(uri) }
+                catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }
+            val image = clipImages.stage(uri)
+            session.title = name ?: "Image ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date())}"
+            session.image = image
+        } catch (rejected: ClipImageRejected) { session.problem = rejected.message }
+    }
+}
+
+internal fun isImageShare(intent: Intent) = intent.action == Intent.ACTION_SEND && intent.type?.startsWith("image/", true) == true
+
+internal fun MainActivity.receiveImageShare(intent: Intent) {
+    TextReviewOwnership.revoke()
+    if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) { store.message = "Share the image again to save it."; return }
+    // A malformed parcel from another app throws here.
+    store.openNewClipImage(runCatching { IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java) }.getOrNull())
+}
+
+/** Runs the commands that belong to saved clips. Returns false for everything else. */
+internal fun MainActivity.executeClip(command: Command): Boolean {
+    when {
+        command.id == "search-clips" -> { store.used(command.id); store.filter("Clips") }
+        command.id == "save-clip" -> { store.used(command.id); saveClipboard() }
+        command.id == "clip-share" -> store.command(command.payload)?.let(::shareClip)
+        command.id == "clip-open-link" -> leaveFor(Intent(Intent.ACTION_VIEW, Uri.parse(command.payload)), "No app can open this link")
+        command.id == "clip-preview" || command.id == "clip-rename" -> store.clipImages.find(command.payload)?.let {
+            store.openClipImage(ClipImageSession(if (command.id == "clip-rename") ClipImageSession.Mode.RENAME else ClipImageSession.Mode.PREVIEW, it))
+        }
+        command.kind == Kind.CLIP && command.mimeType != null -> { store.used(command.id); copyClipImage(command.id) }
+        else -> return false
+    }
+    return true
+}
+
+/** ClipDescription.EXTRA_IS_SENSITIVE. The constant needs API 33, but password managers set the same key on older versions. */
+private const val SENSITIVE = "android.content.extra.IS_SENSITIVE"
+
+private fun MainActivity.saveClipboard() {
+    val clip = getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }
+    if (clip?.description?.extras?.getBoolean(SENSITIVE) == true) {
+        store.message = "Not saved. The app you copied from marked this as sensitive, such as a password."
+        return
+    }
+    val image = clip?.takeIf { it.description.hasMimeType("image/*") }
+        ?.let { (0 until it.itemCount).firstNotNullOfOrNull { index -> it.getItemAt(index).uri } }
+    if (image != null) { store.openNewClipImage(image); return }
+    val text = clip?.getItemAt(0)?.coerceToText(this)?.toString()
+    if (text.isNullOrBlank()) store.message = "Nothing to save. Copy some text or an image first."
+    else {
+        store.discardEditorDraft()
+        store.editing = SavedItem("", text.lineSequence().first(String::isNotBlank).trim().take(60), text)
+        store.dialog = "clip"
+    }
+}
+
+/** The clipboard gets a link. Android lets only the app that pastes it read the image. */
+internal fun MainActivity.copyClipImage(id: String) {
+    val image = store.clipImages.find(id)?.takeIf { store.clipImages.file(it).exists() } ?: run { store.message = IMAGE_GONE; return }
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(
+        ClipData(ClipDescription("Droidcast", arrayOf(image.mime)), ClipData.Item(store.clipImages.uri(image))))
+    store.message = "Image copied to clipboard"
+}
+
+private fun MainActivity.shareClip(command: Command) {
+    val send = Intent(Intent.ACTION_SEND)
+    if (command.mimeType == null) send.setType("text/plain").putExtra(Intent.EXTRA_TEXT, command.payload)
+    else {
+        val image = store.clipImages.find(command.id)?.takeIf { store.clipImages.file(it).exists() } ?: run { store.message = IMAGE_GONE; return }
+        val uri = store.clipImages.uri(image)
+        send.setType(image.mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData(ClipDescription(image.title, arrayOf(image.mime)), ClipData.Item(uri))
+    }
+    leaveFor(Intent.createChooser(send, null).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName)), "This clip could not be shared")
+}
+
+private fun MainActivity.leaveFor(intent: Intent, failure: String) {
+    // Besides a missing app, Android throws a plain RuntimeException when a long text does not fit the request.
+    try { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); finish() }
+    catch (_: RuntimeException) { store.message = failure }
+}
+
+/** Extra rows for the Actions menu: label to the command it runs. */
+internal fun clipActions(command: Command): List<Pair<String, Command>> {
+    if (command.kind != Kind.CLIP) return emptyList()
+    fun action(label: String, id: String, payload: String = command.id) = label to Command(id, label, "", payload = payload)
+    return if (command.mimeType != null) listOf(action("Preview image", "clip-preview"), action("Rename image", "clip-rename"), action("Share image", "clip-share"))
+    else listOfNotNull(ClipText.webLink(command.payload)?.let { action("Open link", "clip-open-link", it) }, action("Share text", "clip-share"))
+}
+
+/** A thumbnail, a swatch, or the plain clipboard glyph. */
+@Composable
+internal fun ClipIcon(command: Command) {
+    val shape = RoundedCornerShape(6.dp)
+    val image = if (command.mimeType != null) ClipImages.get(LocalContext.current).find(command.id) else null
+    val color = remember(command.payload) { if (command.mimeType == null) ClipText.color(command.payload) else null }
+    Box(Modifier.size(PaletteTheme.icon).clip(shape).background(color?.let(::Color) ?: PaletteTheme.control)
+        .then(if (color != null) Modifier.border(1.dp, PaletteTheme.border, shape) else Modifier), contentAlignment = Alignment.Center) {
+        if (image != null) ClipPicture(image, 160, ContentScale.Crop, Modifier.fillMaxSize()) { Glyph("image", PaletteTheme.secondary, 17) }
+        else if (color == null) Glyph(command.icon, PaletteTheme.secondary, 17)
+    }
+}
+
+@Composable
+private fun ClipPicture(image: ClipImage, maxSide: Int, scale: ContentScale, modifier: Modifier, placeholder: @Composable (failed: Boolean) -> Unit) {
+    val images = ClipImages.get(LocalContext.current)
+    val picture by produceState(images.cachedPicture(image, maxSide) to false, image.id, maxSide) {
+        val loaded = images.picture(image, maxSide)
+        value = loaded to (loaded == null)
+    }
+    val (bitmap, failed) = picture
+    if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = scale, modifier = modifier) else placeholder(failed)
+}
+
+@Composable
+internal fun ClipToolbar(store: PaletteStore, run: (Command) -> Unit) {
+    var filter by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box {
+            TextButton(onClick = { filter = true }, modifier = Modifier.heightIn(min = 48.dp).paletteFocusBookmark().testTag("clip-type")
+                .semantics { contentDescription = "Show: ${store.clipType.label}" }) { Text("${store.clipType.label} ▾", fontSize = 13.sp) }
+            PaletteChoiceMenu(filter, { filter = false }, ClipType.entries.map { type ->
+                PaletteChoice("clip-type-${type.name}", type.label, checked = store.clipType == type) { store.clipType = type; store.selected = 0; filter = false }
+            }, title = "Show")
+        }
+        Spacer(Modifier.weight(1f))
+        TextButton(onClick = { run(Command("save-clip", "Save clipboard", "")) }, modifier = Modifier.heightIn(min = 48.dp).testTag("clip-save-clipboard")) { Text("Save clipboard", fontSize = 13.sp) }
+    }
+}
+
+@Composable
+internal fun ClipImageScreen(store: PaletteStore, session: ClipImageSession, run: (Command) -> Unit, close: () -> Unit) {
+    val image = session.image
+    val editing = session.mode != ClipImageSession.Mode.PREVIEW
+    var error by remember(session) { mutableStateOf<String?>(null) }
+    fun save() {
+        if (image == null || !editing || store.clipImage !== session) return
+        runCatching { if (session.mode == ClipImageSession.Mode.NEW) store.clipImages.add(image, session.title) else store.clipImages.rename(image.id, session.title) }
+            .onSuccess { store.message = if (session.mode == ClipImageSession.Mode.NEW) "Image saved" else "Name saved"; close() }
+            .onFailure { error = it.message ?: "Could not save" }
+    }
+    val title = when (session.mode) { ClipImageSession.Mode.NEW -> "Save image"; ClipImageSession.Mode.RENAME -> "Rename image"; else -> image?.title.orEmpty() }
+    val details = image?.let { "${it.size} · ${it.format.uppercase()} · ${Formatter.formatShortFileSize(LocalContext.current, it.bytes)}" }
+    val summary = when {
+        session.problem != null -> "This image was not saved."
+        session.mode == ClipImageSession.Mode.NEW -> "Droidcast keeps the original file on this device, including any location stored in it."
+        else -> details.orEmpty()
+    }
+    Shell(title, summary, close,
+        Modifier.onPreviewKeyEvent {
+            if (editing && it.type == KeyEventType.KeyDown && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed && (it.key == Key.S || it.key == Key.Enter)) { save(); true } else false
+        }, footer = {
+          // Above the buttons, as in the text editor: beside them, large text would leave it a few letters wide.
+          Column(Modifier.fillMaxWidth()) {
+           error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp).testTag("clip-image-error").semantics { liveRegion = LiveRegionMode.Polite }) }
+           Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            if (session.problem != null) Button(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("clip-image-close")) { Text("Close") }
+            else if (editing) {
+                TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("clip-image-cancel")) { Text("Cancel", color = PaletteTheme.secondary) }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = ::save, enabled = image != null, modifier = Modifier.heightIn(min = 48.dp).testTag("clip-image-save")) { Text(if (session.mode == ClipImageSession.Mode.NEW) "Save image" else "Save name") }
+            } else if (image != null) {
+                TextButton(onClick = { close(); run(Command("clip-share", "Share image", "", payload = image.id)) }, modifier = Modifier.heightIn(min = 48.dp).testTag("clip-image-share")) { Text("Share", color = PaletteTheme.secondary) }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { close(); run(image.command()) }, modifier = Modifier.heightIn(min = 48.dp).testTag("clip-image-copy")) { Text("Copy image") }
+            }
+           }
+          }
+        }) {
+        session.problem?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.testTag("clip-image-problem").semantics { liveRegion = LiveRegionMode.Polite })
+            return@Shell
+        }
+        if (image == null) {
+            Text("Reading the image…", fontSize = 14.sp, modifier = Modifier.testTag("clip-image-loading").semantics { liveRegion = LiveRegionMode.Polite })
+            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
+            return@Shell
+        }
+        if (editing) { Field("Name", session.title, { session.title = it; error = null }, "Give it a name", "clip-image-name"); Spacer(Modifier.height(12.dp)) }
+        Surface(color = PaletteTheme.control, border = BorderStroke(1.dp, PaletteTheme.separator), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(if (editing) 220.dp else 260.dp).padding(8.dp).testTag("clip-image-picture"), contentAlignment = Alignment.Center) {
+                ClipPicture(image, 1600, ContentScale.Fit, Modifier.fillMaxSize()) { failed ->
+                    if (failed) Text(IMAGE_GONE, fontSize = 13.sp, lineHeight = 19.sp, color = PaletteTheme.secondary) else CircularProgressIndicator()
+                }
+            }
+        }
+        if (session.mode == ClipImageSession.Mode.NEW) Text(details.orEmpty(), fontSize = 12.sp, color = PaletteTheme.secondary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp).testTag("clip-image-details"))
+    }
+}
