@@ -138,6 +138,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
                         "ai" -> SettingsScrollPane("AI", "Optional chat, text actions and MCP servers.") {
                             AiSetupForm(store.ai, { activity.page == "ai" }) { store.message = it }
+                            AiLibrarySection(store, embedded = true) {}
                             McpSettingsSection(store.ai.mcp, store.ai.config != null)
                         }
                         // Each step of an import starts at its top.
