@@ -151,7 +151,7 @@
     <string name="commands_restart_or_shut_down_from_androids_own_menu">Über das Android-Menü neu starten oder ausschalten</string>
     <string name="commands_toggle_do_not_disturb">„Bitte nicht stören“ umschalten</string>
     <string name="commands_silence_calls_and_notifications_or_stop">Anrufe und Benachrichtigungen stummschalten oder wieder zulassen</string>
-    <string name="commands_dismiss_notifications">Mitteilungen schließen</string>
+    <string name="commands_dismiss_notifications">Benachrichtigungen schließen</string>
     <string name="commands_clear_every_notification_that_can_be_cleared">Alle Benachrichtigungen löschen, die sich löschen lassen</string>
     <string name="commands_android_kept_the_volume_at_its_own_volume">Android hat die Lautstärke bei %1$s belassen. Mit den Lautstärketasten geht es eventuell höher.</string>
     <string name="commands_android_kept_the_volume_at">Android hat die Lautstärke bei %1$s belassen</string>
@@ -181,7 +181,7 @@
     <string name="commands_android_did_not_turn_on_do_not_disturb">Android hat „Bitte nicht stören“ nicht eingeschaltet.</string>
     <string name="commands_android_did_not_answer_turn_notification">Android hat nicht geantwortet. Schalte den Benachrichtigungszugriff für Droidcast aus und wieder ein.</string>
     <string name="commands_no_notifications_to_dismiss">Keine Benachrichtigungen vorhanden</string>
-    <string name="commands_notifications_dismissed">Mitteilungen geschlossen</string>
+    <string name="commands_notifications_dismissed">Benachrichtigungen geschlossen</string>
     <string name="commands_some_notifications_could_not_be_dismissed">Einige Benachrichtigungen konnten nicht geschlossen werden.</string>
     <string name="commands_wi_fi_settings">WLAN-Einstellungen</string>
     <string name="commands_open_android_wi_fi_controls">WLAN-Steuerung von Android öffnen</string>

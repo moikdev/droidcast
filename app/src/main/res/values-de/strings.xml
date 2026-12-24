@@ -17,7 +17,7 @@
     <string name="back">Zurück</string>
     <string name="refresh">Aktualisieren</string>
     <string name="stop">Stoppen</string>
-    <string name="continue">Fortfahren</string>
+    <string name="continue_text">Fortfahren</string>
     <string name="run">Ausführen</string>
     <string name="preview">Vorschau</string>
     <string name="choose">Auswählen</string>
@@ -27,13 +27,13 @@
     <string name="loading">Wird geladen …</string>
     <string name="searching">Suche läuft …</string>
     <string name="working">Wird verarbeitet…</string>
-    <string name="name">NAME</string>
+    <string name="name">Name</string>
     <string name="title">Titel</string>
     <string name="text">Text</string>
     <string name="date">Datum</string>
     <string name="location">Ort</string>
     <string name="none">Keine</string>
-    <string name="default">Standard</string>
+    <string name="default_text">Standard</string>
     <string name="on">Ein</string>
     <string name="off">Aus</string>
     <string name="empty">Leer</string>

@@ -4,7 +4,7 @@
     <string name="launcher_apps">アプリ</string>
     <string name="launcher_clips">クリップ</string>
     <string name="launcher_dismiss_droidcast">Droidcastを閉じる</string>
-    <string name="launcher_search_for_apps_and_commands">Appとコマンドを検索…</string>
+    <string name="launcher_search_for_apps_and_commands">アプリとコマンドを検索…</string>
     <string name="launcher_nothing_to_show">表示するものがありません</string>
     <string name="launcher_copy_text_or_an_image_then_choose_save">テキストや画像をコピーして「クリップボードを保存」を選択します。Droidcastに共有することもできます。</string>
     <string name="launcher_try_another_name_or_category">別の名前やカテゴリをお試しください。</string>
@@ -177,7 +177,7 @@
     <string name="launcher_couldnt_update">更新できませんでした</string>
     <string name="launcher_rates_from">%1$sのレート</string>
     <string name="launcher_copy_color">カラーをコピー</string>
-    <string name="launcher_try_again">やり直す</string>
+    <string name="launcher_try_again">再試行</string>
     <string name="launcher_color">カラー %1$s</string>
     <string name="launcher_page_of">%2$sページ中%1$sページ目</string>
     <string name="launcher_move_left">左へ移動</string>
@@ -185,7 +185,7 @@
     <string name="launcher_width">幅 %1$s</string>
     <string name="launcher_remove_widget">ウィジェットを削除</string>
     <string name="launcher_use_with">「%1$s」を次で使用…</string>
-    <string name="launcher_open_with_default_app">デフォルトのAppで開く</string>
+    <string name="launcher_open_with_default_app">デフォルトのアプリで開く</string>
     <string name="launcher_duplicate_quicklink">クイックリンクを複製</string>
     <string name="launcher_found_in_text">本文で見つかった項目</string>
     <string name="launcher_all_types">すべての種類</string>

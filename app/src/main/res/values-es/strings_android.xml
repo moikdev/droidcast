@@ -1,3 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="android_ask_ai">Preguntar a la IA</string>
+    <string name="android_replace_with_emoji">Reemplazar por emoji</string>
+    <string name="android_edit_with_ai">Editar con IA</string>
+    <string name="android_note_window">Nota de Droidcast</string>
+    <string name="android_keyboard_service">Atajos de teclado de Droidcast</string>
+    <string name="android_media_access">En reproducción de Droidcast</string>
+    <string name="android_app_actions_service">Acciones de apps de Droidcast</string>
+    <string name="android_dismiss_service">Descartar notificaciones con Droidcast</string>
+    <string name="android_search_tile">Búsqueda de Droidcast</string>
+    <string name="shortcut_description">Atajos de teclado opcionales: muestra u oculta Droidcast y ejecuta comandos con las combinaciones que configures. Este servicio filtra las combinaciones coincidentes del teclado físico. No obtiene el contenido de las ventanas, no examina el texto de la pantalla ni guarda lo que escribes. Actívalo solo si quieres usar atajos desde otras apps.</string>
+    <string name="menu_search_description">Opcional. Permite que Buscar acciones de la app muestre los botones y controles de la app que está detrás de Droidcast y pulse el que elijas. Si además activas pegar en los ajustes de Droidcast, busca el campo de texto seleccionado en la app de detrás y pega el elemento elegido. Pegar está desactivado hasta que lo actives allí. Este servicio puede leer la pantalla. Solo lo hace para esas dos cosas. Bloquear pantalla y Menú de apagado también usan este servicio y no leen nada. Los campos de contraseña se omiten y no se pega nada en ellos. Lo leído no se guarda, registra ni envía. Es independiente de “Atajos de teclado de Droidcast”.</string>
 </resources>

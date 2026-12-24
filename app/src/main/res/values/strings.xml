@@ -17,7 +17,7 @@
     <string name="back">Back</string>
     <string name="refresh">Refresh</string>
     <string name="stop">Stop</string>
-    <string name="continue">Continue</string>
+    <string name="continue_text">Continue</string>
     <string name="run">Run</string>
     <string name="preview">Preview</string>
     <string name="choose">Choose</string>
@@ -33,7 +33,7 @@
     <string name="date">Date</string>
     <string name="location">Location</string>
     <string name="none">None</string>
-    <string name="default">Default</string>
+    <string name="default_text">Default</string>
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="empty">Empty</string>

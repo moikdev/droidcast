@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="launcher_all">Toutes</string>
+    <string name="launcher_all">Tout</string>
     <string name="launcher_apps">Apps</string>
     <string name="launcher_clips">Clips</string>
     <string name="launcher_dismiss_droidcast">Fermer Droidcast</string>

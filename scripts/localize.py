@@ -88,6 +88,9 @@ def write_translations(slice_name, language, translations):
 
 # --- extract ----------------------------------------------------------------------------------------------------
 
+# Words that Java, and so Android, does not allow as a resource name. Only the ones that are also a word on a button.
+RESERVED = {'break', 'case', 'char', 'class', 'continue', 'default', 'double', 'final', 'import', 'new', 'package', 'private',
+            'protected', 'public', 'return', 'short', 'switch', 'this', 'try'}
 ESCAPES = {'n': '\n', 't': '\t', 'r': '\r', 'b': '\b', '"': '"', "'": "'", '\\': '\\', '$': '$'}
 
 
@@ -146,7 +149,7 @@ def slug(parts, length=44):
         if name and len(name) + len(word) >= length:
             break
         name += ('_' if name else '') + word
-    return name or 'text'
+    return f'{name}_text' if name in RESERVED else name or 'text'
 
 
 def resource_text(parts, arguments):

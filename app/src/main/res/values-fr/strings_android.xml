@@ -1,3 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="android_ask_ai">Demander à l’IA</string>
+    <string name="android_replace_with_emoji">Remplacer par un emoji</string>
+    <string name="android_edit_with_ai">Modifier avec l’IA</string>
+    <string name="android_note_window">Note Droidcast</string>
+    <string name="android_keyboard_service">Raccourcis clavier Droidcast</string>
+    <string name="android_media_access">Lecture en cours Droidcast</string>
+    <string name="android_app_actions_service">Actions d’apps Droidcast</string>
+    <string name="android_dismiss_service">Ignorer les notifications avec Droidcast</string>
+    <string name="android_search_tile">Recherche Droidcast</string>
+    <string name="shortcut_description">Raccourcis clavier facultatifs : affichez ou masquez Droidcast et exécutez des commandes avec les combinaisons que vous configurez. Ce service filtre les combinaisons correspondantes du clavier physique. Il ne récupère pas le contenu des fenêtres, n’examine pas le texte à l’écran et n’enregistre pas la frappe. Activez-le seulement si vous voulez des raccourcis depuis d’autres apps.</string>
+    <string name="menu_search_description">Facultatif. Permet à Rechercher des actions de l’app de lister les boutons et commandes de l’app derrière Droidcast et d’activer celui que vous choisissez. Si vous activez aussi le collage dans les réglages de Droidcast, il trouve le champ de texte sélectionné dans l’app derrière et y colle l’élément choisi. Le collage est désactivé tant que vous ne l’activez pas. Ce service peut lire l’écran. Il ne le fait que pour ces deux usages. Verrouiller l’écran et Menu Marche/Arrêt utilisent aussi ce service, sans rien lire. Les champs de mot de passe sont ignorés et rien n’y est collé. Ce qui est lu n’est ni enregistré, ni consigné, ni envoyé. Il est distinct de « Raccourcis clavier Droidcast ».</string>
 </resources>

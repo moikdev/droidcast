@@ -17,7 +17,7 @@
     <string name="back">Назад</string>
     <string name="refresh">Обновить</string>
     <string name="stop">Остановить</string>
-    <string name="continue">Продолжить</string>
+    <string name="continue_text">Продолжить</string>
     <string name="run">Выполнить</string>
     <string name="preview">Предпросмотр</string>
     <string name="choose">Выбрать</string>
@@ -27,13 +27,13 @@
     <string name="loading">Загрузка…</string>
     <string name="searching">Поиск…</string>
     <string name="working">Выполнение…</string>
-    <string name="name">ИМЯ</string>
+    <string name="name">Имя</string>
     <string name="title">Заголовок</string>
     <string name="text">Текст</string>
     <string name="date">Дата</string>
     <string name="location">Место</string>
     <string name="none">Нет</string>
-    <string name="default">По умолчанию</string>
+    <string name="default_text">По умолчанию</string>
     <string name="on">Вкл.</string>
     <string name="off">Выкл.</string>
     <string name="empty">Пусто</string>

@@ -3,7 +3,7 @@
     <string name="language_tag">ko</string>
     <string name="cancel">취소</string>
     <string name="save">저장</string>
-    <string name="done">완료됨</string>
+    <string name="done">완료</string>
     <string name="close">닫기</string>
     <string name="delete">삭제</string>
     <string name="remove">제거</string>
@@ -17,7 +17,7 @@
     <string name="back">뒤로</string>
     <string name="refresh">새로 고침</string>
     <string name="stop">중지</string>
-    <string name="continue">계속</string>
+    <string name="continue_text">계속</string>
     <string name="run">실행</string>
     <string name="preview">미리보기</string>
     <string name="choose">선택</string>
@@ -33,7 +33,7 @@
     <string name="date">날짜</string>
     <string name="location">위치</string>
     <string name="none">없음</string>
-    <string name="default">기본</string>
+    <string name="default_text">기본</string>
     <string name="on">켜짐</string>
     <string name="off">꺼짐</string>
     <string name="empty">비어 있음</string>

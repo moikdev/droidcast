@@ -1,3 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="android_ask_ai">AIに質問</string>
+    <string name="android_replace_with_emoji">絵文字に置き換え</string>
+    <string name="android_edit_with_ai">AIで編集</string>
+    <string name="android_note_window">Droidcastメモ</string>
+    <string name="android_keyboard_service">Droidcastキーボードショートカット</string>
+    <string name="android_media_access">Droidcast再生中</string>
+    <string name="android_app_actions_service">Droidcastアプリ操作</string>
+    <string name="android_dismiss_service">Droidcastで通知を消去</string>
+    <string name="android_search_tile">Droidcast検索</string>
+    <string name="shortcut_description">任意のキーボードショートカットです。設定したキーの組み合わせで、Droidcastを表示または隠したり、コマンドを実行したりできます。このサービスは、一致する物理キーの組み合わせだけを見分けます。ウインドウの内容の取得、画面のテキストの確認、入力したキーの保存は行いません。ほかのアプリからショートカットを使いたい場合だけオンにしてください。</string>
+    <string name="menu_search_description">任意です。「アプリの操作を検索」で、Droidcastの背後にあるアプリのボタンや操作項目を一覧表示し、選んだものを押せるようにします。Droidcastの設定でペーストもオンにすると、背後のアプリで選択中のテキスト欄を見つけ、選んだ項目をペーストします。ペーストは、そこでオンにするまでオフです。このサービスは画面を読み取れますが、読み取るのはこの2つの目的のためだけです。「画面をロック」と「電源メニュー」もこのサービスを使いますが、何も読み取りません。パスワード欄は対象外で、ペーストもしません。読み取った内容の保存、記録、送信は行いません。「Droidcastキーボードショートカット」とは別のサービスです。</string>
 </resources>

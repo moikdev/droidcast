@@ -216,7 +216,7 @@
     <string name="launcher_open_link_2">Link öffnen</string>
     <string name="launcher_share_text">Text teilen</string>
     <string name="launcher_show">Anzeigen: %1$s</string>
-    <string name="launcher_show_2">Einblenden</string>
+    <string name="launcher_show_2">Anzeigen</string>
     <string name="launcher_open_from_a_link">Über einen Link öffnen?</string>
     <string name="launcher_another_app_or_a_web_page_asked_for_this">Eine andere App oder eine Webseite hat das angefordert. Fahre nur fort, wenn du der Herkunft des Links vertraust.</string>
     <string name="launcher_open_once">Einmal öffnen</string>

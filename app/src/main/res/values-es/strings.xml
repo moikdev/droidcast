@@ -17,7 +17,7 @@
     <string name="back">Atrás</string>
     <string name="refresh">Actualizar</string>
     <string name="stop">Detener</string>
-    <string name="continue">Continuar</string>
+    <string name="continue_text">Continuar</string>
     <string name="run">Ejecutar</string>
     <string name="preview">Previsualizar</string>
     <string name="choose">Elegir</string>
@@ -27,13 +27,13 @@
     <string name="loading">Cargando…</string>
     <string name="searching">Buscando…</string>
     <string name="working">Procesando…</string>
-    <string name="name">NOMBRE</string>
+    <string name="name">Nombre</string>
     <string name="title">Título</string>
     <string name="text">Texto</string>
     <string name="date">Fecha</string>
     <string name="location">Ubicación</string>
     <string name="none">Ninguno</string>
-    <string name="default">Predeterminado</string>
+    <string name="default_text">Predeterminado</string>
     <string name="on">Activado</string>
     <string name="off">Desactivado</string>
     <string name="empty">Vacío</string>

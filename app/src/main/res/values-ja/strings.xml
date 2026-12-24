@@ -17,11 +17,11 @@
     <string name="back">戻る</string>
     <string name="refresh">更新</string>
     <string name="stop">停止</string>
-    <string name="continue">続ける</string>
+    <string name="continue_text">続ける</string>
     <string name="run">実行</string>
     <string name="preview">プレビュー</string>
     <string name="choose">選択</string>
-    <string name="try_again">やり直す</string>
+    <string name="try_again">再試行</string>
     <string name="always_allow">常に許可</string>
     <string name="restore_default">デフォルトに戻す</string>
     <string name="loading">読み込み中…</string>
@@ -33,7 +33,7 @@
     <string name="date">日付</string>
     <string name="location">場所</string>
     <string name="none">なし</string>
-    <string name="default">デフォルト</string>
+    <string name="default_text">デフォルト</string>
     <string name="on">オン</string>
     <string name="off">オフ</string>
     <string name="empty">空</string>
