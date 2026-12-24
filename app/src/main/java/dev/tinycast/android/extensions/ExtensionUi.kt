@@ -155,7 +155,7 @@ private fun ExtensionSession(store: PaletteStore, extension: InstalledExtension,
         return
     }
     val context = LocalContext.current
-    val detailImages = remember { ExtensionDetailImages(extension.directory, java.io.File(context.filesDir, "extension-data/${extension.listing.id}")) }
+    val detailImages = remember { ExtensionDetailImages(extension.directory, java.io.File(context.filesDir, "extension-data/${extension.listing.id}")) { store.extensions.runtimeTree } }
     val grids = remember { mutableMapOf<String, ExtensionGridState>() }
     val lists = remember { mutableMapOf<String, ExtensionListState>() }
     val details = remember { mutableMapOf<String, ScrollState>() }
