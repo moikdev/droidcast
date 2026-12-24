@@ -254,6 +254,6 @@ private fun LanguagePicker(dictation: Dictation, tag: String) {
                     PaletteChoice("dictate-language-$tag", name, checked = dictation.chosenLanguage == tag) { dictation.chooseLanguage(tag) }
                 }
         }
-        PaletteChoiceMenu(menu, { menu = false }, choices, title = "Language", searchable = true)
+        PaletteChoiceMenu(menu, { menu = false }, choices, title = "Language", searchable = true, noun = "languages")
     }
 }

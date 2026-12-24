@@ -62,7 +62,7 @@ internal data class PaletteChoice(val id: String, val label: String, val checked
 /** One menu owned by this activity's existing palette surface, never a new window. */
 internal class PaletteMenus(private val view: View? = null) {
     class Request(val owner: Any, val choices: State<List<PaletteChoice>>, val anchor: State<Rect?>,
-                  val title: State<String?>, val dismiss: State<() -> Unit>, val returnFocus: State<FocusRequester?>, val searchable: Boolean)
+                  val title: State<String?>, val dismiss: State<() -> Unit>, val returnFocus: State<FocusRequester?>, val searchable: Boolean, val noun: String = "actions")
     var current by mutableStateOf<Request?>(null); private set
     var activation by mutableStateOf<Any?>(null); private set
     var surface by mutableStateOf<Rect?>(null)
@@ -313,7 +313,7 @@ internal fun Modifier.paletteFocusBookmark(requester: FocusRequester = remember 
 }
 
 @Composable
-internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, choices: List<PaletteChoice>, title: String? = null, returnFocus: FocusRequester? = null, searchable: Boolean = false) {
+internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, choices: List<PaletteChoice>, title: String? = null, returnFocus: FocusRequester? = null, searchable: Boolean = false, noun: String = "actions") {
     val menus = LocalPaletteMenus.current
     val owner = remember { Any() }
     val occurrences = mutableMapOf<String, Int>()
@@ -330,7 +330,7 @@ internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, 
     // Measure the actual anchor Box while leaving its layout unchanged.
     Box(Modifier.size(0.dp).onGloballyPositioned { anchor.value = it.parentLayoutCoordinates?.boundsInRoot() ?: it.boundsInRoot() })
     DisposableEffect(expanded, menus, searchable) {
-        if (expanded) menus.open(PaletteMenus.Request(owner, options, anchor, heading, dismiss, returnTarget, searchable))
+        if (expanded) menus.open(PaletteMenus.Request(owner, options, anchor, heading, dismiss, returnTarget, searchable, noun))
         onDispose { menus.remove(owner) }
     }
 }
@@ -381,9 +381,9 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
             Column(Modifier.weight(1f)) {
                 Text(heading ?: "Actions",color=PaletteTheme.ink,fontSize=15.sp,lineHeight=20.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.SemiBold,
                     maxLines=if(roomy) 2 else 3,overflow=TextOverflow.Ellipsis,modifier=Modifier.testTag("inline-menu-heading"))
-                if(roomy && heading != null && heading != "Actions") Text("Actions",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=16.sp,maxLines=1)
+                if(roomy && heading != null && heading != "Actions" && request.noun == "actions") Text("Actions",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=16.sp,maxLines=1)
             }
-            IconButton(onClick={ menus.dismiss() },modifier=Modifier.size(48.dp).semantics { contentDescription="Close actions" }.testTag("inline-menu-close")) {
+            IconButton(onClick={ menus.dismiss() },modifier=Modifier.size(48.dp).semantics { contentDescription="Close ${request.noun}" }.testTag("inline-menu-close")) {
                 Glyph("close",PaletteTheme.secondary,20)
             }
         }
@@ -437,7 +437,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.fillMaxWidth().heightIn(min=32.dp).padding(8.dp).testTag("inline-menu-heading"))
                         } }
-                        if(choices.isEmpty()) item { Text("No matching actions",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=18.sp,
+                        if(choices.isEmpty()) item { Text("No matching ${request.noun}",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=18.sp,
                             modifier=Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=4.dp).testTag("inline-menu-empty")) }
                         items(choices, key = { it.id }) { choice ->
                             if(choice.separator && menus.query.text.isBlank()) HorizontalDivider(color=PaletteTheme.separator,modifier=Modifier.padding(vertical=5.dp))
@@ -462,7 +462,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                             keyboardActions=KeyboardActions(onSearch={ menus.activateSelected(request, opening) }),
                             modifier=Modifier.weight(1f).heightIn(min=48.dp).focusRequester(focus).testTag("inline-menu-search"),
                             decorationBox={ inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.CenterStart) {
-                                if(menus.query.text.isEmpty()) Text("Search for actions…",color=PaletteTheme.secondary,fontSize=if(sheet) 15.sp else 13.sp,maxLines=1,overflow=TextOverflow.Ellipsis); inner()
+                                if(menus.query.text.isEmpty()) Text("Search for ${request.noun}…",color=PaletteTheme.secondary,fontSize=if(sheet) 15.sp else 13.sp,maxLines=1,overflow=TextOverflow.Ellipsis); inner()
                             } })
                         IconButton(onClick={
                             val currentlyVisible = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
@@ -475,7 +475,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                                 androidx.core.view.ViewCompat.getWindowInsetsController(view)?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
                             }
                         }, modifier=Modifier.size(48.dp).semantics {
-                            contentDescription=if(imeVisible) "Hide action search keyboard" else "Show action search keyboard"
+                            contentDescription="${if(imeVisible) "Hide" else "Show"} ${request.noun.removeSuffix("s")} search keyboard"
                         }.testTag("inline-menu-keyboard")) {
                             Glyph(if(imeVisible) "keyboard-hide" else "keyboard",PaletteTheme.secondary,20)
                         }

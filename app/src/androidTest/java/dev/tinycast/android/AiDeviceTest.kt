@@ -3,6 +3,10 @@ package dev.tinycast.android
 import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Intent
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyCharacterMap
+import android.view.KeyEvent
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import androidx.activity.result.ActivityResult
@@ -235,6 +239,87 @@ class AiDeviceTest {
         compose.runOnUiThread { runBlocking { ai.remove() } }
         compose.waitForIdle()
         field("ai-address").assertTextContains("https://api.openai.com/v1")
+    }
+
+    @Test fun leavingSettingsDropsWhatWasTypedButRotationKeepsIt() {
+        setUp(); run("ai-setup")
+        val address = ai.config!!.endpoint.base
+        field("ai-provider-anthropic").performClick()
+        field("ai-key").performTextReplacement("typed-key")
+        compose.activityRule.scenario.recreate()
+        compose.waitForIdle()
+        field("ai-address").assertTextContains("https://api.anthropic.com", substring = true)
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_ESCAPE)
+        compose.waitUntil(5000) { store.dialog == null }
+        run("ai-setup")
+        field("ai-address").assertTextContains(address); field("ai-model").assertTextContains("mock-chat")
+        field("ai-key").assertTextContains("A key is saved", substring = true)
+        assertTrue("The typed key is still in the form", compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0)
+
+        // A list that was still loading must not open over the next visit.
+        val asked = CountDownLatch(1); val release = CountDownLatch(1)
+        beforeModels = { asked.countDown(); release.await(10, TimeUnit.SECONDS) }
+        field("ai-models").performClick()
+        assertTrue(asked.await(10, TimeUnit.SECONDS))
+        compose.onNodeWithTag("inline-back").performClick()
+        run("ai-setup"); release.countDown()
+        Thread.sleep(500); compose.waitForIdle()
+        compose.onNodeWithTag("ai-setup-busy").assertDoesNotExist()
+        compose.onNodeWithTag("ai-model-mock-chat").assertDoesNotExist()
+        field("ai-save").performClick()
+        compose.waitUntil(10_000) { store.dialog == "ai-chat" }
+        assertEquals("AI settings saved", store.message)
+    }
+
+    @Test fun hardwareKeysSendAddALineRunAnActionAndClose() {
+        val keys = InstrumentationRegistry.getInstrumentation()
+        fun press(code: Int, meta: Int = 0) {
+            val now = SystemClock.uptimeMillis()
+            for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) keys.sendKeySync(KeyEvent(now, now, action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
+            compose.waitForIdle()
+        }
+        setUp(); run("ai-chat"); requests.clear()
+        compose.onNodeWithTag("ai-input").performClick().performTextReplacement("One")
+        press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+        assertEquals("One\n", ai.draft); assertTrue(requests.isEmpty())
+        answer("Sent."); press(KeyEvent.KEYCODE_ENTER)
+        shows("ai-answer", "Sent."); assertEquals("", ai.draft)
+        press(KeyEvent.KEYCODE_ESCAPE)
+        compose.waitUntil(5000) { store.dialog == null }
+        run("ai-fix"); requests.clear()
+        compose.onNodeWithTag("text-action-input").performClick().performTextReplacement("teh cat")
+        answer("the cat"); press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
+        shows("text-action-result", "the cat")
+        press(KeyEvent.KEYCODE_ESCAPE)
+        compose.waitUntil(5000) { store.dialog == null }
+    }
+
+    @Test fun anUnfinishedOrCutOffResultNeverReplacesTheSelection() {
+        setUp()
+        val result = select("teh cat", readOnly = false) {
+            fun run() = compose.onNodeWithTag("text-action-run").performClick()
+            fun onlyCopies(copy: String) {
+                compose.onNodeWithTag("text-action-replace").assertDoesNotExist()
+                compose.onNodeWithTag("text-action-copy").assertTextContains(copy)
+            }
+            replies += { out -> out.head(); out.say("the c"); while (true) { Thread.sleep(50); out.write(":\n".toByteArray()); out.flush() } }
+            run(); shows("text-action-result", "the c")
+            compose.onNodeWithTag("text-action-replace").assertDoesNotExist()
+            compose.onNodeWithTag("text-action-stop").performClick()
+            shows("text-action-note", "Stopped."); onlyCopies("Copy partial result")
+            replies += { out -> out.head(); out.say("the ca") }
+            compose.onNodeWithTag("text-action-run").assertTextContains("Try again"); run()
+            shows("text-action-note", "The connection closed before the reply finished."); onlyCopies("Copy partial result")
+            replies += { out -> out.head("application/json", "401 Unauthorized", """{"error":{"message":"Bad key"}}""") }
+            run(); shows("text-action-note", "Bad key")
+            compose.onNodeWithTag("text-action-replace").assertDoesNotExist()
+            replies += { out -> out.head(); out.say("the cat sat"); out.write("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n\n".toByteArray()); out.flush() }
+            run(); shows("text-action-note", "length limit"); onlyCopies("Copy")
+            answer("the cat"); run()
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("text-action-replace").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("text-action-replace").performClick()
+        }
+        assertEquals("the cat", result.data!!.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT).toString())
     }
 
     @Test fun aModelListThatArrivesAfterAnotherProviderIsPickedIsDropped() {
