@@ -6,4 +6,5 @@
  {"name":"tray","title":"Fixture tray","mode":"view"},
  {"name":"typing","title":"Fixture typing","mode":"view"},
  {"name":"drawn","title":"Fixture drawn","mode":"view"},
- {"name":"finder","title":"Fixture finder","mode":"view"}]}
+ {"name":"finder","title":"Fixture finder","mode":"view"},
+ {"name":"late","title":"Fixture late","mode":"view"}]}

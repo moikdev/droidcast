@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import com.caverock.androidsvg.SVG
+import dev.tinycast.android.Appearance
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -11,11 +12,9 @@ import java.io.Closeable
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
-import java.net.URLDecoder
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.security.MessageDigest
-import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Future
 import java.util.concurrent.LinkedBlockingQueue
@@ -42,7 +41,7 @@ internal class ExtensionDetailImages(private val directory: File, private val da
     // here, still cancellable, and their time limit starts with their turn.
     private val turns = Semaphore(WORKERS)
 
-    suspend fun load(source: String, edge: Int): Bitmap = turns.withPermit { withDetailImageTimeout {
+    suspend fun load(source: String, edge: Int, dark: Boolean = Appearance.dark): Bitmap = turns.withPermit { withDetailImageTimeout {
         suspendCancellableCoroutine<Bitmap> { continuation ->
             val work = AtomicReference<Future<*>?>()
             val requests = ConcurrentHashMap.newKeySet<HttpURLConnection>()
@@ -56,17 +55,17 @@ internal class ExtensionDetailImages(private val directory: File, private val da
                     try {
                         active()
                         val file = if (source.startsWith("data:", true) || source.startsWith("https:", true)) null
-                            else darkVariant(directory, detailImageAsset(directory, source, data))
+                            else darkVariant(directory, detailImageAsset(directory, source, data), dark)
                         // An extension can draw a file again under the same name.
                         val version = file?.let { ":${it.lastModified()}:${it.length()}" }.orEmpty()
                         val key = MessageDigest.getInstance("SHA-256").digest(source.toByteArray(Charsets.UTF_8))
-                            .joinToString("") { "%02x".format(it) } + "$version:$edge"
+                            .joinToString("") { "%02x".format(it) } + "$version:$edge:$dark"
                         val cached = synchronized(cache) { cache[key] }
                         if (cached != null) {
                             active(); continuation.resumeWith(Result.success(cached)); return@submit
                         }
                         val bytes = when {
-                            source.startsWith("data:", true) -> data(source)
+                            source.startsWith("data:", true) -> detailImageData(source, MAX_BYTES)
                             source.startsWith("https:", true) -> download(source, requests, ::active)
                             else -> {
                                 require(file!!.isFile && file.length() in 1L..MAX_BYTES.toLong())
@@ -94,23 +93,6 @@ internal class ExtensionDetailImages(private val directory: File, private val da
             } catch (error: Exception) { if (continuation.isActive) continuation.resumeWith(Result.failure(error)) }
         }
     } }
-
-    private fun data(source: String): ByteArray {
-        val comma = source.indexOf(','); require(comma in 1..128)
-        val header = source.substring(0, comma).lowercase()
-        val mime = header.substringBefore(';')
-        require(mime in setOf("data:image/png", "data:image/jpeg", "data:image/jpg", "data:image/gif", "data:image/webp", "data:image/svg+xml"))
-        val payload = source.substring(comma + 1)
-        val bytes = if (header.endsWith(";base64")) {
-            require(header == "$mime;base64" && payload.length <= (MAX_BYTES + 2) / 3 * 4)
-            Base64.getDecoder().decode(payload)
-        } else {
-            require(header == mime && mime == "data:image/svg+xml")
-            URLDecoder.decode(payload.replace("+", "%2B"), "UTF-8").toByteArray(Charsets.UTF_8)
-        }
-        require(bytes.size in 1..MAX_BYTES)
-        return bytes
-    }
 
     private fun raster(bytes: ByteArray, edge: Int): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

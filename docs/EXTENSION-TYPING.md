@@ -52,7 +52,7 @@ returned "Demtxto1"
 
 ## Now
 
-The Android adapter counts how many edits each form field has handled and publishes that number with the field. Droidcast ignores an answer until it covers the newest edit. That answer is then final, so an extension can still change the text, reject it or clear the field. The caret keeps its distance from the end of the text.
+The Android adapter counts how many edits each form field has handled and publishes that number with the field. Droidcast ignores an answer until it covers the newest edit. That answer is then final, so an extension can still change the text, reject it or clear the field. The caret keeps its distance from the end of the text, also in a search field.
 
 A list or grid search field works from the text itself. An answer that repeats an earlier search is ignored. Text the extension made itself, such as an upper-case copy, waits until the extension has received the newest search. The adapter reports that even when the extension gives two searches the same answer.
 
@@ -72,4 +72,7 @@ Composition uses a test keyboard that never edits, because the emulator's own ke
 ## Limits
 
 - An extension that waits before accepting an edit, for example with `await`, answers first with its old text. That still replaces the typing, because it looks the same as a rejected edit.
-- On Android 8 to 10, extension lists and grids still ignore Enter while the keyboard is composing a word. #190 describes the fix. It needs the helper added there, and a WebView new enough to run extensions.
+- A search field changes only when the extension's `searchText` changes, as in Tinycast. When an extension refuses a letter by returning the text it already returned, the field keeps the letter. A form field drops it.
+- When an extension rewrites the text while a word is being composed, the composition ends.
+- Rotating the device, resizing the window or a change of the system's dark mode starts the open command again, so unsent text is lost.
+- On Android 8 to 10, Enter follows the launcher's rule for words the keyboard is still composing. That was not run with an extension, because the WebView of the Android 8 emulator is too old to run extensions.

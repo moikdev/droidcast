@@ -45,7 +45,7 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
     empty: @Composable (Modifier) -> Unit, searchHeader: @Composable () -> Unit, modifier: Modifier = Modifier) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val selected = rows.getOrNull(state.selected.coerceIn(0, rows.lastIndex.coerceAtLeast(0)))
+    val selected = rows.getOrNull(state.selected(rows))
     val enabled = root.props().opt("isShowingDetail") == true
     LaunchedEffect(enabled) { if (!enabled) state.detailRowId = null }
     SideEffect { state.adopt(root, rows) }
@@ -77,7 +77,7 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
             liveRoot()?.takeIf { it.optString("type") == "List" && it.optString("id") == root.optString("id") &&
                 it.props().opt("isShowingDetail") == true } ?: return@current null
             val currentRows = liveRows()
-            val row = currentRows.getOrNull(state.selected.coerceIn(0, currentRows.lastIndex.coerceAtLeast(0))) ?: return@current null
+            val row = currentRows.getOrNull(state.selected(currentRows)) ?: return@current null
             if (row.optString("id") != selected?.optString("id") || (!panes && state.detailRowId != row.optString("id"))) return@current null
             row.props().optJSONObject("detail")
         }
@@ -162,7 +162,7 @@ private fun ListRow(row: JSONObject, chosen: Boolean, opensDetail: Boolean, imag
         .background(if (chosen) PaletteTheme.ink.copy(alpha = .12f) else PaletteTheme.control)
         .semantics { selected = chosen }.clickable(onClick = select).padding(horizontal = 14.dp, vertical = 12.dp).then(modifier),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        props.opt("icon")?.takeIf { it != JSONObject.NULL }?.let { NativeDetailIcon(it, images, Modifier.clearAndSetSemantics { }) }
+        props.opt("icon")?.takeIf { it != JSONObject.NULL }?.let { NativeDetailIcon(it, images, Modifier.spokenHint(it)) }
         Column(Modifier.weight(1f)) {
             Text(extensionLabelText(props.opt("title")), fontSize = 14.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val subtitle = extensionLabelText(props.opt("subtitle"))
