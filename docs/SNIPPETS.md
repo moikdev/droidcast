@@ -40,7 +40,7 @@ References expand five levels deep. A reference that would repeat an open snippe
 
 ## Verified on Android
 
-Real captures from `Tinycast_Tablet_API_36_E`, a clone of the documented API 36 tablet emulator, on the debug build of `540b3ad`. Phone captures use the same emulator at 1080×2340 and 420 dpi; the 200% text ones use the `_C` clone. The placeholder menu, which has not changed since, was captured on build `2b66fe8`. The oversize example was seeded into app storage, because typing it by hand is impractical.
+Real captures from `Tinycast_Tablet_API_36_E`, a clone of the documented API 36 tablet emulator, on the debug build of `540b3ad`. Phone captures use the same emulator at 1080×2340 and 420 dpi; the 200% text ones use the `_C` clone. The placeholder menu, which has not changed since, was captured on build `2b66fe8`. The filled tablet form, the copied notice and the snippet that asks for too many values are the debug build of `8476f4c` on the `_B` clone. The oversize and too-many-values examples were seeded into app storage, because typing them by hand is impractical.
 
 | Choose | Fill in | Copied |
 | --- | --- | --- |
@@ -49,6 +49,10 @@ Real captures from `Tinycast_Tablet_API_36_E`, a clone of the documented API 36 
 | Phone | Phone, 200% font | Too large to copy |
 | --- | --- | --- |
 | ![Phone fill-in](screenshots/snippets/phone-filled.png) | ![Phone fill-in at 200%](screenshots/snippets/phone200-filled.png) | ![Oversize explanation](screenshots/snippets/phone-error.png) |
+
+| Asks for too many values |
+| --- |
+| ![Too many values explanation](screenshots/snippets/tablet-too-many.png) |
 
 A notice about the last command closes when another one opens. Before, “Snippet saved” stayed over the choices, and taps on them did nothing until it timed out. Captured on `Tinycast_Tablet_API_36_D` (API 36), debug builds of `e29e068` and `c39adfc`.
 
