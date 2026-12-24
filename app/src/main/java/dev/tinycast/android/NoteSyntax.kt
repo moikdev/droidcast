@@ -43,6 +43,12 @@ internal class NoteLines(val text: String, val lines: List<NoteLine>, /** From t
         val first = indexAt(selection.start)
         return first..if (selection.length > 0) maxOf(first, indexAt(selection.end - 1)) else first
     }
+    /** Where the link whose label or bare address is at [offset] leads. The rest of its Markdown is text to edit. */
+    fun linkAt(line: NoteLine, offset: Int): String? = inlines(line).firstOrNull {
+        (it.kind == NoteInlineKind.LINK || it.kind == NoteInlineKind.AUTOLINK) &&
+            // At its outer edge a tap puts the cursor next to the link.
+            if (it.contentEnd - it.contentStart < 2) offset in it.contentStart..it.contentEnd else offset > it.contentStart && offset < it.contentEnd
+    }?.let { if (it.kind == NoteInlineKind.AUTOLINK) text.substring(it.start, it.end) else text.substring(it.contentEnd + 2, it.end - 1) }
     private var last: Pair<NoteLine, List<NoteInline>>? = null
     /** Outer spans come before the ones inside them. The line with the cursor is asked for several times at each key. */
     fun inlines(line: NoteLine): List<NoteInline> = last?.takeIf { it.first === line }?.second ?: scan(line).also { last = line to it }

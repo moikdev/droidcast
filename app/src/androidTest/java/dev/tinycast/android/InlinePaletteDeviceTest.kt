@@ -794,14 +794,15 @@ class InlinePaletteDeviceTest {
             it.store.actionCommand=it.store.command(noteId); it.store.dialog="delete"
         }
         compose.onNodeWithTag("confirm-delete").assertIsDisplayed()
-        capture("inline-delete-review","Original documents are kept")
+        capture("inline-delete-review","The note moves to Recently deleted notes")
         compose.onNodeWithTag("inline-back").performClick()
         assertNotNull(compose.activity.store.command(noteId))
         compose.activityRule.scenario.onActivity {
             it.store.actionCommand=it.store.command(noteId); it.store.dialog="delete"
         }
         compose.onNodeWithTag("confirm-delete").performClick()
-        assertNull(compose.activity.store.command(noteId))
+        // Its copy among the deleted notes is written first.
+        compose.waitUntil(5000) { compose.activity.store.command(noteId) == null }
         compose.activityRule.scenario.onActivity { it.store.dialog="shortcut-help"; it.store.message="Inline feedback stays in the palette" }
         compose.onNodeWithText("Inline feedback stays in the palette").assertIsDisplayed()
         val frame=compose.onNodeWithTag("palette-screen").fetchSemanticsNode().boundsInWindow
