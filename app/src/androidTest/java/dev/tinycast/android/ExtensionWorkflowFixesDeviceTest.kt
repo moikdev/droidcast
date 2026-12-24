@@ -1,6 +1,7 @@
 package dev.tinycast.android
 
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -77,10 +78,16 @@ class ExtensionWorkflowFixesDeviceTest {
                   return h(api.Grid,{columns:5},items.map(i=>h(api.Grid.Item,{key:i,id:'item-'+i,title:i?'Family '+i:'Change '+n,content:api.Icon.Star,
                     actions:h(api.ActionPanel,null,Array.from({length:10},(_,a)=>h(api.Action.CopyToClipboard,{key:a,title:'Copy version '+a+'…',shortcut:{modifiers:['cmd','shift'],key:'abcdefghij'[a]},
                       content:'https://example.com/'+i+'/'+a+'?'+'text='.repeat(24)})))})))};""")
+            // Many forms empty themselves as soon as they are sent.
+            File(directory, "sent.js").writeText("""
+                const React=require('react'),api=require('@raycast/api'),h=React.createElement;
+                module.exports.default=()=>{const [name,set]=React.useState('');
+                  return h(api.Form,{actions:h(api.ActionPanel,null,h(api.Action.SubmitForm,{title:'Send',onSubmit:()=>set('')}))},
+                    h(api.Form.TextField,{id:'name',title:'Name',storeValue:true,value:name,onChange:set}))};""")
             File(directory, "package.json").writeText("""{"name":"$ID","preferences":[
                 {"name":"language","type":"dropdown","title":"Language","required":true,"data":[${options(30)}]},
                 {"name":"size","type":"dropdown","title":"Size","required":false,"default":"value-1","data":[${options(3)}]}],
-                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"},{"name":"request","title":"Request","mode":"no-view"},{"name":"address","title":"Address","mode":"no-view"},{"name":"compressed","title":"Compressed","mode":"no-view"},{"name":"large","title":"Large","mode":"view"}]}""")
+                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"},{"name":"request","title":"Request","mode":"no-view"},{"name":"address","title":"Address","mode":"no-view"},{"name":"compressed","title":"Compressed","mode":"no-view"},{"name":"large","title":"Large","mode":"view"},{"name":"sent","title":"Sent","mode":"view"}]}""")
             File(directory, ".tinycast-store.json").writeText(StoreExtension(ID, ID, "Workflow fixes", "", "Test", "test", "https://example.com", "", "", 6).json().toString())
         }
         @AfterClass @JvmStatic fun remove() {
@@ -175,6 +182,22 @@ class ExtensionWorkflowFixesDeviceTest {
         compose.onNodeWithTag("inline-menu-search").performTextInput("version 9"); compose.waitForIdle()
         compose.onNodeWithTag("inline-menu").assertExists()
         compose.onAllNodesWithText("Copy version 9…", useUnmergedTree = true).onFirst().assertExists()
+    }
+
+    /** The emptied form replaces the sent one before a busy app has drawn either. */
+    @Test fun aFormThatEmptiesItselfWhenSentStillRemembersWhatWasSent() {
+        val saved = target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE)
+        saved.edit().putString("preferences", """{"language":"value-1"}""").commit()
+        open("sent")
+        compose.waitUntil(30000) { catalog.runtimeError != null || activeRoot(catalog.runtimeTree) != null }
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        fun name() = activeRoot(catalog.runtimeTree)?.nodes("Form.TextField")?.single()?.props()?.optString("value")
+        compose.onNodeWithTag("extension-field-name").performTextInput("Ada")
+        compose.waitUntil(10000) { name() == "Ada" }; compose.waitForIdle()
+        val send = compose.onNodeWithTag("extension-primary").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { send(); Thread.sleep(1500) }
+        compose.waitUntil(10000) { name() == "" && saved.contains("form-values-sent") }
+        assertEquals("Ada", JSONObject(saved.getString("form-values-sent", "{}")!!).getString("name"))
     }
 
     @Test fun aCommandThatWantsAiSaysWhyItCannotHaveIt() {
