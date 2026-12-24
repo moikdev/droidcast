@@ -51,7 +51,7 @@ internal fun PaletteStore.receiveTextReview(origin: TextInputOrigin, decode: () 
     TextReviewOwnership.claim(this)
     extensions.close()
     extensionReturnTo = null; extensionSetupFromRun = false
-    discardEditorDraft(); editing = null; actionCommand = null; message = null
+    discardEditorDraft(); editing = null; actionCommand = null; message = null; snippetSession = null
     val flow = TextReviewFlow(origin)
     textReview = flow
     try {

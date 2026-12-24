@@ -17,7 +17,8 @@ import androidx.compose.ui.unit.sp
 internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: () -> Unit, embedded: Boolean = false) {
     val preview = store.backupDocument
     val busy = store.backupBusy
-    fun dismiss() { if (!busy) { if (embedded && preview != null) store.discardImport() else { store.discardImport(); close() } } }
+    // Escape and Back leave a preview for the backup page. Only the backup page itself closes.
+    fun dismiss() { if (!busy) { store.discardImport(); if (preview == null) close() } }
     fun command(id: String) = run(Command(id, "Backup", ""))
     store.lockedImport?.let { ImportPasswordDialog(store, it, embedded); return }
     if (store.dialog == "backup-confirm" && preview != null) {
@@ -38,7 +39,8 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
         return
     }
     val importing = preview != null && store.dialog == "backup-preview"
-    Shell(if (importing) "Preview backup" else "Backup and restore", if (importing) "Review categories and conflicts before applying." else "Portable collections and settings", ::dismiss, embedded = embedded) {
+    // A new page starts at its top, not where the last one was scrolled to.
+    key(importing) { Shell(if (importing) "Preview backup" else "Backup and restore", if (importing) "Review categories and conflicts before applying." else "Portable collections and settings", ::dismiss, embedded = embedded) {
         val available = if (importing) preview!!.categories else BackupCategory.entries.toSet()
         val selected = if (importing) store.restoreCategories else store.backupCategories
         val data = if (importing) preview!!.data else store.backupSnapshot()
@@ -122,5 +124,5 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
             if (store.importJob != null) TextButton(onClick = store::cancelImport, modifier = Modifier.align(Alignment.End).testTag("import-cancel")) { Text("Cancel import") }
             TextButton(onClick = ::dismiss, enabled = !busy, modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) { Text("Done") }
         }
-    }
+    } }
 }
