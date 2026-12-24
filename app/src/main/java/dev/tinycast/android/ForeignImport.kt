@@ -303,7 +303,7 @@ internal class ForeignImport(
         fun quicklink(name: String, link: String): String? {
             // Droidcast labels {query} "Search terms". Tinycast and Raycast write an unnamed argument.
             val filled = link.trim().replace(Regex("\\{\\s*(argument|query)\\s*\\}", RegexOption.IGNORE_CASE), "{query}")
-            return add(BackupCategory.LINKS, name, if (filled.length <= MAX_HOST_LINK && BARE_HOST.matches(filled)) "https://$filled" else filled)
+            return add(BackupCategory.LINKS, name, if (filled.length <= MAX_HOST_LINK && BARE_HOST.matches(filled.replace(PLACEHOLDER, "_"))) "https://$filled" else filled)
         }
 
         /** Keeps the pinned and most recent texts, because a history can be far longer than Droidcast's collection. */
@@ -373,6 +373,8 @@ internal class ForeignImport(
         private val ALIAS = Regex("[a-z][a-z0-9_-]{0,23}")
         /** Tinycast opens `example.com/path` as a website too. */
         private val BARE_HOST = Regex("[^\\s/:?#.]+(\\.[^\\s/:?#.]+)*\\.\\p{L}{2,}(:[0-9]+)?([/?#]\\S*)?")
+
+        private val PLACEHOLDER = Regex("\\{[^{}]*\\}")
 
         private val TINYCAST_COMMANDS = mapOf(
             "command:search-emoji" to "emoji", "command:search-files" to "search-files", "command:create-note" to "new-note",

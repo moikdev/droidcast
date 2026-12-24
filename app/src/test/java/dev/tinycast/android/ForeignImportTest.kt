@@ -147,6 +147,14 @@ class ForeignImportTest {
         assertTrue(document.fitting(List(100) { SavedItem("clips:$it", "Mine $it", "mine") }, RestorePolicy.MERGE).data.pins.isEmpty())
     }
 
+    @Test fun aWebsiteWithoutAProtocolKeepsItsNamedArguments() {
+        fun link(link: String) = """{"name":"$link","link":"$link"}""".replace("'", "\\\"")
+        val document = read(archive("quicklinks.json" to """{"quicklinks":[${listOf("example.com/find?q={argument name='Words' options='a, b'}&n={date}",
+            "example.com{argument name='Rest'}", "two words.example.com", "example.com/a b").joinToString(transform = ::link)}]}"""))
+        assertEquals(listOf("https://example.com/find?q={argument name=\"Words\" options=\"a, b\"}&n={date}"), document.data.links.map { it.body })
+        assertEquals(3, document.skip("Quicklinks", "HTTP").count)
+    }
+
     @Test fun aShortenedTitleNeverEndsInHalfAnEmoji() {
         val clip = "x".repeat(59) + "😀 tail"; val note = "y".repeat(119) + "😀 tail"; val skipped = "z".repeat(79) + "😀 tail"
         val document = read(archive("clipboard/items.jsonl" to """{"kind":"text","text":"$clip"}""", "notes/Untitled.md" to note,
