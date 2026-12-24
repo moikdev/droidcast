@@ -1,7 +1,7 @@
 package dev.tinycast.android
 
-import android.view.Choreographer
 import android.view.KeyEvent
+import android.view.ViewTreeObserver
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -84,20 +84,14 @@ class PaletteStabilityDeviceTest {
         File(compose.activity.filesDir, "rigid-palette-evidence").apply { mkdirs() }
             .resolve("origins.tsv").appendText("$tag\t${actual.left}\t${actual.top}\t${actual.width}\t${actual.height}\n")
     }
-    /** Reads the field in every frame, so a jump during the keyboard animation counts too. */
+    /** Reads the field in every drawn frame, so a jump during the keyboard animation counts too. Before a frame is laid out its place can be missing. */
     private fun fixedDuring(tag: String, steps: () -> Unit) {
         val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
-        val seen = LinkedHashSet<Rect>(); var frames = 0; var watching = true
-        compose.runOnUiThread {
-            Choreographer.getInstance().postFrameCallback(object : Choreographer.FrameCallback {
-                override fun doFrame(time: Long) {
-                    if (!watching) return
-                    if (node.layoutInfo.isAttached) { seen += node.boundsInWindow; frames++ }
-                    Choreographer.getInstance().postFrameCallback(this)
-                }
-            })
-        }
-        try { steps() } finally { compose.runOnUiThread { watching = false } }
+        val seen = LinkedHashSet<Rect>(); var frames = 0
+        val decor = compose.activity.window.decorView
+        val watch = ViewTreeObserver.OnDrawListener { if (node.layoutInfo.isAttached) { seen += node.boundsInWindow; frames++ } }
+        compose.runOnUiThread { decor.viewTreeObserver.addOnDrawListener(watch) }
+        try { steps() } finally { compose.runOnUiThread { decor.viewTreeObserver.removeOnDrawListener(watch) } }
         assertTrue("$tag must stay attached while the keyboard moves", node.layoutInfo.isAttached && frames > 1)
         assertEquals("$tag positions in $frames frames: $seen", 1, seen.size)
     }
