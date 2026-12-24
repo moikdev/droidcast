@@ -48,6 +48,9 @@ class SettingsFileTest {
               "systemSettings": {
                 "panes": {}
               },
+              "systemActions": {
+                "actions": {}
+              },
               "applications": {
                 "apps": {
                   "com.example/com.example.Main": {
@@ -82,6 +85,8 @@ class SettingsFileTest {
             .forEach { assertNull(it, SettingsFileSchema.recordPath(it)) }
         assertEquals(listOf("applications", "apps", "a.b/c"), SettingsFileSchema.recordPath("app:a.b/c"))
         assertEquals(listOf("systemSettings", "panes", "wifi"), SettingsFileSchema.recordPath("system:wifi"))
+        // Pins, aliases and shortcuts of system actions travel under Tinycast's own key.
+        SystemActions.available(36).forEach { assertEquals(listOf("systemActions", "actions", it.key), SettingsFileSchema.recordPath(it.id)) }
     }
 
     @Test fun contentIdentitiesInTheFileAreReportedAndNeverApplied() {

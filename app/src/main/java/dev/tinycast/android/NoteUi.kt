@@ -2,6 +2,7 @@
 
 package dev.tinycast.android
 
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.util.TypedValue
@@ -267,7 +268,6 @@ private fun LongNoteField(screen: NoteScreen, cursor: Int?, modifier: Modifier) 
             gravity = Gravity.TOP
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
-            setTextColor(PaletteTheme.ink.toArgb())
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setLineSpacing(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 5f, resources.displayMetrics), 1f)
             val edge = (16 * resources.displayMetrics.density).toInt()
@@ -279,6 +279,13 @@ private fun LongNoteField(screen: NoteScreen, cursor: Int?, modifier: Modifier) 
         ScrollView(context).apply { isFillViewport = true; addView(field) }
     }, modifier.border(1.dp, PaletteTheme.border, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp))) { scroll ->
         val field = scroll.getChildAt(0) as EditText
+        // Android's field keeps the colors it was made with, so a new color mode has to be handed to it.
+        val ink = PaletteTheme.ink.toArgb()
+        if (field.currentTextColor != ink) {
+            field.setTextColor(ink)
+            field.setHintTextColor(PaletteTheme.secondary.toArgb())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) field.textCursorDrawable?.let { field.textCursorDrawable = it.mutate().apply { setTint(ink) } }
+        }
         if (!draft.body.contentEquals(field.text)) field.setText(draft.body)
     }
 }
