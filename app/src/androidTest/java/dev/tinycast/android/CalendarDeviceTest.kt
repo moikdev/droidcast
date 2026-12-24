@@ -172,7 +172,9 @@ class CalendarDeviceTest {
         assertTrue(holiday.allDay)
 
         compose.onNodeWithTag("calendar-search").performTextReplacement("standup"); compose.waitForIdle()
-        assertEquals(3, compose.onAllNodes(hasTestTagStartingWith("schedule-event:")).fetchSemanticsNodes().size)
+        // With the keyboard open, only the first rows are on screen.
+        for (standup in mine.filter { it.title == "Weekday standup" }) compose.onNodeWithTag("calendar-events").performScrollToNode(hasTestTag("schedule-${standup.id}"))
+        row("Planning").assertDoesNotExist(); row("Public holiday").assertDoesNotExist()
         compose.onNodeWithTag("calendar-search").performTextReplacement("zzz nothing"); compose.waitForIdle()
         compose.onNodeWithText("No matching events").assertIsDisplayed()
         compose.onNodeWithTag("calendar-search-clear").performClick()
@@ -290,8 +292,4 @@ class CalendarDeviceTest {
         Thread.sleep(1000)
         assertTrue("the keyboard did not stay", keyboard())
     }
-}
-
-private fun hasTestTagStartingWith(prefix: String) = SemanticsMatcher("test tag starts with $prefix") {
-    it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }?.startsWith(prefix) == true
 }
