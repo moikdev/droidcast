@@ -25,6 +25,15 @@ class CurrencyConversionTest {
             "-0 usd to eur" to "0.00 EUR", "12345678901.55+1 usd to usd" to "12,345,678,902.55 USD", "100+20% usd to usd" to "120.00 USD"
         ).forEach { (query, expected) -> assertEquals(query, expected, answer(query)) }
     }
+    @Test fun aPriceBelowOneKeepsFourDigits() {
+        mapOf("inr to usd" to "0.01198 USD", "0.5 usd to gbp" to "0.395 GBP", "-1 inr to usd" to "-0.01198 USD", "0.99999 usd to usd" to "1.00 USD", "1 usd to usd" to "1.00 USD")
+            .forEach { (query, expected) -> assertEquals(query, expected, answer(query)) }
+    }
+    @Test fun aSharedSignBeforeAnotherCodeIsNotAConversion() {
+        listOf("\$100 cad", "100$ aud", "\$100 mxn", "\$100 usd", "£100 egp", "¥100 cny", "24k gold to usd", "18k gold in eur", "gold 24k to usd").forEach { assertNull(it, CurrencyConversion.parse(it)) }
+        mapOf("\$100 to cad" to "100 USD to CAD", "\$100 php" to "100 USD to PHP", "\$100 eur" to "100 USD to EUR", "£100 usd" to "100 GBP to USD", "100 usd cad" to "100 USD to CAD", "2 gold to usd" to "2 XAU to USD", "24k xau to usd" to "24000 XAU to USD")
+            .forEach { (query, expected) -> assertEquals(query, expected, CurrencyConversion.parse(query)?.expression) }
+    }
     @Test fun theAmountIsShownAsItWasTyped() {
         mapOf("1234567890.12 usd to eur" to "1234567890.12 USD to EUR", "0.1+0.2 usd to eur" to "0.3 USD to EUR", "0.00001 btc to usd" to "0.00001 BTC to USD", "2*50 usd to eur" to "100 USD to EUR", "0 usd to eur" to "0 USD to EUR",
             "5000 trillion idr to usd" to "5000000000000000 IDR to USD").forEach { (query, expected) ->
@@ -35,7 +44,7 @@ class CurrencyConversionTest {
     @Test fun convertsCoins() {
         mapOf("1 btc to usd" to "60,000.00 USD", "1 bitcoin to usd" to "60,000.00 USD", "0.5 sol to eur" to "46.00 EUR", "2 eth to gbp" to "3,160.00 GBP", "100XRP to usd" to "50.00 USD",
             "1 usd to btc" to "0.00001667 BTC", "100000 usd to btc" to "1.66666667 BTC", "1 btc to sats" to "100,000,000.00 SATS", "10000 sats to usd" to "6.00 USD",
-            "10000 sats to btc" to "0.0001 BTC", "1 eth to sats" to "3,333,333.33 SATS").forEach { (query, expected) -> assertEquals(query, expected, answer(query)) }
+            "10000 sats to btc" to "0.0001 BTC", "123456 sats to btc" to "0.00123456 BTC", "1 sats to btc" to "0.00000001 BTC", "1 eth to sats" to "3,333,333.33 SATS").forEach { (query, expected) -> assertEquals(query, expected, answer(query)) }
     }
     @Test fun asksOnlyForTheTablesItNeeds() {
         fun feeds(query: String) = CurrencyConversion.parse(query)!!.feeds
