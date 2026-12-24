@@ -303,6 +303,11 @@ class AiLibraryDeviceTest {
             chats.put(AiSavedChat("a", "Old", 6), 1, listOf(old, tools), null)
             assertEquals(tools, chats.messages("a").last())
             assertEquals(listOf("Done", "Stopped"), chats.messages("a").last().tools.map { McpToolUse.of(it).status })
+            // A damaged row costs its tool rows, not the chat.
+            for (damaged in listOf("", "[", "{}", "[1]", "[[\"Docs\"]]", "[null]")) {
+                chats.writableDatabase.execSQL("UPDATE message SET tools = ? WHERE position = 1", arrayOf(damaged))
+                assertEquals(damaged, listOf(old, tools.copy(tools = emptyList())), chats.messages("a"))
+            }
         }
         context.deleteDatabase(name)
     }
