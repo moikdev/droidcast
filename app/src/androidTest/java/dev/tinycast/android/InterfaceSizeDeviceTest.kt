@@ -177,7 +177,7 @@ class InterfaceSizeDeviceTest {
     @Test fun theNoteWindowScalesButItsTextDoesNot() {
         assertTrue(preferences.edit().putString(InterfaceSize.KEY, "larger").commit())
         launch<NoteActivity>()
-        assertScale("Note window footer", InterfaceSize.LARGER, "save-editor"); assertScale("Note title", InterfaceSize.STANDARD, "editor-title")
+        assertScale("Note window button", InterfaceSize.LARGER, "note-preview"); assertScale("Note title", InterfaceSize.STANDARD, "editor-title")
         compose.onNodeWithTag("note-menu").performClick(); compose.waitForIdle()
         assertScale("Note menu", InterfaceSize.LARGER, "inline-menu")
     }
