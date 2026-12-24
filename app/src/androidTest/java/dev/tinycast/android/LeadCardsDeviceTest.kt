@@ -83,8 +83,14 @@ class LeadCardsDeviceTest {
 
     /** Also run at phone size with a 200% font. */
     @Test fun aVeryLargeAmountIsWrittenOut() {
-        search("10^39 usd in eur"); compose.waitUntil(5000) { store.results().first().payload.endsWith(" EUR") }; compose.waitForIdle()
+        search("10^39 usd in eur"); compose.waitUntil(5000) { store.results().first().payload.endsWith(" EUR") }; answerIsWrittenOut()
+        // The same coin needs no rate, so this card has no note.
+        search("10^31 btc to sats"); assertEquals("", store.results().first().note); answerIsWrittenOut()
+    }
+    private fun answerIsWrittenOut() {
+        compose.waitForIdle()
         val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag("result-result")) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(texts.size >= 4)
         for (node in texts) {
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
