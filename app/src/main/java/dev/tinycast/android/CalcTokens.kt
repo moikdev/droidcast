@@ -12,8 +12,8 @@ internal enum class CalcOp(val text: String, val power: Int? = null) {
 }
 
 internal sealed interface CalcToken {
-    /** [compact] marks shorthand such as `10k`, `1e5` and `2 million`. */
-    data class Number(val value: Double, val compact: Boolean = false) : CalcToken
+    /** [compact] marks shorthand such as `10k`, `1e5` and `2 million`; [rounded] a whole number with more digits than a Double holds. */
+    data class Number(val value: Double, val compact: Boolean = false, val rounded: Boolean = false) : CalcToken
     /** `0xff`, kept exact for converting between bases. */
     data class Radix(val value: ULong, val base: Int) : CalcToken
     data class Word(val name: String) : CalcToken
@@ -146,7 +146,7 @@ internal class CalcTokenizer(private val text: String) {
             val scale = magnitudes[text.substring(start, end).lowercase(Locale.ROOT)]
             if (scale != null && !numeric(text.getOrElse(end) { ' ' })) { value *= scale; compact = true; at = end }
         }
-        tokens += CalcToken.Number(value, compact)
+        tokens += CalcToken.Number(value, compact, rounded = !compact && '.' !in digits && digits.length > 15 && value.isFinite() && java.math.BigDecimal(value) != java.math.BigDecimal(digits.toString()))
         return value.isFinite()
     }
 
