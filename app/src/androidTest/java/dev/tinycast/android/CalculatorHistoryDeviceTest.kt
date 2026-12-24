@@ -119,6 +119,30 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         compose.mainClock.advanceTimeBy(1000); compose.waitForIdle(); keyboardIs(true)
     }
 
+    /** Also run at phone size, where there is no keyboard button. */
+    @Test fun aTalkBackClickOpensTheKeyboardAndTheSearchKeyClosesItForGood() {
+        seed(SavedCalculation("6 x 7", "42", "42", date)); open()
+        // TalkBack does not touch the field; it calls this action.
+        compose.onNodeWithTag("calc-history-search").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); keyboardIs(true)
+        compose.mainClock.advanceTimeBy(1000); compose.waitForIdle(); keyboardIs(true)
+        compose.onNodeWithTag("calc-history-search").performImeAction(); keyboardIs(false)
+        choose("calc-pin"); compose.mainClock.advanceTimeBy(1000); compose.waitForIdle(); keyboardIs(false)
+    }
+
+    @Test fun unpinningWorksAndAFullSetOfPinsIsExplained() {
+        seed(SavedCalculation("1 + 1", "2", "2", date + 200), *Array(CalculationRules.MAX_PINNED) { SavedCalculation("$it + 0", "$it", "$it", date - it, pinned = true) })
+        open()
+        fun pinAt(position: Int, status: String, pinned: Int) {
+            compose.runOnUiThread { history.selected = position }; compose.waitForIdle()
+            key(KeyEvent.KEYCODE_D, ctrl)
+            compose.onNodeWithTag("calc-history-status").assertTextEquals(status)
+            assertEquals(pinned, history.entries.count { it.pinned })
+        }
+        pinAt(100, "Unpin an answer first. Droidcast keeps up to 100 pinned.", 100)
+        pinAt(0, "Unpinned 0 + 0", 99)
+        pinAt(history.results.indexOfFirst { it.asked == "1 + 1" }, "Pinned 1 + 1", 100)
+    }
+
     @Test fun closingTheKeyboardKeepsTheScrollPosition() {
         seed(*Array(40) { SavedCalculation("$it + 0", "$it", "$it", date - it) })
         open(); compose.onNodeWithTag("calc-history-search").performClick(); keyboardIs(true)
