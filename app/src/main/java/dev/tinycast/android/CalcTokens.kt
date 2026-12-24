@@ -248,7 +248,8 @@ internal class CalcTokenizer(private val text: String) {
         val start = skipBlanks(until + 1)
         var end = start
         while (end < text.length && (text[end].isLetter() || numeric(text[end]))) end++
-        if (end == start) return null
+        // In `m/s^2` only the seconds are squared.
+        if (end == start || (between == '/' && skipBlanks(end).let { text.startsWith("^", it) || text.startsWith("**", it) })) return null
         val name = superscripts(text.substring(from, until) + (if (between == '/') "/" else " ") + text.substring(start, end))
         return listOf(name, name.lowercase(Locale.ROOT)).find(CalcUnits.byName::containsKey)?.let { it to end }
     }
