@@ -122,6 +122,8 @@ internal class NoteFind {
     /** The query that last moved the selection. */
     private var shown = ""
     var field: NoteField? = null
+    /** The selection of this window. The draft has the one of whichever window moved its cursor last. */
+    private fun selection(draft: NoteDraft) = field?.run { NoteSpan(minOf(selectionStart, selectionEnd).coerceAtLeast(0), maxOf(selectionStart, selectionEnd).coerceAtLeast(0)) } ?: draft.selection
 
     fun showing(draft: NoteDraft) = note == draft.key && !draft.preview
     fun open(draft: NoteDraft) {
@@ -140,8 +142,8 @@ internal class NoteFind {
     suspend fun follow(draft: NoteDraft) = snapshotFlow { draft.body to query.text }.collectLatest { (text, wanted) ->
         val found = withContext(Dispatchers.Default) { NoteMatches.of(text, wanted) }
         matches = found; searched = wanted
-        if (wanted == shown) current = found.indexOf(draft.selection)
-        else { shown = wanted; replaced = null; go(found.from(draft.selection.start)) }
+        if (wanted == shown) current = found.indexOf(selection(draft))
+        else { shown = wanted; replaced = null; go(found.from(selection(draft).start)) }
         field?.invalidate()
     }
     private fun go(index: Int) { current = index; if (index >= 0) field?.reveal(matches[index]) }
@@ -149,15 +151,15 @@ internal class NoteFind {
     fun step(draft: NoteDraft, back: Boolean = false) {
         if (!ready) return
         replaced = null
-        go(if (back) matches.before(draft.selection.start) else matches.from(draft.selection.end))
+        go(selection(draft).let { if (back) matches.before(it.start) else matches.from(it.end) })
     }
     /** The text changed under the matches. */
-    fun edited(edit: NoteEdit) { matches = matches.after(edit); current = -1 }
+    fun edited(edit: NoteEdit) { matches = matches.after(edit); current = -1; replaced = null }
 
     /** Replaces the match the selection is on and goes to the next one. */
     fun replace(draft: NoteDraft) {
         if (!ready) return
-        val match = matches.indexOf(draft.selection).takeIf { it >= 0 }?.let { matches[it] } ?: return step(draft)
+        val match = matches.indexOf(selection(draft)).takeIf { it >= 0 }?.let { matches[it] } ?: return step(draft)
         field?.replace(match, replacement)
         step(draft)
     }
