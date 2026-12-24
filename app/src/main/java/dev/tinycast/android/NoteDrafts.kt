@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.util.UUID
+import java.util.WeakHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,6 +40,8 @@ internal object NoteStorage {
     const val KEY = "notes"
     // Saving while typing must not parse every note again in each open window.
     private var cached: Pair<String, List<SavedItem>>? = null
+    // Nor write out again the notes that stayed the same.
+    private val encoded = WeakHashMap<SavedItem, String>()
 
     /** Null when the stored text cannot be read. It must then be left alone. */
     @Synchronized fun readOrNull(prefs: SharedPreferences): List<SavedItem>? {
@@ -50,11 +53,12 @@ internal object NoteStorage {
         }.getOrNull()?.also { cached = raw to it }
     }
     @Synchronized fun write(prefs: SharedPreferences, notes: List<SavedItem>) {
-        val array = JSONArray()
-        notes.forEach { array.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("alias", it.alias)) }
-        val raw = array.toString()
+        val raw = encode(notes)
         cached = raw to notes
         PalettePreferences.write(prefs, KEY, raw)
+    }
+    @Synchronized fun encode(notes: List<SavedItem>): String = notes.joinToString(",", "[", "]") { note ->
+        encoded.getOrPut(note) { JSONObject().put("id", note.id).put("title", note.title).put("body", note.body).put("alias", note.alias).toString() }
     }
 }
 
@@ -65,6 +69,8 @@ internal interface NoteBodyView { fun receive(edit: NoteEdit) }
 internal class NoteDraft(private val owner: NoteDrafts, val key: String, saved: SavedItem?) :
     PaletteEditorDraft(EditorIdentity("note", key, 0), saved?.copy(title = NoteTitles.editable(saved.title)), "") {
     var base by mutableStateOf(saved); private set
+    /** The saved note that is known to be on the disk. A full disk leaves it behind [base]. */
+    var stored = saved
     /** Why the text is not saved yet. */
     var refusal by mutableStateOf<NoteProblem?>(null)
     val problem get() = refusal?.message
@@ -179,7 +185,7 @@ internal class NoteDrafts(context: Context) {
         saveIn(DELAY)
     }
     private fun keep(draft: NoteDraft) = disk.edit().putString(TITLE + draft.key, draft.title).putString(BODY + draft.key, draft.body)
-        .putString(BASE + draft.key, stamp(draft.base)).apply()
+        .putString(BASE + draft.key, "${stamp(draft.stored)} ${stamp(draft.base)}").apply()
     private fun saveIn(time: Long) { saving?.cancel(); saving = scope.launch { delay(time); saving = null; flush() } }
 
     /** Saves everything that is unsaved now. Leaving a note, hiding its window and making a backup call this. */
@@ -200,7 +206,8 @@ internal class NoteDrafts(context: Context) {
                 NoteRules.validate(item, notes)
                 notes = listOf(item) + notes.filter { it.id != item.id }
                 draft.saved(item)
-                if (draft === fresh) { fresh = null; if (windowNote == NEW) showInWindow(draft.key) }
+                // The note of the window can have been deleted. The window then shows the new one, and must come back to it.
+                if (draft === fresh) { fresh = null; if (notes.none { it.id == windowNote }) showInWindow(draft.key) }
             } catch (refused: NoteProblem) { draft.refusal = refused }
             if (notes !== before) { saves++; NoteStorage.write(palette, notes) }
         }
@@ -220,7 +227,7 @@ internal class NoteDrafts(context: Context) {
             val done = ids.filter { live[it]?.dirty != true }
             if (stored) {
                 disk.edit().apply { done.forEach { forget(it) } }.apply()
-                live.values.forEach { if (it.refusal === NOT_STORED) it.refusal = null }
+                live.values.forEach { it.stored = it.base; if (it.refusal === NOT_STORED) it.refusal = null }
             } else {
                 done.forEach { live[it]?.refusal = NOT_STORED }
                 if (saving == null) saveIn(RETRY)
@@ -247,7 +254,7 @@ internal class NoteDrafts(context: Context) {
             val title = disk.getString(TITLE + id, null).orEmpty(); val body = disk.getString(BODY + id, null).orEmpty()
             val note = notes[id]
             // A note saved after this copy was written is newer. The copy then becomes a note of its own rather than replacing it.
-            val newer = note != null && disk.getString(BASE + id, null) != stamp(note)
+            val newer = note != null && stamp(note) !in disk.getString(BASE + id, null).orEmpty().split(" ")
             val draft = NoteDraft(this, if (newer || id == NEW) newId() else id, note.takeUnless { newer })
             draft.restore(title, body)
             if (newer) {

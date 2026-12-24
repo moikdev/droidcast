@@ -72,6 +72,7 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
     private val window = Rect()
     /** Where the cursor went, until a frame shows it there. */
     private var follow = 0
+    private var lastEnd = 0
     private val resized = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
         if (bottom - top < oldBottom - oldTop) { if (isFocused) bringCaretIntoView() else if ((find?.current ?: -1) >= 0) { revealing = true; invalidate() } }
     }
@@ -155,15 +156,17 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         super.onSelectionChanged(start, end)
         if (!ready || start < 0 || end < 0) return
         // Dragging the first handle of a selection moves only its start.
-        follow = if (end == draft.selection.end && start < end) start else end
-        draft.selection = NoteSpan(minOf(start, end), maxOf(start, end))
+        follow = if (end == lastEnd && start < end) start else end
+        lastEnd = maxOf(start, end)
+        draft.selection = selection()
         report()
     }
     private fun report() {
         // While an edit is being applied the parsed lines are still those of the text before it.
         if (ready && formats && styler.markdown.text.length == length()) formatting = NoteEditing(styler.markdown).formatting(selection())
     }
-    private fun selection() = draft.selection.let { NoteSpan(it.start.coerceAtMost(length()), it.end.coerceAtMost(length())) }
+    /** The one of this field. The draft has the one of whichever window moved its cursor last. */
+    private fun selection() = NoteSpan(minOf(selectionStart, selectionEnd).coerceAtLeast(0), maxOf(selectionStart, selectionEnd).coerceAtLeast(0))
     private fun select(span: NoteSpan) = setSelection(span.start.coerceIn(0, length()), span.end.coerceIn(0, length()))
     private val composing get() = BaseInputConnection.getComposingSpanStart(text) in 0 until BaseInputConnection.getComposingSpanEnd(text)
 

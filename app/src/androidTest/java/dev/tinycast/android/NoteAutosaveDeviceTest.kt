@@ -86,6 +86,25 @@ class NoteAutosaveDeviceTest {
         full = false; SystemClock.sleep(5200); settle()
         assertNull(ui { draft.problem }); assertEquals(emptyList<String>(), copied()); assertEquals("kept", notes().single().body)
     }
+    /** The copy is small enough for the last free space, and all notes together are not. */
+    @Test fun aKillOnAFullDiskDoesNotDoubleTheNote() {
+        val old = SavedItem("notes:a", "A", "saved"); store(old); settle(); full = true
+        val draft = ui { drafts.open("notes:a").also { it.body = "typed" } }; settle()
+        assertEquals("typed", notes().single().body); assertSame(NoteDrafts.NOT_STORED, ui { draft.refusal })
+        ui { draft.body = "typed more" }
+        // What a new process finds on the disk.
+        ui { NoteStorage.write(palette, listOf(old)) }; full = false; start(); settle()
+        assertEquals(listOf(SavedItem("notes:a", "A", "typed more")), notes())
+    }
+    @Test fun theWindowComesBackToTheNoteStartedAfterADelete() {
+        store(SavedItem("notes:a", "A", "saved")); ui { drafts.showInWindow("notes:a"); drafts.open("notes:a") }
+        store()
+        val key = ui { drafts.open(drafts.windowNote).run { body = "started here"; key } }; settle()
+        assertEquals("After a rotation", key, ui { drafts.open(drafts.windowNote).key })
+        // The deleted note is back. The window stays with the one being written.
+        store(SavedItem("notes:a", "A", "saved"), *notes().toTypedArray())
+        assertEquals("started here", ui { drafts.open(drafts.windowNote).body })
+    }
     @Test fun unreadableNotesAreLeftAloneAndCopiesStay() {
         store(SavedItem("notes:a", "A", "saved")); ui { drafts.open("notes:a").body = "typed" }
         ui { PalettePreferences.write(palette, NoteStorage.KEY, "[{\"id\":") }
