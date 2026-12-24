@@ -10,6 +10,7 @@ import android.content.IntentFilter;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.view.View;
 import android.webkit.WebView;
@@ -29,6 +30,8 @@ public class PasteFixtureActivity extends Activity {
         @Override public void onReceive(Context context, Intent intent) {
             switch (String.valueOf(intent.getStringExtra("to"))) {
                 case "close": finish(); break;
+                // The app stops answering for longer than Droidcast waits.
+                case "stall": getWindow().getDecorView().postDelayed(() -> SystemClock.sleep(4000), 300); break;
                 case "dialog":
                     EditText other = new EditText(PasteFixtureActivity.this);
                     other.setHint("Dialog field");
