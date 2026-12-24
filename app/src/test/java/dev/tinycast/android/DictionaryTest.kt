@@ -46,8 +46,23 @@ class DictionaryTest {
         assertEquals("children", found("children").single().inflection)
     }
 
+    @Test fun regularPastsOfVerbsWithAnIrregularOneAreFoundToo() {
+        // The data lists only wrought, shown, hung and so on for these.
+        for ((form, base) in mapOf("worked" to "work", "showed" to "show", "hanged" to "hang", "lied" to "lie", "learned" to "learn", "addressed" to "address",
+            "spelled" to "spell", "leaned" to "lean", "coordinated" to "coordinate", "dived" to "dive", "skied" to "ski", "overflowed" to "overflow"))
+            assertTrue("$form gave ${forms(form)}", "$base/verb" in forms(form))
+        // Still not forms: the base is only suggested.
+        for ((form, base) in mapOf("goed" to "go", "runned" to "run", "hitted" to "hit", "bootstrapped" to "bootstrap")) assertEquals(base, missing(form).first())
+    }
+
+    @Test fun aDoubledLastLetterIsUndone() {
+        for ((form, base) in mapOf("blogging" to "blog", "spammed" to "spam", "slimmed" to "slim", "vlogged" to "vlog")) assertEquals(form, setOf("$base/verb"), forms(form))
+        // "stagged" is stag, so "staged" is only stage.
+        for ((form, base) in mapOf("staged" to "stage", "paring" to "pare", "slimed" to "slime")) assertEquals(form, setOf("$base/verb"), forms(form))
+    }
+
     @Test fun lookalikesAreNotCalledInflections() {
-        for (word in listOf("seed", "offer", "pass", "king", "bed", "his", "number", "child", "march")) {
+        for (word in listOf("seed", "offer", "pass", "king", "bed", "his", "number", "child", "march", "species", "physics", "genus", "corps")) {
             val forms = when (val result = dictionary.lookup(word)) { is DictionaryResult.Found -> forms(word); is DictionaryResult.Missing -> emptySet() }
             assertEquals(word, emptySet<String>(), forms)
         }
@@ -56,13 +71,15 @@ class DictionaryTest {
         for ((form, base) in mapOf("hated" to "hate", "rates" to "rate", "riding" to "ride", "stripes" to "stripe", "feed" to null))
             assertEquals(form, setOfNotNull(base), found(form).filter { it.inflection != null }.map { it.word }.toSet())
         assertEquals(setOf("travel/verb"), forms("traveled"))
+        assertEquals(setOf("die/verb"), forms("dying")); assertEquals(setOf("sing/verb"), forms("singing"))
     }
 
     @Test fun spellingVariantsReachTheSameWord() {
         val expected = found("ice cream").map { it.word }
-        for (typed in listOf("ICE CREAM", "  ice   cream ", "ice-cream", "“ice cream”", "ice cream.")) assertEquals(typed, expected, found(typed).map { it.word })
+        for (typed in listOf("ICE CREAM", "  ice   cream ", "ice-cream", "“ice cream”", "ice cream.", "ice\u2011cream", "ice\u2010cream", "ice–cream", "ice cr\u00ADeam")) assertEquals(typed, expected, found(typed).map { it.word })
         assertTrue(found("cafe").any { it.word == "café" } || found("café").any { it.word == "cafe" })
         assertEquals(found("jack-o'-lantern"), found("jack-o’-lantern"))
+        for ((typed, word) in mapOf("co-operate" to "cooperate", "pre-heated" to "preheat", "to-day" to "today")) assertEquals(typed, word, found(typed).first().word)
         // The spelling that was typed comes first.
         assertEquals("march", found("march").first().word); assertEquals("March", found("March").first().word)
     }
