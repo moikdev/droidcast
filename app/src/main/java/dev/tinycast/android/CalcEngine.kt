@@ -29,13 +29,15 @@ internal data class CalcAnswer(val result: String, val source: String, val targe
 internal class CalcEngine(private val explicit: Boolean, private val typed: String, private val moment: (String) -> CalcAnswer? = { null }) {
     /** Where the last query tokenized has a multiplication. */
     var multiplications: List<Int> = emptyList(); private set
+    /** The answer is about quoted text. */
+    var readsText = false; private set
 
     fun evaluate(query: String): CalcAnswer? =
         answer(query) ?: CalcNumberWords.digits(query)?.let { answer(it) }?.also { multiplications = emptyList() }
 
     private fun answer(query: String): CalcAnswer? {
         if (explicit) itself(query)?.let { return it }
-        if (query.any { it == '"' || it == '“' || it == '”' }) CalcText.evaluate(query, typed)?.let { return it }
+        if (query.any { it == '"' || it == '“' || it == '”' }) CalcText.evaluate(query, typed)?.let { readsText = true; return it }
         val answer = solve(query, 0)
         val reader = CalcTokenizer(query)
         val tokens = reader.read()

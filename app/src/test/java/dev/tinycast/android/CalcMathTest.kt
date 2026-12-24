@@ -74,6 +74,8 @@ class CalcMathTest {
 
     @Test fun quotedTextIsReadAsItWasTyped() {
         for ((query, answer) in listOf("length of \"a  b\"" to "4", "uppercase \"it’s\"" to "IT’S", "reverse \"a\u00a0 b\"" to "b \u00a0a", "\"a  b\"  to  uppercase?" to "A  B", "= length of \"a  b\"" to "4")) assertEquals(query, answer, ask(query)?.result)
+        // The card, a copied calculation and Use again in the history show the text that was asked about.
+        for (query in listOf("length of \"a  b\"", "uppercase \"it’s 2×3\"", "= reverse \"a  b\"")) assertEquals(query, ask(query)?.expression)
     }
 
     private fun check(vararg rows: Pair<String, String?>) = assertEquals(rows.joinToString("\n") { (query, expected) -> "$query → $expected" }, rows.joinToString("\n") { (query, _) -> "$query → ${ask(query)?.result}" })
