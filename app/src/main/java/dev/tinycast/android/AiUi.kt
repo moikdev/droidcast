@@ -69,7 +69,7 @@ internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNo
     Command(TextAction.TRANSLATE.id, "Translate text", "Translate with AI", icon = "note", keywords = "ai language"),
     Command(TextAction.SUMMARIZE.id, "Summarize text", "Shorten text to its main points with AI", icon = "note", keywords = "ai summary tldr"),
     *ai.library.actions.filter { it.builtIn == null }.map { Command(it.id, it.name, "Your text action", icon = "note", keywords = "ai text prompt") }.toTypedArray(),
-    Command("ai-new-action", "Create a text action", "Save a prompt you can run on any text", icon = "note", keywords = "ai prompt custom new quick action"),
+    Command("ai-new-action", "Create a text action", "Save a prompt you can run on any text", icon = "note", keywords = "new text action ai prompt custom quick"),
     Command("ai-library", "AI actions and presets", "Edit prompts, chat presets and custom instructions", icon = "settings", keywords = "ai prompt model edit system instructions"),
     Command("ai-setup", "AI settings", "Provider, model and API key", icon = "settings", keywords = "ai provider key model openai anthropic remove")
 )
