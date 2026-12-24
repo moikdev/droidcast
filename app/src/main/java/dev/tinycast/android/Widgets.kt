@@ -85,7 +85,7 @@ data class WidgetLayout(val slots: List<WidgetSlot> = emptyList(), val hidden: B
     }
 }
 
-/** Something a card can do. The first action of a [WidgetFace] runs on tap and Enter. */
+/** Something a card can do. The first action of a [WidgetFace] runs on Enter, and on a tap that the content does not handle itself. */
 internal class WidgetAction(val label: String, val icon: String = "command", val run: () -> Unit)
 
 /** What a card shows right now. [description] is the whole card for TalkBack. [actions] has at least one entry. */
@@ -118,6 +118,7 @@ internal class WidgetScope(val id: String, val store: PaletteStore, val room: Dp
     fun pages(items: Int, perPage: Int) = ((items + perPage - 1) / perPage).coerceAtLeast(1)
     fun page(count: Int) = Math.floorMod(store.widgets.pages[id] ?: 0, count)
     fun turn(by: Int) { store.widgets.pages[id] = (store.widgets.pages[id] ?: 0) + by }
+    fun openActions() { store.widgets.selected = id; store.widgets.menu = true }
     fun openSettings() = run(Command("widgets", "Manage widgets", ""))
 }
 
