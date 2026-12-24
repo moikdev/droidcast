@@ -82,7 +82,6 @@ class PaletteStabilityDeviceTest {
     @Test fun searchOriginStaysFixedAcrossKeyboardAndTyping() {
         val origin = bounds("search")
         capture("search-keyboard-hidden")
-        if (compose.activity.resources.configuration.screenWidthDp >= 700) compose.onNodeWithContentDescription("Show on-screen keyboard").performClick()
         keyboard(true)
         capture("search-keyboard-shown")
         assertOrigin(origin, "search")
@@ -133,10 +132,8 @@ class PaletteStabilityDeviceTest {
         keyboard(false)
         val origin = bounds("emoji-search")
         capture("emoji-keyboard-hidden")
-        // Exercise the actual explicit tablet control rather than only an insets request.
-        if (compose.activity.resources.configuration.screenWidthDp >= 700) {
-            compose.onNodeWithContentDescription("Show on-screen keyboard").performClick()
-        } else compose.onNodeWithTag("emoji-search").performClick()
+        // On a tablet keyboard(true) presses the real Show button; a second press here would race with it.
+        if (compose.activity.resources.configuration.screenWidthDp < 700) compose.onNodeWithTag("emoji-search").performClick()
         keyboard(true)
         capture("emoji-keyboard-shown")
         assertOrigin(origin, "emoji-search")
