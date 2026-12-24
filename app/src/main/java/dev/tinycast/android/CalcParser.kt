@@ -31,6 +31,8 @@ internal object CalcMath {
     fun takesList(name: String?) = name in lists
     fun function(name: String?) = single[name]
     fun isFunction(name: String?) = name in single || name in lists
+    /** Whether the numbers of a list may be written without spaces, as in `max(5,100)`. Nobody rounds to 234 places. */
+    fun takesNumbers(name: String?) = name in lists && name != "round"
 
     /** Halves go away from zero. */
     fun round(value: Double): Double = settled(value).let { if (it == Math.rint(it)) it else if (it < 0) -Math.floor(-it + .5) else Math.floor(it + .5) }
@@ -72,11 +74,11 @@ internal object CalcMath {
 
     private fun ofTwo(name: String, a: Double, b: Double): Double? = when (name) {
         "round" -> if (b != Math.rint(b) || abs(b) > 308) null else (a * 10.0.pow(b)).let { if (it.isFinite()) round(it) / 10.0.pow(b) else a }
-        "log" -> kotlin.math.ln(a) / kotlin.math.ln(b)
+        "log" -> if (b <= 0) null else kotlin.math.ln(a) / kotlin.math.ln(b)
         "atan2" -> Math.atan2(a, b)
         "pow" -> a.pow(b)
         // An odd root keeps the sign.
-        "root" -> if (a < 0 && b == Math.rint(b) && b % 2 != 0.0) -(-a).pow(1 / b) else a.pow(1 / b)
+        "root" -> if (b == 0.0) null else if (a < 0 && b == Math.rint(b) && b % 2 != 0.0) -(-a).pow(1 / b) else a.pow(1 / b)
         "fmod" -> a % b
         else -> null
     }
@@ -114,10 +116,12 @@ internal class CalcParser(private val tokens: CalcTokens) {
 
     fun parse(): CalcValue? {
         val value = sum(0)?.takeIf { at == tokens.size && it.plain.isFinite() } ?: return null
-        // `10 km / m` has units on both sides that cancel.
-        if (value.unit?.kind == UnitKind.COMPOUND && value.unit.dimension == CalcDimension.NONE) { operations++; return CalcValue(value.plain * value.unit.factor) }
-        return value
+        return cancelled(value).also { if (it !== value) operations++ }
     }
+
+    /** `10 km / m` has units on both sides that cancel, and is the number 10,000 in a sum. */
+    private fun cancelled(value: CalcValue): CalcValue =
+        if (value.unit?.kind == UnitKind.COMPOUND && value.unit.dimension == CalcDimension.NONE) CalcValue(value.plain * value.unit.factor) else value
 
     private fun op(index: Int = at) = (tokens.getOrNull(index) as? CalcToken.Sign)?.op
     private fun name(index: Int = at) = tokens.getOrNull(index).name
@@ -142,7 +146,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
                 if (next.written) at++
                 operations++
                 val right = sum(next.right) ?: return null
-                left = apply(next, left, right)?.takeIf { it.plain.isFinite() } ?: return null
+                left = apply(next, cancelled(left), cancelled(right))?.takeIf { it.plain.isFinite() } ?: return null
                 if (abs(left.plain) >= CalcFormat.EXACT) exact = false
             }
         } finally { depth-- }
@@ -248,7 +252,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
                 unit != null -> {
                     if (!value.isNumber) return value
                     // The exponent belongs to the unit: `5 m^2` is five square meters, and `(5 m)^2` twenty-five.
-                    val (read, end) = CalcUnitExpression.factor(tokens, at) ?: if (op(at + 1) == CalcOp.POWER && tokens.getOrNull(at + 2) is CalcToken.Number) return null else unit to at + 1
+                    val (read, end) = CalcUnitExpression.factor(tokens, at) ?: if (op(at + 1) == CalcOp.POWER) return null else unit to at + 1
                     value = value.copy(unit = read)
                     units++
                     at = end
@@ -320,14 +324,14 @@ internal class CalcParser(private val tokens: CalcTokens) {
         if (op(at - 1) != CalcOp.DIVIDE) return null
         return CalcUnits.byName[name]?.let { at++; units++; CalcValue(1.0, it) }
     }
-    private fun argument() = if (depth >= DEPTH) null else { depth++; operand().also { depth-- }?.takeIf { !it.isTruth } }
+    private fun argument() = if (depth >= DEPTH) null else { depth++; operand().also { depth-- }?.takeIf { !it.isTruth }?.let(::cancelled) }
 
     private fun list(name: String): CalcValue? {
         at += 2
         val values = mutableListOf<CalcValue>()
         do {
             val end = end(CalcToken.Comma) ?: return null
-            values += scope(end)?.takeIf { !it.isTruth } ?: return null
+            values += scope(end)?.takeIf { !it.isTruth }?.let(::cancelled) ?: return null
             at = end + 1
         } while (tokens[at - 1] == CalcToken.Comma)
         operations++

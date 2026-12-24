@@ -283,6 +283,8 @@ internal object CalcFinance {
     /** What pays `50000/year` for ever. */
     private fun capital(tokens: CalcTokens): CalcAnswer? {
         val (rate, percentage) = required.match(tokens) ?: return null
+        // `50000 at 5%` does not say how often it is paid.
+        if ((CalcParser.value(rate)?.unit?.dimension?.time ?: 0.0) >= 0) return null
         val yearly = CalcParser.value(combined(rate, CalcOp.MULTIPLY, listOf(word("yr"))))?.takeIf { !it.isPercent } ?: return null
         val share = CalcParser.scalar(percentage)?.takeIf { it > 0 } ?: return null
         return CalcAnswer.of(yearly.copy(amount = yearly.amount / (share / 100)), "Investment")
