@@ -33,6 +33,9 @@ internal enum class PasteResult(val notice: String?) {
     SERVICE_OFF("Copied. “Droidcast app actions” was turned off.")
 }
 
+/** The window the palette opened over, and the name of its app for a question about it. Droidcast's own windows have none. */
+internal class PasteTarget(val window: Int, val app: Deferred<String?>)
+
 /**
  * Puts a chosen snippet, clip or emoji into the app the palette opened over. Like Tinycast's `Paster`, it
  * writes the clipboard first and pastes only into the target captured when the palette opened. It borrows
@@ -59,18 +62,25 @@ internal object PasteIntoApp {
     fun handles(context: Context, command: Command) = (command.kind == Kind.SNIPPET || command.kind == Kind.CLIP && command.mimeType == null) && active(context)
     fun copyCommand(command: Command) = Command(COPY, "Copy", "", payload = command.id)
 
-    /** The window the palette is opening over. Only its number is kept, and nothing inside it is read. */
-    fun windowInFront(context: Context): Int? {
+    /** The window the palette is opening over. Only its number and its app's name are kept. */
+    fun windowInFront(context: Context): PasteTarget? {
         if (!active(context)) return null
         val windows = runCatching { MenuSearch.service?.windows }.getOrNull().orEmpty().filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
         // Quick Settings holds focus while its tile opens the palette. One app window is still unambiguous.
-        return (windows.firstOrNull { it.isFocused } ?: windows.singleOrNull())?.id
+        val window = windows.firstOrNull { it.isFocused } ?: windows.singleOrNull() ?: return null
+        // Asked now, because Android hides the window from the service once the palette covers it.
+        return PasteTarget(window.id, scope.async { MenuSearch.callWithLimit { appName(context, window) } })
+    }
+
+    private fun appName(context: Context, window: AccessibilityWindowInfo): String? {
+        val owner = window.root?.packageName?.toString()?.takeIf { it != context.packageName } ?: return null
+        return runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(owner, 0)).toString() } }.getOrDefault(owner)
     }
 
     /** Call after the text is on the clipboard and the palette is closing. */
-    fun start(context: Context, windowId: Int) {
+    fun start(context: Context, windowId: Int, ended: (PasteResult) -> Unit = {}) {
         work?.cancel()
-        work = scope.launch { deliver(windowId).notice?.let { tell(context, it) } }
+        work = scope.launch { val result = deliver(windowId); ended(result); result.notice?.let { tell(context, it) } }
     }
 
     private suspend fun deliver(windowId: Int): PasteResult {

@@ -151,8 +151,9 @@ private fun ExtensionSession(store: PaletteStore, extension: InstalledExtension,
     val details = remember { mutableMapOf<String, ScrollState>() }
     val currentClose by rememberUpdatedState(close)
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val palette = androidx.activity.compose.LocalActivity.current as? dev.tinycast.android.MainActivity
     val runtime = remember { ExtensionRuntime(context, store.extensions, extension, command,
-        { store.dialog == "extension-run" && !store.backupBusy && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }, ExtensionSessionScreen(store, lists, grids) { currentClose() }) }
+        { store.dialog == "extension-run" && !store.backupBusy && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }, ExtensionSessionScreen(store, lists, grids, palette) { currentClose() }) }
     var started by remember { mutableStateOf(false) }
     DisposableEffect(runtime) { onDispose { runtime.close(); detailImages.close() } }
     LaunchedEffect(store.dialog) {
@@ -295,7 +296,7 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
         fun cancelReview() { if (currentReview()) { pending = null; removing = null } }
         ExtensionWindow(title, "Review extension access", ::cancelReview) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp).testTag("extension-review")) {
-                Text(if (installing != null) "This installs third-party JavaScript from Raycast Store. When you run its commands it can use HTTPS, access the foreground clipboard and save its own data. It asks before it opens a sign-in page, sees your apps or runs another extension. Desktop-specific commands may not work on Android."
+                Text(if (installing != null) "This installs third-party JavaScript from Raycast Store. When you run its commands it can use HTTPS, access the foreground clipboard and save its own data. If you turned on Paste into apps, choosing one of its actions can paste text into the app behind Droidcast. It asks before it opens a sign-in page, sees your apps or runs another extension. Desktop-specific commands may not work on Android."
                     else "Its commands, preferences, sign-ins and local extension data will be removed.", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
             }
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.End) {

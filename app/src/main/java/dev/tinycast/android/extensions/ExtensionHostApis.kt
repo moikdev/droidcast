@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ResolveInfo
+import dev.tinycast.android.PasteResult
+import dev.tinycast.android.PasteTarget
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -33,6 +35,10 @@ internal interface ExtensionScreen {
     /** Empties the visible search field and returns its change handler, if a search field is visible. */
     fun clearSearch(root: JSONObject?): String?
     fun popToRoot(clearSearch: Boolean, message: String?)
+    /** The app behind the palette, or null when this command may only offer a copy. */
+    suspend fun pasteTarget(): PasteTarget?
+    /** Moves the palette out of the way, pastes, and closes the palette once [finished] returns. */
+    suspend fun paste(target: PasteTarget, label: String, text: String, finished: suspend () -> Unit): PasteResult
 }
 
 /** Launchable apps as Raycast `Application` values. A package name stands in for the bundle ID and path. */

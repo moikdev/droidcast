@@ -284,17 +284,22 @@ def instant_copy(screen, extension, command, name):
     return {'status': WORKING, 'observed': message}
 
 
-@case('translate', 'instant-translate-paste', 'Select “hello” in another app, review it, run. Android cannot paste into that app, so Droidcast offers a copy; copy and return')
+def pasted_over(screen, extension, command, name, text, expected):
+    """With Paste into apps on, the command asks, pastes over the selection and closes the palette."""
+    screen.allow_paste()
+    screen.set_clipboard(SENTINEL)
+    screen.run_selected(extension, command, text, paste=True)
+    question = screen.accept_paste(extension, name)
+    value = screen.text('edit')
+    screen.shot(name + '-pasted')
+    check(value == expected, f'the other app holds {value!r}')
+    return {'status': WORKING, 'observed': f'{question} The other app then holds {value}'}
+
+
+@case('translate', 'instant-translate-paste', 'Turn on Paste into apps. Select “hello” in another app, review it, run, choose Paste in the question: the Japanese greeting replaces the selection')
 def instant_paste(screen, extension, command, name):
     japanese_first(screen, extension, command)
-    message = selected(screen, extension, command, name, 'hello')
-    screen.tap('extension-paste-copy')
-    screen.wait('Result copied')
-    screen.tap('extension-paste-return')
-    back_to_source(screen, 'hello')
-    clip = screen.clipboard()
-    check(clip == HELLO, f'unexpected: {clip!r}')
-    return {'status': PARTIAL, 'observed': f'{message}. The translation was copied with the button instead'}
+    return pasted_over(screen, extension, command, name, 'hello', HELLO)
 
 
 @case('translate', 'instant-translate-view', 'Select “hello” in another app, review it, run: the Japanese greeting is shown; the source is unchanged')
@@ -364,16 +369,9 @@ def wait_text(screen, part, seconds=20):
     return screen.wait(lambda node: part in node.get('text', ''), seconds)['text']
 
 
-@case('change-case', 'convert-kebab-case', 'Select “Hello Big World” in another app, review it, run with the default Paste action. Android cannot paste into that app, so Droidcast offers a copy; copy and return')
+@case('change-case', 'convert-kebab-case', 'Turn on Paste into apps. Select “Hello Big World” in another app, review it, run with the default Paste action, choose Paste in the question: the converted text replaces the selection')
 def kebab_case(screen, extension, command, name):
-    message = selected(screen, extension, command, name, 'Hello Big World')
-    screen.tap('extension-paste-copy')
-    screen.wait('Result copied')
-    screen.tap('extension-paste-return')
-    back_to_source(screen, 'Hello Big World')
-    clip = screen.clipboard()
-    check(clip == 'hello-big-world', f'unexpected: {clip!r}')
-    return {'status': PARTIAL, 'observed': f'{message}. The converted text was copied with the button instead'}
+    return pasted_over(screen, extension, command, name, 'Hello Big World', 'hello-big-world')
 
 
 @case('change-case', 'change-case', 'Copy “hello big world”, open the list, find Constant Case, copy it')

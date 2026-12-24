@@ -43,13 +43,14 @@ internal class ExtensionPasteCopy private constructor(text: String) {
                     raw.substringAfter('[').trimStart().substringBefore(',').substringBefore(']').trim()
                 }
                 is JSONObject -> {
+                    require(!content.has("file")) { "Droidcast can paste text, not files" }
                     require(content.keys().asSequence().all { it in setOf("text", "html") } &&
                         content.opt("text") is String && (!content.has("html") || content.opt("html") is String)) {
-                        "Only a plain text result can be offered for Copy on Android"
+                        "Droidcast can paste plain text only"
                     }
                     content.getString("text")
                 }
-                else -> throw IllegalArgumentException("Only a plain text result can be offered for Copy on Android")
+                else -> throw IllegalArgumentException("Droidcast can paste plain text only")
             }
             require(text.length <= MAX_TEXT_UNITS) { "This paste result exceeds the Android text limit" }
             var index = 0

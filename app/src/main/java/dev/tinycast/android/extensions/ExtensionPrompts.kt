@@ -1,7 +1,9 @@
 package dev.tinycast.android.extensions
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import dev.tinycast.android.CommandLinkPolicy
 import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.ScaledDialog
@@ -30,7 +33,9 @@ import org.json.JSONObject
  * One native question from the running command. [answer] is true only when the person picks [confirm].
  * The command chooses when a question appears, so a [cautious] one must not take an Enter meant for something else.
  */
-internal class ExtensionPrompt(val title: String, val message: String, val confirm: String, val dismiss: String, val destructive: Boolean = false, val cautious: Boolean = destructive) {
+internal class ExtensionPrompt(val title: String, val message: String, val confirm: String, val dismiss: String, val destructive: Boolean = false, val cautious: Boolean = destructive,
+                               /** Text the answer is about, shown apart from Droidcast's own words. */
+                               val text: String? = null) {
     val answer = CompletableDeferred<Boolean>()
 
     companion object {
@@ -45,6 +50,9 @@ internal class ExtensionPrompt(val title: String, val message: String, val confi
         /** `launchCommand` for another extension. */
         fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt("Run “${command.take(100)}”?",
             "${source.take(100)} wants to run this command from ${target.take(100)}." + if (sendsData) " It also sends information to it." else "", "Run command", "Cancel", cautious = true)
+        /** `Clipboard.paste` that does not follow from the person's own action. */
+        fun paste(source: String, app: String, text: String) = ExtensionPrompt("Paste into ${CommandLinkPolicy.visible(app.take(100))}?",
+            "${source.take(100)} wants to paste this text:", "Paste", "Cancel", cautious = true, text = CommandLinkPolicy.visible(text, lines = true))
     }
 }
 
@@ -74,6 +82,7 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(prompt.title, fontSize = 18.sp, lineHeight = 26.sp, color = PaletteTheme.ink, modifier = Modifier.semantics { heading() })
                     if (prompt.message.isNotEmpty()) Text(prompt.message, fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.secondary)
+                    prompt.text?.let { Text(it, Modifier.fillMaxWidth().background(PaletteTheme.control, RoundedCornerShape(10.dp)).padding(12.dp).testTag("extension-prompt-text"), fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.ink) }
                     Text("From $extension", fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
                 }
                 @OptIn(ExperimentalLayoutApi::class)

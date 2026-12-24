@@ -19,6 +19,7 @@ import java.io.ByteArrayInputStream
 import java.util.UUID
 import kotlin.coroutines.resume
 import dev.tinycast.android.Appearance
+import dev.tinycast.android.PasteResult
 import dev.tinycast.android.TextInputProblem
 import dev.tinycast.android.TextInputRejected
 
@@ -45,6 +46,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private var activeCalls = 0
     private var popToRoot: Boolean? = null // Whether to also clear the search, once requested.
     private var lastFeedback: String? = null
+    private val pasteTurn = ExtensionPasteTurn()
+    private var pasting: Pair<String, Deferred<PasteResult>>? = null // The one paste of this run.
     private var nextToast = 1
     private val webSockets = ExtensionWebSockets()
     private val openFiles = ExtensionOpenFiles()
@@ -106,7 +109,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     }
     /** Only a button of the toast that is on screen now can call back. */
     internal fun runToastAction(toast: ExtensionToast, action: ExtensionToast.Action) {
-        if (authorized() && catalog.runtimeToast === toast && action in toast.actions) evaluate("__tinycast.runToastAction(${quote(action.token)})")
+        if (authorized() && catalog.runtimeToast === toast && action in toast.actions) { pasteTurn.give(); evaluate("__tinycast.runToastAction(${quote(action.token)})") }
     }
     private fun failEngine(failure: ExtensionEngineFailure, missingApis: List<String> = emptyList()) {
         if (!active()) return
@@ -140,12 +143,19 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             "Share app list", "Don’t share", cautious = true)) }) { "You chose not to share your app list with this extension" }
         catalog.access.allowApps(id)
     }
+    /** Gives a command that is about to close 2 seconds for its last calls, and an open question all the time it needs. */
+    private suspend fun untilQuiet() {
+        do {
+            while (catalog.prompts.current != null) delay(100)
+            withTimeoutOrNull(2000) { do { val seen = calls; delay(300) } while (calls != seen || activeCalls > 0) }
+        } while (catalog.prompts.current != null)
+    }
     private fun requestPopToRoot(clearSearch: Boolean) {
         val first = popToRoot == null
         popToRoot = clearSearch
         // A no-view command pops when it finishes. A view may still have a last HUD or save to send.
         if (first && command.mode != "no-view") scope.launch {
-            withTimeoutOrNull(2000) { do { val seen = calls; delay(300) } while (calls != seen || activeCalls > 0) }
+            untilQuiet()
             if (active()) screen?.popToRoot(popToRoot == true, lastFeedback?.take(300))
         }
     }
@@ -190,7 +200,10 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         }
     }
     fun dispatch(handle: String?, args: JSONArray = JSONArray()) {
-        if (authorized() && !handle.isNullOrBlank()) evaluate("__tinycast.dispatch(${quote(session)},${quote(handle)},${quote(args.toString())})")
+        if (!authorized() || handle.isNullOrBlank()) return
+        // Handles name their node and property. Only an Enter or a tap runs an onAction.
+        if (handle.endsWith(":onAction")) pasteTurn.give()
+        evaluate("__tinycast.dispatch(${quote(session)},${quote(handle)},${quote(args.toString())})")
     }
     fun dispatchFormFocus(handle: String?, fieldId: String, focused: Boolean, value: Any) {
         if (authorized() && !handle.isNullOrBlank()) evaluate("__androidDispatchFormFocus(${quote(session)},${quote(handle)},${quote(fieldId)},${quote(if (focused) "focus" else "blur")},${quote(JSONArray().put(value).toString())})")
@@ -255,15 +268,42 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         } catch (_: RuntimeException) { acknowledgeCommandLaunch(token) }
     }
     private fun ready() { catalog.runtimeReady = true; watchdog?.cancel() }
-    private fun rejectPasteWithCopyOffer(raw: String): Nothing {
-        check(canUseForegroundActions() && webView.isAttachedToWindow && webView.hasWindowFocus()) {
-            "Clipboard paste needs the current command screen in the foreground"
+    /** Returns once the text is in the app behind the palette, and throws for every other ending. */
+    private suspend fun paste(raw: String) {
+        if (alreadyPasting(raw)) return
+        requirePasteFocus()
+        val target = screen?.pasteTarget() ?: rejectPasteWithCopyOffer(raw)
+        val text = ExtensionPasteCopy.parse(raw).take().orEmpty()
+        require(text.isNotEmpty()) { "There is no text to paste" }
+        if (!pasteTurn.take()) {
+            check(whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt.paste(extension.listing.title, target.app.await().orEmpty(), text)) }) {
+                "You chose not to paste this text"
+            }
+            withTimeoutOrNull(3000) { while (!inForeground()) delay(20) }
+            if (screen.pasteTarget() !== target) rejectPasteWithCopyOffer(raw)
         }
+        if (alreadyPasting(raw)) return
+        requirePasteFocus()
+        val result = scope.async { screen.paste(target, extension.listing.title, text, ::untilQuiet) }
+        pasting = text to result
+        requirePasted(result.await())
+    }
+    private suspend fun alreadyPasting(raw: String): Boolean {
+        val (text, result) = pasting ?: return false
+        // A second Enter can arrive while the palette is closing. It shares the first one's ending.
+        check(!result.isCompleted && ExtensionPasteCopy.parse(raw).take() == text) { "This command has already pasted" }
+        requirePasted(result.await())
+        return true
+    }
+    private fun requirePasted(result: PasteResult) = check(result == PasteResult.PASTED) { result.notice.orEmpty() }
+    private fun requirePasteFocus() = check(inForeground()) { "Clipboard paste needs the current command screen in the foreground" }
+    private fun rejectPasteWithCopyOffer(raw: String): Nothing {
+        requirePasteFocus()
         val registration = checkNotNull(runtimeRegistration) { "This command session has ended" }
         catalog.clearPasteCopy(producer = registration)
         val output = ExtensionPasteCopy.parse(raw)
         check(catalog.offerPasteCopy(registration, textContext.owner, extension, command, output)) { "This command session has ended" }
-        error("Clipboard paste into another app is unavailable on Android. Use Copy result instead in Droidcast.")
+        error("Clipboard paste into another app is unavailable. Use Copy result instead in Droidcast.")
     }
     private fun quote(s: String) = JSONObject.quote(s)
     private fun post(block: () -> Unit) { if (authorized()) scope.launch { if (authorized()) block() } }
@@ -273,7 +313,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         @JavascriptInterface fun finished() = post { ready(); if(command.mode=="no-view")catalog.releaseText(textContext.owner); catalog.runtimeStatus = if (catalog.runtimeStatus.isBlank() || catalog.runtimeStatus == "Starting extension…") "Command completed" else catalog.runtimeStatus
             if (popToRoot != null) scope.launch {
                 // Leaving ends the command, and with it a save that was not awaited.
-                withTimeoutOrNull(2000) { while (activeCalls > 0) delay(20) }
+                untilQuiet()
                 if (active()) popToRoot?.let { screen?.popToRoot(it, lastFeedback?.take(300)) }
             } }
         @JavascriptInterface fun aiRefused() = post { catalog.runtimeNote = "Droidcast does not offer AI to extensions yet." }
@@ -290,8 +330,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                         launchCommand(id, raw)
                         return@launch
                     }
-                    if (api == "clipboard" && method == "paste") rejectPasteWithCopyOffer(raw)
-                    val result = asyncCall(api, method, JSONArray(raw))
+                    val result = if (api == "clipboard" && method == "paste") { paste(raw); null } else asyncCall(api, method, JSONArray(raw))
                     if(!authorized())return@launch
                     fun settle() = "__tinycast.settle(${quote(id)},true,${quote(JSONArray().put(result ?: JSONObject.NULL).toString().drop(1).dropLast(1))})"
                     // A server chooses the size of these, up to 8 MB each, and a WebSocket can send them without a pause.

@@ -344,7 +344,7 @@ private fun SettingsPaste(activity: SettingsActivity) {
     val connected = MenuSearch.service != null
     SettingsSectionLabel("Paste into apps")
     SettingsCard {
-        SettingsPreferenceRow("Paste into the app behind Droidcast", "Enter or a tap on a snippet, clip or emoji closes Droidcast, finds the selected text field in the app behind it and pastes there. The text also stays on the clipboard. To copy without pasting, press Ctrl + Enter in the list.") {
+        SettingsPreferenceRow("Paste into the app behind Droidcast", "Enter or a tap on a snippet, clip or emoji closes Droidcast, finds the selected text field in the app behind it and pastes there. The text also stays on the clipboard. To copy without pasting, press Ctrl + Enter in the list. An extension can paste when you choose one of its actions. Otherwise it has to ask.") {
             Switch(on, { PasteIntoApp.enable(activity, it) }, modifier = Modifier.testTag("settings-paste").semantics { contentDescription = "Paste into the app behind Droidcast" })
         }
         if (on) {
@@ -355,7 +355,7 @@ private fun SettingsPaste(activity: SettingsActivity) {
             }
         }
     }
-    Text("While this is on, Droidcast notes which window is in front when it opens. After you choose something, it checks that window’s selected field once Droidcast has closed. It never pastes into password fields. It does not save, log or send anything from the app.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
+    Text("While this is on, Droidcast notes which window and app are in front when it opens. After you choose something, it checks that window’s selected field once Droidcast has closed. It never pastes into password fields. It does not save, log or send anything from the app.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
 }
 
 private data class ShortcutSettingsRow(val id: String, val title: String, val detail: String, val alias: String, val kind: Kind?, val available: Boolean)

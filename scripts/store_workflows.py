@@ -18,6 +18,7 @@ import zipfile
 from xml.etree import ElementTree
 
 APP = 'dev.tinycast.android'
+PASTE_SERVICE = APP + '/' + APP + '.MenuSearchService'
 CALLER = APP + '.test/dev.tinycast.android.ReviewedTextCallerActivity'
 SEARCH = 'Search for apps and commands…'
 STATUSES = {'tested-working-for-listed-workflow', 'tested-partial', 'observed-failed',
@@ -207,16 +208,59 @@ class Screen:
             self.enter('argument-' + name, value)
         self.tap('run-extension-setup')
 
-    def run_selected(self, extension, command, text):
+    def run_selected(self, extension, command, text, paste=False):
         """Select text in the other app, review it, choose the command and press Run."""
         self.shell(f'am force-stop {APP}')
         self.caller(text)
-        self.tap('button1')
+        if paste:
+            self.paste_service()
+        self.tap_with_service('button1') if paste else self.tap('button1')
         self.tap('text-input-choose')
         self.tap('inline-menu-search')
         self.type(command['title'])
         self.tap(f'{extension["title"]} · {command["title"]}')
-        self.tap('text-input-run')
+        self.tap_with_service('text-input-run') if paste else self.tap('text-input-run')
+
+    # Reading the screen with uiautomator switches every accessibility service off while it runs, so a step that
+    # needs Droidcast's own service waits until Android has started it again.
+    def tap_with_service(self, selector):
+        x, y = self.center(self.wait(selector))
+        time.sleep(4)
+        self.shell(f'input tap {x} {y}')
+
+    def paste_service(self):
+        """Stopping the app also takes its service out of Android's Accessibility settings."""
+        self.shell(f'settings put secure enabled_accessibility_services {PASTE_SERVICE}; settings put secure accessibility_enabled 1')
+
+    def allow_paste(self):
+        """Turn on Settings, General, Paste into apps, once."""
+        if getattr(self, 'paste_ready', False):
+            return
+        self.open()
+        self.combo('CTRL_LEFT', 'L')
+        self.type('Droidcast preferences')
+        self.tap(self.result('Droidcast preferences', 'Global shortcut, privacy & app information'))
+        time.sleep(2)
+        width, height = map(int, re.findall(r'(\d+)x(\d+)', self.shell('wm size').splitlines()[-1])[0])
+        for _ in range(12):
+            if self.find('settings-paste'):
+                break
+            self.shell(f'input swipe {width * 6 // 10} {height * 7 // 10} {width * 6 // 10} {height * 4 // 10} 400')
+            time.sleep(.7)
+        self.tap('settings-paste')
+        check(self.find('settings-paste-service'), 'the paste switch did not turn on')
+        self.paste_ready = True
+
+    def accept_paste(self, extension, name, seconds=20):
+        """Answer the question a command has to ask before it pastes by itself. Returns the question."""
+        time.sleep(seconds)
+        self.wait('extension-prompt')
+        words = [text for text in self.texts() if text.startswith('Paste into ') or text.startswith(extension['title'])]
+        check(self.find('extension-prompt-text'), 'the question does not show the text')
+        self.shot(name)
+        self.tap_with_service('extension-prompt-confirm')
+        time.sleep(4)
+        return ' '.join(words[:2])
 
     def completion(self, seconds=45):
         """The final words of a no-view command, or its error."""
