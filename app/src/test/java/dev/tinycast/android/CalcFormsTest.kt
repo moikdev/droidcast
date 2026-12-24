@@ -83,6 +83,11 @@ class CalcFormsTest {
         badges("monday in 3 weeks", "Friday, 24 July", "Monday")
         silent("monday in 3 kg", "5 from 10")
     }
+    @Test fun aWorkdayMeasuresHoursAndNotCalendarTime() {
+        // Not upstream: Tinycast divides a week by eight hours and answers 21.
+        silent("how many business days in a week", "how many workdays in a year", "1 week to business days", "2 days in workdays", "3 workdays in days", "1 day + 1 workday", "3 workdays to timespan")
+        check("working days in march" to "22 workdays", "working days left in july" to "5 workdays", "hours until friday" to null, "hours until saturday" to "23.7 hours", "days until friday" to "0 days", "450 x 20 percent" to "90")
+    }
     @Test fun workdaysSkipWeekends() {
         check("today + 1 business day" to "27 July", "today - 3 business days" to "21 July", "tomorrow + 10 work days" to "7 August", "tomorrow - 5 weekdays" to "20 July",
             "august 26 2026 + 15 workdays" to "16 September", "today + 10000 weekdays" to "21 November, 2064", "today + 10001 weekdays" to null)
