@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
@@ -101,11 +102,18 @@ internal class NowPlaying(private val context: Context) {
         return Playback.Track(title(controller) ?: return Playback.Idle,
             (metadata.getText(MediaMetadata.METADATA_KEY_ARTIST) ?: metadata.getText(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE))?.toString().orEmpty().take(200),
             controller.packageName, controller.playbackState?.state == PlaybackState.STATE_PLAYING,
-            art?.let { runCatching { Bitmap.createScaledBitmap(it, 120, 120 * it.height / it.width.coerceAtLeast(1), true).asImageBitmap() }.getOrNull() },
+            art?.let { runCatching { cover(it).asImageBitmap() }.getOrNull() },
             controller.playbackState?.actions ?: 0, controller)
     }
     private fun title(controller: MediaController) = controller.metadata?.let { it.getText(MediaMetadata.METADATA_KEY_TITLE) ?: it.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) }
         ?.toString()?.trim()?.take(200)?.ifEmpty { null }
+}
+
+/** The middle square, as the card shows it. The picture comes from another app, so its shape must not decide the size kept here. */
+internal fun cover(art: Bitmap): Bitmap {
+    val side = minOf(art.width, art.height)
+    val scale = 120f / side
+    return Bitmap.createBitmap(art, (art.width - side) / 2, (art.height - side) / 2, side, side, Matrix().apply { setScale(scale, scale) }, true)
 }
 
 @Composable

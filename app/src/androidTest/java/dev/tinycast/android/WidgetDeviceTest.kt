@@ -122,6 +122,25 @@ class WidgetDeviceTest {
         firstResult().assertIsSelected()
     }
 
+    @Test fun holdingAResultAfterSelectingACardOpensThatResultsActions() {
+        show("worldClocks", "memory")
+        press(KeyEvent.KEYCODE_DPAD_UP); card("worldClocks").assertIsSelected()
+        val first = store.results().first()
+        firstResult().performTouchInput { longClick() }; compose.waitForIdle()
+        card("worldClocks").assertIsNotSelected(); assertEquals(first.id, store.actionCommand?.id)
+        compose.onNodeWithTag("inline-menu-search").assertIsDisplayed()
+        press(KeyEvent.KEYCODE_ESCAPE)
+        assertNull(store.dialog); firstResult().assertIsSelected()
+    }
+
+    @Test fun coverArtOfAnyShapeStaysSmall() {
+        for ((width, height) in listOf(20 to 6000, 6000 to 20, 1 to 1, 640 to 480)) {
+            val art = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+            val kept = cover(art)
+            assertEquals("$width x $height", 120 to 120, kept.width to kept.height)
+        }
+    }
+
     @Test fun widthKeysStepTheSelectedCard() {
         show("worldClocks", "memory")
         fun spans() = widgets.layout.slots.map { it.span }

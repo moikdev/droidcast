@@ -331,8 +331,10 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         val previous=results.getOrNull(i-1)?.let { sectionTitle(it,store) }
                         if(i==0 || section!=previous) Text(section,color=PaletteTheme.secondary,fontSize=12.sp,fontWeight=FontWeight.Medium,
                             modifier=Modifier.fillMaxWidth().padding(start=8.dp,end=8.dp,top=if(i==0)4.dp else 12.dp,bottom=4.dp))
-                        if(c.kind==Kind.CALC) CalculatorCard(c,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
-                        else CommandRow(c,i==store.selected && store.widgets.selected==null,store.shortcutConfiguration.bindings[c.id]?.label(),{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                        // Choosing a result by touch leaves the cards, or the footer would keep showing a card's actions.
+                        fun choose() { store.selected=i;store.widgets.selected=null }
+                        if(c.kind==Kind.CALC) CalculatorCard(c,i==store.selected,{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                        else CommandRow(c,i==store.selected && store.widgets.selected==null,store.shortcutConfiguration.bindings[c.id]?.label(),{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
                     }
                 }
                 PaletteFooter(leading={

@@ -122,4 +122,14 @@ class WeatherTest {
         weather.refresh(oslo)
         assertNotNull(weather.forecast)
     }
+
+    /** A blocked connection cannot be interrupted, so it can still answer after the card has gone and the city was removed. */
+    @Test fun aLateAnswerDoesNotBringBackARemovedCity() = runBlocking {
+        val weather = weather { error("replaced") }
+        val job = launch(start = kotlinx.coroutines.CoroutineStart.LAZY) { weather.refresh(oslo) }
+        weather.fetch = { _, _ -> job.cancel(); weather.forget(); WeatherResponse(body(), 0, null) }
+        job.join()
+        assertNull(weather.forecast); assertNull(weather.failure)
+        assertEquals(emptyList<String>(), folder.root.list()!!.toList())
+    }
 }

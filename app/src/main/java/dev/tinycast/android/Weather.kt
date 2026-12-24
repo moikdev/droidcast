@@ -137,6 +137,8 @@ internal class Weather(private val file: File, private val io: CoroutineDispatch
         val hours = response.body?.let(Forecast::hours) ?: checkNotNull(saved).hours
         val result = Forecast(next, hours, time, response.expires.coerceIn(time + MINIMUM_AGE, time + 24 * Forecast.HOUR), response.modified ?: saved?.modified?.takeIf { response.body == null })
         check(result.remaining(time).isNotEmpty()) { "The forecast has no hours left" }
+        // The city may have been removed while the answer was on its way. Its forecast must not come back.
+        currentCoroutineContext().ensureActive()
         runCatching {
             val part = File(file.path + ".new")
             part.writeText(result.encode().toString())
