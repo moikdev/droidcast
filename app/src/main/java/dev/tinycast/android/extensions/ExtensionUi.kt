@@ -143,13 +143,14 @@ private fun ExtensionSession(store: PaletteStore, extension: InstalledExtension,
         return
     }
     val context = LocalContext.current
-    val runtime = remember { ExtensionRuntime(context, store.extensions, extension, command) {
-        store.dialog == "extension-run" && !store.backupBusy
-    } }
     val detailImages = remember { ExtensionDetailImages(extension.directory) }
     val grids = remember { mutableMapOf<String, ExtensionGridState>() }
     val lists = remember { mutableMapOf<String, ExtensionListState>() }
     val details = remember { mutableMapOf<String, ScrollState>() }
+    val currentClose by rememberUpdatedState(close)
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val runtime = remember { ExtensionRuntime(context, store.extensions, extension, command,
+        { store.dialog == "extension-run" && !store.backupBusy && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }, ExtensionSessionScreen(store, lists, grids) { currentClose() }) }
     var started by remember { mutableStateOf(false) }
     DisposableEffect(runtime) { onDispose { runtime.close(); detailImages.close() } }
     LaunchedEffect(store.dialog) {
@@ -164,6 +165,7 @@ private fun ExtensionSession(store: PaletteStore, extension: InstalledExtension,
         }
     }
     else CommandRunner(store, extension, command, runtime, detailImages, grids, lists, details, close)
+    store.extensions.prompts.current?.let { ExtensionPromptDialog(it, extension.listing.title) }
 }
 
 @Composable
@@ -291,8 +293,8 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
         fun cancelReview() { if (currentReview()) { pending = null; removing = null } }
         ExtensionWindow(title, "Review extension access", ::cancelReview) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp).testTag("extension-review")) {
-                Text(if (installing != null) "This installs third-party JavaScript from Raycast Store. When you run its commands it can use HTTPS, access the foreground clipboard and save its own data. Desktop-specific commands may not work on Android."
-                    else "Its commands, preferences and local extension data will be removed.", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
+                Text(if (installing != null) "This installs third-party JavaScript from Raycast Store. When you run its commands it can use HTTPS, access the foreground clipboard and save its own data. It asks before it opens a sign-in page or sees your apps. Desktop-specific commands may not work on Android."
+                    else "Its commands, preferences, sign-ins and local extension data will be removed.", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
             }
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = ::cancelReview) { Text("Cancel") }
@@ -331,6 +333,7 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
                         FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                             TextButton(onClick={if(extensionCurrent(ext))pending=ext.listing},enabled=extensionCurrent(ext),modifier=Modifier.heightIn(min=48.dp)){Text("Update from Store",fontSize=14.sp,lineHeight=20.sp)}
                             TextButton(onClick={if(extensionCurrent(ext))removing=ext},enabled=extensionCurrent(ext),modifier=Modifier.heightIn(min=48.dp).testTag("uninstall-${ext.listing.name}")){Text("Uninstall",color=muted,fontSize=14.sp,lineHeight=20.sp)}
+                            ExtensionAccessButton(store,ext){extensionCurrent(ext)}
                             OutlinedButton(onClick={if(extensionCurrent(ext)){storeSearch=storeSearch.copy(composition=null);recorded=ext}},enabled=extensionCurrent(ext),
                                 shape=RoundedCornerShape(10.dp),modifier=Modifier.heightIn(min=48.dp).testTag("recorded-tests-${ext.listing.name}")){Text("Recorded tests",fontSize=14.sp,lineHeight=20.sp)}
                         }
@@ -364,7 +367,7 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
             }
         }
         HorizontalDivider(color=line)
-        Text("Native lists, grids, details, forms, clipboard, local storage & HTTPS are supported. Mac apps, shell commands, OAuth and menu-bar integrations need desktop APIs.",color=muted,fontSize=10.sp,lineHeight=15.sp,modifier=Modifier.padding(18.dp,12.dp))
+        Text("Native lists, grids, details, forms, clipboard, local storage & HTTPS are supported. OAuth sign-in opens your browser. Mac apps, shell commands and menu-bar integrations need desktop APIs.",color=muted,fontSize=10.sp,lineHeight=15.sp,modifier=Modifier.padding(18.dp,12.dp))
     }
 
 }
