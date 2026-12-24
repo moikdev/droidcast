@@ -187,6 +187,8 @@ internal object CommandLinkPolicy {
             .joinToString("") { "%02x".format(Locale.ROOT, it) }
     }
 
+    private val blank = setOf(0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180C, 0x180D, 0x180F, 0x2800, 0x3164, 0xFFA0)
+
     /** Spells out characters that hide or reorder text, so a question reads the way its text is stored. */
     fun visible(text: String, lines: Boolean = false): String = buildString {
         text.codePoints().forEach { c ->
@@ -194,7 +196,8 @@ internal object CommandLinkPolicy {
             val hidden = when (Character.getType(c).toByte()) {
                 Character.CONTROL, Character.FORMAT, Character.SURROGATE, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR ->
                     !joins && !(lines && c == '\n'.code)
-                else -> false
+                // Letters and marks that draw nothing.
+                else -> c in blank || c in 0xE0100..0xE01EF
             }
             if (hidden) append("[U+%04X]".format(Locale.ROOT, c)) else appendCodePoint(c)
         }
