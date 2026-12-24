@@ -50,6 +50,9 @@ class ExtensionHostApis2Test {
         assertEquals("Z_DATA_ERROR", zlibError("gunzip", "not compressed".toByteArray()).code)
         assertEquals("Z_DATA_ERROR", zlibError("inflate", "not compressed".toByteArray()).code)
         assertEquals("Z_DATA_ERROR", zlibError("brotliDecompress", ByteArray(40) { -1 }).code)
+        val deflater = java.util.zip.Deflater().apply { setDictionary("fixture".toByteArray()); setInput("fixture words".toByteArray()); finish() }
+        val needsDictionary = ByteArray(100).let { it.copyOf(deflater.deflate(it)) }; deflater.end()
+        assertEquals("Z_NEED_DICT", zlibError("inflate", needsDictionary).code)
         assertThrows(IllegalArgumentException::class.java) { ExtensionZlib.call("gzip", ByteArray(11), 10) }
         assertTrue(assertThrows(IllegalStateException::class.java) { ExtensionZlib.call("brotliCompress", ByteArray(1)) }.message!!.startsWith("zlib.brotliCompress is not supported"))
     }
