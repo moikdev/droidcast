@@ -102,7 +102,7 @@
     <string name="launcher_configure_keyboard_shortcuts">키보드 단축키 설정</string>
     <string name="launcher_manage_keyboard_service">키보드 서비스 관리</string>
     <string name="launcher_your_data_stays_on_your_device_unless_you">보내지 않는 한 데이터는 기기에 남아 있습니다</string>
-    <string name="launcher_no_account_analytics_or_background_clipboard">계정, 분석, 백그라운드 클립보드 감시가 없습니다. 모음은 기기에 남습니다. 통화 변환은 Frankfurter와 CoinLore에서 환율을 가져오며, 입력한 내용은 전송되지 않습니다. AI를 설정하면 채팅 메시지와 동작을 실행한 텍스트가 선택한 제공자에게 전송됩니다. 스토어 검색과 다운로드는 Raycast에 연결하며, 확장 프로그램은 실행할 때 HTTPS 요청을 보낼 수 있습니다. 파일은 선택한 문서와 각 확장 프로그램의 데이터 폴더로 제한됩니다.</string>
+    <string name="launcher_no_account_analytics_or_background_clipboard">계정, 분석, 백그라운드 클립보드 감시가 없습니다. 모음은 기기에 남습니다. 통화 변환은 Frankfurter와 CoinLore에서 환율을 가져오며, 입력한 내용은 전송되지 않습니다. AI를 설정하면 채팅 메시지, 첨부 파일, 프롬프트, 지침, 동작을 실행한 텍스트가 선택한 제공자에게 전송됩니다. 스토어 검색과 다운로드는 Raycast에 연결하며, 확장 프로그램은 실행할 때 HTTPS 요청을 보낼 수 있습니다. 파일은 선택한 문서와 각 확장 프로그램의 데이터 폴더로 제한됩니다.</string>
     <string name="launcher_raycast_store_extensions_run_with_a_subset">Raycast Store 확장 프로그램은 Raycast API의 일부로 실행됩니다. OAuth 로그인은 브라우저를 엽니다. 데스크탑 자동화와 Mac용 보조 프로그램은 사용할 수 없습니다. 확장 프로그램은 AI 제공자를 사용할 수 없습니다.</string>
     <string name="launcher_application_list_refreshed">앱 목록을 새로 고쳤습니다</string>
     <string name="launcher_refresh_installed_apps">설치된 앱 새로 고침</string>

@@ -202,12 +202,16 @@
     </plurals>
     <string name="ai_a_file_took_too_long_to_read_choose_it_again">Das Lesen einer Datei hat zu lange gedauert. Wähle sie erneut aus.</string>
     <string name="ai_doesnt_accept_images_choose_another_model_in">%1$s akzeptiert keine Bilder. Wähle in den KI-Einstellungen oder einer Vorgabe ein anderes Modell.</string>
+    <string name="ai_doesnt_accept_images_in_this_chat">%1$s akzeptiert keine Bilder, und dieser Chat behält sein Modell. Beginne einen neuen Chat mit einem anderen.</string>
     <string name="ai_this_message_is_too_long_use_up_to">Diese Nachricht ist zu lang. Verwende höchstens %1$s Zeichen.</string>
     <string name="ai_this_chat_is_full_start_a_new_chat">Dieser Chat ist voll. Beginne einen neuen Chat.</string>
     <string name="ai_attached_files_arent_kept_once_a_chat_closes">Angehängte Dateien werden nicht behalten, wenn ein Chat geschlossen wird. Hänge sie erneut an und sende eine neue Nachricht.</string>
     <string name="ai_the_provider_refused_this_message_this_model">Der Anbieter hat diese Nachricht abgelehnt. Dieses Modell akzeptiert möglicherweise keine Bilder oder PDF-Dateien. Wähle ein anderes Modell oder sende die Nachricht ohne sie.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_new_chat">Der Anbieter hat diese Nachricht abgelehnt. Dieses Modell akzeptiert möglicherweise keine Bilder oder PDF-Dateien. Beginne einen neuen Chat mit einem anderen Modell oder sende die Nachricht ohne sie.</string>
     <string name="ai_the_provider_refused_this_message_this_model_2">Der Anbieter hat diese Nachricht abgelehnt. Dieses Modell akzeptiert möglicherweise keine Bilder. Wähle ein anderes Modell oder sende die Nachricht ohne sie.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_2_new_chat">Der Anbieter hat diese Nachricht abgelehnt. Dieses Modell akzeptiert möglicherweise keine Bilder. Beginne einen neuen Chat mit einem anderen Modell oder sende die Nachricht ohne sie.</string>
     <string name="ai_the_provider_refused_this_message_this_model_3">Der Anbieter hat diese Nachricht abgelehnt. Dieses Modell akzeptiert möglicherweise keine PDF-Dateien. Wähle ein anderes Modell oder sende die Nachricht ohne sie.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_3_new_chat">Der Anbieter hat diese Nachricht abgelehnt. Dieses Modell akzeptiert möglicherweise keine PDF-Dateien. Beginne einen neuen Chat mit einem anderen Modell oder sende die Nachricht ohne sie.</string>
     <string name="ai_the_provider_refused_this_message_this_model_4">Der Anbieter hat diese Nachricht abgelehnt. Dieses Modell oder Konto erlaubt möglicherweise keine Websuche. Schalte die Websuche aus, um ohne sie zu senden.</string>
     <string name="ai_this_model_or_account_may_not_allow_web">Dieses Modell oder Konto erlaubt möglicherweise keine Websuche. Schalte die Websuche aus, um ohne sie zu senden.</string>
     <string name="ai_this_chat_couldnt_be_opened">Dieser Chat konnte nicht geöffnet werden.</string>
@@ -294,7 +298,9 @@
     <string name="ai_open_in_browser">Im Browser öffnen</string>
     <string name="ai_starts_chats_with_web_search_on_so_can_send">Beginnt Chats mit eingeschalteter Websuche, sodass %1$s Wörter daraus an eine Websuche senden kann. Nicht in Backups enthalten.</string>
     <string name="ai_doesnt_accept_pdf_files_choose_another_model">%1$s akzeptiert keine PDF-Dateien. Wähle in den KI-Einstellungen oder einer Vorgabe ein anderes Modell.</string>
+    <string name="ai_doesnt_accept_pdf_files_in_this_chat">%1$s akzeptiert keine PDF-Dateien, und dieser Chat behält sein Modell. Beginne einen neuen Chat mit einem anderen.</string>
     <string name="ai_droidcast_doesnt_know_whether_accepts_pdf">Droidcast weiß nicht, ob %1$s PDF-Dateien akzeptiert. Wähle das Modell erneut aus der Liste des Anbieters.</string>
+    <string name="ai_droidcast_doesnt_know_whether_accepts_pdf_in_this_chat">Droidcast weiß nicht, ob %1$s PDF-Dateien akzeptiert. Wähle das Modell erneut aus der Liste des Anbieters und beginne dann einen neuen Chat.</string>
     <string name="ai_droidcast_can_send_pdf_files_only_to_openai">Droidcast kann PDF-Dateien nur an OpenAI, Anthropic und OpenRouter senden. Hänge stattdessen den Text oder Bilder der Seiten an.</string>
     <string name="ai_wasnt_added_the_pdf_files_in_one_message_can">%1$s wurde nicht hinzugefügt. Die PDF-Dateien einer Nachricht dürfen zusammen bis zu %2$s MB groß sein.</string>
     <plurals name="ai_has_pages_and_wasnt_added_the_pdf_files_in">
