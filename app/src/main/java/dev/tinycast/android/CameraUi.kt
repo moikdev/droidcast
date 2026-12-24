@@ -69,6 +69,12 @@ import kotlinx.coroutines.withContext
 /** CameraX itself waits about six seconds for a camera the device lists but does not have. */
 private const val START_LIMIT_MS = 20_000L
 
+/**
+ * Waits for [work] and continues on the main thread. The app's own effects do that already, but in a Compose UI test
+ * they continue wherever the work ended, and Compose can lose a state change that comes from another thread.
+ */
+private suspend fun <T> backOnMain(work: suspend () -> T): T = withContext(Dispatchers.Main.immediate) { work() }
+
 /** The live preview, or the photo just taken. The camera belongs to the preview and closes when it leaves the screen. */
 @Composable
 internal fun CameraScreen(model: CameraModel, notify: (String) -> Unit, close: () -> Unit) {
@@ -91,8 +97,7 @@ private fun LiveCamera(model: CameraModel, close: () -> Unit) {
 
     fun retry() { issue = CameraModel.issueBeforeOpening(context, model.blocked); attempt++ }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        // Android shows no dialog after a second refusal, so a button that asks again would do nothing.
-        model.blocked = !granted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == false
+        model.answered(granted, activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == true)
         retry()
     }
     LaunchedEffect(Unit) {
@@ -119,7 +124,7 @@ private fun LiveCamera(model: CameraModel, close: () -> Unit) {
     LaunchedEffect(ready, model.facing, attempt, rotation) {
         if (!ready || CameraModel.issueBeforeOpening(context, model.blocked) != null) return@LaunchedEffect
         try {
-            val provider = ProcessCameraProvider.awaitInstance(context)
+            val provider = backOnMain { ProcessCameraProvider.awaitInstance(context) }
             lenses = CameraRules.lenses(provider.availableCameraInfos.map { it.lensFacing })
             val facing = model.facing?.takeIf { it in lenses } ?: lenses.firstOrNull()
             if (facing == null) { issue = CameraIssue.NO_CAMERA; return@LaunchedEffect }
@@ -194,7 +199,7 @@ private fun TakenPhoto(model: CameraModel, photo: Photo, notify: (String) -> Uni
     var confirming by remember(photo) { mutableStateOf(false) }
     var loaded by remember(photo) { mutableStateOf(false) }
     val image by produceState<android.graphics.Bitmap?>(null, photo) {
-        value = withContext(Dispatchers.IO) { PhotoFiles.thumbnail(context, photo, 1600) }
+        value = backOnMain { withContext(Dispatchers.IO) { PhotoFiles.thumbnail(context, photo, 1600) } }
         loaded = true
     }
     fun copy() {

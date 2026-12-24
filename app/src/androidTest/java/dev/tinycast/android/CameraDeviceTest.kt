@@ -49,7 +49,8 @@ class CameraDeviceTest {
     }
     @After fun clean() {
         access("foreground")
-        compose.activityRule.scenario.onActivity { it.store.reset(); it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+        if (compose.activityRule.scenario.state != Lifecycle.State.DESTROYED)
+            compose.activityRule.scenario.onActivity { it.store.reset(); it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
         saved.forEach { runCatching { context.contentResolver.delete(it.uri, null, null) } }
     }
     private fun openCamera() {
@@ -168,8 +169,17 @@ class CameraDeviceTest {
     @Test fun aDeviceWithoutACameraCanStillInstallDroidcast() {
         val features = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_CONFIGURATIONS).reqFeatures.orEmpty()
             .filter { it.name.orEmpty().startsWith("android.hardware.camera") }.associate { it.name to it.flags }
-        // The camera permission makes the plain feature required unless the manifest says otherwise.
-        assertEquals(mapOf("android.hardware.camera" to 0, "android.hardware.camera.any" to 0), features)
+        // The camera permission makes the plain and autofocus features required unless the manifest says otherwise.
+        assertEquals(mapOf("android.hardware.camera" to 0, "android.hardware.camera.any" to 0, "android.hardware.camera.autofocus" to 0), features)
+    }
+
+    @Test fun choicesOutliveThePalette() {
+        compose.runOnUiThread { store.camera.mirrored = false; store.camera.facing = 1 }
+        // Closing the palette ends its activity and store, but not the process.
+        compose.activityRule.scenario.close()
+        androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use { next ->
+            next.onActivity { assertFalse(it.store.camera.mirrored); assertEquals(1, it.store.camera.facing) }
+        }
     }
 
     @Test fun pixelsAreTurnedUprightThenMirrored() {
