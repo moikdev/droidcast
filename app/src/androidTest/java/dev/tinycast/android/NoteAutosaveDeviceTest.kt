@@ -82,7 +82,7 @@ class NoteAutosaveDeviceTest {
         full = true
         val draft = ui { drafts.open(null).also { it.body = "kept" } }
         settle()
-        assertEquals(NoteDrafts.NOT_STORED, ui { draft.problem }); assertEquals(1, copied().size)
+        assertSame(NoteDrafts.NOT_STORED, ui { draft.refusal }); assertEquals(1, copied().size)
         full = false; SystemClock.sleep(5200); settle()
         assertNull(ui { draft.problem }); assertEquals(emptyList<String>(), copied()); assertEquals("kept", notes().single().body)
     }

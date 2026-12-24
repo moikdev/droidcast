@@ -236,7 +236,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         builtIn("backup-import", R.string.commands_import_droidcast_backup, R.string.commands_preview_a_backup_before_applying_changes, icon = "folder", keywords = "backup restore collections tinycast raycast rayconfig")
     ) + aiCommands(ai) + CalendarCommands.catalog() + AppActions.commands() + SystemSettings.commands() + SystemActions.commands() + listOf(builtIn("extensions", R.string.commands_raycast_store, R.string.commands_find_install_manage_extensions, icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extensions.access[extension.listing.id].subtitles[cmd.name] ?: extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
-        notes.map { Command(it.id, NoteTitles.display(it), it.body.lineSequence().firstOrNull().orEmpty().ifBlank { tr(R.string.commands_empty_note) }, Kind.NOTE, "note", it.body, it.body) } +
+        notes.map { Command(it.id, NoteTitles.shown(NoteTitles.display(it)), it.body.lineSequence().firstOrNull().orEmpty().ifBlank { tr(R.string.commands_empty_note) }, Kind.NOTE, "note", it.body, it.body) } +
         links.map(::quicklinkCommand) +
         clips.map { Command(it.id, it.title, "${ClipText.type(it.body).rowLabel} · ${if (PasteIntoApp.active(getApplication())) tr(R.string.commands_enter_to_paste) else tr(R.string.commands_enter_to_copy)}", Kind.CLIP, "clipboard", it.body, it.body) } +
         clipImages.items.map { it.command() } +

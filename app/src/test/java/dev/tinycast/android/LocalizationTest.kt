@@ -62,8 +62,8 @@ class LocalizationTest {
         /** The plural forms Android asks for in each language. */
         val FORMS = mapOf("en" to "one other", "de" to "one other", "es" to "many one other", "fr" to "many one other", "pt" to "many one other",
             "ja" to "other", "ko" to "other", "zh-Hans" to "other", "ru" to "few many one other").mapValues { it.value.split(' ') }
-        /** Dots that touch the word before them, or that may start a line. */
-        val DOTS = Regex("""[^\u00a0]…""")
+        /** Dots that touch the word before them, or that may start a line. Code such as `scheme=…` is left alone. */
+        val DOTS = Regex("""[^\u00a0=]…""")
         val VALUE = Regex("""%\d+\${'$'}[sd]""")
 
         fun values(text: String) = VALUE.findAll(text).map { it.value }.toSortedSet().joinToString(" ")

@@ -16,6 +16,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** Why a note was refused. A draft keeps it, so its text is read each time and follows the language. */
+internal class NoteProblem(private val text: () -> String) : IllegalArgumentException() { override val message get() = text() }
+
 internal object NoteRules {
     const val MAX_COUNT = 2000
     const val MAX_TITLE = 512
@@ -24,12 +27,10 @@ internal object NoteRules {
     /** The backup reader has the same limits, so a saved note can always be exported. */
     fun validate(item: SavedItem, notes: List<SavedItem>) {
         val old = notes.firstOrNull { it.id == item.id }
-        require(item.title.length <= MAX_TITLE) { "Use a name of up to $MAX_TITLE characters" }
+        if (item.title.length > MAX_TITLE) throw NoteProblem { tr(R.string.files_use_a_name_of_up_to_characters, MAX_TITLE) }
         // A longer note saved by an older version can still be edited and shortened.
-        require(item.body.length <= maxOf(MAX_BODY, old?.body?.length ?: 0)) {
-            "This note is too long. Use up to ${"%,d".format(MAX_BODY)} characters."
-        }
-        require(old != null || notes.size < MAX_COUNT) { "Delete a note first. Droidcast keeps up to ${"%,d".format(MAX_COUNT)}." }
+        if (item.body.length > maxOf(MAX_BODY, old?.body?.length ?: 0)) throw NoteProblem { tr(R.string.files_this_note_is_too_long_use_up_to_characters, Languages.number(MAX_BODY)) }
+        if (old == null && notes.size >= MAX_COUNT) throw NoteProblem { tr(R.string.files_delete_a_note_first_droidcast_keeps_up_to, Languages.number(MAX_COUNT)) }
     }
 }
 
@@ -65,7 +66,8 @@ internal class NoteDraft(private val owner: NoteDrafts, val key: String, saved: 
     PaletteEditorDraft(EditorIdentity("note", key, 0), saved?.copy(title = NoteTitles.editable(saved.title)), "") {
     var base by mutableStateOf(saved); private set
     /** Why the text is not saved yet. */
-    var problem by mutableStateOf<String?>(null)
+    var refusal by mutableStateOf<NoteProblem?>(null)
+    val problem get() = refusal?.message
     /** Kept with the draft, so a rotated or reopened note stays in the same view and place. */
     var preview by mutableStateOf(false)
     var selection = NoteSpan(0, 0)
@@ -98,7 +100,7 @@ internal class NoteDraft(private val owner: NoteDrafts, val key: String, saved: 
     fun undo(): NoteSpan? = history.undo()?.let { replace(it.edit.reversed()); edited(); it.before }
     fun redo(): NoteSpan? = history.redo()?.let { replace(it.edit); edited(); it.after }
 
-    fun saved(item: SavedItem) { base = item; if (problem != NoteDrafts.NOT_STORED) problem = null }
+    fun saved(item: SavedItem) { base = item; if (refusal !== NoteDrafts.NOT_STORED) refusal = null }
     /** The saved note was changed by something other than this draft. Unsaved text wins, as the newer edit. */
     fun rebase(saved: SavedItem) {
         if (saved == base) return
@@ -107,7 +109,7 @@ internal class NoteDraft(private val owner: NoteDrafts, val key: String, saved: 
         if (keep) return
         super.title = NoteTitles.editable(saved.title)
         NoteEdit.between(super.body, saved.body)?.let { replace(it); history.clear(); undoable() }
-        problem = null
+        refusal = null
     }
     fun restore(title: String, body: String) { super.title = title; super.body = body }
 
@@ -186,10 +188,10 @@ internal class NoteDrafts(context: Context) {
         // A restore that fails puts the old notes back. Saving meanwhile would keep some of the new ones.
         if (PalettePreferences.restoring) { saveIn(DELAY); return }
         if (!recovered) recover()
-        val dirty = live.values.filter { draft -> draft.dirty.also { if (!it && draft.problem != NOT_STORED) draft.problem = null } }
+        val dirty = live.values.filter { draft -> draft.dirty.also { if (!it && draft.refusal !== NOT_STORED) draft.refusal = null } }
         if (dirty.isNotEmpty()) {
             val before = NoteStorage.readOrNull(palette)
-            if (before == null) { dirty.forEach { it.problem = "Your saved notes can’t be read. This text is kept as a draft." }; return }
+            if (before == null) { dirty.forEach { it.refusal = NoteProblem { tr(R.string.files_your_saved_notes_cant_be_read_this_text_is) } }; return }
             var notes: List<SavedItem> = before
             for (draft in dirty) try {
                 val old = notes.firstOrNull { it.id == draft.key }
@@ -199,7 +201,7 @@ internal class NoteDrafts(context: Context) {
                 notes = listOf(item) + notes.filter { it.id != item.id }
                 draft.saved(item)
                 if (draft === fresh) { fresh = null; if (windowNote == NEW) showInWindow(draft.key) }
-            } catch (refused: IllegalArgumentException) { draft.problem = refused.message }
+            } catch (refused: NoteProblem) { draft.refusal = refused }
             if (notes !== before) { saves++; NoteStorage.write(palette, notes) }
         }
         settle()
@@ -218,9 +220,9 @@ internal class NoteDrafts(context: Context) {
             val done = ids.filter { live[it]?.dirty != true }
             if (stored) {
                 disk.edit().apply { done.forEach { forget(it) } }.apply()
-                live.values.forEach { if (it.problem == NOT_STORED) it.problem = null }
+                live.values.forEach { if (it.refusal === NOT_STORED) it.refusal = null }
             } else {
-                done.forEach { live[it]?.problem = NOT_STORED }
+                done.forEach { live[it]?.refusal = NOT_STORED }
                 if (saving == null) saveIn(RETRY)
             }
         }
@@ -265,7 +267,7 @@ internal class NoteDrafts(context: Context) {
 
     companion object {
         const val NEW = "new"
-        const val NOT_STORED = "This note could not be stored. Free up some space. Droidcast keeps trying."
+        val NOT_STORED = NoteProblem { tr(R.string.files_this_note_could_not_be_stored_free_up_some) }
         private const val DELAY = 300L
         private const val RETRY = 5000L
         private const val TITLE = "title/"

@@ -65,15 +65,16 @@ internal fun NoteEditor(store: PaletteStore, run: (Command) -> Unit, close: () -
     fun leave() {
         store.noteFind.close()
         drafts.flush()
-        if (draft.problem != null) store.message = "This note is not saved yet. ${draft.problem}"
+        if (draft.problem != null) store.message = tr(R.string.files_this_note_is_not_saved_yet, draft.problem)
         close()
     }
     // The name is a text field, so a screen reader needs another way to hear which screen this is.
     // It stays the same when the new note saves itself, or it would be read out while typing.
-    val pane = remember(draft) { if (draft.base == null) "Create a note" else "Edit note" }
+    val fresh = remember(draft) { draft.base == null }
+    val pane = if (fresh) tr(R.string.create_a_note) else tr(R.string.files_edit_note)
     PaletteFrame(::leave, Modifier.semantics { paneTitle = pane }.noteKeys(draft, store, done = ::leave, close = ::leave)) {
         NoteContent(store, draft, back = ::leave, options = listOf(
-            PaletteChoice("note-open-window", "Open in the note window", icon = "app") { drafts.flush(); run(Command("note-window", "", "", payload = draft.key)) }), run = run)
+            PaletteChoice("note-open-window", tr(R.string.files_open_in_the_note_window), icon = "app") { drafts.flush(); run(Command("note-window", "", "", payload = draft.key)) }), run = run)
     }
 }
 
@@ -113,11 +114,11 @@ private fun NoteWindow(store: PaletteStore, run: (Command) -> Unit, close: () ->
                             }
                         }) {
                         NoteContent(store, draft, back = close, options = listOf(
-                            PaletteChoice("note-new", "New note", icon = "note", enabled = draft.base != null, shortcut = listOf("Ctrl", "N")) { show(NoteDrafts.NEW) },
-                            PaletteChoice("note-switch", "Switch note…", icon = "search", enabled = store.notes.isNotEmpty(), shortcut = listOf("Ctrl", "P")) { switching = true }), run = run)
+                            PaletteChoice("note-new", tr(R.string.files_new_note), icon = "note", enabled = draft.base != null, shortcut = listOf("Ctrl", "N")) { show(NoteDrafts.NEW) },
+                            PaletteChoice("note-switch", tr(R.string.files_switch_note), icon = "search", enabled = store.notes.isNotEmpty(), shortcut = listOf("Ctrl", "P")) { switching = true }), run = run)
                         PaletteChoiceMenu(switching, { switching = false }, if (!switching) emptyList() else store.notes.map { item ->
-                            PaletteChoice("switch-${item.id}", NoteTitles.display(item), checked = item.id == draft.key) { show(item.id) }
-                        }, title = "Switch note", searchable = true, list = MenuList.NOTES, search = { NoteSearch.find(store.notes, it).map { id -> "switch-$id" } })
+                            PaletteChoice("switch-${item.id}", NoteTitles.shown(NoteTitles.display(item)), checked = item.id == draft.key) { show(item.id) }
+                        }, title = tr(R.string.files_switch_note_2), searchable = true, list = MenuList.NOTES, search = { NoteSearch.find(store.notes, it).map { id -> "switch-$id" } })
                     }
                 }
             }
@@ -172,14 +173,14 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
     }
     Column(Modifier.fillMaxWidth().paletteHeaderSurface()) {
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
+            IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.back) }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
             // As in Tinycast, the interface size changes neither the title nor the text of a note.
             val name = Modifier.weight(1f)
             InterfaceScale(1f) {
-                if (draft.preview) Text(draft.displayTitle, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = name.padding(start = 2.dp).semantics { heading() })
+                if (draft.preview) Text(NoteTitles.shown(draft.displayTitle), fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = name.padding(start = 2.dp).semantics { heading() })
                 else key(draft) { NoteTitle(draft, name) { field?.focusForTyping(keyboard = false) } }
             }
-            TextButton(onClick = { draft.preview = !draft.preview }, modifier = Modifier.heightIn(min = 48.dp).testTag("note-preview")) { Text(if (draft.preview) "Edit" else "Preview") }
+            TextButton(onClick = { draft.preview = !draft.preview }, modifier = Modifier.heightIn(min = 48.dp).testTag("note-preview")) { Text(if (draft.preview) tr(R.string.edit) else tr(R.string.preview)) }
         }
         if (finding) {
             HorizontalDivider(color = PaletteTheme.separator)
@@ -197,11 +198,11 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
         // Next to the keyboard there is no room for both the second row of the find bar and this one.
         if (!finding || !find.replacing) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.paletteFocusBookmark().size(48.dp).semantics { contentDescription = "Note options" }.testTag("note-menu")) { Glyph("menu", PaletteTheme.ink, 22) }
+                IconButton(onClick = { menu = true }, modifier = Modifier.paletteFocusBookmark().size(48.dp).semantics { contentDescription = tr(R.string.files_note_options) }.testTag("note-menu")) { Glyph("menu", PaletteTheme.ink, 22) }
                 PaletteChoiceMenu(menu, { menu = false }, options +
-                    PaletteChoice("note-find-open", "Find in this note", icon = "search", shortcut = listOf("Ctrl", "F")) { find.open(draft) } +
-                    PaletteChoice("note-export", "Export note", icon = "folder", enabled = draft.base != null || draft.dirty) { run(Command("note-export", "", "", payload = draft.key)) } +
-                    PaletteChoice("note-formats", "Format while typing", checked = drafts.formats) { drafts.formats = !drafts.formats }, title = "Note options")
+                    PaletteChoice("note-find-open", tr(R.string.files_find_in_this_note), icon = "search", shortcut = listOf("Ctrl", "F")) { find.open(draft) } +
+                    PaletteChoice("note-export", tr(R.string.files_export_note), icon = "folder", enabled = draft.base != null || draft.dirty) { run(Command("note-export", "", "", payload = draft.key)) } +
+                    PaletteChoice("note-formats", tr(R.string.files_format_while_typing), checked = drafts.formats) { drafts.formats = !drafts.formats }, title = tr(R.string.files_note_options))
             }
             if (!draft.preview) NoteTools(draft, drafts, field)
         }
@@ -226,8 +227,8 @@ internal fun ReturnToText(menuOpen: Boolean, field: NoteField?) {
 /** The name, which stays empty until someone gives one. Until then the first line stands in for it. */
 @Composable
 private fun NoteTitle(draft: NoteDraft, modifier: Modifier, next: () -> Unit) {
-    val derived by remember(draft) { derivedStateOf { NoteTitles.firstLine(draft.body) ?: NoteTitles.UNTITLED } }
-    BasicTextField(draft.title, { draft.title = it }, modifier.heightIn(min = 48.dp).paletteFocusBookmark().semantics { contentDescription = "Title" }.testTag("editor-title"),
+    val derived by remember(draft) { derivedStateOf { NoteTitles.firstLine(draft.body) ?: NoteTitles.shown(NoteTitles.UNTITLED) } }
+    BasicTextField(draft.title, { draft.title = it }, modifier.heightIn(min = 48.dp).paletteFocusBookmark().semantics { contentDescription = tr(R.string.title) }.testTag("editor-title"),
         textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp), singleLine = true, cursorBrush = SolidColor(PaletteTheme.ink),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onNext = { next() })) { field ->
         Box(Modifier.padding(horizontal = 2.dp), contentAlignment = Alignment.CenterStart) {
@@ -244,12 +245,12 @@ private fun NoteBody(draft: NoteDraft, formats: Boolean, modifier: Modifier, sho
         shown(field)
         ScrollView(context).apply { isFillViewport = true; isFocusable = false; addView(field) }
     // A platform view would draw its hidden lines over the bar below.
-    }, modifier.fillMaxWidth().clipToBounds().testTag("editor-body"), onRelease = { shown(null) })
+    }, modifier.fillMaxWidth().clipToBounds().testTag("editor-body"), onRelease = { shown(null) }, update = { ((it as ScrollView).getChildAt(0) as NoteField).hint = tr(R.string.files_start_writing) })
 }
 
 private fun openNoteLink(context: android.content.Context, store: PaletteStore, target: String) {
     try { openExtensionLink(context, target) }
-    catch (_: IllegalArgumentException) { store.message = "Droidcast can’t open this kind of link." }
+    catch (_: IllegalArgumentException) { store.message = tr(R.string.files_droidcast_cant_open_this_kind_of_link) }
     catch (e: IllegalStateException) { store.message = e.message }
 }
 
@@ -260,7 +261,7 @@ private fun NotePreview(store: PaletteStore, draft: NoteDraft, modifier: Modifie
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) { keyboard?.hide() }
     // Reading a long note takes a moment. The previous result stays up while a ticked box is read again.
-    val document by produceState<NoteDocument?>(null, draft.body) {
+    val document by produceState<NoteDocument?>(null, draft.body, Languages.shown) {
         val source = draft.body
         value = if (source.length > NoteRules.MAX_BODY) NoteDocument(source, emptyList()) else withContext(Dispatchers.Default) { NoteMarkdown.parse(source) }
     }
@@ -270,7 +271,7 @@ private fun NotePreview(store: PaletteStore, draft: NoteDraft, modifier: Modifie
     if (current == null || current.rows.isEmpty()) {
         Box(modifier.fillMaxWidth().padding(18.dp)) {
             if (current == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-            else Text(if (current.source.length > NoteRules.MAX_BODY) "This note is too long to preview. You can still edit it." else "Nothing to preview yet.",
+            else Text(if (current.source.length > NoteRules.MAX_BODY) tr(R.string.files_this_note_is_too_long_to_preview_you_can) else tr(R.string.files_nothing_to_preview_yet),
                 color = PaletteTheme.secondary, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.testTag("note-preview-empty"))
         }
         return

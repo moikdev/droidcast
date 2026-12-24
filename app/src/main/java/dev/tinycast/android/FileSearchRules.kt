@@ -16,9 +16,9 @@ data class FileSearchRules(val added: List<String> = emptyList(), val removedDef
     /** [pattern] is a shipped rule to bring back, or a new one. */
     fun add(pattern: String): FileSearchRules {
         val rule = check(pattern)
-        require(rule !in patterns) { "This rule is already in the list" }
+        require(rule !in patterns) { tr(R.string.files_this_rule_is_already_in_the_list) }
         if (rule in DEFAULTS) return copy(removedDefaults = removedDefaults - rule)
-        require(added.size < MAX_ADDED) { "Remove a rule first. Droidcast keeps up to $MAX_ADDED of your own." }
+        require(added.size < MAX_ADDED) { tr(R.string.files_remove_a_rule_first_droidcast_keeps_up_to_of, MAX_ADDED) }
         return copy(added = added + rule)
     }
     fun remove(pattern: String) = if (pattern in DEFAULTS) copy(removedDefaults = removedDefaults + pattern) else copy(added = added - pattern)
@@ -60,8 +60,8 @@ data class FileSearchRules(val added: List<String> = emptyList(), val removedDef
         private fun composed(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC)
         private fun check(pattern: String): String {
             val rule = pattern.trim()
-            require(rule.isNotEmpty()) { "Type a name or pattern first" }
-            require(rule.length <= MAX_LENGTH && rule.none { it.isISOControl() }) { "Use up to $MAX_LENGTH characters on one line" }
+            require(rule.isNotEmpty()) { tr(R.string.files_type_a_name_or_pattern_first) }
+            require(rule.length <= MAX_LENGTH && rule.none { it.isISOControl() }) { tr(R.string.files_use_up_to_characters_on_one_line, MAX_LENGTH) }
             return rule
         }
 
@@ -108,18 +108,18 @@ data class FileSearchRules(val added: List<String> = emptyList(), val removedDef
         }
 
         fun decode(json: JSONObject): FileSearchRules {
-            require(json.keys().asSequence().toSet() == setOf("added", "removedDefaults", "includeHidden")) { "Unexpected or missing file search rules" }
+            require(json.keys().asSequence().toSet() == setOf("added", "removedDefaults", "includeHidden")) { tr(R.string.files_unexpected_or_missing_file_search_rules) }
             fun list(key: String): List<String> {
                 val array = json.getJSONArray(key)
-                require(array.length() <= MAX_ADDED) { "Too many file search rules" }
+                require(array.length() <= MAX_ADDED) { tr(R.string.files_too_many_file_search_rules) }
                 return (0 until array.length()).map { index ->
                     val rule = array.get(index)
-                    require(rule is String && runCatching { check(rule) }.getOrNull() == rule) { "Invalid file search rule" }
+                    require(rule is String && runCatching { check(rule) }.getOrNull() == rule) { tr(R.string.files_invalid_file_search_rule) }
                     rule
-                }.also { require(it.distinct().size == it.size) { "Duplicate file search rule" } }
+                }.also { require(it.distinct().size == it.size) { tr(R.string.files_duplicate_file_search_rule) } }
             }
             val hidden = json.get("includeHidden")
-            require(hidden is Int && hidden in 0..1) { "Invalid hidden files setting" }
+            require(hidden is Int && hidden in 0..1) { tr(R.string.files_invalid_hidden_files_setting) }
             return FileSearchRules(list("added"), list("removedDefaults"), hidden == 1)
         }
         fun read(prefs: SharedPreferences): FileSearchRules =
@@ -129,7 +129,7 @@ data class FileSearchRules(val added: List<String> = emptyList(), val removedDef
             if (policy == RestorePolicy.REPLACE) return incoming
             val merged = FileSearchRules((current.added + incoming.added).distinct(), (current.removedDefaults + incoming.removedDefaults).distinct(),
                 current.includeHidden || incoming.includeHidden)
-            require(merged.added.size <= MAX_ADDED && merged.removedDefaults.size <= MAX_ADDED) { "Too many file search rules after merge" }
+            require(merged.added.size <= MAX_ADDED && merged.removedDefaults.size <= MAX_ADDED) { tr(R.string.files_too_many_file_search_rules_after_merge) }
             return merged
         }
     }

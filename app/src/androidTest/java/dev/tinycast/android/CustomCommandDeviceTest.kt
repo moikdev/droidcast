@@ -196,7 +196,7 @@ class CustomCommandDeviceTest {
             compose.runOnUiThread { compose.activity.execute(store.command(item.id)!!) }
             compose.waitForIdle()
             compose.onNodeWithTag("custom-run-error").assertIsDisplayed()
-            val message = store.custom.session!!.failure!!
+            val message = store.custom.session!!.failure!!()
             compose.onNodeWithTag("custom-cancel").performClick(); compose.waitForIdle()
             assertFalse(compose.activity.isFinishing); assertNull(store.usage[item.id])
             return message

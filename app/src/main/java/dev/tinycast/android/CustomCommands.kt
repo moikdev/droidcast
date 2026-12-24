@@ -8,20 +8,29 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Process
+import androidx.annotation.StringRes
 import androidx.compose.runtime.*
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 import java.util.UUID
 
-internal enum class CustomAction(val label: String) {
-    APP("Open an app"), SHORTCUT("Open an app shortcut"), SEND("Send text"), INTENT("Start an intent")
+internal enum class CustomAction(@StringRes private val title: Int) {
+    APP(R.string.custom_open_an_app), SHORTCUT(R.string.custom_open_an_app_shortcut), SEND(R.string.custom_send_text), INTENT(R.string.custom_start_an_intent);
+
+    val label get() = tr(title)
 }
 
-internal enum class ExtraType(val label: String, val needs: String) {
-    TEXT("Text", "text"), INT("Whole number (int)", "a whole number"), LONG("Whole number (long)", "a whole number"),
-    FLOAT("Decimal (float)", "a number"), DOUBLE("Decimal (double)", "a number"), BOOLEAN("True or false", "true or false");
+internal enum class ExtraType(@StringRes private val title: Int) {
+    TEXT(R.string.text), INT(R.string.custom_whole_number_int), LONG(R.string.custom_whole_number_long),
+    FLOAT(R.string.custom_decimal_float), DOUBLE(R.string.custom_decimal_double), BOOLEAN(R.string.custom_true_or_false);
 
+    val label get() = tr(title)
+    fun problem(name: String): String = when (this) {
+        INT, LONG -> tr(R.string.custom_needs_a_whole_number, name)
+        BOOLEAN -> tr(R.string.custom_needs_true_or_false, name)
+        else -> tr(R.string.custom_needs_a_number, name)
+    }
     fun parse(text: String): Any? {
         val value = text.trim()
         return when (this) {
@@ -36,7 +45,7 @@ internal enum class ExtraType(val label: String, val needs: String) {
 }
 
 internal data class CustomExtra(val name: String, val type: ExtraType, val value: String) {
-    fun parsed(): Any = requireNotNull(type.parse(value)) { "“$name” needs ${type.needs}" }
+    fun parsed(): Any = requireNotNull(type.parse(value)) { type.problem(name) }
 }
 
 /** What a custom command does. `data`, `text` and extra values are templates; everything else is literal. */
@@ -56,34 +65,34 @@ internal data class CustomSpec(
 
     fun validate() {
         when (action) {
-            CustomAction.APP -> require(packageName.isNotEmpty() && className.isNotEmpty()) { "Choose an app" }
-            CustomAction.SHORTCUT -> require(packageName.isNotEmpty() && shortcutId.isNotBlank()) { "Choose an app shortcut" }
-            CustomAction.SEND -> require(text.isNotBlank()) { "Add the text to send" }
+            CustomAction.APP -> require(packageName.isNotEmpty() && className.isNotEmpty()) { tr(R.string.custom_choose_an_app_2) }
+            CustomAction.SHORTCUT -> require(packageName.isNotEmpty() && shortcutId.isNotBlank()) { tr(R.string.custom_choose_an_app_shortcut_2) }
+            CustomAction.SEND -> require(text.isNotBlank()) { tr(R.string.custom_add_the_text_to_send) }
             CustomAction.INTENT -> {
-                require(className.isEmpty() || packageName.isNotEmpty()) { "Add the package this activity belongs to" }
-                require(intentAction.isNotEmpty() || className.isNotEmpty()) { "Add an action, or a package and activity" }
+                require(className.isEmpty() || packageName.isNotEmpty()) { tr(R.string.custom_add_the_package_this_activity_belongs_to) }
+                require(intentAction.isNotEmpty() || className.isNotEmpty()) { tr(R.string.custom_add_an_action_or_a_package_and_activity) }
             }
         }
-        require(packageName.isEmpty() || (packageName.length <= 255 && PACKAGE.matches(packageName))) { "Package names look like com.example.app" }
+        require(packageName.isEmpty() || (packageName.length <= 255 && PACKAGE.matches(packageName))) { tr(R.string.custom_package_names_look_like_com_example_app) }
         // Android lets an app open its own private screens, so this would bypass their protection.
-        require(packageName != BuildConfig.APPLICATION_ID) { "Choose another app. A command can't open Droidcast itself." }
-        require(className.isEmpty() || (className.length <= 512 && CLASS.matches(className))) { "Activity names look like com.example.app.MainActivity" }
-        require(intentAction.length <= 255 && intentAction.none { it.isWhitespace() || it.isISOControl() }) { "Actions look like android.intent.action.VIEW" }
-        require(shortcutId.length <= 1024 && shortcutLabel.length <= 512) { "This app shortcut can't be saved" }
-        require(text.length <= MAX_TEXT) { "Use up to $MAX_TEXT characters of text" }
+        require(packageName != BuildConfig.APPLICATION_ID) { tr(R.string.custom_choose_another_app_a_command_cant_open) }
+        require(className.isEmpty() || (className.length <= 512 && CLASS.matches(className))) { tr(R.string.custom_activity_names_look_like_com_example_app) }
+        require(intentAction.length <= 255 && intentAction.none { it.isWhitespace() || it.isISOControl() }) { tr(R.string.custom_actions_look_like_android_intent_action_view) }
+        require(shortcutId.length <= 1024 && shortcutLabel.length <= 512) { tr(R.string.custom_this_app_shortcut_cant_be_saved) }
+        require(text.length <= MAX_TEXT) { tr(R.string.custom_use_up_to_characters_of_text, MAX_TEXT) }
         if (data.isNotEmpty()) {
-            require(data.length <= MAX_VALUE) { "Use up to $MAX_VALUE characters of data" }
+            require(data.length <= MAX_VALUE) { tr(R.string.custom_use_up_to_characters_of_data, MAX_VALUE) }
             val scheme = SCHEME.find(data)?.groupValues?.get(1)
-            requireNotNull(scheme) { "Start the data with a fixed scheme, such as https: or tel:" }
-            require(!scheme.equals("file", true)) { "Android doesn't let apps share file: addresses" }
+            requireNotNull(scheme) { tr(R.string.custom_start_the_data_with_a_fixed_scheme_such_as) }
+            require(!scheme.equals("file", true)) { tr(R.string.custom_android_doesnt_let_apps_share_file_addresses) }
             // Android adds read access to the data of any send intent that carries text, even when Droidcast didn't ask for it.
-            require(!scheme.equals("content", true) || !intentAction.startsWith(Intent.ACTION_SEND)) { "A send action can't use a content: address, because it would share access to a file" }
+            require(!scheme.equals("content", true) || !intentAction.startsWith(Intent.ACTION_SEND)) { tr(R.string.custom_a_send_action_cant_use_a_content_address) }
         }
-        require(extras.size <= MAX_EXTRAS) { "Use up to $MAX_EXTRAS extras" }
-        require(extras.map { it.name }.distinct().size == extras.size) { "Give each extra a different name" }
+        require(extras.size <= MAX_EXTRAS) { tr(R.string.custom_use_up_to_extras, MAX_EXTRAS) }
+        require(extras.map { it.name }.distinct().size == extras.size) { tr(R.string.custom_give_each_extra_a_different_name) }
         extras.forEach {
-            require(it.name.isNotBlank() && it.name.length <= 255) { "Give each extra a name" }
-            require(it.value.length <= MAX_VALUE) { "“${it.name}” is too long. Use up to $MAX_VALUE characters." }
+            require(it.name.isNotBlank() && it.name.length <= 255) { tr(R.string.custom_give_each_extra_a_name) }
+            require(it.value.length <= MAX_VALUE) { tr(R.string.custom_is_too_long_use_up_to_characters, it.name, MAX_VALUE) }
             if ('{' !in it.value) it.parsed()
         }
     }
@@ -113,20 +122,21 @@ internal data class CustomSpec(
 
     private fun failed(problem: String) = CustomExpansion(this, emptyList(), emptySet(), false, problem)
 
-    fun details(appName: (String) -> String = { it }): List<Pair<String, String>> = buildList {
-        add("Does" to action.label)
-        if (action == CustomAction.SHORTCUT) add("Shortcut" to "$shortcutLabel ($shortcutId)")
-        if (intentAction.isNotEmpty()) add("Action" to intentAction)
-        if (packageName.isNotEmpty()) add("App" to appName(packageName))
-        else if (action == CustomAction.SEND) add("App" to "You choose each time")
-        if (className.isNotEmpty()) add("Activity" to className)
-        if (data.isNotEmpty()) add("Data" to data)
-        if (text.isNotEmpty()) add("Text" to text)
-        extras.forEach { add("Extra ${it.name} · ${it.type.label}" to it.value) }
+    fun details(appName: (String) -> String = { it }): List<CustomDetail> = buildList {
+        fun add(id: String, label: String, value: String) = add(CustomDetail(id, label, value))
+        add("Does", tr(R.string.custom_does), action.label)
+        if (action == CustomAction.SHORTCUT) add("Shortcut", tr(R.string.custom_shortcut), "$shortcutLabel ($shortcutId)")
+        if (intentAction.isNotEmpty()) add("Action", tr(R.string.custom_action), intentAction)
+        if (packageName.isNotEmpty()) add("App", tr(R.string.custom_app), appName(packageName))
+        else if (action == CustomAction.SEND) add("App", tr(R.string.custom_app), tr(R.string.custom_you_choose_each_time))
+        if (className.isNotEmpty()) add("Activity", tr(R.string.custom_activity_class), className)
+        if (data.isNotEmpty()) add("Data", tr(R.string.custom_data), data)
+        if (text.isNotEmpty()) add("Text", tr(R.string.text), text)
+        extras.forEach { add("Extra ${it.name}", tr(R.string.custom_extra, it.name, it.type.label), it.value) }
     }
 
     /** For lists of many commands, where one long value would hold up scrolling. */
-    fun preview(): String = details().joinToString("\n") { (label, value) -> "$label: ${if (value.length > 200) value.take(200) + "…" else value}" }
+    fun preview(): String = details().joinToString("\n") { "${it.label}: ${if (it.value.length > 200) it.value.take(200) + "…" else it.value}" }
 
     fun encode(): JSONObject = JSONObject().put("action", action.name).put("package", packageName).put("activity", className)
         .put("shortcutId", shortcutId).put("shortcutLabel", shortcutLabel).put("intentAction", intentAction)
@@ -141,35 +151,38 @@ internal data class CustomSpec(
         private const val MAX_TEXT = 32_768
         // Android rejects an intent near 1 MB; this leaves room for two-byte text and overhead.
         private const val MAX_SENT = 100_000
-        private const val TOO_LONG = "This is too much text to send. Shorten it to $MAX_SENT characters."
-        private const val TOO_MANY_FIELDS = "This asks for too many values. Use up to ${TemplateEngine.MAX_ARGUMENTS} arguments and ${TemplateEngine.MAX_CHOICES} choices."
+        private val TOO_LONG get() = tr(R.string.custom_this_is_too_much_text_to_send_shorten_it_to, MAX_SENT)
+        private val TOO_MANY_FIELDS get() = tr(R.string.custom_this_asks_for_too_many_values_use_up_to, TemplateEngine.MAX_ARGUMENTS, TemplateEngine.MAX_CHOICES)
         private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*")
         private val CLASS = Regex("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*")
         private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
         private val KEYS = setOf("action", "package", "activity", "shortcutId", "shortcutLabel", "intentAction", "data", "text", "confirm", "extras")
 
         private fun fields(value: JSONObject, expected: Set<String>) =
-            require(value.keys().asSequence().toSet() == expected) { "Unexpected or missing custom command fields" }
+            require(value.keys().asSequence().toSet() == expected) { tr(R.string.custom_unexpected_or_missing_custom_command_fields) }
         private fun string(value: JSONObject, key: String): String =
-            requireNotNull(value.get(key) as? String) { "Invalid custom command $key" }
+            requireNotNull(value.get(key) as? String) { tr(R.string.custom_invalid_custom_command, key) }
 
         fun decode(value: JSONObject): CustomSpec {
             fields(value, KEYS)
-            val action = requireNotNull(CustomAction.entries.firstOrNull { it.name == string(value, "action") }) { "Unknown custom command action" }
+            val action = requireNotNull(CustomAction.entries.firstOrNull { it.name == string(value, "action") }) { tr(R.string.custom_unknown_custom_command_action) }
             val confirm = value.get("confirm")
-            require(confirm == 0 || confirm == 1) { "Invalid custom command confirmation" }
+            require(confirm == 0 || confirm == 1) { tr(R.string.custom_invalid_custom_command_confirmation) }
             val extras = value.getJSONArray("extras")
-            require(extras.length() <= MAX_EXTRAS) { "Too many extras" }
+            require(extras.length() <= MAX_EXTRAS) { tr(R.string.custom_too_many_extras) }
             return CustomSpec(action, string(value, "package"), string(value, "activity"), string(value, "shortcutId"),
                 string(value, "shortcutLabel"), string(value, "intentAction"), string(value, "data"), string(value, "text"),
                 (0 until extras.length()).map { index ->
                     val extra = extras.getJSONObject(index)
                     fields(extra, setOf("name", "type", "value"))
-                    CustomExtra(string(extra, "name"), requireNotNull(ExtraType.entries.firstOrNull { it.name == string(extra, "type") }) { "Unknown extra type" }, string(extra, "value"))
+                    CustomExtra(string(extra, "name"), requireNotNull(ExtraType.entries.firstOrNull { it.name == string(extra, "type") }) { tr(R.string.custom_unknown_extra_type) }, string(extra, "value"))
                 }, confirm == 1).relevant().also { it.validate() }
         }
     }
 }
+
+/** One row of a review. [id] is the same in every language. */
+internal class CustomDetail(val id: String, val label: String, val value: String)
 
 internal class CustomExpansion(val spec: CustomSpec, val arguments: List<TemplateEngine.Argument>, val missing: Set<String>,
                                val readsSelection: Boolean, val problem: String?) {
@@ -197,7 +210,8 @@ internal fun SavedItem.customSpec(): CustomSpec? = runCatching { CustomSpec.deco
 internal class CustomSession(val item: SavedItem, spec: CustomSpec, private val capture: SnippetSession.Capture) {
     val values = mutableStateMapOf<String, String>()
     var selection by mutableStateOf("")
-    var failure by mutableStateOf<String?>(null)
+    /** Reads its text again when the language changes. */
+    var failure by mutableStateOf<(() -> String)?>(null)
     var clipboardIsEmpty = false; private set
     private val uuids = ArrayList<String>()
     val expansion: CustomExpansion by derivedStateOf {
@@ -266,16 +280,16 @@ internal class CustomCommands(private val prefs: SharedPreferences) {
     }
     fun commands(): List<Command> = items.map {
         val on = isEnabled(it.id)
-        Command(it.id, it.title, if (on) "Custom command" else "Off", Kind.CUSTOM, "terminal", payload = if (on) "" else OFF)
+        Command(it.id, it.title, if (on) tr(R.string.custom_command) else tr(R.string.off), Kind.CUSTOM, "terminal", payload = if (on) "" else OFF)
     }
 
     fun save(draft: CustomDraft): SavedItem {
         requireIdle()
-        require(draft.id == null || items.any { it.id == draft.id }) { "This command was deleted. Copy what you need, then create a new one." }
+        require(draft.id == null || items.any { it.id == draft.id }) { tr(R.string.custom_this_command_was_deleted_copy_what_you_need) }
         val item = SavedItem(draft.id ?: "$ITEMS:${UUID.randomUUID()}", draft.title.trim(), draft.spec().also { it.validate() }.encode().toString())
         validateTitle(item.title)
         val next = listOf(item) + items.filter { it.id != item.id }
-        require(next.size <= MAX_COUNT) { "Delete a custom command first. Droidcast keeps up to $MAX_COUNT." }
+        require(next.size <= MAX_COUNT) { tr(R.string.custom_delete_a_custom_command_first_droidcast, MAX_COUNT) }
         // A new command is the user's own work. Editing keeps a command off until it is turned on.
         write(next, if (draft.id == null) enabled + item.id else enabled)
         return item
@@ -283,7 +297,7 @@ internal class CustomCommands(private val prefs: SharedPreferences) {
     /** Turns on exactly the version that was reviewed. */
     fun enable(reviewed: SavedItem) {
         requireIdle()
-        require(reviewed in items) { "This command changed. Close this and review it again." }
+        require(reviewed in items) { tr(R.string.custom_this_command_changed_close_this_and_review) }
         write(items, enabled + reviewed.id)
     }
     fun disable(id: String) = write(items, enabled - id)
@@ -293,7 +307,7 @@ internal class CustomCommands(private val prefs: SharedPreferences) {
     fun restored(next: List<SavedItem>, policy: RestorePolicy): Map<String, Any> = mapOf(ITEMS to encode(next),
         ENABLED to if (policy == RestorePolicy.MERGE) enabled intersect items.map { it.id }.toSet() else emptySet<String>())
 
-    private fun requireIdle() = require(!PalettePreferences.restoring) { "Wait for the backup to finish" }
+    private fun requireIdle() = require(!PalettePreferences.restoring) { tr(R.string.custom_wait_for_the_backup_to_finish) }
     private fun write(next: List<SavedItem>, on: Set<String>) {
         PalettePreferences.write(prefs, mapOf(ITEMS to encode(next), ENABLED to on))
         items = next; enabled = on
@@ -314,23 +328,23 @@ internal class CustomCommands(private val prefs: SharedPreferences) {
         private const val ENABLED = "customEnabled"
         private const val MAX_COUNT = 2000
         private fun validateTitle(title: String) {
-            require(title.isNotBlank()) { "Give it a name first" }
-            require(title.length <= 512) { "Use a name of up to 512 characters" }
+            require(title.isNotBlank()) { tr(R.string.commands_give_it_a_name_first) }
+            require(title.length <= 512) { tr(R.string.custom_use_a_name_of_up_to_512_characters) }
         }
 
         fun encodeBackup(items: List<SavedItem>): JSONArray = JSONArray().also { array ->
             items.forEach { array.put(JSONObject().put("id", it.id).put("title", it.title).put("command", JSONObject(it.body))) }
         }
         fun decodeBackup(array: JSONArray): List<SavedItem> {
-            require(array.length() <= MAX_COUNT) { "Too many custom commands" }
+            require(array.length() <= MAX_COUNT) { tr(R.string.custom_too_many_custom_commands) }
             return (0 until array.length()).map { index ->
                 val entry = array.getJSONObject(index)
-                require(entry.keys().asSequence().toSet() == setOf("id", "title", "command")) { "Unexpected or missing custom command fields" }
+                require(entry.keys().asSequence().toSet() == setOf("id", "title", "command")) { tr(R.string.custom_unexpected_or_missing_custom_command_fields) }
                 val id = entry.get("id"); val title = entry.get("title")
-                require(id is String && Regex("$ITEMS:[A-Za-z0-9_-]{1,80}").matches(id) && title is String) { "Invalid custom command" }
+                require(id is String && Regex("$ITEMS:[A-Za-z0-9_-]{1,80}").matches(id) && title is String) { tr(R.string.custom_invalid_custom_command_2) }
                 validateTitle(title)
                 SavedItem(id, title, CustomSpec.decode(entry.getJSONObject("command")).encode().toString())
-            }.also { require(it.map(SavedItem::id).distinct().size == it.size) { "Duplicate custom commands" } }
+            }.also { require(it.map(SavedItem::id).distinct().size == it.size) { tr(R.string.custom_duplicate_custom_commands) } }
         }
     }
 }
@@ -343,8 +357,8 @@ internal class CustomCommandRunner(private val activity: MainActivity) {
     private fun show(dialog: String) { store.focusEpoch++; store.dialog = dialog }
     fun open(id: String) {
         library.close()
-        val item = library.items.firstOrNull { it.id == id } ?: run { store.message = "This command was removed"; return }
-        val spec = item.customSpec() ?: run { store.message = "This command can't be read. Delete it and create it again."; return }
+        val item = library.items.firstOrNull { it.id == id } ?: run { store.message = tr(R.string.custom_this_command_was_removed); return }
+        val spec = item.customSpec() ?: run { store.message = tr(R.string.custom_this_command_cant_be_read_delete_it_and); return }
         if (!library.isEnabled(id)) { library.review = item; show("custom-review"); return }
         val session = CustomSession(item, spec, SnippetSession.capture(activity, store.clips))
         library.session = session
@@ -354,47 +368,47 @@ internal class CustomCommandRunner(private val activity: MainActivity) {
         val session = library.session ?: return
         val expansion = session.expansion
         if (activity.isFinishing || !expansion.ready) return
-        val failure = if (session.item !in library.items || !library.isEnabled(session.item.id)) "This command changed or was turned off. Open it again."
+        val failure: (() -> String)? = if (session.item !in library.items || !library.isEnabled(session.item.id)) ({ tr(R.string.custom_this_command_changed_or_was_turned_off_open) })
             else launch(expansion.spec)
         session.failure = failure
         if (failure == null) { store.used(session.item.id); activity.finish() }
         else if (store.dialog != "custom-run") show("custom-run")
     }
 
-    private fun launch(spec: CustomSpec): String? = try {
+    private fun launch(spec: CustomSpec): (() -> String)? = try {
         if (spec.action == CustomAction.SHORTCUT) {
             val launcher = activity.getSystemService(LauncherApps::class.java)
-            if (!launcher.hasShortcutHostPermission()) SHORTCUT_ACCESS
+            if (!launcher.hasShortcutHostPermission()) ({ SHORTCUT_ACCESS })
             else { launcher.startShortcut(spec.packageName, spec.shortcutId, null, null, Process.myUserHandle()); null }
         } else { activity.startActivity(spec.intent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); null }
     } catch (error: RuntimeException) { explain(spec, error) }
 
-    private fun explain(spec: CustomSpec, error: RuntimeException): String {
+    private fun explain(spec: CustomSpec, error: RuntimeException): () -> String {
         val packages = activity.packageManager
         val name = spec.packageName
         if (name.isNotEmpty()) {
             try { packages.getApplicationInfo(name, 0) }
-            catch (_: PackageManager.NameNotFoundException) { return "$name isn't installed, or Android hides it from Droidcast." }
+            catch (_: PackageManager.NameNotFoundException) { return { tr(R.string.custom_isnt_installed_or_android_hides_it_from, name) } }
         }
         if (spec.className.isNotEmpty()) {
             val target = try { packages.getActivityInfo(ComponentName(name, spec.className), 0) }
-                catch (_: PackageManager.NameNotFoundException) { return "$name has no activity called ${spec.className}." }
-            if (!target.exported) return "$name doesn't let other apps open ${spec.className}."
+                catch (_: PackageManager.NameNotFoundException) { return { tr(R.string.custom_has_no_activity_called, name, spec.className) } }
+            if (!target.exported) return { tr(R.string.custom_doesnt_let_other_apps_open, name, spec.className) }
             val permission = target.permission
             if (permission != null && activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED)
-                return "Opening this needs the permission $permission, which Droidcast doesn't have."
+                return { tr(R.string.custom_opening_this_needs_the_permission_which, permission) }
         }
-        return when {
-            error is SecurityException -> "Android blocked this. The action needs a permission Droidcast doesn't have, or the app doesn't allow it."
-            error !is ActivityNotFoundException -> "Android could not start this command."
-            spec.action == CustomAction.SHORTCUT -> "This app shortcut is no longer available. Edit the command to choose another."
-            name.isNotEmpty() -> "$name can't handle this action."
-            else -> "No installed app can handle this action."
-        }
+        return { when {
+            error is SecurityException -> tr(R.string.custom_android_blocked_this_the_action_needs_a)
+            error !is ActivityNotFoundException -> tr(R.string.custom_android_could_not_start_this_command)
+            spec.action == CustomAction.SHORTCUT -> tr(R.string.custom_this_app_shortcut_is_no_longer_available)
+            name.isNotEmpty() -> tr(R.string.custom_cant_handle_this_action, name)
+            else -> tr(R.string.custom_no_installed_app_can_handle_this_action)
+        } }
     }
 
     companion object {
-        const val SHORTCUT_ACCESS = "Android shows app shortcuts only to your home app or digital assistant. Choose Droidcast as the assistant in Preferences, then try again."
+        val SHORTCUT_ACCESS get() = tr(R.string.custom_android_shows_app_shortcuts_only_to_your)
     }
 }
 

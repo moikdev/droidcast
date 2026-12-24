@@ -48,9 +48,9 @@ internal object TemplateEngine {
         val readsSelection: Boolean, val readsClipboard: Boolean
     )
 
-    open class TooLarge(message: String = "It expands to more text than Droidcast can copy. Shorten it or the snippets it includes.") :
+    open class TooLarge(message: String = tr(R.string.custom_it_expands_to_more_text_than_droidcast_can)) :
         IllegalArgumentException(message)
-    class TooManyFields : TooLarge("It asks for too many values. Use up to $MAX_ARGUMENTS arguments and $MAX_CHOICES choices, including the snippets it includes.")
+    class TooManyFields : TooLarge(tr(R.string.custom_it_asks_for_too_many_values_use_up_to, MAX_ARGUMENTS, MAX_CHOICES))
 
     /** Expands a saved snippet, resolving `{snippet:…}` against the other saved snippets. */
     fun expand(item: SavedItem, snippets: List<SavedItem>, context: Context, values: Map<String, String> = emptyMap()): Result =

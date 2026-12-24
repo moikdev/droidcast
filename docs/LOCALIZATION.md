@@ -2,7 +2,7 @@
 
 Droidcast ships the languages Tinycast ships: English, German, Spanish, French, Japanese, Korean, Portuguese, Russian and Simplified Chinese. It follows the system, or the choice in **Settings > General > Language**. If the system uses none of these, Droidcast shows English.
 
-The launcher, the built-in commands, the main Settings pages, AI, MCP servers, dictation, the dictionary and app action search are translated. [Still in English](#still-in-english) lists the rest.
+The launcher, the built-in commands, the main Settings pages, AI, MCP servers, dictation, the dictionary, app action search, notes, clips, folder search, file previews, snippets, quicklinks, custom commands and updates are translated. [Still in English](#still-in-english) lists the rest.
 
 ## How it works
 
@@ -126,14 +126,12 @@ The number is what `localize.py left` counts. It is a guess: it includes identif
 | Slice | About | Files |
 | --- | ---: | --- |
 | `calculator` | 303 | Calculator history and labels, currencies, emoji. Units and answers stay as they are, so much of `Calc…` needs nothing. Files: `EmojiUi`, `CalculatorHistoryUi`, `CalcUnits`, `CalcDates`, `CalcFacts`, `Currencies`, `CalcFormat`, `CalcZones`, `EmojiCatalog`, `EmojiSelectionActivity`, `CalculatorHistory`, `EmojiKeywordEditor`, `ExchangeRates`, `EmojiStore`, `CalcEngine`, `ColorValue`, `CalcForms` |
-| `custom` | 386 | Custom commands, snippets, quicklinks, shortcuts on the Home screen, updates. Files: `CustomCommandUi`, `CustomCommands`, `Snippets`, `AppUpdates`, `UpdateUi`, `QuicklinkEditor`, `AndroidShortcuts`, `UpdatePolicy`, `UpdateSource`, `Quicklinks`, `QuicklinkArguments`, `QuicklinkTargets`, `TemplateEngine` |
 | `backup` | 319 | Backup, import from other apps, settings file. Keys and stored titles stay English. Files: `ForeignImport`, `Backup`, `SettingsFileUi`, `BackupUi`, `SettingsFile`, `SettingsFileSchema`, `SettingsFileFormat`, `ForeignImportUi`, `AppleArchive`, `RaycastContainer`, `SettingsFilePlan`, `Lzfse` |
-| `files` | 297 | Notes, clips, folder search, file previews. Files: `FolderSearch`, `NoteTrash`, `NoteTransfer`, `ClipUi`, `NoteFormatBar`, `NoteUi`, `FilePreviewUi`, `FileRulesUi`, `NoteFind`, `ClipImages`, `FilePreview`, `FileSearchRules`, `NoteDrafts`, `FileMedia`, `FileTextIndex`, `FolderSearchUi`, `RecentDocumentQueries`, `NoteField`, `RecentDocumentGrants`, `NoteTitles`, `FolderGrantTransaction` |
 | `widgets` | 336 | Widgets, weather, calendar, camera, now playing, volume dialog. Files: `CalendarUi`, `WidgetSettings`, `Weather`, `WidgetSources`, `CameraUi`, `Widgets`, `SystemActionsUi`, `CalendarModel`, `WidgetCards`, `NowPlaying`, `Camera`, `CalendarStore` |
 | `extensions` | 665 | Everything around an extension: store, permissions, loading, forms, sign-in. The count is large because errors that extension code reads and evidence for tests are in it; both stay English. Files: the `extensions` package: `ExtensionUi`, `ExtensionRuntime`, `ExtensionWorkflowEvidence`, `ExtensionCommandLaunch`, `ExtensionWebSocket`, `ExtensionWorkflowUi`, `ExtensionFormFileUi`, `ExtensionCatalog`, `ExtensionFormFileImport`, `ExtensionAi`, `ExtensionSignIn`, `ExtensionDetailUi`, `ExtensionFormDateUi`, `ExtensionHostApis`, `ExtensionPasteCopy`, `ExtensionSvgPolicy`, `ExtensionFormDocuments`, `ExtensionGridUi`, `ExtensionHttp`, `ExtensionFiles`, `ExtensionPrompts`, `ExtensionEngineUi`, `ExtensionFormTagUi`, `ExtensionActions` and smaller ones |
 
 What `left` still counts in the AI and MCP files is prompts, words for a model, protocol errors, the names of providers and identifiers.
 
-These files keep English words on purpose: `CalcWords`, `CalcParser` and `CalcTokens` hold what the calculator reads. What `left` still counts in `PaletteUi`, `PaletteStore`, `PaletteMenus`, `PaletteDialogs`, `SettingsUi`, `Shortcuts` and `MainActivity` is identifiers, key names and product names.
+These files keep English words on purpose: `CalcWords`, `CalcParser` and `CalcTokens` hold what the calculator reads. What `left` still counts in `PaletteUi`, `PaletteStore`, `PaletteMenus`, `PaletteDialogs`, `SettingsUi`, `Shortcuts` and `MainActivity` is identifiers, key names and product names. In the files for notes, clips, folder search, snippets, quicklinks, custom commands and updates it is also stored titles (`Untitled`, which `NoteTitles.shown` translates where it is drawn), placeholders and errors that nobody sees.
 
 Until a slice is done, its screens are English in every language, and a message from it can appear in the translated launcher.

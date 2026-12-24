@@ -37,35 +37,35 @@ internal fun FileRulesSection(model: FolderSearch) {
     val ready = !model.loading && !model.changing
     var open by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    RuleSwitch("Search inside text files", "Reads the first ${FileTextIndex.MAX_FILE_BYTES / 1024} KB of each text file on this device and keeps a private copy to search. Turning this off deletes the copy.",
+    var error by remember(Languages.shown) { mutableStateOf<String?>(null) }
+    RuleSwitch(tr(R.string.files_search_inside_text_files), tr(R.string.files_reads_the_first_kb_of_each_text_file_on_this, FileTextIndex.MAX_FILE_BYTES / 1024),
         model.searchText, ready && model.enabled, "folder-text", model::changeSearchText)
-    RuleSwitch("Include hidden files", "Files and folders whose names start with a dot.", rules.includeHidden, ready, "folder-hidden") { model.changeRules(rules.copy(includeHidden = it)) }
+    RuleSwitch(tr(R.string.files_include_hidden_files), tr(R.string.files_files_and_folders_whose_names_start_with_a), rules.includeHidden, ready, "folder-hidden") { model.changeRules(rules.copy(includeHidden = it)) }
     Row(Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { open = !open }.heightIn(min = 48.dp)
-        .semantics { stateDescription = if (open) "Expanded" else "Collapsed" }.testTag("folder-ignore"), verticalAlignment = Alignment.CenterVertically) {
+        .semantics { stateDescription = if (open) tr(R.string.files_expanded) else tr(R.string.files_collapsed) }.testTag("folder-ignore"), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text("Ignored files and folders", fontSize = 13.sp)
-            Text("${rules.patterns.size} rules. A matching folder is skipped with everything in it.", fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
+            Text(tr(R.string.files_ignored_files_and_folders), fontSize = 13.sp)
+            Text(trCount(R.plurals.files_rules_a_matching_folder_is_skipped_with, rules.patterns.size), fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
         }
-        Text(if (open) "Hide" else "Show", fontSize = 12.sp, color = PaletteTheme.accent)
+        Text(if (open) tr(R.string.files_hide) else tr(R.string.files_show_rules), fontSize = 12.sp, color = PaletteTheme.accent)
     }
     if (!open) return
     fun add() {
         runCatching { rules.add(draft) }.onSuccess { model.changeRules(it); draft = ""; error = null }.onFailure { error = it.message }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(draft, { draft = it; error = null }, label = { Text("Name or pattern", fontSize = 12.sp) }, placeholder = { Text("Old backups, *.tmp or Documents/Archive", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        OutlinedTextField(draft, { draft = it; error = null }, label = { Text(tr(R.string.files_name_or_pattern), fontSize = 12.sp) }, placeholder = { Text(tr(R.string.files_old_backups_tmp_or_documents_archive), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             singleLine = true, shape = RoundedCornerShape(10.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp), modifier = Modifier.weight(1f).paletteFocusBookmark().testTag("folder-ignore-field"),
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { add() }))
-        TextButton(onClick = ::add, modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp).testTag("folder-ignore-add")) { Text("Add") }
+        TextButton(onClick = ::add, modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp).testTag("folder-ignore-add")) { Text(tr(R.string.add)) }
     }
     error?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp).testTag("folder-ignore-error").semantics { liveRegion = LiveRegionMode.Polite }) }
-    Text("Without a slash, a rule matches a name anywhere. With one, it matches the path from the folder you chose. * stands for any text.", fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp))
+    Text(tr(R.string.files_without_a_slash_a_rule_matches_a_name), fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp))
     FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         rules.patterns.forEach { pattern ->
-            Row(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "Remove") { model.changeRules(rules.remove(pattern)) }
-                .semantics(mergeDescendants = true) { contentDescription = "Remove $pattern" }.testTag("folder-rule-$pattern"), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = tr(R.string.remove)) { model.changeRules(rules.remove(pattern)) }
+                .semantics(mergeDescendants = true) { contentDescription = tr(R.string.files_remove, pattern) }.testTag("folder-rule-$pattern"), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.clip(RoundedCornerShape(8.dp)).background(PaletteTheme.control).padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(pattern, fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f, fill = false))
                     Spacer(Modifier.width(8.dp)); Glyph("close", PaletteTheme.secondary, 11)
@@ -74,5 +74,5 @@ internal fun FileRulesSection(model: FolderSearch) {
         }
     }
     if (rules.added.isNotEmpty() || rules.removedDefaults.isNotEmpty())
-        TextButton(onClick = { model.changeRules(rules.restoreDefaults()); error = null }, modifier = Modifier.heightIn(min = 48.dp).testTag("folder-ignore-restore")) { Text("Restore defaults") }
+        TextButton(onClick = { model.changeRules(rules.restoreDefaults()); error = null }, modifier = Modifier.heightIn(min = 48.dp).testTag("folder-ignore-restore")) { Text(tr(R.string.files_restore_defaults)) }
 }
