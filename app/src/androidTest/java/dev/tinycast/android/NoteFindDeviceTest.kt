@@ -134,11 +134,22 @@ class NoteFindDeviceTest {
         key(KeyEvent.KEYCODE_ENTER); compose.waitUntil(5000) { text() == "catfish dog cat\ncat" }; counts("2 of 3"); assertEquals(12 to 15, selected())
         click("note-find-replace"); compose.waitUntil(5000) { text() == "catfish dog catfish\ncat" }; counts("3 of 3")
         click("note-find-replace-all"); counts("3 replaced"); assertEquals("catfishfish dog catfishfish\ncatfish", text())
-        field().let { ui { it.undo() } }; assertEquals("catfish dog catfish\ncat", text())
+        field().let { ui { it.undo() } }; assertEquals("catfish dog catfish\ncat", text()); compose.waitUntil(5000) { count()?.contains("replaced") == false }
         field().let { ui { it.undo() } }; assertEquals("catfish dog cat\ncat", text())
         compose.waitUntil(5000) { store.notes.single { it.id == id }.body == "catfish dog cat\ncat" }
         field().let { ui { it.setText("a".repeat(NoteRules.MAX_BODY)) } }; find("a"); counts("1 of 131,072"); click("note-find-replace-all")
         compose.waitUntil(10000) { store.message?.startsWith("Nothing was replaced.") == true }; assertEquals("a".repeat(NoteRules.MAX_BODY), text())
+    }
+
+    @Test fun findGoesOnFromTheCursorOfItsOwnWindow() {
+        show(add("windows", "one two one two one")); key(KeyEvent.KEYCODE_F, ctrl); find("one"); counts("1 of 3")
+        val activity = front()
+        val other = ui { NoteField(activity, store.noteDrafts.open(store.editing!!.id), true).also { activity.addContentView(it, android.view.ViewGroup.LayoutParams(200, 200)) } }
+        try {
+            ui { other.setSelection(other.length()) }; click("note-find-next"); counts("2 of 3"); assertEquals(8 to 11, selected())
+            ui { other.setSelection(0) }; click("note-find-replace-toggle"); compose.onNodeWithTag("note-find-replacement").performTextReplacement("1"); click("note-find-replace")
+            assertEquals("one two 1 two one", text()); counts("2 of 2")
+        } finally { ui { (other.parent as android.view.ViewGroup).removeView(other) } }
     }
 
     @Test fun theLargestNoteStaysQuickWhileFinding() {
@@ -253,6 +264,17 @@ class NoteFindDeviceTest {
         val left = context.dataDir.walk().filter { it.isFile && it.length() < 20_000_000 }.filter { "quokka" in it.readText(Charsets.ISO_8859_1) }.toList()
         assertTrue("$left", left.isEmpty())
         key(KeyEvent.KEYCODE_ESCAPE); assertNull(store.dialog)
+    }
+
+    @Test fun aTextThatWasTooLongToSaveComesBackUnsaved() {
+        val id = add("too long", "short"); val full = "x" + "🌱".repeat(NoteRules.MAX_BODY / 2) + " the end"
+        ui { store.noteDrafts.open(id).body = full }
+        deleteInTheApp(id); trash(); key(KeyEvent.KEYCODE_ENTER); compose.waitUntil(5000) { store.message == "Note restored" }
+        assertEquals(full, ui { store.noteDrafts.flush(); store.noteDrafts.latest(id)!!.body }); assertNotNull(ui { store.noteDrafts.open(id).problem })
+        assertEquals("x" + "🌱".repeat(NoteRules.MAX_BODY / 2 - 1), store.notes.single { it.id == id }.body)
+        // The backup can be read again.
+        val backup = BackupCodec.decode(BackupCodec.encode(store.backupSnapshot(), BackupCategory.entries.toSet()))
+        assertTrue(backup.data.notes.any { it.id == id })
     }
 
     @Test fun aNoteThatIsBackAlreadyIsNotReplaced() {
