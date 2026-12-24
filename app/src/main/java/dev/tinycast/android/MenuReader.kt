@@ -40,7 +40,9 @@ internal class ScreenReading(val found: List<Pair<MenuAction, ScreenElement>>, v
  */
 internal class MenuReader(private val now: () -> Long) {
     private class Node(val element: ScreenElement, val path: List<Int>, val text: String?, val children: List<Node>) {
-        val custom = if (element.isVisible) element.customActions.take(MAX_CUSTOM).mapNotNull { (id, label) -> clean(label)?.let { id to it } } else emptyList()
+        private val offered = if (element.isVisible) element.customActions else emptyList()
+        val cut = offered.size > MAX_CUSTOM
+        val custom = offered.take(MAX_CUSTOM).mapNotNull { (id, label) -> clean(label)?.let { id to it } }
         val acts = element.isVisible && (element.isClickable || element.isLongClickable || custom.isNotEmpty())
         /** A row's switch often sits inside the row that is tapped. */
         val checked: Boolean? = element.checked ?: children.firstNotNullOfOrNull { child -> child.checked.takeIf { !child.acts } }
@@ -82,7 +84,7 @@ internal class MenuReader(private val now: () -> Long) {
                 element.child(index)?.let { walk(it, path + index) }?.let(children::add)
             }
         }
-        return Node(element, path, if (element.isVisible) clean(element.label) else null, children)
+        return Node(element, path, if (element.isVisible) clean(element.label) else null, children).also { if (it.cut) truncated = true }
     }
 
     /** Returns whether anything inside can be activated. */
@@ -132,14 +134,18 @@ internal class MenuReader(private val now: () -> Long) {
         private fun join(texts: List<String>) = texts.joinToString(", ").take(MAX_LABEL)
 
         /** Asks the app for this one element again, right before it is activated. */
-        fun stillOffers(element: ScreenElement, action: MenuAction): Boolean = element.refresh() && !element.isPrivate &&
-            element.isVisible && element.isEnabled && (element.checked == null || element.checked == action.checked) && element.type == action.type &&
-            // The app may have put something else in this element since it was found. Without a text of its own its name came from inside it.
-            (action.kind == MenuActionKind.CUSTOM || clean(element.label).let { it == null || it == action.title }) && when (action.kind) {
-                MenuActionKind.TAP -> element.isClickable
-                MenuActionKind.HOLD -> element.isLongClickable
-                MenuActionKind.CUSTOM -> element.customActions.any { it.first == action.customId && clean(it.second) == action.title }
-            }
+        fun stillOffers(element: ScreenElement, action: MenuAction): Boolean {
+            // Until refresh, the element still has the text it had when it was found.
+            val text = clean(element.label)
+            return element.refresh() && !element.isPrivate &&
+                element.isVisible && element.isEnabled && (element.checked == null || element.checked == action.checked) && element.type == action.type &&
+                // The app may have put something else in this element since, such as another message with the same "Archive" action.
+                clean(element.label) == text && when (action.kind) {
+                    MenuActionKind.TAP -> element.isClickable
+                    MenuActionKind.HOLD -> element.isLongClickable
+                    MenuActionKind.CUSTOM -> element.customActions.any { it.first == action.customId && clean(it.second) == action.title }
+                }
+        }
 
         fun search(actions: List<MenuAction>, query: String): List<MenuAction> = if (query.isBlank()) actions else actions.mapNotNull { action ->
             val detail = CommandSearch.score(query, action.detail).let { if (it < 0) -1 else it / 2 }
