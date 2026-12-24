@@ -64,6 +64,7 @@ internal fun NoteEditor(store: PaletteStore, run: (Command) -> Unit, close: () -
     // A new note has its identity from the start, so rotation and a restarted process come back to it.
     SideEffect { if (store.dialog == "note" && store.editing?.id != draft.key) store.editing = SavedItem(draft.key, "", "") }
     fun leave() {
+        store.noteFind.close()
         drafts.flush()
         if (draft.problem != null) store.message = "This note is not saved yet. ${draft.problem}"
         close()
@@ -94,7 +95,7 @@ private fun NoteWindow(store: PaletteStore, run: (Command) -> Unit, close: () ->
     // A note deleted elsewhere is gone from here too.
     val draft = remember(drafts.windowNote, store.notes.any { it.id == drafts.windowNote }) { drafts.open(drafts.windowNote) }
     var switching by remember { mutableStateOf(false) }
-    fun show(key: String) { drafts.flush(); drafts.showInWindow(key) }
+    fun show(key: String) { store.noteFind.close(); drafts.flush(); drafts.showInWindow(key) }
     MaterialTheme(colorScheme = PaletteTheme.materialColors()) {
         CompositionLocalProvider(LocalContentColor provides PaletteTheme.ink) {
             PaletteMenuHost(store, feedback = true) {
@@ -114,7 +115,7 @@ private fun NoteWindow(store: PaletteStore, run: (Command) -> Unit, close: () ->
                             PaletteChoice("note-switch", "Switch note…", icon = "search", enabled = store.notes.isNotEmpty(), shortcut = listOf("Ctrl", "P")) { switching = true }), run = run)
                         PaletteChoiceMenu(switching, { switching = false }, if (!switching) emptyList() else store.notes.map { item ->
                             PaletteChoice("switch-${item.id}", NoteTitles.display(item), checked = item.id == draft.key) { show(item.id) }
-                        }, title = "Switch note", searchable = true, noun = "notes")
+                        }, title = "Switch note", searchable = true, noun = "notes", search = { NoteSearch.find(store.notes, it).map { id -> "switch-$id" } })
                     }
                 }
             }
@@ -133,7 +134,9 @@ private fun Modifier.noteKeys(draft: NoteDraft, store: PaletteStore, done: () ->
         val plain = control && !it.isAltPressed && !it.isShiftPressed
         when {
             it.type != KeyEventType.KeyDown -> false
-            it.key == Key.Escape -> { close(); true }
+            it.key == Key.Escape -> { if (store.noteFind.showing(draft)) store.noteFind.leave() else close(); true }
+            plain && it.key == Key.F || control && !it.isAltPressed && it.key == Key.G && !store.noteFind.showing(draft) -> { store.noteFind.open(draft); true }
+            control && !it.isAltPressed && it.key == Key.G -> { store.noteFind.step(draft, back = it.isShiftPressed); true }
             plain && (it.key == Key.S || it.key == Key.Enter) -> { store.noteDrafts.flush(); done(); true }
             control && it.isShiftPressed && !it.isAltPressed && it.key == Key.E -> { draft.preview = !draft.preview; true }
             control && it.isAltPressed && !it.isShiftPressed && it.key == Key.T -> { store.noteDrafts.run { if (formats) formattingBar = !formattingBar }; true }
@@ -148,23 +151,38 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
     var menu by remember { mutableStateOf(false) }
     // Kept out of the preview, so its buttons do nothing there.
     var field by remember(draft) { mutableStateOf<NoteField?>(null) }
-    LaunchedEffect(field) { field?.focusForTyping(keyboard = draft.base == null && !draft.dirty) }
-    ReturnToText(menu, field)
+    val find = store.noteFind
+    val finding = find.showing(draft)
+    LaunchedEffect(field) { if (!find.showing(draft)) field?.focusForTyping(keyboard = draft.base == null && !draft.dirty) }
+    ReturnToText(menu, field.takeUnless { finding })
+    DisposableEffect(find, field, finding) {
+        find.field = field
+        field?.find = find.takeIf { finding }
+        onDispose { field?.find = null; if (find.field === field) find.field = null }
+    }
+    val context = LocalContext.current
+    LaunchedEffect(field) { field?.openLink = { openNoteLink(context, store, it) } }
     val lifecycle = LocalLifecycleOwner.current
     DisposableEffect(lifecycle, draft) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) drafts.flush() }
         lifecycle.lifecycle.addObserver(observer)
         onDispose { lifecycle.lifecycle.removeObserver(observer) }
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
-        // As in Tinycast, the interface size changes neither the title nor the text of a note.
-        val name = Modifier.weight(1f)
-        InterfaceScale(1f) {
-            if (draft.preview) Text(draft.displayTitle, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = name.padding(start = 2.dp).semantics { heading() })
-            else key(draft) { NoteTitle(draft, name) { field?.focusForTyping(keyboard = false) } }
+    Column(Modifier.fillMaxWidth().paletteHeaderSurface()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
+            // As in Tinycast, the interface size changes neither the title nor the text of a note.
+            val name = Modifier.weight(1f)
+            InterfaceScale(1f) {
+                if (draft.preview) Text(draft.displayTitle, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = name.padding(start = 2.dp).semantics { heading() })
+                else key(draft) { NoteTitle(draft, name) { field?.focusForTyping(keyboard = false) } }
+            }
+            TextButton(onClick = { draft.preview = !draft.preview }, modifier = Modifier.heightIn(min = 48.dp).testTag("note-preview")) { Text(if (draft.preview) "Edit" else "Preview") }
         }
-        TextButton(onClick = { draft.preview = !draft.preview }, modifier = Modifier.heightIn(min = 48.dp).testTag("note-preview")) { Text(if (draft.preview) "Edit" else "Preview") }
+        if (finding) {
+            HorizontalDivider(color = PaletteTheme.separator)
+            NoteFindBar(find, draft, { store.message = it }, find::leave)
+        }
     }
     HorizontalDivider(color = PaletteTheme.separator)
     val area = Modifier.weight(1f)
@@ -174,10 +192,12 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
     Column(Modifier.fillMaxWidth().paletteFooterSurface().testTag("palette-footer").padding(horizontal = 8.dp, vertical = 4.dp)) {
         draft.problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("note-problem")) }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Next to the keyboard there is no room for both the second row of the find bar and this one.
+        if (!finding || !find.replacing) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.paletteFocusBookmark().size(48.dp).semantics { contentDescription = "Note options" }.testTag("note-menu")) { Glyph("menu", PaletteTheme.ink, 22) }
                 PaletteChoiceMenu(menu, { menu = false }, options +
+                    PaletteChoice("note-find-open", "Find in this note", icon = "search", shortcut = listOf("Ctrl", "F")) { find.open(draft) } +
                     PaletteChoice("note-export", "Export note", icon = "folder", enabled = draft.base != null || draft.dirty) { run(Command("note-export", "", "", payload = draft.key)) } +
                     PaletteChoice("note-formats", "Format while typing", checked = drafts.formats) { drafts.formats = !drafts.formats }, title = "Note options")
             }
@@ -225,9 +245,14 @@ private fun NoteBody(draft: NoteDraft, formats: Boolean, modifier: Modifier, sho
     }, modifier.fillMaxWidth().clipToBounds().testTag("editor-body"), onRelease = { shown(null) })
 }
 
+private fun openNoteLink(context: android.content.Context, store: PaletteStore, target: String) {
+    try { openExtensionLink(context, target) }
+    catch (_: IllegalArgumentException) { store.message = "Droidcast can’t open this kind of link." }
+    catch (e: IllegalStateException) { store.message = e.message }
+}
+
 @Composable
 private fun NotePreview(store: PaletteStore, draft: NoteDraft, modifier: Modifier) {
-    fun say(message: String?) { store.message = message }
     val context = LocalContext.current
     // The platform field leaves the keyboard open when it goes away.
     val keyboard = LocalSoftwareKeyboardController.current
@@ -237,11 +262,7 @@ private fun NotePreview(store: PaletteStore, draft: NoteDraft, modifier: Modifie
         val source = draft.body
         value = if (source.length > NoteRules.MAX_BODY) NoteDocument(source, emptyList()) else withContext(Dispatchers.Default) { NoteMarkdown.parse(source) }
     }
-    val open: (MarkdownLink) -> Unit = { link ->
-        try { openExtensionLink(context, link.destination) }
-        catch (_: IllegalArgumentException) { say("Droidcast can’t open this kind of link.") }
-        catch (e: IllegalStateException) { say(e.message) }
-    }
+    val open: (MarkdownLink) -> Unit = { openNoteLink(context, store, it.destination) }
     val current = document
     val tables = remember { mutableStateMapOf<Int, ScrollState>() }
     if (current == null || current.rows.isEmpty()) {

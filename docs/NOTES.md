@@ -7,6 +7,8 @@ Plain Markdown text with a native preview, file import and export, and a window 
 - **Undo** and **Redo** are the way back from a change. An empty new note is not saved.
 - **Preview** (Ctrl+Shift+E) switches between writing and the rendered note.
 - A note without a title is listed by its first line. **Search notes** in the palette shows only notes.
+- **Find in this note** (Ctrl+F) finds and replaces text in the open note.
+- **Delete** moves a note to **Recently deleted notes**, where it can be restored for 30 days.
 - **Open the note window**, also in a note's Actions, starts a separate resizable task. Keep it in Recents, put it in split screen, or float it where the device offers freeform windows. It switches between notes, and always shows the same text as the palette. It needs no overlay permission, so it does not stay above other apps on a device without freeform windows.
 - **Import notes** reads one or more files from Android's file picker. **Export note** writes one `.md` file, and **Export all notes** writes a ZIP with one `.md` file per note. Exports use the text as last typed.
 
@@ -22,6 +24,7 @@ Headings, bold, italic, strikethrough, inline code, links, lists, tasks, quotes,
 | `[]` and Space | Starts a task |
 | Paste a web address over a selection | Makes the selection a link |
 | Tap or click on `[ ]` | Ticks the task |
+| Tap or click on a link | Opens it, unless the cursor is in the same line |
 
 | Action | Shortcut |
 | --- | --- |
@@ -30,6 +33,7 @@ Headings, bold, italic, strikethrough, inline code, links, lists, tasks, quotes,
 | Numbered, bullet, task list | Ctrl+Shift+7, 8, 9 |
 | Heading 1, 2, 3, or text | Ctrl+Alt+1, 2, 3, 0 |
 | Code block | Ctrl+Alt+C |
+| Find in this note, next match, previous match | Ctrl+F, Ctrl+G, Ctrl+Shift+G |
 | Undo, redo | Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y |
 | Show or hide the formatting bar | Ctrl+Alt+T |
 | In the note window: new note, switch note, close | Ctrl+N, Ctrl+P, Ctrl+W |
@@ -37,6 +41,35 @@ Headings, bold, italic, strikethrough, inline code, links, lists, tasks, quotes,
 The formatting bar has the same actions for touch, and buttons to move a list item in or out. A button is lit when the cursor is in that kind of text, and pressing it again removes the formatting. When the bar is hidden, its place shows the number of words and characters. These keys work only in a note. With global shortcuts turned on, a shortcut you set for a command comes first.
 
 A keyboard that is composing a word, as Chinese, Japanese and Korean keyboards do, gets Enter, Tab, Space and Backspace first.
+
+As in Tinycast, a tap in the line that has the cursor moves the cursor, so a link there can be edited. For a named link, the name opens it and its address does not. Links open only for `http`, `https`, `mailto` and `geo`. They do not open here while **Format while typing** is off, or in a line over 4,096 characters. Preview opens those.
+
+## Find and replace
+
+**Find in this note** is in the note options and on Ctrl+F, in the palette and in the note window.
+
+- The bar shows which match you are on and how many there are. Every match on the screen is marked, and the current one also has an outline.
+- Enter goes to the next match and Shift+Enter to the previous one. After the last match it starts again at the first.
+- Upper and lower case are the same. Accents are not: "creme" does not find "crème".
+- The arrows button in the bar shows **Replace with**. **Replace** changes the current match and goes to the next one. **Replace all** is one step for Undo. While this row is open, the formatting bar is hidden.
+- Escape or Back closes the bar first, and then the note. The last match stays selected.
+- The bar is for writing. From Preview, Ctrl+F goes back to the text.
+
+Tinycast shows the find bar of macOS, which also has Replace.
+
+**Switch note** (Ctrl+P in the note window) finds words in titles and in the text of notes. Every word must be there, and here neither case nor accents matter. Notes with the words in their title come first. A list shows up to 200 notes found by their text.
+
+## Recently deleted notes
+
+Tinycast moves a deleted note to the Mac's Trash. Android has no Trash for the data of an app, so Droidcast keeps deleted notes itself. The command **Recently deleted notes** lists them, newest first.
+
+- The text of a deleted note stays on this device for 30 days, and anyone who can open Droidcast can restore and read it. After that it is erased, the next time Droidcast starts or the list opens.
+- **Restore note** puts the note back with its pin, alias and keyboard shortcut. Links and home screen icons for the note work again. If something else uses the alias or the keyboard shortcut by then, the note comes back without it and Droidcast says so.
+- If the note is already back with other text, for example from a backup, the deleted one becomes a separate note.
+- **Erase now** and **Erase all** delete the file with the text. Droidcast keeps no other copy. The storage is not overwritten, so this is the same as deleting any file on Android.
+- Search, the Switch note list and backups leave deleted notes out.
+- Notes that a backup removes with Replace do not go to this list.
+- If the copy cannot be stored, for example because storage is full, the note is not deleted.
 
 ## Saving
 
@@ -46,7 +79,7 @@ A note is saved 300 ms after the last change, as in Tinycast, and at once when y
 - If the note was changed by something else in the meantime, the copy becomes a new note with "(recovered)" in its title. It does not replace the newer text.
 - If a note cannot be saved, for example because it is too long or storage is full, the reason is shown under the text. The text is kept, and saving is tried again.
 - The palette and the note window edit the same text, so neither overwrites the other.
-- Undo history is kept in memory until the app stops. It also survives rotation. There is no older version to return to after that, and a deleted note cannot be restored. Tinycast moves deleted notes to the Trash.
+- Undo history is kept in memory until the app stops. It also survives rotation. There is no older version to return to after that.
 
 ## Preview
 
@@ -82,9 +115,6 @@ Compared with Tinycast's notes on macOS:
 
 - A folder of note files kept in step with the app, and importing a ZIP. Tinycast keeps every note as a file. Here notes are stored in the app.
 - Hiding the Markdown markers outside the cursor's line, and drawing checkboxes, tables and code blocks while writing. Preview shows those.
-- Opening a link from the text being written. Preview opens it.
-- Finding text inside a note, and searching note text in the Switch note list. The palette does search note text.
-- Restoring a deleted note.
 - A window that always stays on top. That needs the permission to display over other apps.
 
 ## Verified on Android
@@ -112,5 +142,3 @@ The preview, import and split screen are unchanged and were captured with the ve
 | ![Rendered note](screenshots/notes/tablet-preview-ticked.png) | ![Import report](screenshots/notes/tablet-import-report.png) | ![Other blocks](screenshots/notes/phone-preview-blocks.png) |
 
 Freeform windows were not checked, because the emulator did not offer them.
-
-With the keyboard open, Back leaves the editor instead of only hiding the keyboard ([#165](https://github.com/moikdev/droidcast/issues/165)). The note is saved.

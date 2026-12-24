@@ -3,6 +3,10 @@ package dev.tinycast.android
 import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
 import android.text.Editable
 import android.text.InputType
 import android.text.Spanned
@@ -23,10 +27,12 @@ import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputConnectionWrapper
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.ScrollView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toArgb
+import dev.tinycast.android.extensions.extensionLinkUri
 import kotlin.math.abs
 
 /**
@@ -40,6 +46,7 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
     private val beforeDraw = ViewTreeObserver.OnPreDrawListener {
         if (formats && styler.cover()) return@OnPreDrawListener false
         if (follow >= 0 && !isLayoutRequested) bringPointIntoView(follow.coerceAtMost(length()))
+        if (revealing && !isLayoutRequested) revealing = showSelection()
         true
     }
     var formatting by mutableStateOf(NoteFormatting()); private set
@@ -52,9 +59,22 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
     private var changedAt = 0
     private var added = 0
     private var pressedBox: NoteLine? = null
+    private var pressedLink: String? = null
+    private var pressedX = 0f
+    private var pressedY = 0f
+    var openLink: (String) -> Unit = {}
+    /** Set while the find bar is open. */
+    var find: NoteFind? = null
+        set(value) { field = value; revealing = value != null && value.current >= 0; invalidate() }
+    private var revealing = false
+    private val matchPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val matchPath = Path()
+    private val window = Rect()
     /** Where the cursor went, until a frame shows it there. */
     private var follow = 0
-    private val resized = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom -> if (bottom - top < oldBottom - oldTop && isFocused) bringCaretIntoView() }
+    private val resized = View.OnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+        if (bottom - top < oldBottom - oldTop) { if (isFocused) bringCaretIntoView() else if ((find?.current ?: -1) >= 0) { revealing = true; invalidate() } }
+    }
 
     init {
         id = R.id.note_text
@@ -87,11 +107,14 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         draft.views += this
         viewTreeObserver.addOnPreDrawListener(beforeDraw)
         (parent as? View)?.addOnLayoutChangeListener(resized)
+        // Only the matches on screen are marked, so scrolling needs a new drawing.
+        (parent as? View)?.setOnScrollChangeListener { _, _, _, _, _ -> if (find != null) invalidate() }
     }
     override fun onDetachedFromWindow() {
         draft.views -= this
         viewTreeObserver.removeOnPreDrawListener(beforeDraw)
         (parent as? View)?.removeOnLayoutChangeListener(resized)
+        (parent as? View)?.setOnScrollChangeListener(null)
         super.onDetachedFromWindow()
     }
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(info); info.hintText = "Note" }
@@ -112,6 +135,7 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         if (edit.old == edit.new) return
         stripStyles(text, changedAt, changedAt + added)
         styler.changed(source, edit)
+        find?.edited(edit)
         draft.typed(edit, source, before, this, whole = gesture)
         report()
     }
@@ -125,6 +149,7 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         syncing = true
         try { text.replace(edit.start, edit.start + edit.old.length, edit.new) } finally { syncing = false }
         styler.changed(text.toString(), edit)
+        find?.edited(edit)
         report()
     }
     override fun onSelectionChanged(start: Int, end: Int) {
@@ -182,6 +207,49 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
     }
     private fun bringCaretIntoView() { follow = selectionEnd.coerceAtLeast(0); invalidate() }
 
+    // MARK: Find
+
+    /** Selects a match and scrolls to it, also while the focus is in the find bar. */
+    fun reveal(match: NoteSpan) { select(match); revealing = true; invalidate() }
+    fun replace(span: NoteSpan, with: String) = finishingWord { (span.start + with.length).let { put(NoteEditPlan(span.start, span.end, with, NoteSpan(it, it))) } }
+
+    /** True when it scrolled. Lines that get their styles on the way can move the match again. */
+    private fun showSelection(): Boolean {
+        val scroll = parent as? ScrollView ?: return false
+        val layout = layout ?: return false
+        val span = selection()
+        val top = totalPaddingTop + layout.getLineTop(layout.getLineForOffset(span.start))
+        val bottom = totalPaddingTop + layout.getLineBottom(layout.getLineForOffset(span.end))
+        if (top >= scroll.scrollY && bottom <= scroll.scrollY + scroll.height) return false
+        val before = scroll.scrollY
+        scroll.scrollTo(0, (top + bottom - scroll.height) / 2)
+        return scroll.scrollY != before
+    }
+    override fun onDraw(canvas: Canvas) {
+        find?.let { drawMatches(canvas, it) }
+        super.onDraw(canvas)
+    }
+    private fun drawMatches(canvas: Canvas, find: NoteFind) {
+        val layout = layout ?: return
+        if (find.matches.size == 0 || !getLocalVisibleRect(window)) return
+        val first = layout.getLineStart(layout.getLineForVertical(window.top - totalPaddingTop))
+        val last = layout.getLineEnd(layout.getLineForVertical(window.bottom - totalPaddingTop))
+        val stroke = 1.5f * resources.displayMetrics.density
+        canvas.save(); canvas.translate(totalPaddingLeft.toFloat(), totalPaddingTop.toFloat())
+        for (index in find.matches.within(first, last)) {
+            val match = find.matches[index]
+            if (match.end > length()) break
+            layout.getSelectionPath(match.start, match.end, matchPath)
+            val current = index == find.current
+            matchPaint.style = Paint.Style.FILL
+            matchPaint.color = (if (current) PaletteTheme.tint(0x99FF9F0A, 0xBFFF9F0A) else PaletteTheme.tint(0x4DFFD60A, 0x73FFD60A)).toArgb()
+            canvas.drawPath(matchPath, matchPaint)
+            // The current one also differs in shape, not only in color.
+            if (current) { matchPaint.style = Paint.Style.STROKE; matchPaint.strokeWidth = stroke; matchPaint.color = PaletteTheme.ink.toArgb(); canvas.drawPath(matchPath, matchPaint) }
+        }
+        canvas.restore()
+    }
+
     // MARK: Keys
 
     override fun onCreateInputConnection(info: EditorInfo): InputConnection? = super.onCreateInputConnection(info)?.let { connection ->
@@ -229,13 +297,13 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         else -> super.onTextContextMenuItem(id)
     }
 
-    // MARK: Checkboxes
+    // MARK: Checkboxes and links
 
     /** A tap on `[ ]` ticks it and leaves the cursor where it was. */
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) pressedBox = boxAt(event.x, event.y)
-        val box = pressedBox ?: return super.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) { pressedBox = boxAt(event.x, event.y); pressedLink = linkAt(event.x, event.y); pressedX = event.x; pressedY = event.y }
+        val box = pressedBox ?: return onLinkTouch(event) || super.onTouchEvent(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_UP -> {
                 pressedBox = null
@@ -244,6 +312,34 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
             MotionEvent.ACTION_CANCEL -> pressedBox = null
         }
         return true
+    }
+    /** True when a tap opened a link. Until then Android sees every event, so holding and scrolling work as elsewhere. */
+    private fun onLinkTouch(event: MotionEvent): Boolean {
+        val link = pressedLink ?: return false
+        val slop = ViewConfiguration.get(context).scaledTouchSlop
+        if (event.pointerCount > 1 || abs(event.x - pressedX) > slop || abs(event.y - pressedY) > slop || event.eventTime - event.downTime >= ViewConfiguration.getLongPressTimeout()) pressedLink = null
+        else if (event.actionMasked == MotionEvent.ACTION_UP) {
+            pressedLink = null
+            // Android must not also put the cursor there and open the keyboard.
+            MotionEvent.obtain(event).let { it.action = MotionEvent.ACTION_CANCEL; super.onTouchEvent(it); it.recycle() }
+            openLink(link)
+            return true
+        }
+        return false
+    }
+    /** As in Tinycast, a link opens unless the cursor is in its line. There a tap moves the cursor, so the link can be edited. */
+    private fun linkAt(x: Float, y: Float): String? {
+        val layout = layout ?: return null
+        if (!formats || styler.markdown.text.length != length()) return null
+        val row = layout.getLineForVertical(y.toInt() - totalPaddingTop)
+        val across = x - totalPaddingLeft
+        if (y - totalPaddingTop !in layout.getLineTop(row).toFloat()..layout.getLineBottom(row).toFloat() || across !in layout.getLineLeft(row)..layout.getLineRight(row)) return null
+        val near = layout.getOffsetForHorizontal(row, across)
+        val line = styler.markdown.lines[styler.markdown.indexAt(layout.getLineStart(row))]
+        if (line.contentEnd - line.start > NoteStyler.MAX_LINE) return null
+        if (isFocused && styler.markdown.indexAt(line.start) in styler.markdown.indexesOf(selection())) return null
+        val link = styler.markdown.linkAt(line, near) ?: return null
+        return link.takeIf { runCatching { extensionLinkUri(it) }.isSuccess }
     }
     private fun boxAt(x: Float, y: Float): NoteLine? {
         val layout = layout ?: return null

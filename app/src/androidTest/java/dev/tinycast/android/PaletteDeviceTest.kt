@@ -203,7 +203,8 @@ class PaletteDeviceTest {
         compose.onNodeWithTag("action-Delete from Droidcast").assertIsSelected().assertIsDisplayed()
         key(KeyEvent.KEYCODE_ENTER)
         compose.onNodeWithTag("confirm-delete").performClick()
-        assertFalse(compose.activity.store.notes.any { it.id == id })
+        // Its copy among the deleted notes is written first.
+        compose.waitUntil(5000) { compose.activity.store.notes.none { it.id == id } }
         assertFalse(id in compose.activity.store.aliases)
     }
     @Test fun documentPickerGrantsAndStoresRecentFile() {
