@@ -4,7 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.widget.EditText
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -145,6 +147,26 @@ class AppearanceDeviceTest {
         compose.waitForIdle(); assertDark("palette-screen")
         night(false); compose.waitForIdle()
         assertDark("palette-screen")
+    }
+
+    @Test fun aLongNoteStaysReadableWhenTheModeChangesWhileItIsOpen() {
+        val main = launch<MainActivity>()
+        val store = (main.activity() as MainActivity).store
+        compose.waitUntil(10000) { !store.loading }
+        // Long notes use Android's own text field, which does not redraw with Compose.
+        fun field(): EditText = main.activity().findViewById(R.id.note_text)
+        try {
+            compose.runOnUiThread { store.noteDrafts.open(null).body = "word ".repeat(4_000); store.dialog = "note" }
+            compose.waitForIdle()
+            val opened = field()
+            for (mode in listOf(AppearanceMode.LIGHT, AppearanceMode.DARK)) {
+                compose.runOnUiThread { Appearance.mode = mode }
+                compose.waitForIdle()
+                assertSame("The field keeps its cursor and undo history", opened, field())
+                assertEquals("$mode text", PaletteTheme.ink.toArgb(), opened.currentTextColor)
+                assertEquals("$mode placeholder", PaletteTheme.secondary.toArgb(), opened.currentHintTextColor)
+            }
+        } finally { compose.runOnUiThread { store.noteDrafts.run { discard(open(null)) } } }
     }
 
     @Test fun replaceWithEmojiFollowsTheChoice() {

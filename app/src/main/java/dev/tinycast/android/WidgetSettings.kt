@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -152,7 +153,7 @@ internal fun ClockSettings(store: PaletteStore) {
         }
     }
     if (zones.size >= WidgetLayout.ZONE_LIMIT) { Note("Remove a clock to add another. Droidcast keeps up to ${WidgetLayout.ZONE_LIMIT}."); return }
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     Spacer(Modifier.height(8.dp))
     SearchField("Add a city or time zone", query, "clock-search", { query = it })
     val matches = remember(query, zones, locale) { findZones(query, zones, locale) }
@@ -168,8 +169,8 @@ internal fun WeatherSettings(store: PaletteStore) {
     val search = remember { CitySearch(context.applicationContext) }
     val tasks = rememberCoroutineScope()
     val place = widgets.place
-    var changing by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    var changing by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     var matches by remember { mutableStateOf<List<CitySearch.Match>>(emptyList()) }
     var message by remember { mutableStateOf<String?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }

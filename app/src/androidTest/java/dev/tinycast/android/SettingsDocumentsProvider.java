@@ -32,6 +32,7 @@ public final class SettingsDocumentsProvider extends DocumentsProvider {
     private static volatile long slowMillis;
     private static volatile long slowWriteMillis;
     private static volatile int cutAfter = -1;
+    private static volatile boolean refuseWrites;
     private static volatile int writes;
 
     private static File folder(Context context) { File dir = new File(context.getFilesDir(), "settings-documents"); dir.mkdirs(); return dir; }
@@ -60,6 +61,7 @@ public final class SettingsDocumentsProvider extends DocumentsProvider {
         File file = body(getContext(), id);
         if (!file.isFile()) throw new FileNotFoundException("Missing document");
         if (!mode.contains("w")) return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        if (refuseWrites) throw new FileNotFoundException("Storage is offline");
         writes++;
         if (cutAfter >= 0) return cutShort(file, cutAfter);
         HandlerThread thread = new HandlerThread("settings-document-close"); thread.start();
@@ -102,9 +104,10 @@ public final class SettingsDocumentsProvider extends DocumentsProvider {
                     case "revoke": context.revokeUriPermission(uri, ACCESS); break;
                     case "slow": slowMillis = extras.getLong("millis"); break;
                     case "slowWrites": slowWriteMillis = extras.getLong("millis"); break;
+                    case "refuseWrites": refuseWrites = extras.getBoolean("on"); break;
                     case "cut": cutAfter = extras.getInt("bytes"); break;
                     case "writes": result.putInt("count", writes); break;
-                    case "clear": slowMillis = 0; slowWriteMillis = 0; cutAfter = -1; File[] files = folder(context).listFiles(); if (files != null) for (File file : files) file.delete(); break;
+                    case "clear": slowMillis = 0; slowWriteMillis = 0; cutAfter = -1; refuseWrites = false; File[] files = folder(context).listFiles(); if (files != null) for (File file : files) file.delete(); break;
                     default: throw new IllegalArgumentException(method);
                 }
             } catch (IOException e) { throw new IllegalStateException(e); }
