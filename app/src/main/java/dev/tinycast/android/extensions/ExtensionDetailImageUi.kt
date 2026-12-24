@@ -127,14 +127,17 @@ internal fun NativeDetailImage(source: String, alternative: String, images: Exte
     DisposableEffect(view, refresh) { onDispose { view.removeCallbacks(refresh) } }
     LaunchedEffect(source, images, started) { refreshAfterPlacement() }
     var aspect by remember(source) { mutableFloatStateOf(1.6f) }
-    val observed by produceState(DetailImageResult(source), source, images, visible, started, inline, Appearance.dark) {
+    val observed by produceState(DetailImageResult(source), source, images, images.version(source), visible, started, inline, Appearance.dark) {
         val generation = trace?.let { ++it.generation } ?: 0
         fun phase(value: String) {
             if (trace != null && trace.generation == generation) trace.phase = value
             trace?.event("producer-$value", generation)
         }
-        value = DetailImageResult(source)
-        trace?.event("state-reset", generation, value, value.bitmap != null)
+        // A picture that is only read again stays until the new one is ready.
+        if (!visible || !started || value.source != source || value.bitmap == null) {
+            value = DetailImageResult(source)
+            trace?.event("state-reset", generation, value, value.bitmap != null)
+        }
         if (request == null) {
             phase("invalid-request"); value = DetailImageResult(source, failed = true)
             trace?.event("state-unavailable", generation, value)
