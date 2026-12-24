@@ -12,7 +12,8 @@ Plain Markdown text with a native preview, file import and export, and a window 
 Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, task checkboxes, quotes, code blocks, tables, rules and links. Ticking a checkbox changes only that `[ ]` in the source, and is saved with the note. A single line break stays a line break.
 
 - HTML is shown as text and never runs.
-- A table cell shows its first 4,000 characters. The rest stays in the note.
+- A table cell shows its first 4,000 characters, and its first 40 links can be tapped. The rest stays in the note.
+- A table with more than 40 columns shows as its Markdown text.
 - Nothing is loaded from the network. An image shows as a link with its description.
 - A link opens only after a tap, and only for `http`, `https`, `mailto` and `geo`. Any other kind is explained and stays closed.
 
