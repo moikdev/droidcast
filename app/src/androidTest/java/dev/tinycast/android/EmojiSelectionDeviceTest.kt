@@ -60,6 +60,7 @@ class EmojiSelectionDeviceTest {
     }
 
     private fun choose(showSearch: Boolean = false) {
+        compose.onNode(hasSetTextAction()).assertAutoCorrect("Emoji replacement search", false)
         compose.onNode(hasSetTextAction()).performTextReplacement(glyph)
         compose.waitUntil(15000) { compose.onAllNodesWithText(glyph).fetchSemanticsNodes().any {
             it.config.contains(androidx.compose.ui.semantics.SemanticsActions.OnClick)

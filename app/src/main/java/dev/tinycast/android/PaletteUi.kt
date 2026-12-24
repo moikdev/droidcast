@@ -121,7 +121,12 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         var searchFocused by remember { mutableStateOf(false) }
         var keyboardRequested by launcherKeyboard
         val list = launcherList
-        val results by remember(store) { derivedStateOf { store.results() } }
+        val results by remember(store) {
+            var shown = emptyList<Command>()
+            // Running a command changes its rank. A closing palette keeps the list it shows:
+            // sorting it again would only hold up the screen that is opening.
+            derivedStateOf { if (store.closing && shown.isNotEmpty()) shown else store.results().also { shown = it } }
+        }
         val resultSelected = results.getOrNull(store.selected.coerceIn(0, (results.size - 1).coerceAtLeast(0)))
         val selected = if (store.dialog in setOf("actions", "alias", "delete")) store.actionCommand ?: resultSelected else resultSelected
         val shortcutEngine = remember { ShortcutEngine() }
@@ -301,7 +306,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         if (next.text != store.query) store.search(next.text)
                     },modifier=Modifier.weight(1f).heightIn(min=48.dp).paletteFocusBookmark(focus).onFocusChanged { searchFocused = it.isFocused }.testTag("search"),
                         textStyle=TextStyle(color=PaletteTheme.ink,fontSize=20.sp,lineHeight=26.sp),singleLine=true,cursorBrush=SolidColor(PaletteTheme.accent),
-                        keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search,showKeyboardOnFocus=!wide || keyboardRequested),keyboardActions=KeyboardActions(onSearch={activateCurrent()}),
+                        keyboardOptions=KeyboardOptions(autoCorrectEnabled=false,imeAction=ImeAction.Search,showKeyboardOnFocus=!wide || keyboardRequested),keyboardActions=KeyboardActions(onSearch={activateCurrent()}),
                         decorationBox={inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.CenterStart){if(store.query.isEmpty())Text("Search for apps and commands…",color=PaletteTheme.secondary,fontSize=20.sp,lineHeight=26.sp,maxLines=1,overflow=TextOverflow.Ellipsis);inner()}})
                     SearchClearButton(store.query.isNotEmpty(), Triple(store, searchEpoch, windowFocused), "search-clear",
                         current = { store.query.isNotEmpty() && store.focusEpoch == searchEpoch && store.dialog == null &&
@@ -310,7 +315,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         searchValue = TextFieldValue("")
                         store.search("")
                     }
-                    if (wide) SearchKeyboardButton(imeVisible, Triple(store, searchEpoch, windowFocused), "search-keyboard", focus,
+                    if (wide) SearchKeyboardButton(imeVisible, Triple(store, searchEpoch, windowFocused), "search-keyboard", focus, searchFocused,
                         current = { store.focusEpoch == searchEpoch && store.dialog == null && store.textReview == null &&
                             !store.backupBusy && ShortcutRuntime.recordingOwner == null && !menu && paletteMenus.current == null },
                         requested = { keyboardRequested = it })

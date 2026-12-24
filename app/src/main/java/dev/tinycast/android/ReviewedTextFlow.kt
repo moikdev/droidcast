@@ -50,8 +50,9 @@ internal fun PaletteStore.receiveTextReview(origin: TextInputOrigin, decode: () 
     // Replacement happens before decoding, including malformed replacement intents.
     TextReviewOwnership.claim(this)
     extensions.close()
+    textAction?.stop(); textAction = null
     extensionReturnTo = null; extensionSetupFromRun = false
-    discardEditorDraft(); editing = null; actionCommand = null; message = null
+    discardEditorDraft(); editing = null; actionCommand = null; message = null; snippetSession = null
     val flow = TextReviewFlow(origin)
     textReview = flow
     try {

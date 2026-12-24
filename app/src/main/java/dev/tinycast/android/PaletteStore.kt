@@ -72,6 +72,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     var focusEpoch by mutableIntStateOf(0)
     /** The window this palette opened over, kept until the palette leaves the screen. See [PasteIntoApp]. */
     internal var pasteTarget: Int? = null
+    var closing = false
     var extensionReturnTo: String? = null
     var extensionSetupFromRun = false
     internal var textReview by mutableStateOf<TextReviewFlow?>(null)
@@ -409,7 +410,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
 
     fun results(): List<Command> {
         shownAppView?.let { return it.results(query) }
-        val prefixKind = when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
+        // Inside Snippets a first @, #, : or > belongs to the keyword.
+        val prefixKind = if (category == "Snippets") null else when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
         val q = if (prefixKind != null) query.drop(1).trimStart() else query
         val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Snippets" -> Kind.SNIPPET; CustomCommands.CATEGORY -> Kind.CUSTOM; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }
         fun row(event: MeetingEvent) = CalendarCommands.command(event, calendar.now, calendar.text())
@@ -419,6 +421,10 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             .filter { category != "Clips" || clipType.accepts(it) }
         val result = rankResults(all, q)
         if (category == "All" && (prefixKind == null || prefixKind == Kind.NOTE)) LeadCards.add(result, query, rates)
+        // A keyword may start with one of those characters too, and typing it still has to find its snippet.
+        val typed = query.trim()
+        if (prefixKind != null && category == "All" && typed.length > 1) result.addAll(0, commands()
+            .filter { it.kind == Kind.SNIPPET && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
         if (filter == null && category != "Pinned") {
             val calculation = calculations.answer(q)
             calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
@@ -570,8 +576,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
     private fun read(key: String): List<SavedItem> = if (key == NoteStorage.KEY) NoteStorage.readOrNull(prefs).orEmpty() else runCatching {
-        val array = JSONArray(prefs.getString(key, "[]"))
+        val raw = prefs.getString(key, "[]")!!
+        parsedCollections[key]?.takeIf { it.first == raw }?.let { return it.second }
+        val array = JSONArray(raw)
         (0 until array.length()).map { array.getJSONObject(it).let { o -> SavedItem(o.getString("id"), o.getString("title"), o.getString("body"), o.optString("alias")) } }
+            .also { parsedCollections[key] = raw to it }
     }.getOrDefault(emptyList())
     private fun write(key: String, items: List<SavedItem>) {
         if (key == "files") RecentDocumentGrants.referencesChanged()
@@ -587,4 +596,10 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
 
     private fun readMap(key: String): Map<String, Int> = runCatching { val o = JSONObject(prefs.getString(key, "{}")!!); o.keys().asSequence().associateWith { o.getInt(it) } }.getOrDefault(emptyMap())
     private fun readAliases(): Map<String, String> = PalettePreferences.decodeAliases(prefs.all["aliases"] as? String)
+
+    private companion object {
+        // The palette and Settings each create a store on the main thread. An unchanged
+        // collection is parsed once per process, not again while Settings is opening.
+        val parsedCollections = java.util.concurrent.ConcurrentHashMap<String, Pair<String, List<SavedItem>>>()
+    }
 }

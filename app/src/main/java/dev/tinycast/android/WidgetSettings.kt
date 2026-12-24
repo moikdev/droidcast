@@ -115,7 +115,7 @@ private fun Choices(label: String, description: String, tag: String, choices: Li
 private fun SearchField(label: String, value: String, tag: String, change: (String) -> Unit, search: () -> Unit = {}) {
     val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(value, { change(it.take(80)) }, label = { Text(label, fontSize = 12.sp) }, singleLine = true, shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); search() }),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); search() }),
         modifier = Modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))
 }
 

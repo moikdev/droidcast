@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 
 package dev.tinycast.android
 
@@ -38,10 +38,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,7 +61,7 @@ internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNo
     Command("ai-setup", "Set up AI", "Chat and text actions with a provider you choose", icon = "command", keywords = "ai chat provider api key openai anthropic claude gemini openrouter assistant"),
     if (ai.hasChats) Command("ai-chats", "Saved AI chats", "Read, search or delete saved chats", icon = "note", keywords = "ai history conversations") else null
 ) else listOf(
-    Command("ai-chat", "AI chat", "Ask ${ai.config!!.provider.label.takeIf { ai.config!!.provider != AiProvider.CUSTOM } ?: ai.config!!.endpoint.host}", icon = "command", keywords = "ask assistant conversation model gpt claude gemini", alias = "ai"),
+    Command("ai-chat", "AI chat", "Ask ${ai.config!!.provider.label.takeIf { ai.config!!.provider != AiProvider.CUSTOM } ?: ai.config!!.endpoint.host}", icon = "command", keywords = "ask assistant conversation model gpt claude gemini"),
     Command("ai-chats", "Saved AI chats", "Read, search or delete saved chats", icon = "note", keywords = "ai history conversations"),
     Command(TextAction.FIX.id, "Fix grammar", "Correct spelling and punctuation with AI", icon = "note", keywords = "ai text proofread spelling"),
     Command(TextAction.REWRITE.id, "Rewrite text", "Make text clearer with AI", icon = "note", keywords = "ai improve rephrase"),
@@ -204,12 +206,20 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
             if (config != null) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AiAttachButton(ai)
                 LaunchedEffect(Unit) { if (chat.messages.isEmpty()) runCatching { focus.requestFocus() } }
-                OutlinedTextField(ai.draft, { ai.draft = it; ai.problem = null }, placeholder = { Text("Message", fontSize = 14.sp) }, maxLines = 5,
+                val view = LocalView.current
+                var typed by remember { mutableStateOf(TextFieldValue()) }
+                val message = typed.takeIf { it.text == ai.draft } ?: TextFieldValue(ai.draft, TextRange(ai.draft.length))
+                // Enter sends and Shift+Enter adds a line. A touch keyboard inserts text instead of sending this key.
+                fun send(it: KeyEvent): Boolean {
+                    if ((it.key != Key.Enter && it.key != Key.NumPadEnter) || it.isShiftPressed || it.isAltPressed) return false
+                    if (it.type == KeyEventType.KeyDown) ai.send()
+                    return true
+                }
+                OutlinedTextField(message, { typed = it; if (it.text != ai.draft) { ai.draft = it.text; ai.problem = null } }, placeholder = { Text("Message", fontSize = 14.sp) }, maxLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
-                    modifier = Modifier.weight(1f).paletteFocusBookmark(focus).testTag("ai-input").semantics { contentDescription = "Message" }.onPreviewKeyEvent {
-                        // Enter sends and Shift+Enter adds a line. A touch keyboard inserts text instead of sending this key.
-                        if (it.key == Key.Enter && !it.isShiftPressed && !it.isAltPressed) { if (it.type == KeyEventType.KeyDown) ai.send(); true } else false
-                    })
+                    modifier = Modifier.weight(1f).paletteFocusBookmark(focus).testTag("ai-input").semantics { contentDescription = "Message" }
+                        // Gboard turns Enter into a line break before the field sees the key. Text being converted keeps its Enter.
+                        .onPreInterceptKeyBeforeSoftKeyboard { !message.isConverting(view) && send(it) }.onPreviewKeyEvent(::send))
                 if (chat.replying) Button(onClick = ai::stop, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text("Stop") }
                 else Button(onClick = ai::send, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text("Send") }
             }
@@ -262,7 +272,7 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
     val chats = ai.chats
     AiFrame("Saved chats", backLabel, close, { AiIcon("plus", "New chat", "ai-new") { ai.newChat(); open() } }) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
-            Field("Search chats", query, { query = it }, "Words in a title or message", "ai-chats-search", Modifier.padding(top = 8.dp))
+            Field("Search chats", query, { query = it }, "Words in a title or message", "ai-chats-search", Modifier.padding(top = 8.dp), autoCorrect = false)
             when {
                 chats == null -> Text("Loading chats…", fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp))
                 chats.isEmpty() -> Text(if (query.isBlank()) "No saved chats yet." else "No chats match “${query.trim()}”.", fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp).testTag("ai-chats-empty"))
@@ -326,6 +336,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     fun refresh() { if (ai.config != loaded) reset() }
     fun choose(value: AiProvider) {
         if (value == provider) return
+        if (loading) stop()
         provider = value; address = value.address; localHttp = false; key = ""; model = ""; effort = null; models = emptyList(); error = null
     }
     private fun endpoint() = AiEndpoint.parse(provider.format, address, localHttp)
@@ -338,16 +349,19 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     /** The saved key stays usable only while the address is the one it was entered for. */
     val keepsKey get() = ai.config?.let { it.hasKey && it.endpoint == runCatching { endpoint() }.getOrNull() } == true
 
-    fun loadModels() = work("Loading models…") {
+    val loading get() = busy == LOADING
+    fun loadModels() = work(LOADING) {
         val endpoint = endpoint()
         val listed = runCatching { ai.models(endpoint, key.trim()) }
+        currentCoroutineContext().ensureActive()
         // Another provider or address may have been entered while the list was loading.
         if (runCatching { endpoint() }.getOrNull() != endpoint) return@work
         models = listed.getOrThrow()
         if (models.isEmpty()) error = "This provider returned no models. Type the model name instead." else choosing = true
     }
     /** A setup that is already being saved still finishes. */
-    fun leave() { job?.cancel(); job = null; busy = null; reset() }
+    fun leave() { stop(); reset() }
+    fun stop() { job?.cancel(); job = null; busy = null }
     fun save(done: (String) -> Unit) = work("Saving…") {
         val first = ai.config == null
         val endpoint = endpoint()
@@ -358,6 +372,8 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     fun remove() = work("Removing…") { ai.remove(); reset() }
 
     private fun work(label: String, block: suspend () -> Unit) {
+        // Waiting for a list must not hold up a model name that was typed instead.
+        if (loading) stop()
         if (busy != null) return
         busy = label; error = null
         job = viewModelScope.launch {
@@ -365,6 +381,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
             busy = null
         }
     }
+    private companion object { const val LOADING = "Loading models…" }
 }
 
 /** Without autocorrect, which changes http:// to https:// and rewrites model names. */
@@ -408,18 +425,20 @@ internal fun AiSetupForm(ai: Ai, open: () -> Boolean, saved: (String) -> Unit) {
         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp), modifier = gap.paletteFocusBookmark().fillMaxWidth().testTag("ai-key"))
     AiExactField("Model", form.model, { form.model = it; form.error = null }, "Model name", "ai-model", gap)
-    TextButton(onClick = form::loadModels, enabled = form.busy == null, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-models")) { Text("Choose from the provider's list…") }
+    TextButton(onClick = { if (form.loading) form.stop() else form.loadModels() }, enabled = form.busy == null || form.loading, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-models")) {
+        Text(if (form.loading) "Stop loading" else "Choose from the provider's list…")
+    }
     PaletteChoiceMenu(form.choosing, { form.choosing = false }, form.models.map {
         PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == form.model) { form.model = it.id; form.choosing = false }
     }, title = "Choose a model", searchable = true, noun = "models")
     AiEffortChips(form.efforts, form.effort, "ai-effort") { form.effort = it }
     form.busy?.let { AiNote(it, false, "ai-setup-busy") }
     form.error?.let { AiNote(it, true, "ai-setup-error") }
-    Button(onClick = { form.save(saved) }, enabled = form.busy == null, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).testTag("ai-save")) {
+    Button(onClick = { form.save(saved) }, enabled = form.busy == null || form.loading, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).testTag("ai-save")) {
         Text(if (ai.config == null) "Turn on AI" else "Save")
     }
     if (ai.config != null) {
-        TextButton(onClick = { removing = true }, enabled = form.busy == null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-remove")) { Text("Remove provider and key…") }
+        TextButton(onClick = { removing = true }, enabled = form.busy == null || form.loading, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-remove")) { Text("Remove provider and key…") }
         PaletteChoiceMenu(removing, { removing = false }, listOf(
             PaletteChoice("ai-confirm-remove", "Remove and turn off AI", icon = "trash") { removing = false; form.remove() },
             PaletteChoice("ai-keep-provider", "Keep provider", icon = "close") { removing = false }), title = "Remove this provider? Saved chats stay.")

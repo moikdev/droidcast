@@ -84,7 +84,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
     val expansion: SnippetExpansion by derivedStateOf { expand(values.toMap(), selection) }
     val arguments: List<TemplateEngine.Argument>
     val readsSelection: Boolean
-    /** Something this needs before it can be copied or opened without asking. */
+    /** Something this needs, or lacks, before it can be copied or opened without asking. */
     val asksForInput: Boolean
 
     init {
@@ -105,11 +105,12 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
             field?.name
         }
         asksForInput = expansion !is SnippetExpansion.Ready || first?.missing.orEmpty().any { it != answered } ||
-            (readsSelection && selection.isEmpty()) ||
-            (link && ((arguments.isNotEmpty() && answered == null) || (first?.readsClipboard == true && clipboardIsEmpty)))
+            (readsSelection && selection.isEmpty()) || clipboardIsEmpty || (link && arguments.isNotEmpty() && answered == null)
     }
 
     fun set(name: String, value: String) { if (value.isEmpty()) values.remove(name) else values[name] = value }
+    /** A choice may be empty text, which is a value here and not a cleared field. */
+    fun choose(name: String, option: String) { values[name] = option }
 
     private fun expand(values: Map<String, String>, selection: String): SnippetExpansion {
         var used = 0
@@ -125,7 +126,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
                 link -> checked(result)
                 else -> SnippetExpansion.Ready(result)
             }
-        } catch (e: TemplateEngine.TooLarge) { SnippetExpansion.Failed(if (link) LinkTarget.TOO_LONG else e.message!!) }
+        } catch (e: TemplateEngine.TooLarge) { SnippetExpansion.Failed(if (link && e !is TemplateEngine.TooManyFields) LinkTarget.TOO_LONG else e.message!!) }
     }
     private fun checked(result: TemplateEngine.Result): SnippetExpansion = try {
         require(result.text.length <= LinkTarget.MAX_LENGTH) { LinkTarget.TOO_LONG }
@@ -244,7 +245,7 @@ internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
                     val options = (listOfNotNull(argument.default) + argument.options).distinct()
                     options.forEach { option ->
-                        FilterChip(selected = (session.values[argument.name] ?: argument.default) == option, onClick = { session.set(argument.name, option) },
+                        FilterChip(selected = (session.values[argument.name] ?: argument.default) == option, onClick = { session.choose(argument.name, option) },
                             label = { Text(option.ifEmpty { "None" }) }, colors = FilterChipDefaults.filterChipColors(labelColor = PaletteTheme.secondary,
                                 selectedContainerColor = PaletteTheme.selection, selectedLabelColor = PaletteTheme.ink), modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton }.testTag("snippet-option-${argument.name}-$option"))
                     }
