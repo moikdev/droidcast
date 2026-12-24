@@ -7,7 +7,7 @@ Choose a snippet, clip or emoji and it goes straight into the text field you wer
 1. In Droidcast, open **Settings → General → Paste into apps** and turn on **Paste into the app behind Droidcast**.
 2. Turn on **Droidcast app actions** in Android's Accessibility settings, if it is not on yet.
 
-Both are needed. Pasting is off until you turn it on, also for people who already use the service for [Search app actions](MENU-SEARCH.md). With either one off, Droidcast copies as before. The switch is not part of backups, so restoring a backup never turns pasting on.
+Both are needed. Pasting is off until you turn it on, also for people who already use the service for [Search app actions](MENU-SEARCH.md). With either one off, Droidcast copies as before. The switch is not part of backups or the settings file, so neither can turn pasting on.
 
 ## Use it
 
@@ -24,7 +24,7 @@ When Droidcast cannot paste, it copies the text and shows one of these for a few
 
 | Situation | Message |
 | --- | --- |
-| Password field, also when the password is shown | Copied. Droidcast does not paste into password fields. |
+| Field marked as a password, also when an Android text field shows it (see [Limits](#limits)) | Copied. Droidcast does not paste into password fields. |
 | No text field selected, or opened over the home screen | Copied. No text field was selected in the app. |
 | Another app or window is in front after closing, or opened from Recents | Copied. The app behind Droidcast changed, so nothing was pasted. |
 | The field refused | Copied. This field did not accept the paste. |
@@ -35,9 +35,10 @@ When Droidcast cannot paste, it copies the text and shows one of these for a few
 ## How it decides where to paste
 
 - As the palette opens, before it has a window of its own, Droidcast notes the number of the window in front. Nothing inside that window is read then.
-- After you choose something, the palette closes. Droidcast waits until that same window is in front again, for 2 seconds at most, and looks up its selected field. On the emulators the window was back after about 20 to 230 ms. If the window is back but no field is selected, it stops after 0.6 seconds.
-- It pastes once, only if the field is selected, editable and not a password. A second Enter is ignored because the palette is already closing.
+- After you choose something, the palette closes. Droidcast waits until that same window is in front again, for 2 seconds at most, and looks up its selected field. On the emulators the window was back after about 20 to 230 ms. If the window is back but no field is selected, it stops after 0.6 seconds, or later when a long page takes longer to look through.
+- It pastes once, only if the field is selected, editable and not marked as a password. A second Enter is ignored because the palette is already closing.
 - Android hands over the field as one object, which includes its text. Droidcast uses only its type and state, never the text. A web page is reported as one selected view, so Droidcast goes through the elements inside that view (2,000 at most) to find the selected field, and looks only at whether each one is a selected text field.
+- If the app does not answer within 3 seconds, Droidcast gives up. It does not paste later, unless the paste was already on its way to the app. That is why the message asks you to check.
 - Nothing from the app is saved, logged or sent. The service still listens for no events and has no new permission or flag.
 
 ### Why Android's paste action
@@ -56,7 +57,9 @@ Three methods were tried on API 26 (WebView 58) and API 36 (WebView 133), in a n
 - Saved images are copied, not pasted.
 - The app behind must keep its window. If it closes and rebuilds it while the palette is open, for example after rotating the device, the text is only copied.
 - Within the same window, the text goes to the field that is selected when the palette closes.
-- Fields marked as “visible password” count as password fields. Some apps, such as terminals, use that type for ordinary text; there the text is only copied. A web page that turns its password field into an ordinary text field to show the password cannot be told apart from other text fields.
+- Fields marked as “visible password” count as password fields. Some apps, such as terminals, use that type for ordinary text; there the text is only copied. Web pages, and apps made with Jetpack Compose, report an ordinary text field while they show the password. Droidcast cannot tell that field apart from others, so it does paste there. For Compose this was read in its code (1.7.6), not tried in an app.
+- Android pastes what is on the clipboard at that moment. If another app copies something during the short wait, that is pasted instead.
+- With the palette on a second screen, the text was only copied in a test with a simulated display.
 - Games, remote desktops and apps that draw their own text fields without accessibility support report no field, so the text is only copied.
 - If the service is turned off during the short wait on Android 13 or later, Android may hide Droidcast's message. The text is still copied.
 - Android may show its own “pasted from your clipboard” message and a preview of the copied text.
