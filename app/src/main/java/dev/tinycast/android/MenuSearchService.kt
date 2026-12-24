@@ -59,9 +59,12 @@ internal sealed interface MenuSearchState {
  */
 internal object MenuSearch {
     const val COMMAND = "menu-search"
+    const val PARTLY_READ = "This screen is large, so only part of it was read."
     const val SHOW = "dev.droidcast.SHOW_MENU_SEARCH"
     var lifetime = 120_000L; @androidx.annotation.VisibleForTesting set
     private const val ANSWER_MILLIS = 3000L
+    /** No new reading starts after this, so a large screen cannot keep the palette away for ten full readings. */
+    private const val RETRY_MILLIS = 3000L
     private const val NOTHING_DONE = "Droidcast did not press anything."
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -85,14 +88,16 @@ internal object MenuSearch {
         val window = windowInFront(service) ?: return@stepAside noApp
         val app = appName(service, window.packageName)
         var reading: ScreenReading? = null
+        val retryUntil = SystemClock.uptimeMillis() + RETRY_MILLIS
         for (attempt in 0 until 10) {
             // An app that has just come back to the front may still be filling its screen.
-            if (attempt > 0) delay(100)
+            if (attempt > 0) { if (SystemClock.uptimeMillis() >= retryUntil) break; delay(100) }
             reading = scan(service, window.id) ?: return@stepAside MenuSearchState.Message("$app did not answer", "It may be busy. Try again in a moment.")
             if (reading.found.isNotEmpty()) break
         }
         val actions = reading!!.found.map { it.first }
-        if (actions.isEmpty()) MenuSearchState.Message("No actions found in $app", "Nothing on this screen is labelled as a button or control. Some apps, such as games, do not share this with Android.")
+        if (actions.isEmpty()) MenuSearchState.Message("No actions found in $app", if (reading.truncated) "$PARTLY_READ Nothing in that part is labelled as a button or control."
+            else "Nothing on this screen is labelled as a button or control. Some apps, such as games, do not share this with Android.")
         else MenuSearchState.Ready(app, window.packageName, window.id, actions, reading.truncated)
     }
 
@@ -102,8 +107,9 @@ internal object MenuSearch {
             val window = windowInFront(service)
             if (window?.packageName != from.packageName) return@stepAside MenuSearchState.Message("${from.app} is no longer in front", "It was closed or another app took its place. $NOTHING_DONE")
             if (window.id != from.windowId) return@stepAside MenuSearchState.Message("${from.app} opened or closed a window", "The list was for a different window. $NOTHING_DONE")
+            val retryUntil = SystemClock.uptimeMillis() + RETRY_MILLIS
             for (attempt in 0 until 10) {
-                if (attempt > 0) delay(100)
+                if (attempt > 0) { if (SystemClock.uptimeMillis() >= retryUntil) break; delay(100) }
                 val reading = scan(service, window.id) ?: return@stepAside MenuSearchState.Message("${from.app} did not answer", "It may be busy. $NOTHING_DONE")
                 val element = reading.found.firstOrNull { it.first == action }?.second ?: continue
                 val stillThere = callWithLimit { MenuReader.stillOffers(element, action) }
