@@ -220,7 +220,7 @@ class SettingsRouteDeviceTest {
 
     @Test fun aliasActionRevealsFieldAboveKeyboard() {
         val id = "notes:${java.util.UUID.randomUUID()}"
-        main!!.onActivity { it.store.save("notes", "Owned alias viewport", "Fixture", id = id) }
+        main!!.onActivity { it.store.save("notes", "Owned alias viewport", longDetail, id = id) }
         compose.onNodeWithTag("search").performTextReplacement("Owned alias viewport")
         key(KeyEvent.KEYCODE_K, KeyEvent.META_CTRL_ON)
         compose.onNodeWithTag("action-Set alias").performClick()
@@ -234,9 +234,12 @@ class SettingsRouteDeviceTest {
         instrumentation.runOnMainSync { workspace.configure(id, "alias") }
         compose.onNodeWithTag("settings-alias").performScrollTo().assertIsNotEnabled()
         assertEquals("alias", workspace.requestedEditor)
-        instrumentation.runOnMainSync { workspace.store.save("notes", "Owned alias viewport", "Fixture", id = id) }
+        instrumentation.runOnMainSync { workspace.store.save("notes", "Owned alias viewport", longDetail, id = id) }
         checkAliasViewport(workspace, id, "late")
     }
+
+    /** Long enough that the alias stays below the inspector's top even without a keyboard. */
+    private val longDetail = "Fixture words ".repeat(150).trim()
 
     private fun checkAliasViewport(workspace: SettingsActivity, id: String, path: String) {
         val alias = compose.onNodeWithTag("settings-alias")
@@ -331,8 +334,7 @@ class SettingsRouteDeviceTest {
         val inspector = compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag("settings-alias")))
         fun scrollOffset() = inspector.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
         val beforePan = scrollOffset()
-        inspector.performTouchInput { swipeDown() }
-        compose.waitForIdle()
+        repeat(20) { if (scrollOffset() > 0) { inspector.performTouchInput { swipeDown() }; compose.waitForIdle() } }
         val afterPan = scrollOffset()
         val inspectorClipped = !measure()
         alias.assertIsFocused().assert(editableCharactersExactly("x"))
@@ -358,22 +360,33 @@ class SettingsRouteDeviceTest {
         compose.waitUntil(5000) { !compose.runOnUiThread { imeVisible() } }
         SystemClock.sleep(600)
         alias.assertIsFocused()
+        val range = inspector.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+        assertTrue("Without the keyboard the alias must still need scrolling, or this proves nothing", range.maxValue() > afterPan + 1)
         assertTrue("Closing the keyboard must not scroll back to the alias", scrollOffset() <= afterPan + 1)
+        val left = alias.fetchSemanticsNode()
+        assertTrue("The alias must still be below the visible part", left.boundsInWindow.height + 1 < left.size.height)
     }
 
     @Test fun aliasForAnotherCommandIsRevealedWhileTheFieldKeepsFocus() {
         val ids = List(2) { "notes:${java.util.UUID.randomUUID()}" }
-        main!!.onActivity { activity -> ids.forEachIndexed { index, id -> activity.store.save("notes", "Owned alias viewport $index", "Fixture", id = id) } }
+        main!!.onActivity { activity -> ids.forEachIndexed { index, id -> activity.store.save("notes", "Owned alias viewport $index", longDetail, id = id) } }
         key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
         val workspace = settings()
         instrumentation.runOnMainSync { workspace.configure(ids[0], "alias") }
-        val controller = compose.runOnUiThread { WindowCompat.getInsetsController(workspace.window, workspace.window.decorView) }
-        compose.waitUntil(5000) { runCatching { compose.onNodeWithTag("settings-alias").assertIsFocused() }.isSuccess }
-        compose.runOnUiThread { controller.hide(WindowInsetsCompat.Type.ime()) }
+        val alias = compose.onNodeWithTag("settings-alias")
+        compose.waitUntil(5000) { runCatching { alias.assertIsFocused() }.isSuccess }
+        fun imeVisible() = compose.runOnUiThread { ViewCompat.getRootWindowInsets(workspace.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+        compose.waitUntil(5000) { imeVisible() }
         SystemClock.sleep(600)
+        // Scroll the focused field away and leave the keyboard open, so only the change of command can bring it back.
+        val inspector = compose.onNode(hasScrollAction() and hasAnyDescendant(hasTestTag("settings-alias")))
+        fun offset() = inspector.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        repeat(20) { if (offset() > 0) { inspector.performTouchInput { swipeDown() }; compose.waitForIdle() } }
+        alias.assertIsFocused()
+        assertTrue("The field must be scrolled away first", alias.fetchSemanticsNode().let { it.boundsInWindow.height + 1 < it.size.height })
         instrumentation.runOnMainSync { workspace.configure(ids[1], "alias") }
         compose.waitUntil(5000) { workspace.requestedCommand == ids[1] && workspace.requestedEditor.isEmpty() }
-        compose.runOnUiThread { controller.show(WindowInsetsCompat.Type.ime()) }
+        assertTrue("The keyboard stays open during the switch", imeVisible())
         checkAliasViewport(workspace, ids[1], "switched")
     }
 
