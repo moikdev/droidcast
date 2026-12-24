@@ -22,6 +22,7 @@ class DictationTest {
         var answersLanguages = true
         var focusAvailable = true
         var failsAtOnce = false
+        var call = false
         val sessions = mutableListOf<FakeSession>()
         var focusHeld = 0
         lateinit var loseFocus: () -> Unit
@@ -39,6 +40,7 @@ class DictationTest {
             focusHeld++; loseFocus = lost
             return { focusHeld-- }
         }
+        override fun inCall() = call
     }
     private class FakeSettings(override var language: String? = "en-US", override var service: String? = null, override var adaptCapitals: Boolean = true) : DictationSettings
 
@@ -118,6 +120,26 @@ class DictationTest {
     @Test fun aRecognizerTakingFocusWhileStartingDoesNotStopItself() {
         dictation.refresh(); dictation.start(); engine.loseFocus()
         assertEquals(0, engine.sessions.single().stopped); assertEquals(Phase.STARTING, dictation.phase)
+    }
+
+    @Test fun aCallThatComesInWhileStartingStopsTheMicrophone() {
+        dictation.refresh(); dictation.start(); engine.loseFocus(); engine.call = true
+        val session = engine.sessions.single()
+        session.listener.ready()
+        assertEquals(1, session.stopped); assertEquals(Phase.FINISHING, dictation.phase)
+        session.listener.result("")
+        assertTrue(dictation.notice!!.text.contains("another app")); assertMicrophoneOff(session)
+        // Without a call, losing focus this early is the recognizer's own doing.
+        engine.call = false
+        dictation.start(); engine.loseFocus(); engine.sessions.last().listener.ready()
+        assertEquals(Phase.LISTENING, dictation.phase)
+    }
+
+    @Test fun leavingDropsAStartThatWaitsForTheWindow() {
+        listOf(dictation::leave, dictation::close).forEach { away ->
+            dictation.startWhenFocused = true; away()
+            assertFalse(dictation.startWhenFocused)
+        }
     }
 
     @Test fun refusedFocusNeverOpensTheMicrophone() {

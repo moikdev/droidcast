@@ -9,10 +9,11 @@ class MenuReaderTest {
                        override var isEnabled: Boolean = true, override var checked: Boolean? = null, override val type: String = "View",
                        override var customActions: List<Pair<Int, CharSequence?>> = emptyList(), private val alive: Boolean = true) : ScreenElement {
         var asked = false
+        var onRefresh: () -> Unit = {}
         override val isPrivate get() = private
         override val childCount get() = children.size.also { asked = true }
         override fun child(index: Int) = children[index]
-        override fun refresh() = alive
+        override fun refresh() = alive.also { onRefresh() }
     }
     private fun button(label: String?, vararg children: Fake?) = Fake(label, *children, isClickable = true)
     private fun read(vararg children: Fake?, now: () -> Long = { 0 }) = MenuReader(now).read(Fake(null, *children))
@@ -79,11 +80,14 @@ class MenuReaderTest {
         assertFalse(MenuReader.stillOffers(button("Go").apply { isVisible = false }, action))
         assertFalse(MenuReader.stillOffers(button("Go").apply { isClickable = false }, action))
         assertFalse(MenuReader.stillOffers(Fake("Go", isClickable = true, private = true), action))
-        assertFalse("A reused element that now says something else", MenuReader.stillOffers(button("Pay"), action))
+        listOf("Pay", null).forEach { now ->
+            assertFalse("A reused element that now says $now", MenuReader.stillOffers(button("Go").apply { onRefresh = { label = now } }, action))
+        }
         val row = read(button(null, Fake("Network"))).found.single().first
         assertTrue("Named by the text inside it", MenuReader.stillOffers(button(null), row))
         val custom = read(Fake("Mail", customActions = listOf(9 to "Archive"))).found.single().first
         assertTrue(MenuReader.stillOffers(Fake("Mail", customActions = listOf(9 to "Archive")), custom))
+        assertFalse("The same action on another message", MenuReader.stillOffers(Fake("Mail", customActions = listOf(9 to "Archive")).apply { onRefresh = { label = "Bank" } }, custom))
         assertFalse("Same number, different meaning", MenuReader.stillOffers(Fake("Mail", customActions = listOf(9 to "Delete")), custom))
     }
 
@@ -102,7 +106,7 @@ class MenuReaderTest {
         assertTrue("Missing children cannot outlast the clock", MenuReader { time++ }.read(silent).truncated)
         assertFalse(read(button("Small")).truncated)
         val actions = read(Fake("Row", customActions = List(500) { 100 + it to "Action $it" }))
-        assertEquals(MenuReader.MAX_CUSTOM, actions.found.size)
+        assertEquals(MenuReader.MAX_CUSTOM, actions.found.size); assertTrue(actions.truncated)
         val crowded = read(*Array(1000) { Fake("Row $it", customActions = List(20) { 100 + it to "Action $it" }) })
         assertEquals(MenuReader.MAX_ELEMENTS, crowded.found.size); assertTrue(crowded.truncated)
     }
