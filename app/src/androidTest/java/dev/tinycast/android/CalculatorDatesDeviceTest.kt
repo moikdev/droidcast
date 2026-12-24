@@ -92,7 +92,7 @@ class CalculatorDatesDeviceTest : CalculatorDeviceFixture() {
         for (node in texts) {
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(layouts)
-            assertFalse(layouts.single().layoutInput.text.text, layouts.single().let { it.hasVisualOverflow || it.isLineEllipsized(it.lineCount - 1) })
+            assertFalse(layouts.single().layoutInput.text.text, layouts.single().let { it.didOverflowHeight || it.isLineEllipsized(it.lineCount - 1) })
         }
     }
     private fun losAngelesIsInSummerTime() = ZoneId.of("America/Los_Angeles").rules.isDaylightSavings(java.time.Instant.now())
