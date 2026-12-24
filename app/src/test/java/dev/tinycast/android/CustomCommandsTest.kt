@@ -107,6 +107,14 @@ class CustomCommandsTest {
         assertEquals(many.problem, intent.copy(data = "tel:" + (0..40).joinToString("") { "{argument name=\"$it\"}" }).fill().problem)
     }
 
+    @Test fun aReviewSpellsOutWhatHidesOrReordersText() {
+        assertEquals("https://[U+202E]moc.elpmaxe@evil.test/", spellHidden("https://\u202Emoc.elpmaxe@evil.test/"))
+        assertEquals("[U+200B][U+FEFF][U+2028][U+000D][U+E0041][U+D800]", spellHidden("\u200B\uFEFF\u2028\r\uDB40\uDC41\uD800"))
+        assertEquals("[U+3164][U+115F][U+2800][U+034F][U+E0100]", spellHidden("\u3164\u115F\u2800\u034F\uDB40\uDD00"))
+        assertEquals("a[U+000A]b", spellHidden("a\nb")); assertEquals("a\n\tb", spellHidden("a\n\tb", lines = true))
+        listOf("می\u200Cخواهم", "👩\u200D💻", "❤\uFE0F", "日本 é שלום").forEach { assertEquals(it, spellHidden(it)) }
+    }
+
     @Test fun missingClipboardTextIsShownBeforeAnythingRuns() {
         fun session(text: String, vararg clips: String) = session(CustomSpec(CustomAction.SEND, text = text), *clips)
         assertTrue(session("{clipboard}").asksFirst); assertTrue(session("{clipboard offset=1}", "now").asksFirst)

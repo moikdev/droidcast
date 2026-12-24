@@ -82,7 +82,7 @@ private fun appName(packageName: String): String {
     val packages = LocalContext.current.packageManager
     return remember(packageName) {
         runCatching { "${packages.getApplicationLabel(packages.getApplicationInfo(packageName, 0))} ($packageName)" }
-            .getOrElse { "$packageName (not found on this device)" }
+            .getOrElse { "$packageName (not installed, or Android hides it)" }
     }
 }
 
@@ -97,8 +97,8 @@ private fun Details(spec: CustomSpec) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 spec.details { app }.forEach { (label, value) ->
                     Column(Modifier.fillMaxWidth()) {
-                        Text(label, fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
-                        Text(value.take(DETAIL_LIMIT).ifEmpty { "Empty" }, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag("custom-detail-$label"))
+                        Text(spellHidden(label), fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
+                        Text(spellHidden(value.take(DETAIL_LIMIT), lines = true).ifEmpty { "Empty" }, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag("custom-detail-$label"))
                         if (value.length > DETAIL_LIMIT) Note("Showing the first $DETAIL_LIMIT of ${value.length} characters.")
                     }
                 }

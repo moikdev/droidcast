@@ -176,6 +176,21 @@ internal class CustomExpansion(val spec: CustomSpec, val arguments: List<Templat
     val ready get() = missing.isEmpty() && problem == null
 }
 
+/** Spells out characters that hide or reorder text, so a review reads the way the command is stored. */
+internal fun spellHidden(text: String, lines: Boolean = false): String = buildString {
+    text.codePoints().forEach { c ->
+        val hidden = when (Character.getType(c).toByte()) {
+            // Persian, Indic scripts and emoji need the two joiners.
+            Character.CONTROL, Character.FORMAT, Character.SURROGATE, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR ->
+                c != 0x200C && c != 0x200D && !(lines && (c == '\n'.code || c == '\t'.code))
+            // Letters and marks that draw nothing.
+            else -> c in BLANK || c in 0xE0100..0xE01EF
+        }
+        if (hidden) append("[U+%04X]".format(Locale.ROOT, c)) else appendCodePoint(c)
+    }
+}
+private val BLANK = setOf(0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180C, 0x180D, 0x180F, 0x2800, 0x3164, 0xFFA0)
+
 internal fun SavedItem.customSpec(): CustomSpec? = runCatching { CustomSpec.decode(JSONObject(body)) }.getOrNull()
 
 /** One use of a command. Everything it reads is captured when it opens, so what is shown is what is sent. */

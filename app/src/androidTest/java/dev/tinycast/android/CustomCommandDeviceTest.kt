@@ -253,6 +253,16 @@ class CustomCommandDeviceTest {
         assertEquals("tel:", started.single().dataString); assertEquals("", started.single().getStringExtra("n"))
     }
 
+    @Test fun aReviewShowsHiddenCharactersAndDoesNotCallAHiddenAppMissing() {
+        val packages = compose.activity.packageManager
+        val hidden = shell("pm list packages").lines().map { it.removePrefix("package:").trim() }
+            .first { name -> name.isNotEmpty() && runCatching { packages.getApplicationInfo(name, 0) }.isFailure }
+        val item = add("hidden", view("https://\u202Emoc.elpmaxe@evil.test/").copy(packageName = hidden))
+        compose.runOnUiThread { store.custom.disable(item.id); compose.activity.execute(store.command(item.id)!!) }; compose.waitForIdle()
+        compose.onNodeWithTag("custom-detail-Data", useUnmergedTree = true).performScrollTo().assertTextEquals("https://[U+202E]moc.elpmaxe@evil.test/")
+        compose.onNodeWithTag("custom-detail-App", useUnmergedTree = true).performScrollTo().assertTextEquals("$hidden (not installed, or Android hides it)")
+    }
+
     @Test fun editingKeepsReferencesAndDeletingClearsThem() {
         val item = add("edit", view("https://example.com/one"))
         val chord = KeyChord(KeyEvent.KEYCODE_J, ShortcutRules.CTRL or ShortcutRules.ALT)
