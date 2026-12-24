@@ -65,7 +65,7 @@ internal class CalcZones(private val clock: CalcClock) {
         nowPattern.matchEntire(text)?.let { return atPlace(shifted, home, zone(it.groupValues[1]) ?: return null) }
         for (pattern in listOf(sourcePattern, placePattern)) pattern.matchEntire(text)?.destructured?.let { (from, to) ->
             if (from in everyday) return null
-            return atPlace(shifted, zone(from) ?: return null, zone(to) ?: return null)
+            return atPlace(shifted, zone(from) ?: return null, place(to) ?: return null)
         }
         barePattern.matchEntire(text)?.let { match -> return bareZone(match.groupValues.drop(1).first(String::isNotEmpty))?.let { atPlace(shifted, home, it) } }
         return written(text, shifted)
@@ -208,10 +208,10 @@ internal class CalcZones(private val clock: CalcClock) {
             """
         UTC|utc,zulu
         GMT|gmt
-        America/New_York|est,edt,et,usa,nyc,new york city,boston,washington,dc,miami,atlanta,philadelphia,jfk,atl,bos,ewr,iad,charlotte,nashville,orlando,tampa,pittsburgh,cleveland,cincinnati,columbus,baltimore,raleigh,indianapolis,louisville
-        America/Chicago|cst,cdt,ct,austin,dallas,houston,ord,dfw,iah,minneapolis,st louis,kansas city,milwaukee,new orleans,memphis,oklahoma city,san antonio
-        America/Denver|mst,mdt,mt,salt lake city,albuquerque,boise
-        America/Los_Angeles|pst,pdt,pt,la,sf,san francisco,silicon valley,seattle,las vegas,sfo,lax,san diego,san jose,portland,sacramento,fresno,oakland
+        America/New_York|est,edt,et,usa,nyc,new york city,boston,washington,dc,miami,atlanta,philadelphia,jfk,atl,bos,ewr,iad,charlotte,orlando,tampa,pittsburgh,cleveland,cincinnati,columbus,baltimore,raleigh,indianapolis,louisville,norfolk,buffalo,jacksonville,brooklyn,queens,manhattan
+        America/Chicago|cst,cdt,ct,austin,dallas,houston,ord,dfw,iah,minneapolis,st louis,kansas city,milwaukee,new orleans,memphis,nashville,oklahoma city,san antonio,fort worth,omaha,tulsa
+        America/Denver|mst,mdt,mt,salt lake city,albuquerque,boise,colorado springs,el paso
+        America/Los_Angeles|pst,pdt,pt,la,sf,san francisco,silicon valley,seattle,las vegas,sfo,lax,san diego,san jose,portland,sacramento,fresno,oakland,davis,california
         Europe/Paris|cet,cest,cdg,ory,lyon,marseille,toulouse,nice,bordeaux,nantes,lille,strasbourg
         Europe/London|bst,ldn,lhr,lgw,manchester,birmingham,liverpool,leeds,glasgow,edinburgh,bristol,cardiff,cambridge,oxford,belfast
         Asia/Kolkata|ist,kolkata,bengaluru,bangalore,mumbai,delhi,new delhi,chennai,hyderabad,blr,pune,ahmedabad,jaipur,surat,lucknow,kanpur,nagpur,goa,kochi,indore,bhopal,visakhapatnam,vizag,patna,vadodara,ghaziabad,ludhiana,agra,nashik,faridabad,meerut,rajkot,varanasi,srinagar,aurangabad,amritsar,navi mumbai,allahabad,prayagraj,ranchi,howrah,coimbatore,jabalpur,gwalior,vijayawada,jodhpur,madurai,raipur,chandigarh,guwahati,mysore,mysuru,gurgaon,gurugram,noida,cochin,trivandrum,thiruvananthapuram,panaji,dehradun,udaipur,pondicherry,puducherry,jamshedpur,bhubaneswar,cuttack,siliguri,dhanbad,kota,shimla,tirupati
@@ -219,15 +219,15 @@ internal class CalcZones(private val clock: CalcClock) {
         Asia/Seoul|kst,icn,busan,incheon,daegu
         Australia/Sydney|aest,aedt,syd,canberra,newcastle
         Asia/Singapore|sgp
-        Asia/Ho_Chi_Minh|saigon,hcmc,hanoi,haiphong,hue,da nang
+        Asia/Ho_Chi_Minh|saigon,ho chi minh city,hcmc,hanoi,haiphong,hue,da nang
         Europe/Berlin|munich,frankfurt,hamburg,cologne,fra,muc,txl,ber,hannover,hanover,stuttgart,dusseldorf,dortmund,essen,leipzig,dresden,bremen,nuremberg,nurnberg,bonn,mannheim,karlsruhe,freiburg,munster,augsburg,kiel,koln,munchen
         Europe/Rome|milan,fco,mxp,naples,turin,florence,venice,bologna,genoa,palermo,verona
         Europe/Madrid|barcelona,bcn,valencia,seville,malaga,bilbao,zaragoza
         Europe/Zurich|geneva,zrh,gva,basel,bern,lausanne,lucerne,luzern,winterthur,st gallen,lugano
-        Europe/Moscow|st petersburg,svo
+        Europe/Moscow|st petersburg,saint petersburg,svo
         Europe/Kiev|kyiv,lviv,odesa
         Asia/Tel_Aviv|tel aviv,tlv
-        Asia/Shanghai|shenzhen,beijing,guangzhou,pvg,pek,chengdu,tianjin,wuhan,xian,hangzhou,nanjing,qingdao,suzhou,shenyang,kunming,xiamen
+        Asia/Shanghai|shenzhen,beijing,guangzhou,pvg,pek,chengdu,tianjin,wuhan,xian,hangzhou,nanjing,qingdao,suzhou,shenyang,kunming,xiamen,xi'an,dalian,zhengzhou,changsha,ningbo
         Australia/Melbourne|melbourne
         Australia/Brisbane|brisbane,bne,gold coast
         Australia/Perth|perth
@@ -245,33 +245,36 @@ internal class CalcZones(private val clock: CalcClock) {
         Europe/Prague|prg,brno,ostrava
         Europe/Warsaw|waw,krakow,gdansk,wroclaw,poznan,lodz
         Europe/Brussels|antwerp,ghent,bruges
-        Asia/Dubai|uae,dxb,auh,sharjah
+        Asia/Dubai|uae,dxb,auh,abu dhabi,sharjah
         Asia/Qatar|doh,doha
-        Asia/Hong_Kong|hkg
+        Asia/Hong_Kong|hkg,kowloon
         Asia/Bangkok|bkk,phuket,chiang mai
         Asia/Kuala_Lumpur|kul,penang,johor bahru
-        Asia/Jakarta|cgk,surabaya,medan,bandung,denpasar,bali
-        Asia/Manila|mnl,cebu,davao
+        Asia/Jakarta|cgk,surabaya,medan,bandung,semarang,yogyakarta
+        Asia/Makassar|bali,denpasar,ubud
+        Asia/Manila|mnl,quezon city,cebu,davao
         Pacific/Auckland|akl,wellington,christchurch
         America/Toronto|yyz,yul,ottawa,quebec,montreal
         America/Vancouver|yvr,victoria
-        America/Phoenix|phx
+        America/Phoenix|phx,tucson
+        Pacific/Honolulu|hnl,hawaii
+        America/Puerto_Rico|san juan
         America/Argentina/Buenos_Aires|eze,rosario,mendoza
         America/Santiago|scl,valparaiso
         America/Bogota|medellin,cali,cartagena
         America/Lima|arequipa
-        Africa/Johannesburg|jnb,cpt,durban,pretoria,soweto
+        Africa/Johannesburg|jnb,cpt,cape town,durban,pretoria,soweto
         Africa/Cairo|cai,alexandria,giza
         Africa/Nairobi|nbo,mombasa
-        Africa/Lagos|abuja,kano,ibadan
+        Africa/Lagos|abuja,kano,ibadan,port harcourt
         Africa/Casablanca|cmn,marrakech,rabat,tangier
-        Europe/Istanbul|ankara,izmir
+        Europe/Istanbul|ankara,izmir,antalya,bursa
         Asia/Karachi|lahore,islamabad,faisalabad,rawalpindi,multan,peshawar
         America/Guayaquil|quito
         Europe/Malta|valletta
         Asia/Dhaka|chittagong,chattogram
         Asia/Riyadh|jeddah,mecca,medina,dammam
-        Asia/Taipei|kaohsiung,taichung
+        Asia/Taipei|kaohsiung,taichung,tainan
         Asia/Kuwait|kuwait city
         Asia/Bahrain|manama
         Asia/Jerusalem|haifa
