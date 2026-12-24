@@ -131,6 +131,25 @@ class CustomCommandDeviceTest {
         device.pressHome()
     }
 
+    // An address, a package and an extra are not prose. A message is.
+    @Test fun onlySentTextIsAutocorrected() {
+        fun check(tag: String, corrects: Boolean) = compose.onNodeWithTag(tag).performScrollTo().assertAutoCorrect(tag, corrects)
+        val template = "{selection}{argument name=\"Place\"}"
+        for ((name, spec) in listOf("intent" to view("geo:0,0?q=$template"), "message" to CustomSpec(CustomAction.SEND, text = template))) {
+            val item = add(name, spec)
+            search("$owned $name"); open(item.id)
+            for (tag in listOf("custom-selection", "custom-argument-Place")) check(tag, corrects = name == "message")
+            compose.onNodeWithTag("custom-cancel").performClick(); compose.waitForIdle()
+            compose.runOnUiThread { editCustomCommand(store, item) }; compose.waitForIdle()
+            check("custom-title", true)
+            if (name == "message") check("custom-text", true) else {
+                tap("custom-extra-add")
+                for (tag in listOf("custom-intent-action", "custom-data", "custom-package", "custom-activity", "custom-extra-name-0", "custom-extra-value-0")) check(tag, false)
+            }
+            compose.runOnUiThread { store.reset() }; compose.waitForIdle()
+        }
+    }
+
     @Test fun everyActionBuildsOnlyTheIntentItDescribes() {
         val typed = view("TEL:{argument}", CustomExtra("t", ExtraType.TEXT, "1"), CustomExtra("i", ExtraType.INT, "1"), CustomExtra("l", ExtraType.LONG, "1"),
             CustomExtra("f", ExtraType.FLOAT, "1"), CustomExtra("d", ExtraType.DOUBLE, "1"), CustomExtra("b", ExtraType.BOOLEAN, "true")).copy(packageName = "com.example").intent()
