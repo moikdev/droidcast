@@ -209,7 +209,7 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
     class Request(val link: CommandLink, val tapped: Boolean)
     class Question(val link: CommandLink, val command: Command?, val decision: LinkDecision.Ask, val fingerprint: String?,
                    /** What a custom command does, since its row does not say. */
-                   val details: List<Pair<String, String>>? = null) {
+                   val custom: CustomSpec? = null) {
         /** Links that arrived while this one was still open. They never replace it. */
         var ignored by mutableIntStateOf(0)
     }
@@ -252,7 +252,7 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
         val fields = if (link.hasInput) fields(store, command) else emptyList()
         when (val decision = CommandLinkPolicy.decide(link, current.tapped, command != null, fields, fingerprint, allowed[link.target], hasForm(store))) {
             is LinkDecision.Refuse -> store.message = decision.message
-            is LinkDecision.Ask -> { store.message = null; question = Question(link, command, decision, fingerprint, command?.let { details(store, it) }) }
+            is LinkDecision.Ask -> { store.message = null; question = Question(link, command, decision, fingerprint, command?.let { custom(store, it) }) }
             is LinkDecision.Run -> if (command != null) perform(store, run, command, decision.values)
         }
     }
@@ -262,7 +262,7 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
         question = null
         val command = asked.command?.let { store.command(it.id) }
         if (command != asked.command || command?.let { fingerprint(store, it) } != asked.fingerprint ||
-            command?.let { details(store, it) } != asked.details) {
+            command?.let { custom(store, it) } != asked.custom) {
             store.message = CommandLinkPolicy.CHANGED; return
         }
         if (always && asked.decision.mayAlwaysAllow) write(allowed + (command!!.id to asked.fingerprint!!))
@@ -297,8 +297,8 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
         }
     }
 
-    private fun details(store: PaletteStore, command: Command): List<Pair<String, String>>? =
-        if (command.kind == Kind.CUSTOM) store.custom.items.firstOrNull { it.id == command.id }?.customSpec()?.details() else null
+    private fun custom(store: PaletteStore, command: Command): CustomSpec? =
+        if (command.kind == Kind.CUSTOM) store.custom.items.firstOrNull { it.id == command.id }?.customSpec() else null
 
     fun fingerprint(store: PaletteStore, command: Command): String? =
         CommandLinkPolicy.fingerprint(command, extension(store, command)?.let { (owner, entry) ->

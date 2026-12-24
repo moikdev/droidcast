@@ -53,7 +53,7 @@ internal fun QuicklinkTargetFields(store: PaletteStore, draft: PaletteEditorDraf
     val target = draft.quicklink ?: return
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val pick = rememberFilePicker({ store.message = "This device has no file picker." }) { uri, folder ->
+    val pick = rememberFilePicker({ store.message = tr(R.string.custom_this_device_has_no_file_picker) }) { uri, folder ->
         scope.launch {
             val name = documentName(context, uri, folder)
             target.file = QuicklinkFile(name, folder); target.chosen = uri.toString(); target.app = null
@@ -64,7 +64,7 @@ internal fun QuicklinkTargetFields(store: PaletteStore, draft: PaletteEditorDraf
     val file = target.file
     if (file == null) {
         LinkField(text) { draft.body = it; clearError() }
-        Text("Add {query} for a search command, or insert other placeholders. With the alias g, type g android tablets to fill the first one. App links such as mailto:, tel: and geo: work too.",
+        Text(tr(R.string.custom_add_query_for_a_search_command_or_insert),
             color = PaletteTheme.secondary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
     } else {
         Surface(color = PaletteTheme.control, border = BorderStroke(1.dp, PaletteTheme.separator), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -73,14 +73,14 @@ internal fun QuicklinkTargetFields(store: PaletteStore, draft: PaletteEditorDraf
                 Text(file.name, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("quicklink-file"))
             }
         }
-        Text((if (file.folder) "Opens Android's file picker in this folder. " else "") +
-            "Only this device can open it. After you restore a backup, choose the ${if (file.folder) "folder" else "file"} again.",
+        Text(if (file.folder) tr(R.string.custom_opens_androids_file_picker_in_this_folder)
+            else tr(R.string.custom_only_this_device_can_open_it_after_you),
             color = PaletteTheme.secondary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (file != null) Small("Use a link instead", "quicklink-use-link") { target.file = null; target.chosen = null; target.app = null; clearError() }
-        Small(if (file?.folder == false) "Choose another file" else "Choose a file", "quicklink-choose-file", pick.file)
-        Small(if (file?.folder == true) "Choose another folder" else "Choose a folder", "quicklink-choose-folder", pick.folder)
+        if (file != null) Small(tr(R.string.custom_use_a_link_instead), "quicklink-use-link") { target.file = null; target.chosen = null; target.app = null; clearError() }
+        Small(if (file?.folder == false) tr(R.string.custom_choose_another_file) else tr(R.string.custom_choose_a_file), "quicklink-choose-file", pick.file)
+        Small(if (file?.folder == true) tr(R.string.custom_choose_another_folder) else tr(R.string.custom_choose_a_folder), "quicklink-choose-folder", pick.folder)
     }
     if (file?.folder != true) OpenWith(store, draft, target, clearError)
 }
@@ -94,32 +94,32 @@ private fun OpenWith(store: PaletteStore, draft: PaletteEditorDraft, target: Qui
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var apps by remember { mutableStateOf<List<QuicklinkApps.App>?>(null) }
-    var problem by remember(draft.body, target.file) { mutableStateOf<String?>(null) }
-    val label = remember(target.app) { target.app?.let { QuicklinkApps.label(context, it) ?: "$it (not installed)" } ?: "Default app" }
+    var problem by remember(draft.body, target.file, Languages.shown) { mutableStateOf<String?>(null) }
+    val label = remember(target.app, Languages.shown) { target.app?.let { QuicklinkApps.label(context, it) ?: tr(R.string.custom_not_installed, it) } ?: tr(R.string.custom_default_app) }
     fun load() { scope.launch {
         try {
             val intent = target.file?.let { file ->
                 val address = target.chosen ?: draft.item?.let(store.quicklinkFiles::address)
-                val uri = Uri.parse(requireNotNull(address) { "Choose the file again first" })
+                val uri = Uri.parse(requireNotNull(address) { tr(R.string.custom_choose_the_file_again_first) })
                 val type = try { DocumentProviderQueries(context.applicationContext.contentResolver).indexedMimeType(uri) }
-                    catch (e: CancellationException) { throw e } catch (_: Exception) { throw IllegalArgumentException("Droidcast can't reach ${file.name}. Choose it again first.") }
+                    catch (e: CancellationException) { throw e } catch (_: Exception) { throw IllegalArgumentException(tr(R.string.custom_droidcast_cant_reach_choose_it_again_first, file.name)) }
                 Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)
             } ?: LinkTarget.parse(QuicklinkDraft("").body(draft.body)).intent()
             val found = withContext(Dispatchers.IO) { QuicklinkApps.accepting(context, intent) }
-            if (found.isEmpty()) problem = "No installed app opens this." else { problem = null; apps = found }
+            if (found.isEmpty()) problem = tr(R.string.custom_no_installed_app_opens_this) else { problem = null; apps = found }
         } catch (e: IllegalArgumentException) { problem = e.message }
     } }
     Spacer(Modifier.height(8.dp))
-    Text("Open with", fontSize = 12.sp, color = PaletteTheme.secondary)
+    Text(tr(R.string.custom_open_with), fontSize = 12.sp, color = PaletteTheme.secondary)
     Box {
         OutlinedButton(onClick = ::load, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, PaletteTheme.border), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             modifier = Modifier.paletteFocusBookmark().padding(top = 4.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("quicklink-app")) {
             Text(label, color = PaletteTheme.ink, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text("▾", color = PaletteTheme.secondary, fontSize = 12.sp)
         }
-        PaletteChoiceMenu(apps != null, { apps = null }, listOf(PaletteChoice("quicklink-app-default", "Default app", checked = target.app == null) { target.app = null; clearError() }) +
+        PaletteChoiceMenu(apps != null, { apps = null }, listOf(PaletteChoice("quicklink-app-default", tr(R.string.custom_default_app), checked = target.app == null) { target.app = null; clearError() }) +
             apps.orEmpty().map { app -> PaletteChoice("quicklink-app-${app.id}", app.label, checked = target.app == app.id) { target.app = app.id; clearError() } },
-            title = "Open with", list = MenuList.APPS)
+            title = tr(R.string.custom_open_with), list = MenuList.APPS)
     }
     problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,
         modifier = Modifier.padding(top = 4.dp).testTag("quicklink-app-problem").semantics { liveRegion = LiveRegionMode.Polite }) }
@@ -132,7 +132,7 @@ internal fun QuicklinkProblemScreen(store: PaletteStore, run: (Command) -> Unit,
     val file = QuicklinkFile.parse(item.body)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val pick = rememberFilePicker({ store.message = "This device has no file picker." }) { uri, folder ->
+    val pick = rememberFilePicker({ store.message = tr(R.string.custom_this_device_has_no_file_picker) }) { uri, folder ->
         scope.launch {
             val name = documentName(context, uri, folder)
             // The person may have closed this screen or removed the quicklink while the provider answered.
@@ -144,20 +144,21 @@ internal fun QuicklinkProblemScreen(store: PaletteStore, run: (Command) -> Unit,
     val app = problem.app
     // A finished form is still there underneath, with what was typed.
     val back = { if (store.snippetSession != null) store.dialog = "snippet-fill" else close() }
-    Shell(item.title, if (app != null) "This quicklink needs another app." else "This quicklink needs its ${if (file?.folder == true) "folder" else "file"} again.", back, footer = {
-        TextButton(onClick = { store.snippetSession = null; store.editing = item; store.focusEpoch++; store.dialog = "link" }, modifier = Modifier.heightIn(min = 48.dp).testTag("quicklink-problem-edit")) { Text("Edit quicklink", color = PaletteTheme.secondary) }
-        Spacer(Modifier.weight(1f))
-        Button(onClick = { if (app != null) run(Command("link-default-app", item.title, "")) else if (file?.folder == true) pick.folder() else pick.file() },
-            modifier = Modifier.heightIn(min = 48.dp).testTag("quicklink-problem-fix")) {
-            Text(if (app != null) "Open with default app" else if (file?.folder == true) "Choose folder" else "Choose file")
+    Shell(item.title, if (app != null) tr(R.string.custom_this_quicklink_needs_another_app) else if (file?.folder == true) tr(R.string.custom_this_quicklink_needs_its_folder_again) else tr(R.string.custom_this_quicklink_needs_its_file_again), back, footer = {
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = { store.snippetSession = null; store.editing = item; store.focusEpoch++; store.dialog = "link" }, modifier = Modifier.heightIn(min = 48.dp).testTag("quicklink-problem-edit")) { Text(tr(R.string.custom_edit_quicklink), color = PaletteTheme.secondary) }
+            Button(onClick = { if (app != null) run(Command("link-default-app", item.title, "")) else if (file?.folder == true) pick.folder() else pick.file() },
+                modifier = Modifier.heightIn(min = 48.dp).testTag("quicklink-problem-fix")) {
+                Text(if (app != null) tr(R.string.launcher_open_with_default_app) else if (file?.folder == true) tr(R.string.custom_choose_folder) else tr(R.string.custom_choose_file))
+            }
         }
     }) {
         val label = remember(app) { app?.let { QuicklinkApps.label(context, it) } }
         Text(when {
-            app != null && label == null -> "The app it opens with is not installed: $app"
-            app != null -> "$label no longer opens ${if (file == null) "this link" else "this file"}."
-            problem.neverChosen -> "Choose “${file?.name}” on this device. Backups keep its name but not the access to it, so a restored quicklink has to be connected once."
-            else -> "Droidcast can't reach “${file?.name}”. It was moved, deleted or renamed, or its access was removed."
+            app != null && label == null -> tr(R.string.custom_the_app_it_opens_with_is_not_installed, app)
+            app != null -> if (file == null) tr(R.string.custom_no_longer_opens_this_link, label) else tr(R.string.custom_no_longer_opens_this_file, label)
+            problem.neverChosen -> tr(R.string.custom_choose_on_this_device_backups_keep_its_name, file?.name)
+            else -> tr(R.string.custom_droidcast_cant_reach_it_was_moved_deleted_or, file?.name)
         }, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.testTag("quicklink-problem"))
     }
 }
@@ -170,7 +171,7 @@ internal fun QuicklinkTextButton(store: PaletteStore, flow: TextReviewFlow, prev
     var choosing by remember(flow) { mutableStateOf(false) }
     Box {
         TextButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("text-input-quicklink")) {
-            Text("Use in a quicklink…", fontSize = 14.sp, lineHeight = 21.sp)
+            Text(tr(R.string.custom_use_in_a_quicklink), fontSize = 14.sp, lineHeight = 21.sp)
         }
         PaletteChoiceMenu(choosing, { choosing = false }, links.sortedBy { it.title.lowercase() }.map { link ->
             PaletteChoice("text-quicklink-${link.id}", link.title, icon = "link") {
@@ -180,6 +181,6 @@ internal fun QuicklinkTextButton(store: PaletteStore, flow: TextReviewFlow, prev
                     run(quicklinkCommand(link).copy(argument = text))
                 }
             }
-        }, title = "Choose a quicklink", searchable = true, list = MenuList.QUICKLINKS)
+        }, title = tr(R.string.custom_choose_a_quicklink), searchable = true, list = MenuList.QUICKLINKS)
     }
 }

@@ -219,7 +219,7 @@ internal object NoteMarkdown {
     /** Images become a link to their source, and bare web addresses become links. */
     private fun notePart(part: MarkdownInline): List<MarkdownInline.Words> = when (part) {
         is MarkdownInline.Math -> listOf(plain(part.text ?: part.source).copy(link = part.link))
-        is MarkdownInline.Picture -> listOf(plain("Image: ${part.alternative.ifBlank { part.source }}").copy(
+        is MarkdownInline.Picture -> listOf(plain(tr(R.string.files_image_2, part.alternative.ifBlank { part.source })).copy(
             link = part.link ?: MarkdownLink(part.source, null).takeIf { bareUrl.matchesAt(part.source, 0) }))
         is MarkdownInline.Words -> if (part.link != null || part.marks.code) listOf(part) else buildList {
             var end = 0

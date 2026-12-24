@@ -87,6 +87,9 @@ internal object Languages {
         return device.firstOrNull { it.language == language.language && it.script in setOf("", language.script) } ?: language
     }
 
+    /** "2,000", as Droidcast's language writes it. */
+    fun number(value: Int): String = "%,d".format(locale, value)
+
     /** Sorts names the way the shown language does: "Ö" beside "O", not after "Z". */
     fun byName(): Comparator<String> = Collator.getInstance(AppLanguage.of(tr(R.string.language_tag))!!.locale)
         .let { collator -> Comparator { a, b -> collator.compare(a, b) } }

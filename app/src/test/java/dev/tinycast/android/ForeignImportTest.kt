@@ -4,9 +4,12 @@ import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ForeignImportTest {
+    @get:Rule val english = EnglishText()
+
     /** Stands in for BackupCodec's link rule, which needs Android. ForeignImportDeviceTest uses the real one. */
     private val validate = { category: BackupCategory, item: SavedItem ->
         if (category == BackupCategory.LINKS) require(Regex("https?://[^/?#\\s]+.*").matches(item.body)) { "Quicklinks must use complete HTTP or HTTPS URLs" }

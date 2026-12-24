@@ -34,10 +34,11 @@ internal data class ClipImage(val id: String, val title: String, val mime: Strin
     val format get() = ClipImageRules.formats.getValue(mime)
     val fileName get() = "${id.removePrefix(ClipImageRules.PREFIX)}.$format"
     val size get() = "$width × $height"
-    fun command() = Command(id, title, "Saved image · $size · Enter to copy", Kind.CLIP, "image", "image picture photo $format", id, mimeType = mime)
+    fun command() = Command(id, title, "${tr(R.string.launcher_saved_image)} · $size · ${tr(R.string.commands_enter_to_copy)}", Kind.CLIP, "image", "image picture photo $format", id, mimeType = mime)
 }
 
-internal class ClipImageRejected(message: String) : IOException(message)
+/** The image screen keeps it, so its text is read each time and follows the language. */
+internal class ClipImageRejected(private val text: () -> String) : IOException() { override val message get() = text() }
 
 internal object ClipImageRules {
     /** "files:" marks content that exists only on this device, which every backup path already leaves out. */
@@ -52,14 +53,14 @@ internal object ClipImageRules {
     val formats = mapOf("image/png" to "png", "image/jpeg" to "jpg", "image/webp" to "webp", "image/gif" to "gif",
         "image/heif" to "heif", "image/avif" to "avif")
 
-    const val UNREADABLE = "This image could not be read. The app that shared it may have closed it. Share or copy it again."
-    const val UNSUPPORTED = "This file can't be opened as an image. Droidcast keeps PNG, JPEG, WebP, GIF, HEIF and AVIF."
-    const val TOO_LARGE = "This image is too large. Droidcast keeps images up to 20 MB and 64 megapixels."
-    const val LOW_STORAGE = "Not enough free storage to save this image. Free some space and try again."
+    val UNREADABLE get() = tr(R.string.files_this_image_could_not_be_read_the_app_that)
+    val UNSUPPORTED get() = tr(R.string.files_this_file_cant_be_opened_as_an_image)
+    val TOO_LARGE get() = tr(R.string.files_this_image_is_too_large_droidcast_keeps)
+    val LOW_STORAGE get() = tr(R.string.files_not_enough_free_storage_to_save_this_image)
 
     fun checkSize(width: Int, height: Int) {
-        if (width <= 0 || height <= 0) throw ClipImageRejected(UNSUPPORTED)
-        if (width > MAX_EDGE || height > MAX_EDGE || width.toLong() * height > MAX_PIXELS) throw ClipImageRejected(TOO_LARGE)
+        if (width <= 0 || height <= 0) throw ClipImageRejected { UNSUPPORTED }
+        if (width > MAX_EDGE || height > MAX_EDGE || width.toLong() * height > MAX_PIXELS) throw ClipImageRejected { TOO_LARGE }
     }
 
     /** The power of two that brings the longest side within [maxSide]. */
@@ -75,22 +76,22 @@ internal object ClipImageRules {
         while (true) {
             checkActive()
             // Providers can fail with any runtime exception, not only IOException.
-            val count = try { input.read(buffer) } catch (_: Exception) { throw ClipImageRejected(UNREADABLE) }
+            val count = try { input.read(buffer) } catch (_: Exception) { throw ClipImageRejected { UNREADABLE } }
             if (count < 0) return total
             total += count
-            if (total > limit) throw ClipImageRejected(TOO_LARGE)
-            try { output.write(buffer, 0, count) } catch (_: IOException) { throw ClipImageRejected(LOW_STORAGE) }
+            if (total > limit) throw ClipImageRejected { TOO_LARGE }
+            try { output.write(buffer, 0, count) } catch (_: IOException) { throw ClipImageRejected { LOW_STORAGE } }
         }
     }
 
     fun validate(existing: List<ClipImage>, added: ClipImage) {
-        require(existing.size < MAX_COUNT) { "Delete an image first. Droidcast keeps up to $MAX_COUNT." }
-        require(existing.sumOf { it.bytes } + added.bytes <= MAX_TOTAL) { "Delete some images first. Droidcast keeps up to 500 MB of them." }
+        require(existing.size < MAX_COUNT) { tr(R.string.files_delete_an_image_first_droidcast_keeps_up_to, MAX_COUNT) }
+        require(existing.sumOf { it.bytes } + added.bytes <= MAX_TOTAL) { tr(R.string.files_delete_some_images_first_droidcast_keeps_up) }
     }
 
     fun title(value: String) = value.trim().also {
-        require(it.isNotEmpty()) { "Give it a name first" }
-        require(it.length <= 512) { "Use a name of up to 512 characters" }
+        require(it.isNotEmpty()) { tr(R.string.commands_give_it_a_name_first) }
+        require(it.length <= 512) { tr(R.string.files_use_a_name_of_up_to_512_characters) }
     }
 
     fun encode(items: List<ClipImage>): String = JSONArray().also { array ->
@@ -146,15 +147,15 @@ internal class ClipImages(private val context: Context, name: String = "clip-ima
     /** Copies and checks an image without adding it to the collection. Follow with [add] or [discard]. */
     suspend fun stage(uri: Uri, timeoutMillis: Long = 30_000): ClipImage {
         // Another app must not be able to point Droidcast at its own private files.
-        if (uri.scheme != "content") throw ClipImageRejected(ClipImageRules.UNREADABLE)
-        if (uri.authority?.substringAfterLast('@') == authority) throw ClipImageRejected("This image is already saved in Droidcast.")
+        if (uri.scheme != "content") throw ClipImageRejected { ClipImageRules.UNREADABLE }
+        if (uri.authority?.substringAfterLast('@') == authority) throw ClipImageRejected { tr(R.string.files_this_image_is_already_saved_in_droidcast) }
         val id = UUID.randomUUID().toString()
         val source = AtomicReference<InputStream?>()
         val work = scope.async { receive(uri, id, source) }
         var delivered = false
         try {
             val image = withTimeoutOrNull(timeoutMillis) { work.await() }
-                ?: throw ClipImageRejected("The other app took too long to send this image. Try again.")
+                ?: throw ClipImageRejected { tr(R.string.files_the_other_app_took_too_long_to_send_this) }
             delivered = true
             return image
         } finally {
@@ -172,30 +173,30 @@ internal class ClipImages(private val context: Context, name: String = "clip-ima
 
     private fun CoroutineScope.receive(uri: Uri, id: String, source: AtomicReference<InputStream?>): ClipImage {
         directory.mkdirs()
-        if (directory.usableSpace < ClipImageRules.MIN_FREE) throw ClipImageRejected(ClipImageRules.LOW_STORAGE)
+        if (directory.usableSpace < ClipImageRules.MIN_FREE) throw ClipImageRejected { ClipImageRules.LOW_STORAGE }
         val received = File(directory, id)
         val input = try { context.contentResolver.openInputStream(uri) } catch (_: Exception) { null }
-            ?: throw ClipImageRejected(ClipImageRules.UNREADABLE)
+            ?: throw ClipImageRejected { ClipImageRules.UNREADABLE }
         source.set(input)
         val bytes = input.use {
-            val output = try { FileOutputStream(received) } catch (_: IOException) { throw ClipImageRejected(ClipImageRules.LOW_STORAGE) }
+            val output = try { FileOutputStream(received) } catch (_: IOException) { throw ClipImageRejected { ClipImageRules.LOW_STORAGE } }
             output.use { file ->
                 ClipImageRules.copy(input, file) { ensureActive() }.also {
-                    try { file.fd.sync() } catch (_: IOException) { throw ClipImageRejected(ClipImageRules.LOW_STORAGE) }
+                    try { file.fd.sync() } catch (_: IOException) { throw ClipImageRejected { ClipImageRules.LOW_STORAGE } }
                 }
             }
         }
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(received.path, bounds)
         // Trust what the file contains, not the type its sender claims.
-        val mime = bounds.outMimeType?.takeIf { it in ClipImageRules.formats } ?: throw ClipImageRejected(ClipImageRules.UNSUPPORTED)
+        val mime = bounds.outMimeType?.takeIf { it in ClipImageRules.formats } ?: throw ClipImageRejected { ClipImageRules.UNSUPPORTED }
         ClipImageRules.checkSize(bounds.outWidth, bounds.outHeight)
-        decode(received, mime, 256) ?: throw ClipImageRejected(ClipImageRules.UNSUPPORTED)
+        decode(received, mime, 256) ?: throw ClipImageRejected { ClipImageRules.UNSUPPORTED }
         ensureActive()
         val turned = orientation(received, mime) in ExifInterface.ORIENTATION_TRANSPOSE..ExifInterface.ORIENTATION_ROTATE_270
         val image = ClipImage(ClipImageRules.PREFIX + id, "", mime, if (turned) bounds.outHeight else bounds.outWidth,
             if (turned) bounds.outWidth else bounds.outHeight, bytes)
-        if (!received.renameTo(file(image))) throw ClipImageRejected(ClipImageRules.LOW_STORAGE)
+        if (!received.renameTo(file(image))) throw ClipImageRejected { ClipImageRules.LOW_STORAGE }
         return image
     }
 
@@ -207,7 +208,7 @@ internal class ClipImages(private val context: Context, name: String = "clip-ima
     }
     fun rename(id: String, title: String) {
         val name = ClipImageRules.title(title)
-        require(find(id) != null) { "This image was removed" }
+        require(find(id) != null) { tr(R.string.files_this_image_was_removed) }
         update(items.map { if (it.id == id) it.copy(title = name) else it })
     }
     /** Drops a staged image that was not added. */

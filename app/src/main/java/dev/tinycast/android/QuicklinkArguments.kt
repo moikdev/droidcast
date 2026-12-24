@@ -223,7 +223,10 @@ internal fun QuicklinkFieldsBelow(strip: QuicklinkStrip, search: FocusRequester,
 }
 
 internal fun quicklinkFieldLabel(body: String, name: String) =
-    if (name == TemplateEngine.DEFAULT_ARGUMENT && "{query" in body) "Search terms" else name
+    if (name == TemplateEngine.DEFAULT_ARGUMENT && "{query" in body) tr(R.string.custom_search_terms) else argumentLabel(name)
+
+/** An argument without a name of its own keeps the English one as its ID. */
+internal fun argumentLabel(name: String) = if (name == TemplateEngine.DEFAULT_ARGUMENT) tr(R.string.custom_argument) else name
 
 @Composable
 private fun fieldWidth(label: String, least: Dp): Dp = (label.length * 7 + 34).dp.coerceIn(least, 160.dp) * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
@@ -241,15 +244,15 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
     val box = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 5.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(PaletteTheme.control).border(1.dp, edge, RoundedCornerShape(PaletteTheme.rowRadius)).padding(horizontal = 10.dp, vertical = 4.dp)
     val described = when {
-        field.required -> "$label, required"
-        field.default.isNullOrEmpty() -> "$label, optional"
-        else -> "$label, optional, uses ${field.default} when empty"
+        field.required -> tr(R.string.custom_required_2, label)
+        field.default.isNullOrEmpty() -> tr(R.string.custom_optional, label)
+        else -> tr(R.string.custom_optional_uses_when_empty, label, field.default)
     }
     val shared = modifier.heightIn(min = 48.dp).paletteFocusBookmark(requester).onFocusChanged {
         if (it.isFocused) state.focused = field.name
         else if (state.focused == field.name) { state.focused = null; state.leave(item.id, field.name) }
     }
-    val facts: SemanticsPropertyReceiver.() -> Unit = { contentDescription = described; if (missing) error("$label is required") }
+    val facts: SemanticsPropertyReceiver.() -> Unit = { contentDescription = described; if (missing) error(tr(R.string.custom_is_required, label)) }
     val style = TextStyle(color = PaletteTheme.ink, fontSize = 14.sp, lineHeight = 20.sp)
     if (field.options.isEmpty()) {
         val last = field == strip.fields.last()
@@ -267,10 +270,10 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
             })
         return
     }
-    val chosen = if (state.answered(item.id, field)) value.text.ifEmpty { "None" } else null
+    val chosen = if (state.answered(item.id, field)) value.text.ifEmpty { tr(R.string.none) } else null
     Box(shared.focusable().focusProperties { canFocus = false }
-        .clickable(role = Role.DropdownList, onClickLabel = "Choose") { requester.requestFocus(); state.choosing = field.name }
-        .semantics { facts(); stateDescription = chosen ?: "Nothing chosen" }.testTag("quicklink-argument-${field.name}")) {
+        .clickable(role = Role.DropdownList, onClickLabel = tr(R.string.choose)) { requester.requestFocus(); state.choosing = field.name }
+        .semantics { facts(); stateDescription = chosen ?: tr(R.string.custom_nothing_chosen) }.testTag("quicklink-argument-${field.name}")) {
         Row(box, verticalAlignment = Alignment.CenterVertically) {
             Text(chosen ?: label, color = if (chosen == null) PaletteTheme.secondary else PaletteTheme.ink, fontSize = 14.sp, lineHeight = 20.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).clearAndSetSemantics { })
@@ -280,7 +283,7 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
         }
         // Before Android 9 a closing menu gives focus to the first field on screen, so ask for this one again.
         PaletteChoiceMenu(state.choosing == field.name, { state.choosing = null; state.wanted = field.name }, (listOfNotNull(field.default) + field.options).distinct().map { option ->
-            PaletteChoice("quicklink-option-$option", option.ifEmpty { "None" }, checked = chosen != null && value.text == option) { state.choose(item.id, field.name, option) }
+            PaletteChoice("quicklink-option-$option", option.ifEmpty { tr(R.string.none) }, checked = chosen != null && value.text == option) { state.choose(item.id, field.name, option) }
         }, title = label, returnFocus = requester, list = MenuList.CHOICES)
     }
 }

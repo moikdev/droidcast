@@ -1,5 +1,6 @@
 package dev.tinycast.android.updates
 
+import dev.tinycast.android.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -32,15 +33,16 @@ internal class UpdateHttp : UpdateTransport {
                 try {
                     val status = connection.responseCode
                     if (status in setOf(301, 302, 303, 307, 308)) {
-                        require(redirect < 5) { "Too many update redirects" }
-                        location = connection.url.toURI().resolve(connection.getHeaderField("Location") ?: error("Missing download redirect")).toString()
+                        must(redirect < 5, R.string.custom_too_many_update_redirects)
+                        location = connection.url.toURI().resolve(connection.getHeaderField("Location") ?: throw UpdateProblem(R.string.custom_missing_download_redirect)).toString()
                         UpdatePolicy.transportUrl(location)
                         continue
                     }
-                    require(status == 200) { if (status == 403 || status == 429) "GitHub rate limit reached. Try again later." else "Update request failed (HTTP $status)" }
+                    if (status == 403 || status == 429) throw UpdateProblem(R.string.custom_github_rate_limit_reached_try_again_later)
+                    if (status != 200) throw UpdateProblem(R.string.custom_update_request_failed_http, status)
                     val length = connection.contentLengthLong
-                    require(length < 0 || length <= max) { "Update response is too large" }
-                    require(exact == null || length < 0 || length == exact) { "Download size does not match the release" }
+                    must(length < 0 || length <= max, R.string.custom_update_response_is_too_large)
+                    must(exact == null || length < 0 || length == exact, R.string.custom_download_size_does_not_match_the_release)
                     connection.inputStream.use { input ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
@@ -48,15 +50,15 @@ internal class UpdateHttp : UpdateTransport {
                             val read = input.read(buffer)
                             if (read < 0) break
                             count += read
-                            require(count <= max && (exact == null || count <= exact)) { "Update response exceeded its size limit" }
+                            must(count <= max && (exact == null || count <= exact), R.string.custom_update_response_exceeded_its_size_limit)
                             output.write(buffer, 0, read); progress(count)
                         }
                     }
-                    require(exact == null || count == exact) { "Download was incomplete" }
+                    must(exact == null || count == exact, R.string.custom_download_was_incomplete)
                     return@withContext count
                 } finally { connection.disconnect() }
             }
-            error("Update redirect limit reached")
+            throw UpdateProblem(R.string.custom_update_redirect_limit_reached)
         } }
     override suspend fun text(url: String, max: Long): String {
         val output = ByteArrayOutputStream()
@@ -79,12 +81,12 @@ internal interface UpdateSource {
 internal class GithubUpdates(private val http: UpdateTransport = UpdateHttp()) : UpdateSource {
     override suspend fun newest(): UpdateCandidate? {
         val array = JSONArray(http.text(UpdatePolicy.FEED, 2L * 1024 * 1024))
-        require(array.length() <= 100) { "Release listing exceeded its limit" }
+        must(array.length() <= 100, R.string.custom_release_listing_exceeded_its_limit)
         val releases = (0 until array.length()).map { array.getJSONObject(it) }.filter {
             !it.optBoolean("draft") && it.optString("tag_name").startsWith("nightly-")
         }.map { json ->
             val assets = json.getJSONArray("assets")
-            require(assets.length() <= 100) { "Too many release assets" }
+            must(assets.length() <= 100, R.string.custom_too_many_release_assets)
             NightlyRelease(json.getString("tag_name"), json.optString("name").take(200), json.optString("body").take(8_000),
                 json.getString("published_at"), (0 until assets.length()).map { assets.getJSONObject(it) }.map {
                     UpdateAsset(it.getString("name"), it.getString("browser_download_url"), it.getLong("size"))

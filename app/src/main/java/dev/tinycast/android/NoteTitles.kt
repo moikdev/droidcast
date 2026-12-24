@@ -16,6 +16,8 @@ internal object NoteTitles {
     fun editable(title: String) = if (isUnnamed(title)) "" else title
     fun display(note: SavedItem): String = if (!isUnnamed(note.title)) note.title
         else synchronized(firstLines) { firstLines.getOrPut(note) { firstLine(note.body) ?: note.title } }
+    /** For the screen only. What is saved, exported and backed up keeps [UNTITLED], whatever the language. */
+    fun shown(title: String): String = if (!isUnnamed(title)) title else title.substringAfter(' ', "").let { if (it.isEmpty()) tr(R.string.files_untitled) else tr(R.string.files_untitled_2, it) }
     fun claim(notes: List<SavedItem>): String {
         val taken = notes.mapTo(HashSet()) { it.title }
         return generateSequence(1) { it + 1 }.map { if (it == 1) UNTITLED else "$UNTITLED $it" }.first { it !in taken }

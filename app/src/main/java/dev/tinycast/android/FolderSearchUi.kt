@@ -9,6 +9,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,7 +26,7 @@ internal fun FolderSearchDialog(store: PaletteStore, run: (Command) -> Unit, clo
         val folder = removing!!
         Shell(tr(R.string.settings_remove_search_folder), folder.title, { removing = null }, embedded = embedded) {
             Text(tr(R.string.settings_this_removes_its_indexed_metadata_droidcast), fontSize = 13.sp)
-            Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.End) {
+            FlowRow(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = { removing = null }) { Text(tr(R.string.cancel)) }
                 Button(onClick = { model.remove(folder); removing = null }, modifier = Modifier.testTag("folder-remove-confirm")) { Text(tr(R.string.settings_remove_folder)) }
             }
@@ -59,7 +60,7 @@ internal fun FolderSearchDialog(store: PaletteStore, run: (Command) -> Unit, clo
             Text(folder.title, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Text(folder.uri, fontSize = 10.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp))
             model.errors[folder.uri]?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 6.dp)) }
-            Row {
+            FlowRow {
                 TextButton(onClick = { run(Command("folder-reauthorize", "Reauthorize folder", "", payload = folder.uri)) }, enabled = !model.changing && !model.selecting) { Text(tr(R.string.settings_reauthorize)) }
                 TextButton(onClick = { removing = folder }, enabled = !model.changing, modifier = Modifier.testTag("folder-remove-${folder.uri}")) { Text(tr(R.string.remove)) }
             }
@@ -73,7 +74,8 @@ internal fun FolderSearchDialog(store: PaletteStore, run: (Command) -> Unit, clo
 internal fun FileSearchToolbar(store: PaletteStore, run: (Command) -> Unit) {
     val model = store.folderSearch
     var filter by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    val height = if (LocalDensity.current.fontScale > 1.3f) Modifier.heightIn(min = 36.dp) else Modifier.height(36.dp)
+    Row(Modifier.fillMaxWidth().then(height).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(if (model.busy) tr(R.string.settings_indexing) else if (model.searching) tr(R.string.searching) else if (!model.enabled) tr(R.string.settings_recent_documents) else model.countLabel, fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.weight(1f).testTag("file-search-status"))
         Box {
             TextButton(onClick = { filter = true }, modifier = Modifier.testTag("file-type").paletteFocusBookmark()) { Text(model.type.label, fontSize = 11.sp) }

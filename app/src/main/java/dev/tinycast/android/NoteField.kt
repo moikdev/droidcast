@@ -78,7 +78,6 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
 
     init {
         id = R.id.note_text
-        hint = "Start writing…"
         background = null
         gravity = Gravity.TOP
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
@@ -117,7 +116,7 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         (parent as? View)?.setOnScrollChangeListener(null)
         super.onDetachedFromWindow()
     }
-    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(info); info.hintText = "Note" }
+    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) { super.onInitializeAccessibilityNodeInfo(info); info.hintText = tr(R.string.note) }
 
     // MARK: Text and selection
 

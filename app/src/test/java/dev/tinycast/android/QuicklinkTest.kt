@@ -4,9 +4,12 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.util.Locale
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class QuicklinkTest {
+    @get:Rule val english = EnglishText()
+
     private val now = ZonedDateTime.of(2026, 7, 24, 13, 5, 0, 0, ZoneOffset.UTC)
     private fun session(link: String, typed: String? = null, clipboard: List<String> = listOf("a b&c")) =
         SnippetSession(SavedItem("links:one", "Link", link), emptyList(),

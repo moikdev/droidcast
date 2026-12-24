@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -34,31 +35,31 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 
-private class NoteTool(val id: String, val label: String, val action: NoteAction, val group: Boolean = false, val lit: (NoteFormatting) -> Boolean = { false })
+private class NoteTool(val id: String, @StringRes private val title: Int, val action: NoteAction, val group: Boolean = false, val lit: (NoteFormatting) -> Boolean = { false }) { val label get() = tr(title) }
 
 private val tools = listOf(
-    NoteTool("bold", "Bold", NoteAction.Inline(NoteInlineStyle.BOLD)) { NoteInlineStyle.BOLD in it.inline },
-    NoteTool("italic", "Italic", NoteAction.Inline(NoteInlineStyle.ITALIC)) { NoteInlineStyle.ITALIC in it.inline },
-    NoteTool("strike", "Strikethrough", NoteAction.Inline(NoteInlineStyle.STRIKETHROUGH)) { NoteInlineStyle.STRIKETHROUGH in it.inline },
-    NoteTool("code", "Inline code", NoteAction.Inline(NoteInlineStyle.CODE)) { NoteInlineStyle.CODE in it.inline },
-    NoteTool("link", "Link", NoteAction.Link) { it.link },
-    NoteTool("code-block", "Code block", NoteAction.CodeBlock, group = true) { it.codeBlock },
-    NoteTool("quote", "Quote", NoteAction.Quote) { it.quote },
-    NoteTool("ordered", "Numbered list", NoteAction.ListOf(NoteListStyle.ORDERED), group = true) { it.list == NoteListStyle.ORDERED },
-    NoteTool("bullet", "Bullet list", NoteAction.ListOf(NoteListStyle.BULLET)) { it.list == NoteListStyle.BULLET },
-    NoteTool("task", "Task list", NoteAction.ListOf(NoteListStyle.TASK)) { it.list == NoteListStyle.TASK },
+    NoteTool("bold", R.string.files_bold, NoteAction.Inline(NoteInlineStyle.BOLD)) { NoteInlineStyle.BOLD in it.inline },
+    NoteTool("italic", R.string.files_italic, NoteAction.Inline(NoteInlineStyle.ITALIC)) { NoteInlineStyle.ITALIC in it.inline },
+    NoteTool("strike", R.string.files_strikethrough, NoteAction.Inline(NoteInlineStyle.STRIKETHROUGH)) { NoteInlineStyle.STRIKETHROUGH in it.inline },
+    NoteTool("code", R.string.files_inline_code, NoteAction.Inline(NoteInlineStyle.CODE)) { NoteInlineStyle.CODE in it.inline },
+    NoteTool("link", R.string.link, NoteAction.Link) { it.link },
+    NoteTool("code-block", R.string.files_code_block, NoteAction.CodeBlock, group = true) { it.codeBlock },
+    NoteTool("quote", R.string.files_quote, NoteAction.Quote) { it.quote },
+    NoteTool("ordered", R.string.files_numbered_list, NoteAction.ListOf(NoteListStyle.ORDERED), group = true) { it.list == NoteListStyle.ORDERED },
+    NoteTool("bullet", R.string.files_bullet_list, NoteAction.ListOf(NoteListStyle.BULLET)) { it.list == NoteListStyle.BULLET },
+    NoteTool("task", R.string.files_task_list, NoteAction.ListOf(NoteListStyle.TASK)) { it.list == NoteListStyle.TASK },
     // A touch keyboard has no Tab key.
-    NoteTool("outdent", "Move list item out", NoteAction.Outdent),
-    NoteTool("indent", "Move list item in", NoteAction.Indent))
+    NoteTool("outdent", R.string.files_move_list_item_out, NoteAction.Outdent),
+    NoteTool("indent", R.string.files_move_list_item_in, NoteAction.Indent))
 
 /** The same actions as the shortcuts, for touch. The buttons never take the focus, so the cursor and the keyboard stay. */
 @Composable
 internal fun RowScope.NoteTools(draft: NoteDraft, drafts: NoteDrafts, field: NoteField?) {
     val open = drafts.formats && drafts.formattingBar
-    if (drafts.formats) Tool("format", "Formatting", lit = open, state = if (open) "Shown" else "Hidden") { drafts.formattingBar = !open }
+    if (drafts.formats) Tool("format", tr(R.string.files_formatting), lit = open, state = if (open) tr(R.string.files_shown) else tr(R.string.files_hidden)) { drafts.formattingBar = !open }
     Row(Modifier.weight(1f).then(if (open) Modifier.horizontalScroll(rememberScrollState()) else Modifier).testTag("note-tools"), verticalAlignment = Alignment.CenterVertically) {
-        Tool("undo", "Undo", enabled = draft.canUndo) { field?.undo() }
-        Tool("redo", "Redo", enabled = draft.canRedo) { field?.redo() }
+        Tool("undo", tr(R.string.files_undo), enabled = draft.canUndo) { field?.undo() }
+        Tool("redo", tr(R.string.files_redo), enabled = draft.canRedo) { field?.redo() }
         if (!open) { NoteCounts(draft, Modifier.weight(1f)); return@Row }
         val formatting = field?.formatting ?: NoteFormatting()
         Spacer(Modifier.width(8.dp))
@@ -66,7 +67,7 @@ internal fun RowScope.NoteTools(draft: NoteDraft, drafts: NoteDrafts, field: Not
         tools.forEach { tool ->
             if (tool.group) Spacer(Modifier.width(8.dp))
             val lit = tool.lit(formatting)
-            Tool(tool.id, tool.label, lit = lit, state = if (lit) "On" else null) { field?.format(tool.action) }
+            Tool(tool.id, tool.label, lit = lit, state = if (lit) tr(R.string.on) else null) { field?.format(tool.action) }
         }
     }
 }
@@ -77,13 +78,13 @@ private fun HeadingTool(level: Int?, field: NoteField?) {
     val heading = level != null && level > 0
     ReturnToText(choosing, field)
     Box {
-        Tool("heading", "Heading", lit = heading, state = when { heading -> "Heading $level"; level == 0 -> "Text"; else -> null }) { choosing = true }
+        Tool("heading", tr(R.string.files_heading), lit = heading, state = when { heading -> tr(R.string.files_heading_2, level); level == 0 -> tr(R.string.text); else -> null }) { choosing = true }
         PaletteChoiceMenu(choosing, { choosing = false }, listOf(1, 2, 3, 0).map { choice ->
             // Choosing the current heading again would remove it.
-            PaletteChoice("note-heading-$choice", if (choice == 0) "Text" else "Heading $choice", checked = level == choice, shortcut = listOf("Ctrl", "Alt", "$choice")) {
+            PaletteChoice("note-heading-$choice", if (choice == 0) tr(R.string.text) else tr(R.string.files_heading_2, choice), checked = level == choice, shortcut = listOf("Ctrl", "Alt", "$choice")) {
                 if (choice != level) field?.format(NoteAction.Heading(choice))
             }
-        }, title = "Heading")
+        }, title = tr(R.string.files_heading))
     }
 }
 
@@ -137,13 +138,17 @@ private fun ToolGlyph(id: String, tint: Color) {
 /** Counting reads the whole note, so it waits for a pause and stays off the main thread. */
 @Composable
 private fun NoteCounts(draft: NoteDraft, modifier: Modifier) {
-    val label by produceState("", draft) {
+    val counts by produceState<Pair<Int, Int>?>(null, draft) {
         snapshotFlow { draft.body }.collectLatest { text ->
-            if (value.isNotEmpty()) delay(200)
+            if (value != null) delay(200)
             val words = withContext(Dispatchers.Default) { NoteTitles.words(text) }
-            value = "${"%,d".format(words)} ${if (words == 1) "word" else "words"} · ${"%,d".format(text.length)} ${if (text.length == 1) "character" else "characters"}"
+            value = words to text.length
         }
     }
+    val label = counts?.let { (words, characters) ->
+        trCount(R.plurals.files_words, words, Languages.number(words)) + " · " +
+            trCount(R.plurals.files_characters, characters, Languages.number(characters))
+    }.orEmpty()
     Text(label, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 3,
         textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = modifier.padding(horizontal = 8.dp).testTag("note-counts"))
 }

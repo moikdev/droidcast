@@ -109,16 +109,16 @@ internal fun FileMedia(command: Command, media: FileContent.Media, frame: Modifi
                 override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean { player.show(null); surface?.release(); return true }
             } } }, modifier = Modifier.fillMaxHeight().aspectRatio(ratio, matchHeightConstraintsFirst = true))
             if (!player.started) {
-                if (poster != null) Image(poster, "First frame of ${command.title}", Modifier.fillMaxSize())
+                if (poster != null) Image(poster, tr(R.string.files_first_frame_of, command.title), Modifier.fillMaxSize())
                 else Glyph(if (media.video) "play" else "sound", PaletteTheme.secondary, 48)
             } else if (!media.video) Glyph("sound", PaletteTheme.accent, 48)
         }
-        if (player.failed) Text("This file can't be played.", fontSize = 12.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 12.dp).testTag("file-media-problem"))
+        if (player.failed) Text(tr(R.string.files_this_file_cant_be_played), fontSize = 12.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 12.dp).testTag("file-media-problem"))
         Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = player::toggle, modifier = Modifier.size(48.dp).semantics { contentDescription = if (player.playing) "Pause" else "Play" }.testTag("file-media-play")) {
+            IconButton(onClick = player::toggle, modifier = Modifier.size(48.dp).semantics { contentDescription = if (player.playing) tr(R.string.files_pause) else tr(R.string.files_play) }.testTag("file-media-play")) {
                 Glyph(if (player.playing) "pause" else "play", PaletteTheme.ink, 20) }
             Slider(player.position.toFloat().coerceIn(0f, media.duration.coerceAtLeast(1).toFloat()), { player.seek(it.toInt()) }, valueRange = 0f..media.duration.coerceAtLeast(1).toFloat(),
-                modifier = Modifier.weight(1f).semantics { contentDescription = "Position" }.testTag("file-media-position"))
+                modifier = Modifier.weight(1f).semantics { contentDescription = tr(R.string.files_position) }.testTag("file-media-position"))
             Text("${clock(player.position)} / ${clock(media.duration)}", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 10.dp).testTag("file-media-time"))
         }
     }

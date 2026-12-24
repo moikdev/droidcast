@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package dev.tinycast.android
 
@@ -167,10 +167,11 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
                     if(draft.quicklink?.file != null) Unit
                     else if(kind == "snippet" || kind == "link") SnippetInsertButton(snippetText, link = kind == "link") { body = it; error = null }
                     else if(LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f) Text("Ctrl + S", color=muted,fontSize=11.sp)
-                    Spacer(Modifier.weight(1f))
-                    TextButton(onClick = close,modifier=Modifier.heightIn(min=48.dp).testTag("cancel-editor")) { Text(tr(R.string.cancel), color = muted) }
-                    Spacer(Modifier.width(8.dp))
-                    Button(onClick = ::save, modifier = Modifier.heightIn(min=48.dp).testTag("save-editor")) { Text(when (kind) { "link" -> tr(R.string.launcher_save_quicklink); "snippet" -> tr(R.string.launcher_save_snippet); else -> tr(R.string.launcher_save_clip) }) }
+                    // With large text the buttons go below each other instead of breaking a word.
+                    FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                        TextButton(onClick = close,modifier=Modifier.heightIn(min=48.dp).testTag("cancel-editor")) { Text(tr(R.string.cancel), color = muted) }
+                        Button(onClick = ::save, modifier = Modifier.heightIn(min=48.dp).testTag("save-editor")) { Text(when (kind) { "link" -> tr(R.string.launcher_save_quicklink); "snippet" -> tr(R.string.launcher_save_snippet); else -> tr(R.string.launcher_save_clip) }) }
+                    }
                 }
             }
         }) {
@@ -296,7 +297,7 @@ internal fun Shell(title: String, subtitle: String, close: () -> Unit, modifier:
         Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = backLabel }.testTag("inline-back")) { Glyph("back",PaletteTheme.ink,24) }
             Spacer(Modifier.width(2.dp))
-            Text(title, fontSize = 20.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
+            Text(title, fontSize = 20.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
         }
         HorizontalDivider(color = line)
         Column(Modifier.weight(1f).fillMaxWidth().testTag("shell-content-scroll").verticalScroll(rememberScrollState()).padding(18.dp)) {
