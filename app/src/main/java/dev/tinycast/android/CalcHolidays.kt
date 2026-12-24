@@ -15,16 +15,16 @@ internal object CalcHolidays {
     /** A crescent has to be seen for an Islamic month to begin, so the day can move by one. */
     fun mayMove(text: String) = sighted.containsMatchIn(text)
 
-    /** Null for a name this does not know. */
-    fun date(name: String, year: Int): LocalDate? = when (name) {
-        "orthodox christmas", "orthodox christmas day" -> LocalDate.of(year, 1, 7)
-        "orthodox easter", "orthodox easter sunday", "orthodox pascha" -> orthodoxEaster(year)
-        "orthodox good friday" -> orthodoxEaster(year).minusDays(2)
+    /** In order, and empty for a name this does not know. */
+    fun dates(name: String, year: Int): List<LocalDate> = when (name) {
+        "orthodox christmas", "orthodox christmas day" -> listOf(LocalDate.of(year, 1, 7))
+        "orthodox easter", "orthodox easter sunday", "orthodox pascha" -> listOf(orthodoxEaster(year))
+        "orthodox good friday" -> listOf(orthodoxEaster(year).minusDays(2))
         "ramadan", "ramadan start", "start of ramadan" -> islamic(year, 9, 1)
         "ramadan end", "end of ramadan" -> islamic(year, 10, 1, before = 1)
-        "hanukkah", "chanukah", "hanukah", "start of hanukkah", "hanukkah start" -> hanukkah(year)
-        "end of hanukkah", "hanukkah end" -> hanukkah(year).plusDays(8)
-        else -> eid.matchEntire(name)?.let { if (it.groupValues[1] == "fitr") islamic(year, 10, 1) else islamic(year, 12, 10) }
+        "hanukkah", "chanukah", "hanukah", "start of hanukkah", "hanukkah start" -> listOf(hanukkah(year))
+        "end of hanukkah", "hanukkah end" -> listOf(hanukkah(year).plusDays(8))
+        else -> eid.matchEntire(name)?.let { if (it.groupValues[1] == "fitr") islamic(year, 10, 1) else islamic(year, 12, 10) }.orEmpty()
     }
 
     /** Meeus's Julian algorithm, moved to the Gregorian calendar. */
@@ -35,10 +35,10 @@ internal object CalcHolidays {
         return LocalDate.of(year, f / 31, f % 31 + 1).plusDays(year / 100L - year / 400 - 2)
     }
 
-    /** The first time the day falls in [year], which is eleven days longer than an Islamic one. The calendar is Umm al-Qura, for 1882 to 2174. */
-    private fun islamic(year: Int, month: Int, day: Int, before: Long = 0): LocalDate? {
+    /** The day falls in [year] once, or twice as Ramadan does in 2030, because an Islamic year is eleven days shorter. The calendar is Umm al-Qura, for 1882 to 2174. */
+    private fun islamic(year: Int, month: Int, day: Int, before: Long = 0): List<LocalDate> {
         val opening = HijrahDate.from(LocalDate.of(year, 1, 1)).get(ChronoField.YEAR)
-        return (opening..opening + 1).map { LocalDate.from(HijrahDate.of(it, month, day)).minusDays(before) }.find { it.year == year }
+        return (opening..opening + 1).map { LocalDate.from(HijrahDate.of(it, month, day)).minusDays(before) }.filter { it.year == year }
     }
 
     /** The evening before 25 Kislev, when the first candle is lit. */
