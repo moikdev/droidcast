@@ -238,7 +238,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> { store.selected=(store.selected+1).coerceAtMost((currentResults.size-1).coerceAtLeast(0)); true }
                 event.keyCode == KeyEvent.KEYCODE_DPAD_UP -> { store.selected=(store.selected-1).coerceAtLeast(0); true }
                 ctrl && event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) && currentSelected != null && PasteIntoApp.handles(view.context, currentSelected) -> {
-                    if (searchValue.composition == null) run(PasteIntoApp.copyCommand(currentSelected)); true
+                    if (!searchValue.isConverting(view)) run(PasteIntoApp.copyCommand(currentSelected)); true
                 }
                 event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) -> { activateCurrent(); true }
                 else -> false
