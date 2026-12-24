@@ -231,8 +231,10 @@ class ExtensionEmptyViewDeviceTest {
     private fun ime(show: Boolean) {
         if (show) {
             touch("extension-search")
-            if (compose.onAllNodesWithContentDescription("Show on-screen keyboard").fetchSemanticsNodes().isNotEmpty())
+            // The keyboard may open by itself between the look and the tap. The wait below still requires it.
+            if (compose.onAllNodesWithContentDescription("Show on-screen keyboard").fetchSemanticsNodes().isNotEmpty()) try {
                 compose.onNodeWithContentDescription("Show on-screen keyboard").performTouchInput { click(center) }
+            } catch (error: AssertionError) { if (!imeVisible()) throw error }
         } else if (imeVisible()) assertTrue(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack())
         compose.waitUntil(10000) { imeVisible() == show }
         var previous: Rect? = null
