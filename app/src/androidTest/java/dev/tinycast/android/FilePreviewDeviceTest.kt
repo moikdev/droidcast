@@ -90,6 +90,16 @@ class FilePreviewDeviceTest {
         }
         return java.io.ByteArrayOutputStream().also(document::writeTo).toByteArray().also { document.close() }
     }
+    /** Three pages, of which the second is listed but missing from the file. */
+    private fun pdfWithDamagedPage(): ByteArray {
+        val page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] >>"
+        val out = StringBuilder("%PDF-1.4\n"); val table = StringBuilder("xref\n0 1\n0000000000 65535 f \n")
+        for ((number, body) in listOf(1 to "<< /Type /Catalog /Pages 2 0 R >>", 2 to "<< /Type /Pages /Count 3 /Kids [3 0 R 9 0 R 4 0 R] >>", 3 to page, 4 to page)) {
+            table.append("%d 1\n%010d 00000 n \n".format(number, out.length)); out.append("$number 0 obj\n$body\nendobj\n")
+        }
+        val start = out.length
+        return out.append(table).append("trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n$start\n%%EOF\n").toString().toByteArray()
+    }
     private fun wav(seconds: Int): ByteArray {
         val rate = 8000; val size = rate * seconds
         return ByteBuffer.allocate(44 + size).order(ByteOrder.LITTLE_ENDIAN).put("RIFF".toByteArray()).putInt(36 + size).put("WAVEfmt ".toByteArray()).putInt(16)
@@ -205,6 +215,18 @@ class FilePreviewDeviceTest {
         assertTrue((previews.load("endless.txt") as FileContent.Text).truncated)
         assertTrue("Only the start of a text is read", storage.written < 1024 * 1024)
         assertEquals(emptyList<String>(), context.cacheDir.list()!!.filter { it.startsWith("preview") && it.endsWith(".tmp") })
+    }
+
+    @Test fun storageAppsThatStopSendingDoNotBlockLaterPreviews() {
+        val storage = Storage(); val writers = CopyOnWriteArrayList<ParcelFileDescriptor>()
+        for ((name, mime) in listOf("silent.txt" to "text/plain", "silent.jpg" to "image/jpeg"))
+            storage.files[name] = mime to { ParcelFileDescriptor.createPipe().let { (read, write) -> writers.add(write); read } }
+        storage.put("next.txt", "text/plain", "next".toByteArray())
+        try {
+            for (name in listOf("silent.txt", "silent.jpg")) assertEquals("The storage app did not answer.", storage.previews(timeout = 500).problem(name).message)
+            assertEquals(2, writers.size)
+            assertEquals(listOf("next"), (storage.previews(timeout = 3000).load("next.txt") as FileContent.Text).lines)
+        } finally { writers.forEach { it.close() } }
     }
 
     @Test fun aSupersededReadIsCancelledAndNeverAnswers() = runBlocking {
@@ -336,6 +358,16 @@ class FilePreviewDeviceTest {
         compose.onNodeWithTag("file-preview-picture", true).assertExists()
         key(KeyEvent.KEYCODE_ESCAPE)
 
+        // One damaged page must not hide the pages after it.
+        put("Trip/report.pdf", pdfWithDamagedPage())
+        act("Preview"); waitFor("file-preview-picture")
+        key(KeyEvent.KEYCODE_PAGE_DOWN); waitFor("file-preview-problem")
+        compose.onNodeWithTag("file-preview-problem", true).assertTextEquals("This page can't be shown. It may be damaged.")
+        compose.onNodeWithTag("file-page").assertTextEquals("Page 2 of 3")
+        compose.onNodeWithTag("file-page-next").performScrollTo().performClick()
+        waitFor("file-preview-picture"); compose.onNodeWithTag("file-page").assertTextEquals("Page 3 of 3")
+        key(KeyEvent.KEYCODE_ESCAPE)
+
         search("broken"); act("Preview"); waitFor("file-preview-problem")
         compose.onNodeWithTag("file-preview-problem", true).assertTextContains("can't be shown", substring = true)
         info("Name").assertTextEquals("broken.jpg")
@@ -429,6 +461,15 @@ class FilePreviewDeviceTest {
         compose.runOnUiThread { files.remove(files.folders.single()) }
         compose.waitUntil(10_000) { files.folders.isEmpty() && !files.changing && !files.busy }
         assertFalse("Removing the folder deletes the copy", database.exists() && "quartz" in database.readBytes().toString(Charsets.ISO_8859_1))
+    }
+
+    @Test fun aTypedIgnoreRuleSurvivesRotation() {
+        val settings = ActivityScenario.launch<SettingsActivity>(Intent(context, SettingsActivity::class.java).putExtra("page", "folders")).also { scenario = it }
+        waitFor("folder-ignore")
+        compose.onNodeWithTag("folder-ignore").performScrollTo().performClick()
+        compose.onNodeWithTag("folder-ignore-field").performScrollTo().performTextReplacement("Old backups")
+        compose.waitForIdle(); settings.recreate(); waitFor("folder-ignore")
+        compose.onNodeWithTag("folder-ignore-field").assertTextContains("Old backups")
     }
 
     @Test fun ignoreRulesRebuildTheIndexAndOldIndexesAreReplaced() {
