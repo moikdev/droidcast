@@ -82,7 +82,9 @@ internal class QuicklinkArguments {
     fun choose(id: String, name: String, option: String) = set(id, name, TextFieldValue(option))
     fun clear(id: String, name: String) { values -= id to name }
     fun answered(id: String, field: TemplateEngine.Argument) =
-        if (field.options.isEmpty()) value(id, field.name).text.isNotEmpty() else (id to field.name) in values
+        if (field.options.isEmpty()) value(id, field.name).text.isNotEmpty()
+        // The quicklink can be edited after a choice was made, so the choice has to be offered still.
+        else values[id to field.name]?.text.let { it != null && (it in field.options || it == field.default) }
     fun requester(id: String, name: String) = requesters.getOrPut(id to name) { FocusRequester() }
     fun leave(id: String, name: String) { left[id to name] = Unit }
     /** A field says it is missing only after it was visited and left empty. */
@@ -90,6 +92,9 @@ internal class QuicklinkArguments {
         (id to field.name) in left && focused != field.name && choosing != field.name
 
     fun clear() { asked = null; values.clear(); left.clear(); requesters.clear(); focused = null; wanted = null; choosing = null }
+
+    /** The launcher moved its selection because a row above it came or went. The fields stay with their quicklink. */
+    fun follow(from: Int, to: Int) { asked = asked?.let { if (it.place.selected == from) Asked(it.id, it.place.copy(selected = to), it.defaultApp) else it } }
 
     /** The quicklink whose fields are on screen, or null. */
     fun shown(store: PaletteStore, selected: Command?, placement: ArgumentPlacement): SavedItem? {
@@ -117,7 +122,11 @@ internal class QuicklinkArguments {
             return if (session.opensNow) Step.OPEN else Step.FILL
         }
         if (!session.asksForInput) return Step.OPEN
-        if (!inline) return Step.FILL
+        if (!inline) {
+            // Turning the device can leave no room for the fields, and what was typed in them must not be lost.
+            fields.filter { answered(id, it) && (it.options.isNotEmpty() || it.name !in session.values) }.forEach { session.choose(it.name, value(id, it.name).text) }
+            return Step.FILL
+        }
         val typed = fields.filter { it.options.isEmpty() && it.name in session.values }
         val owed = fields.filter { it.required && it !in typed }
         // Everything is answered, so the full screen has to explain what is wrong.
@@ -130,7 +139,7 @@ internal class QuicklinkArguments {
     private fun ask(store: PaletteStore, session: SnippetSession, field: String) {
         val id = session.item.id
         // A shortcut or shared text can name a quicklink that is not the selected row.
-        if (store.results().getOrNull(store.selected)?.let { QuicklinkFallbacks.linkId(it.id) } != id) {
+        if (askedNow(store)?.id != id && store.results().getOrNull(store.selected)?.let { QuicklinkFallbacks.linkId(it.id) } != id) {
             store.filter("Quicklinks")
             store.selected = store.results().indexOfFirst { it.id == id }.coerceAtLeast(0)
         }
@@ -182,12 +191,15 @@ internal class QuicklinkStrip(val state: QuicklinkArguments, val placement: Argu
 }
 
 @Composable
-internal fun rememberQuicklinkStrip(store: PaletteStore, selected: Command?, search: FocusRequester, submit: () -> Unit): QuicklinkStrip {
+internal fun rememberQuicklinkStrip(store: PaletteStore, selected: Command?, search: FocusRequester, run: (Command) -> Unit): QuicklinkStrip {
     val placement = ArgumentPlacement.of(LocalConfiguration.current)
     // A selected widget owns the keys and the footer, so no quicklink is about to run.
     val item = if (store.widgets.selected != null) null else store.quicklinkArguments.shown(store, selected, placement)
     val fields = remember(item?.body) { item?.let { QuicklinkTemplate.of(it.body) }?.takeUnless { it.readsSelection }?.arguments.orEmpty() }
-    return QuicklinkStrip(store.quicklinkArguments, placement, item?.takeIf { fields.isNotEmpty() }, fields, search, submit)
+    return QuicklinkStrip(store.quicklinkArguments, placement, item?.takeIf { fields.isNotEmpty() }, fields, search) {
+        // Later results can move another row under the selection. The fields always run their own quicklink.
+        if (item != null) run(Command(item.id, item.title, "", Kind.LINK))
+    }
 }
 
 @Composable
