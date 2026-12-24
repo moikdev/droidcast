@@ -61,13 +61,18 @@ internal data class QuicklinkFile(val name: String, val folder: Boolean, val app
     companion object {
         private const val FILE = "droidcast-file:"
         private const val FOLDER = "droidcast-folder:"
+        private const val MAX_NAME = 512
+        /** One character is at most three bytes, written as `%xx` each. */
+        private const val MAX_WRITTEN = (MAX_NAME + 1) * 9
+        private val cutEscape = Regex("%.?$")
 
         fun parse(body: String): QuicklinkFile? {
             val folder = body.startsWith(FOLDER)
             if (!folder && !body.startsWith(FILE)) return null
-            val written = body.substringAfter(':').substringBefore('#')
+            // Every search reads each name again, and a backup can hold megabytes of them.
+            val written = body.substringAfter(':').substringBefore('#').let { if (it.length <= MAX_WRITTEN) it else it.take(MAX_WRITTEN).replace(cutEscape, "") }
             val name = try { URLDecoder.decode(written, "UTF-8") } catch (_: IllegalArgumentException) { written }
-            return QuicklinkFile(name.replace(Regex("\\p{Cntrl}"), " ").take(512).ifBlank { if (folder) "Folder" else "Document" },
+            return QuicklinkFile(name.replace(Regex("\\p{Cntrl}"), " ").take(MAX_NAME).ifBlank { if (folder) "Folder" else "Document" },
                 folder, body.substringAfter('#', "").takeIf { !folder && LinkTarget.isPackage(it) })
         }
     }
@@ -96,6 +101,8 @@ internal class QuicklinkDraft(body: String) {
         fun isBareHost(value: String): Boolean {
             // Spaces after the host are fine: a placeholder can contain them.
             var host = value.takeWhile { it !in "/?#" }
+            // An email address: the message about mailto: helps more than a website that opens.
+            if ('@' in host) return false
             if (':' in host) {
                 val port = host.substringAfter(':')
                 if (port.isEmpty() || !port.all(Char::isDigit)) return false

@@ -48,9 +48,31 @@ class QuicklinkTargetsTest {
         assertEquals("Document", QuicklinkFile.parse("droidcast-file:%0A%00")!!.name)
         assertEquals("%zz", QuicklinkFile.parse("droidcast-file:%zz")!!.name)
         assertEquals(512, QuicklinkFile.parse("droidcast-file:" + "a".repeat(5000))!!.name.length)
+        assertEquals("日".repeat(512), QuicklinkFile.parse("droidcast-file:" + "%E6%97%A5".repeat(5000))!!.name)
+        assertEquals("a" + "é".repeat(511), QuicklinkFile.parse("droidcast-file:a" + "%C3%A9".repeat(5000))!!.name)
         assertNull(QuicklinkFile.parse("droidcast-file:a#a.b;component=x")!!.app)
         assertNull("A long package from a backup is ignored", QuicklinkFile.parse("droidcast-file:a#a${".a".repeat(65_000)}")!!.app)
         assertNull("A folder has no app", QuicklinkFile.parse("droidcast-folder:a#$app")!!.app)
+    }
+
+    @Test fun aBackupFullOfLongFileNamesDoesNotSlowTheSearch() {
+        // As much as a backup can hold. The list is built again for every typed letter.
+        val items = List(40) { link("$it", "File", "droidcast-file:" + "%41".repeat(43_000)) }
+        fun build() = kotlin.system.measureNanoTime { items.forEach { assertEquals("File · " + "A".repeat(512), quicklinkCommand(it).subtitle) } } / 1e6
+        val took = List(8) { build() }.min()
+        assertTrue("$took ms", took < 15)
+    }
+
+    @Test fun aChoiceThatIsNoLongerOfferedIsNotAnAnswer() {
+        val state = QuicklinkArguments()
+        fun field(vararg options: String, default: String? = null) = TemplateEngine.Argument("Sort", options.toList(), default, default == null)
+        state.choose("links:a", "Sort", "old")
+        assertTrue(state.answered("links:a", field("new", "old")))
+        assertFalse(state.answered("links:a", field("new", "best")))
+        assertTrue(state.answered("links:a", field("new", default = "old")))
+        state.choose("links:a", "Sort", "")
+        assertTrue("None is an answer", state.answered("links:a", field("new", default = "")))
+        assertFalse(state.answered("links:a", field("new")))
     }
 
     @Test fun theEditorCompletesAPlainWebsiteOnly() {
@@ -59,8 +81,9 @@ class QuicklinkTargetsTest {
         val named = "github.com/search?q={argument name=\"Words\"}&type={argument name=\"Type\" options=\"a, b\"}"
         assertEquals("https://$named", saved(named))
         assertEquals("https://example.com:8080/a", saved(" example.com:8080/a "))
+        assertEquals("https://example.com/@me", saved("example.com/@me"))
         assertEquals("intent://example.com#Intent;scheme=https;package=$app;end", saved("example.com", app))
-        for (text in listOf("localhost", "1.2.3", "10.5", "a..com", ".com", "example.com b", "example.c", "javascript:alert(1)", "tel:555", "example.com:x/a", "{query}.com x"))
+        for (text in listOf("localhost", "1.2.3", "10.5", "a..com", ".com", "example.com b", "example.c", "javascript:alert(1)", "tel:555", "example.com:x/a", "{query}.com x", "me@example.com"))
             assertEquals(text, saved(text))
     }
 

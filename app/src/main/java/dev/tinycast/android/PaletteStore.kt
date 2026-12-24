@@ -34,7 +34,9 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     val folderSearch = FolderSearch(application, viewModelScope)
     val emoji = EmojiStore(application, viewModelScope)
     internal val rates = ExchangeRates(java.io.File(application.cacheDir, "exchange-rates"), viewModelScope)
-    internal val calendar = CalendarStore(application, viewModelScope) { if (query.isBlank() && category == "All" && selected > 0) selected = (selected + it).coerceAtLeast(0) }
+    internal val calendar = CalendarStore(application, viewModelScope) {
+        if (query.isBlank() && category == "All" && selected > 0) { val from = selected; selected = (from + it).coerceAtLeast(0); quicklinkArguments.follow(from, selected) }
+    }
     internal val camera = CameraModel(application, viewModelScope) { message = it }
     private val prefs = application.getSharedPreferences("palette", Context.MODE_PRIVATE)
     private val recentDocumentGrants = RecentDocumentGrants(
