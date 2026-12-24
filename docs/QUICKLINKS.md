@@ -2,11 +2,11 @@
 
 A quicklink turns a website, a search, an app link, a file or a folder into a command. Tracked in [#8](https://github.com/moikdev/droidcast/issues/8).
 
-- **Create a quicklink** opens the editor. Give it a title, a link and an optional alias. **Insert placeholder…** adds a token at the cursor. A plain website such as `github.com/a` is saved with `https://`.
+- **Create a quicklink** opens the editor. Give it a title, a link and an optional alias. **Insert placeholder…** adds a token at the cursor. A plain website such as `github.com/a` is saved with `https://`. An email address needs `mailto:` in front.
 - **Search quicklinks** lists only your quicklinks.
 - A link that needs nothing from you opens at once. One with arguments shows [fields beside the search](#argument-fields).
 - A link with `{selection}` opens the same fill-in screen as [snippets](SNIPPETS.md), with a preview of the finished link. **Open quicklink** (or Ctrl+Enter) opens exactly the link shown.
-- Actions (Ctrl+K) add **Duplicate quicklink** and, when an app is chosen, **Open with default app**.
+- Actions (Ctrl+K) add **Duplicate quicklink** and, when an app is chosen, **Open with default app** (Ctrl+Enter, also from the list).
 - With an alias, type the alias and some text, such as `g android tablets`. The text fills the first required text field, or the first one when all are optional. The link opens at once unless something else is still needed.
 - If no app accepts the link, Droidcast names the kind of link and keeps what you typed.
 
@@ -18,9 +18,9 @@ Links that use `{query}` keep their saved text, alias, pin and shortcut. Nothing
 | --- | --- |
 | At least 700 dp wide, text up to 130% | In the search row, as soon as the quicklink is selected |
 | Other screens at least 600 dp tall, including phones at 200% text | In a row under the search, after you run the quicklink |
-| Shorter screens, such as a phone on its side | On the fill-in screen |
+| Smaller screens, such as a phone on its side with larger text | On the fill-in screen |
 
-A larger [interface size](INTERFACE-SIZE.md) counts as a smaller screen: at **Larger**, the fields need 840 dp to fit in the search row.
+A larger [interface size](INTERFACE-SIZE.md) counts as a smaller screen: at **Larger**, the fields need 840 dp to fit in the search row. Most phones on their side are wide enough for the search row at normal sizes. If the fields no longer fit after you turn the device, the fill-in screen starts with what you typed in them.
 
 - Enter runs the quicklink. If a required field is empty, Enter moves to it instead.
 - Tab moves through the fields and then on to the other controls. Shift+Tab, or Backspace in an empty field, goes back. Escape returns to the search. Up and Down return to the search and move the selection.
@@ -29,7 +29,7 @@ A larger [interface size](INTERFACE-SIZE.md) counts as a smaller screen: at **La
 
 ## Open with
 
-**Open with** in the editor lists the installed apps that say they accept the link or file. **Default app** leaves the choice to Android.
+**Open with** in the editor lists the installed apps that say they accept the link or file. For a link, the app must also offer it to browsers, or Droidcast could not open it there. **Default app** leaves the choice to Android.
 
 The app is saved in the link as an `intent:` link with a package, the same restricted form described [below](#which-links-open). An older Droidcast opens it the same way. If the app is removed or stops accepting the link, Droidcast says so and offers **Open with default app** and **Edit quicklink**.
 
@@ -39,14 +39,14 @@ The app is saved in the link as an `intent:` link with a package, the same restr
 
 - A file opens in the app you chose, or the one Android assigns. That app can read this file, not change it.
 - A folder opens Android's file picker at that folder, as [file search](FOLDER-SEARCH.md) does. Android has no standard way to open a folder in a file manager.
-- If a file was moved, deleted or renamed, or its access was removed, Droidcast asks you to choose it again.
+- If Droidcast can't reach a file any more, it asks you to choose it again. That happens when the file was deleted or its access was removed, and with some storage also when it was moved or renamed.
 - Deleting the last quicklink that uses a file or folder gives up the access, unless recent files or folder search still use it.
 
 A backup contains the file's name and the chosen app, never its address or access, because Android gives both to one installation only. After you restore on another device, the quicklink is listed and asks for its file once. On the same installation it keeps working.
 
 ## Typed and selected text
 
-- Anything you type is also offered to quicklinks with a text argument or `{selection}`, under **Use "…" with…** at the end of the results. Pinned quicklinks come first.
+- What you type in the main search is also offered to quicklinks with a text argument or `{selection}`, under **Use "…" with…** at the end of the results. Pinned quicklinks come first. They are left out inside a category, after a first `@`, `#`, `:`, `>` or `=`, and when the calculator has an answer.
 - When you share text to Droidcast, or select it and pick Droidcast, **Use in a quicklink…** opens a quicklink with that text. Droidcast cannot read a selection in another app by itself.
 
 ## Placeholders
@@ -117,7 +117,7 @@ Real captures from the API 36 tablet emulators, debug build of `03fc1e3a`. Phone
 
 ### Placeholders and links
 
-These are older captures, from before the fields moved beside the search. Quicklinks with `{selection}` and short screens still use the fill-in screen shown here.
+These are older captures, from before the fields moved beside the search. Quicklinks with `{selection}` and small screens still use the fill-in screen shown here.
 
 Real captures from `Tinycast_Tablet_API_36_C` (API 36), debug build of `86a1f939`. Phone captures use the same emulator at 1080×2340 and 420 dpi.
 

@@ -243,6 +243,57 @@ class QuicklinkTargetsDeviceTest {
         awaitOpened().let { assertEquals("https://example.com/a%20b", it.dataString); assertEquals(expected.id, it.`package`); assertNull(it.component) }
     }
 
+    /** The test app takes this address from other apps, but does not offer it to browsers. */
+    @Test fun onlyAppsThatCanOpenTheLinkAreOffered() {
+        val address = "https://quicklink.invalid/a"
+        val fixture = instrumentation.context.packageName
+        assertTrue(QuicklinkApps.accepting(context, Intent(Intent.ACTION_VIEW, Uri.parse(address))).any { it.id == fixture })
+        search("Create a quicklink"); click("result-new-link")
+        compose.onNodeWithTag("editor-body").performTextReplacement(address)
+        compose.onNodeWithTag("quicklink-app").performScrollTo().performClick()
+        compose.waitUntil(8000) { compose.onAllNodes(hasTestTag("quicklink-app-default") or hasTestTag("quicklink-app-problem")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("quicklink-app-$fixture").assertDoesNotExist()
+    }
+
+    @Test fun fieldsRunTheirOwnQuicklinkWhenALaterResultMovesTheList() {
+        val id = add("Quicklink moved", "https://example.invalid/{argument name=\"One\"}/{argument name=\"Two\"}")
+        search("Quicklink moved"); click("result-$id")
+        focusedField("One").performTextInput("a")
+        val other = add("Quicklink moved", "https://example.invalid/other")
+        assertEquals("Another row is selected now", other, store.results()[store.selected].id)
+        press(KeyEvent.KEYCODE_ENTER)
+        assertEquals("Quicklink moved", store.query); assertTrue(opened.isEmpty())
+        focusedField("Two").performTextInput("b")
+        press(KeyEvent.KEYCODE_ENTER)
+        assertEquals("https://example.invalid/a/b", awaitOpened().dataString)
+    }
+
+    @Test fun typedValuesMoveToTheFillInScreenWhenTheFieldsNoLongerFit() {
+        val id = add("Quicklink turned", "https://example.invalid/{argument name=\"Words\"}/{argument name=\"Sort\" options=\"new, old\"}")
+        search("Quicklink turned"); click("result-$id")
+        focusedField("Words").performTextInput("a b")
+        field("Sort").performScrollTo().performClick(); click("quicklink-option-old")
+        compose.runOnUiThread {
+            val session = SnippetSession(store.links.first { it.id == id }, emptyList(), SnippetSession.capture(compose.activity, emptyList()), link = true)
+            assertEquals(QuicklinkArguments.Step.FILL, store.quicklinkArguments.next(store, session, ArgumentPlacement.NONE))
+            assertEquals("https://example.invalid/a%20b/old", (session.expansion as SnippetExpansion.Ready).text)
+        }
+    }
+
+    @Test fun sharedTextWithTwoLinesFillsAFieldAndAsksForTheRest() {
+        val id = add("Quicklink shared", "https://example.invalid/{argument name=\"Kind\" options=\"note, task\"}?q={argument name=\"Text\"}")
+        compose.runOnUiThread { store.receiveTextReview(TextInputOrigin.SHARE) { TextIntentPayload("one\ntwo", true) }; store.dialog = "text-input" }
+        compose.waitForIdle()
+        compose.onNodeWithTag("text-input-quicklink").performScrollTo().performClick(); compose.waitForIdle()
+        click("text-quicklink-$id")
+        if (placement() != ArgumentPlacement.NONE) {
+            focusedField("Kind"); assertTrue(opened.isEmpty())
+            field("Kind").performClick(); click("quicklink-option-task")
+            focusedField("Kind"); press(KeyEvent.KEYCODE_ENTER)
+            assertEquals("https://example.invalid/task?q=one%0Atwo", awaitOpened().dataString)
+        }
+    }
+
     @Test fun aMissingAppOffersTheDefaultOne() {
         val id = add("Quicklink gone", QuicklinkApps.join("https://example.com/a", gone))
         search("Quicklink gone"); click("result-$id")
@@ -253,6 +304,13 @@ class QuicklinkTargetsDeviceTest {
         compose.onNodeWithTag("quicklink-app").assertTextContains("$gone (not installed)")
         click("cancel-editor")
         search("Quicklink gone"); click("result-$id"); click("quicklink-problem-fix")
+        awaitOpened().let { assertEquals("https://example.com/a", it.dataString); assertNull(it.`package`) }
+    }
+
+    @Test fun theKeysShownInActionsOpenTheDefaultAppFromTheList() {
+        add("Quicklink keys shown", QuicklinkApps.join("https://example.com/a", gone))
+        search("Quicklink keys shown")
+        press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON)
         awaitOpened().let { assertEquals("https://example.com/a", it.dataString); assertNull(it.`package`) }
     }
 
