@@ -205,7 +205,6 @@ def format_to_json_value(screen, extension, command, name):
     check(clip == json.dumps(source, ensure_ascii=False), f'unexpected: {clip!r}')
     screen.open_command(extension, command)
     screen.wait('extension-field-input')
-    screen.wait('extension-field-input')
     screen.reveal(json.dumps(source, ensure_ascii=False))
     return {'status': WORKING, 'observed': 'Copied the JSON string; it was kept after the app was stopped and opened again'}
 
