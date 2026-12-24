@@ -339,6 +339,105 @@ class AiDeviceTest {
         compose.onNodeWithTag("ai-model-mock-chat").assertDoesNotExist()
     }
 
+    @Test fun aSlowModelListCanBeStoppedAndDoesNotHoldUpATypedModel() {
+        val release = CountDownLatch(1)
+        beforeModels = { release.await(30, TimeUnit.SECONDS) }
+        run("ai-setup")
+        field("ai-provider-custom").performClick()
+        field("ai-address").performTextReplacement("http://127.0.0.1:${server.localPort}/v1")
+        field("ai-local-http").performClick()
+        field("ai-models").performClick()
+        shows("ai-setup-busy", "Loading models…")
+        field("ai-models").assertTextContains("Stop loading").performClick()
+        compose.onNodeWithTag("ai-setup-busy").assertDoesNotExist()
+        field("ai-models").assertTextContains("Choose from the provider's list…").performClick()
+        shows("ai-setup-busy", "Loading models…")
+        field("ai-model").performTextReplacement("typed-model")
+        field("ai-save").assertIsEnabled().performClick()
+        shows("ai-disclosure", "are sent to 127.0.0.1 (typed-model)")
+        release.countDown()
+    }
+
+    @Test fun aChatOnItsWayToTheScreenNeverReplacesANewerChoice() {
+        setUp()
+        fun saved(text: String): String {
+            answer("Answer to $text"); compose.runOnUiThread { ai.newChat(); ai.draft = text; ai.send() }
+            compose.waitUntil(10_000) { compose.runOnUiThread { ai.chat.messages.lastOrNull()?.state == AiMessageState.COMPLETE } }
+            return compose.runOnUiThread { ai.chat.id }
+        }
+        val first = saved("first"); val second = saved("second")
+        fun listed() { compose.runOnUiThread { ai.find("") }; compose.waitUntil(10_000) { ai.chats?.any { it.id == first } == true } }
+        /** The saved messages arrive while [work] runs, or after it. */
+        fun after(work: () -> Unit): AiChat {
+            listed(); compose.runOnUiThread { ai.newChat(); ai.open(first); work() }
+            compose.waitForIdle(); Thread.sleep(500); compose.waitForIdle()
+            return compose.runOnUiThread { ai.chat }
+        }
+        assertEquals("It opens when nothing else happens", first, after {}.id)
+        assertEquals(second, after { ai.open(second) }.id)
+        assertTrue(after { ai.newChat() }.messages.isEmpty())
+        answer("Newer"); assertTrue(after { ai.draft = "mine"; ai.send() }.messages.any { it.user && it.text == "mine" })
+        assertTrue(after { ai.delete(first, "") }.messages.isEmpty())
+        assertNull(ai.problem)
+        compose.waitUntil(10_000) { ai.chats?.none { it.id == first } == true }
+    }
+
+    @Test fun deletingTheLastChatDuringASearchRemovesTheCommandAndALaterRequestStopsTheAction() {
+        setUp()
+        answer("Only answer"); compose.runOnUiThread { ai.draft = "only"; ai.send() }
+        compose.waitUntil(10_000) { compose.runOnUiThread { ai.chat.messages.lastOrNull()?.state == AiMessageState.COMPLETE } }
+        val id = ai.chat.id
+        compose.runOnUiThread { ai.find("only") }
+        compose.waitUntil(10_000) { ai.chats?.size == 1 }
+        assertTrue(ai.hasChats)
+        compose.runOnUiThread { ai.delete(id, "only") }
+        compose.waitUntil(10_000) { !ai.hasChats }
+
+        replies += { out -> out.head(); out.say("half"); Thread.sleep(3000) }
+        compose.runOnUiThread { store.receiveTextReview(TextInputOrigin.SHARE) { TextIntentPayload("their going home", true) } }
+        compose.runOnUiThread { store.openTextAction(TextAction.FIX, "their going home"); store.textAction!!.run() }
+        val running = requireNotNull(store.textAction)
+        assertEquals(AiMessageState.REPLYING, running.state)
+        compose.runOnUiThread { store.receiveTextReview(TextInputOrigin.SHARE) { TextIntentPayload("another text", true) } }
+        assertNull(store.textAction)
+        assertNotEquals(AiMessageState.REPLYING, running.state)
+    }
+
+    @Test fun anAliasNamedAiStillBelongsToItsOwner() {
+        val link = compose.runOnUiThread { store.save("links", "AI test link", "https://example.com", "ai") }
+        try {
+            setUp()
+            assertEquals(link, store.commands().single { it.alias == "ai" }.id)
+            // Planning a restore refuses when two commands share an alias. This mirrors PaletteStore.restorePlan().
+            compose.runOnUiThread {
+                val now = store.backupSnapshot()
+                val document = BackupCodec.decode(BackupCodec.encode(now, setOf(BackupCategory.NOTES)))
+                BackupPlanner.plan(now, document, setOf(BackupCategory.NOTES), RestorePolicy.MERGE, store.commands().filter { it.id != link }.associate { it.id to it.alias })
+            }
+        } finally { compose.runOnUiThread { store.delete(link) } }
+    }
+
+    @Test fun deletedChatsLeaveNoTextBehindAndAFailedSaveIsCompletedLater() {
+        val name = "ai-test.db"; context.deleteDatabase(name)
+        fun message(user: Boolean, text: String) = AiSavedMessage(user, text, AiMessageState.COMPLETE, null)
+        val chats = AiChatStore(context, name)
+        java.io.Closeable(chats::close).use {
+            val secret = "forget-this-sentence"
+            val messages = listOf(message(true, "$secret ".repeat(500)), message(false, "answer"), message(true, "next"), message(false, "last"))
+            // The save of the first two never happened, as when storage was full.
+            chats.put(AiSavedChat("a", "a", 1), 1, messages.take(2))
+            assertEquals(messages.take(2), chats.messages("a"))
+            chats.put(AiSavedChat("a", "a", 1), 3, messages)
+            assertEquals(messages, chats.messages("a"))
+            fun left() = context.getDatabasePath(name).parentFile!!.listFiles()!!.filter { it.name.startsWith(name) }
+                .filter { String(it.readBytes(), Charsets.ISO_8859_1).contains(secret) }.map { it.name }
+            assertEquals(listOf(name), left())
+            chats.delete("a")
+            assertEquals(emptyList<String>(), left()); assertFalse(chats.any())
+        }
+        context.deleteDatabase(name)
+    }
+
     @Test fun typingASearchDoesNotQueueOneScanPerKey() {
         // SQLiteOpenHelper is AutoCloseable only from API 29.
         val chats = AiChatStore(context)

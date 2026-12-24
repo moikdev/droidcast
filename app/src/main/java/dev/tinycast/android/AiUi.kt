@@ -61,7 +61,7 @@ internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNo
     Command("ai-setup", "Set up AI", "Chat and text actions with a provider you choose", icon = "command", keywords = "ai chat provider api key openai anthropic claude gemini openrouter assistant"),
     if (ai.hasChats) Command("ai-chats", "Saved AI chats", "Read, search or delete saved chats", icon = "note", keywords = "ai history conversations") else null
 ) else listOf(
-    Command("ai-chat", "AI chat", "Ask ${ai.config!!.provider.label.takeIf { ai.config!!.provider != AiProvider.CUSTOM } ?: ai.config!!.endpoint.host}", icon = "command", keywords = "ask assistant conversation model gpt claude gemini", alias = "ai"),
+    Command("ai-chat", "AI chat", "Ask ${ai.config!!.provider.label.takeIf { ai.config!!.provider != AiProvider.CUSTOM } ?: ai.config!!.endpoint.host}", icon = "command", keywords = "ask assistant conversation model gpt claude gemini"),
     Command("ai-chats", "Saved AI chats", "Read, search or delete saved chats", icon = "note", keywords = "ai history conversations"),
     Command(TextAction.FIX.id, "Fix grammar", "Correct spelling and punctuation with AI", icon = "note", keywords = "ai text proofread spelling"),
     Command(TextAction.REWRITE.id, "Rewrite text", "Make text clearer with AI", icon = "note", keywords = "ai improve rephrase"),
@@ -313,22 +313,26 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     fun refresh() { if (ai.config != loaded) reset() }
     fun choose(value: AiProvider) {
         if (value == provider) return
+        if (loading) stop()
         provider = value; address = value.address; localHttp = false; key = ""; model = ""; models = emptyList(); error = null
     }
     private fun endpoint() = AiEndpoint.parse(provider.format, address, localHttp)
     /** The saved key stays usable only while the address is the one it was entered for. */
     val keepsKey get() = ai.config?.let { it.hasKey && it.endpoint == runCatching { endpoint() }.getOrNull() } == true
 
-    fun loadModels() = work("Loading models…") {
+    val loading get() = busy == LOADING
+    fun loadModels() = work(LOADING) {
         val endpoint = endpoint()
         val listed = runCatching { ai.models(endpoint, key.trim()) }
+        currentCoroutineContext().ensureActive()
         // Another provider or address may have been entered while the list was loading.
         if (runCatching { endpoint() }.getOrNull() != endpoint) return@work
         models = listed.getOrThrow()
         if (models.isEmpty()) error = "This provider returned no models. Type the model name instead." else choosing = true
     }
     /** A setup that is already being saved still finishes. */
-    fun leave() { job?.cancel(); job = null; busy = null; reset() }
+    fun leave() { stop(); reset() }
+    fun stop() { job?.cancel(); job = null; busy = null }
     fun save(done: (String) -> Unit) = work("Saving…") {
         val first = ai.config == null
         val endpoint = endpoint()
@@ -341,6 +345,8 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     fun remove() = work("Removing…") { ai.remove(); reset() }
 
     private fun work(label: String, block: suspend () -> Unit) {
+        // Waiting for a list must not hold up a model name that was typed instead.
+        if (loading) stop()
         if (busy != null) return
         busy = label; error = null
         job = viewModelScope.launch {
@@ -348,6 +354,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
             busy = null
         }
     }
+    private companion object { const val LOADING = "Loading models…" }
 }
 
 /** Without autocorrect, which changes http:// to https:// and rewrites model names. */
@@ -391,17 +398,19 @@ internal fun AiSetupForm(ai: Ai, open: () -> Boolean, saved: (String) -> Unit) {
         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp), modifier = gap.paletteFocusBookmark().fillMaxWidth().testTag("ai-key"))
     AiExactField("Model", form.model, { form.model = it; form.error = null }, "Model name", "ai-model", gap)
-    TextButton(onClick = form::loadModels, enabled = form.busy == null, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-models")) { Text("Choose from the provider's list…") }
+    TextButton(onClick = { if (form.loading) form.stop() else form.loadModels() }, enabled = form.busy == null || form.loading, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-models")) {
+        Text(if (form.loading) "Stop loading" else "Choose from the provider's list…")
+    }
     PaletteChoiceMenu(form.choosing, { form.choosing = false }, form.models.map {
         PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == form.model) { form.model = it.id; form.choosing = false }
     }, title = "Choose a model", searchable = true, noun = "models")
     form.busy?.let { AiNote(it, false, "ai-setup-busy") }
     form.error?.let { AiNote(it, true, "ai-setup-error") }
-    Button(onClick = { form.save(saved) }, enabled = form.busy == null, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).testTag("ai-save")) {
+    Button(onClick = { form.save(saved) }, enabled = form.busy == null || form.loading, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).testTag("ai-save")) {
         Text(if (ai.config == null) "Turn on AI" else "Save")
     }
     if (ai.config != null) {
-        TextButton(onClick = { removing = true }, enabled = form.busy == null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-remove")) { Text("Remove provider and key…") }
+        TextButton(onClick = { removing = true }, enabled = form.busy == null || form.loading, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-remove")) { Text("Remove provider and key…") }
         PaletteChoiceMenu(removing, { removing = false }, listOf(
             PaletteChoice("ai-confirm-remove", "Remove and turn off AI", icon = "trash") { removing = false; form.remove() },
             PaletteChoice("ai-keep-provider", "Keep provider", icon = "close") { removing = false }), title = "Remove this provider? Saved chats stay.")

@@ -3,6 +3,7 @@ package dev.tinycast.android
 import android.content.ContentValues
 import android.content.Context
 import android.content.SharedPreferences
+import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.security.keystore.KeyGenParameterSpec
@@ -61,10 +62,13 @@ internal data class AiSavedChat(val id: String, val title: String, val updated: 
 
 /** Saved chats, in app-private storage only. Every call belongs off the main thread. */
 internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQLiteOpenHelper(context, name, null, 1) {
+    // A write-ahead log would keep deleted text until its next checkpoint.
+    init { setWriteAheadLoggingEnabled(false) }
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
         // Overwrite deleted text instead of leaving it in free pages.
         db.rawQuery("PRAGMA secure_delete = ON", null).use { it.moveToFirst() }
+        db.rawQuery("PRAGMA journal_mode = TRUNCATE", null).use { it.moveToFirst() }
     }
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE chat (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated INTEGER NOT NULL)")
@@ -79,13 +83,16 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
             arrayOf(AiMessageState.FAILED.name, "The reply was interrupted.", AiMessageState.REPLYING.name))
     }
 
-    fun put(chat: AiSavedChat, position: Int, messages: List<AiSavedMessage>) = transaction { db ->
+    /** Writes [messages] from [changed] on, and any earlier ones that a failed save left out. */
+    fun put(chat: AiSavedChat, changed: Int, messages: List<AiSavedMessage>) = transaction { db ->
         val row = ContentValues().apply { put("id", chat.id); put("title", chat.title); put("updated", chat.updated) }
         if (db.update("chat", row, "id = ?", arrayOf(chat.id)) == 0) {
             db.insertOrThrow("chat", null, row)
             db.execSQL("DELETE FROM chat WHERE id != ?1 AND id NOT IN (SELECT id FROM chat ORDER BY id = ?1 DESC, updated DESC LIMIT $MAX_CHATS)", arrayOf(chat.id))
         }
-        messages.forEachIndexed { index, message ->
+        val stored = DatabaseUtils.queryNumEntries(db, "message", "chat = ?", arrayOf(chat.id)).toInt()
+        val position = minOf(changed, stored)
+        messages.drop(position).forEachIndexed { index, message ->
             db.replaceOrThrow("message", null, ContentValues().apply {
                 put("chat", chat.id); put("position", position + index); put("user", message.user)
                 put("text", message.text); put("state", message.state.name); put("note", message.note)
@@ -105,6 +112,8 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
         readableDatabase.rawQuery("SELECT user, text, state, note FROM message WHERE chat = ? ORDER BY position", arrayOf(id)).use {
             buildList { while (it.moveToNext()) add(AiSavedMessage(it.getInt(0) != 0, it.getString(1), AiMessageState.valueOf(it.getString(2)), it.getString(3))) }
         }
+
+    fun any(): Boolean = DatabaseUtils.queryNumEntries(readableDatabase, "chat") > 0
 
     fun delete(id: String) { writableDatabase.delete("chat", "id = ?", arrayOf(id)) }
     fun deleteAll() { writableDatabase.delete("chat", null, null) }
