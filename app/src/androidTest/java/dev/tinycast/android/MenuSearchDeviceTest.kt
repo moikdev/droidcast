@@ -231,14 +231,17 @@ class MenuSearchDeviceTest {
         assertTrue("The palette was away for $took ms", took < 9000)
     }
 
-    /** Android 8's keyboard keeps the last word underlined, which must not stop Enter. */
-    @Test fun enterRunsTheFoundActionRightAfterTyping() {
+    /** Android 8's keyboard keeps the last word underlined, which must not stop the arrows or Enter. */
+    @Test fun arrowsAndEnterWorkRightAfterTyping() {
         service(true); openFixture(); list()
         compose.onNodeWithTag("menu-search-field").assertIsFocused()
         shell("input text Message")
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("menu-search-field") and hasText("Message", ignoreCase = true)).fetchSemanticsNodes().isNotEmpty() }
+        // The first match is the message itself, the second its own action.
+        device.pressKeyCode(KeyEvent.KEYCODE_DPAD_DOWN); compose.waitForIdle()
+        compose.onNode(hasTestTag("menu-action") and hasText("Mark as done")).assertIsSelected()
         device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
-        assertFixture("held message"); paletteClosed()
+        assertFixture("marked as done"); paletteClosed()
     }
 
     @Test fun givesUpOnAnAppThatDoesNotAnswer() {
@@ -273,7 +276,8 @@ class MenuSearchDeviceTest {
     @Test fun findsAndOpensARealSettingsScreen() {
         Assume.assumeTrue("Settings looks different on Android 8", android.os.Build.VERSION.SDK_INT > 27)
         service(true)
-        shell("am start -W -S -a android.settings.SETTINGS")
+        // Settings can still have its search page on top from earlier use.
+        shell("am start -W -S --activity-clear-task -a android.settings.SETTINGS")
         assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings").textStartsWith("Search")), 10_000))
         val ready = list()
         assertEquals("com.android.settings", ready.packageName)
