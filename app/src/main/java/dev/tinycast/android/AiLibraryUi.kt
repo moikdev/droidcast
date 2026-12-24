@@ -40,6 +40,8 @@ internal class AiEditor(app: Application) : AndroidViewModel(app) {
     var text by mutableStateOf("")
     var model by mutableStateOf(""); private set
     var effort by mutableStateOf<String?>(null)
+    /** A preset that starts chats with web search on. */
+    var search by mutableStateOf(false)
     var models by mutableStateOf<List<AiModel>>(emptyList()); private set
     var choosing by mutableStateOf(false)
     var loading by mutableStateOf(false); private set
@@ -58,7 +60,7 @@ internal class AiEditor(app: Application) : AndroidViewModel(app) {
         target = id; error = null; choosing = false; models = emptyList()
         name = builtIn?.label ?: item?.name.orEmpty()
         text = if (id == INSTRUCTIONS) ai.library.content.instructions else item?.text.orEmpty().ifBlank { builtIn?.let(TextActionPrompt::task).orEmpty() }
-        saved = item?.choice
+        saved = item?.choice; search = item?.search == true
         model = saved?.takeIf { foreign == null }?.use?.model?.id.orEmpty()
         effort = saved?.takeIf { foreign == null }?.use?.effort
     }
@@ -99,7 +101,7 @@ internal class AiEditor(app: Application) : AndroidViewModel(app) {
                 val body = if (own != null && text.trim() == TextActionPrompt.task(own)) "" else text.trim()
                 if (own != null && text.isBlank()) throw IllegalArgumentException("Write the instructions first")
                 if (own != null && body.isEmpty() && choice == null) ai.library.delete(id)
-                else ai.library.save(AiPrompt(if (isNew) id + UUID.randomUUID() else id, name.trim(), body, choice))
+                else ai.library.save(AiPrompt(if (isNew) id + UUID.randomUUID() else id, name.trim(), body, choice, search))
             }
             close()
         } catch (failure: IllegalArgumentException) { error = failure.message }
@@ -136,7 +138,7 @@ private fun AiLibraryList(ai: Ai, editor: AiEditor) {
     AiAddButton("Add text action…", "ai-add-action") { editor.open(AiLibraryCodec.ACTION) }
     AiListHeading("Chat presets", "Instructions and a model you can pick when you start a chat.")
     content.presets.forEach { preset ->
-        AiLibraryRow(preset.name, listOfNotNull(modelNote(config, preset.choice), preset.text).joinToString(" · "), "ai-library-preset") { editor.open(preset.id) }
+        AiLibraryRow(preset.name, listOfNotNull(modelNote(config, preset.choice), "Web search".takeIf { preset.search && AiSearch.offered(config) }, preset.text).joinToString(" · "), "ai-library-preset") { editor.open(preset.id) }
     }
     AiAddButton("Add chat preset…", "ai-add-preset") { editor.open(AiLibraryCodec.PRESET) }
     AiListHeading("Custom instructions", "Sent with each new chat that has no preset.")
@@ -238,6 +240,7 @@ private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (S
                 PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == editor.model) { editor.changeModel(it.id); editor.choosing = false }
             }, title = "Choose a model", searchable = true, noun = "models")
             AiEffortChips(editor.efforts, editor.effort, "ai-edit-effort") { editor.effort = it }
+            if (editor.preset && AiSearch.offered(config)) AiSearchPresetSwitch(config.provider, editor.search) { editor.search = it }
         }
         editor.error?.let { AiNote(it, true, "ai-edit-error") }
     }

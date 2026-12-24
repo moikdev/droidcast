@@ -20,14 +20,15 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
         AiProtocol.models(String(read(connection.inputStream, MAX_MODELS_BYTES, deadline), Charsets.UTF_8))
     }
 
-    /** [update] receives the whole reply so far, and always its last state before this returns or fails. */
-    suspend fun reply(request: AiRequest, update: suspend (String) -> Unit): AiOutcome =
-        exchange(endpoint.chatUrl, withContext(Dispatchers.Default) { body(request) }) { connection, deadline ->
+    /** [update] receives the whole reply so far and [searched] its web searches, and always their last state before this returns or fails. */
+    suspend fun reply(request: AiRequest, searched: suspend (List<AiSearchUse>) -> Unit = {}, update: suspend (String) -> Unit): AiOutcome =
+        exchange(if (AiResponses.uses(request)) endpoint.responsesUrl else endpoint.chatUrl, withContext(Dispatchers.Default) { body(request) }) { connection, deadline ->
             if (connection.contentType?.substringBefore(';')?.trim()?.equals("text/event-stream", true) != true)
                 throw AiFailure("This address didn't answer with an AI reply. Check it in AI settings.")
-            val reply = AiReply(endpoint.format, key)
+            val reply = AiReply(endpoint.format, key, AiResponses.uses(request))
             var shown = ""
-            suspend fun show() { val text = reply.text(); if (text != shown) { shown = text; update(text) } }
+            var searches = emptyList<AiSearchUse>()
+            suspend fun show() { reply.searches.let { if (it != searches) { searches = it; searched(it) } }; val text = reply.text(); if (text != shown) { shown = text; update(text) } }
             try {
                 val parser = SseParser(reply::event)
                 val reader = InputStreamReader(connection.inputStream, Charsets.UTF_8)
@@ -42,7 +43,7 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
                     if (received > MAX_STREAM_CHARS) throw AiFailure("The provider sent too much data, so Droidcast stopped it.")
                     if (System.nanoTime() > deadline) throw AiFailure("This reply took too long, so Droidcast stopped it.")
                     parser.accept(buffer, count)
-                    if (System.nanoTime() >= next) { show(); next = System.nanoTime() + UPDATE_NANOS + shown.length * UPDATE_NANOS_PER_CHAR }
+                    if (System.nanoTime() >= next || reply.searches != searches) { show(); next = System.nanoTime() + UPDATE_NANOS + shown.length * UPDATE_NANOS_PER_CHAR }
                 }
                 reply.finish()
             } catch (failure: IOException) {
@@ -51,7 +52,7 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
             } finally { if (currentCoroutineContext().isActive) show() }
         }
 
-    private fun body(request: AiRequest): ByteArray = try { AiProtocol.body(endpoint.format, request).toByteArray() }
+    private fun body(request: AiRequest): ByteArray = try { (if (AiResponses.uses(request)) AiResponses.body(request) else AiProtocol.body(endpoint.format, request)).toByteArray() }
         catch (_: OutOfMemoryError) { throw AiFailure("There isn't enough memory to send these files. Attach fewer or smaller ones.") }
 
     private suspend fun <T> exchange(url: String, body: ByteArray?, readMillis: Int = this.readMillis, totalMillis: Long = this.totalMillis,

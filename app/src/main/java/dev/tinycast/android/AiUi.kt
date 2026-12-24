@@ -200,7 +200,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
         HorizontalDivider(color = PaletteTheme.separator)
         Column(Modifier.fillMaxWidth().paletteFooterSurface().padding(horizontal = 12.dp, vertical = 8.dp)) {
             ai.problem?.let { AiNote(it, true, "ai-problem"); Spacer(Modifier.height(6.dp)) }
-            if (config != null && chat.messages.isNotEmpty()) AiChatCaption(ai, config)
+            if (config != null) AiChatOptions(ai, config)
             if (config == null) Button(onClick = { go("ai-setup") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-set-up")) { Text("Set up AI") }
             else AiFileStrip(ai, config.endpoint.host)
             if (config != null) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,6 +242,7 @@ private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, 
     if (message.toolUses.isNotEmpty()) Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         message.toolUses.forEach { McpToolUseRow(it) }
     }
+    if (!message.searches.isNullOrEmpty()) Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { message.searches!!.forEach { AiSearchRow(it) } }
     if (message.state == AiMessageState.REPLYING) {
         if (message.text.isNotEmpty()) Text(message.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.testTag("ai-answer"))
         Text("Replying…", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp).testTag("ai-replying").semantics { liveRegion = LiveRegionMode.Polite })
@@ -253,6 +254,7 @@ private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, 
                 // About as tall as the result, so the list doesn't jump when a reply finishes or the screen rotates.
                 loading = { Text(message.text, fontSize = 14.sp, lineHeight = 22.sp) })
         }
+        message.searches?.let { if (message.text.isNotBlank()) AiSources(message.text, it.isNotEmpty()) }
         message.note?.let { AiNote(it, message.state == AiMessageState.FAILED, "ai-note") }
         Row {
             if (message.text.isNotBlank()) TextButton(onClick = { copy(message.text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-copy")) { Text("Copy") }

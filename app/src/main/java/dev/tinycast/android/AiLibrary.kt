@@ -13,9 +13,9 @@ data class AiModelUse(val model: AiModel, val effort: String? = null)
 /** A model picked for one action or preset. It applies only while [provider] is the one that is set up. */
 data class AiModelChoice(val provider: String, val use: AiModelUse)
 /** Text the user wrote: a text action's prompt or a chat preset's instructions. Blank text on a built-in action means its own prompt. */
-data class AiPrompt(val id: String, val name: String, val text: String, val choice: AiModelChoice? = null) {
+data class AiPrompt(val id: String, val name: String, val text: String, val choice: AiModelChoice? = null, /** A chat preset that starts with web search on. */ val search: Boolean = false) {
     /** As a backup holds it. The rest stays on this device. */
-    fun portable() = copy(choice = choice?.run { copy(use = use.copy(model = use.model.copy(documents = null))) })
+    fun portable() = copy(choice = choice?.run { copy(use = use.copy(model = use.model.copy(documents = null))) }, search = false)
 }
 data class AiContent(val actions: List<AiPrompt> = emptyList(), val presets: List<AiPrompt> = emptyList(), val instructions: String = "") {
     val size get() = actions.size + presets.size + if (instructions.isEmpty()) 0 else 1
@@ -43,7 +43,7 @@ internal object AiLibraryCodec {
 
     fun encode(content: AiContent, device: Boolean = false): JSONObject = JSONObject().put("actions", items(content.actions, device)).put("presets", items(content.presets, device)).put("instructions", content.instructions)
     private fun items(values: List<AiPrompt>, device: Boolean) = JSONArray().apply {
-        values.map { if (device) it else it.portable() }.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("text", it.text).put("model", it.choice?.let { choice -> encode(choice.use).put("provider", choice.provider) } ?: JSONObject())) }
+        values.map { if (device) it else it.portable() }.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("text", it.text).put("model", it.choice?.let { choice -> encode(choice.use).put("provider", choice.provider) } ?: JSONObject()).apply { if (it.search) put("search", true) }) }
     }
     fun encode(use: AiModelUse): JSONObject = JSONObject().put("id", use.model.id).put("maxOutput", use.model.maxOutput ?: 0).put("efforts", JSONArray(use.model.efforts))
         .put("images", when (use.model.images) { true -> "yes"; false -> "no"; null -> "unknown" }).put("effort", use.effort.orEmpty())
@@ -59,7 +59,7 @@ internal object AiLibraryCodec {
         require(array.length() <= MAX_ITEMS) { "Too many AI actions or presets" }
         return (0 until array.length()).map { index ->
             val item = array.getJSONObject(index)
-            keys(item, setOf("id", "name", "text", "model"))
+            keys(item, setOf("id", "name", "text", "model"), if (device) "search" else null)
             val model = item.getJSONObject("model")
             val choice = if (model.length() == 0) null else {
                 keys(model, setOf("provider", "id", "maxOutput", "efforts", "images", "effort"), if (device) "documents" else null)
@@ -67,7 +67,7 @@ internal object AiLibraryCodec {
                 require(AiProvider.entries.any { it.id == provider }) { "Unknown AI provider" }
                 AiModelChoice(provider, use(model))
             }
-            AiPrompt(string(item, "id"), string(item, "name"), string(item, "text"), choice).also {
+            AiPrompt(string(item, "id"), string(item, "name"), string(item, "text"), choice, item.opt("search") == true).also {
                 require(it.id.startsWith(prefix) && suffix.matches(it.id.removePrefix(prefix)) || prefix == ACTION && TextAction.entries.any { action -> action.id == it.id }) { "Invalid AI action or preset" }
                 validate(it)
             }

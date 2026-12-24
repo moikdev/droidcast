@@ -23,6 +23,7 @@ internal data class AiEndpoint(val format: AiFormat, val base: String) {
     val host: String get() = URI(base).host.orEmpty()
     val local: Boolean get() = base.startsWith("http://")
     val chatUrl: String get() = if (format == AiFormat.ANTHROPIC) "$base/v1/messages" else "$base/chat/completions"
+    val responsesUrl: String get() = "$base/responses"
     val modelsUrl: String get() = if (format == AiFormat.ANTHROPIC) "$base/v1/models?limit=1000" else "$base/models"
 
     companion object {
@@ -57,8 +58,8 @@ internal data class AiEndpoint(val format: AiFormat, val base: String) {
 /** [efforts], [images] and [documents] (PDF files) are what the provider's model list says; null means it doesn't say. */
 data class AiModel(val id: String, val name: String, val maxOutput: Int? = null, val efforts: List<String> = emptyList(), val images: Boolean? = null, val documents: Boolean? = null)
 internal data class AiTurn(val user: Boolean, val text: String, val files: List<AiFile> = emptyList())
-/** Ephemeral round-trip exchange kept only inside one live turn; never saved to chat history. */
-internal data class AiToolExchange(val assistantText: String, val calls: List<McpToolCall>, val results: List<McpToolResult>)
+/** Ephemeral round-trip exchange kept only inside one live turn; never saved to chat history. [output] is what the Responses format needs back. */
+internal data class AiToolExchange(val assistantText: String, val calls: List<McpToolCall>, val results: List<McpToolResult>, val output: String? = null)
 internal data class AiRequest(
     val model: String,
     val turns: List<AiTurn>,
@@ -67,7 +68,8 @@ internal data class AiRequest(
     val tools: List<McpTool> = emptyList(),
     val toolExchanges: List<AiToolExchange> = emptyList(),
     val effort: String? = null,
-    val provider: AiProvider? = null
+    val provider: AiProvider? = null,
+    val search: Boolean = false
 )
 
 /** Android's parser recurses, so deeply nested input overflows the stack instead of failing to parse. */
@@ -125,18 +127,17 @@ internal object AiProtocol {
             }
         }
         val body = JSONObject().put("model", request.model).put("stream", true).put("messages", messages)
-        if (request.tools.isNotEmpty()) {
-            val tools = JSONArray()
-            request.tools.forEach { tool ->
-                if (format == AiFormat.OPENAI) {
-                    tools.put(JSONObject().put("type", "function").put("function", JSONObject()
-                        .put("name", tool.wireName).put("description", tool.description).put("parameters", tool.inputSchema)))
-                } else {
-                    tools.put(JSONObject().put("name", tool.wireName).put("description", tool.description).put("input_schema", tool.inputSchema))
-                }
+        val tools = JSONArray()
+        request.tools.forEach { tool ->
+            if (format == AiFormat.OPENAI) {
+                tools.put(JSONObject().put("type", "function").put("function", JSONObject()
+                    .put("name", tool.wireName).put("description", tool.description).put("parameters", tool.inputSchema)))
+            } else {
+                tools.put(JSONObject().put("name", tool.wireName).put("description", tool.description).put("input_schema", tool.inputSchema))
             }
-            body.put("tools", tools)
         }
+        if (request.search && format == AiFormat.ANTHROPIC) tools.put(AiSearch.anthropicTool())
+        if (tools.length() > 0) body.put("tools", tools)
         if (format == AiFormat.OPENAI) request.effort?.let { body.put("reasoning_effort", it) }
         plugins(request)?.let { body.put("plugins", it) }
         if (format == AiFormat.ANTHROPIC) {
@@ -233,16 +234,22 @@ internal class SseParser(private val event: (String) -> Unit) {
 }
 
 /** What a finished reply means. [complete] replies are the only ones sent back as history. */
-internal data class AiOutcome(val complete: Boolean, val note: String? = null, val toolCalls: List<McpToolCall> = emptyList())
+internal data class AiOutcome(val complete: Boolean, val note: String? = null, val toolCalls: List<McpToolCall> = emptyList(), val output: String? = null)
 
-/** Turns provider events into reply text. Unknown events are ignored, as both formats require. */
-internal class AiReply(private val format: AiFormat, private val key: String?) {
+/** Turns provider events into reply text. Unknown events are ignored, as every format requires. [responses] is the format of [AiResponses]. */
+internal class AiReply(private val format: AiFormat, private val key: String?, private val responses: Boolean = false) {
     private class PendingCall(var id: String = "", var name: String = "", val args: StringBuilder = StringBuilder(), var extra: String? = null)
     private val raw = StringBuilder()
     private val pendingCalls = sortedMapOf<Int, PendingCall>()
     private var reason: String? = null
     private var ended = false
     val done get() = ended
+    private val log = AiSearchLog()
+    val searches get() = log.uses
+    /** Set when a search starts, so the text after it doesn't run into the text before it. */
+    private var gap = false
+    private val cited = mutableListOf<String>()
+    private var output: JSONArray? = null
 
     fun event(data: String) {
         if (ended) return
@@ -250,6 +257,7 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
         val json = json(data) ?: throw AiFailure("The provider sent a reply that could not be read.")
         val error = json.opt("error")
         if (error is JSONObject || error is String) throw AiFailure(AiErrors.stream(error, key))
+        if (responses) { response(json); return }
         if (format == AiFormat.OPENAI) {
             val choice = json.optJSONArray("choices")?.optJSONObject(0) ?: return
             val delta = choice.optJSONObject("delta")
@@ -271,6 +279,10 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
         } else when (json.optString("type")) {
             "content_block_start" -> {
                 val block = json.optJSONObject("content_block") ?: return
+                when (block.optString("type")) {
+                    "server_tool_use" -> if (block.opt("name") == "web_search") { log.start(block.optString("id"), json.optInt("index", -1), block.optJSONObject("input")?.opt("query")); gap = true }
+                    "web_search_tool_result" -> log.finish(block.optString("tool_use_id"), failed = block.opt("content") !is JSONArray)
+                }
                 if (block.optString("type") == "tool_use") {
                     val idx = json.optInt("index", pendingCalls.size).coerceIn(0, MAX_TOOL_CALLS)
                     val entry = PendingCall(
@@ -285,22 +297,43 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
                 val delta = json.optJSONObject("delta") ?: return
                 when (delta.optString("type")) {
                     "text_delta" -> append(delta.opt("text") as? String)
+                    "citations_delta" -> (delta.optJSONObject("citation")?.opt("url") as? String)?.let { if (cited.size < MAX_CITED) cited += it }
                     "input_json_delta" -> {
+                        if (log.input(json.optInt("index", -1), delta.optString("partial_json"))) return
                         val entry = pendingCalls[json.optInt("index", -1)] ?: return
                         (delta.opt("partial_json") as? String)?.let { appendArgs(entry.args, it) }
                     }
                 }
             }
+            "content_block_stop" -> { log.asked(json.optInt("index", -1)); cited.forEach(::cite); cited.clear() }
             "message_delta" -> (json.optJSONObject("delta")?.opt("stop_reason") as? String)?.let { reason = it }
             "message_stop" -> ended = true
         }
     }
+    private fun response(json: JSONObject) {
+        val item = json.optJSONObject("item")
+        when (json.optString("type")) {
+            "response.output_text.delta" -> append(json.opt("delta") as? String)
+            "response.refusal.delta" -> { append(json.opt("delta") as? String); reason = "refusal" }
+            "response.output_item.added" -> if (AiResponses.isSearch(item)) { log.start(item!!.optString("id"), -1, AiResponses.query(item)); gap = true }
+            "response.output_item.done" -> if (AiResponses.isSearch(item)) item!!.optString("id").let { id ->
+                if (AiResponses.opensPage(item)) log.drop(id) else log.finish(id, item.opt("status") == "failed", AiResponses.query(item))
+            }
+            "response.output_text.annotation.added" -> json.optJSONObject("annotation")?.let { if (it.opt("type") == "url_citation") (it.opt("url") as? String)?.let(::cite) }
+            "response.completed" -> { output = json.optJSONObject("response")?.optJSONArray("output"); ended = true }
+            "response.incomplete" -> { reason = json.optJSONObject("response")?.optJSONObject("incomplete_details")?.opt("reason").let { if (it == "max_output_tokens") "length" else it as? String ?: "incomplete" }; ended = true }
+            "response.failed" -> throw AiFailure(AiErrors.stream(json.optJSONObject("response")?.opt("error") ?: "", key))
+            "error" -> throw AiFailure(AiErrors.stream(json, key))
+        }
+    }
+    private fun cite(url: String) = append(log.link(raw, url))
     private fun appendArgs(target: StringBuilder, chunk: String) {
         if (target.length + chunk.length > MAX_TOOL_ARGS) throw AiFailure("The model sent tool arguments that were too long.")
         target.append(chunk)
     }
     private fun append(text: String?) {
-        if (text == null) return
+        if (text.isNullOrEmpty()) return
+        if (gap) { gap = false; if (raw.isNotBlank()) { raw.append(if (raw.endsWith("\n")) "\n" else "\n\n"); append(text.trimStart()); return } }
         if (raw.length + text.length > MAX_REPLY) {
             raw.append(text, 0, MAX_REPLY - raw.length)
             throw AiFailure("This reply was too long, so Droidcast stopped it.")
@@ -326,6 +359,12 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
         // A server that names its finish reason has finished, even if it skips the closing [DONE].
         if (!ended && !(format == AiFormat.OPENAI && reason != null)) throw AiFailure("The connection closed before the reply finished.")
         ended = true
+        log.dropRunning()
+        output?.let(AiResponses::calls)?.takeIf { it.isNotEmpty() }?.let { calls ->
+            if (calls.size > MAX_TOOL_CALLS) throw AiFailure("The model asked for too many tools at once.")
+            if (calls.any { it.argumentsJson.length > MAX_TOOL_ARGS }) throw AiFailure("The model sent tool arguments that were too long.")
+            return AiOutcome(true, toolCalls = calls, output = output.toString())
+        }
         val calls = pendingCalls.values.filter { it.name.isNotBlank() }.mapIndexed { i, entry ->
             McpToolCall(entry.id.ifBlank { "call_$i" }, entry.name, entry.args.toString().ifBlank { "{}" }, entry.extra)
         }
@@ -336,6 +375,7 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
             null, "stop", "end_turn", "stop_sequence" -> AiOutcome(true)
             "length", "max_tokens" -> AiOutcome(true, "The reply reached the model's length limit.")
             "model_context_window_exceeded" -> AiOutcome(true, "The reply filled the model's memory. Start a new chat to continue.")
+            "pause_turn" -> AiOutcome(true, "The provider paused this reply. Ask it to continue.")
             "refusal", "content_filter" -> AiOutcome(false, "The provider declined to answer this.")
             else -> AiOutcome(false, "The provider stopped this reply early.")
         }
@@ -345,6 +385,7 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
     companion object {
         const val MAX_REPLY = 200_000
         private const val MAX_TOOL_CALLS = 32
+        private const val MAX_CITED = 100
         private const val MAX_TOOL_ARGS = 32_000
     }
 }
@@ -372,10 +413,10 @@ internal object AiErrors {
     }
 
     fun stream(error: Any, key: String?): String {
-        val type = (error as? JSONObject)?.optString("type")
-        val summary = when (type) {
-            "overloaded_error" -> "The provider is overloaded. Try again later."
-            "rate_limit_error" -> "Rate limit reached. Try again later."
+        val kinds = listOf("type", "code").map { (error as? JSONObject)?.opt(it) }
+        val summary = when {
+            "overloaded_error" in kinds -> "The provider is overloaded. Try again later."
+            "rate_limit_error" in kinds || "rate_limit_exceeded" in kinds -> "Rate limit reached. Try again later."
             else -> "The provider stopped the reply with an error."
         }
         val detail = clean((error as? JSONObject)?.opt("message") as? String ?: error as? String ?: "", key)
