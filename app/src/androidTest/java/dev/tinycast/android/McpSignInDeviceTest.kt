@@ -139,8 +139,11 @@ class McpSignInDeviceTest {
     }
     /** Follows a redirect from outside the app, as a browser does. */
     private fun follow(redirect: String) {
-        instrumentation.uiAutomation.executeShellCommand("am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d $redirect")
+        // Android 8 never answers -W for an activity that closes at once.
+        val wait = if (android.os.Build.VERSION.SDK_INT >= 29) "-W " else ""
+        instrumentation.uiAutomation.executeShellCommand("am start $wait-a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d $redirect")
             .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
+        if (wait.isEmpty()) Thread.sleep(1500)
     }
 
     private fun capture(name: String) {
