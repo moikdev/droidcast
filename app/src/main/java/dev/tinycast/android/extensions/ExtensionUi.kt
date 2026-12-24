@@ -59,6 +59,7 @@ import dev.tinycast.android.LONG_CHOICE_LIST
 import dev.tinycast.android.paletteHeaderSurface
 import dev.tinycast.android.paletteFooterSurface
 import dev.tinycast.android.paletteFocusBookmark
+import dev.tinycast.android.isConverting
 import dev.tinycast.android.LocalPaletteMenus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -586,6 +587,7 @@ private fun ColumnScope.PasteCopyFallback(catalog: ExtensionCatalog, offer: Exte
 private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,command:ExtensionCommand,
                           runtime:ExtensionRuntime,detailImages:ExtensionDetailImages,gridStates:MutableMap<String,ExtensionGridState>,
                           listStates:MutableMap<String,ExtensionListState>,detailStates:MutableMap<String,ScrollState>,closeRoute:()->Unit){
+    val view = LocalView.current
     val catalog=store.extensions
     val launchEpoch=remember(runtime){catalog.launchEpoch}
     val chrome=remember(runtime){CommandChromeLifetime()}
@@ -670,7 +672,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         } else menu.close()
     }
     fun activateCurrent() {
-        if (root?.optString("type") != "List" || listState.search.composition == null) action(liveActionScope().primary)
+        if (root?.optString("type") != "List" || !listState.search.isConverting(view)) action(liveActionScope().primary)
     }
     fun moveSelection(delta: Int) {
         val current = liveRows()
