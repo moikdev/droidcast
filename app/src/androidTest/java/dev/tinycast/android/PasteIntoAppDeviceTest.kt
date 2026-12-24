@@ -150,10 +150,10 @@ class PasteIntoAppDeviceTest : PasteDeviceTestBase() {
 
     @Test fun anAppThatAnswersTooLateGetsNoPasteAfterTheMessage() {
         openFixture("plain")
-        val window = checkNotNull(onMain { PasteIntoApp.windowInFront(context) })
+        val target = checkNotNull(onMain { PasteIntoApp.windowInFront(context) })
         onMain { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("test", "PASTED")) }
         shell("am broadcast -a dev.tinycast.android.test.CHANGE_PASTE --es to stall"); Thread.sleep(500)
-        onMain { PasteIntoApp.start(context, window) }
+        onMain { PasteIntoApp.start(context, target.window) }
         assertNotice(PasteResult.NO_ANSWER)
         Thread.sleep(2500)
         assertField(0, "Message")
