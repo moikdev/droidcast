@@ -132,6 +132,10 @@ class DictionaryDeviceTest {
         compose.waitUntil(5000) { keyboard() }
         compose.onNodeWithTag("dictionary-search").performImeAction()
         compose.waitUntil(5000) { !keyboard() }
+        // TalkBack does not touch the field; it calls this action.
+        compose.onNodeWithTag("dictionary-search").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5000) { keyboard() }
+        compose.mainClock.advanceTimeBy(2500); compose.waitForIdle(); assertTrue(keyboard())
     }
 
     @Test fun openingTheKeyboardKeepsTheSelectedSenseInView() {
