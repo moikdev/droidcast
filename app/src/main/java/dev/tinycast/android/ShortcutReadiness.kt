@@ -11,10 +11,10 @@ object KeyboardServiceConsent {
     fun contains(raw: String?, accessibilityEnabled: Boolean, expected: ComponentName): Boolean = accessibilityEnabled &&
         raw?.split(':')?.mapNotNull { ComponentName.unflattenFromString(it) }?.any { it == expected } == true
 
-    fun read(context: Context): KeyboardConsent = runCatching {
+    fun read(context: Context, service: Class<*> = PaletteShortcutService::class.java): KeyboardConsent = runCatching {
         val approved = contains(Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES),
             Settings.Secure.getInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1,
-            ComponentName(context, PaletteShortcutService::class.java))
+            ComponentName(context, service))
         if (approved) KeyboardConsent.APPROVED else KeyboardConsent.OFF
     }.getOrDefault(KeyboardConsent.UNKNOWN)
 }
