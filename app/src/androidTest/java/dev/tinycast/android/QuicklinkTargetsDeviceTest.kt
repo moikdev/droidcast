@@ -136,7 +136,10 @@ class QuicklinkTargetsDeviceTest {
         focusedField("Words").assertContentDescriptionEquals("Words, required")
         field("Page").assertContentDescriptionEquals("Page, optional, uses 1 when empty")
         for (tag in listOf("Words", "Sort", "Page")) field(tag).assertHeightIsAtLeast(48.dp)
-        assertEquals(field("Words").fetchSemanticsNode().size.height, field("Sort").fetchSemanticsNode().size.height)
+        for (typed in listOf("", "text", "")) {
+            field("Words").performTextReplacement(typed)
+            assertEquals("Same height with \"$typed\"", field("Sort").fetchSemanticsNode().size.height, field("Words").fetchSemanticsNode().size.height)
+        }
         field("Sort").performScrollTo().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Nothing chosen"))
         field("Sort").performClick(); click("quicklink-option-old")
         focusedField("Sort").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "old"))

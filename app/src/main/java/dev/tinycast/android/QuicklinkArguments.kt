@@ -249,7 +249,8 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
             modifier = shared.semantics(properties = facts).testTag("quicklink-argument-${field.name}"),
             decorationBox = { inner ->
                 Box(box, contentAlignment = Alignment.CenterStart) {
-                    if (value.text.isEmpty()) Text(label, color = PaletteTheme.secondary, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 1,
+                    // Stays when there is text, so the field keeps its height from the first letter.
+                    Text(if (value.text.isEmpty()) label else "", color = PaletteTheme.secondary, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics { })
                     inner()
                 }
