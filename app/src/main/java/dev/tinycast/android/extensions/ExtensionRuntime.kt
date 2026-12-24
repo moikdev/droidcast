@@ -164,7 +164,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         // Calls made together share one question.
         val question = appsQuestion ?: scope.async {
             whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt("Share your app list?",
-                "${extension.listing.title} wants to see which apps are on this device. It can use the internet, so it could send the list elsewhere. You can undo this in Raycast Store, under Installed.",
+                "${shownName(extension.listing.title)} wants to see which apps are on this device. It can use the internet, so it could send the list elsewhere. You can undo this in Raycast Store, under Installed.",
                 "Share app list", "Don’t share", cautious = true)) }.also { if (it) catalog.access.allowApps(id) }
         }.also { appsQuestion = it; it.invokeOnCompletion { appsQuestion = null } }
         check(question.await()) { "You chose not to share your app list with this extension" }
