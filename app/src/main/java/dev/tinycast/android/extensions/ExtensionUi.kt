@@ -228,7 +228,7 @@ private fun ExtensionSearchHeader(value: TextFieldValue, change: (TextFieldValue
         IconButton(onClick=back,modifier=Modifier.size(48.dp).semantics{contentDescription="Back"}.testTag("extension-back")){Glyph("back",PaletteTheme.ink,24)}
         Spacer(Modifier.width(2.dp))
         BasicTextField(value,change,singleLine=true,textStyle=TextStyle(color=ink,fontSize=20.sp,lineHeight=26.sp),cursorBrush=SolidColor(PaletteTheme.accent),
-            keyboardOptions=KeyboardOptions(showKeyboardOnFocus=!wide || requested),
+            keyboardOptions=KeyboardOptions(autoCorrectEnabled=false,showKeyboardOnFocus=!wide || requested),
             modifier=Modifier.weight(1f).heightIn(min=48.dp).paletteFocusBookmark(focus).onFocusChanged{focused=it.isFocused}
                 .onPreviewKeyEvent { keys?.invoke(it) ?: false }.testTag(tag),
             decorationBox={inner->Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.CenterStart){if(value.text.isEmpty())Text(placeholder,color=muted,fontSize=20.sp,lineHeight=26.sp,maxLines=1,overflow=TextOverflow.Ellipsis);inner()}})
