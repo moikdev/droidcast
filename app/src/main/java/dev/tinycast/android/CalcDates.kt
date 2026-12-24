@@ -230,6 +230,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         if (!anchored(text) && step == null) return null
         if (step == null && !start.hasTime && !end.hasTime && !readsAsDate(first) && !readsAsDate(last)) return null
         if (middle) {
+            if (step != null) return null
             val hasTime = start.hasTime || end.hasTime
             val at = if (hasTime) start.at.plus(Duration.between(start.at, end.at).dividedBy(2)) else start.at.plusDays(Math.round(ChronoUnit.DAYS.between(start.at, end.at) / 2.0))
             return answer(Moment(at, hasTime)).copy(source = "Midpoint")
