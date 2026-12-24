@@ -25,6 +25,8 @@ class LeadCardsTest {
         val card = mutableListOf<Command>().also { LeadCards.add(it, "1 btc to sats", rates) }.single()
         assertEquals("100000000.00 SATS", card.payload); assertEquals("", card.note)
         assertEquals("Copy Answer", primaryActionTitle(card))
+        val snapshot = CalculatorActionSnapshot.capture(CalculatorSelection("1 btc to sats", "All", 0, 0, 0, null, card))!!
+        assertNull("Money cannot be asked again", snapshot.chainQuery)
     }
     @Test fun aColorOffersItsNotationsAndNoCalculatorActions() {
         val card = mutableListOf<Command>().also { LeadCards.add(it, "#FF5733", rates) }.single()
