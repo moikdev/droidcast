@@ -686,7 +686,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
             // Queue selection before activation, including back-to-back keys
             // before Compose's selection effect can run. JS refs see this first.
             notifyCurrentSelection()
-            menu.perform(current, live) { handle, args -> runtime.dispatch(handle, args) }
+            menu.perform(current, live, runtime::choose)
         } else menu.close()
     }
     fun activateCurrent() {
@@ -725,7 +725,10 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
             key==Key.P&&isCtrlPressed&&root?.let(::searchDropdown)!=null->{listState.dropdown.open=true;true}
             key==Key.DirectionDown&&eventRows.isNotEmpty()->{moveSelection(1);true}
             key==Key.DirectionUp&&eventRows.isNotEmpty()->{moveSelection(-1);true}
-            key in listOf(Key.Enter, Key.NumPadEnter)&&root?.optString("type")!="Form"->{activateCurrent();true}
+            key in listOf(Key.Enter, Key.NumPadEnter)&&root?.optString("type")!="Form"->{
+                // An Enter still held from the screen before chose nothing here.
+                if(nativeKeyEvent.repeatCount==0)activateCurrent();true
+            }
             else->false
         }
         }
@@ -777,7 +780,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         }else when(root.optString("type")){
             "Grid" -> Box(Modifier.weight(1f).fillMaxWidth()) {
                 val state = gridStates.getOrPut(root.optString("id")) { ExtensionGridState() }
-                NativeExtensionGrid(state, { liveRoot()?.takeIf { it.optString("type")=="Grid" } }, detailImages, extension.listing.title, catalog.runtimeStatus, context.getSharedPreferences("extension-${extension.listing.id}", android.content.Context.MODE_PRIVATE), command.name, { handle,args -> if(liveRoot()?.optString("type")=="Grid")runtime.dispatch(handle,args) }, back=::back, configure=::configure)
+                NativeExtensionGrid(state, { liveRoot()?.takeIf { it.optString("type")=="Grid" } }, detailImages, extension.listing.title, catalog.runtimeStatus, context.getSharedPreferences("extension-${extension.listing.id}", android.content.Context.MODE_PRIVATE), command.name, { handle,args -> if(liveRoot()?.optString("type")=="Grid")runtime.dispatch(handle,args) }, { handle,args -> if(liveRoot()?.optString("type")=="Grid")runtime.choose(handle,args) }, back=::back, configure=::configure)
             }
             "List"->{
                 val roomy=dev.tinycast.android.LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f
@@ -790,7 +793,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
                         val current = currentRows.indexOfFirst { it.optString("id") == expected.optString("id") &&
                             it.props().opt("title") == expected.props().opt("title") }
                         if (current < 0) false else { listState.choose(current, currentRows); notifyCurrentSelection(); true }
-                    }, dispatch = { handle, args -> runtime.dispatch(handle, args) }, status = { if(currentChrome())catalog.runtimeStatus = it },
+                    }, dispatch = { handle, args -> runtime.dispatch(handle, args) }, choose = { handle, args -> runtime.choose(handle, args) }, status = { if(currentChrome())catalog.runtimeStatus = it },
                     empty = { modifier -> NativeExtensionEmptyView(extensionEmptyView(root,0,query),root.props().optBoolean("isLoading") && query.isEmpty(),detailImages,
                         "extension-list-empty", modifier) }, modifier = Modifier.weight(1f).fillMaxWidth(), searchHeader = {
                 ExtensionSearchHeader(listSearch,{next->
@@ -807,7 +810,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
             "Detail"->NativeExtensionDetail(root,
                 { liveRoot()?.takeIf { it.optString("type") == "Detail" && it.optString("id") == root.optString("id") } },
                 runtime, detailImages,
-                { handle, args -> runtime.dispatch(handle, args) }, { if(currentChrome())catalog.runtimeStatus = it },
+                { handle, args -> runtime.choose(handle, args) }, { if(currentChrome())catalog.runtimeStatus = it },
                 detailStates.getOrPut(root.optString("id")) { ScrollState(0) }, Modifier.weight(1f).fillMaxWidth())
             "Form"->NativeExtensionForm(root, { liveRoot()?.takeIf { it.optString("type") == "Form" } },
                 { handle, args -> runtime.dispatch(handle, args) },
