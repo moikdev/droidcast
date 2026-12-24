@@ -45,7 +45,7 @@ internal enum class RateFeed(val source: String, val url: String, val lifetime: 
                 for (i in 0 until rows.length()) {
                     val row = rows.optJSONObject(i) ?: continue
                     val code = row.optString("quote")
-                    if (row.optString("base") != "USD" || Currencies.find(code)?.takeIf { it.coinId == null && it.code == code } == null) continue
+                    if (row.optString("base") != "USD" || code == "USD" || Currencies.find(code)?.takeIf { it.feed == FIAT && it.code == code } == null) continue
                     add(code, row.optDouble("rate"), runCatching { LocalDate.parse(row.optString("date")) }.getOrNull() ?: continue)
                 }
             }
