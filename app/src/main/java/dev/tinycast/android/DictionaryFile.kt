@@ -69,12 +69,17 @@ internal class DictionaryFile(size: Long, private val read: (offset: Long, size:
         fun run(): DictionaryResult {
             val typed = fold(term)
             if (typed.isEmpty() || typed.length > MAX_TERM) return DictionaryResult.Missing(term, emptyList())
-            var key = typed
-            var word = word(key)
-            if (word == null) {
-                key = typed.trim { !it.isLetterOrDigit() }.ifEmpty { typed }
-                word = word(key)
-            }
+            val bare = bare(typed).ifEmpty { typed }
+            // "co-operate" is listed as "cooperate".
+            val joined = bare(fold(term.replace(hyphens, "")))
+            for (key in linkedSetOf(typed, bare, joined)) entries(key).let { if (it.isNotEmpty()) return DictionaryResult.Found(term, it) }
+            return DictionaryResult.Missing(term, suggest(bare))
+        }
+
+        private fun bare(text: String) = text.trim { !it.isLetterOrDigit() }
+
+        private fun entries(key: String): List<DictionaryEntry> {
+            val word = word(key)
             val entries = ArrayList<DictionaryEntry>()
             word?.headwords?.sortedBy { it.spelling != term }?.mapTo(entries) { entry(it, null, it.parts) }
             for ((base, parts) in bases(key, word)) {
@@ -86,7 +91,7 @@ internal class DictionaryFile(size: Long, private val read: (offset: Long, size:
                     if (matching.isNotEmpty()) entries += entry(headword, term, matching)
                 }
             }
-            return if (entries.isEmpty()) DictionaryResult.Missing(term, suggest(key)) else DictionaryResult.Found(term, entries)
+            return entries
         }
 
         private fun entry(headword: Headword, inflection: String?, parts: List<Part>) = DictionaryEntry(headword.spelling, inflection,
@@ -99,9 +104,11 @@ internal class DictionaryFile(size: Long, private val read: (offset: Long, size:
             fun part(base: String, part: WordPart) = word(base)?.headwords?.firstNotNullOfOrNull { headword -> headword.parts.find { it.part == part } }
             fun accept(base: String, regular: Regular) {
                 val match = part(base, regular.part) ?: return
-                if (regular.ending == "ed" && match.irregularPast) return
+                if (regular.ending == "ed" && match.irregularPast && base !in alsoRegularPast) return
+                // The data lists the right forms of a verb it knows to double: "hitting", not "hitted".
+                if (regular.doubled) { if (match.doubles || !endsShort(base)) return }
                 // "hated" is hate, not hat, which would double its t.
-                if (match.doubles && regular.ending in setOf("ed", "ing") && part(base + "e", WordPart.VERB) != null) return
+                else if ((match.doubles || endsShort(base)) && regular.ending in setOf("ed", "ing") && part(base + "e", WordPart.VERB) != null) return
                 found.getOrPut(base) { mutableSetOf() } += regular.part
             }
             // "number" is not more "numb", so a known word is not also read as a comparative.
@@ -113,7 +120,7 @@ internal class DictionaryFile(size: Long, private val read: (offset: Long, size:
                 word(first)?.bases?.filter { it.second == WordPart.VERB }?.forEach { accept(it.first + rest, Regular(it.first, it.second, "")) }
                 regularBases(first).filter { it.part == WordPart.VERB }.forEach { accept(it.base + rest, it) }
             }
-            return found - key
+            return found.filterKeys { it != key && (key to it) !in notForms }
         }
 
         private fun word(key: String): Word? {
@@ -169,7 +176,10 @@ internal class DictionaryFile(size: Long, private val read: (offset: Long, size:
                     matches += Match(rank, weight, raw.copyOfRange(start, start + size))
                 }
             }
-            return matches.sortedWith(compareBy({ it.rank }, { it.key[0] != target[0] }, { -it.weight }, { it.key.size })).take(MAX_SUGGESTIONS).map { String(it.key) }
+            // "goed" and "bootstrapped" are not known forms, but their base is the likeliest word.
+            val bases = regularBases(key).filter { base -> word(base.base)?.headwords.orEmpty().any { headword -> headword.parts.any { it.part == base.part } } }.map { it.base }
+            val close = matches.sortedWith(compareBy({ it.rank }, { it.key[0] != target[0] }, { -it.weight }, { it.key.size })).map { String(it.key) }
+            return (bases + close).distinct().take(MAX_SUGGESTIONS)
         }
     }
 
@@ -217,8 +227,19 @@ internal class DictionaryFile(size: Long, private val read: (offset: Long, size:
         private const val MAX_BLOCK = 1 shl 20
         private const val MAX_TERM = 100
         private const val MAX_SUGGESTIONS = 12
-        private val spaces = Regex("[\\s_-]+")
-        private val marks = Regex("\\p{Mn}+")
+        private val hyphens = Regex("\\p{Pd}+")
+        private val spaces = Regex("[\\s_\\p{Pd}]+")
+        /** Accents, and invisible characters such as the soft hyphens in text copied from a page. */
+        private val marks = Regex("[\\p{Mn}\\p{Cf}]+")
+        /** The data lists only the irregular past of these verbs ("wrought", "shown"), but "worked" and "showed" are as good. */
+        private val alsoRegularPast = """abide address beseech bestrew bless burn bypass caddie caddy chide chivy cleave clothe coordinate
+            curse dive dream dwell floodlight foreshow geld gild gird gnaw grave hang heave hew interweave inweave kneel lade lean leap learn
+            lie light melt misspell mow outshine overflow oversew prove reave reeve resew ring rive saw sew shave shew shine shoe show shrive
+            ski skydive smell sneak sow spell spill spoil spotlight squeegee stave strew strive swell thrive trammel transfix unclothe
+            undergird unlearn upheave wake weave whipsaw wind work""".split(Regex("\\s+")).toSet()
+        /** Spelled like a form of the second word, but not one. Its real base, if any, is found as well. */
+        private val notForms = setOf("corps" to "corp", "genus" to "genu", "physics" to "physic", "species" to "specie",
+            "dying" to "dye", "singing" to "singe", "swinging" to "swinge")
         private var shared: DictionaryFile? = null
 
         /** Opened on first use, off the main thread, and kept: the directory is about 10 KB. */
@@ -240,12 +261,21 @@ internal class DictionaryFile(size: Long, private val read: (offset: Long, size:
         fun fold(text: String): String = Normalizer.normalize(text.lowercase(Locale.ROOT).replace('’', '\''), Normalizer.Form.NFKD)
             .replace(marks, "").replace(spaces, " ").trim()
 
-        private class Regular(val base: String, val part: WordPart, val ending: String)
+        /** [doubled] when the ending also doubled the last letter, as in "blogging". */
+        private class Regular(val base: String, val part: WordPart, val ending: String, val doubled: Boolean = false)
+
+        /** One syllable with a short vowel, so an ending doubles its last letter: blog, stag, quip. */
+        private fun endsShort(word: String) = word.matches(shortWord)
+        private val shortWord = Regex("(y|[^aeiouyq]*|s?qu)[aeiou][bdgklmnprtvz]")
 
         private fun regularBases(key: String): List<Regular> = buildList {
             fun undo(ending: String, replacement: String, part: WordPart, shortest: Int = 3) {
                 val base = key.removeSuffix(ending) + replacement
                 if (key.endsWith(ending) && base.length >= shortest) add(Regular(base, part, ending))
+            }
+            fun undoDoubled(ending: String, part: WordPart) {
+                val stem = key.removeSuffix(ending)
+                if (key.endsWith(ending) && stem.length > 3 && stem.last() == stem[stem.length - 2]) add(Regular(stem.dropLast(1), part, ending, doubled = true))
             }
             if (!key.endsWith("ss")) {
                 undo("s", "", WordPart.NOUN); undo("s", "", WordPart.VERB)
@@ -258,6 +288,7 @@ internal class DictionaryFile(size: Long, private val read: (offset: Long, size:
             undo("ing", "", WordPart.VERB, 2); undo("ing", "e", WordPart.VERB)
             undo("er", "", WordPart.ADJECTIVE); undo("er", "e", WordPart.ADJECTIVE); undo("ier", "y", WordPart.ADJECTIVE)
             undo("est", "", WordPart.ADJECTIVE); undo("est", "e", WordPart.ADJECTIVE); undo("iest", "y", WordPart.ADJECTIVE)
+            undoDoubled("ed", WordPart.VERB); undoDoubled("ing", WordPart.VERB);
         }
 
         private fun crc(data: ByteArray) = CRC32().apply { update(data) }.value.toInt()
