@@ -236,7 +236,7 @@ private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (S
             TextButton(onClick = { keyboard?.hide(); editor.loadModels() }, enabled = !editor.loading, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-models")) { Text(if (editor.loading) "Loading models…" else "Choose from the provider's list…") }
             PaletteChoiceMenu(editor.choosing, { editor.choosing = false }, listOf(PaletteChoice("ai-model-default", "Same as AI settings", checked = editor.model.isBlank()) { editor.changeModel(""); editor.choosing = false }) + editor.models.map {
                 PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == editor.model) { editor.changeModel(it.id); editor.choosing = false }
-            }, title = "Choose a model", searchable = true)
+            }, title = "Choose a model", searchable = true, noun = "models")
             AiEffortChips(editor.efforts, editor.effort, "ai-edit-effort") { editor.effort = it }
         }
         editor.error?.let { AiNote(it, true, "ai-edit-error") }
