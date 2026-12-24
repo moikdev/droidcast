@@ -160,6 +160,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             if (action == CalculatorAction.PUT_ANSWER && expected.chainQuery == null) return
             if (store.dialog == "actions") close()
             store.used("result")
+            store.calculatorHistory.record(expected.selection.command!!)
             when (action) {
                 CalculatorAction.COPY_ANSWER -> copy(expected.answer)
                 CalculatorAction.COPY_CALCULATION -> copy(expected.calculation)

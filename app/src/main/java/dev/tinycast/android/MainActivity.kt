@@ -286,6 +286,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
+        store.calculatorHistory.record(command)
         when (command.kind) {
             Kind.CALC -> if (command.payload.isEmpty()) LeadCards.retry(store.query, store.rates) else copyText(command.payload)
             Kind.CLIP -> copyText(command.payload)
@@ -319,6 +320,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "backup-read" -> importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                 "extensions" -> store.dialog = "extensions"
                 "calculator" -> { store.category = "All"; store.search("= "); store.focusEpoch++ }
+                "calculator-history" -> { store.calculatorHistory.open(); store.dialog = "calculator-history" }
                 "emoji" -> { store.emoji.search(""); store.emoji.chooseFilter("All"); store.dialog = "emoji" }
                 "new-note" -> { store.editing = null; store.dialog = "note" }
                 "new-link" -> { store.editing = null; store.dialog = "link" }
