@@ -101,17 +101,6 @@ class LocalizationTest {
             }.plus((found.keys - english.map { it.name }.toSet()).map { "$it is not in English any more" }).map { "$tag: $it" }
         }
 
-        /** Text that code puts on the screen or gives to a screen reader without a resource. */
-        val SHOWN = Regex("""(?:\b(?:contentDescription|stateDescription|onClickLabel|onLongClickLabel|text|message|title) *= *|\b(?:Text|BasicText|Notice|say|setTitle|setContentTitle|setContentText)\(|\bmakeText\([^"\n]*, *)"((?:[^"\\\n]|\\.)*)"""")
-        val WORDS = Regex("""[A-Z][a-z]{2,}|[a-z]{3,} [a-z]{2,}""")
-        /** Names that are the same in every language. Key names are too. */
-        val NAMES = setOf("Droidcast", "MET Norway", "Authorization")
-
-        fun englishShown(name: String, code: String) = SHOWN.findAll(code).filter { match ->
-            val text = match.groupValues[1].replace(Regex("""\${'$'}\{[^}]*\}|\${'$'}\w+|\b(?:Ctrl|Alt|Shift|Meta|Enter|Esc|Tab)\b"""), "").trim()
-            WORDS.containsMatchIn(text) && text !in NAMES
-        }.map { "$name:${code.substring(0, it.range.first).count { c -> c == '\n' } + 1}: ${it.groupValues[1]}" }.toList()
-
         val CALL = Regex("""\b(?:tr\(R\.string|trCount\(R\.plurals)\.(\w+)""")
         // A property or an enum constant at the top of a file, object or enum. Functions, getters and classes start again below it.
         val KEPT = Regex("""^(?: {4})?(?:(?:private |internal |override )*val \w+(?:: [^=]+)?(?: = | by lazy )|[A-Z][A-Z0-9_]+\().*\btr(?:Count)?\(R\.""")
@@ -167,5 +156,16 @@ class LocalizationTest {
             val above = code.substring(0, start).lines().lastOrNull { it.isNotBlank() && !it.startsWith(" ") && !it.startsWith(")") && !it.startsWith("}") } ?: return false
             return !Regex("""\b(?:object|class|interface)\b""").containsMatchIn(above)
         }
+
+        /** Text that code puts on the screen or gives to a screen reader without a resource. */
+        val SHOWN = Regex("""(?:\b(?:contentDescription|stateDescription|onClickLabel|onLongClickLabel|text|message|title) *= *|\b(?:Text|BasicText|Notice|say|setTitle|setContentTitle|setContentText)\(|\bmakeText\([^"\n]*, *)"((?:[^"\\\n]|\\.)*)"""")
+        val WORDS = Regex("""[A-Z][a-z]{2,}|[a-z]{3,} [a-z]{2,}""")
+        /** Names that are the same in every language. Key names are too. */
+        val NAMES = setOf("Droidcast", "MET Norway", "Authorization")
+
+        fun englishShown(name: String, code: String) = SHOWN.findAll(code).filter { match ->
+            val text = match.groupValues[1].replace(Regex("""\${'$'}\{[^}]*\}|\${'$'}\w+|\b(?:Ctrl|Alt|Shift|Meta|Enter|Esc|Tab)\b"""), "").trim()
+            WORDS.containsMatchIn(text) && text !in NAMES
+        }.map { "$name:${code.substring(0, it.range.first).count { c -> c == '\n' } + 1}: ${it.groupValues[1]}" }.toList()
     }
 }
