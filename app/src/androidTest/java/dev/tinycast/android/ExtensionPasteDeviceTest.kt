@@ -113,6 +113,8 @@ class ExtensionPasteDeviceTest : PasteDeviceTestBase() {
         enter(); compose.waitForIdle()
         if (compose.onAllNodesWithTag("extension-prompt").fetchSemanticsNodes().isNotEmpty()) { compose.onNodeWithTag("extension-prompt-dismiss").assertIsFocused(); enter() }
         assertEquals("failed:You chose not to paste this text", ended())
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("extension-error").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("extension-error").assertTextEquals("You chose not to paste this text")
         assertFalse(clipboard().contains("SAFE"))
         onMain { activity()!!.finish() }; closed(); assertField(0, "Message")
 

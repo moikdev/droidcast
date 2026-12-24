@@ -309,7 +309,11 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private fun post(block: () -> Unit) { if (authorized()) scope.launch { if (authorized()) block() } }
     inner class Bridge {
         @JavascriptInterface fun render(tree: String) = post { ready(); catalog.runtimeTree = JSONObject(tree); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
-        @JavascriptInterface fun failed(message: String) = post { fail(message.take(3000)) }
+        @JavascriptInterface fun failed(message: String) = post {
+            // Your own Cancel is no crash, so it is shown without a stack trace.
+            val first = message.lineSequence().first().removePrefix("Error: ")
+            fail(if (first.startsWith("You chose not to ")) first.take(300) else message.take(3000))
+        }
         @JavascriptInterface fun finished() = post { ready(); if(command.mode=="no-view")catalog.releaseText(textContext.owner); catalog.runtimeStatus = if (catalog.runtimeStatus.isBlank() || catalog.runtimeStatus == "Starting extension…") "Command completed" else catalog.runtimeStatus
             if (popToRoot != null) scope.launch {
                 // Leaving ends the command, and with it a save that was not awaited.
