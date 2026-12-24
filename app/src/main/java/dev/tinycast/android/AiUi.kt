@@ -49,6 +49,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.tinycast.android.extensions.NativeMarkdownContent
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNotNull(
@@ -97,7 +101,7 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
         }, close)
         "ai-chats" -> AiChatsScreen(ai, ::showChat, backLabel, back)
         "ai-setup" -> Shell("AI settings", "AI is optional. Nothing is sent until you add a provider and use it.", back, backLabel = backLabel) {
-            AiSetupForm(ai) { store.message = "AI is on"; showChat() }
+            AiSetupForm(ai, { store.dialog == "ai-setup" }) { store.message = it; showChat() }
             McpSettingsSection(ai.mcp, ai.config != null)
         }
         "ai-library" -> AiLibrarySection(store, embedded = false, back)
@@ -298,6 +302,7 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
 internal class AiSetup(app: Application) : AndroidViewModel(app) {
     private val ai = Ai.get(app)
     private var loaded: AiConfig? = null
+    private var job: Job? = null
     var provider by mutableStateOf(AiProvider.OPENAI); private set
     var address by mutableStateOf("")
     var localHttp by mutableStateOf(false)
@@ -321,7 +326,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     fun refresh() { if (ai.config != loaded) reset() }
     fun choose(value: AiProvider) {
         if (value == provider) return
-        provider = value; address = value.address; key = ""; model = ""; effort = null; models = emptyList(); error = null
+        provider = value; address = value.address; localHttp = false; key = ""; model = ""; effort = null; models = emptyList(); error = null
     }
     private fun endpoint() = AiEndpoint.parse(provider.format, address, localHttp)
     /** What the provider's list said about the typed model, if it was loaded for this or an earlier setup. */
@@ -341,17 +346,24 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
         models = listed.getOrThrow()
         if (models.isEmpty()) error = "This provider returned no models. Type the model name instead." else choosing = true
     }
-    fun save(done: () -> Unit) = work("Saving…") {
+    /** A setup that is already being saved still finishes. */
+    fun leave() { job?.cancel(); job = null; busy = null; reset() }
+    fun save(done: (String) -> Unit) = work("Saving…") {
+        val first = ai.config == null
         val endpoint = endpoint()
         ai.configure(provider, endpoint, key.trim(), known(), effort?.takeIf { it in efforts })
-        reset(); done()
+        currentCoroutineContext().ensureActive() // The page may have been left meanwhile.
+        reset(); done(if (first) "AI is on" else "AI settings saved")
     }
     fun remove() = work("Removing…") { ai.remove(); reset() }
 
     private fun work(label: String, block: suspend () -> Unit) {
         if (busy != null) return
         busy = label; error = null
-        viewModelScope.launch { try { block() } catch (failure: Exception) { error = aiProblem(failure) } finally { busy = null } }
+        job = viewModelScope.launch {
+            try { block() } catch (left: CancellationException) { throw left } catch (failure: Exception) { error = aiProblem(failure) }
+            busy = null
+        }
     }
 }
 
@@ -363,8 +375,11 @@ internal fun AiExactField(label: String, value: String, change: (String) -> Unit
     modifier = modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))
 
 @Composable
-internal fun AiSetupForm(ai: Ai, saved: () -> Unit) {
+internal fun AiSetupForm(ai: Ai, open: () -> Boolean, saved: (String) -> Unit) {
     val form = viewModel<AiSetup>()
+    // Rotation, or a question shown on top, keeps what was typed. Leaving the page drops it, and a typed key with it.
+    val stays by rememberUpdatedState(open)
+    DisposableEffect(form) { onDispose { if (!stays()) form.leave() } }
     LaunchedEffect(ai.config) { form.refresh() }
     var removing by remember { mutableStateOf(false) }
     val window = LocalActivity.current?.window
@@ -396,7 +411,7 @@ internal fun AiSetupForm(ai: Ai, saved: () -> Unit) {
     TextButton(onClick = form::loadModels, enabled = form.busy == null, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-models")) { Text("Choose from the provider's list…") }
     PaletteChoiceMenu(form.choosing, { form.choosing = false }, form.models.map {
         PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == form.model) { form.model = it.id; form.choosing = false }
-    }, title = "Choose a model", searchable = true)
+    }, title = "Choose a model", searchable = true, noun = "models")
     AiEffortChips(form.efforts, form.effort, "ai-effort") { form.effort = it }
     form.busy?.let { AiNote(it, false, "ai-setup-busy") }
     form.error?.let { AiNote(it, true, "ai-setup-error") }
