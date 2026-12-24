@@ -11,7 +11,7 @@ import kotlin.math.abs
 
 /** An amount with two currencies, such as `100 usd in eur`, `€20 to idr` or `100 usd eur`. Reads no rates and no clock. */
 internal data class CurrencyConversion(val amount: Double, val from: Currency, val to: Currency) {
-    val expression get() = "${Calculator.format(amount)} ${from.code} to ${to.code}"
+    val expression get() = "${written(amount)} ${from.code} to ${to.code}"
     /** The rate tables this needs. Dollars are the base of both, and a coin never needs the table of the other. */
     val feeds: Set<RateFeed> = if (from.priceCode == to.priceCode) emptySet() else
         setOf(from, to).filter { it.code != "USD" }.map { it.feed }.toSet()
@@ -28,7 +28,7 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
             used += quote
             return quote.perDollar * (currency.perBitcoin ?: 1.0)
         }
-        val value = amount / (perDollar(from) ?: return null) * (perDollar(to) ?: return null)
+        val value = amount / (perDollar(from) ?: return null) * (perDollar(to) ?: return null) + 0.0 // Turns -0 into 0.
         return Answer(value, used.minOfOrNull { it.date }).takeIf { value.isFinite() && (value != 0.0 || amount == 0.0) }
     }
 
@@ -41,15 +41,17 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
         private val amountFirst = Regex("($NUMBER)\\s*($WORD)")
         private val scaled = Regex("($NUMBER)(?:(k)|\\s*(thousand|million|billion|trillion)\\s)\\s*($WORD)")
         private val arithmetic = Regex("([\\d\\s.()+*/×÷−^%x-]+?)\\s*($WORD)")
+        private val question = Regex("^(?:what is|what's|what’s|whats|how much is|convert)\\s+")
         private val scales = mapOf("k" to 1e3, "thousand" to 1e3, "m" to 1e6, "million" to 1e6, "b" to 1e9, "bn" to 1e9, "billion" to 1e9,
             "t" to 1e12, "tn" to 1e12, "trillion" to 1e12)
 
         fun parse(input: String): CurrencyConversion? {
             if (input.length > 256) return null
-            val text = input.trim().removePrefix("=").trim().lowercase(Locale.ROOT)
+            val text = input.trim().removePrefix("=").trim().lowercase(Locale.ROOT).replace(question, "").trimEnd('?', '=', ' ')
             connected.matchEntire(text)?.destructured?.let { (left, target) ->
                 val to = Currencies.find(target) ?: return null
-                val (amount, from) = source(left) ?: Currencies.find(left)?.let { 1.0 to it } ?: return null
+                // `all in all` is no question about the Albanian lek.
+                val (amount, from) = source(left) ?: Currencies.find(left)?.takeIf { it != to }?.let { 1.0 to it } ?: return null
                 return CurrencyConversion(amount, from, to)
             }
             // Without a connector the amount is required, because codes double as words: `try all` is a search.
@@ -75,8 +77,19 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
             val (expression, name) = arithmetic.matchEntire(text)?.destructured ?: return null
             val currency = Currencies.find(name) ?: return null
             if (expression.trimEnd().last() in "+-−*/×÷^x") return null // unfinished sum
-            return (Calculator.evaluate(expression)?.result?.replace(",", "")?.toDoubleOrNull() ?: return null) to currency
+            return (worked(expression) ?: return null) to currency
         }
+
+        /** The calculator decides what the sum means. Its answer has ten digits, which would drop cents from a large amount. */
+        private fun worked(expression: String): Double? {
+            val shown = Calculator.evaluate(expression)?.copy?.toDoubleOrNull() ?: return null
+            val exact = runCatching { CalcTokenizer.read(expression)?.let(CalcParser::scalar) }.getOrNull() ?: return shown
+            return if (abs(exact - shown) <= abs(shown) * 1e-8) exact else shown
+        }
+
+        /** The amount as it was typed, with its cents. */
+        private fun written(amount: Double) = if (abs(amount) < 1e-3 || abs(amount) >= 1e15) Calculator.format(amount)
+            else DecimalFormat("0.########", DecimalFormatSymbols(Locale.US)).format(amount)
 
         /** Two decimals, more for coins, and four significant digits below a cent. Plain digits, so it pastes as a number. */
         fun format(value: Double, currency: Currency, grouped: Boolean): String {
