@@ -7,7 +7,7 @@ Tinycast Copyright (C) 2026 Abue Ammar. Android implementation and modifications
 - The upstream generated Raycast runtime is copied unchanged into `app/src/main/assets/RaycastRuntime.generated.js`.
 - Its complete upstream runtime sources, package lock, build instructions, license and exact revision are in [`third_party/tinycast-runtime`](third_party/tinycast-runtime).
 - Original Swift visual-reference files and provenance are in [`third_party/tinycast-palette`](third_party/tinycast-palette). The Android palette adapts their design tokens and view structure into Compose; the Swift references are not compiled into the APK.
-- The runtime includes React under the MIT license. The React license is retained in `third_party/tinycast-runtime/REACT-LICENSE` and bundled as `app/src/main/assets/REACT-LICENSE`.
+- The runtime includes React under the MIT license. The React license is retained in `third_party/tinycast-runtime/REACT-LICENSE` and bundled as `REACT-LICENSE`.
 - The translucent Android activity interaction was informed by [Launchpad Search](https://github.com/jaxparrow07/launchpad-search); its implementation was not copied.
 - Store extensions are downloaded at runtime under their respective licenses. No Store extension bundles are shipped in the APK or this repository.
 - The offline emoji data is derived from GitHub's gemoji under its MIT license. The exact source and revision are in `third_party/gemoji`; the full license is bundled as `GEMOJI-LICENSE`. Common text-symbol annotations are authored for Droidcast. Glyph artwork is rendered by the device font.
@@ -19,5 +19,7 @@ The `.tinycast` importer's decompressor follows Apple's [LZFSE reference decoder
 The Android emoji picker also includes Unicode Emoji 18.0 and CLDR 49 data under Unicode-3.0. The full notice is bundled as `UNICODE-LICENSE`.
 
 The calculator's country names and time zones are adapted from CLDR, under Unicode-3.0, and the public domain IANA time zone database. Its ingredient weights are from USDA FoodData Central, which is in the public domain.
+
+The calculator's color parser, currency names and conversion rules are ported from Tinycast under the AGPL; its currency names come from Unicode CLDR under Unicode-3.0. Exchange rates are downloaded at runtime and not shipped: currencies from [Frankfurter](https://frankfurter.dev), and data provided by [CoinLore](https://www.coinlore.com/) for coins.
 
 The Weather widget rounds and formats [MET Norway forecasts](https://api.met.no/weatherapi/locationforecast/2.0/documentation) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No forecast data is bundled.
