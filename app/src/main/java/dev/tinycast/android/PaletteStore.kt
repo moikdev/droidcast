@@ -35,6 +35,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         prefs, application.contentResolver, folderSearch::configuredTreeUrisForGrantCleanup
     )
     internal val custom = CustomCommands(prefs)
+    internal val commandLinks = CommandLinks(prefs)
     var apps by mutableStateOf<List<Command>>(emptyList()); private set
     private var loadingApps by mutableStateOf(true)
     val loading get() = loadingApps || !extensions.inventoryReady
@@ -122,6 +123,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     // MainActivity and SettingsActivity keep separate ViewModels over the same preferences.
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         custom.reload(key)
+        commandLinks.reload(key)
         if (key == null || key == "notes") { notes = read("notes"); noteDrafts.notesChanged(notes) }
         if (key == null || key == "links") links = read("links")
         if (key == null || key == "clips") clips = read("clips")

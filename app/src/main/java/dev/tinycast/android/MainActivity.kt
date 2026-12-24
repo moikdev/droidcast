@@ -179,13 +179,15 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (store.dialog == "note") outState.putString("note", store.editing?.id.orEmpty())
         super.onSaveInstanceState(outState)
     }
-    override fun onStop() { if (!isChangingConfigurations) store.cancelShortcutRecording(); super.onStop() }
+    // Not onPause for links: Android 8 and 9 briefly resume and pause a waiting palette when one reaches it.
+    override fun onStop() { if (!isChangingConfigurations) { store.cancelShortcutRecording(); store.commandLinks.request = null }; super.onStop() }
     fun acceptShortcut(token: String?, toggleExisting: Boolean = false) {
         val request = ShortcutRuntime.requests.consume(token)
         cancelDocumentOpen()
         if (request == null || !ShortcutRuntime.requests.isFresh(request) || store.shortcutConfiguration.bindings[request.target] != request.chord) { store.message = "Shortcut changed or expired. Try again."; return }
         if (store.backupBusy || ShortcutRuntime.recordingOwner != null) { store.message = "Finish the current operation before running a shortcut."; return }
         store.pendingShortcut = null
+        store.commandLinks.clear()
         TextReviewOwnership.revoke()
         if (request.target == ShortcutRules.PALETTE) { if (toggleExisting) finish() else store.reset() }
         else if (toggleExisting && request.target == "calculator" && store.dialog == null && store.category == "All" && store.query.trimStart().startsWith("=")) finish()
@@ -202,7 +204,9 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             store.message = "Backup in progress. Please try again when it finishes."; return
         }
         store.pendingShortcut = null
-        if (!isTextIntent(intent)) store.reset()
+        val link = CommandLinks.isLink(intent)
+        if (!link) store.commandLinks.clear()
+        if (!isTextIntent(intent) && !link) store.reset()
         receive(intent)
     }
     private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT) && !isImageShare(value)
@@ -220,6 +224,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             scrubTextIntent(intent)
             return
         }
+        if (store.commandLinks.receive(store, intent)) { scrubTextIntent(intent); return }
         if (intent.action == "dev.droidcast.SHOW_FILES") { store.filter("Files"); return }
         if (intent.action == ShortcutRuntime.ACTION) { acceptShortcut(intent.getStringExtra(ShortcutRuntime.TOKEN)); return }
         if (isTextIntent(intent)) {
@@ -308,7 +313,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         cancelDocumentOpen()
         if (noteDocuments.run(command)) return
         if (executeClip(command)) return
-        if (command.kind !in setOf(Kind.LINK, Kind.CUSTOM) && command.id !in setOf("custom-command-run", "backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-open")) store.used(command.id)
+        if (command.kind !in setOf(Kind.LINK, Kind.CUSTOM) && command.id !in setOf("custom-command-run", "backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-fill", "link-open")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
@@ -341,6 +346,9 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "new-note" -> { store.editing = null; store.dialog = "note" }
                 "new-link" -> { store.editing = null; store.dialog = "link" }
                 "new-snippet" -> { store.discardEditorDraft(); store.editing = null; store.dialog = "snippet" }
+                "link-fill" -> store.links.firstOrNull { it.id == command.payload }?.let {
+                    fillIn(SnippetSession(it, emptyList(), SnippetSession.capture(this, store.clips), link = true))
+                }
                 "link-open" -> store.snippetSession?.takeIf { it.link && !isFinishing }?.let { openTarget(it.item.id, command.payload) }
                 "search-snippets" -> store.filter("Snippets")
                 "snippet-preview" -> openSnippet(command.payload, preview = true)

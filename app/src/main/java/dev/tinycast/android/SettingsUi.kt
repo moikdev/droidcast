@@ -50,7 +50,7 @@ private val settingsBackground = Color(0xFF18181B)
 private val settingsSidebar = Color(0xFF222225)
 private data class SettingsPage(val id: String, val title: String, val icon: String, val keywords: String)
 private val settingsPages = listOf(
-    SettingsPage("general", "General", "settings", "global hotkey keyboard service accessibility privacy activation"),
+    SettingsPage("general", "General", "settings", "global hotkey keyboard service accessibility privacy activation links always allow"),
     SettingsPage("shortcuts", "Shortcuts", "keyboard", "commands apps hotkeys aliases bindings reset"),
     SettingsPage("folders", "Folders", "folder", "search files directory index scope permission refresh"),
     SettingsPage("backup", "Backup", "clipboard", "import export restore notes links clips preferences"),
@@ -306,6 +306,8 @@ private fun SettingsGeneral(activity: SettingsActivity) {
             }
         }
         Text("These keys take precedence inside Droidcast. Existing global assignments still work in other apps.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
+        SettingsSectionLabel("Links")
+        SettingsCard { AllowedLinks(store) }
         SettingsSectionLabel("Your workspace")
         SettingsCard {
             SettingsPreferenceRow("Search folders", "Choose which folders Droidcast can index.") { TextButton(onClick = { activity.selectPage("folders") }) { Text("Manage", fontSize = 12.sp) } }
