@@ -80,6 +80,10 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
                 }
                 receive(connection, deadline)
             }
+        } catch (failure: AiFailure) {
+            // Closing the socket to stop a reply can look like a reply that was cut off.
+            currentCoroutineContext().ensureActive()
+            throw failure
         } catch (failure: IOException) {
             currentCoroutineContext().ensureActive()
             throw AiFailure(when (failure) {
