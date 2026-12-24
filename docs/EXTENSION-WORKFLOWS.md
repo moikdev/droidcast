@@ -71,10 +71,10 @@ The script needs the debug app and its test app installed. It stops the app and 
 
 ### What this found
 
-- **Todo List stopped while loading.** Android's WebView hides `SharedArrayBuffer`, which Node always has, and its lock file needs `fs.openSync`. Both now work.
-- **Translate lists about 240 languages with no way to search them.** Option lists longer than ten, in preferences and in forms, now have a search field.
+- **Todo List stopped while loading.** Android's WebView hides `SharedArrayBuffer`, which Node always has, and its lock file needs `fs.openSync`. Both now work. So does `Atomics.wait` with a time limit, which it uses while its list is locked and which a web page normally refuses.
+- **Translate lists 250 languages with no way to search them.** Dropdowns with more than ten options, in preferences and in forms, now have a search field. Tag pickers and the filter beside a search field do not.
 - **“You don't have access to AI.” reads like a missing subscription.** In this batch, Droidcast said under it that it did not offer AI to extensions yet. It now offers to [set up AI](EXTENSION-AI.md) there.
-- **Unicode Symbols showed “Image unavailable” for every character.** The SVG check refused a whole picture over `alignment-baseline`. It now ignores that attribute, which only shifts text a little.
+- **Unicode Symbols showed “Image unavailable” for every character.** The SVG check refused a whole picture over `alignment-baseline`. It now ignores that attribute and `dominant-baseline` when they only shift text a little. A picture whose text hangs from its position is still refused, because Droidcast would draw that text a line too high.
 - **Hacker News and Quick Translate needed the List dropdown and controlled search text** from [#181](https://github.com/moikdev/droidcast/pull/181). Before that work reached this branch, Hacker News stayed empty and Quick Translate left the search field blank.
 
 ### Not tested

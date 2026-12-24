@@ -49,6 +49,8 @@ class ExtensionWorkflowFixesDeviceTest {
                   const r=fs.openSync(data),part=Buffer.alloc(5);fs.readSync(r,part,0,5,0);out.push(part.toString(),code(()=>fs.writeSync(r,Buffer.from('x'))));
                   const manifest=path.join(api.environment.assetsPath,'..','package.json');
                   fs.closeSync(fs.openSync(manifest));out.push(code(()=>fs.openSync(manifest,'a')),code(()=>fs.openSync('/data/system/users/0.xml')));
+                  // A lock that is taken is asked for again after a short wait.
+                  const start=Date.now();out.push(Atomics.wait(cell,0,1,5000),Atomics.wait(cell,0,0,50),Date.now()-start>=45&&Date.now()-start<4000,code(()=>Atomics.wait(cell,0,0)));
                   await api.showHUD(out.join(' | '))};""")
             File(directory, "package.json").writeText("""{"name":"$ID","preferences":[
                 {"name":"language","type":"dropdown","title":"Language","required":true,"data":[${options(30)}]},
@@ -107,7 +109,8 @@ class ExtensionWorkflowFixesDeviceTest {
         open("files")
         compose.waitUntil(30000) { catalog.runtimeReady || catalog.runtimeError != null }
         assertNull(catalog.runtimeError, catalog.runtimeError)
-        assertEquals(listOf("[object SharedArrayBuffer]", "EEXIST", "EBADF", "ENOENT", "café", "EBADF", "ENOTSUP", "ENOTSUP"), catalog.runtimeStatus.split(" | "))
+        assertEquals(listOf("[object SharedArrayBuffer]", "EEXIST", "EBADF", "ENOENT", "café", "EBADF", "ENOTSUP", "ENOTSUP",
+            "not-equal", "timed-out", "true", "Atomics.wait needs a time limit on Android"), catalog.runtimeStatus.split(" | "))
         assertEquals("café 東京", File(target.filesDir, "extension-data/$ID/data.txt").readText())
         assertFalse(File(target.filesDir, "extension-data/$ID/list.lock").exists())
     }
