@@ -19,11 +19,17 @@ internal class ExtensionAccess(private val context: Context) {
 
     suspend fun load(extensionIds: List<String>) { grants = withContext(Dispatchers.IO) { extensionIds.associateWith(::read) } }
     fun refresh(extensionId: String) { grants = grants + (extensionId to read(extensionId)) }
+    /** Reading sign-ins waits for a save that is under way, so a running command does it off the main thread. */
+    suspend fun refreshSignIn(extensionId: String) {
+        val signedIn = withContext(Dispatchers.IO) { ExtensionTokens(context, extensionId).signedIn() }
+        change(extensionId) { it.copy(signedIn = signedIn) }
+    }
+    private fun change(extensionId: String, next: (Grants) -> Grants) { grants = grants + (extensionId to next(this[extensionId])) }
 
-    fun allowApps(extensionId: String) { prefs(extensionId).edit().putBoolean("apps-allowed", true).apply(); refresh(extensionId) }
+    fun allowApps(extensionId: String) { prefs(extensionId).edit().putBoolean("apps-allowed", true).apply(); change(extensionId) { it.copy(apps = true) } }
     fun setSubtitle(extensionId: String, command: String, subtitle: String?) {
         val next = this[extensionId].subtitles.let { if (subtitle == null) it - command else it + (command to subtitle) }
-        prefs(extensionId).edit().putString("subtitles", JSONObject(next).toString()).apply(); refresh(extensionId)
+        prefs(extensionId).edit().putString("subtitles", JSONObject(next).toString()).apply(); change(extensionId) { it.copy(subtitles = next) }
     }
     /** Signs out of every provider and forgets the app-list choice. The extension must ask again. */
     suspend fun reset(extensionId: String) {
