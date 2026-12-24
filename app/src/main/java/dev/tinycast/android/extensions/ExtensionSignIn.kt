@@ -7,7 +7,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import dev.tinycast.android.AiEndpoint
 import dev.tinycast.android.MainActivity
+import dev.tinycast.android.McpOAuth
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -31,13 +33,14 @@ internal class ExtensionSignInRequest private constructor(val url: String, val h
     companion object {
         private const val MAX_URL = 8192
         // The redirect addresses the unchanged runtime registers with providers.
-        private val REDIRECTS = mapOf("raycast" to "raycast://oauth", "com.raycast" to "com.raycast:/oauth")
+        private val REDIRECTS = mapOf("raycast" to "raycast://oauth", "com.raycast" to "com.raycast:/oauth", McpOAuth.SCHEME to McpOAuth.REDIRECT)
 
-        fun parse(url: String, scheme: String): ExtensionSignInRequest {
+        /** [local] also accepts a page on this device without HTTPS. */
+        fun parse(url: String, scheme: String, local: Boolean = false): ExtensionSignInRequest {
             require(scheme in REDIRECTS) { "OAuth sign-in needs a redirect that Droidcast supports" }
             require(url.length <= MAX_URL) { "This sign-in address is too long" }
             val address = runCatching { URI(url.substringBefore('?').substringBefore('#')) }.getOrNull()
-            require(address?.scheme.equals("https", true) && !address?.host.isNullOrBlank() && address?.userInfo == null) {
+            require((address?.scheme.equals("https", true) || local && AiEndpoint.isLocalHttp(address.toString())) && !address?.host.isNullOrBlank() && address?.userInfo == null) {
                 "OAuth sign-in needs an https address"
             }
             val query = query(url)
@@ -64,6 +67,8 @@ internal object ExtensionSignIn {
     private class Pending(val request: ExtensionSignInRequest) { val redirect = CompletableDeferred<String>() }
     private val pending = AtomicReference<Pending?>()
     val waiting get() = pending.get() != null
+    /** The window that shows again after the browser. */
+    @Volatile var returnTo: Class<out Activity> = MainActivity::class.java; private set
 
     fun deliver(redirect: String?): Boolean {
         val current = pending.get() ?: return false
@@ -72,13 +77,14 @@ internal object ExtensionSignIn {
 
     /** Returns the redirect address. Nothing opens until the person agrees, and closing the command cancels it. */
     suspend fun authorize(prompts: ExtensionPrompts, extension: String, request: ExtensionSignInRequest,
-                          timeoutMillis: Long = TIMEOUT_MILLIS, open: (String) -> Unit): String {
+                          timeoutMillis: Long = TIMEOUT_MILLIS, returnTo: Class<out Activity> = MainActivity::class.java,
+                          message: String = "$extension opens this site in your browser. After you sign in, it can use the access you approve there. Droidcast keeps the sign-in encrypted on this device.",
+                          open: (String) -> Unit): String {
         val current = Pending(request)
         check(pending.compareAndSet(null, current)) { "Another sign-in is already open" }
+        this.returnTo = returnTo
         try {
-            check(prompts.ask(ExtensionPrompt("Sign in to ${request.host}?",
-                "$extension opens this site in your browser. After you sign in, it can use the access you approve there. Droidcast keeps the sign-in encrypted on this device.",
-                "Open browser", "Cancel"))) { CANCELLED }
+            check(prompts.ask(ExtensionPrompt("Sign in to ${request.host}?", message, "Open browser", "Cancel"))) { CANCELLED }
             open(request.url)
             return withTimeoutOrNull(timeoutMillis) {
                 coroutineScope {
@@ -92,7 +98,7 @@ internal object ExtensionSignIn {
                     }
                     try { current.redirect.await() } finally { prompt.cancel() }
                 }
-            } ?: error("Sign-in timed out. Run the command again.")
+            } ?: error("Sign-in timed out. Try again.")
         } finally { pending.compareAndSet(current, null) }
     }
 
@@ -112,8 +118,8 @@ class ExtensionSignInActivity : Activity() {
         super.onCreate(savedInstanceState)
         val accepted = intent.action == Intent.ACTION_VIEW && ExtensionSignIn.deliver(intent.dataString)
         setIntent(Intent())
-        if (accepted) startActivity(Intent(this, MainActivity::class.java).setAction(ExtensionSignIn.RETURN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        else Toast.makeText(this, "Droidcast isn’t waiting for this sign-in. Run the command again.", Toast.LENGTH_LONG).show()
+        if (accepted) startActivity(Intent(this, ExtensionSignIn.returnTo).setAction(ExtensionSignIn.RETURN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        else Toast.makeText(this, "Droidcast isn’t waiting for this sign-in. Start it again.", Toast.LENGTH_LONG).show()
         finish()
     }
 }

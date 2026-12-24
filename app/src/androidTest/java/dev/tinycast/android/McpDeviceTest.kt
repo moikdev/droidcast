@@ -179,7 +179,7 @@ class McpDeviceTest {
             val top = keyboardTop()
             assumeTrue("No keyboard appeared", top != null)
             val button = compose.onNodeWithTag(tag).fetchSemanticsNode()
-            assertTrue("$tag is behind the keyboard", button.positionInWindow.y + button.size.height <= top!!)
+            assertTrue("$tag is behind the keyboard", button.positionOnScreen.y + button.size.height <= top!!)
         }
         openCmd("ai-setup")
         compose.onNodeWithTag("mcp-enabled-toggle").performScrollTo().performClick()
@@ -189,6 +189,10 @@ class McpDeviceTest {
         // A password keyboard can have another row, so it grows while it is open.
         compose.onNodeWithTag("mcp-field-secret").performScrollTo().performClick()
         assertAboveKeyboard("mcp-editor-save")
+        compose.onNodeWithTag("mcp-auth-browser").performScrollTo().performClick()
+        compose.onNodeWithTag("mcp-field-client-id").performScrollTo().performClick()
+        assertAboveKeyboard("mcp-editor-signin")
+        compose.onNodeWithTag("mcp-auth-header").performScrollTo().performClick()
         // The result must not stay behind the keyboard.
         compose.onNodeWithTag("mcp-editor-test").performClick()
         settle()

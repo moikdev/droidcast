@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
+import dev.tinycast.android.extensions.ExtensionSignIn
 import androidx.compose.runtime.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -124,6 +125,7 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == ExtensionSignIn.RETURN) return // Back from the browser: stay on the page that started it.
         if (store.backupBusy) { store.message = "Finish the backup operation first."; return }
         cancelShortcutProbe(); store.cancelShortcutRecording(toManager = false); receive(intent)
     }
