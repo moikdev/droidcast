@@ -36,6 +36,10 @@ internal class RecentDocumentGrants(
         private var referenceRevision = 0L
 
         fun referencesChanged() { referenceRevision++ }
+
+        /** The settings file gave up a document that is still a recent one, so its read access now belongs here. */
+        fun takeOver(prefs: SharedPreferences, uri: String) =
+            prefs.edit().putStringSet(OWNED, prefs.getStringSet(OWNED, emptySet()).orEmpty() + uri).apply()
     }
 
     private fun owned() = prefs.getStringSet(OWNED, emptySet()).orEmpty()
