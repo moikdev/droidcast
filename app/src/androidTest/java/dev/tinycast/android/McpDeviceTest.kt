@@ -203,6 +203,27 @@ class McpDeviceTest {
         assertAboveKeyboard("ai-send")
     }
 
+    @Test fun webSearchWorksBesideTools() {
+        configureAi()
+        compose.runOnUiThread {
+            runBlocking { ai.configure(AiProvider.OPENAI, AiEndpoint.parse(AiFormat.OPENAI, "http://127.0.0.1:${aiServer.localPort}/v1", true), "ai-key-1", AiModel("mock", "mock")) }
+            mcp.saveServer(null, "Docs", "http://127.0.0.1:${mcpServer.localPort}/mcp", true, "Authorization", mcpSecret, false, true, McpTrust.ALWAYS)
+            mcp.updateEnabled(true)
+        }
+        openCmd("ai-chat"); compose.onNodeWithTag("ai-search-toggle").performClick()
+        val own = """{"type":"reasoning","id":"r","encrypted_content":"kept"},{"type":"function_call","id":"f","call_id":"c1","name":"docs__lookup","arguments":"{\"topic\":\"rain\"}"}"""
+        fun search(id: String, query: String) = """{"type":"response.output_item.added","item":{"id":"$id","type":"web_search_call"}}""" to """{"type":"response.output_item.done","item":{"id":"$id","type":"web_search_call","status":"completed","action":{"type":"search","query":"$query"}}}"""
+        fun queue(vararg events: String) { aiReplies += { out -> out.sseStart(); events.forEach { out.write("data: $it\n\n".toByteArray()) }; out.flush() } }
+        search("a", "first").let { queue(it.first, it.second, """{"type":"response.completed","response":{"output":[$own]}}""") }
+        search("b", "second").let { queue(it.first, it.second, """{"type":"response.output_text.delta","delta":"Both https://a.example/1"}""", """{"type":"response.completed","response":{"output":[]}}""") }
+        compose.onNodeWithTag("ai-input").performTextReplacement("look"); compose.onNodeWithTag("ai-send").performClick()
+        shows("ai-answer", "Both"); compose.waitUntil(10_000) { !ai.chat.replying }
+        assertEquals(listOf("first", "second"), ai.chat.messages.last().searches!!.map { it.query }); assertEquals(1, mcpCalls.get()); assertEquals(1, ai.chat.messages.last().toolUses.size)
+        aiRequests.take()
+        val second = aiRequests.take().also { assertTrue(it.startsWith("POST /v1/responses ")) }.substringAfter("\n\n").let(::JSONObject).getJSONArray("input")
+        assertEquals(listOf("reasoning", "function_call", "function_call_output"), (1..3).map { second.getJSONObject(it).get("type") }); assertEquals("Result #1 for rain", second.getJSONObject(3).get("output"))
+    }
+
     @Test fun offByDefaultAndExcludedFromBackups() {
         configureAi()
         openCmd("ai-setup")

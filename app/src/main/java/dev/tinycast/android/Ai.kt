@@ -412,8 +412,13 @@ internal class Ai private constructor(private val app: Application) {
         store { saved.delete(id) }
         find(query)
     }
+    fun setPinned(id: String, on: Boolean, query: String) {
+        store { saved.setPinned(id, on) }
+        find(query)
+    }
+    /** Pinned chats stay, and an open one stays open. */
     fun deleteAll() {
-        newChat()
+        if (chats?.any { it.id == chat.id && it.pinned } != true) newChat()
         store { saved.deleteAll() }
         find("")
     }

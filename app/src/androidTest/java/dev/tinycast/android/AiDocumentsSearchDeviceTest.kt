@@ -17,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -48,8 +49,11 @@ class AiDocumentsSearchDeviceTest {
     }
     @After fun stop() { clean(); server.close() }
     private fun clean() {
-        compose.runOnUiThread { store.reset(); ai.draft = ""; ai.deleteAll(); runBlocking { ai.remove() }; ai.library.content.presets.forEach { store.delete(it.id) } }
-        compose.waitForIdle()
+        compose.runOnUiThread { store.reset(); ai.draft = ""; ai.find(""); runBlocking { ai.remove() }; ai.library.content.presets.forEach { store.delete(it.id) } }
+        // Deleting all keeps pinned chats, so each one is deleted here.
+        compose.waitUntil(10_000) { ai.chats != null }
+        compose.runOnUiThread { ai.chats!!.forEach { ai.delete(it.id, "") }; ai.newChat() }
+        compose.waitUntil(10_000) { ai.chats!!.isEmpty() }
     }
     private fun java.io.OutputStream.say(vararg events: String, end: Boolean = true) {
         write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n".toByteArray())
@@ -127,5 +131,154 @@ class AiDocumentsSearchDeviceTest {
         setUp(AiProvider.OPENROUTER, AiModel("a/b", "a/b", documents = true)); attach("2-pages.pdf"); assertEquals(1, ai.files.size)
         answer("Routed"); send("Go"); shows("ai-answer", "Routed")
         assertEquals("native", sent().second.getJSONArray("plugins").getJSONObject(0).getJSONObject("pdf").get("engine"))
+    }
+
+    // Web search
+
+    private fun words(text: String) = JSONObject().put("type", "response.output_text.delta").put("delta", text).toString()
+    private fun found(id: String, query: String) = """{"type":"response.output_item.done","item":{"id":"$id","type":"web_search_call","status":"completed","action":{"type":"search","query":"$query"}}}"""
+    private val started = """{"type":"response.output_item.added","item":{"id":"a","type":"web_search_call","status":"in_progress"}}"""
+    private val completed = """{"type":"response.completed","response":{"output":[]}}"""
+    private fun toggle() = compose.onNodeWithTag("ai-search-toggle")
+    private fun openSaved(title: String) {
+        run("ai-chats"); compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("ai-chat-row") and hasText(title)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(hasTestTag("ai-chat-row") and hasText(title)).performClick()
+        compose.waitUntil(10_000) { ai.chat.title == title }; compose.waitForIdle()
+    }
+
+    @Test fun webSearchIsOffUntilTheUserTurnsItOnForAChat() {
+        setUp(AiProvider.OPENAI); run("ai-chat")
+        toggle().assertIsNotSelected().assertTextContains("Web search: off"); compose.onNodeWithTag("ai-search-note").assertDoesNotExist()
+        answer("Plain"); send("Weather?"); shows("ai-answer", "Plain")
+        sent().let { (path, body) -> assertEquals("/v1/chat/completions", path); assertFalse(body.has("tools")) }
+        compose.onNodeWithTag("ai-sources").assertDoesNotExist()
+
+        toggle().performClick(); toggle().assertIsSelected(); shows("ai-search-note", "OpenAI can send words from this chat to a web search.")
+        assertTrue("Turning it on must not send anything", requests.isEmpty())
+        val searched = CountDownLatch(1); val go = CountDownLatch(1)
+        replies += { it.say(started, end = false); searched.countDown(); go.await(20, TimeUnit.SECONDS)
+            listOf(found("a", "weather in Paris"), words("Sunny ([weather.example](https://weather.example/paris)). See https://b.example/2"), completed).forEach { event -> it.write("data: $event\n\n".toByteArray()) }; it.flush() }
+        send("And now?"); shows("ai-search", "Searching the web…")
+        compose.activityRule.scenario.recreate(); shows("ai-search", "Searching the web…"); go.countDown()
+        shows("ai-search", "Searched the web"); shows("ai-search", "weather in Paris"); shows("ai-sources", "b.example")
+        sent().let { (path, body) -> assertEquals("/v1/responses", path); assertEquals("web_search", body.getJSONArray("tools").getJSONObject(0).get("type")); assertFalse(body.getBoolean("store")) }
+        compose.onAllNodesWithTag("ai-source").assertCountEquals(2)[0].assertContentDescriptionEquals("Source: weather.example").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
+
+        compose.onNodeWithTag("ai-new").performClick(); toggle().assertTextContains("Web search: off")
+        openSaved("Weather?"); toggle().assertIsSelected(); shows("ai-search", "weather in Paris"); compose.onAllNodesWithTag("ai-source").assertCountEquals(2)
+        toggle().performClick(); compose.onNodeWithTag("ai-new").performClick(); openSaved("Weather?"); toggle().assertIsNotSelected()
+        answer("Off"); send("Third"); shows("ai-answer", "Off"); assertEquals("/v1/chat/completions", sent().first)
+    }
+
+    @Test fun aSearchCanBeStoppedAndIsNeverSavedAsRunning() {
+        setUp(AiProvider.OPENAI); run("ai-chat"); toggle().performClick()
+        val hold = CountDownLatch(1)
+        replies += { it.say(started, end = false); hold.await(20, TimeUnit.SECONDS) }
+        send("Look"); shows("ai-search", "Searching the web…"); compose.onNodeWithTag("ai-stop").performClick(); shows("ai-search", "Web search stopped"); hold.countDown()
+        sent()
+        // The connection is lost during a search.
+        replies += { it.say(started, words("Half"), end = false) }
+        compose.onNodeWithTag("ai-retry").performClick(); shows("ai-note", "The connection closed before the reply finished."); shows("ai-search", "Web search stopped"); shows("ai-answer", "Half")
+        compose.onNodeWithTag("ai-new").performClick(); openSaved("Look"); shows("ai-search", "Web search stopped")
+    }
+
+    @Test fun searchIsHiddenWhereTheProviderHasNoneAndStaysOff() {
+        setUp(AiProvider.OPENAI); run("ai-chat"); toggle().performClick()
+        replies += { it.say(words("One"), completed, end = false) }
+        send("First"); shows("ai-answer", "One"); compose.onNodeWithTag("ai-no-sources").assertDoesNotExist()
+        assertEquals("/v1/responses", sent().first)
+        for (provider in listOf(AiProvider.CUSTOM, AiProvider.GEMINI)) {
+            setUp(provider); toggle().assertDoesNotExist(); compose.onNodeWithTag("ai-search-note").assertDoesNotExist()
+            answer("From ${provider.id}"); send("Next"); shows("ai-answer", "From ${provider.id}")
+            sent().let { (path, body) -> assertEquals("/v1/chat/completions", path); assertFalse(body.toString().contains("web_search")) }
+        }
+    }
+
+    @Test fun anthropicSearchCanBeRefusedAndTurnedOff() {
+        setUp(AiProvider.ANTHROPIC); run("ai-chat"); toggle().performClick()
+        replies += { it.write("HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{\"error\":{\"message\":\"web search is not enabled\"}}".toByteArray()) }
+        send("News"); shows("ai-note", "Turn web search off to send without it.")
+        assertEquals("web_search_20250305", sent().second.getJSONArray("tools").getJSONObject(0).get("type"))
+        toggle().performClick()
+        replies += { it.say("""{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Plain"}}""", """{"type":"message_delta","delta":{"stop_reason":"end_turn"}}""", """{"type":"message_stop"}""", end = false) }
+        compose.onNodeWithTag("ai-retry").performClick(); shows("ai-answer", "Plain"); assertFalse(sent().second.has("tools"))
+    }
+
+    @Test fun aPresetCanStartChatsWithSearchOnAndBackupsLeaveThatOut() {
+        setUp(AiProvider.OPENAI); run("ai-library")
+        compose.onNodeWithTag("ai-add-preset").performScrollTo().performClick()
+        compose.onNodeWithTag("ai-edit-name").performTextReplacement("News"); compose.onNodeWithTag("ai-edit-text").performTextReplacement("Look it up.")
+        compose.onNodeWithTag("ai-edit-search").performScrollTo().assertIsOff().performClick().assertIsOn(); compose.onNodeWithTag("ai-edit-save").performClick()
+        val preset = ai.library.content.presets.single(); assertTrue(preset.search); shows("ai-library-preset", "Web search")
+        val backup = BackupCodec.encode(store.backupSnapshot(), setOf(BackupCategory.AI))
+        assertEquals(6, JSONObject(backup).get("version")); assertFalse(BackupCodec.decode(backup).data.ai.presets.single().search)
+        run("ai-chat"); toggle().assertIsNotSelected()
+        fun pick() { compose.onNodeWithTag("ai-preset").performScrollTo().performClick(); compose.onNodeWithTag(preset.id).performClick(); compose.waitForIdle() }
+        pick(); toggle().assertIsSelected(); shows("ai-search-note", "OpenAI can send")
+        toggle().performClick(); toggle().assertIsNotSelected()
+        answer("Plain"); send("Hi"); shows("ai-answer", "Plain"); assertEquals("/v1/chat/completions", sent().first)
+        compose.onNodeWithTag("ai-new").performClick(); pick()
+        replies += { it.say(words("Searched"), completed, end = false) }
+        send("Again"); shows("ai-answer", "Searched"); assertEquals("Look it up.", sent().also { assertEquals("/v1/responses", it.first) }.second.get("instructions"))
+        // A provider without search: the switch is hidden, and saving the preset keeps it.
+        setUp(AiProvider.CUSTOM); compose.runOnUiThread { store.editAi(preset.id) }; compose.waitForIdle()
+        compose.onNodeWithTag("ai-edit-search").assertDoesNotExist(); compose.onNodeWithTag("ai-edit-save").performClick()
+        assertTrue(ai.library.content.presets.single().search)
+    }
+
+    @Test fun chatsSavedBeforeSearchAndPinsStillOpen() {
+        val name = "ai-upgrade-test.db"; context.deleteDatabase(name)
+        context.openOrCreateDatabase(name, 0, null).use {
+            it.execSQL("CREATE TABLE chat (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated INTEGER NOT NULL, settings TEXT)")
+            it.execSQL("CREATE TABLE message (chat TEXT NOT NULL REFERENCES chat(id) ON DELETE CASCADE, position INTEGER NOT NULL, user INTEGER NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL, note TEXT, files TEXT, tools TEXT, PRIMARY KEY (chat, position))")
+            it.execSQL("INSERT INTO chat VALUES ('a', 'Old', 5, NULL)"); it.execSQL("INSERT INTO message VALUES ('a', 0, 0, 'hi', 'COMPLETE', NULL, '[\"a.txt\"]', '[[\"Docs\",\"read\",\"done\"]]')")
+            it.version = 3
+        }
+        // SQLiteOpenHelper is AutoCloseable only from API 29.
+        val chats = AiChatStore(context, name)
+        java.io.Closeable(chats::close).use {
+            val old = AiSavedMessage(false, "hi", AiMessageState.COMPLETE, null, listOf("a.txt"), listOf(AiSavedTool("Docs", "read", "done")))
+            assertEquals(listOf(old), chats.messages("a")); assertEquals(AiSavedChat("a", "Old", 5), chats.chat("a"))
+            val searched = old.copy(searches = listOf(AiSearchUse("rain", AiSearchUse.State.DONE))); val none = old.copy(searches = emptyList())
+            chats.put(AiSavedChat("a", "Old", 6, search = true), 1, listOf(old, searched, none))
+            assertEquals(listOf(old, searched, none), chats.messages("a")); assertTrue(chats.chat("a")!!.search)
+        }
+        context.deleteDatabase(name)
+    }
+
+    // Pinned chats
+
+    @Test fun pinnedChatsSurviveTheLimitAndDeletingAll() {
+        val name = "ai-pin-test.db"; context.deleteDatabase(name)
+        val chats = AiChatStore(context, name)
+        val message = listOf(AiSavedMessage(true, "x", AiMessageState.COMPLETE, null))
+        java.io.Closeable(chats::close).use {
+            chats.put(AiSavedChat("old", "Old", 1), 0, message); chats.setPinned("old", true)
+            repeat(AiChatStore.MAX_CHATS + 1) { chats.put(AiSavedChat("n$it", "n", 10L + it), 0, message) }
+            assertEquals(AiChatStore.MAX_CHATS + 1, chats.chats("").size); assertEquals("old", chats.chats("")[0].id); assertNull(chats.chat("n0"))
+            assertEquals("The newest chat is the one to come back to", "n${AiChatStore.MAX_CHATS}", chats.recent()!!.id)
+            chats.put(AiSavedChat("old", "Old", 999), 1, message + message); assertTrue("Writing to a chat keeps its pin", chats.chat("old")!!.pinned)
+            chats.deleteAll(); assertEquals(listOf("old"), chats.chats("").map { it.id }); assertEquals(2, chats.messages("old").size)
+            chats.setPinned("old", false); chats.deleteAll(); assertFalse(chats.any())
+        }
+        context.deleteDatabase(name)
+    }
+
+    @Test fun chatsArePinnedFromTheListAndDeleteAllKeepsThem() {
+        setUp(AiProvider.CUSTOM); run("ai-chat")
+        listOf("First", "Second", "Third").forEach { answer("Re $it"); send(it); shows("ai-answer", "Re $it"); compose.onNodeWithTag("ai-new").performClick() }
+        run("ai-chats"); compose.waitUntil(10_000) { ai.chats?.size == 3 }; compose.waitForIdle()
+        compose.onNodeWithText("Pinned").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Pin First").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick()
+        compose.waitUntil(10_000) { ai.chats!!.map { it.title } == listOf("First", "Third", "Second") }
+        compose.onNodeWithText("Pinned").assertExists(); compose.onNodeWithText("Other chats").assertExists(); compose.onNodeWithContentDescription("Unpin First").assertExists()
+        openSaved("First"); run("ai-chats")
+        compose.onNodeWithTag("ai-delete-all").performClick(); compose.onNodeWithText("Delete every chat that isn't pinned?").assertExists()
+        compose.onNodeWithTag("ai-confirm-delete-all").performClick()
+        compose.waitUntil(10_000) { ai.chats!!.map { it.title } == listOf("First") }
+        assertEquals("An open pinned chat stays open", "First", ai.chat.title); compose.onNodeWithTag("ai-delete-all").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Unpin First").performClick(); compose.waitUntil(10_000) { !ai.chats!!.single().pinned }
+        compose.onNodeWithTag("ai-delete-all").performClick(); compose.onNodeWithText("Delete every saved chat?").assertExists(); compose.onNodeWithTag("ai-confirm-delete-all").performClick()
+        compose.waitUntil(10_000) { ai.chats!!.isEmpty() }; assertTrue(ai.chat.messages.isEmpty())
     }
 }
