@@ -29,7 +29,7 @@ On Android 13 and later the system stores the choice, so Droidcast's setting and
 
 ## Convert a file
 
-1. Pick a slice from [the table](#still-in-english). Every slice has its own `strings_<slice>.xml`, so people who work on different slices do not touch the same files.
+1. Pick a slice for the new text. Every slice has its own `strings_<slice>.xml`, so people who work on different slices do not touch the same files.
 2. In the Kotlin files, put `tr(…)` around each text that people read:
 
    | English now | Mark it like this |
@@ -124,7 +124,7 @@ Right-to-left languages are not included, because Tinycast has none. The layouts
 
 ## Still in English
 
-`localize.py left` counts the text that is still in the code. It is a guess: it includes identifiers and errors that nobody sees, and it misses single lower-case words. No screen is left to translate; this is what it still finds.
+`localize.py left` counts the text that is still in the code. It is a guess: it includes identifiers and errors that nobody sees, and it misses single lower-case words. No screen of Droidcast is left to translate; this is what it still finds.
 
 Text from an extension and its Store listing stays in its own language.
 

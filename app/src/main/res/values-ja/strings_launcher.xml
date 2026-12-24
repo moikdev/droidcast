@@ -103,7 +103,7 @@
     <string name="launcher_manage_keyboard_service">キーボードサービスを管理</string>
     <string name="launcher_your_data_stays_on_your_device_unless_you">データは送信しないかぎりデバイスから出ません</string>
     <string name="launcher_no_account_analytics_or_background_clipboard">アカウント、解析、バックグラウンドでのクリップボード監視はありません。コレクションはデバイス内に残ります。通貨の換算ではFrankfurterとCoinLoreからレートを取得しますが、入力した内容が送られることはありません。AIを設定すると、チャットのメッセージ、添付ファイル、プロンプト、指示、アクションを実行したテキストが、選んだプロバイダに送信されます。ストアの検索とダウンロードはRaycastに接続します。拡張機能は実行時にHTTPSリクエストを送ることがあります。扱うファイルは、選択した書類と各拡張機能のデータフォルダだけです。</string>
-    <string name="launcher_raycast_store_extensions_run_with_a_subset">Raycast Storeの拡張機能は、Raycast APIの一部で動作します。OAuthのサインインではブラウザが開きます。デスクトップの自動化とMac用の補助プログラムは使えません。拡張機能からAIプロバイダは使えません。</string>
+    <string name="launcher_raycast_store_extensions_run_with_a_subset">Raycast Storeの拡張機能は、Raycast APIの一部で動作します。OAuthのサインインではブラウザが開きます。デスクトップの自動化とMac用の補助プログラムは使えません。許可すると、拡張機能は設定済みのAIプロバイダを使えます。</string>
     <string name="launcher_application_list_refreshed">アプリの一覧を更新しました</string>
     <string name="launcher_refresh_installed_apps">インストール済みのアプリを更新</string>
     <string name="launcher_source_code">ソースコード</string>

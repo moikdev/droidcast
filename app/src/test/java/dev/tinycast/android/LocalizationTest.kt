@@ -20,6 +20,11 @@ class LocalizationTest {
 
     @Test fun androidOffersTheSameLanguages() = assertEquals(AppLanguage.entries.map { it.tag }, StringFiles.languagesDeclared())
 
+    @Test fun theWidgetPageNamesTheBackupCategoryAsBackupsDo() = (listOf("en") + AppLanguage.entries.map { it.tag }).distinct().forEach { tag ->
+        val texts = StringFiles.entries(tag).associate { it.name to it.forms.values.first() }
+        assertTrue(tag, texts.getValue("backup_pins_and_aliases") in texts.getValue("widgets_with_a_keyboard_and_an_empty_search_press_on"))
+    }
+
     @Test fun codeGivesEveryTextItsValuesAndNeverKeepsIt() {
         val texts = StringFiles.entries("en").associateBy { it.name }
         val problems = File("src/main/java").walk().filter { it.extension == "kt" }.flatMap { file -> codeProblems(file.name, file.readText(), texts) }.toList()

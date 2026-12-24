@@ -81,7 +81,7 @@
     <string name="widgets_add">添加 %1$s</string>
     <string name="widgets_replace">替换</string>
     <string name="widgets_add_in_place_of_another_widget">添加 %1$s 以替换另一个小组件</string>
-    <string name="widgets_with_a_keyboard_and_an_empty_search_press_on">使用键盘且搜索栏为空时，在第一个结果上按 ↑ 可到达小组件，按 ← 和 → 移动，按 Enter 运行，按 Ctrl+K 查看操作。触控时，轻点即可运行，按住可查看操作。\n\n备份会在“置顶和别名”中保留布局和时钟城市。天气城市和“隐藏标题”仅保留在此设备上。</string>
+    <string name="widgets_with_a_keyboard_and_an_empty_search_press_on">使用键盘且搜索栏为空时，在第一个结果上按 ↑ 可到达小组件，按 ← 和 → 移动，按 Enter 运行，按 Ctrl+K 查看操作。触控时，轻点即可运行，按住可查看操作。\n\n备份会在“置顶项和别名”中保留布局和时钟城市。天气城市和“隐藏标题”仅保留在此设备上。</string>
     <string name="widgets_move_up">上移 %1$s</string>
     <string name="widgets_move_down">下移 %1$s</string>
     <string name="widgets_remove_a_clock_to_add_another_droidcast">请先移除一个时钟再添加。Droidcast 最多保留 %1$s 个。</string>
