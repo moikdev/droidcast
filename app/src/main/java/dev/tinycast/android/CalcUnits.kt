@@ -168,7 +168,7 @@ internal object CalcUnits {
         }
         val name = match.groupValues[2]
         if (name.lowercase(Locale.ROOT) in setOf("timespan", "duration")) {
-            if (terms[0].unit.dimension != "time") return null
+            if (terms[0].unit.dimension != "time" || terms.any { it.unit.symbol == "workday" }) return null
             val seconds = terms.sumOf { it.amount * it.unit.factor }
             if (seconds.abs() >= BigDecimal(1L shl 53)) return null
             return CalcAnswer(CalcDates.timespan(seconds.toDouble()), terms[0].unit.label, "Duration")
@@ -219,6 +219,9 @@ internal object CalcUnits {
 
     private fun convert(terms: List<Term>, target: Named): CalcAnswer? {
         if (terms[0].unit.dimension != target.dimension) return null
+        // A workday is eight hours of work, so it measures hours. A calendar week does not hold 21 of them.
+        val units = terms.map { it.unit } + target
+        if (units.any { it.symbol == "workday" } && units.any { it.dimension == "time" && it.factor >= BigDecimal(86400) }) return null
         val base = terms.sumOf { (it.amount - it.unit.origin) * it.unit.factor } + target.origin * target.factor
         val value = base.divide(target.factor, MathContext.DECIMAL128).toDouble()
         return CalcAnswer("${Calculator.format(value)} ${target.symbol}", terms[0].unit.label, target.label)

@@ -22,7 +22,7 @@ internal object CalcPhrases {
         base(raw) ?: percent(raw.replace(percentWord, "%").replace("a% of", "a % of").replace(Regex("\\b(as|to|what)( a)?%"), "$1$2 %"))
 
     private fun percent(text: String): CalcAnswer? {
-        if (text.any { it in "+-*/" } && '%' in text) Calculator.value(text)?.let { return number(it, "Result") }
+        if (text.any { it in "+-*/x^" } && '%' in text) Calculator.value(text)?.let { return number(it, "Result") }
         whole.matchEntire(text)?.destructured?.let { (part, rate) -> return number(value(part) / (value(rate) / 100), "Whole") }
         share.matchEntire(text)?.destructured?.let { (part, all) -> return rate(value(part) / value(all), "Percentage") }
         asked.matchEntire(text)?.destructured?.let { (part, all, otherAll, otherPart) ->

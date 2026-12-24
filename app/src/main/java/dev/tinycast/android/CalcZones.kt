@@ -30,7 +30,7 @@ internal class CalcZones(private val clock: CalcClock) {
         // A trailing `+ 2h` shifts every place, not only the last one.
         val named = shiftPattern.matchEntire(tail)?.groupValues?.get(1) ?: tail
         val places = named.replace(" and ", ",").split(',').map(String::trim).filter(String::isNotEmpty)
-        if (places.size !in 2..6 || places.any { zone(it) == null }) return null
+        if (places.size !in 2..6 || places.any { place(it) == null }) return null
         val answers = places.map { convert("$head in $it${tail.removePrefix(named)}") ?: return null }
         // A narrow card wraps between places, not inside `4:00 PM`.
         return CalcAnswer(answers.joinToString(" · ") { it.result.replaceFirst(' ', '\u00a0') }, answers[0].source, answers.joinToString(" · ") { it.target },
@@ -41,10 +41,9 @@ internal class CalcZones(private val clock: CalcClock) {
     private fun difference(places: String): CalcAnswer? {
         val words = places.split(' ')
         val joined = places.split(" and ", " & ")
-        if (joined.any(::namesDay)) return null
-        val (from, to) = if (joined.size == 2) (zone(joined[0]) ?: return null) to (zone(joined[1]) ?: return null)
-            else zone(places)?.let { home to it } ?: (1 until words.size).firstNotNullOfOrNull { split ->
-                val first = zone(words.take(split).joinToString(" ")); val second = zone(words.drop(split).joinToString(" "))
+        val (from, to) = if (joined.size == 2) (place(joined[0]) ?: return null) to (place(joined[1]) ?: return null)
+            else place(places)?.let { home to it } ?: (1 until words.size).firstNotNullOfOrNull { split ->
+                val first = place(words.take(split).joinToString(" ")); val second = place(words.drop(split).joinToString(" "))
                 if (first != null && second != null) first to second else null
             } ?: return null
         val minutes = (now.withZoneSameInstant(to).offset.totalSeconds - now.withZoneSameInstant(from).offset.totalSeconds) / 60
@@ -75,7 +74,7 @@ internal class CalcZones(private val clock: CalcClock) {
     /** `5pm london in sf`, `oct 28 1pm et`, `9am-5pm et in cet`: a written clock, with an optional place and day. */
     private fun written(text: String, shift: Duration): CalcAnswer? {
         val words = text.replace(Regex("(?<=\\d) (?=[ap]m\\b)"), "").replace(hyphenSpan, "$1 - $2").split(' ')
-        val connector = words.indices.lastOrNull { it > 0 && words[it] in setOf("in", "to", "at") && words.drop(it + 1).joinToString(" ").let { place -> zone(place) != null && !namesDay(place) } }
+        val connector = words.indices.lastOrNull { it > 0 && words[it] in setOf("in", "to", "at") && place(words.drop(it + 1).joinToString(" ")) != null }
         // `5pm at sf to london`: an `at` right after the clock names the source, not the destination.
         val target = connector?.let { zone(words.drop(it + 1).joinToString(" ")) }
         val head = (connector?.let(words::take) ?: words)
@@ -128,6 +127,7 @@ internal class CalcZones(private val clock: CalcClock) {
 
     /** `christmas at 5pm in tokyo` is a day here and not Christmas Island, which the time zone data also calls Christmas. */
     private fun namesDay(words: String) = CalcDates(clock).wallMoment("$words at noon") != null
+    private fun place(name: String): ZoneId? = zone(name)?.takeUnless { namesDay(name) }
 
     private fun clockWord(word: String) = if (word.firstOrNull()?.isDigit() == true) CalcDates.clockTime(word) else null
 

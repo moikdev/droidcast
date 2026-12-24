@@ -140,6 +140,8 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         val past = word == "since"
         val bias = if (past) Bias.PAST else Bias.FUTURE
         val other = moment(phrase, bias) ?: dayAndMonth.matchEntire(phrase)?.destructured?.let { (day, month) -> monthDay(month.toInt(), day.toInt(), bias) } ?: return null
+        // `hours until friday` has no answer on a Friday: that day has already begun.
+        if (!past && step.subDay && !other.hasTime && other.at.toLocalDate() == today) return null
         val from = if (past) other.at else now
         val to = if (past) now else other.at
         val label = { at: ZonedDateTime -> if (step.subDay) clock.time(at) else clock.date(at, weekday = true) }
@@ -438,7 +440,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         private val factPattern = Regex("(?:what |current )?(week number|week of (?:the )?year|week|day of (?:the )?year|day of (?:the )?month|day of (?:the )?week|weekday(?= ))( is it)?(?: (?:of|for|on) (.+))?")
         private val agePattern = Regex("(?:age(?: of)?|born(?: on)?) (.+)")
         private val weekPattern = Regex("week (\\d{1,2}) (\\d{4})")
-        private val periodPattern = Regex("($UNIT|weekdays|business days|work days) (?:(left|remaining) )?in (.+)")
+        private val periodPattern = Regex("($UNIT|weekdays|(?:business|working|work) days) (?:(left|remaining) )?in (.+)")
         private val writtenYear = Regex("[1-9]\\d{3}")
         private val shortYear = Regex("\\d{2}")
         private val toStamp = Regex("(.+) to (unix(?: timestamp| s| seconds| ms| milliseconds)?|timestamp(?: ms| milliseconds)?|iso(?:8601)?)")

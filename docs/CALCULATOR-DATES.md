@@ -34,6 +34,8 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - A percentage after `+` or `-` is now a share of everything before it, as in Tinycast. `450 + 20%` was 450.2 and is now 540, and `450 - 20%` is 360. In a chain each step uses the running total, so `100 - 10% - 10%` is 81.
 - Anywhere else a percentage is a plain number: `450 * 20%` is 90, `20% + 450` is 450.2 and `450 + 20% * 2` is 450.4. `50%%` no longer has an answer.
 - Tinycast counts `(tomorrow)` from the day a shift lands on. Droidcast counts from today, so `time in tokyo - 2` has no note when it is still today there.
+- A workday is eight hours in a conversion, as in `55h in workdays`. Tinycast also divides calendar time by it and says a week has 21 business days; Droidcast has no answer for days, weeks, months and years. `workdays in march` counts Monday to Friday.
+- `hours until friday` has no answer on a Friday, because the day has already begun. `days until friday` is 0.
 - In a difference, a bare clock is today's, so `today - 9am` is `-9 hr` all day. Tinycast takes tomorrow's once it has passed.
 - `0x12` needs a target, as in `0x12 to decimal`. Alone it still means 0 × 12.
 - **Put Answer in Search Bar** is off for dates and times, because the calculator cannot continue from them.
