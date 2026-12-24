@@ -2,6 +2,7 @@ package dev.tinycast.android
 
 import android.Manifest
 import android.app.Activity
+import android.app.Dialog
 import android.app.Instrumentation
 import android.content.ClipboardManager
 import android.content.ContentUris
@@ -220,8 +221,12 @@ class CalendarDeviceTest {
         reload()
         compose.onNodeWithTag("event-missing").assertTextEquals("This event is no longer available.")
         compose.onNodeWithTag("event-copy").assertDoesNotExist()
-        compose.onNodeWithTag("inline-back").performClick()
+        compose.onNodeWithTag("inline-back").performClick(); compose.waitForIdle()
         assertEquals("calendar", store.dialog)
+        // Back returns to the search the event was opened from. Opening the schedule again starts a new one.
+        compose.onNodeWithTag("calendar-search").assertTextContains("budget")
+        compose.runOnUiThread { store.reset() }; openSchedule()
+        assertEquals("", store.calendar.query)
     }
 
     @Test fun b3_aMeetingAboutToStartLeadsThePaletteAndJoins() {
@@ -256,6 +261,27 @@ class CalendarDeviceTest {
         search("Join next meeting")
         val intent = launched(Intent.ACTION_VIEW) { compose.onNodeWithTag("result-calendar-join").performClick() }
         assertEquals("https://meet.google.com/abc-defg-hij", intent.dataString)
+    }
+
+    @Test fun b4_theJoinShortcutWaitsForThePaletteToHaveFocus() {
+        val work = calendar("Work")
+        // Phone keyboards write the first letter of a location as a capital.
+        event(work, "Workshop", System.currentTimeMillis() - 40 * minute, 120) { put(Events.EVENT_LOCATION, "Https://meet.google.com/abc-defg-hij") }
+        turnOn()
+        val chord = KeyChord(KeyEvent.KEYCODE_J, ShortcutRules.CTRL or ShortcutRules.ALT)
+        // Joining closes the palette, so hold on to both.
+        val activity = compose.activity; val store = activity.store
+        lateinit var overlay: Dialog
+        compose.runOnUiThread { store.reset(); store.setShortcut(CalendarCommands.JOIN_NEXT, chord); overlay = Dialog(activity).apply { show() } }
+        try {
+            compose.waitUntil(5000) { overlay.window?.decorView?.hasWindowFocus() == true && !activity.window.decorView.hasWindowFocus() }
+            val intent = launched(Intent.ACTION_VIEW) {
+                compose.runOnUiThread { activity.acceptShortcut(ShortcutRuntime.requests.issue(CalendarCommands.JOIN_NEXT, chord)) }
+                compose.waitForIdle(); Thread.sleep(1000)
+                compose.runOnUiThread { overlay.dismiss() }
+            }
+            assertEquals("https://meet.google.com/abc-defg-hij", intent.dataString)
+        } finally { instrumentation.runOnMainSync { overlay.dismiss(); store.setShortcut(CalendarCommands.JOIN_NEXT, null) } }
     }
 
     @Test fun b5_eventContentStaysOutOfStorageAndTurningOffForgetsIt() {

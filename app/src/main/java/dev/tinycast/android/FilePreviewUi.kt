@@ -51,6 +51,7 @@ internal class FilePreviewState {
     /** The file may only be online, so it waits for the user. */
     var waiting by mutableStateOf(false)
     var page by mutableIntStateOf(0)
+    val pages get() = (content as? FileContent.Picture)?.pages ?: failure?.pages ?: 0
 }
 
 @Composable
@@ -69,7 +70,7 @@ internal fun FilePreview(store: PaletteStore?, command: Command, full: Boolean, 
         try {
             delay(60) // Holding an arrow key should not start a read for every row it passes.
             val details = state.details ?: previews.details(command).also { state.details = it }
-            if (allowed || details.onDevice || details.directory) state.content = previews.content(command, details, state.page)
+            if (allowed || details.onDevice || details.directory) { state.content = previews.content(command, details, state.page); state.failure = null }
             else state.waiting = true
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: FilePreviewFailure) { state.failure = failure; state.content = null }
@@ -102,9 +103,9 @@ internal fun FilePreview(store: PaletteStore?, command: Command, full: Boolean, 
 }
 
 private fun turn(state: FilePreviewState, by: Int): Boolean {
-    val picture = state.content as? FileContent.Picture ?: return false
-    if (picture.pages < 2) return false
-    state.page = (state.page + by).coerceIn(0, picture.pages - 1)
+    val pages = state.pages
+    if (pages < 2) return false
+    state.page = (state.page + by).coerceIn(0, pages - 1)
     return true
 }
 
@@ -121,7 +122,10 @@ private fun FileStage(state: FilePreviewState, command: Command, full: Boolean, 
     }
     val failure = state.failure
     when {
-        failure != null -> Notice(failure.message.orEmpty(), "file-preview-problem", if (failure.retry) "Try again" else null, retry)
+        failure != null -> {
+            Notice(failure.message.orEmpty(), "file-preview-problem", if (failure.retry) "Try again" else null, retry)
+            FilePages(state)
+        }
         state.waiting -> Notice("This file is in another storage app. Showing it may download it.", "file-preview-waiting", "Load preview", load)
         content == null -> Notice("Loading preview…", "file-preview-loading")
         content is FileContent.Picture -> {
@@ -129,9 +133,9 @@ private fun FileStage(state: FilePreviewState, command: Command, full: Boolean, 
             val label = if (content.pages > 0) "Page ${content.page + 1} of ${state.details?.name}" else "Preview of ${state.details?.name}"
             // A page is read at full width; a photo is looked at whole. A page much taller than wide would be too tall to lay out, so it is shown smaller.
             val size = if (full && content.pages > 0) Modifier.fillMaxWidth().aspectRatio((image.width.toFloat() / image.height).coerceAtLeast(.05f)) else Modifier.fillMaxWidth().height(height)
-            if (full) FilePages(state, content)
+            if (full) FilePages(state)
             Box(frame, contentAlignment = Alignment.Center) { Image(image, label, contentScale = ContentScale.Fit, modifier = size.testTag("file-preview-picture")) }
-            if (!full) FilePages(state, content)
+            if (!full) FilePages(state)
         }
         content is FileContent.Text -> if (content.lines.all { it.isEmpty() }) Notice("This file is empty.", "file-preview-empty") else {
             LazyColumn(frame.height(height).testTag("file-preview-text"), state = textScroll, contentPadding = PaddingValues(10.dp)) {
@@ -149,12 +153,13 @@ private fun FileStage(state: FilePreviewState, command: Command, full: Boolean, 
 }
 
 @Composable
-private fun FilePages(state: FilePreviewState, content: FileContent.Picture) {
-    if (content.pages > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+private fun FilePages(state: FilePreviewState) {
+    val pages = state.pages
+    if (pages > 1) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         IconButton(onClick = { turn(state, -1) }, enabled = state.page > 0, modifier = Modifier.size(48.dp).semantics { contentDescription = "Previous page" }.testTag("file-page-back")) {
             Glyph("back", if (state.page > 0) PaletteTheme.ink else PaletteTheme.tertiary, 20) }
-        Text("Page ${state.page + 1} of ${content.pages}", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.testTag("file-page").semantics { liveRegion = LiveRegionMode.Polite })
-        val more = state.page < content.pages - 1
+        Text("Page ${state.page + 1} of $pages", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.testTag("file-page").semantics { liveRegion = LiveRegionMode.Polite })
+        val more = state.page < pages - 1
         IconButton(onClick = { turn(state, 1) }, enabled = more, modifier = Modifier.size(48.dp).semantics { contentDescription = "Next page" }.testTag("file-page-next")) {
             Box(Modifier.graphicsLayer(scaleX = -1f)) { Glyph("back", if (more) PaletteTheme.ink else PaletteTheme.tertiary, 20) } }
     }

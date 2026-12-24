@@ -45,6 +45,7 @@ class SettingsWordsDeviceTest {
     @Test fun shortcutsKeepsWordsWholeAndControlsInsideTheWindow() = check("shortcuts")
     @Test fun foldersKeepsWordsWholeAndControlsInsideTheWindow() = check("folders")
     @Test fun backupKeepsWordsWholeAndControlsInsideTheWindow() = check("backup")
+    @Test fun settingsFileKeepsWordsWholeAndControlsInsideTheWindow() = check("settings-file")
     @Test fun updatesKeepsWordsWholeAndControlsInsideTheWindow() = check("updates")
     @Test fun aboutKeepsWordsWholeAndControlsInsideTheWindow() = check("about")
 }
