@@ -87,7 +87,7 @@ internal object CalcScience {
                 val c = text[at]
                 val part = if (c == '(' || c == '[') {
                     at++
-                    group(depth + 1)?.takeIf { !atEnd }?.also { at++ } ?: return null
+                    group(depth + 1)?.takeIf { text.getOrNull(at) == if (c == '(') ')' else ']' }?.also { at++ } ?: return null
                 } else if (c.isUpperCase()) {
                     val symbol = text.substring(at, if (text.getOrNull(at + 1)?.isLowerCase() == true) at + 2 else at + 1)
                     at += symbol.length
