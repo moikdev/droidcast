@@ -28,6 +28,7 @@ It multiplies with Android's font size. A 200% font at Larger draws text 1.2 tim
 - **A new window needs it again.** A Compose `Dialog` or `Popup` starts from the device density. Use `ScaledDialog`, or wrap the content of a popup in `InterfaceScale`.
 - **A limit that belongs to the window must not grow.** Write `700.dp.ofWindow()` for a breakpoint or a screen height. Without it a tablet at Larger would switch to the phone layout, which also raises the keyboard by itself.
 - **Text that keeps its size** goes inside `InterfaceScale(1f)`.
+- **Use Droidcast's `BoxWithConstraints`,** which files in `dev.tinycast.android` get by default and extension files import. Compose's own keeps its old `maxWidth` when only the density changes, so an open palette would keep the layout of the previous size.
 
 The width and height of the palette still stop at the window, so on a phone a larger size shows fewer rows instead of a larger panel.
 
@@ -35,6 +36,7 @@ The width and height of the palette still stop at the window, so on a phone a la
 
 - An extension's date calendar has a fixed width in Material. Its dialog grows only as far as the window allows, so on most phones it stays close to Default.
 - On a phone narrower than 432 dp, Larger hides the shortcut shown in a row, as Default already does below 360 dp. TalkBack still reads it.
+- On a phone held sideways with a 200% font and the keyboard open, the actions menu has room for its search field and little else. Default shows part of one action there and Larger shows none. The button beside the field hides the keyboard and brings the list back.
 - Text selection handles and the copy and paste toolbar belong to Android and keep their size.
 - Extensions still read `environment.textSize` as `medium`.
 - Interface size is not part of a backup, the same as color mode. Tinycast includes both.
