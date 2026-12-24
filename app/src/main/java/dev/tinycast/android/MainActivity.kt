@@ -292,6 +292,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     internal fun open(intent: Intent, unavailableMessage: String = "No available app can open this item"): Boolean {
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            store.closing = true
             finish()
             return true
         } catch (_: ActivityNotFoundException) {
@@ -306,6 +307,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (store.backupBusy) return
         startActivity(Intent(this, SettingsActivity::class.java).putExtra("page", page).putExtra("command", command)
             .putExtra("editor", editor).putExtra("operation", operation).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        store.closing = true
         finish()
     }
     fun execute(command: Command) {
