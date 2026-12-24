@@ -83,7 +83,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
     val expansion: SnippetExpansion by derivedStateOf { expand(values.toMap(), selection) }
     val arguments: List<TemplateEngine.Argument>
     val readsSelection: Boolean
-    /** Something this needs before it can be copied or opened without asking. */
+    /** Something this needs, or lacks, before it can be copied or opened without asking. */
     val asksForInput: Boolean
 
     init {
@@ -104,8 +104,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
             field?.name
         }
         asksForInput = expansion !is SnippetExpansion.Ready || first?.missing.orEmpty().any { it != answered } ||
-            (readsSelection && selection.isEmpty()) ||
-            (link && ((arguments.isNotEmpty() && answered == null) || (first?.readsClipboard == true && clipboardIsEmpty)))
+            (readsSelection && selection.isEmpty()) || clipboardIsEmpty || (link && arguments.isNotEmpty() && answered == null)
     }
 
     fun set(name: String, value: String) { if (value.isEmpty()) values.remove(name) else values[name] = value }

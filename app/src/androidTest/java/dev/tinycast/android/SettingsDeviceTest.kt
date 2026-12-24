@@ -176,9 +176,13 @@ class SettingsDeviceTest {
         val file = File(context.cacheDir, "settings-preview.json").apply {
             writeText(BackupCodec.encode(BackupData(notes = listOf(SavedItem("notes:settings-test", "Settings preview fixture", "Never imported"))), setOf(BackupCategory.NOTES)))
         }
+        compose.onNodeWithTag("backup-import").performScrollTo()
         compose.activityRule.scenario.onActivity { it.store.readBackup(Uri.fromFile(file)) }
         compose.waitUntil(10000) { !compose.activity.store.backupBusy }
+        // Each step starts at its top, wherever the last one was scrolled to.
+        compose.onNodeWithText("Preview backup").assertIsDisplayed()
         compose.onNodeWithTag("backup-review").performScrollTo().performClick()
+        compose.onNodeWithText("Apply this backup?").assertIsDisplayed()
         evidence("inline-backup-confirm", "Apply this backup?")
         key(KeyEvent.KEYCODE_ESCAPE)
         compose.onNodeWithText("Preview backup").assertIsDisplayed()
