@@ -94,7 +94,7 @@ Quicklinks are included in [backups](BACKUP.md). The format is unchanged and old
 
 ### Apps, files and argument fields
 
-Real captures from the API 36 tablet emulators, debug build of `d6517ad9`. Phone captures use the same emulators at 1080×2340 and 420 dpi. The quicklinks were made in the editor. "Old reader" names an app that was never installed, to show a missing app.
+Real captures from the API 36 tablet emulators, debug build of `f142c5bc`. Phone captures use the same emulators at 1080×2340 and 420 dpi. The quicklinks were made in the editor. "Old reader" names an app that was never installed, to show a missing app.
 
 | Fields in the search row | Choose an app | Missing app |
 | --- | --- | --- |
