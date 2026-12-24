@@ -265,8 +265,6 @@ private fun McpServerEditorDialog(mcp: McpManager, form: McpForm, signIn: (McpSe
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                             shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("mcp-field-client-secret"))
                         if (keepsClientSecret) TextButton(onClick = { form.clearClientSecret = true; form.clientSecret = "" }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Clear saved client secret") }
-                        if (existing?.oauth == true && existing.hasSecret && (urlChanged || form.clientId.trim() != existing.clientId || form.clientSecret.isNotEmpty() || form.clearClientSecret))
-                            Text("Saving this change signs you out.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.testTag("mcp-signs-out"))
                     } else {
                         OutlinedTextField(form.headerName, { form.headerName = it; form.note = null }, label = { Text("Header name") }, singleLine = true,
                             placeholder = { Text("Authorization") },
@@ -286,6 +284,11 @@ private fun McpServerEditorDialog(mcp: McpManager, form: McpForm, signIn: (McpSe
                             Text("Clear saved credential")
                         }
                     }
+                    if (existing?.hasSecret == true) when {
+                        existing.oauth && (!form.oauth || urlChanged || form.clientId.trim() != existing.clientId || form.clientSecret.isNotEmpty() || form.clearClientSecret) -> "Saving this change signs you out."
+                        !existing.oauth && form.oauth -> "Saving this change deletes the saved header value."
+                        else -> null
+                    }?.let { Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.testTag("mcp-signs-out")) }
                     Text("Permission", fontSize = 13.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         McpTrust.entries.forEach { option ->

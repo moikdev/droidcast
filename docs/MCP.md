@@ -26,12 +26,12 @@ Choose **Browser sign-in** when you add or edit a server, then **Save and sign i
 4. Your browser opens the page. The request has PKCE (S256), a random state and the `resource` it is for.
 5. The browser returns to `dev.tinycast.android:/oauth`, and Droidcast exchanges the code for a token.
 
-Tokens are renewed when they expire, and once if the server refuses one. If renewal is refused, you are signed out and asked to sign in again. **Sign out** deletes the tokens from this device. It doesn't end the access at the service.
+Tokens are renewed when they expire, and once if the server refuses one. If renewal is refused, or the saved sign-in can't be read any more, you are signed out and asked to sign in again. A token that can't be renewed is used until the server refuses it. **Sign out** deletes the tokens from this device. It doesn't end the access at the service.
 
 **What is checked**
 
-- Every address in the metadata must be HTTPS on a public host name. IP addresses and local names are accepted only if the server you typed is itself local. No request follows a redirect. A reply can be 256 KiB and must be complete within 30 s.
-- The metadata must describe exactly this server, the service must name itself exactly as the server named it, and its sign-in page must be on its own host, a parent domain or a subdomain.
+- Every address in the metadata must be HTTPS on a public host name. IP addresses and local names are accepted only if the server you typed is itself local. HTTP is accepted only on this device, and only for a server that you allowed to use it. No request follows a redirect. A reply can be 256 KiB and must be complete within 30 s.
+- The metadata must describe this server's address or a path above it on the same host. The service must name itself as the server named it, apart from a slash at the end. Its sign-in page must be on its own host, a parent domain or a subdomain.
 - An answer counts only with the exact redirect address and state, once, within 5 minutes. If it names a service, that must be the right one.
 - One sign-in at a time, shared with extensions. Closing the settings screen cancels it. Rotating the screen doesn't.
 - Tokens, the registration and a typed client secret are encrypted with the Android Keystore for that server and address. Changing the address deletes them. They are never sent on a redirect to another origin, and they stay out of backups and logs.
@@ -42,6 +42,8 @@ Tokens are renewed when they expire, and once if the server refuses one. If rene
 - Another app could claim the same redirect address. It could then stop a sign-in, but not use the code, because it doesn't have the PKCE secret.
 - No Client ID Metadata Documents, device sign-in, or asking for more scopes later. A server without metadata isn't supported.
 - If Android ends Droidcast while the browser is open, start the sign-in again.
+- Droidcast keeps its registration with a service after you sign out. If the service has deleted it, remove the server here and add it again.
+- Changing a server from a header to browser sign-in deletes the saved header value, even if the sign-in then fails. The form says so before you save.
 - A public host name that resolves to a private address isn't detected. HTTPS still requires a valid certificate for that name.
 
 ## Limits and unsupported features
