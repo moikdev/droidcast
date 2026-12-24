@@ -8,6 +8,7 @@ import org.junit.Test
 
 /** Runs Tinycast's own calculator test cases. The differences left are the ones docs/CALCULATOR-MATH.md explains, and no others. */
 class CalcUpstreamTest {
+    init { CalcForms.throwsBugs = true }
     private data class Case(val query: String, val kind: String, val expected: String, val clock: CalcClock)
 
     private val cases = checkNotNull(javaClass.getResourceAsStream("/calculator/upstream-cases.tsv")).bufferedReader().readLines().filter { !it.startsWith("#") }.map { line ->
