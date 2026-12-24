@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import json
+import importlib.util
 import subprocess
 import sys
 import tempfile
@@ -174,6 +175,22 @@ class ReviewedRunnerGuardTests(unittest.TestCase):
         for selection in [DETAIL, local + ',' + DETAIL, local + 'Extra']:
             self.refused_without_device_access(selection, [],
                 'A frozen JSON archive is required', without_archive=True)
+
+    def test_only_named_cases_with_their_own_fixtures_run_without_the_archive(self):
+        form = 'dev.tinycast.android.ExtensionFormDeviceTest'
+        own = form + '#nativeConfigurationEditsValidateCancelAndRun'
+        for selection in [form, own + ',' + form, own + 'Extra', own + ',' + form + '#frozenJsonFormUsesEditedPreferencesCopiesUnicodeAndReturns',
+                          own + ',dev.tinycast.android.ReviewedTextDeviceTest#cancelBeforeRunReturnsWithoutExecutingOrSaving']:
+            with self.subTest(selection=selection):
+                self.refused_without_device_access(selection, [], 'A frozen JSON archive is required', without_archive=True)
+        spec = importlib.util.spec_from_file_location('reviewed_runner', RUNNER)
+        runner = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(RUNNER.parent))
+        try:
+            spec.loader.exec_module(runner)
+        finally:
+            sys.path.remove(str(RUNNER.parent))
+        self.assertTrue(runner.reads_no_archive(own))
 
     def test_reviewed_translate_still_requires_the_frozen_json_archive_before_device_access(self):
         self.refused_without_device_access('dev.tinycast.android.ReviewedTextDeviceTest',

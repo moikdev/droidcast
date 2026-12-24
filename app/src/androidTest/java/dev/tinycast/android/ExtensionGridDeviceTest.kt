@@ -152,7 +152,7 @@ class ExtensionGridDeviceTest {
             assertTrue("Primary action retains a 48dp touch target",primary.boundsInWindow.height >= 48*context.resources.displayMetrics.density-1)
             assertTrue("Primary action stays inside the palette",frame.contains(primary.boundsInWindow.topLeft) && frame.contains(primary.boundsInWindow.bottomRight))
         }
-        if (name in setOf("filtered-copy", "caret-preserved", "reordered-selection", "keyboard-selected-visible", "store-palette-contrast", "store-legacy-oklch", "form-regression", "inline-filter-focus", "inline-preferences-return", "single-activation"))
+        if (name in setOf("filtered-copy", "caret-preserved", "reordered-selection", "keyboard-selected-visible", "store-color-hunt-popular", "store-legacy-oklch", "form-regression", "inline-filter-focus", "inline-preferences-return", "single-activation"))
             device.wait(Until.findObject(By.res("com.android.systemui", "dismiss_button")), 1500)
         dismissClipboardForEvidence()
         val folder = File(context.filesDir, "extension-grid-evidence").apply { mkdirs() }
@@ -605,7 +605,7 @@ class ExtensionGridDeviceTest {
     }
     @Test fun storeInstallReviewAndCommandReturnStayInsideThePalette() {
         val catalog = compose.activity.store.extensions
-        val name = "palette-colors"
+        val name = "color-hunt"
         assertFalse("Never replace an existing installation", catalog.installed.any { it.listing.name == name })
         var installed: InstalledExtension? = null
         fun sameWindow() {
@@ -619,7 +619,7 @@ class ExtensionGridDeviceTest {
         }
         try {
             compose.activityRule.scenario.onActivity { it.store.dialog = "extensions" }
-            compose.onNodeWithTag("store-search").performTextReplacement("palette colors")
+            compose.onNodeWithTag("store-search").performTextReplacement("color hunt")
             compose.waitUntil(30000) { compose.onAllNodesWithTag("install-$name").fetchSemanticsNodes().isNotEmpty() }
             show("install-$name")
             val browser = compose.onNodeWithTag("extension-palette").fetchSemanticsNode().boundsInWindow
@@ -629,7 +629,7 @@ class ExtensionGridDeviceTest {
             assertEquals(browser.left, review.left, 1f); assertEquals(browser.top, review.top, 1f); assertEquals(browser.width, review.width, 1f)
             capture("store-inline-install-review", "This installs third-party JavaScript")
             compose.onNodeWithTag("extension-back").performClick()
-            compose.onNodeWithTag("store-search").assertTextEquals("palette colors")
+            compose.onNodeWithTag("store-search").assertTextEquals("color hunt")
             assertFalse(catalog.installed.any { it.listing.name == name })
             show("install-$name"); compose.onNodeWithTag("install-$name").performClick()
             compose.onNodeWithTag("confirm-install").performClick()
@@ -643,10 +643,12 @@ class ExtensionGridDeviceTest {
             show("extension-command-index"); compose.onNodeWithTag("extension-command-index").performClick()
             compose.waitUntil(25000) { compose.onAllNodesWithTag("extension-grid").fetchSemanticsNodes().isNotEmpty() || catalog.runtimeError != null }
             assertNull(catalog.runtimeError,catalog.runtimeError); sameWindow()
-            capture("store-inline-command", "Palette Colors")
+            // The palettes come from the network after the first frame and change the count.
+            compose.waitUntil(30000) { activeRoot(catalog.runtimeTree)?.nodes("Grid.Item").orEmpty().isNotEmpty() }
+            capture("store-inline-command", "Color Hunt")
             compose.onNodeWithTag("extension-back").performClick()
-            compose.onNodeWithTag("store-search").assertTextEquals("palette colors"); sameWindow()
-            show("uninstall-$name"); capture("store-inline-return", "Palette Colors")
+            compose.onNodeWithTag("store-search").assertTextEquals("color hunt"); sameWindow()
+            show("uninstall-$name"); capture("store-inline-return", "Color Hunt")
             compose.onNodeWithTag("uninstall-$name").performClick()
             compose.onNodeWithTag("confirm-uninstall").assertIsDisplayed(); sameWindow()
             capture("store-inline-uninstall-review", "Its commands, preferences and local extension data")
@@ -656,7 +658,7 @@ class ExtensionGridDeviceTest {
             compose.onNodeWithTag("confirm-uninstall").performClick()
             compose.waitUntil(30000) { catalog.busy == null && catalog.installed.none { it.listing.name == name } }
             assertFalse(installed.directory.exists())
-            compose.onNodeWithTag("store-search").assertTextEquals("palette colors")
+            compose.onNodeWithTag("store-search").assertTextEquals("color hunt")
         } finally {
             compose.activityRule.scenario.onActivity { it.store.extensions.close(); it.store.dialog=null }
             compose.waitForIdle()
@@ -728,28 +730,28 @@ class ExtensionGridDeviceTest {
             }
         }
     }
-    @Test fun realPaletteColorsGridCopiesChangesSchemeAndRemembersDropdown() = realGrid("palette colors", "palette-colors", "index") { installed ->
+    @Test fun realColorHuntGridChangesItsSortAndRemembersIt() = realGrid("color hunt", "color-hunt", "index") { installed ->
         if (context.resources.configuration.smallestScreenWidthDp >= 600) compose.waitUntil(10000) {
             WindowInspector.getGlobalWindowViews().filter { it.hasWindowFocus() }.none {
                 androidx.core.view.ViewCompat.getRootWindowInsets(it)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true }
         }
-        fun titles() = activeRoot(compose.activity.store.extensions.runtimeTree)?.nodes("Grid.Item")?.map { it.props().optString("title") }.orEmpty()
-        capture("store-palette-colors", "Palette Colors")
-        val monoTitles = titles()
-        assertTrue(monoTitles.isNotEmpty())
-        compose.onNodeWithTag("extension-primary").performClick(); compose.waitUntil(5000) { Regex("#[0-9a-fA-F]{6}").matches(clip()) }
-        compose.onNodeWithTag("extension-grid-filter").performClick(); compose.onNodeWithTag("extension-grid-filter-1").performClick()
-        compose.onNodeWithTag("extension-grid-filter").assertTextContains("Contrast")
-        compose.waitUntil(10000) { titles().isNotEmpty() && titles() != monoTitles }
-        val contrastTitles = titles()
-        capture("store-palette-contrast", "Contrast")
+        // The palettes have pictures and no titles.
+        fun pictures() = activeRoot(compose.activity.store.extensions.runtimeTree)?.nodes("Grid.Item")?.map { it.props().opt("content").toString() }.orEmpty()
+        compose.waitUntil(30000) { pictures().isNotEmpty() }
+        val newest = pictures()
+        capture("store-color-hunt", "Color Hunt")
+        compose.onNodeWithTag("extension-grid-filter").performClick(); compose.onNodeWithTag("extension-grid-filter-5").performClick()
+        compose.onNodeWithTag("extension-grid-filter").assertTextContains("All")
+        compose.waitUntil(30000) { pictures().isNotEmpty() && pictures() != newest }
+        val popular = pictures().take(10)
+        capture("store-color-hunt-popular", "All")
         compose.activityRule.scenario.onActivity { it.store.extensions.close(); it.store.dialog = null }
         compose.waitForIdle()
         compose.activityRule.scenario.onActivity { it.store.openExtension(installed, installed.commands.single()) }
         compose.waitUntil(25000) { compose.onAllNodesWithTag("extension-grid-filter").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("extension-grid-filter").assertTextContains("Contrast")
-        compose.waitUntil(10000) { titles() == contrastTitles }
-        capture("store-palette-reopened", "Contrast")
+        compose.onNodeWithTag("extension-grid-filter").assertTextContains("All")
+        compose.waitUntil(30000) { pictures().take(10) == popular }
+        capture("store-color-hunt-reopened", "All")
     }
     @Test fun realLegacyListStillSearchesAndCopiesAfterTheWindowChanges() = realGrid("oklch", "oklch-color-converter", "convert-color", "extension-list") {
         compose.onNodeWithTag("extension-search").performTextReplacement("#ff0000")
