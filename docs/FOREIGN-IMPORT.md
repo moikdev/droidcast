@@ -14,7 +14,7 @@ Nothing is saved before you apply. Importing the same file twice adds nothing th
 | In the file | Tinycast | Raycast 2 |
 | --- | --- | --- |
 | Notes | Yes. An untitled note takes its first line as the title | Not in the export |
-| Quicklinks | HTTP and HTTPS links with at most one value to fill in | Same |
+| Quicklinks | Web links and app links such as `mailto:`, with their [placeholders](QUICKLINKS.md#placeholders) | Same |
 | Snippets | Yes, with keywords and pins | Yes, with keywords |
 | Text clips | The pinned and newest 100 | Same |
 | Aliases | For imported items and commands Droidcast also has | For built-in commands Droidcast also has |
@@ -62,6 +62,8 @@ A Raycast export is encrypted and authenticated, so a changed file is refused. A
 **These checks used synthetic files, never a real Tinycast or Raycast export.** [`make.mjs`](../test-fixtures/import/make.mjs) builds them from the format in Tinycast's source, and Apple's own framework on macOS packs the `.tinycast` archives. The app and Raycast may write something those files don't cover.
 
 Captures come from the real app on `Tinycast_Tablet_API_36` emulators (API 36), debug build of `0825036`, driven through Android's own file picker. Phone captures use the same emulators at 1080×2340 and 420 dpi. The fixture files were copied to Downloads first. The device tests also pass on Android 8 (`Tinycast_Phone_API_26`), which covers reading both formats and Raycast's encryption there. Versions in between were not tried.
+
+The captures predate app links and more placeholders in quicklinks. “Mail support” and “Look up clipboard”, listed there as left out, are imported now.
 
 | Raycast password | Raycast preview | Tinycast preview |
 | --- | --- | --- |
