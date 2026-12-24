@@ -127,6 +127,55 @@ class ExtensionPasteDeviceTest : PasteDeviceTestBase() {
         closed(); assertField(0, "PASTED"); assertEquals("done:", ended()); destroyed()
     }
 
+    /** The extension draws a list whose selection callback is named like an action. Droidcast calls it without any choice. */
+    @Test fun aCallbackNamedLikeAnActionIsNoChoice() {
+        openFixture("plain"); openPalette()
+        run("quiet", """AndroidHost.render(JSON.stringify({id:'r',type:'List',props:{onSelectionChange:{${'$'}fn:'x:onAction'}},children:[{id:'i',type:'List.Item',props:{id:'a',title:'Drawn'},children:[]}]}));
+            await new Promise(r=>setTimeout(r,1500));await api.Clipboard.paste('PASTED')""")
+        question(); compose.onNodeWithTag("extension-prompt-dismiss").performClick()
+        assertEquals("failed:You chose not to paste this text", ended()); onMain { activity()!!.finish() }; closed(); assertField(0, "Message")
+    }
+
+    @Test fun anEnterStillHeldFromTheSearchChoosesNothing() {
+        openFixture("plain"); openPalette(); run("list")
+        fun enter(repeat: Int) = onMain { activity()!!.dispatchKeyEvent(KeyEvent(1, 1, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER, repeat)) }
+        for (repeat in 1..3) enter(repeat)
+        Thread.sleep(1500); assertNotNull("Still open", onMain { activity() }); assertEquals("{}", storage.getString("local", "{}"))
+        enter(0); closed(); assertField(0, "PASTED")
+    }
+
+    @Test fun pastesAskedForTogetherTakeOneQuestion() {
+        openFixture("plain"); openPalette()
+        run("quiet", "const r=await Promise.allSettled(['PASTED','TWO'].map(v=>api.Clipboard.paste(v)));return r.map(v=>v.reason?.message??v.status).join('|')")
+        question(); compose.onNodeWithTag("extension-prompt-text").assertTextEquals("PASTED")
+        compose.onNodeWithTag("extension-prompt-confirm").performClick()
+        compose.waitUntil(15_000) { compose.onAllNodesWithTag("extension-prompt").fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty() }
+        closed(); assertField(0, "PASTED"); assertEquals("done:fulfilled|This command has already pasted", ended())
+    }
+
+    @Test fun aCommandCannotRepeatItsQuestionAfterANo() {
+        openFixture("plain"); openPalette()
+        val no = "const no=async()=>{try{await api.Clipboard.paste('PASTED')}catch(e){return e.message}};"
+        val again = JSONObject.quote(no + "return 'again:'+await no()")
+        // Neither in the same run nor by starting itself again.
+        run("quiet", no + "await no();await new Promise(r=>setTimeout(r,1500));await api.LocalStorage.setItem('second',await no());await api.launchCommand({name:'quiet',type:'userInitiated',arguments:{script:$again}})")
+        question(); compose.onNodeWithTag("extension-prompt-dismiss").performClick()
+        // The palette draws only while the rule waits, and the command needs it back in front.
+        compose.waitUntil(30_000) { storage.getString("local", "")!!.let { "again:" in it || "failed:" in it } }
+        assertEquals("done:again:You chose not to paste this text", ended())
+        assertEquals("You chose not to paste this text", JSONObject(storage.getString("local", "{}")!!).optString("second"))
+        onMain { activity()!!.finish() }; closed(); assertField(0, "Message")
+    }
+
+    @Test fun aTextTooHiddenToShowGetsNoQuestion() {
+        openFixture("plain"); openPalette()
+        run("quiet", "try{await api.Clipboard.paste('\\u202e'.repeat(42000));return 'pasted'}catch(e){return e.message}")
+        compose.waitUntil(60_000) { storage.contains("local") || compose.onAllNodesWithTag("extension-prompt").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("extension-prompt").assertDoesNotExist()
+        assertEquals("done:This text has too many hidden characters to show", ended())
+        onMain { activity()!!.finish() }; closed(); assertField(0, "Message")
+    }
+
     @Test fun aCommandOnSelectedTextPastesOverThatText() {
         openFixture("plain", "--es text Hello_world --ei from 0 --ei until 5")
         shell("am broadcast -a dev.tinycast.android.test.CHANGE_PASTE --es to process")
