@@ -81,6 +81,13 @@ class AiSearchTest {
         assertEquals(listOf(AiSource("weather.example", "https://www.weather.example/a_(b)")), AiSearch.sources(reply.text()))
     }
 
+    @Test fun toolCallsAfterManySearchBlocksKeepTheirArguments() {
+        fun call(id: String, index: Int) = listOf("""{"type":"content_block_start","index":$index,"content_block":{"type":"tool_use","id":"$id","name":"mcp__s__look","input":{}}}""", input("{\"n\":$index}", index), stop(index))
+        val reply = anthropic(searching("a", 0), stop(0), found("a", 1), *(2..39).map { text("Part $it. ", it) }.toTypedArray(), *(call("t", 40) + call("u", 41)).toTypedArray(), *end("tool_use"))
+        assertEquals(listOf(McpToolCall("t", "mcp__s__look", "{\"n\":40}"), McpToolCall("u", "mcp__s__look", "{\"n\":41}")), reply.finish().toolCalls)
+        assertThrows(AiFailure::class.java) { anthropic(*(0..32).flatMap { call("c$it", it) }.toTypedArray()) }
+    }
+
     @Test fun aPausedReplyKeepsItsTextAndDropsTheSearchThatNeverRan() {
         val reply = anthropic(text("So far."), searching("a", 1), stop(1), *end("pause_turn"))
         assertEquals("The provider paused this reply. Ask it to continue.", reply.finish().run { assertTrue(complete); note }); assertTrue(reply.searches.isEmpty())
@@ -136,6 +143,14 @@ class AiSearchTest {
         listOf("ftp://a.example", "javascript:alert(1)", "https://", "https://a b", "x https://a.example", "https://a.example/" + "x".repeat(3000)).forEach { assertNull(it, AiSearch.host(it)) }
     }
 
+    @Test fun aSourceCannotLookLikeAnotherSite() {
+        assertEquals("Cyrillic letters are shown as what is looked up", "xn--80ak6aa92e.com", AiSearch.host("https://\u0430\u0440\u0440\u04cf\u0435.com/login"))
+        assertEquals("bank.example.evil.example", AiSearch.host("https://bank.example\u3002evil.example/"))
+        listOf("https://bank.example\u202eelpmaxe.live", "https://bank.example%2f.evil.example", "https://a]b.example", "https://[::1]/", "https://" + "a.".repeat(200) + "example").forEach { assertNull(it, AiSearch.host(it)) }
+        assertEquals(listOf("Guide", "a.example", "b.example"), AiSearch.sources("[\u202eGuide\u200b](https://g.example/) [\u200b](https://a.example/) [\u2066https://bank.example](https://b.example/)").map { it.title })
+        assertEquals("a b", AiSearch.query("a\u202eb"))
+    }
+
     @Test fun sourcesAreTheAddressesInTheAnswerOnceAndInOrder() {
         val text = "One [Guide](https://a.example/x) and https://b.example/y. Again ([a.example](https://A.example/x/)).\n```\nhttps://code.example\n```\n`https://inline.example` [no](javascript:alert)"
         assertEquals(listOf(AiSource("Guide", "https://a.example/x"), AiSource("b.example", "https://b.example/y")), AiSearch.sources(text))
@@ -149,7 +164,7 @@ class AiSearchTest {
     @Test fun savedSearchesComeBackAndARunningOneCountsAsStopped() {
         val uses = listOf(AiSearchUse("a \"b\"", AiSearchUse.State.DONE), AiSearchUse("", AiSearchUse.State.FAILED), AiSearchUse("c"))
         assertEquals(uses.dropLast(1) + AiSearchUse("c", AiSearchUse.State.STOPPED), AiSearchUse.decode(AiSearchUse.encode(uses)))
-        assertEquals(emptyList<AiSearchUse>(), AiSearchUse.decode("[]"))
+        listOf("[]", "", "[[\"rain\"", "[[\"rain\"]]", "[\"rain\"]", "[[\"rain\",\"LATER\"]]", "{}").forEach { assertEquals(it, emptyList<AiSearchUse>(), AiSearchUse.decode(it)) }
     }
 
     @Test fun aPresetsSearchSwitchStaysOnThisDevice() {

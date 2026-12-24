@@ -69,9 +69,11 @@ internal object AiFiles {
             else -> null
         }
     }
+    /** One line without hidden characters, which could make a text look like another one. */
+    fun plain(value: String) = value.map { if (it.isISOControl() || Character.getType(it) in setOf(Character.FORMAT.toInt(), Character.LINE_SEPARATOR.toInt(), Character.PARAGRAPH_SEPARATOR.toInt())) ' ' else it }
+        .joinToString("").trim()
     fun cleanName(value: String?): String {
-        val name = value.orEmpty().map { if (it.isISOControl() || Character.getType(it) in setOf(Character.FORMAT.toInt(), Character.LINE_SEPARATOR.toInt(), Character.PARAGRAPH_SEPARATOR.toInt())) ' ' else it }
-            .joinToString("").trim()
+        val name = plain(value.orEmpty())
         // The ending says what the file is, so a long name loses its middle.
         return if (name.length > MAX_NAME) name.take(MAX_NAME - 13).trimEnd() + "…" + name.takeLast(12) else name.ifEmpty { "file" }
     }

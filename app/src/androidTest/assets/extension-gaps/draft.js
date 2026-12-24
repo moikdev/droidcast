@@ -1,6 +1,10 @@
-const {createElement: h, useRef, useState} = require('react');
+const {createElement: h, useEffect, useRef, useState} = require('react');
 const {Form, Action, ActionPanel, Clipboard, Icon, Color, useNavigation, popToRoot} = require('@raycast/api');
-const Nested = () => h(Form, {navigationTitle: 'Nested', enableDrafts: true}, h(Form.TextField, {id: 'nested', title: 'Nested text'}));
+const Nested = () => {
+  const first = useRef(), text = useRef();
+  useEffect(() => text.current.focus(), []);
+  return h(Form, {navigationTitle: 'Nested', enableDrafts: true}, h(Form.TextField, {id: 'first', ref: first, title: 'First text'}), h(Form.TextField, {id: 'nested', ref: text, title: 'Nested text'}));
+};
 module.exports.default = function Draft(props) {
   const draft = props.draftValues, place = useRef(), notes = useRef(), flag = useRef(), by = useRef(), {push} = useNavigation();
   const [checked] = useState(draft ? 'Draft opened, date is ' + (draft.day instanceof Date ? 'a date' : typeof draft.day) : 'New trip');

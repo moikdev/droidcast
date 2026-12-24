@@ -35,6 +35,7 @@ class ExtensionTooltipQuickLookTest {
             fun document(path: String) = quickLookDocument(files, "mine", path)
             assertEquals("data/mine/a b.txt", document("$files/extension-data/mine/a b.txt")); assertEquals("data/mine/a b.txt", document("~/a b.txt"))
             assertEquals("data/mine/a b.txt", document(File(files, "extension-data/mine/a b.txt").toURI().toString()))
+            assertEquals("A file address with a plain space", "data/mine/a b.txt", document("file://$files/extension-data/mine/a b.txt"))
             assertEquals("package/mine/assets/p.png", document("$files/extensions/mine/assets/p.png"))
             assertThrows(FileNotFoundException::class.java) { document("~/gone.txt") }
             for (path in listOf("$files/secret.txt", "~/../other/a b.txt", "$files/extension-data/other/a b.txt", "/etc/hosts", "~/../../secret.txt"))
