@@ -22,6 +22,8 @@ internal class AiMessage(val user: Boolean, text: String, state: AiMessageState 
 internal class AiChat(val id: String = UUID.randomUUID().toString(), val title: String? = null, messages: List<AiMessage> = emptyList()) {
     val messages = mutableStateListOf<AiMessage>().apply { addAll(messages) }
     val replying get() = this.messages.lastOrNull()?.state == AiMessageState.REPLYING
+    /** Where the first message that a failed save left out or out of date is. Only used by saves. */
+    var unsaved = Int.MAX_VALUE
 }
 
 internal fun aiProblem(failure: Throwable): String = when (failure) {
@@ -50,7 +52,8 @@ internal class Ai private constructor(private val app: Application) {
 
     var config by mutableStateOf(load()); private set
     var chat by mutableStateOf(AiChat()); private set
-    var draft by mutableStateOf("")
+    /** The message being written. [keepDraft] lets it outlive this process. */
+    var draft by mutableStateOf(prefs.getString("draft", null).orEmpty())
     var chats by mutableStateOf<List<AiSavedChat>?>(null); private set
     var hasChats by mutableStateOf(false); private set
     var problem by mutableStateOf<String?>(null)
@@ -223,7 +226,6 @@ internal class Ai private constructor(private val app: Application) {
             else -> null
         }
         if (problem != null) return
-        opening?.cancel()
         if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it })
         chat.messages += AiMessage(true, text)
         draft = ""
@@ -238,6 +240,7 @@ internal class Ai private constructor(private val app: Application) {
 
     /** [unsaved] messages before the new reply are written along with it. */
     private fun answer(unsaved: Int) {
+        opening?.cancel()
         val current = chat
         val turns = AiProtocol.history(current.messages.filter { it.user || it.state == AiMessageState.COMPLETE }.map { AiTurn(it.user, it.text) })
         val message = AiMessage(false, "", AiMessageState.REPLYING)
@@ -315,7 +318,16 @@ internal class Ai private constructor(private val app: Application) {
         val row = AiSavedChat(chat.id, chat.title.orEmpty(), System.currentTimeMillis())
         val messages = chat.messages.map(AiMessage::saved)
         hasChats = true
-        store { saved.put(row, from, messages) }
+        keepDraft()
+        store {
+            chat.unsaved = minOf(chat.unsaved, from)
+            saved.put(row, chat.unsaved, messages)
+            chat.unsaved = Int.MAX_VALUE
+        }
+    }
+
+    fun keepDraft() {
+        if (draft != prefs.getString("draft", null).orEmpty()) prefs.edit().apply { if (draft.isEmpty()) remove("draft") else putString("draft", draft) }.apply()
     }
 
     private fun <T> store(work: () -> T): Deferred<T?> = scope.async(disk) {

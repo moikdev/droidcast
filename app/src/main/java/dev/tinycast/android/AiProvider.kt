@@ -358,7 +358,8 @@ internal object AiErrors {
 
     /** The provider's own explanation, or nothing when the body is not one of the two error formats. */
     private fun detail(body: String, key: String?): String {
-        val json = json(body) ?: return ""
+        // Gemini wraps its error in a list.
+        val json = json(body.trim().removePrefix("[")) ?: return ""
         val error = json.opt("error")
         return clean((error as? JSONObject)?.opt("message") as? String ?: error as? String ?: json.opt("message") as? String ?: "", key)
     }
