@@ -143,7 +143,7 @@
     <string name="backup_review_categories_and_conflicts_before">Vérifiez les catégories et les conflits avant d’appliquer.</string>
     <string name="backup_portable_collections_and_settings">Collections et réglages transférables</string>
     <string name="backup_not_included">Non inclus</string>
-    <string name="backup_backups_contain_readable_text_including">Les sauvegardes contiennent du texte lisible : notes, clips enregistrés, extraits, commandes personnalisées, historique de la calculatrice et prompts IA. Choisissez un emplacement de confiance. Les images enregistrées ne sont pas dans la sauvegarde et restent sur cet appareil. L’historique des emoji copiés et son consentement restent aussi ici. Les clés, adresses et conversations IA, les identifiants et données des extensions, les documents récents et leurs autorisations, ainsi que le consentement d’accessibilité sont exclus.</string>
+    <string name="backup_backups_contain_readable_text_including">Les sauvegardes contiennent du texte lisible : notes, clips enregistrés, extraits, commandes personnalisées, historique de la calculatrice et prompts IA. Choisissez un emplacement de confiance. Les images enregistrées ne sont pas dans la sauvegarde et restent sur cet appareil. L’historique des emoji copiés, son consentement et l’activation de l’historique de la calculatrice restent aussi ici. Les clés, adresses et conversations IA, les identifiants et données des extensions, les documents récents et leurs autorisations, ainsi que le consentement d’accessibilité sont exclus.</string>
     <string name="backup_hide_backup_contents">Masquer le contenu de la sauvegarde</string>
     <string name="backup_inspect_backup_contents">Voir le contenu de la sauvegarde</string>
     <string name="backup_note">Note · %1$s</string>
@@ -179,7 +179,7 @@
     <string name="backup_no_longer_ignored_in_file_search">N’est plus ignoré dans la recherche de fichiers</string>
     <string name="backup_usage">Utilisation · %1$s</string>
     <string name="backup_keyboard_shortcut">Raccourci · %1$s</string>
-    <string name="backup_all_selected_entries_note_clip_snippet">Toutes les entrées sélectionnées. Les aperçus des notes, clips, extraits, commandes personnalisées et prompts montrent les 200 premiers caractères de chaque texte.</string>
+    <string name="backup_all_selected_entries_note_clip_snippet">Toutes les entrées sélectionnées. Les aperçus des notes, clips, extraits, résultats enregistrés, commandes personnalisées et prompts montrent les 200 premiers caractères de chaque texte.</string>
     <string name="backup_merge_keep_existing_conflicts">Fusionner · en cas de conflit, garder l’existant</string>
     <string name="backup_replace_selected_categories">Remplacer les catégories sélectionnées</string>
     <string name="backup_cancel_import">Annuler l’importation</string>

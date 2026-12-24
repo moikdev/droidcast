@@ -115,7 +115,7 @@
     <string name="backup_review_categories_and_conflicts_before">적용하기 전에 카테고리와 충돌을 검토하세요.</string>
     <string name="backup_portable_collections_and_settings">옮길 수 있는 모음 및 설정</string>
     <string name="backup_not_included">포함되지 않음</string>
-    <string name="backup_backups_contain_readable_text_including">백업에는 메모, 저장된 클립, 스니펫, 사용자 지정 명령, 계산기 기록, AI 프롬프트 등이 읽을 수 있는 텍스트로 들어 있습니다. 신뢰하는 저장 위치를 선택하세요. 저장된 이미지는 백업에 포함되지 않고 이 기기에 남습니다. 이모티콘 복사 기록과 그 동의 설정도 여기에 남습니다. AI 키, 주소, 채팅, 확장 프로그램의 자격 증명과 데이터, 최근 문서와 그 권한, 접근성 동의는 제외됩니다.</string>
+    <string name="backup_backups_contain_readable_text_including">백업에는 메모, 저장된 클립, 스니펫, 사용자 지정 명령, 계산기 기록, AI 프롬프트 등이 읽을 수 있는 텍스트로 들어 있습니다. 신뢰하는 저장 위치를 선택하세요. 저장된 이미지는 백업에 포함되지 않고 이 기기에 남습니다. 이모티콘 복사 기록과 그 동의 설정, 계산기 기록 켜기/끄기 설정도 여기에 남습니다. AI 키, 주소, 채팅, 확장 프로그램의 자격 증명과 데이터, 최근 문서와 그 권한, 접근성 동의는 제외됩니다.</string>
     <string name="backup_hide_backup_contents">백업 내용 가리기</string>
     <string name="backup_inspect_backup_contents">백업 내용 보기</string>
     <string name="backup_note">메모 · %1$s</string>
@@ -149,7 +149,7 @@
     <string name="backup_no_longer_ignored_in_file_search">파일 검색에서 더 이상 무시되지 않음</string>
     <string name="backup_usage">사용 · %1$s</string>
     <string name="backup_keyboard_shortcut">단축키 · %1$s</string>
-    <string name="backup_all_selected_entries_note_clip_snippet">선택한 모든 항목입니다. 메모, 클립, 스니펫, 사용자 지정 명령, 프롬프트는 각 텍스트의 처음 200자를 보여 줍니다.</string>
+    <string name="backup_all_selected_entries_note_clip_snippet">선택한 모든 항목입니다. 메모, 클립, 스니펫, 저장된 계산 결과, 사용자 지정 명령, 프롬프트는 각 텍스트의 처음 200자를 보여 줍니다.</string>
     <string name="backup_merge_keep_existing_conflicts">병합 · 충돌하면 기존 항목 유지</string>
     <string name="backup_replace_selected_categories">선택한 카테고리 대치</string>
     <string name="backup_cancel_import">가져오기 취소</string>

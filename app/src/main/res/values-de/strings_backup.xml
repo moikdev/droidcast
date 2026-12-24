@@ -129,7 +129,7 @@
     <string name="backup_review_categories_and_conflicts_before">Prüfe Kategorien und Konflikte vor dem Übernehmen.</string>
     <string name="backup_portable_collections_and_settings">Übertragbare Sammlungen und Einstellungen</string>
     <string name="backup_not_included">Nicht enthalten</string>
-    <string name="backup_backups_contain_readable_text_including">Backups enthalten lesbaren Text, darunter Notizen, gesicherte Clips, Textbausteine, eigene Befehle, den Rechnerverlauf und KI-Prompts. Wähle einen Speicherort, dem du vertraust. Gesicherte Bilder sind nicht im Backup und bleiben auf diesem Gerät. Auch der Verlauf kopierter Emoji und die Zustimmung dazu bleiben hier. KI-Schlüssel, -Adressen und -Chats, Zugangsdaten und Daten von Erweiterungen, zuletzt verwendete Dokumente mit ihren Berechtigungen und die Freigabe für Bedienungshilfen sind nicht enthalten.</string>
+    <string name="backup_backups_contain_readable_text_including">Backups enthalten lesbaren Text, darunter Notizen, gesicherte Clips, Textbausteine, eigene Befehle, den Rechnerverlauf und KI-Prompts. Wähle einen Speicherort, dem du vertraust. Gesicherte Bilder sind nicht im Backup und bleiben auf diesem Gerät. Auch der Verlauf kopierter Emoji, die Zustimmung dazu und der Schalter für den Rechnerverlauf bleiben hier. KI-Schlüssel, -Adressen und -Chats, Zugangsdaten und Daten von Erweiterungen, zuletzt verwendete Dokumente mit ihren Berechtigungen und die Freigabe für Bedienungshilfen sind nicht enthalten.</string>
     <string name="backup_hide_backup_contents">Inhalt des Backups ausblenden</string>
     <string name="backup_inspect_backup_contents">Inhalt des Backups ansehen</string>
     <string name="backup_note">Notiz · %1$s</string>
@@ -164,7 +164,7 @@
     <string name="backup_no_longer_ignored_in_file_search">Bei der Dateisuche nicht mehr ignoriert</string>
     <string name="backup_usage">Nutzung · %1$s</string>
     <string name="backup_keyboard_shortcut">Kurzbefehl · %1$s</string>
-    <string name="backup_all_selected_entries_note_clip_snippet">Alle ausgewählten Einträge. Die Vorschau von Notizen, Clips, Textbausteinen, eigenen Befehlen und Prompts zeigt jeweils die ersten 200 Zeichen eines Textes.</string>
+    <string name="backup_all_selected_entries_note_clip_snippet">Alle ausgewählten Einträge. Die Vorschau von Notizen, Clips, Textbausteinen, gesicherten Ergebnissen, eigenen Befehlen und Prompts zeigt jeweils die ersten 200 Zeichen eines Textes.</string>
     <string name="backup_merge_keep_existing_conflicts">Zusammenführen · bei Konflikten Vorhandenes behalten</string>
     <string name="backup_replace_selected_categories">Ausgewählte Kategorien ersetzen</string>
     <string name="backup_cancel_import">Import abbrechen</string>

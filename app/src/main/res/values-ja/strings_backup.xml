@@ -115,7 +115,7 @@
     <string name="backup_review_categories_and_conflicts_before">適用する前にカテゴリと競合を確認してください。</string>
     <string name="backup_portable_collections_and_settings">移行可能なコレクションと設定</string>
     <string name="backup_not_included">含まれていません</string>
-    <string name="backup_backups_contain_readable_text_including">バックアップには、メモ、保存したクリップ、スニペット、カスタムコマンド、計算機の履歴、AIのプロンプトなどが読めるテキストのまま入ります。信頼できる保存先を選んでください。保存した画像はバックアップに含まれず、このデバイスに残ります。絵文字のコピー履歴とその同意設定もここに残ります。AIのキー、アドレス、チャット、拡張機能の認証情報とデータ、最近使った書類とその権限、ユーザー補助の同意は含まれません。</string>
+    <string name="backup_backups_contain_readable_text_including">バックアップには、メモ、保存したクリップ、スニペット、カスタムコマンド、計算機の履歴、AIのプロンプトなどが読めるテキストのまま入ります。信頼できる保存先を選んでください。保存した画像はバックアップに含まれず、このデバイスに残ります。絵文字のコピー履歴とその同意設定、計算機の履歴のオン/オフもここに残ります。AIのキー、アドレス、チャット、拡張機能の認証情報とデータ、最近使った書類とその権限、ユーザー補助の同意は含まれません。</string>
     <string name="backup_hide_backup_contents">バックアップの内容を隠す</string>
     <string name="backup_inspect_backup_contents">バックアップの内容を見る</string>
     <string name="backup_note">メモ · %1$s</string>
@@ -149,7 +149,7 @@
     <string name="backup_no_longer_ignored_in_file_search">ファイル検索で無視しない</string>
     <string name="backup_usage">使用頻度 · %1$s</string>
     <string name="backup_keyboard_shortcut">ショートカット · %1$s</string>
-    <string name="backup_all_selected_entries_note_clip_snippet">選択したすべての項目です。メモ、クリップ、スニペット、カスタムコマンド、プロンプトは、それぞれ最初の200文字を表示しています。</string>
+    <string name="backup_all_selected_entries_note_clip_snippet">選択したすべての項目です。メモ、クリップ、スニペット、保存した計算結果、カスタムコマンド、プロンプトは、それぞれ最初の200文字を表示しています。</string>
     <string name="backup_merge_keep_existing_conflicts">統合 · 競合する場合は今あるものを残す</string>
     <string name="backup_replace_selected_categories">選択したカテゴリを置き換え</string>
     <string name="backup_cancel_import">読み込みをキャンセル</string>
