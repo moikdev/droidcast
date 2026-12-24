@@ -41,8 +41,8 @@ import java.nio.charset.CodingErrorAction
 
 /** One attached file, exactly as it would be sent: [text] for a text file, [jpeg] for an image or [pdf]. No [pages] means they could not be counted. */
 internal class AiFile(val name: String, val text: String? = null, val jpeg: ByteArray? = null, val width: Int = 0, val height: Int = 0, val pdf: ByteArray? = null, val pages: Int = 0) {
-    val detail: String get() = if (jpeg != null) "$width × $height · ${size(jpeg.size)}" else if (pdf != null) listOfNotNull("PDF", if (pages == 0) null else if (pages == 1) "1 page" else "$pages pages", size(pdf.size)).joinToString(" · ") else "Text · ${size(text!!.toByteArray().size)}"
-    private fun size(bytes: Int) = if (bytes < 1024) "$bytes bytes" else "${(bytes + 1023) / 1024} KB"
+    val detail: String get() = if (jpeg != null) "$width × $height · ${size(jpeg.size)}" else if (pdf != null) listOfNotNull("PDF", if (pages == 0) null else trCount(R.plurals.ai_pages, pages), size(pdf.size)).joinToString(" · ") else "${tr(R.string.text)} · ${size(text!!.toByteArray().size)}"
+    private fun size(bytes: Int) = if (bytes < 1024) trCount(R.plurals.ai_bytes, bytes) else tr(R.string.ai_kb, (bytes + 1023) / 1024)
 }
 
 /** Upstream's limits and text format for attachments. */
@@ -76,11 +76,11 @@ internal object AiFiles {
         return if (name.length > MAX_NAME) name.take(MAX_NAME - 13).trimEnd() + "…" + name.takeLast(12) else name.ifEmpty { "file" }
     }
     fun decodeText(name: String, bytes: ByteArray): String {
-        if (bytes.size > MAX_TEXT_BYTES) throw AiFailure("$name is too large. A text file can be up to ${MAX_TEXT_BYTES / 1024} KB.")
+        if (bytes.size > MAX_TEXT_BYTES) throw AiFailure(R.string.ai_is_too_large_a_text_file_can_be_up_to_kb, name, MAX_TEXT_BYTES / 1024)
         val text = try { Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString().removePrefix("\uFEFF") }
             catch (_: java.nio.charset.CharacterCodingException) { null }
-        if (text == null || '\u0000' in text) throw AiFailure("$name isn't plain text that Droidcast can read.")
-        if (text.isBlank()) throw AiFailure("$name is empty.")
+        if (text == null || '\u0000' in text) throw AiFailure(R.string.ai_isnt_plain_text_that_droidcast_can_read, name)
+        if (text.isBlank()) throw AiFailure(R.string.ai_is_empty, name)
         return text
     }
     /** Text files travel inside the message. Each fence is longer than any in the file, so the file can't end it early. */
@@ -92,19 +92,19 @@ internal object AiFiles {
     /** Runs off the main thread. Reads one byte past the limit at most, whatever size the source claims. */
     suspend fun read(context: Context, uri: Uri): AiFile {
         // Another app must not be able to name one of Droidcast's own files. Android ignores a user number before the authority, as in "0@".
-        if (uri.scheme != "content" || context.packageManager.resolveContentProvider(uri.authority.orEmpty().substringAfterLast('@'), 0)?.packageName == context.packageName) throw AiFailure("This file can't be attached.")
+        if (uri.scheme != "content" || context.packageManager.resolveContentProvider(uri.authority.orEmpty().substringAfterLast('@'), 0)?.packageName == context.packageName) throw AiFailure(R.string.ai_this_file_cant_be_attached)
         val documents = DocumentProviderQueries(context.contentResolver)
         val type = runCatching { documents.mimeType(uri) }.getOrNull()
         val name = cleanName(runCatching { documents.displayName(uri) }.getOrNull())
         val pdf = AiDocuments.isPdf(name, type)
-        val image = !pdf && isImage(name, type) ?: throw AiFailure("$name can't be attached. Choose an image, a PDF or a text file.")
+        val image = !pdf && isImage(name, type) ?: throw AiFailure(R.string.ai_cant_be_attached_choose_an_image_a_pdf_or_a, name)
         val limit = if (pdf) AiDocuments.MAX_BYTES else if (image) MAX_IMAGE_BYTES else MAX_TEXT_BYTES
         val bytes = try { context.contentResolver.openInputStream(uri)?.use { read(it, limit + 1) } } catch (_: Exception) { null }
-            ?: throw AiFailure("$name couldn't be read. Choose it again.")
+            ?: throw AiFailure(R.string.ai_couldnt_be_read_choose_it_again, name)
         if (pdf) return AiDocuments.read(context, name, bytes)
         if (!image) return AiFile(name, text = decodeText(name, bytes))
-        if (bytes.size > limit) throw AiFailure("$name is too large. An image can be up to ${MAX_IMAGE_BYTES / 1024 / 1024} MB.")
-        val bitmap = try { decode(bytes) } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null } ?: throw AiFailure("$name isn't an image that this device can read.")
+        if (bytes.size > limit) throw AiFailure(R.string.ai_is_too_large_an_image_can_be_up_to_mb, name, MAX_IMAGE_BYTES / 1024 / 1024)
+        val bitmap = try { decode(bytes) } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null } ?: throw AiFailure(R.string.ai_isnt_an_image_that_this_device_can_read, name)
         // Encoding again leaves out the location and other details stored in a photo.
         return AiFile(name, jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray(), width = bitmap.width, height = bitmap.height)
     }
@@ -161,14 +161,14 @@ internal fun PaletteStore.receiveAiShare(intent: Intent) {
     if (!text.isNullOrBlank()) ai.draft = listOf(ai.draft, text.take(Ai.MAX_MESSAGE + 1)).filter(String::isNotBlank).joinToString("\n\n")
     dialog = "ai-chat"; focusEpoch++
     if (files.isNotEmpty()) ai.attach(files)
-    else if (text.isNullOrBlank()) ai.problem = "Nothing was shared that Droidcast can use."
+    else if (text.isNullOrBlank()) ai.problem = KeptText(R.string.ai_nothing_was_shared_that_droidcast_can_use)
 }
 
 @Composable
 internal fun AiAttachButton(ai: Ai) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) ai.attach(it) }
-    IconButton(onClick = { runCatching { picker.launch(arrayOf("image/*", AiDocuments.TYPE, "text/*", "application/json", "application/xml", "application/octet-stream")) }.onFailure { ai.problem = "This device has no file picker." } },
-        enabled = !ai.attaching, modifier = Modifier.paletteFocusBookmark().padding(vertical = 4.dp).size(48.dp).semantics { contentDescription = "Attach files" }.testTag("ai-attach")) {
+    IconButton(onClick = { runCatching { picker.launch(arrayOf("image/*", AiDocuments.TYPE, "text/*", "application/json", "application/xml", "application/octet-stream")) }.onFailure { ai.problem = KeptText(R.string.ai_this_device_has_no_file_picker) } },
+        enabled = !ai.attaching, modifier = Modifier.paletteFocusBookmark().padding(vertical = 4.dp).size(48.dp).semantics { contentDescription = tr(R.string.ai_attach_files) }.testTag("ai-attach")) {
         Glyph("attach", if (ai.attaching) PaletteTheme.tertiary else PaletteTheme.ink, 22)
     }
 }
@@ -176,7 +176,7 @@ internal fun AiAttachButton(ai: Ai) {
 /** What Send would add to the message. */
 @Composable
 internal fun AiFileStrip(ai: Ai, host: String) {
-    if (ai.attaching) AiNote("Reading files…", false, "ai-files-reading")
+    if (ai.attaching) AiNote(tr(R.string.ai_reading_files), false, "ai-files-reading")
     if (ai.files.isEmpty()) return
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("ai-files"), Arrangement.spacedBy(8.dp)) {
         ai.files.forEach { file -> key(file) {
@@ -188,10 +188,10 @@ internal fun AiFileStrip(ai: Ai, host: String) {
                         Text(file.name, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(file.detail, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = PaletteTheme.secondary)
                     }
-                    IconButton(onClick = { ai.files.remove(file) }, modifier = Modifier.size(48.dp).semantics { contentDescription = "Remove ${file.name}" }.testTag("ai-file-remove")) { Glyph("close", PaletteTheme.secondary, 18) }
+                    IconButton(onClick = { ai.files.remove(file) }, modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.ai_remove, file.name) }.testTag("ai-file-remove")) { Glyph("close", PaletteTheme.secondary, 18) }
                 }
             }
         } }
     }
-    Text("Sent to $host with this message only.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp).testTag("ai-files-note"))
+    Text(tr(R.string.ai_sent_to_with_this_message_only, host), fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp, bottom = 6.dp).testTag("ai-files-note"))
 }

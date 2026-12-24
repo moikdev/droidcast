@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mcp_mcp_servers">Serveurs MCP</string>
+    <string name="mcp_not_signed_in">Non connecté</string>
+    <string name="mcp_signed_in">Connecté</string>
+    <string name="mcp_use">Utiliser %1$s</string>
+    <string name="mcp_sign_out">Se déconnecter</string>
+    <string name="mcp_sign_in">Se connecter</string>
+    <string name="mcp_add_mcp_server_2">Ajouter un serveur MCP</string>
+    <string name="mcp_authentication">Authentification</string>
+    <string name="mcp_header">En-tête</string>
+    <string name="mcp_test_connection">Tester la connexion</string>
+    <string name="mcp_dont_allow">Ne pas autoriser</string>
+    <string name="mcp_allow_this_chat">Autoriser cette conversation</string>
+    <string name="mcp_stopped">Arrêté</string>
+    <string name="mcp_connecting">Connexion…</string>
+    <string name="mcp_sign_in_timed_out_try_again">Le délai de connexion a expiré. Réessayez.</string>
+    <string name="mcp_check_again">Vérifier à nouveau</string>
+    <string name="mcp_language_2">Langue</string>
+    <string name="mcp_no_definition_found">Aucune définition trouvée</string>
+    <string name="mcp_copy_definition_button">Copier la définition</string>
+    <string name="mcp_copy_definition">Copier la définition</string>
+    <string name="mcp_ask_each_chat">Demander à chaque conversation</string>
+    <string name="mcp_never_allow">Ne jamais autoriser</string>
+    <string name="mcp_unlimited">Illimité</string>
+    <string name="mcp_tool_done">Terminé</string>
+    <string name="mcp_sign_in_was_declined">La connexion a été refusée.</string>
+</resources>

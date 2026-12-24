@@ -48,8 +48,8 @@ internal object McpOAuth {
     const val REDIRECT = "$SCHEME:/oauth"
     private const val MAX_TOKEN = 16_384
 
-    private fun invalid() = AiFailure("This server's sign-in details aren't valid, so Droidcast can't use them.")
-    private fun unverified() = AiFailure("The answer from the sign-in page couldn't be verified, so Droidcast ignored it. Try again.")
+    private fun invalid() = AiFailure(R.string.mcp_this_servers_sign_in_details_arent_valid_so)
+    private fun unverified() = AiFailure(R.string.mcp_the_answer_from_the_sign_in_page_couldnt_be)
     private fun JSONObject.text(name: String) = (opt(name) as? String)?.takeIf(String::isNotBlank)
     private fun JSONObject.texts(name: String): List<String>? = optJSONArray(name)?.let { list -> (0 until list.length()).mapNotNull { list.opt(it) as? String } }
 
@@ -62,9 +62,9 @@ internal object McpOAuth {
         if (uri == null || host.isNullOrEmpty() || uri.port == 0 || uri.port > 65535 || uri.rawUserInfo != null || uri.rawFragment != null) throw invalid()
         if (!uri.scheme.equals("https", true)) {
             if (server.local && AiEndpoint.isLocalHttp(value)) return uri
-            throw AiFailure("This server's sign-in uses an address without HTTPS, so Droidcast refused it.")
+            throw AiFailure(R.string.mcp_this_servers_sign_in_uses_an_address_without)
         }
-        if (isPrivate(host) && !isPrivate(server.host)) throw AiFailure("This server's sign-in points into a private network ($host), so Droidcast refused it.")
+        if (isPrivate(host) && !isPrivate(server.host)) throw AiFailure(R.string.mcp_this_servers_sign_in_points_into_a_private, host)
         return uri
     }
 
@@ -83,7 +83,7 @@ internal object McpOAuth {
     /** Where the server may describe its sign-in (RFC 9728). Always on the server itself. */
     fun resourceMetadataUrls(server: McpEndpoint, challenge: Map<String, String>): List<String> {
         challenge["resource_metadata"]?.let {
-            if (!server.sameOrigin(address(it, server))) throw AiFailure("This server's sign-in details are on another host, so Droidcast refused them.")
+            if (!server.sameOrigin(address(it, server))) throw AiFailure(R.string.mcp_this_servers_sign_in_details_are_on_another)
             return listOf(it)
         }
         val uri = URI(server.url)
@@ -136,7 +136,7 @@ internal object McpOAuth {
         val named = address(json.text("resource"), server)
         fun path(uri: URI) = uri.rawPath.orEmpty().removeSuffix("/") + "/"
         if (!server.sameOrigin(named) || named.rawQuery != null || !path(URI(server.url)).startsWith(path(named)))
-            throw AiFailure("This server's sign-in details are for another server, so Droidcast refused them.")
+            throw AiFailure(R.string.mcp_this_servers_sign_in_details_are_for_another)
         val issuer = json.texts("authorization_servers")?.firstOrNull() ?: throw invalid()
         address(issuer, server)
         return McpResourceInfo(issuer, json.texts("scopes_supported"))
@@ -145,12 +145,12 @@ internal object McpOAuth {
     fun parseServer(json: JSONObject, issuer: String, server: McpEndpoint): McpAuthServer {
         val named = json.text("issuer") ?: throw invalid()
         // Google is named with a slash at the end and publishes its details without one.
-        if (named.removeSuffix("/") != issuer.removeSuffix("/")) throw AiFailure("The sign-in service gave details for another service, so Droidcast refused them.")
-        if (json.texts("code_challenge_methods_supported")?.contains("S256") != true) throw AiFailure("This sign-in service doesn't say that it supports PKCE with S256, which Droidcast needs.")
+        if (named.removeSuffix("/") != issuer.removeSuffix("/")) throw AiFailure(R.string.mcp_the_sign_in_service_gave_details_for_another)
+        if (json.texts("code_challenge_methods_supported")?.contains("S256") != true) throw AiFailure(R.string.mcp_this_sign_in_service_doesnt_say_that_it)
         val authorize = json.text("authorization_endpoint"); val token = json.text("token_endpoint"); val register = json.text("registration_endpoint")
         // Otherwise a hostile service could show a trusted site's page and collect that site's code itself.
         val page = address(authorize, server).host.lowercase(Locale.ROOT); val home = address(issuer, server).host.lowercase(Locale.ROOT)
-        if (page != home && !page.endsWith(".$home") && !home.endsWith(".$page")) throw AiFailure("The sign-in service $home sends you to $page, which doesn't belong to it, so Droidcast refused it.")
+        if (page != home && !page.endsWith(".$home") && !home.endsWith(".$page")) throw AiFailure(R.string.mcp_the_sign_in_service_sends_you_to_which, home, page)
         address(token, server); register?.let { address(it, server) }
         return McpAuthServer(named, authorize!!, token!!, register, json.texts("token_endpoint_auth_methods_supported"),
             json.texts("scopes_supported")?.contains("offline_access") == true, json.opt("authorization_response_iss_parameter_supported") == true)
@@ -173,12 +173,12 @@ internal object McpOAuth {
         if (id == null || json.texts("redirect_uris")?.contains(REDIRECT) == false || json.text("token_endpoint_auth_method").let { it != null && it != "none" }) throw notRegistered()
         return McpRegistration(resource, auth.issuer, id, null, auth.tokenUrl, "none")
     }
-    fun notRegistered() = AiFailure("This sign-in service didn't let Droidcast register itself. Edit this server and enter a client ID from the service.")
+    fun notRegistered() = AiFailure(R.string.mcp_this_sign_in_service_didnt_let_droidcast)
 
     fun typedClient(id: String, secret: String?, resource: String, auth: McpAuthServer): McpRegistration {
         val methods = auth.methods ?: listOf("client_secret_basic")
         val method = if (secret == null) "none" else listOf("client_secret_basic", "client_secret_post").firstOrNull { it in methods }
-            ?: throw AiFailure("This sign-in service doesn't accept a client secret. Clear it and try again.")
+            ?: throw AiFailure(R.string.mcp_this_sign_in_service_doesnt_accept_a_client)
         return McpRegistration(resource, auth.issuer, id, secret, auth.tokenUrl, method)
     }
     fun validClient(value: String) = value.length <= 2048 && value.all { it in ' '..'~' }
@@ -209,7 +209,7 @@ internal object McpOAuth {
         }
         if (!MessageDigest.isEqual(fields["state"].orEmpty().toByteArray(), state.toByteArray())) throw unverified()
         if (fields["iss"].let { if (it == null) auth.sendsIssuer else it != auth.issuer }) throw unverified()
-        fields["error"]?.let { throw AiFailure(if (it == "access_denied") "Sign-in was declined." else "The sign-in page reported a problem${if (Regex("[a-z_]{1,40}").matches(it)) " ($it)" else ""}. Try again.") }
+        fields["error"]?.let { throw if (it == "access_denied") AiFailure(R.string.mcp_sign_in_was_declined) else if (Regex("[a-z_]{1,40}").matches(it)) AiFailure(R.string.mcp_the_sign_in_page_reported_a_problem_try, it) else AiFailure(R.string.mcp_the_sign_in_page_reported_a_problem_try_2) }
         return fields["code"]?.takeIf(String::isNotEmpty) ?: throw unverified()
     }
 
@@ -229,7 +229,7 @@ internal object McpOAuth {
     fun parseToken(json: JSONObject?, previous: McpToken?, now: Long): McpToken {
         val access = json?.text("access_token"); val seconds = json?.opt("expires_in").let { if (it is String) it.toDoubleOrNull() ?: -1.0 else (it as? Number)?.toDouble() }
         if (json?.text("token_type")?.equals("Bearer", true) != true || access == null || access.length > MAX_TOKEN || access.any { it !in '!'..'~' } || seconds != null && !(seconds > 0))
-            throw AiFailure("The sign-in service didn't return a token that Droidcast can use.")
+            throw AiFailure(R.string.mcp_the_sign_in_service_didnt_return_a_token)
         return McpToken(access, json.text("refresh_token")?.takeIf { it.length <= MAX_TOKEN } ?: previous?.refresh, seconds?.let { now + (it.coerceAtMost(315_360_000.0) * 1000).toLong() })
     }
 }

@@ -100,7 +100,7 @@ internal class AiSearchLog {
     val uses: List<AiSearchUse> get() = entries.map { AiSearchUse(it.query, it.state) }
 
     fun start(id: String, index: Int, query: Any? = null) {
-        if (entries.size >= MAX_SEARCHES) throw AiFailure("The provider searched too many times, so Droidcast stopped it.")
+        if (entries.size >= MAX_SEARCHES) throw AiFailure(R.string.ai_the_provider_searched_too_many_times_so)
         entries += Entry(id, index, AiSearch.query(query))
     }
     /** Part of the JSON that holds the query. False when [index] isn't a search. */
@@ -137,10 +137,10 @@ internal class AiSearchLog {
 internal fun AiChatOptions(ai: Ai, config: AiConfig) {
     val offered = AiSearch.offered(config)
     if (!offered) { if (ai.chat.messages.isNotEmpty()) AiChatCaption(ai, config); return }
-    @Composable fun Toggle() = AiChip(if (ai.searching) "Web search: on" else "Web search: off", ai.searching, "ai-search-toggle") { ai.searchWeb(!ai.searching) }
+    @Composable fun Toggle() = AiChip(if (ai.searching) tr(R.string.ai_web_search_on) else tr(R.string.ai_web_search_off), ai.searching, "ai-search-toggle") { ai.searchWeb(!ai.searching) }
     @Composable fun Details() {
         if (ai.chat.messages.isNotEmpty()) AiChatCaption(ai, config)
-        if (ai.searching) Text("${config.provider.label} can send words from this chat to a web search.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary,
+        if (ai.searching) Text(tr(R.string.ai_can_send_words_from_this_chat_to_a_web, config.provider.label), fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary,
             modifier = Modifier.testTag("ai-search-note").semantics { liveRegion = LiveRegionMode.Polite })
     }
     // Large text needs the whole width.
@@ -156,7 +156,7 @@ internal fun AiSearchRow(use: AiSearchUse) {
             if (use.state == AiSearchUse.State.RUNNING) CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
             else Glyph(if (failed) "close" else "search", if (failed) MaterialTheme.colorScheme.error else PaletteTheme.secondary, 16)
             Column(Modifier.weight(1f)) {
-                Text(when (use.state) { AiSearchUse.State.RUNNING -> "Searching the web…"; AiSearchUse.State.DONE -> "Searched the web"; AiSearchUse.State.FAILED -> "Web search failed"; AiSearchUse.State.STOPPED -> "Web search stopped" },
+                Text(when (use.state) { AiSearchUse.State.RUNNING -> tr(R.string.ai_searching_the_web); AiSearchUse.State.DONE -> tr(R.string.ai_searched_the_web); AiSearchUse.State.FAILED -> tr(R.string.ai_web_search_failed); AiSearchUse.State.STOPPED -> tr(R.string.ai_web_search_stopped) },
                     fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (failed) MaterialTheme.colorScheme.error else PaletteTheme.ink, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 if (use.query.isNotEmpty()) Text(use.query, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = PaletteTheme.secondary)
             }
@@ -170,16 +170,16 @@ internal fun AiSources(text: String, searched: Boolean) {
     val found by produceState<List<AiSource>?>(null, text) { value = withContext(Dispatchers.Default) { AiSearch.sources(text) } }
     val sources = found ?: return
     val links = LocalUriHandler.current
-    if (sources.isEmpty()) { if (searched) AiNote("The provider named no sources for this reply.", false, "ai-no-sources"); return }
-    Text("Sources", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp).semantics { heading() })
+    if (sources.isEmpty()) { if (searched) AiNote(tr(R.string.ai_the_provider_named_no_sources_for_this_reply), false, "ai-no-sources"); return }
+    Text(tr(R.string.ai_sources), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp).semantics { heading() })
     FlowRow(Modifier.testTag("ai-sources"), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
         sources.forEach { source ->
             fun open() { runCatching { links.openUri(source.url) } }
             // The title is the model's own words, so the host is always shown with it.
             Surface(onClick = ::open, color = PaletteTheme.control, border = BorderStroke(1.dp, PaletteTheme.separator), shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 280.dp).testTag("ai-source").clearAndSetSemantics {
-                    contentDescription = if (source.title == source.host) "Source: ${source.host}" else "Source: ${source.title}, ${source.host}"
-                    role = Role.Button; onClick("Open in browser") { open(); true }
+                    contentDescription = if (source.title == source.host) tr(R.string.ai_source, source.host) else tr(R.string.ai_source_2, source.title, source.host)
+                    role = Role.Button; onClick(tr(R.string.ai_open_in_browser)) { open(); true }
                 }) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalArrangement = Arrangement.Center) {
                     Text(source.title, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -195,8 +195,8 @@ internal fun AiSources(text: String, searched: Boolean) {
 internal fun AiSearchPresetSwitch(provider: AiProvider, on: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp).toggleable(on, role = Role.Switch, onValueChange = change).testTag("ai-edit-search"), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text("Web search", fontSize = 14.sp)
-            Text("Starts chats with web search on, so ${provider.label} can send words from them to a web search. Not included in backups.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary)
+            Text(tr(R.string.ai_web_search), fontSize = 14.sp)
+            Text(tr(R.string.ai_starts_chats_with_web_search_on_so_can_send, provider.label), fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary)
         }
         Switch(on, null)
     }

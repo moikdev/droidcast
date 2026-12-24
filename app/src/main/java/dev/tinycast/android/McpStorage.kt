@@ -21,7 +21,7 @@ internal class McpSecretStore(private val prefs: SharedPreferences) : McpSecrets
     override fun write(serverId: String, url: String, secret: String) = try { encrypt(serverId, url, secret) } catch (failure: AiFailure) { throw failure } catch (_: Exception) {
         // A damaged Keystore entry can't read any saved credential, so a new one replaces it. Full storage is not that.
         clearAll()
-        try { encrypt(serverId, url, secret) } catch (failure: AiFailure) { throw failure } catch (_: Exception) { throw AiFailure("This device couldn't store the server credential safely.") }
+        try { encrypt(serverId, url, secret) } catch (failure: AiFailure) { throw failure } catch (_: Exception) { throw AiFailure(R.string.mcp_this_device_couldnt_store_the_server) }
     }
 
     private fun encrypt(serverId: String, url: String, secret: String) {
@@ -31,7 +31,7 @@ internal class McpSecretStore(private val prefs: SharedPreferences) : McpSecrets
         }
         val encoded = "${encode(cipher.iv)}.${encode(cipher.doFinal(secret.toByteArray(Charsets.UTF_8)))}"
         if (!prefs.edit().putString(prefKey(serverId), encoded).commit())
-            throw AiFailure("Couldn't save the server credential. Check available storage.")
+            throw AiFailure(R.string.mcp_couldnt_save_the_server_credential_check)
     }
 
     override fun read(serverId: String, url: String): String? {
@@ -48,7 +48,7 @@ internal class McpSecretStore(private val prefs: SharedPreferences) : McpSecrets
                 String(doFinal(data), Charsets.UTF_8)
             }
         } catch (_: Exception) {
-            throw AiFailure("The saved MCP credential can't be read for this address. Enter it again in AI settings.")
+            throw AiFailure(R.string.mcp_the_saved_mcp_credential_cant_be_read_for)
         }
     }
 

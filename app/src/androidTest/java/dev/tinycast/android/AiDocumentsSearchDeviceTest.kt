@@ -70,7 +70,7 @@ class AiDocumentsSearchDeviceTest {
     private fun run(id: String) { compose.runOnUiThread { compose.activity.execute(requireNotNull(store.command(id)) { "$id is not offered" }) }; compose.waitForIdle() }
     private fun shows(tag: String, text: String) = try {
         compose.waitUntil(10_000) { compose.onAllNodes(hasText(text, substring = true) and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))).fetchSemanticsNodes().isNotEmpty() }
-    } catch (_: ComposeTimeoutException) { throw AssertionError("No \"$text\" in $tag. Problem: ${ai.problem}. Attached: ${ai.files.map { it.name }}. Chat: ${ai.chat.messages.map { listOf(it.text, it.state, it.note, it.fileNames) }}") }
+    } catch (_: ComposeTimeoutException) { throw AssertionError("No \"$text\" in $tag. Problem: ${ai.problem?.text}. Attached: ${ai.files.map { it.name }}. Chat: ${ai.chat.messages.map { listOf(it.text, it.state, it.note, it.fileNames) }}") }
     private fun sent(): Pair<String, JSONObject> = requireNotNull(requests.poll(10, TimeUnit.SECONDS)) { "Nothing was sent" }
     private fun send(text: String) {
         compose.onNodeWithTag("ai-input").performTextReplacement(text)

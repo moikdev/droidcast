@@ -34,12 +34,12 @@ internal object AiLibraryCodec {
     private val suffix = Regex("[A-Za-z0-9_-]{1,80}")
 
     fun validate(item: AiPrompt) {
-        require(item.name.isNotBlank()) { "Give it a name first" }
-        require(item.name.length <= MAX_NAME && item.name.none(Char::isISOControl)) { "Use a name of up to $MAX_NAME characters" }
-        require(item.text.isNotBlank() || TextAction.entries.any { it.id == item.id }) { "Write the instructions first" }
+        require(item.name.isNotBlank()) { tr(R.string.ai_give_it_a_name_first) }
+        require(item.name.length <= MAX_NAME && item.name.none(Char::isISOControl)) { trCount(R.plurals.ai_use_a_name_of_up_to_characters, MAX_NAME) }
+        require(item.text.isNotBlank() || TextAction.entries.any { it.id == item.id }) { tr(R.string.ai_write_the_instructions_first) }
         text(item.text)
     }
-    fun text(value: String) = require(value.length <= MAX_TEXT) { "Use up to ${"%,d".format(MAX_TEXT)} characters" }
+    fun text(value: String) = require(value.length <= MAX_TEXT) { tr(R.string.ai_use_up_to_characters, "%,d".format(Languages.locale, MAX_TEXT)) }
 
     fun encode(content: AiContent, device: Boolean = false): JSONObject = JSONObject().put("actions", items(content.actions, device)).put("presets", items(content.presets, device)).put("instructions", content.instructions)
     private fun items(values: List<AiPrompt>, device: Boolean) = JSONArray().apply {
@@ -56,7 +56,7 @@ internal object AiLibraryCodec {
         return AiContent(items(value.getJSONArray("actions"), ACTION, device), items(value.getJSONArray("presets"), PRESET, device), instructions)
     }
     private fun items(array: JSONArray, prefix: String, device: Boolean): List<AiPrompt> {
-        require(array.length() <= MAX_ITEMS) { "Too many AI actions or presets" }
+        require(array.length() <= MAX_ITEMS) { tr(R.string.ai_too_many_ai_actions_or_presets) }
         return (0 until array.length()).map { index ->
             val item = array.getJSONObject(index)
             keys(item, setOf("id", "name", "text", "model"), if (device) "search" else null)
@@ -64,35 +64,41 @@ internal object AiLibraryCodec {
             val choice = if (model.length() == 0) null else {
                 keys(model, setOf("provider", "id", "maxOutput", "efforts", "images", "effort"), if (device) "documents" else null)
                 val provider = string(model, "provider")
-                require(AiProvider.entries.any { it.id == provider }) { "Unknown AI provider" }
+                require(AiProvider.entries.any { it.id == provider }) { tr(R.string.ai_unknown_ai_provider) }
                 AiModelChoice(provider, use(model))
             }
             AiPrompt(string(item, "id"), string(item, "name"), string(item, "text"), choice, item.opt("search") == true).also {
-                require(it.id.startsWith(prefix) && suffix.matches(it.id.removePrefix(prefix)) || prefix == ACTION && TextAction.entries.any { action -> action.id == it.id }) { "Invalid AI action or preset" }
+                require(it.id.startsWith(prefix) && suffix.matches(it.id.removePrefix(prefix)) || prefix == ACTION && TextAction.entries.any { action -> action.id == it.id }) { tr(R.string.ai_invalid_ai_action_or_preset) }
                 validate(it)
             }
-        }.also { require(it.map(AiPrompt::id).distinct().size == it.size) { "Duplicate AI action or preset" } }
+        }.also { require(it.map(AiPrompt::id).distinct().size == it.size) { tr(R.string.ai_duplicate_ai_action_or_preset) } }
     }
     fun use(value: JSONObject): AiModelUse {
         val id = string(value, "id")
-        require(AiProtocol.validModel(id)) { "Invalid AI model" }
+        require(AiProtocol.validModel(id)) { tr(R.string.ai_invalid_ai_model) }
         val maxOutput = value.get("maxOutput")
-        require(maxOutput is Int && maxOutput >= 0) { "Invalid AI model" }
+        require(maxOutput is Int && maxOutput >= 0) { tr(R.string.ai_invalid_ai_model) }
         val list = value.getJSONArray("efforts")
         val efforts = (0 until list.length()).map { list.get(it) }.filterIsInstance<String>()
-        require(efforts.size == list.length() && efforts.distinct().size == efforts.size && efforts.all { it in AiEffort.labels }) { "Invalid AI model" }
-        val images = when (string(value, "images")) { "yes" -> true; "no" -> false; "unknown" -> null; else -> throw IllegalArgumentException("Invalid AI model") }
+        require(efforts.size == list.length() && efforts.distinct().size == efforts.size && efforts.all { it in AiEffort.labels }) { tr(R.string.ai_invalid_ai_model) }
+        val images = when (string(value, "images")) { "yes" -> true; "no" -> false; "unknown" -> null; else -> throw IllegalArgumentException(tr(R.string.ai_invalid_ai_model)) }
         val effort = string(value, "effort").ifEmpty { null }
-        require(effort == null || effort in AiEffort.labels) { "Invalid AI model" }
+        require(effort == null || effort in AiEffort.labels) { tr(R.string.ai_invalid_ai_model) }
         return AiModelUse(AiModel(id, id, maxOutput.takeIf { it > 0 }, efforts, images, value.opt("documents") as? Boolean), effort)
     }
-    private fun keys(value: JSONObject, allowed: Set<String>, optional: String? = null) = require(value.keys().asSequence().toSet().let { if (optional == null) it else it - optional } == allowed) { "Unexpected or missing AI fields" }
+    private fun keys(value: JSONObject, allowed: Set<String>, optional: String? = null) = require(value.keys().asSequence().toSet().let { if (optional == null) it else it - optional } == allowed) { tr(R.string.ai_unexpected_or_missing_ai_fields) }
     private fun string(value: JSONObject, key: String): String = value.get(key) as? String ?: throw IllegalArgumentException("Invalid $key")
 }
 
 internal object AiEffort {
     /** Every level either API format names, lowest first. */
-    val labels = linkedMapOf("none" to "None", "minimal" to "Minimal", "low" to "Low", "medium" to "Medium", "high" to "High", "xhigh" to "Extra high", "max" to "Maximum")
+    val labels = linkedMapOf("none" to R.string.ai_effort_none, "minimal" to R.string.ai_minimal, "low" to R.string.ai_low, "medium" to R.string.ai_medium, "high" to R.string.ai_high, "xhigh" to R.string.ai_extra_high, "max" to R.string.ai_maximum)
+    fun label(level: String) = tr(labels.getValue(level))
+    /** One text for each level, because the words around it change with it in other languages. */
+    fun describe(model: String, level: String?): String = when (level) {
+        "none" -> tr(R.string.ai_no_effort, model); "minimal" -> tr(R.string.ai_minimal_effort, model); "low" -> tr(R.string.ai_low_effort, model); "medium" -> tr(R.string.ai_medium_effort, model)
+        "high" -> tr(R.string.ai_high_effort, model); "xhigh" -> tr(R.string.ai_extra_high_effort, model); "max" -> tr(R.string.ai_maximum_effort, model); else -> model
+    }
     private val openAi = Regex("(o[1-9]|gpt-([5-9]|[1-9][0-9])).*")
     private val gemini = Regex("(models/)?gemini-(2\\.5|[3-9]).*")
     private val common = listOf("low", "medium", "high")
@@ -139,7 +145,7 @@ internal class AiLibrary(context: Context) {
         AiLibraryCodec.validate(item)
         fun put(list: List<AiPrompt>): List<AiPrompt> {
             val next = if (list.any { it.id == item.id }) list.map { if (it.id == item.id) item else it } else list + item
-            require(next.size <= AiLibraryCodec.MAX_ITEMS) { "Delete one first. Droidcast keeps up to ${AiLibraryCodec.MAX_ITEMS}." }
+            require(next.size <= AiLibraryCodec.MAX_ITEMS) { trCount(R.plurals.ai_delete_one_first_droidcast_keeps_up_to, AiLibraryCodec.MAX_ITEMS) }
             return next
         }
         write(if (item.id.startsWith(AiLibraryCodec.PRESET)) content.copy(presets = put(content.presets)) else content.copy(actions = put(content.actions)))

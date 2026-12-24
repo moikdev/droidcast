@@ -24,7 +24,7 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
     suspend fun reply(request: AiRequest, searched: suspend (List<AiSearchUse>) -> Unit = {}, update: suspend (String) -> Unit): AiOutcome =
         exchange(if (AiResponses.uses(request)) endpoint.responsesUrl else endpoint.chatUrl, withContext(Dispatchers.Default) { body(request) }) { connection, deadline ->
             if (connection.contentType?.substringBefore(';')?.trim()?.equals("text/event-stream", true) != true)
-                throw AiFailure("This address didn't answer with an AI reply. Check it in AI settings.")
+                throw AiFailure(R.string.ai_this_address_didnt_answer_with_an_ai_reply)
             val reply = AiReply(endpoint.format, key, AiResponses.uses(request))
             var shown = ""
             var searches = emptyList<AiSearchUse>()
@@ -40,20 +40,20 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
                     if (count < 0) break
                     currentCoroutineContext().ensureActive()
                     received += count
-                    if (received > MAX_STREAM_CHARS) throw AiFailure("The provider sent too much data, so Droidcast stopped it.")
-                    if (System.nanoTime() > deadline) throw AiFailure("This reply took too long, so Droidcast stopped it.")
+                    if (received > MAX_STREAM_CHARS) throw AiFailure(R.string.ai_the_provider_sent_too_much_data_so_droidcast)
+                    if (System.nanoTime() > deadline) throw AiFailure(R.string.ai_this_reply_took_too_long_so_droidcast)
                     parser.accept(buffer, count)
                     if (System.nanoTime() >= next || reply.searches != searches) { show(); next = System.nanoTime() + UPDATE_NANOS + shown.length * UPDATE_NANOS_PER_CHAR }
                 }
                 reply.finish()
             } catch (failure: IOException) {
                 currentCoroutineContext().ensureActive()
-                throw if (failure is SocketTimeoutException) failure else AiFailure("The connection was lost before the reply finished.")
+                throw if (failure is SocketTimeoutException) failure else AiFailure(R.string.ai_the_connection_was_lost_before_the_reply)
             } finally { if (currentCoroutineContext().isActive) show() }
         }
 
     private fun body(request: AiRequest): ByteArray = try { (if (AiResponses.uses(request)) AiResponses.body(request) else AiProtocol.body(endpoint.format, request)).toByteArray() }
-        catch (_: OutOfMemoryError) { throw AiFailure("There isn't enough memory to send these files. Attach fewer or smaller ones.") }
+        catch (_: OutOfMemoryError) { throw AiFailure(R.string.ai_there_isnt_enough_memory_to_send_these_files) }
 
     private suspend fun <T> exchange(url: String, body: ByteArray?, readMillis: Int = this.readMillis, totalMillis: Long = this.totalMillis,
                                      receive: suspend (HttpURLConnection, Long) -> T): T = coroutineScope {
@@ -93,9 +93,9 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
             throw AiFailure(when (failure) {
                 // Some platforms report a 401 this way when the request body was streamed.
                 is HttpRetryException -> AiErrors.http(failure.responseCode(), null, "", key)
-                is SocketTimeoutException -> "${endpoint.host} took too long to answer. Try again."
-                is SSLException -> "Couldn't make a secure connection to ${endpoint.host}."
-                else -> "Couldn't reach ${endpoint.host}. Check your connection and the address."
+                is SocketTimeoutException -> KeptText(R.string.ai_took_too_long_to_answer_try_again, endpoint.host)
+                is SSLException -> KeptText(R.string.ai_couldnt_make_a_secure_connection_to, endpoint.host)
+                else -> KeptText(R.string.ai_couldnt_reach_check_your_connection_and_the, endpoint.host)
             })
         } finally { closer.cancel() }
     }
@@ -110,7 +110,7 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
             if (System.nanoTime() > deadline) throw SocketTimeoutException()
             if (result.size() + count > limit) {
                 if (cut) return result.apply { write(buffer, 0, limit - size()) }.toByteArray()
-                throw AiFailure("The model list is too long to read. Type the model name instead.")
+                throw AiFailure(R.string.ai_the_model_list_is_too_long_to_read_type_the)
             }
             result.write(buffer, 0, count)
         }

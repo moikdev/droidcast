@@ -50,7 +50,7 @@ internal sealed interface MenuSearchState {
     data object Idle : MenuSearchState
     data object Working : MenuSearchState
     class Ready(val app: String, val packageName: String, val windowId: Int, val actions: List<MenuAction>, val truncated: Boolean) : MenuSearchState
-    class Message(val title: String, val text: String) : MenuSearchState
+    class Message(private val heading: KeptText, private val detail: KeptText) : MenuSearchState { val title get() = heading.text; val text get() = detail.text }
 }
 
 /**
@@ -63,7 +63,6 @@ internal object MenuSearch {
     const val SHOW = "dev.droidcast.SHOW_MENU_SEARCH"
     var lifetime = 120_000L; @androidx.annotation.VisibleForTesting set
     private const val ANSWER_MILLIS = 3000L
-    private const val NOTHING_DONE = "Droidcast did not press anything."
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     var service by mutableStateOf<MenuSearchService?>(null); private set
@@ -89,11 +88,11 @@ internal object MenuSearch {
         for (attempt in 0 until 10) {
             // An app that has just come back to the front may still be filling its screen.
             if (attempt > 0) delay(100)
-            reading = scan(service, window.id) ?: return@stepAside MenuSearchState.Message("$app did not answer", "It may be busy. Try again in a moment.")
+            reading = scan(service, window.id) ?: return@stepAside MenuSearchState.Message(KeptText(R.string.mcp_did_not_answer, app), KeptText(R.string.mcp_it_may_be_busy_try_again_in_a_moment))
             if (reading.found.isNotEmpty()) break
         }
         val actions = reading!!.found.map { it.first }
-        if (actions.isEmpty()) MenuSearchState.Message("No actions found in $app", "Nothing on this screen is labelled as a button or control. Some apps, such as games, do not share this with Android.")
+        if (actions.isEmpty()) MenuSearchState.Message(KeptText(R.string.mcp_no_actions_found_in, app), KeptText(R.string.mcp_nothing_on_this_screen_is_labelled_as_a))
         else MenuSearchState.Ready(app, window.packageName, window.id, actions, reading.truncated)
     }
 
@@ -101,14 +100,14 @@ internal object MenuSearch {
         val from = state as? MenuSearchState.Ready ?: return
         stepAside(palette) { service ->
             val window = windowInFront(service)
-            if (window?.packageName != from.packageName) return@stepAside MenuSearchState.Message("${from.app} is no longer in front", "It was closed or another app took its place. $NOTHING_DONE")
-            if (window.id != from.windowId) return@stepAside MenuSearchState.Message("${from.app} opened or closed a window", "The list was for a different window. $NOTHING_DONE")
+            if (window?.packageName != from.packageName) return@stepAside MenuSearchState.Message(KeptText(R.string.mcp_is_no_longer_in_front, from.app), KeptText(R.string.mcp_it_was_closed_or_another_app_took_its_place))
+            if (window.id != from.windowId) return@stepAside MenuSearchState.Message(KeptText(R.string.mcp_opened_or_closed_a_window, from.app), KeptText(R.string.mcp_the_list_was_for_a_different_window))
             for (attempt in 0 until 10) {
                 if (attempt > 0) delay(100)
-                val reading = scan(service, window.id) ?: return@stepAside MenuSearchState.Message("${from.app} did not answer", "It may be busy. $NOTHING_DONE")
+                val reading = scan(service, window.id) ?: return@stepAside MenuSearchState.Message(KeptText(R.string.mcp_did_not_answer, from.app), KeptText(R.string.mcp_it_may_be_busy_droidcast_did_not_press))
                 val element = reading.found.firstOrNull { it.first == action }?.second ?: continue
                 val stillThere = callWithLimit { MenuReader.stillOffers(element, action) }
-                    ?: return@stepAside MenuSearchState.Message("${from.app} did not answer", "It may be busy. $NOTHING_DONE")
+                    ?: return@stepAside MenuSearchState.Message(KeptText(R.string.mcp_did_not_answer, from.app), KeptText(R.string.mcp_it_may_be_busy_droidcast_did_not_press))
                 if (!stillThere) continue
                 val done = callWithLimit {
                     (element as NodeElement).node.performAction(when (action.kind) {
@@ -116,10 +115,10 @@ internal object MenuSearch {
                         MenuActionKind.HOLD -> AccessibilityNodeInfo.ACTION_LONG_CLICK
                         MenuActionKind.CUSTOM -> action.customId
                     })
-                } ?: return@stepAside MenuSearchState.Message("${from.app} did not answer", "The action may not have finished. Check the app before you try again.")
-                return@stepAside if (done) null else MenuSearchState.Message("${from.app} did not confirm the action", "It may not have run. Check the app before you try again.")
+                } ?: return@stepAside MenuSearchState.Message(KeptText(R.string.mcp_did_not_answer, from.app), KeptText(R.string.mcp_the_action_may_not_have_finished_check_the))
+                return@stepAside if (done) null else MenuSearchState.Message(KeptText(R.string.mcp_did_not_confirm_the_action, from.app), KeptText(R.string.mcp_it_may_not_have_run_check_the_app_before_you))
             }
-            MenuSearchState.Message("This control changed or is gone", "${from.app} is showing something different now. $NOTHING_DONE")
+            MenuSearchState.Message(KeptText(R.string.mcp_this_control_changed_or_is_gone), KeptText(R.string.mcp_is_showing_something_different_now_droidcast, from.app))
         }
     }
 
@@ -136,7 +135,7 @@ internal object MenuSearch {
             state = result
             if (result is MenuSearchState.Ready) expiry = scope.launch {
                 delay(lifetime)
-                state = MenuSearchState.Message("This list expired", "Droidcast forgets what it read after 2 minutes.")
+                state = MenuSearchState.Message(KeptText(R.string.mcp_this_list_expired), KeptText(R.string.mcp_droidcast_forgets_what_it_read_after_2))
             }
             try { service.startActivity(Intent(service, MainActivity::class.java).setAction(SHOW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
             catch (_: Exception) { forget() }
@@ -144,7 +143,7 @@ internal object MenuSearch {
     }
 
     private class Front(val id: Int, val packageName: String)
-    private val noApp = MenuSearchState.Message("No app behind Droidcast", "Open an app, then open Droidcast over it.")
+    private val noApp = MenuSearchState.Message(KeptText(R.string.mcp_no_app_behind_droidcast), KeptText(R.string.mcp_open_an_app_then_open_droidcast_over_it))
 
     /** Waits for the palette to be gone and another app's window to have focus. Null for Home and for Droidcast itself. */
     private suspend fun windowInFront(service: MenuSearchService): Front? {
@@ -176,5 +175,5 @@ internal object MenuSearch {
 
     private fun appName(service: MenuSearchService, packageName: String): String = runCatching {
         service.packageManager.run { getApplicationLabel(getApplicationInfo(packageName, 0)).toString() }
-    }.getOrDefault("This app")
+    }.getOrElse { tr(R.string.mcp_this_app) }
 }

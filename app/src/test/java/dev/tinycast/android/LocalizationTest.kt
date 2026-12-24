@@ -82,7 +82,7 @@ class LocalizationTest {
             }.plus((found.keys - english.map { it.name }.toSet()).map { "$it is not in English any more" }).map { "$tag: $it" }
         }
 
-        val CALL = Regex("""\b(?:tr\(R\.string|trCount\(R\.plurals)\.(\w+)""")
+        val CALL = Regex("""\b(?:(?:tr|KeptText|AiFailure)\(R\.string|(?:trCount|KeptText\.count)\(R\.plurals)\.(\w+)""")
         // A property or an enum constant at the top of a file, object or enum. Functions, getters and classes start again below it.
         val KEPT = Regex("""^(?: {4})?(?:(?:private |internal |override )*val \w+(?:: [^=]+)?(?: = | by lazy )|[A-Z][A-Z0-9_]+\().*\btr(?:Count)?\(R\.""")
 

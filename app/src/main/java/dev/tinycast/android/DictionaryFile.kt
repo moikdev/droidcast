@@ -1,6 +1,7 @@
 package dev.tinycast.android
 
 import android.content.Context
+import androidx.annotation.StringRes
 import java.io.FileInputStream
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -9,7 +10,10 @@ import java.util.Locale
 import java.util.zip.CRC32
 import java.util.zip.Inflater
 
-internal enum class WordPart(val label: String) { NOUN("noun"), VERB("verb"), ADJECTIVE("adjective"), ADVERB("adverb") }
+internal enum class WordPart(@StringRes private val title: Int) {
+    NOUN(R.string.mcp_noun), VERB(R.string.mcp_verb), ADJECTIVE(R.string.mcp_adjective), ADVERB(R.string.mcp_adverb);
+    val label get() = tr(title)
+}
 
 internal data class DictionarySense(val definition: String, val examples: List<String>, val synonyms: List<String>)
 

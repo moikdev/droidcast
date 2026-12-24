@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mcp_mcp_servers">MCP 서버</string>
+    <string name="mcp_not_signed_in">로그인되지 않음</string>
+    <string name="mcp_signed_in">로그인됨</string>
+    <string name="mcp_use">%1$s 사용</string>
+    <string name="mcp_sign_out">로그아웃</string>
+    <string name="mcp_sign_in">로그인</string>
+    <string name="mcp_add_mcp_server_2">MCP 서버 추가</string>
+    <string name="mcp_authentication">인증</string>
+    <string name="mcp_header">헤더</string>
+    <string name="mcp_test_connection">연결 테스트</string>
+    <string name="mcp_dont_allow">허용 안 함</string>
+    <string name="mcp_allow_this_chat">이 채팅 허용</string>
+    <string name="mcp_stopped">중지됨</string>
+    <string name="mcp_connecting">연결 중…</string>
+    <string name="mcp_sign_in_timed_out_try_again">로그인 시간이 초과되었습니다. 다시 시도하십시오.</string>
+    <string name="mcp_check_again">다시 확인</string>
+    <string name="mcp_language_2">언어</string>
+    <string name="mcp_no_definition_found">정의를 찾을 수 없음</string>
+    <string name="mcp_copy_definition_button">정의 복사</string>
+    <string name="mcp_copy_definition">정의 복사</string>
+    <string name="mcp_ask_each_chat">채팅마다 묻기</string>
+    <string name="mcp_never_allow">허용 안 함</string>
+    <string name="mcp_unlimited">무제한</string>
+    <string name="mcp_tool_done">완료됨</string>
+    <string name="mcp_sign_in_was_declined">로그인이 거부되었습니다.</string>
+</resources>

@@ -58,7 +58,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal const val DICTIONARY_CREDIT = "Open English WordNet 2026 (CC BY 4.0), based on Princeton WordNet"
+internal val DICTIONARY_CREDIT get() = tr(R.string.mcp_open_english_wordnet_2026_cc_by_4_0_based_on)
 
 /** The word in "define word", or in "d word" once the command has the alias d. Never touches the dictionary. */
 internal fun wordToDefine(query: String, alias: String): String? {
@@ -71,7 +71,7 @@ internal fun wordToDefine(query: String, alias: String): String? {
 /** What the screen lists. Senses and suggestions can be selected; headings cannot. */
 internal sealed interface DictionaryRow {
     data class Word(val entry: DictionaryEntry) : DictionaryRow
-    data class Part(val label: String) : DictionaryRow
+    data class Part(val part: WordPart) : DictionaryRow
     data class Sense(val word: String, val number: Int, val sense: DictionarySense) : DictionaryRow
     data class Suggestion(val word: String) : DictionaryRow
 }
@@ -80,7 +80,7 @@ internal fun DictionaryResult.rows(): List<DictionaryRow> = when (this) {
     is DictionaryResult.Missing -> suggestions.map(DictionaryRow::Suggestion)
     is DictionaryResult.Found -> entries.flatMap { entry ->
         listOf(DictionaryRow.Word(entry)) + entry.parts.flatMap { (part, senses) ->
-            listOf(DictionaryRow.Part(part.label)) + senses.mapIndexed { index, sense -> DictionaryRow.Sense(entry.word, index + 1, sense) }
+            listOf(DictionaryRow.Part(part)) + senses.mapIndexed { index, sense -> DictionaryRow.Sense(entry.word, index + 1, sense) }
         }
     }
 }
@@ -89,9 +89,9 @@ internal fun DictionaryResult.rows(): List<DictionaryRow> = when (this) {
 internal fun DictionaryResult.Found.text(): String = rows().joinToString("\n") { row ->
     when (row) {
         is DictionaryRow.Word -> row.entry.word
-        is DictionaryRow.Part -> row.label
+        is DictionaryRow.Part -> row.part.label
         is DictionaryRow.Sense -> (listOf("${row.number}. ${row.sense.definition}") + row.sense.examples.map { "   “$it”" } +
-            listOfNotNull(row.sense.synonyms.takeIf { it.isNotEmpty() }?.let { "   Similar: ${it.joinToString()}" })).joinToString("\n")
+            listOfNotNull(row.sense.synonyms.takeIf { it.isNotEmpty() }?.let { "   " + tr(R.string.mcp_similar, it.joinToString()) })).joinToString("\n")
         is DictionaryRow.Suggestion -> row.word
     }
 }
@@ -162,7 +162,7 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
         }
     }
     fun copyEntry() { (session.result as? DictionaryResult.Found)?.let { copy(it.text()) } }
-    fun searchWeb() = run(Command("web", "Search the web", session.term, payload = "https://www.google.com/search?q=${android.net.Uri.encode("define ${session.term}")}"))
+    fun searchWeb() = run(Command("web", tr(R.string.commands_search_the_web), session.term, payload = "https://www.google.com/search?q=${android.net.Uri.encode("define ${session.term}")}"))
     fun back() { if (session.canGoBack) session.back() else close() }
     fun key(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN || menus.current != null || event.isAltPressed || event.isShiftPressed) return false
@@ -203,7 +203,7 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
             }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = ::back, modifier = Modifier.size(48.dp).semantics { contentDescription = if (session.canGoBack) "Back to the previous word" else "Back to commands" }.testTag("dictionary-back")) { Glyph("back", PaletteTheme.ink, 24) }
+            IconButton(onClick = ::back, modifier = Modifier.size(48.dp).semantics { contentDescription = if (session.canGoBack) tr(R.string.mcp_back_to_the_previous_word) else tr(R.string.back_to_commands) }.testTag("dictionary-back")) { Glyph("back", PaletteTheme.ink, 24) }
             Spacer(Modifier.width(2.dp))
             BasicTextField(shown, ::type, singleLine = true, interactionSource = touches,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }.testTag("dictionary-search"),
@@ -212,7 +212,7 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
                 // The touch keyboard's Search key shows the page instead of copying something the reader has not seen.
                 keyboardActions = KeyboardActions(onSearch = { if (session.choice is DictionaryRow.Suggestion && session.current) activate(); keyboardRequested = false }),
                 decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    if (session.term.isEmpty()) Text("Define a word…", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (session.term.isEmpty()) Text(tr(R.string.mcp_define_a_word), color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 } })
             val owner = Triple(session, session.opening, windowFocused)
@@ -224,10 +224,10 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
         val result = session.result
         val rows = session.rows
         when {
-            session.term.isBlank() -> DictionaryNotice("Type a word to see its definition", "Works offline. $DICTIONARY_CREDIT.")
-            session.failed -> DictionaryNotice("The dictionary can't be read", "Reinstalling Droidcast usually fixes this.", ::searchWeb)
-            result == null -> DictionaryNotice("Looking up “${session.term}”…", "")
-            rows.isEmpty() -> DictionaryNotice("No definition found", "Check the spelling, or search the web for “${result.term}”.", ::searchWeb)
+            session.term.isBlank() -> DictionaryNotice(tr(R.string.mcp_type_a_word_to_see_its_definition), tr(R.string.mcp_works_offline, DICTIONARY_CREDIT))
+            session.failed -> DictionaryNotice(tr(R.string.mcp_the_dictionary_cant_be_read), tr(R.string.mcp_reinstalling_droidcast_usually_fixes_this), ::searchWeb)
+            result == null -> DictionaryNotice(tr(R.string.mcp_looking_up, session.term), "")
+            rows.isEmpty() -> DictionaryNotice(tr(R.string.mcp_no_definition_found), tr(R.string.mcp_check_the_spelling_or_search_the_web_for, result.term), ::searchWeb)
             else -> {
                 val current = rows.indexOfFirst { it === session.choice }
                 // The suggestions have a line of their own above them.
@@ -244,14 +244,14 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
                 }
                 LazyColumn(state = list, modifier = Modifier.fillMaxWidth().weight(1f).testTag("dictionary-list"), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
                     if (result is DictionaryResult.Missing) item {
-                        Text("No definition for “${result.term}”. Close matches:", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,
+                        Text(tr(R.string.mcp_no_definition_for_close_matches, result.term), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp).semantics { heading(); liveRegion = LiveRegionMode.Polite }.testTag("dictionary-suggestions"))
                     }
                     itemsIndexed(rows) { index, row ->
                         fun select() { session.selected = session.choices.indexOfFirst { it === row } }
                         when (row) {
                             is DictionaryRow.Word -> WordHeading(row.entry, first = index == 0)
-                            is DictionaryRow.Part -> Text(row.label, color = PaletteTheme.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+                            is DictionaryRow.Part -> Text(row.part.label, color = PaletteTheme.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                                 modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp).semantics { heading() })
                             is DictionaryRow.Sense -> SenseRow(row, index == current, ::select) { select(); actions = true }
                             is DictionaryRow.Suggestion -> ChoiceRow(index == current, { follow(row.word) }, { select(); actions = true }, "dictionary-suggestion-${row.word}") {
@@ -269,16 +269,16 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
         if (choice != null) PaletteFooter {
             Box {
                 val sense = (choice as? DictionaryRow.Sense)?.sense
-                PaletteActionCapsule(if (sense != null) "Copy Definition" else "Look Up", ::activate, { actions = true }, "dictionary-primary", "dictionary-actions", compact = !wide)
+                PaletteActionCapsule(if (sense != null) tr(R.string.mcp_copy_definition_button) else tr(R.string.mcp_look_up), ::activate, { actions = true }, "dictionary-primary", "dictionary-actions", compact = !wide)
                 PaletteChoiceMenu(actions, { actions = false }, buildList {
                     if (choice is DictionaryRow.Sense) {
-                        add(PaletteChoice("dictionary-copy", "Copy definition", shortcut = listOf("↵"), icon = "clipboard") { copy(choice.sense.definition) })
-                        add(PaletteChoice("dictionary-copy-entry", "Copy whole entry", shortcut = listOf("Ctrl", "↵"), icon = "clipboard", chord = KeyChord(KeyEvent.KEYCODE_ENTER, ShortcutRules.CTRL)) { copyEntry() })
-                        add(PaletteChoice("dictionary-copy-word", "Copy word", icon = "clipboard") { copy(choice.word) })
-                        if (choice.sense.synonyms.isNotEmpty()) add(PaletteChoice("dictionary-copy-similar", "Copy similar words", icon = "clipboard") { copy(choice.sense.synonyms.joinToString()) })
-                        choice.sense.synonyms.forEachIndexed { index, word -> add(PaletteChoice("dictionary-follow-$word", "Look up “$word”", icon = "book", separator = index == 0) { follow(word) }) }
-                    } else if (choice is DictionaryRow.Suggestion) add(PaletteChoice("dictionary-follow", "Look up “${choice.word}”", shortcut = listOf("↵"), icon = "book") { follow(choice.word) })
-                    add(PaletteChoice("dictionary-web", "Search the web", icon = "search", separator = true) { searchWeb() })
+                        add(PaletteChoice("dictionary-copy", tr(R.string.mcp_copy_definition), shortcut = listOf("↵"), icon = "clipboard") { copy(choice.sense.definition) })
+                        add(PaletteChoice("dictionary-copy-entry", tr(R.string.mcp_copy_whole_entry), shortcut = listOf("Ctrl", "↵"), icon = "clipboard", chord = KeyChord(KeyEvent.KEYCODE_ENTER, ShortcutRules.CTRL)) { copyEntry() })
+                        add(PaletteChoice("dictionary-copy-word", tr(R.string.mcp_copy_word), icon = "clipboard") { copy(choice.word) })
+                        if (choice.sense.synonyms.isNotEmpty()) add(PaletteChoice("dictionary-copy-similar", tr(R.string.mcp_copy_similar_words), icon = "clipboard") { copy(choice.sense.synonyms.joinToString()) })
+                        choice.sense.synonyms.forEachIndexed { index, word -> add(PaletteChoice("dictionary-follow-$word", tr(R.string.mcp_look_up_2, word), icon = "book", separator = index == 0) { follow(word) }) }
+                    } else if (choice is DictionaryRow.Suggestion) add(PaletteChoice("dictionary-follow", tr(R.string.mcp_look_up_2, choice.word), shortcut = listOf("↵"), icon = "book") { follow(choice.word) })
+                    add(PaletteChoice("dictionary-web", tr(R.string.commands_search_the_web), icon = "search", separator = true) { searchWeb() })
                 }, title = (choice as? DictionaryRow.Sense)?.word ?: session.term, returnFocus = focus, searchable = true)
             }
         }
@@ -299,7 +299,7 @@ private fun ColumnScope.DictionaryNotice(title: String, detail: String, searchWe
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(title, fontSize = 15.sp, lineHeight = 22.sp, textAlign = TextAlign.Center, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         if (detail.isNotEmpty()) Text(detail, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-        if (searchWeb != null) TextButton(onClick = searchWeb, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp).testTag("dictionary-web")) { Text("Search the web") }
+        if (searchWeb != null) TextButton(onClick = searchWeb, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp).testTag("dictionary-web")) { Text(tr(R.string.commands_search_the_web)) }
     }
 }
 
@@ -307,7 +307,7 @@ private fun ColumnScope.DictionaryNotice(title: String, detail: String, searchWe
 private fun WordHeading(entry: DictionaryEntry, first: Boolean) {
     Column(Modifier.padding(start = 10.dp, end = 10.dp, top = if (first) 6.dp else 22.dp).semantics(mergeDescendants = true) { heading() }) {
         Text(entry.word, fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.SemiBold)
-        if (entry.inflection != null) Text("“${entry.inflection}” is a form of “${entry.word}”", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+        if (entry.inflection != null) Text(tr(R.string.mcp_is_a_form_of, entry.inflection, entry.word), color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
     }
 }
 
@@ -319,7 +319,7 @@ private fun SenseRow(row: DictionaryRow.Sense, active: Boolean, select: () -> Un
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(row.sense.definition, fontSize = 15.sp, lineHeight = 22.sp)
                 row.sense.examples.forEach { Text("“$it”", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp, fontStyle = FontStyle.Italic) }
-                if (row.sense.synonyms.isNotEmpty()) Text("Similar: ${row.sense.synonyms.joinToString()}", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp)
+                if (row.sense.synonyms.isNotEmpty()) Text(tr(R.string.mcp_similar, row.sense.synonyms.joinToString()), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp)
             }
         }
     }
@@ -329,7 +329,7 @@ private fun SenseRow(row: DictionaryRow.Sense, active: Boolean, select: () -> Un
 private fun ChoiceRow(active: Boolean, click: () -> Unit, actions: () -> Unit, tag: String, content: @Composable RowScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if (active) PaletteTheme.selection else Color.Transparent)
-        .combinedClickable(onClick = click, onLongClick = actions, onLongClickLabel = "Open actions", role = Role.Button)
+        .combinedClickable(onClick = click, onLongClick = actions, onLongClickLabel = tr(R.string.open_actions), role = Role.Button)
         .semantics { selected = active }.testTag(tag).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, content = content)
 }

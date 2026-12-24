@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private const val TITLE = "Search app actions"
+private val TITLE get() = tr(R.string.commands_search_app_actions)
 
 @Composable
 internal fun MenuSearchScreen(openAccessibility: () -> Unit, close: () -> Unit) {
@@ -43,8 +43,8 @@ internal fun MenuSearchScreen(openAccessibility: () -> Unit, close: () -> Unit) 
     when {
         MenuSearch.service == null -> Explanation(KeyboardServiceConsent.read(activity, MenuSearchService::class.java) == KeyboardConsent.APPROVED, openAccessibility, close)
         state is MenuSearchState.Ready -> ActionList(state, { MenuSearch.activate(activity, it) }, close)
-        state is MenuSearchState.Working -> Shell(TITLE, "Reading the app behind Droidcast…", close) {}
-        else -> Shell(TITLE, "Finds buttons and controls in the app directly behind Droidcast.", close) {
+        state is MenuSearchState.Working -> Shell(TITLE, tr(R.string.mcp_reading_the_app_behind_droidcast), close) {}
+        else -> Shell(TITLE, tr(R.string.mcp_finds_buttons_and_controls_in_the_app), close) {
             (state as? MenuSearchState.Message)?.let {
                 Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
                     Text(it.title, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.testTag("menu-search-message"))
@@ -52,26 +52,26 @@ internal fun MenuSearchScreen(openAccessibility: () -> Unit, close: () -> Unit) 
                 }
             }
             Button(onClick = { MenuSearch.read(activity) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("menu-search-read")) {
-                Text(if (state is MenuSearchState.Message) "Read the app again" else "Show its actions")
+                Text(if (state is MenuSearchState.Message) tr(R.string.mcp_read_the_app_again) else tr(R.string.mcp_show_its_actions))
             }
-            TextButton(onClick = openAccessibility, modifier = Modifier.heightIn(min = 48.dp)) { Text("Turn this off in Android settings", color = PaletteTheme.secondary) }
+            TextButton(onClick = openAccessibility, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr(R.string.mcp_turn_this_off_in_android_settings), color = PaletteTheme.secondary) }
         }
     }
 }
 
 @Composable
 private fun Explanation(approved: Boolean, openAccessibility: () -> Unit, close: () -> Unit) {
-    Shell(TITLE, if (approved) "Android has not started this service. Turn it off and on again." else "This is off. Droidcast can’t read other apps.", close, footer = {
-        Button(onClick = openAccessibility, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("menu-search-enable")) { Text("Open accessibility settings") }
+    Shell(TITLE, if (approved) tr(R.string.mcp_android_has_not_started_this_service_turn_it) else tr(R.string.mcp_this_is_off_droidcast_cant_read_other_apps), close, footer = {
+        Button(onClick = openAccessibility, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("menu-search-enable")) { Text(tr(R.string.open_accessibility_settings)) }
     }) {
         listOf(
-            "Find a button, switch or other control in the app behind Droidcast by name, and press it from here.",
-            "To do this, Android must let Droidcast read that app’s screen. It uses its own accessibility service, “Droidcast app actions”. The keyboard shortcuts service is separate and still can’t read the screen.",
-            "The screen is read only when you run this command, and again when you choose an action. Password fields and text fields are skipped. Droidcast presses only what you choose.",
-            "What was read is kept in memory until you close the list, for 2 minutes at most. It is not saved, logged, backed up or sent.",
-            "Lock screen and Power menu use the same service. They only ask Android to do that one thing and read nothing.",
-            "Pasting into apps uses this service too. It has its own switch in Droidcast settings and stays off until you turn it on.",
-            "In Android settings, choose “Droidcast app actions” and turn it on. You can turn it off there at any time. If the switch is blocked, open App info for Droidcast, choose the menu at the top, then “Allow restricted settings”."
+            tr(R.string.mcp_find_a_button_switch_or_other_control_in_the),
+            tr(R.string.mcp_to_do_this_android_must_let_droidcast_read),
+            tr(R.string.mcp_the_screen_is_read_only_when_you_run_this),
+            tr(R.string.mcp_what_was_read_is_kept_in_memory_until_you),
+            tr(R.string.mcp_lock_screen_and_power_menu_use_the_same),
+            tr(R.string.mcp_pasting_into_apps_uses_this_service_too_it),
+            tr(R.string.mcp_in_android_settings_choose_droidcast_app)
         ).forEach { Text(it, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(bottom = 12.dp)) }
     }
 }
@@ -104,14 +104,14 @@ private fun ActionList(ready: MenuSearchState.Ready, activate: (MenuAction) -> U
     }) {
         val wide = LocalPaletteWide.current
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
+            IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.back_to_commands) }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
             BasicTextField(query, { if (it.text != query.text) selected = 0; query = it }, singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).focusRequester(focus).onFocusChanged { searching = it.isFocused }.semantics { contentDescription = "Search actions in ${ready.app}" }.testTag("menu-search-field"),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).focusRequester(focus).onFocusChanged { searching = it.isFocused }.semantics { contentDescription = tr(R.string.mcp_search_actions_in, ready.app) }.testTag("menu-search-field"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go, showKeyboardOnFocus = !wide), keyboardActions = KeyboardActions(onGo = { submit() }),
                 decorationBox = { field ->
                     Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                        if (query.text.isEmpty()) Text("Search ${ready.app}", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (query.text.isEmpty()) Text(tr(R.string.mcp_search, ready.app), color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         field()
                     }
                 })
@@ -122,8 +122,8 @@ private fun ActionList(ready: MenuSearchState.Ready, activate: (MenuAction) -> U
             itemsIndexed(rows) { index, action -> ActionRow(action, index == selected) { activate(action) } }
             item {
                 val note = when {
-                    rows.isEmpty() -> "No matching actions in ${ready.app}."
-                    ready.truncated -> "This screen is large, so only part of it was read."
+                    rows.isEmpty() -> tr(R.string.mcp_no_matching_actions_in, ready.app)
+                    ready.truncated -> tr(R.string.mcp_this_screen_is_large_so_only_part_of_it_was)
                     else -> null
                 }
                 if (note != null) Text(note, fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(8.dp))
@@ -137,10 +137,10 @@ private fun ActionList(ready: MenuSearchState.Ready, activate: (MenuAction) -> U
 
 @Composable
 private fun ActionRow(action: MenuAction, active: Boolean, activate: () -> Unit) {
-    val note = listOfNotNull(action.checked?.let { if (it) "On" else "Off" }, when (action.kind) {
+    val note = listOfNotNull(action.checked?.let { if (it) tr(R.string.on) else tr(R.string.off) }, when (action.kind) {
         MenuActionKind.TAP -> null
-        MenuActionKind.HOLD -> "Touch and hold"
-        MenuActionKind.CUSTOM -> "App action"
+        MenuActionKind.HOLD -> tr(R.string.mcp_touch_and_hold)
+        MenuActionKind.CUSTOM -> tr(R.string.mcp_app_action)
     }).joinToString(" · ")
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius)).background(if (active) PaletteTheme.selection else Color.Transparent)
         .clickable(role = Role.Button, onClick = activate).semantics { selected = active }.testTag("menu-action").padding(horizontal = 8.dp, vertical = 6.dp),

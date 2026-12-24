@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mcp_mcp_servers">Серверы MCP</string>
+    <string name="mcp_not_signed_in">Вход не выполнен</string>
+    <string name="mcp_signed_in">Вход выполнен</string>
+    <string name="mcp_use">Использовать %1$s</string>
+    <string name="mcp_sign_out">Выйти</string>
+    <string name="mcp_sign_in">Войти</string>
+    <string name="mcp_add_mcp_server_2">Добавить сервер MCP</string>
+    <string name="mcp_authentication">Аутентификация</string>
+    <string name="mcp_header">Заголовок</string>
+    <string name="mcp_test_connection">Проверить подключение</string>
+    <string name="mcp_dont_allow">Не разрешать</string>
+    <string name="mcp_allow_this_chat">Разрешить для этого чата</string>
+    <string name="mcp_stopped">Остановлен</string>
+    <string name="mcp_connecting">Подключение…</string>
+    <string name="mcp_sign_in_timed_out_try_again">Время ожидания входа истекло. Повторите попытку.</string>
+    <string name="mcp_check_again">Проверить снова</string>
+    <string name="mcp_language_2">Язык</string>
+    <string name="mcp_no_definition_found">Определение не найдено</string>
+    <string name="mcp_copy_definition_button">Скопировать определение</string>
+    <string name="mcp_copy_definition">Скопировать определение</string>
+    <string name="mcp_ask_each_chat">Спрашивать в каждом чате</string>
+    <string name="mcp_never_allow">Никогда не разрешать</string>
+    <string name="mcp_unlimited">Без ограничений</string>
+    <string name="mcp_tool_done">Готово</string>
+    <string name="mcp_sign_in_was_declined">Вход отклонен.</string>
+</resources>

@@ -33,7 +33,7 @@ internal object TextReviewOwnership {
 /** Metadata for one external handoff. Text belongs only to ReviewedTextInput. */
 internal class TextReviewFlow(val origin: TextInputOrigin) {
     var readOnly by mutableStateOf(true)
-    var problem by mutableStateOf<String?>(null)
+    var problem by mutableStateOf<KeptText?>(null)
     var choice by mutableStateOf<TextReviewChoice?>(null)
 }
 
@@ -62,10 +62,10 @@ internal fun PaletteStore.receiveTextReview(origin: TextInputOrigin, decode: () 
         val preview = extensions.reviewedText.receive(payload.value, origin, payload.readOnly)
         flow.readOnly = preview.readOnly
     } catch (failure: TextInputRejected) {
-        flow.problem = failure.problem.message
+        flow.problem = failure.problem.kept
     } catch (_: Exception) {
         // Do not echo malformed parcel contents or exception messages.
-        flow.problem = TextInputProblem.INVALID_TYPE.message
+        flow.problem = TextInputProblem.INVALID_TYPE.kept
     }
     dialog = "text-input"; focusEpoch++
 }
@@ -82,7 +82,7 @@ internal fun PaletteStore.clearTextReview() {
 
 internal fun PaletteStore.expireTextReview(origin: TextInputOrigin = textReview?.origin ?: TextInputOrigin.SELECTION) {
     clearTextReview(); closeClipImage()
-    textReview = TextReviewFlow(origin).apply { problem = TextInputProblem.EXPIRED.message }
+    textReview = TextReviewFlow(origin).apply { problem = TextInputProblem.EXPIRED.kept }
     dialog = "text-input"; focusEpoch++
 }
 
@@ -100,8 +100,8 @@ private fun PaletteStore.currentChoice(choice: TextReviewChoice): Boolean =
 
 internal fun PaletteStore.chooseTextCommand(expected: TextReviewFlow, preview: TextInputPreview, choice: TextReviewChoice) {
     if (textReview !== expected || extensions.reviewedText.preview !== preview) return
-    if (extensions.busy != null) { expected.problem = "Wait for the extension installation to finish."; return }
-    if (!currentChoice(choice)) { expected.problem = TextInputProblem.CHANGED_COMMAND.message; return }
+    if (extensions.busy != null) { expected.problem = KeptText(R.string.ai_wait_for_the_extension_installation_to); return }
+    if (!currentChoice(choice)) { expected.problem = TextInputProblem.CHANGED_COMMAND.kept; return }
     extensions.reviewedText.choose(preview, choice.target)
     expected.choice = choice; expected.problem = null
 }
@@ -109,9 +109,9 @@ internal fun PaletteStore.chooseTextCommand(expected: TextReviewFlow, preview: T
 internal fun PaletteStore.runTextCommand(expected: TextReviewFlow, preview: TextInputPreview) {
     if (textReview !== expected || extensions.reviewedText.preview !== preview) return
     val choice = expected.choice
-    if (choice == null) { expected.problem = TextInputProblem.NO_COMMAND.message; return }
-    if (backupBusy || extensions.busy != null) { expected.problem = "Finish the current operation before running this text."; return }
-    if (!currentChoice(choice)) { expected.problem = TextInputProblem.CHANGED_COMMAND.message; return }
+    if (choice == null) { expected.problem = TextInputProblem.NO_COMMAND.kept; return }
+    if (backupBusy || extensions.busy != null) { expected.problem = KeptText(R.string.ai_finish_the_current_operation_before_running); return }
+    if (!currentChoice(choice)) { expected.problem = TextInputProblem.CHANGED_COMMAND.kept; return }
     val extension = choice.extension; val command = choice.command
     try {
         val prefs = extensions.preferences(extension, command)
@@ -123,10 +123,10 @@ internal fun PaletteStore.runTextCommand(expected: TextReviewFlow, preview: Text
         expected.problem = null
         dialog = if (needsSetup) "extension-setup" else "extension-run"
     } catch (_: TextInputRejected) {
-        expected.problem = TextInputProblem.EXPIRED.message
+        expected.problem = TextInputProblem.EXPIRED.kept
     } catch (_: Exception) {
         extensions.close()
-        expected.problem = "This command could not start. Select or share text again."
+        expected.problem = KeptText(R.string.ai_this_command_could_not_start_select_or_share)
     }
 }
 

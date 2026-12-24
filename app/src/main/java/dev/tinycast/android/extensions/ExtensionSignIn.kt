@@ -60,6 +60,13 @@ internal class ExtensionSignInRequest private constructor(val url: String, val h
     }
 }
 
+/** Why a sign-in ended without an answer. Its message is for an extension's code, so it stays English. */
+internal class SignInFailure(val reason: Reason) : IllegalStateException(reason.message) {
+    enum class Reason(val message: String) {
+        CANCELLED("Sign-in was cancelled"), TIMED_OUT("Sign-in timed out. Try again."), ALREADY_OPEN("Another sign-in is already open"), NO_BROWSER("Install a web browser to sign in")
+    }
+}
+
 /** Holds the one sign-in this process is waiting for. A redirect is used once, then forgotten. */
 internal object ExtensionSignIn {
     const val RETURN = "dev.droidcast.SIGN_IN_RETURN"
@@ -81,10 +88,10 @@ internal object ExtensionSignIn {
                           message: String = "$extension opens this site in your browser. After you sign in, it can use the access you approve there. Droidcast keeps the sign-in encrypted on this device.",
                           open: (String) -> Unit): String {
         val current = Pending(request)
-        check(pending.compareAndSet(null, current)) { "Another sign-in is already open" }
+        if (!pending.compareAndSet(null, current)) throw SignInFailure(SignInFailure.Reason.ALREADY_OPEN)
         this.returnTo = returnTo
         try {
-            check(prompts.ask(ExtensionPrompt("Sign in to ${request.host}?", message, "Open browser", "Cancel"))) { CANCELLED }
+            if (!prompts.ask(ExtensionPrompt("Sign in to ${request.host}?", message, "Open browser", "Cancel"))) throw SignInFailure(SignInFailure.Reason.CANCELLED)
             open(request.url)
             return withTimeoutOrNull(timeoutMillis) {
                 coroutineScope {
@@ -94,11 +101,11 @@ internal object ExtensionSignIn {
                                 "Open browser again", "Cancel sign-in"))) {
                             try { open(request.url) } catch (failure: IllegalStateException) { current.redirect.completeExceptionally(failure) }
                         }
-                        current.redirect.completeExceptionally(IllegalStateException(CANCELLED))
+                        current.redirect.completeExceptionally(SignInFailure(SignInFailure.Reason.CANCELLED))
                     }
                     try { current.redirect.await() } finally { prompt.cancel() }
                 }
-            } ?: error("Sign-in timed out. Try again.")
+            } ?: throw SignInFailure(SignInFailure.Reason.TIMED_OUT)
         } finally { pending.compareAndSet(current, null) }
     }
 
@@ -106,10 +113,8 @@ internal object ExtensionSignIn {
     fun openBrowser(context: Context, url: String) {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtras(Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) })
-        try { context.startActivity(intent) } catch (_: ActivityNotFoundException) { error("Install a web browser to sign in") }
+        try { context.startActivity(intent) } catch (_: ActivityNotFoundException) { throw SignInFailure(SignInFailure.Reason.NO_BROWSER) }
     }
-
-    private const val CANCELLED = "Sign-in was cancelled"
 }
 
 /** Receives the browser's redirect. Links that answer no open request are dropped without opening Droidcast. */

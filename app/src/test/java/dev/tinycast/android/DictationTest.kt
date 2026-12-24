@@ -144,11 +144,11 @@ class DictationTest {
         assertEquals("Half a thought", dictation.text.text); assertTrue(dictation.notice!!.text.contains("network")); assertMicrophoneOff(session)
         val quiet = listening()
         quiet.listener.failed(SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
-        assertEquals(Dictation.NOTHING_HEARD, dictation.notice!!.text)
+        assertEquals(Dictation.NOTHING_HEARD.text, dictation.notice!!.text)
         engine.failsAtOnce = true
         dictation.start()
         assertMicrophoneOff(engine.sessions.last()); assertTrue(dictation.notice!!.text.contains("code 5"))
-        (1..15).plus(-7).forEach { assertTrue(Dictation.errorMessage(it).endsWith(".")) }
+        (1..15).plus(-7).forEach { assertTrue(Dictation.errorMessage(it).text.endsWith(".")) }
     }
 
     @Test fun aRefusalWhileStartingIsRetriedOnceAndCanBeStopped() {

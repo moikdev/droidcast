@@ -37,7 +37,7 @@ internal class AiKeyStore(private val prefs: SharedPreferences) {
                 init(Cipher.DECRYPT_MODE, secret, GCMParameterSpec(128, iv)); updateAAD(binding(endpoint))
                 String(doFinal(text))
             }
-        } catch (_: Exception) { throw AiFailure("The saved API key can't be read on this device any more. Enter it again in AI settings.") }
+        } catch (_: Exception) { throw AiFailure(R.string.ai_the_saved_api_key_cant_be_read_on_this) }
     }
 
     fun destroy() { runCatching { keyStore().deleteEntry(ALIAS) } }
@@ -63,7 +63,7 @@ internal enum class AiMessageState { COMPLETE, REPLYING, STOPPED, FAILED }
 /** One tool a reply called. What was sent to it and what it returned are never saved. */
 internal data class AiSavedTool(val server: String, val tool: String, val state: String)
 /** [files] holds the names of attached files. Their contents are never saved. */
-internal data class AiSavedMessage(val user: Boolean, val text: String, val state: AiMessageState, val note: String?, val files: List<String> = emptyList(), val tools: List<AiSavedTool> = emptyList(),
+internal data class AiSavedMessage(val user: Boolean, val text: String, val state: AiMessageState, val note: KeptText?, val files: List<String> = emptyList(), val tools: List<AiSavedTool> = emptyList(),
                                   val searches: List<AiSearchUse>? = null)
 internal data class AiSavedChat(val id: String, val title: String, val updated: Long, val pinned: Boolean = false, val search: Boolean = false)
 
@@ -79,6 +79,7 @@ internal data class AiChatSettings(val preset: String?, val instructions: String
 
 /** Saved chats, in app-private storage only. Every call belongs off the main thread. */
 internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQLiteOpenHelper(context, name, null, 4) {
+    private val resources = context.resources
     // A write-ahead log would keep deleted text until its next checkpoint.
     init { setWriteAheadLoggingEnabled(false) }
     override fun onConfigure(db: SQLiteDatabase) {
@@ -104,7 +105,7 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
     /** A reply still marked as running belongs to a process that ended. */
     fun repair() {
         writableDatabase.execSQL("UPDATE message SET state = ?, note = ? WHERE state = ?",
-            arrayOf(AiMessageState.FAILED.name, "The reply was interrupted.", AiMessageState.REPLYING.name))
+            arrayOf(AiMessageState.FAILED.name, KeptText(R.string.ai_the_reply_was_interrupted).encode(resources), AiMessageState.REPLYING.name))
     }
 
     /** Writes [messages] from [changed] on, and any earlier ones that a failed save left out. Only [setPinned] changes a pin. */
@@ -119,7 +120,7 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
         messages.drop(position).forEachIndexed { index, message ->
             db.replaceOrThrow("message", null, ContentValues().apply {
                 put("chat", chat.id); put("position", position + index); put("user", message.user)
-                put("text", message.text); put("state", message.state.name); put("note", message.note)
+                put("text", message.text); put("state", message.state.name); put("note", message.note?.encode(resources))
                 put("files", if (message.files.isEmpty()) null else JSONArray(message.files).toString())
                 put("tools", if (message.tools.isEmpty()) null else JSONArray(message.tools.map { JSONArray(listOf(it.server, it.tool, it.state)) }).toString())
                 put("searches", message.searches?.let(AiSearchUse::encode))
@@ -144,7 +145,7 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
 
     fun messages(id: String): List<AiSavedMessage> =
         readableDatabase.rawQuery("SELECT user, text, state, note, files, tools, searches FROM message WHERE chat = ? ORDER BY position", arrayOf(id)).use {
-            buildList { while (it.moveToNext()) add(AiSavedMessage(it.getInt(0) != 0, it.getString(1), AiMessageState.valueOf(it.getString(2)), it.getString(3), names(it.getString(4)), tools(it.getString(5)), it.getString(6)?.let(AiSearchUse::decode))) }
+            buildList { while (it.moveToNext()) add(AiSavedMessage(it.getInt(0) != 0, it.getString(1), AiMessageState.valueOf(it.getString(2)), it.getString(3)?.let { note -> KeptText.decode(note, resources) }, names(it.getString(4)), tools(it.getString(5)), it.getString(6)?.let(AiSearchUse::decode))) }
         }
 
     private fun names(text: String?): List<String> = if (text == null) emptyList() else JSONArray(text).run { List(length()) { getString(it) } }

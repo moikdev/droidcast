@@ -43,15 +43,15 @@ internal class McpSessions(private val secrets: McpSecrets, private val now: () 
         val endpoint = McpEndpoint.parse(server.url, server.localHttp)
         val challenge = McpOAuth.challenge(send(server.url, McpProtocol.initialize(1), readBody = false).challenge)
         val resource = McpOAuth.parseResource(document(McpOAuth.resourceMetadataUrls(endpoint, challenge))
-            ?: throw AiFailure("This server doesn't offer browser sign-in. Use a header instead."), endpoint)
+            ?: throw AiFailure(R.string.mcp_this_server_doesnt_offer_browser_sign_in_use), endpoint)
         val auth = McpOAuth.parseServer(document(McpOAuth.serverMetadataUrls(resource.issuer, endpoint))
-            ?: throw AiFailure("The sign-in service ${URI(resource.issuer).host} didn't describe itself, so Droidcast can't sign in."), resource.issuer, endpoint)
+            ?: throw AiFailure(R.string.mcp_the_sign_in_service_didnt_describe_itself_so, URI(resource.issuer).host), resource.issuer, endpoint)
         val registration = register(server, McpOAuth.resource(endpoint), auth)
         val verifier = random(); val state = random()
         val page = McpOAuth.authorizeUrl(auth, registration, McpOAuth.codeChallenge(verifier), state, McpOAuth.scope(challenge, resource, auth))
         val code = McpOAuth.callback(browser(McpSignInPage(page, URI(auth.tokenUrl).host)), state, auth)
         val token = try { exchange(registration, McpOAuth.codeGrant(code, verifier), null) }
-            catch (_: Rejected) { throw AiFailure("The sign-in service refused to finish the sign-in. Try again.") }
+            catch (_: Rejected) { throw AiFailure(R.string.mcp_the_sign_in_service_refused_to_finish_the) }
         secrets.write(registrationKey(server.id), server.url, registration.encode())
         secrets.write(tokenKey(server.id), server.url, token.encode())
     }
@@ -63,7 +63,7 @@ internal class McpSessions(private val secrets: McpSecrets, private val now: () 
             (server.clientId.isEmpty() || stored.clientId == server.clientId && stored.clientSecret == secret)) return stored
         if (server.clientId.isNotEmpty()) {
             // The secret was meant for the service it was first used with.
-            if (secret != null && stored != null && stored.issuer != auth.issuer) throw AiFailure("This server now signs in at ${URI(auth.issuer).host}. Edit it and enter the client secret for that service.")
+            if (secret != null && stored != null && stored.issuer != auth.issuer) throw AiFailure(R.string.mcp_this_server_now_signs_in_at_edit_it_and, URI(auth.issuer).host)
             return McpOAuth.typedClient(server.clientId, secret, resource, auth)
         }
         val url = auth.registerUrl ?: throw McpOAuth.notRegistered()
@@ -91,7 +91,7 @@ internal class McpSessions(private val secrets: McpSecrets, private val now: () 
             return required(server)
         }
     }
-    private fun required(server: McpServerConfig) = AiFailure("Sign in to ${server.name} in AI settings first.")
+    private fun required(server: McpServerConfig) = AiFailure(R.string.mcp_sign_in_to_in_ai_settings_first, server.name)
 
     fun signOut(id: String) { secrets.remove(tokenKey(id)); changed() }
     fun forget(id: String) = listOf(tokenKey(id), registrationKey(id), clientKey(id)).forEach(secrets::remove)
@@ -108,7 +108,7 @@ internal class McpSessions(private val secrets: McpSecrets, private val now: () 
         val (body, authorization) = McpOAuth.tokenRequest(registration, grant)
         val reply = send(registration.tokenUrl, body, "application/x-www-form-urlencoded", authorization)
         if (reply.status == 400 || reply.status == 401) throw Rejected()
-        if (!reply.ok) throw AiFailure("The sign-in service ${URI(registration.tokenUrl).host} had a problem (HTTP ${reply.status}). Try again later.")
+        if (!reply.ok) throw AiFailure(R.string.mcp_the_sign_in_service_had_a_problem_http_try, URI(registration.tokenUrl).host, reply.status)
         return McpOAuth.parseToken(reply.json, previous, now())
     }
 
@@ -138,9 +138,9 @@ internal class McpSessions(private val secrets: McpSecrets, private val now: () 
                 // Some platforms report a 401 this way when the request body was streamed.
                 val status = try { connection.responseCode } catch (failure: HttpRetryException) { return@mcpExchange Reply(failure.responseCode(), null, null) }
                 val challenge = connection.headerFields.entries.filter { it.key.equals("WWW-Authenticate", true) }.flatMap { it.value }.joinToString(", ")
-                Reply(status, challenge, if (readBody && status in 200..299) McpProtocol.json(String(readBounded(connection.inputStream, MAX_BYTES, millis, "The sign-in service"), Charsets.UTF_8)) else null)
+                Reply(status, challenge, if (readBody && status in 200..299) McpProtocol.json(String(readBounded(connection.inputStream, MAX_BYTES, millis, R.string.mcp_the_sign_in_service_sent_too_much_data_so), Charsets.UTF_8)) else null)
             }
-        } ?: throw AiFailure("$host took too long to answer. Try again.")
+        } ?: throw AiFailure(R.string.mcp_took_too_long_to_answer_try_again, host)
     }
 
     companion object {

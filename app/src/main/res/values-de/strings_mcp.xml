@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mcp_mcp_servers">MCP-Server</string>
+    <string name="mcp_not_signed_in">Nicht angemeldet</string>
+    <string name="mcp_signed_in">Angemeldet</string>
+    <string name="mcp_use">%1$s verwenden</string>
+    <string name="mcp_sign_out">Abmelden</string>
+    <string name="mcp_sign_in">Anmelden</string>
+    <string name="mcp_add_mcp_server_2">MCP-Server hinzufügen</string>
+    <string name="mcp_authentication">Authentifizierung</string>
+    <string name="mcp_header">Header</string>
+    <string name="mcp_test_connection">Verbindung testen</string>
+    <string name="mcp_dont_allow">Nicht erlauben</string>
+    <string name="mcp_allow_this_chat">Diesen Chat erlauben</string>
+    <string name="mcp_stopped">Gestoppt</string>
+    <string name="mcp_connecting">Verbindung wird hergestellt …</string>
+    <string name="mcp_sign_in_timed_out_try_again">Zeitüberschreitung bei der Anmeldung. Versuche es erneut.</string>
+    <string name="mcp_check_again">Erneut prüfen</string>
+    <string name="mcp_language_2">Sprache</string>
+    <string name="mcp_no_definition_found">Keine Definition gefunden</string>
+    <string name="mcp_copy_definition_button">Definition kopieren</string>
+    <string name="mcp_copy_definition">Definition kopieren</string>
+    <string name="mcp_ask_each_chat">Bei jedem Chat fragen</string>
+    <string name="mcp_never_allow">Nie erlauben</string>
+    <string name="mcp_unlimited">Unbegrenzt</string>
+    <string name="mcp_tool_done">Fertig</string>
+    <string name="mcp_sign_in_was_declined">Die Anmeldung wurde abgelehnt.</string>
+</resources>

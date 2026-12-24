@@ -4,7 +4,6 @@ package dev.tinycast.android
 
 import android.app.Application
 import android.view.WindowManager
-import android.text.format.DateUtils
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -58,6 +57,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
 
 internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNotNull(
     builtIn("ai-setup", R.string.commands_set_up_ai, R.string.commands_chat_and_text_actions_with_a_provider_you, icon = "command", keywords = "ai chat provider api key openai anthropic claude gemini openrouter assistant"),
@@ -94,7 +95,7 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
     // Saved chats and settings opened from a chat go back to it.
     var fromChat by rememberSaveable { mutableStateOf(false) }
     val back = { if (fromChat) { fromChat = false; store.dialog = "ai-chat" } else close() }
-    val backLabel = if (fromChat) "Back to chat" else "Back to commands"
+    val backLabel = if (fromChat) tr(R.string.ai_back_to_chat) else tr(R.string.back_to_commands)
     fun showChat() { fromChat = false; store.dialog = "ai-chat" }
     val editor = viewModel<AiEditor>()
     store.dialog?.takeIf { it.startsWith("ai-edit ") }?.let { route -> LaunchedEffect(route) { editor.open(route.removePrefix("ai-edit ")); store.dialog = "ai-library" } }
@@ -105,7 +106,7 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
             store.dialog = it
         }, close)
         "ai-chats" -> AiChatsScreen(ai, ::showChat, backLabel, back)
-        "ai-setup" -> Shell("AI settings", "AI is optional. Nothing is sent until you add a provider and use it.", back, backLabel = backLabel) {
+        "ai-setup" -> Shell(tr(R.string.commands_ai_settings), tr(R.string.ai_ai_is_optional_nothing_is_sent_until_you_add), back, backLabel = backLabel) {
             AiSetupForm(ai, { store.dialog == "ai-setup" }) { store.message = it; showChat() }
             McpSettingsSection(ai.mcp, ai.config != null)
         }
@@ -173,23 +174,23 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
     var waiting by remember(message) { mutableStateOf(false) }
     LaunchedEffect(message, message?.state) {
         if (message?.state == AiMessageState.REPLYING) waiting = true
-        else if (waiting) { waiting = false; if (message?.state == AiMessageState.COMPLETE && message.note == null) view.announceForAccessibility("Reply finished") }
+        else if (waiting) { waiting = false; if (message?.state == AiMessageState.COMPLETE && message.note == null) view.announceForAccessibility(tr(R.string.ai_reply_finished)) }
     }
-    AiFrame(chat.title ?: "AI chat", "Back to commands", close, {
-        AiIcon("menu", "Saved chats", "ai-open-chats") { go("ai-chats") }
-        AiIcon("settings", "AI settings", "ai-open-setup") { go("ai-setup") }
-        AiIcon("plus", "New chat", "ai-new", enabled = chat.messages.isNotEmpty()) { ai.newChat(); runCatching { focus.requestFocus() } }
+    AiFrame(chat.title ?: tr(R.string.commands_ai_chat), tr(R.string.back_to_commands), close, {
+        AiIcon("menu", tr(R.string.ai_saved_chats), "ai-open-chats") { go("ai-chats") }
+        AiIcon("settings", tr(R.string.commands_ai_settings), "ai-open-setup") { go("ai-setup") }
+        AiIcon("plus", tr(R.string.ai_new_chat), "ai-new", enabled = chat.messages.isNotEmpty()) { ai.newChat(); runCatching { focus.requestFocus() } }
     }) {
         ai.mcp.pendingApproval?.let { McpTrustDialog(it, ai::stop) }
         val config = ai.config
         if (chat.messages.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp)) {
-            if (config == null) Text("AI is off. Add a provider to start a chat.", fontSize = 15.sp, lineHeight = 22.sp)
+            if (config == null) Text(tr(R.string.ai_ai_is_off_add_a_provider_to_start_a_chat), fontSize = 15.sp, lineHeight = 22.sp)
             else {
-                Text("Ask a question to start.", fontSize = 15.sp, lineHeight = 22.sp)
-                Text("Your messages and this chat's history are sent to ${config.endpoint.host} (${ai.use(ai.settings(), config).model.id}) when you press Send. Chats are saved only on this device.",
+                Text(tr(R.string.ai_ask_a_question_to_start), fontSize = 15.sp, lineHeight = 22.sp)
+                Text(tr(R.string.ai_your_messages_and_this_chats_history_are, config.endpoint.host, ai.use(ai.settings(), config).model.id),
                     fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("ai-disclosure"))
                 val servers = ai.mcp.activeSlugs()
-                if (servers.isNotEmpty()) Text("Send also contacts your MCP servers (${servers.joinToString { "@$it" }}) for their tools. A tool gets what the model writes for it, and its result is sent to ${config.endpoint.host}.",
+                if (servers.isNotEmpty()) Text(tr(R.string.ai_send_also_contacts_your_mcp_servers_for, servers.joinToString { "@$it" }, config.endpoint.host),
                     fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("mcp-disclosure"))
                 AiPresetPicker(ai) { go("ai-library") }
             }
@@ -202,9 +203,9 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
         }
         HorizontalDivider(color = PaletteTheme.separator)
         Column(Modifier.fillMaxWidth().paletteFooterSurface().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            ai.problem?.let { AiNote(it, true, "ai-problem"); Spacer(Modifier.height(6.dp)) }
+            ai.problem?.let { AiNote(it.text, true, "ai-problem"); Spacer(Modifier.height(6.dp)) }
             if (config != null) AiChatOptions(ai, config)
-            if (config == null) Button(onClick = { go("ai-setup") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-set-up")) { Text("Set up AI") }
+            if (config == null) Button(onClick = { go("ai-setup") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-set-up")) { Text(tr(R.string.ai_set_up_ai)) }
             else AiFileStrip(ai, config.endpoint.host)
             if (config != null) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AiAttachButton(ai)
@@ -218,13 +219,13 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                     if (it.type == KeyEventType.KeyDown) ai.send()
                     return true
                 }
-                OutlinedTextField(message, { typed = it; if (it.text != ai.draft) { ai.draft = it.text; ai.problem = null } }, placeholder = { Text("Message", fontSize = 14.sp) }, maxLines = 5,
+                OutlinedTextField(message, { typed = it; if (it.text != ai.draft) { ai.draft = it.text; ai.problem = null } }, placeholder = { Text(tr(R.string.ai_message), fontSize = 14.sp) }, maxLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
-                    modifier = Modifier.weight(1f).paletteFocusBookmark(focus).testTag("ai-input").semantics { contentDescription = "Message" }
+                    modifier = Modifier.weight(1f).paletteFocusBookmark(focus).testTag("ai-input").semantics { contentDescription = tr(R.string.ai_message) }
                         // Gboard turns Enter into a line break before the field sees the key. Text being converted keeps its Enter.
                         .onPreInterceptKeyBeforeSoftKeyboard { !message.isConverting(view) && send(it) }.onPreviewKeyEvent(::send))
-                if (chat.replying) Button(onClick = ai::stop, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text("Stop") }
-                else Button(onClick = ai::send, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text("Send") }
+                if (chat.replying) Button(onClick = ai::stop, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text(tr(R.string.stop)) }
+                else Button(onClick = ai::send, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text(tr(R.string.ai_send)) }
             }
         }
     }
@@ -233,10 +234,10 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
 @Composable
 private fun AiQuestion(message: AiMessage) = Column(Modifier.fillMaxWidth().padding(start = 32.dp), horizontalAlignment = Alignment.End) {
     SelectionContainer {
-        Text(message.text, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.semantics { contentDescription = "You: ${message.text}" }
+        Text(message.text, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.semantics { contentDescription = tr(R.string.ai_you, message.text) }
             .background(PaletteTheme.control, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 9.dp).testTag("ai-question"))
     }
-    if (message.fileNames.isNotEmpty()) Text("Attached: ${message.fileNames.joinToString(", ")}", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp).testTag("ai-question-files"))
+    if (message.fileNames.isNotEmpty()) Text(tr(R.string.ai_attached, message.fileNames.joinToString(", ")), fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp).testTag("ai-question-files"))
 }
 
 @Composable
@@ -248,20 +249,20 @@ private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, 
     if (!message.searches.isNullOrEmpty()) Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { message.searches!!.forEach { AiSearchRow(it) } }
     if (message.state == AiMessageState.REPLYING) {
         if (message.text.isNotEmpty()) Text(message.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.testTag("ai-answer"))
-        Text("Replying…", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp).testTag("ai-replying").semantics { liveRegion = LiveRegionMode.Polite })
+        Text(tr(R.string.ai_replying), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp).testTag("ai-replying").semantics { liveRegion = LiveRegionMode.Polite })
     } else {
         if (message.text.isNotBlank()) SelectionContainer(Modifier.testTag("ai-answer")) {
             // Pictures are named, never loaded: fetching one would contact an address the model chose.
             NativeMarkdownContent(message.text, onLink = { if (it.destination.startsWith("https://") || it.destination.startsWith("http://")) runCatching { links.openUri(it.destination) } },
-                image = { picture, modifier, _ -> Text("[Image: ${picture.alternative.ifBlank { picture.source }}]", fontSize = 13.sp, color = PaletteTheme.secondary, modifier = modifier) },
+                image = { picture, modifier, _ -> Text(tr(R.string.ai_image, picture.alternative.ifBlank { picture.source }), fontSize = 13.sp, color = PaletteTheme.secondary, modifier = modifier) },
                 // About as tall as the result, so the list doesn't jump when a reply finishes or the screen rotates.
                 loading = { Text(message.text, fontSize = 14.sp, lineHeight = 22.sp) })
         }
         message.searches?.let { if (message.text.isNotBlank()) AiSources(message.text, it.isNotEmpty()) }
-        message.note?.let { AiNote(it, message.state == AiMessageState.FAILED, "ai-note") }
+        message.note?.let { AiNote(it.text, message.state == AiMessageState.FAILED, "ai-note") }
         Row {
-            if (message.text.isNotBlank()) TextButton(onClick = { copy(message.text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-copy")) { Text("Copy") }
-            if (last) TextButton(onClick = retry, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-retry")) { Text("Try again") }
+            if (message.text.isNotBlank()) TextButton(onClick = { copy(message.text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-copy")) { Text(tr(R.string.copy)) }
+            if (last) TextButton(onClick = retry, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-retry")) { Text(tr(R.string.try_again)) }
         }
     }
 }
@@ -279,47 +280,53 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
     // The list keeps its place when a chat moves to the pinned section, which would hide that section from someone at the top.
     var atTop by remember { mutableStateOf(false) }
     LaunchedEffect(chats) { if (atTop) { atTop = false; list.scrollToItem(0) } }
-    AiFrame("Saved chats", backLabel, close, { AiIcon("plus", "New chat", "ai-new") { ai.newChat(); open() } }) {
+    AiFrame(tr(R.string.ai_saved_chats), backLabel, close, { AiIcon("plus", tr(R.string.ai_new_chat), "ai-new") { ai.newChat(); open() } }) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
-            Field("Search chats", query, { query = it }, "Words in a title or message", "ai-chats-search", Modifier.padding(top = 8.dp), autoCorrect = false)
+            Field(tr(R.string.ai_search_chats), query, { query = it }, tr(R.string.ai_words_in_a_title_or_message), "ai-chats-search", Modifier.padding(top = 8.dp), autoCorrect = false)
             when {
-                chats == null -> Text("Loading chats…", fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp))
-                chats.isEmpty() -> Text(if (query.isBlank()) "No saved chats yet." else "No chats match “${query.trim()}”.", fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp).testTag("ai-chats-empty"))
+                chats == null -> Text(tr(R.string.ai_loading_chats), fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp))
+                chats.isEmpty() -> Text(if (query.isBlank()) tr(R.string.ai_no_saved_chats_yet) else tr(R.string.ai_no_chats_match, query.trim()), fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp).testTag("ai-chats-empty"))
                 else -> LazyColumn(Modifier.weight(1f).testTag("ai-chats"), list, contentPadding = PaddingValues(vertical = 8.dp)) {
                     val (pinned, others) = chats.partition { it.pinned }
                     @Composable fun ChatRow(chat: AiSavedChat) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Open chat") { ai.open(chat.id); open() }.heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp).testTag("ai-chat-row"),
+                            Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = tr(R.string.ai_open_chat)) { ai.open(chat.id); open() }.heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp).testTag("ai-chat-row"),
                                 verticalArrangement = Arrangement.Center) {
                                 Text(chat.title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(if (System.currentTimeMillis() - chat.updated < 60_000) "Just now" else DateUtils.getRelativeTimeSpanString(chat.updated).toString(), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
+                                Text(chatTime(chat.updated), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
                             }
-                            AiIcon("pin", if (chat.pinned) "Unpin ${chat.title}" else "Pin ${chat.title}", "ai-chat-pin") { atTop = !list.canScrollBackward; ai.setPinned(chat.id, !chat.pinned, query) }
-                            AiIcon("trash", "Delete ${chat.title}", "ai-chat-delete") { deleting = chat }
+                            AiIcon("pin", if (chat.pinned) tr(R.string.ai_unpin, chat.title) else tr(R.string.ai_pin, chat.title), "ai-chat-pin") { atTop = !list.canScrollBackward; ai.setPinned(chat.id, !chat.pinned, query) }
+                            AiIcon("trash", tr(R.string.ai_delete, chat.title), "ai-chat-delete") { deleting = chat }
                         }
                     }
-                    if (pinned.isNotEmpty()) item(key = "pinned") { AiChatsHeading("Pinned") }
+                    if (pinned.isNotEmpty()) item(key = "pinned") { AiChatsHeading(tr(R.string.ai_pinned)) }
                     items(pinned, key = { it.id }) { ChatRow(it) }
-                    if (pinned.isNotEmpty() && others.isNotEmpty()) item(key = "others") { AiChatsHeading("Other chats") }
+                    if (pinned.isNotEmpty() && others.isNotEmpty()) item(key = "others") { AiChatsHeading(tr(R.string.ai_other_chats)) }
                     items(others, key = { it.id }) { ChatRow(it) }
                     // Part of the list, because a footer would leave no room for results above a tablet's touch keyboard.
                     if (query.isBlank()) item(key = "all") {
-                        Text("Keeps your ${AiChatStore.MAX_CHATS} newest chats and every pinned one, on this device only.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp))
-                        if (others.isNotEmpty()) TextButton(onClick = { clearing = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-delete-all")) { Text("Delete all chats…") }
+                        Text(trCount(R.plurals.ai_keeps_your_newest_chats_and_every_pinned_one, AiChatStore.MAX_CHATS), fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp))
+                        if (others.isNotEmpty()) TextButton(onClick = { clearing = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-delete-all")) { Text(tr(R.string.ai_delete_all_chats)) }
                     }
                 }
             }
-            ai.problem?.let { AiNote(it, true, "ai-problem") }
+            ai.problem?.let { AiNote(it.text, true, "ai-problem") }
         }
         val target = deleting
         PaletteChoiceMenu(target != null, { deleting = null }, listOf(
-            PaletteChoice("ai-confirm-delete", "Delete chat", icon = "trash") { target?.let { ai.delete(it.id, query) }; deleting = null },
-            PaletteChoice("ai-keep", "Keep chat", icon = "close") { deleting = null }), title = "Delete “${target?.title.orEmpty()}”?")
+            PaletteChoice("ai-confirm-delete", tr(R.string.ai_delete_chat), icon = "trash") { target?.let { ai.delete(it.id, query) }; deleting = null },
+            PaletteChoice("ai-keep", tr(R.string.ai_keep_chat), icon = "close") { deleting = null }), title = tr(R.string.ai_delete_2, target?.title.orEmpty()))
         PaletteChoiceMenu(clearing, { clearing = false }, listOf(
-            PaletteChoice("ai-confirm-delete-all", "Delete all chats", icon = "trash") { query = ""; ai.deleteAll(); clearing = false },
-            PaletteChoice("ai-keep-all", "Keep chats", icon = "close") { clearing = false }), title = if (chats.orEmpty().any { it.pinned }) "Delete every chat that isn't pinned?" else "Delete every saved chat?")
+            PaletteChoice("ai-confirm-delete-all", tr(R.string.ai_delete_all_chats_2), icon = "trash") { query = ""; ai.deleteAll(); clearing = false },
+            PaletteChoice("ai-keep-all", tr(R.string.ai_keep_chats), icon = "close") { clearing = false }), title = if (chats.orEmpty().any { it.pinned }) tr(R.string.ai_delete_every_chat_that_isnt_pinned) else tr(R.string.ai_delete_every_saved_chat))
     }
 }
+/** "5 minutes ago" for a week, then the date. */
+private fun chatTime(updated: Long): String {
+    val age = System.currentTimeMillis() - updated
+    return if (age < 60_000) tr(R.string.ai_just_now) else if (age < 7 * 24 * 60 * 60_000L) Languages.ago(age) else DateFormat.getDateInstance(DateFormat.MEDIUM, Languages.locale).format(Date(updated))
+}
+
 @Composable
 private fun AiChatsHeading(title: String) = Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp).semantics { heading() })
 
@@ -338,8 +345,9 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     var effort by mutableStateOf<String?>(null)
     var models by mutableStateOf<List<AiModel>>(emptyList()); private set
     var choosing by mutableStateOf(false)
-    var busy by mutableStateOf<String?>(null); private set
-    var error by mutableStateOf<String?>(null)
+    /** What this form is doing, or null. */
+    var busy by mutableStateOf<KeptText?>(null); private set
+    var error by mutableStateOf<KeptText?>(null)
     init { reset() }
 
     fun reset() {
@@ -366,7 +374,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     /** The saved key stays usable only while the address is the one it was entered for. */
     val keepsKey get() = ai.config?.let { it.hasKey && it.endpoint == runCatching { endpoint() }.getOrNull() } == true
 
-    val loading get() = busy == LOADING
+    val loading get() = busy === LOADING
     fun loadModels() = work(LOADING) {
         val endpoint = endpoint()
         val listed = runCatching { ai.models(endpoint, key.trim()) }
@@ -374,21 +382,21 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
         // Another provider or address may have been entered while the list was loading.
         if (runCatching { endpoint() }.getOrNull() != endpoint) return@work
         models = listed.getOrThrow()
-        if (models.isEmpty()) error = "This provider returned no models. Type the model name instead." else choosing = true
+        if (models.isEmpty()) error = KeptText(R.string.ai_this_provider_returned_no_models_type_the) else choosing = true
     }
     /** A setup that is already being saved still finishes. */
     fun leave() { stop(); reset() }
     fun stop() { job?.cancel(); job = null; busy = null }
-    fun save(done: (String) -> Unit) = work("Saving…") {
+    fun save(done: (String) -> Unit) = work(KeptText(R.string.ai_saving)) {
         val first = ai.config == null
         val endpoint = endpoint()
         ai.configure(provider, endpoint, key.trim(), known(), effort?.takeIf { it in efforts })
         currentCoroutineContext().ensureActive() // The page may have been left meanwhile.
-        reset(); done(if (first) "AI is on" else "AI settings saved")
+        reset(); done(if (first) tr(R.string.ai_ai_is_on) else tr(R.string.ai_ai_settings_saved))
     }
-    fun remove() = work("Removing…") { ai.remove(); reset() }
+    fun remove() = work(KeptText(R.string.ai_removing)) { ai.remove(); reset() }
 
-    private fun work(label: String, block: suspend () -> Unit) {
+    private fun work(label: KeptText, block: suspend () -> Unit) {
         // Waiting for a list must not hold up a model name that was typed instead.
         if (loading) stop()
         if (busy != null) return
@@ -398,7 +406,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
             busy = null
         }
     }
-    private companion object { const val LOADING = "Loading models…" }
+    private companion object { val LOADING = KeptText(R.string.ai_loading_models) }
 }
 
 /** Without autocorrect, which changes http:// to https:// and rewrites model names. */
@@ -424,40 +432,41 @@ internal fun AiSetupForm(ai: Ai, open: () -> Boolean, saved: (String) -> Unit) {
         onDispose { if (secure) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
     val host = runCatching { AiEndpoint.parse(form.provider.format, form.address, true).host }.getOrNull()
-    Text("What you send leaves this device. ${host?.let { "$it receives" } ?: "The provider you choose receives"} your chat messages and attached files, the chat's earlier messages, any text you run an action on, text from extensions you allow, and the prompt or instructions you use with them. That provider's prices and privacy terms apply.",
+    Text(if (host != null) tr(R.string.ai_what_you_send_leaves_this_device_receives, host)
+        else tr(R.string.ai_what_you_send_leaves_this_device_the),
         fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.testTag("ai-setup-disclosure"))
     FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
         AiProvider.entries.forEach { AiChip(it.label, form.provider == it, "ai-provider-${it.id}") { form.choose(it) } }
     }
     val gap = Modifier.padding(top = 8.dp)
-    AiExactField("Address", form.address, { form.address = it; form.error = null }, "https://example.com/v1", "ai-address", gap)
+    AiExactField(tr(R.string.ai_address), form.address, { form.address = it; form.error = null }, "https://example.com/v1", "ai-address", gap)
     if (AiEndpoint.isLocalHttp(form.address)) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(form.localHttp, role = Role.Checkbox) { form.localHttp = it; form.error = null }.testTag("ai-local-http"),
         verticalAlignment = Alignment.CenterVertically) {
         Checkbox(form.localHttp, null, Modifier.padding(12.dp))
-        Text("Allow an unencrypted connection to this device. Whichever app is listening at this address receives your text.", fontSize = 13.sp, lineHeight = 19.sp)
+        Text(tr(R.string.ai_allow_an_unencrypted_connection_to_this), fontSize = 13.sp, lineHeight = 19.sp)
     }
-    OutlinedTextField(form.key, { form.key = it; form.error = null }, label = { Text("API key", fontSize = 12.sp) }, singleLine = true,
-        placeholder = { Text(if (form.keepsKey) "Saved" else "Paste your key", fontSize = 13.sp) },
-        supportingText = { Text(if (form.keepsKey) "A key is saved. Leave this empty to keep it." else "Encrypted on this device and used only with this address.") },
+    OutlinedTextField(form.key, { form.key = it; form.error = null }, label = { Text(tr(R.string.ai_api_key), fontSize = 12.sp) }, singleLine = true,
+        placeholder = { Text(if (form.keepsKey) tr(R.string.ai_saved) else tr(R.string.ai_paste_your_key), fontSize = 13.sp) },
+        supportingText = { Text(if (form.keepsKey) tr(R.string.ai_a_key_is_saved_leave_this_empty_to_keep_it) else tr(R.string.ai_encrypted_on_this_device_and_used_only_with)) },
         visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
         shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp), modifier = gap.paletteFocusBookmark().fillMaxWidth().testTag("ai-key"))
-    AiExactField("Model", form.model, { form.model = it; form.error = null }, "Model name", "ai-model", gap)
+    AiExactField(tr(R.string.ai_model), form.model, { form.model = it; form.error = null }, tr(R.string.ai_model_name), "ai-model", gap)
     TextButton(onClick = { if (form.loading) form.stop() else form.loadModels() }, enabled = form.busy == null || form.loading, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-models")) {
-        Text(if (form.loading) "Stop loading" else "Choose from the provider's list…")
+        Text(if (form.loading) tr(R.string.ai_stop_loading) else tr(R.string.ai_choose_from_the_providers_list))
     }
     PaletteChoiceMenu(form.choosing, { form.choosing = false }, form.models.map {
         PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == form.model) { form.model = it.id; form.choosing = false }
-    }, title = "Choose a model", searchable = true, list = MenuList.MODELS)
+    }, title = tr(R.string.ai_choose_a_model), searchable = true, list = MenuList.MODELS)
     AiEffortChips(form.efforts, form.effort, "ai-effort") { form.effort = it }
-    form.busy?.let { AiNote(it, false, "ai-setup-busy") }
-    form.error?.let { AiNote(it, true, "ai-setup-error") }
+    form.busy?.let { AiNote(it.text, false, "ai-setup-busy") }
+    form.error?.let { AiNote(it.text, true, "ai-setup-error") }
     Button(onClick = { form.save(saved) }, enabled = form.busy == null || form.loading, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).testTag("ai-save")) {
-        Text(if (ai.config == null) "Turn on AI" else "Save")
+        Text(if (ai.config == null) tr(R.string.ai_turn_on_ai) else tr(R.string.save))
     }
     if (ai.config != null) {
-        TextButton(onClick = { removing = true }, enabled = form.busy == null || form.loading, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-remove")) { Text("Remove provider and key…") }
+        TextButton(onClick = { removing = true }, enabled = form.busy == null || form.loading, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-remove")) { Text(tr(R.string.ai_remove_provider_and_key)) }
         PaletteChoiceMenu(removing, { removing = false }, listOf(
-            PaletteChoice("ai-confirm-remove", "Remove and turn off AI", icon = "trash") { removing = false; form.remove() },
-            PaletteChoice("ai-keep-provider", "Keep provider", icon = "close") { removing = false }), title = "Remove this provider? Saved chats stay.")
+            PaletteChoice("ai-confirm-remove", tr(R.string.ai_remove_and_turn_off_ai), icon = "trash") { removing = false; form.remove() },
+            PaletteChoice("ai-keep-provider", tr(R.string.ai_keep_provider), icon = "close") { removing = false }), title = tr(R.string.ai_remove_this_provider_saved_chats_stay))
     }
 }

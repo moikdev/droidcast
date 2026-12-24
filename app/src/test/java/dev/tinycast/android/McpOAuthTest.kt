@@ -137,7 +137,7 @@ class McpOAuthTest {
         val values = mutableMapOf<String, Pair<String, String>>()
         override fun write(serverId: String, url: String, secret: String) { values[serverId] = url to secret }
         // As with the Keystore, a value for another address can't be read.
-        override fun read(serverId: String, url: String) = values[serverId]?.let { if (it.first == url) it.second else throw AiFailure("unreadable") }
+        override fun read(serverId: String, url: String) = values[serverId]?.let { if (it.first == url) it.second else throw AiFailure(KeptText.raw("unreadable")) }
         override fun remove(serverId: String) { values.remove(serverId) }
     }
 

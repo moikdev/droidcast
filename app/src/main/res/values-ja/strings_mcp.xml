@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mcp_mcp_servers">MCPサーバ</string>
+    <string name="mcp_not_signed_in">サインインしていません</string>
+    <string name="mcp_signed_in">サインイン済み</string>
+    <string name="mcp_use">%1$s を使う</string>
+    <string name="mcp_sign_out">サインアウト</string>
+    <string name="mcp_sign_in">サインイン</string>
+    <string name="mcp_add_mcp_server_2">MCPサーバを追加</string>
+    <string name="mcp_authentication">認証</string>
+    <string name="mcp_header">ヘッダ</string>
+    <string name="mcp_test_connection">接続をテスト</string>
+    <string name="mcp_dont_allow">許可しない</string>
+    <string name="mcp_allow_this_chat">このチャットを許可</string>
+    <string name="mcp_stopped">停止中</string>
+    <string name="mcp_connecting">接続中…</string>
+    <string name="mcp_sign_in_timed_out_try_again">サインインがタイムアウトしました。もう一度お試しください。</string>
+    <string name="mcp_check_again">再確認</string>
+    <string name="mcp_language_2">言語</string>
+    <string name="mcp_no_definition_found">定義が見つかりません</string>
+    <string name="mcp_copy_definition_button">定義をコピー</string>
+    <string name="mcp_copy_definition">定義をコピー</string>
+    <string name="mcp_ask_each_chat">チャットごとに確認</string>
+    <string name="mcp_never_allow">許可しない</string>
+    <string name="mcp_unlimited">無制限</string>
+    <string name="mcp_tool_done">完了</string>
+    <string name="mcp_sign_in_was_declined">サインインが拒否されました。</string>
+</resources>

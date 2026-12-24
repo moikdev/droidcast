@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -7,17 +8,23 @@ import androidx.compose.runtime.setValue
 internal enum class TextInputOrigin { SELECTION, SHARE }
 internal data class TextInputTarget(val extensionId: String, val commandName: String)
 
-internal enum class TextInputProblem(val message: String) {
-    MISSING("No text was provided. Select or share text and try again."),
-    INVALID_TYPE("Droidcast needs plain text. Select or share text and try again."),
-    TOO_LONG("This text is too long. Select a shorter passage and try again."),
-    EXPIRED("This text review has ended. Select or share text again."),
-    NO_COMMAND("Choose an extension command before running this text."),
-    CHANGED_COMMAND("The chosen command changed. Review it and try again."),
-    UNAVAILABLE("No reviewed text is available for this command. Select or share text, then choose Run.")
+internal enum class TextInputProblem(@StringRes private val id: Int) {
+    MISSING(R.string.ai_no_text_was_provided_select_or_share_text),
+    INVALID_TYPE(R.string.ai_droidcast_needs_plain_text_select_or_share),
+    TOO_LONG(R.string.ai_this_text_is_too_long_select_a_shorter),
+    EXPIRED(R.string.ai_this_text_review_has_ended_select_or_share),
+    NO_COMMAND(R.string.ai_choose_an_extension_command_before_running),
+    CHANGED_COMMAND(R.string.ai_the_chosen_command_changed_review_it_and_try),
+    UNAVAILABLE(R.string.ai_no_reviewed_text_is_available_for_this);
+
+    val kept get() = KeptText(id)
+    val message get() = kept.text
 }
 
-internal class TextInputRejected(val problem: TextInputProblem) : IllegalArgumentException(problem.message)
+/** Its message can reach an extension's code, so that stays English. */
+internal class TextInputRejected(val problem: TextInputProblem) : IllegalArgumentException() {
+    override val message get() = problem.kept.english
+}
 
 /** Pending text is separate from the capability handed to an approved invocation. */
 internal class TextInputPreview internal constructor(text: String, val origin: TextInputOrigin, val readOnly: Boolean) {

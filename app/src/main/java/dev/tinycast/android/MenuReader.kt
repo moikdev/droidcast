@@ -1,5 +1,7 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
+
 /** What Android reports about one on-screen element. This seam lets the rules below run in unit tests. */
 internal interface ScreenElement {
     /** A password or text field. Nothing in it is read. */
@@ -19,7 +21,10 @@ internal interface ScreenElement {
     fun refresh(): Boolean
 }
 
-internal enum class MenuActionKind(val verb: String) { TAP("Tap"), HOLD("Touch and hold"), CUSTOM("Run app action") }
+internal enum class MenuActionKind(@StringRes private val title: Int) {
+    TAP(R.string.mcp_tap), HOLD(R.string.mcp_touch_and_hold), CUSTOM(R.string.mcp_run_app_action);
+    val verb get() = tr(title)
+}
 
 /** One thing the app in front lets you do. Two readings describe the same control only if every field is equal. */
 internal data class MenuAction(

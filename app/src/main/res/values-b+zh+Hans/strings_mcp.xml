@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mcp_mcp_servers">MCP 服务器</string>
+    <string name="mcp_not_signed_in">未登录</string>
+    <string name="mcp_signed_in">已登录</string>
+    <string name="mcp_use">使用 %1$s</string>
+    <string name="mcp_sign_out">退出登录</string>
+    <string name="mcp_sign_in">登录</string>
+    <string name="mcp_add_mcp_server_2">添加 MCP 服务器</string>
+    <string name="mcp_authentication">身份验证</string>
+    <string name="mcp_header">标头</string>
+    <string name="mcp_test_connection">测试连接</string>
+    <string name="mcp_dont_allow">不允许</string>
+    <string name="mcp_allow_this_chat">允许此聊天</string>
+    <string name="mcp_stopped">已停止</string>
+    <string name="mcp_connecting">正在连接…</string>
+    <string name="mcp_sign_in_timed_out_try_again">登录超时。请重试。</string>
+    <string name="mcp_check_again">再次检查</string>
+    <string name="mcp_language_2">语言</string>
+    <string name="mcp_no_definition_found">未找到释义</string>
+    <string name="mcp_copy_definition_button">拷贝释义</string>
+    <string name="mcp_copy_definition">拷贝释义</string>
+    <string name="mcp_ask_each_chat">每个聊天都询问</string>
+    <string name="mcp_never_allow">永不允许</string>
+    <string name="mcp_unlimited">不限</string>
+    <string name="mcp_tool_done">完成</string>
+    <string name="mcp_sign_in_was_declined">登录被拒绝。</string>
+</resources>

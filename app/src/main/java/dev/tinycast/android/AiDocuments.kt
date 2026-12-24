@@ -20,33 +20,33 @@ internal object AiDocuments {
     fun isPdf(name: String, type: String?) = name.endsWith(".pdf", true) || AiFiles.isImage(name, null) == null && type == TYPE
 
     /** Why this model can't be sent a PDF, or null. An OpenAI-format server that never implemented the part may bill the upload before refusing it. */
-    fun problem(provider: AiProvider, model: AiModel): String? = when (provider) {
-        AiProvider.OPENAI, AiProvider.ANTHROPIC -> if (model.documents == false) "${model.id} doesn't accept PDF files. Choose another model in AI settings or a preset." else null
+    fun problem(provider: AiProvider, model: AiModel): KeptText? = when (provider) {
+        AiProvider.OPENAI, AiProvider.ANTHROPIC -> if (model.documents == false) KeptText(R.string.ai_doesnt_accept_pdf_files_choose_another_model, model.id) else null
         AiProvider.OPENROUTER -> when (model.documents) {
             true -> null
-            false -> "${model.id} doesn't accept PDF files. Choose another model in AI settings or a preset."
-            null -> "Droidcast doesn't know whether ${model.id} accepts PDF files. Choose it again from the provider's list."
+            false -> KeptText(R.string.ai_doesnt_accept_pdf_files_choose_another_model, model.id)
+            null -> KeptText(R.string.ai_droidcast_doesnt_know_whether_accepts_pdf, model.id)
         }
-        AiProvider.GEMINI, AiProvider.CUSTOM -> "Droidcast can send PDF files only to OpenAI, Anthropic and OpenRouter. Attach the text or pictures of the pages instead."
+        AiProvider.GEMINI, AiProvider.CUSTOM -> KeptText(R.string.ai_droidcast_can_send_pdf_files_only_to_openai)
     }
 
     /** Refuses a PDF that would take the message over a limit, counting the ones already attached. */
     fun admit(file: AiFile, attached: List<AiFile>) {
         val all = attached.filter { it.pdf != null } + file
-        if (all.sumOf { it.pdf!!.size.toLong() } > MAX_BYTES) throw AiFailure("${file.name} wasn't added. The PDF files in one message can be up to ${MAX_BYTES / 1024 / 1024} MB together.")
-        if (all.sumOf { it.pages } > MAX_PAGES) throw AiFailure("${file.name} has ${file.pages} pages and wasn't added. The PDF files in one message can have up to $MAX_PAGES pages together.")
+        if (all.sumOf { it.pdf!!.size.toLong() } > MAX_BYTES) throw AiFailure(R.string.ai_wasnt_added_the_pdf_files_in_one_message_can, file.name, MAX_BYTES / 1024 / 1024)
+        if (all.sumOf { it.pages } > MAX_PAGES) throw AiFailure(KeptText.count(R.plurals.ai_has_pages_and_wasnt_added_the_pdf_files_in, file.pages, file.name, MAX_PAGES))
     }
 
     /** Runs off the main thread. */
     fun read(context: Context, name: String, bytes: ByteArray): AiFile {
-        if (bytes.size > MAX_BYTES) throw AiFailure("$name is too large. A PDF can be up to ${MAX_BYTES / 1024 / 1024} MB.")
+        if (bytes.size > MAX_BYTES) throw AiFailure(R.string.ai_is_too_large_a_pdf_can_be_up_to_mb, name, MAX_BYTES / 1024 / 1024)
         val pages = if (!readerWorks(context)) {
-            if (!String(bytes, 0, minOf(bytes.size, 1024), Charsets.ISO_8859_1).contains("%PDF-")) throw AiFailure("$name isn't a PDF that this device can read.")
+            if (!String(bytes, 0, minOf(bytes.size, 1024), Charsets.ISO_8859_1).contains("%PDF-")) throw AiFailure(R.string.ai_isnt_a_pdf_that_this_device_can_read, name)
             0 // The provider still checks its own limit.
-        } else try { pages(context, bytes).also { if (it == 0) throw AiFailure("$name has no pages.") } }
+        } else try { pages(context, bytes).also { if (it == 0) throw AiFailure(R.string.ai_has_no_pages, name) } }
             catch (failure: AiFailure) { throw failure }
-            catch (_: SecurityException) { throw AiFailure("$name needs a password. Attach a copy without one.") }
-            catch (_: Exception) { throw AiFailure("$name isn't a PDF that this device can read.") }
+            catch (_: SecurityException) { throw AiFailure(R.string.ai_needs_a_password_attach_a_copy_without_one, name) }
+            catch (_: Exception) { throw AiFailure(R.string.ai_isnt_a_pdf_that_this_device_can_read, name) }
         // OpenAI tells the kind of file from its name.
         return AiFile(if (name.endsWith(".pdf", true)) name else "$name.pdf", pdf = bytes, pages = pages)
     }
