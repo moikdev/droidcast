@@ -4,6 +4,7 @@ package dev.tinycast.android
 
 import android.os.Build
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.view.ViewTreeObserver
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
@@ -226,6 +227,7 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
     }
     val changed by rememberUpdatedState(openChanged)
     val ownerView = LocalView.current
+    val keyboardBack = rememberKeyboardBack()
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     var restore by remember { mutableStateOf(false) }
     DisposableEffect(store, menus) {
@@ -266,8 +268,7 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
                         if (store.dialog == "emoji") store.emoji.query.length else store.query.length)
                     // The platform can deliver Back to the activity while the IME
                     // is still visible after focus transfers between two editors.
-                    if (menus.current?.searchable == true && ownerView.rootImeVisible() == true) {
-                        ViewCompat.getWindowInsetsController(ownerView)?.hide(WindowInsetsCompat.Type.ime())
+                    if (menus.current?.searchable == true && keyboardBack.take()) {
                         PaletteBackTrace.handler("menu-hide-ime", true, null)
                     } else {
                         menus.dismiss()
@@ -332,6 +333,37 @@ internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, 
         if (expanded) menus.open(PaletteMenus.Request(owner, options, anchor, heading, dismiss, returnTarget, searchable))
         onDispose { menus.remove(owner) }
     }
+}
+
+/**
+ * Back belongs to a visible keyboard first. A route opened while the keyboard is up registers its
+ * callback above the platform's, so it has to give that press back.
+ *
+ * Android accepts a request to hide a keyboard without saying whether it will: in split screen the visible
+ * keyboard can belong to the other app. So one press asks, and if the keyboard is still there the next one leaves.
+ */
+internal class KeyboardBack(private val visible: () -> Boolean, private val hide: () -> Boolean) {
+    private var asked = false
+    /** True when this press was spent on hiding the keyboard. */
+    fun take(): Boolean {
+        if (!visible()) { asked = false; return false }
+        if (asked) return false
+        asked = hide()
+        return asked
+    }
+    fun keyboardHidden() { asked = false }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun rememberKeyboardBack(): KeyboardBack {
+    val view = LocalView.current
+    val back = remember(view) { KeyboardBack({ view.hasWindowFocus() && view.rootImeVisible() == true }) {
+        view.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken, 0)
+    } }
+    val visible = WindowInsets.isImeVisible
+    LaunchedEffect(back, visible) { if (!visible) back.keyboardHidden() }
+    return back
 }
 
 private fun View.rootImeVisible(): Boolean? =
@@ -457,7 +489,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                         Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically) {
                         BasicTextField(menus.query,menus::search,singleLine=true,
                             textStyle=TextStyle(color=PaletteTheme.ink,fontSize=if(sheet) 15.sp else 13.sp,lineHeight=if(sheet) 20.sp else 18.sp),cursorBrush=SolidColor(PaletteTheme.accent),
-                            keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search,showKeyboardOnFocus=keyboardRequested),
+                            keyboardOptions=KeyboardOptions(autoCorrectEnabled=false,imeAction=ImeAction.Search,showKeyboardOnFocus=keyboardRequested),
                             keyboardActions=KeyboardActions(onSearch={ menus.activateSelected(request, opening) }),
                             modifier=Modifier.weight(1f).heightIn(min=48.dp).focusRequester(focus).testTag("inline-menu-search"),
                             decorationBox={ inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.CenterStart) {
