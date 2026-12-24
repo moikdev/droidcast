@@ -38,7 +38,10 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
         // These reach files, app data or code instead of a screen that expects links.
         private val blocked = setOf("android-app", "android.resource", "blob", "content", "data", "file", "filesystem", "jar", "javascript", "vbscript", "view-source")
         private val schemePattern = Regex("[A-Za-z][A-Za-z0-9+.-]+")
-        /** Longer than any package Android installs, so a hostile link cannot exhaust the pattern's stack. */
+        /**
+         * Longer than any package Android installs, so a hostile link cannot exhaust the pattern's stack.
+         * Apps often use their package as a scheme, so this limits the scheme too: messages show it.
+         */
         private const val MAX_PACKAGE = 255
         private val packagePattern = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
         private val hostAndPort = Regex("\\d{1,5}([/?#].*)?", RegexOption.DOT_MATCHES_ALL)
@@ -49,7 +52,7 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
             val scheme = written.lowercase(Locale.ROOT)
             // `localhost:8080` and `example.com:8080` have the shape of a scheme.
             val address = (scheme == "localhost" || '.' in scheme) && hostAndPort.matches(rest)
-            require(schemePattern.matches(written) && rest.isNotBlank() && !address) {
+            require(written.length <= MAX_PACKAGE && schemePattern.matches(written) && rest.isNotBlank() && !address) {
                 "Start the link with https://, or with an app link such as mailto: or tel:"
             }
             require(scheme !in blocked) { "Droidcast does not open $scheme: links" }

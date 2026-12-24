@@ -5,7 +5,7 @@ Text and images you choose to keep. Tracked in [#14](https://github.com/moikdev/
 Android lets an app read the clipboard only while its own window is in front, so Droidcast has no automatic history. Nothing is saved until you ask.
 
 - **Save clipboard** keeps the text or image you just copied. Sharing an image to Droidcast opens the same screen: check the picture, change the name, then **Save image**. Shared or selected text still goes through [its own review](REVIEWED-TEXT-INPUT.md). Content its app marked as sensitive, as password managers do, is not saved.
-- **Search saved clips** lists the collection. The button above the list shows all types, or only text, links, images or colors. Search covers names and saved text.
+- **Search saved clips** lists the collection. The button above the list shows all types, or only text, links, images or colors. Search covers names and saved text, including a first `#`, `@`, `:` or `>`, which elsewhere picks a category.
 - Enter or a tap copies. Actions adds pin, alias, keyboard shortcut and delete for every clip, and:
   - text: **Open link** when it is a web address, **Share text**, **Edit saved clip**
   - images: **Preview image**, **Rename image**, **Share image**
