@@ -74,11 +74,10 @@ internal object CalcBases {
         val source = tokens.take(connector)
         val literal = source.singleOrNull() as? CalcToken.Radix
         if (literal != null) return write(literal.value, base, name(literal.base))
-        val value = CalcParser.scalar(source) ?: return null
+        // Every digit counts here, so nothing that was rounded on the way is written.
+        val parser = CalcParser(source)
+        val value = parser.parse()?.takeIf { it.unit == null && !it.isTruth && parser.exact }?.plain ?: return null
         if (value != floor(value) || abs(value) > CalcFormat.EXACT) return null
-        // From 2^53 on, a sum or a longer number may have been rounded, and every digit counts here.
-        val numbers = source.filterIsInstance<CalcToken.Number>()
-        if (numbers.any { it.rounded } || (abs(value) == CalcFormat.EXACT && numbers.size > 1)) return null
         return write(abs(value).toULong(), base, "Decimal", if (value < 0) "-" else "")
     }
 
@@ -125,7 +124,7 @@ internal object CalcNumberForm {
         val whole = floor(hundredths / 360_000)
         val minutes = floor((hundredths - whole * 360_000) / 6000)
         val seconds = (hundredths - whole * 360_000 - minutes * 6000) / 100
-        return (if (value < 0) "-" else "") + listOf(whole, minutes, seconds).withIndex().joinToString("") { (i, part) -> CalcFormat.display(part) + marks[i] }
+        return (if (value < 0 && hundredths > 0) "-" else "") + listOf(whole, minutes, seconds).withIndex().joinToString("") { (i, part) -> CalcFormat.display(part) + marks[i] }
     }
 }
 
@@ -139,7 +138,7 @@ internal object CalcRounding {
     fun evaluate(tokens: CalcTokens): CalcAnswer? = if (tokens.none { it.name in keywords }) null else fraction(tokens) ?: rounded(tokens)
 
     private enum class Way(val apply: (Double) -> Double) {
-        UP(Math::ceil), DOWN(Math::floor), NEAREST({ if (it < 0) -floor(-it + .5) else floor(it + .5) })
+        UP({ Math.ceil(CalcMath.settled(it)) }), DOWN({ floor(CalcMath.settled(it)) }), NEAREST(CalcMath::round)
     }
     private fun way(token: CalcToken?) = when (token.name) { "up" -> Way.UP; "down" -> Way.DOWN; else -> null }
 
@@ -189,7 +188,7 @@ internal object CalcRounding {
     private fun fraction(tokens: CalcTokens): CalcAnswer? {
         val mixes = tokens.any { it.name == "mixed" }
         val value = (if (mixes) mixed else fractions).match(tokens)?.let { CalcParser.scalar(it[0]) } ?: return null
-        val (top, bottom) = simplest(abs(value)) ?: return null
+        val (top, bottom) = simplest(abs(value))?.takeIf { it.first > 0 || value == 0.0 } ?: return null
         val text = if (bottom == 1L) "$top" else if (mixes && top > bottom) "${top / bottom} ${top % bottom}/$bottom" else "$top/$bottom"
         return CalcAnswer((if (value < 0) "-" else "") + text, "Expression", "Fraction")
     }
