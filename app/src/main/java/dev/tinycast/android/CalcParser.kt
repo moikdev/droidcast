@@ -44,8 +44,11 @@ internal object CalcMath {
     private fun cosine(angle: Double) = zeroed(Math.cos(angle), angle)
     private fun zeroed(value: Double, angle: Double) = if (abs(value) < minOf(Math.ulp(angle), 1e-9)) 0.0 else value
 
-    /** [a] + [b], where what is left of `0.1 + 0.2 - 0.3` is only binary rounding and counts as nothing. */
-    fun sum(a: Double, b: Double): Double = (a + b).let { if (abs(it) < 1e-9 && abs(it) < 5e-16 * maxOf(abs(a), abs(b))) 0.0 else it }
+    /** [a] + [b], where what is left of `0.1 + 0.2 - 0.3` is only binary rounding and counts as nothing. An amount [converted] from another unit was rounded more often. */
+    fun sum(a: Double, b: Double, converted: Boolean = false): Double = (a + b).let {
+        val size = maxOf(abs(a), abs(b))
+        if (if (converted) abs(it) < 4e-15 * size else abs(it) < 1e-9 && abs(it) < 5e-16 * size) 0.0 else it
+    }
 
     /** 170 is the last factorial a double can hold. */
     fun factorial(value: Double): Double? = if (value == Math.rint(value) && value in 0.0..170.0) (2..value.toInt()).fold(1.0) { product, next -> product * next } else null
@@ -183,7 +186,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
             CalcOp.POWER -> if (right.unit == null) power(left, right.plain) else null
             else -> if (op.compares) {
                 val other = comparable(right, left) ?: return null
-                val order = CalcMath.sum(left.plain, -other).compareTo(0.0)
+                val order = CalcMath.sum(left.plain, -other, left.unit !== right.unit).compareTo(0.0)
                 val holds = when (op) {
                     CalcOp.EQUAL -> order == 0; CalcOp.NOT_EQUAL -> order != 0; CalcOp.LESS -> order < 0
                     CalcOp.GREATER -> order > 0; CalcOp.LESS_EQUAL -> order <= 0; else -> order >= 0
@@ -202,7 +205,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
         if (a == null || b == null) return if (written) CalcValue(CalcMath.sum(left.plain, sign * right.plain), a ?: b) else null
         if (!a.fits(b) || (a.kind == UnitKind.TEMPERATURE && a.symbol != b.symbol)) return fail()
         // `5 ft 3 in` is one amount, written largest unit first and answered in it. A sum is answered in its last unit.
-        if (written) return CalcUnits.convert(left.amount, a, b)?.let { CalcValue(CalcMath.sum(it, sign * right.amount), b) }
+        if (written) return CalcUnits.convert(left.amount, a, b)?.let { CalcValue(CalcMath.sum(it, sign * right.amount, a !== b), b) }
         return if (b.factor >= a.factor) null else CalcUnits.convert(right.amount, b, a)?.let { CalcValue(left.amount + it, a) }
     }
 
@@ -215,7 +218,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
             return derived(left.plain / (right.plain * b.factor), CalcUnits.base[unit.dimension] ?: unit)
         }
         if (!a.fits(b)) return combine(left, right, true)?.copy(fuelRatio = setOf(a.kind, b.kind) == setOf(UnitKind.VOLUME, UnitKind.LENGTH))
-        return if (a.kind == UnitKind.TEMPERATURE) fail() else CalcValue(left.amount * a.factor / (right.amount * b.factor))
+        return if (a.kind == UnitKind.TEMPERATURE) fail() else if (CalcUnits.convert(1.0, b, a) == null) null else CalcValue(left.amount * a.factor / (right.amount * b.factor))
     }
 
     private fun combine(left: CalcValue, right: CalcValue, dividing: Boolean): CalcValue? {
@@ -278,7 +281,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
             is CalcToken.Sign -> return when (token.op) {
                 CalcOp.OPEN -> grouped()
                 CalcOp.ADD -> { at++; sum(UNARY)?.takeIf { !it.isTruth } }
-                CalcOp.SUBTRACT -> { at++; sum(UNARY)?.takeIf { !it.isTruth }?.let { CalcValue(-it.plain, it.unit) } }
+                CalcOp.SUBTRACT -> { at++; sum(UNARY)?.takeIf { !it.isTruth }?.let { it.copy(amount = -it.amount) } }
                 CalcOp.NOT -> { at++; sum(UNARY)?.takeIf { it.unit == null && !it.isTruth }?.let { CalcMath.bitwise(CalcOp.NOT, it.plain) }?.let { CalcValue(it) } }
                 else -> null
             }
@@ -305,7 +308,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
         if (function != null) {
             at++
             operations++
-            val value = argument() ?: return null
+            val value = argument(name in CalcMath.ofAngles) ?: return null
             if (name == "log" && name() == "base") {
                 at++
                 val base = argument()?.takeIf { it.unit == null && value.unit == null } ?: return null
@@ -324,7 +327,22 @@ internal class CalcParser(private val tokens: CalcTokens) {
         if (op(at - 1) != CalcOp.DIVIDE) return null
         return CalcUnits.byName[name]?.let { at++; units++; CalcValue(1.0, it) }
     }
-    private fun argument() = if (depth >= DEPTH) null else { depth++; operand().also { depth-- }?.takeIf { !it.isTruth }?.let(::cancelled) }
+
+    /** Without brackets, a function takes the powers and constants written after it: `ln e^2` and `cos 2pi`, and of an [angle] also `sin pi/2`. */
+    private fun argument(angle: Boolean = false): CalcValue? {
+        if (depth >= DEPTH) return null
+        depth++
+        try {
+            if (op() == CalcOp.OPEN) return operand()?.takeIf { !it.isTruth }?.let(::cancelled)
+            var value = cancelled(sum(POWER)?.takeIf { !it.isTruth } ?: return null)
+            while (name() in CalcMath.constants) value = CalcValue(value.plain * (sum(POWER) ?: return null).plain, value.unit)
+            if (angle && op() == CalcOp.DIVIDE && name(at - 1) in circles) {
+                at++
+                value = CalcValue(value.plain / ((sum(POWER) ?: return null).takeIf { it.isNumber && it.amount != 0.0 } ?: return null).amount, value.unit)
+            }
+            return value
+        } finally { depth-- }
+    }
 
     private fun list(name: String): CalcValue? {
         at += 2
@@ -403,6 +421,8 @@ internal class CalcParser(private val tokens: CalcTokens) {
         /** `2 * 5 km in mi` converts the product, `5 ft 3 in in cm` the height. */
         private const val CONVERSION = 15
         private const val UNARY = 25
+        private const val POWER = 30
+        private val circles = setOf("pi", "π", "tau", "τ")
         private const val DEPTH = 64
         private val roots = setOf("square", "cube")
 
