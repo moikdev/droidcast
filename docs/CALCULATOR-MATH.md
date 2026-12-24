@@ -37,10 +37,10 @@ Text that only looks like a sum is still a search: a number, one amount (`5ft`),
 | | Cases |
 | --- | --- |
 | Same before this change | 839 |
-| **Same now** | **1,562** |
-| Different now | 138 |
+| **Same now** | **1,561** |
+| Different now | 139 |
 
-The test fails if any of these 138 changes:
+The test fails if any of these 139 changes:
 
 | Cases | Difference | Why |
 | --- | --- | --- |
@@ -49,6 +49,7 @@ The test fails if any of these 138 changes:
 | 24 | `= 24px` stays `24px`; Tinycast converts it to `1.5 rem` | An answer put back in the search bar must not change |
 | 2 | `pi` and `e` answer by themselves | Droidcast already did this |
 | 2 | `time in tokyo - 2` has no `(tomorrow)` when it is still today there | Droidcast counts from today, Tinycast from the day the shift lands on |
+| 1 | `hrs till july` shows the day beside both times | Two clock times do not say that the count ends on another day |
 | 1 | `chinese new year 2027` has no answer | Needs an astronomical calendar |
 
 Also different, outside those counts:
