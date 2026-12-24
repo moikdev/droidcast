@@ -13,6 +13,7 @@ import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -154,6 +155,59 @@ class AiLibraryDeviceTest {
         assertTrue("An unchanged action must not be stored", library.content.actions.isEmpty())
     }
 
+    @Test fun aChangedSummarizePromptIsSentWithoutTheOriginalRequest() {
+        setUp()
+        fun message(): String {
+            run("ai-summarize")
+            compose.onNodeWithTag("text-action-input").performTextReplacement("hello")
+            answer("Done"); compose.onNodeWithTag("text-action-run").performClick(); shows("text-action-result", "Done")
+            return sent().message(1).getString("content")
+        }
+        assertEquals("Summarize the text below.\nText:\nhello", message())
+        compose.runOnUiThread { library.save(AiPrompt("ai-summarize", "Summarize", "List the names in the text.")); store.reset() }
+        assertEquals("Text:\nhello", message())
+    }
+
+    /** The end of the form is below the screen on a phone with a large font. Run it at that size too. */
+    @Test fun aSaveErrorIsOnTheScreenBesideTheButton() {
+        setUp(); run("ai-new-action")
+        compose.onNodeWithTag("ai-edit-save").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("ai-edit-error").assertIsDisplayed().assertTextEquals("Give it a name first")
+        compose.onNodeWithTag("ai-edit-save").assertIsDisplayed()
+    }
+
+    @Test fun aModelTypedForOneProviderIsNotSavedForAnother() {
+        setUp(); run("ai-new-action")
+        field("ai-edit-name").performTextReplacement("Friendlier"); field("ai-edit-text").performTextReplacement("Make it friendlier.")
+        field("ai-edit-model").performTextReplacement("mock-other")
+        setUp(AiProvider.OPENAI, AiModel("gpt-4o", "gpt-4o"))
+        compose.onNodeWithTag("ai-edit-model").assert(hasText("mock-other").not())
+        field("ai-edit-name").assertTextContains("Friendlier")
+        tap("ai-edit-save")
+        assertNull(library.actions.last { it.name == "Friendlier" }.choice)
+    }
+
+    @Test fun aChosenPresetSurvivesTheProcessTogetherWithTheDraft() {
+        setUp()
+        compose.runOnUiThread { library.save(AiPrompt("ai-preset:trip", "Travel", "Plan trips.")) }
+        run("ai-chat"); answer("Hi"); send("An older chat"); shows("ai-answer", "Hi"); sent()
+        compose.onNodeWithTag("ai-new").performClick()
+        tap("ai-preset"); compose.onNodeWithTag("ai-preset:trip").performClick()
+        compose.onNodeWithTag("ai-input").performTextReplacement("Not sent yet")
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        // What the next process starts with, once it has read its saved chats.
+        fun next(): Ai = compose.runOnUiThread { Ai::class.java.getDeclaredConstructor(android.app.Application::class.java).apply { isAccessible = true }.newInstance(context.applicationContext) as Ai }
+            .also { compose.waitUntil(10_000) { it.hasChats }; Thread.sleep(300); compose.waitForIdle() }
+        next().let {
+            assertEquals("Not sent yet", it.draft); assertEquals("Travel", it.preset?.name)
+            assertTrue("The draft must not land in the older chat", it.chat.messages.isEmpty())
+        }
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        answer("Where to?"); compose.onNodeWithTag("ai-send").performClick(); shows("ai-answer", "Where to?")
+        assertEquals("Plan trips.", sent().message(0).get("content"))
+        next().let { assertNull("A started chat must not leave its preset behind", it.preset); assertEquals("Travel", it.chat.settings?.preset) }
+    }
+
     @Test fun anEditableSelectionIsComparedBeforeItIsReplaced() {
         setUp()
         compose.runOnUiThread { library.save(AiPrompt("ai-action:shout", "Shout", "Use capitals.")) }
@@ -274,6 +328,7 @@ class AiLibraryDeviceTest {
         replies += "400 Bad Request" to """{"error":{"message":"image input is not supported"}}"""
         send("What is this?")
         shows("ai-note", "This model may not accept images."); shows("ai-note", "image input is not supported")
+        shows("ai-note", "Start a new chat with another model, or send the message without images.") // This one keeps its model.
         assertTrue(ai.files.isEmpty())
         compose.onNodeWithTag("ai-messages").performScrollToNode(hasTestTag("ai-question-files"))
         shows("ai-question-files", "Attached: cat.png, shopping.kt")
@@ -315,6 +370,13 @@ class AiLibraryDeviceTest {
         assertThrows(AiFailure::class.java) { runBlocking { AiFiles.read(context, Uri.parse("content://$own/a.txt")) } }
         val hidden = assertThrows(AiFailure::class.java) { runBlocking { AiFiles.read(context, Uri.parse("content://0@$own/a.txt")) } }
         assertEquals("This file can't be attached.", hidden.message)
+        // Another model in AI settings doesn't reach a chat that has started, so the advice must differ.
+        answer("Hi"); send("Hello"); shows("ai-answer", "Hi")
+        setUp(model = AiModel("mock-chat", "mock-chat"))
+        attach("cat.png")
+        shows("ai-problem", "text-only doesn't accept images, and this chat keeps its model. Start a new chat with another one.")
+        compose.onNodeWithTag("ai-new").performClick(); attach("cat.png")
+        assertEquals(listOf("cat.png"), ai.files.map { it.name })
     }
 
     @Test fun aFileStillBeingReadIsDroppedWhenAiIsTurnedOff() {
