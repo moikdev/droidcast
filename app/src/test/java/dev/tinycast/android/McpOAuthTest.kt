@@ -280,10 +280,11 @@ class McpOAuthTest {
     }
 
     @Test fun aTokenNeverReachesAnotherServer() = runBlocking {
-        val mock = mock(); val other = mock(); val secrets = Memory(); val sessions = McpSessions(secrets)
+        val mock = mock(); val other = mock(); val secrets = Memory(); val sessions = McpSessions(secrets, current = { it.url == mock.config.url })
         sessions.signIn(mock.config, approve)
         // The same saved server with another address, and a registration made for another server.
         assertTrue(failure { client(other, sessions).listTools(other.config) }.contains("Sign in"))
+        assertTrue("A request from before an edit ended the sign-in", "token:s1" in secrets.values)
         secrets.write("registration:s1", mock.config.url, McpRegistration.decode(secrets.values["registration:s1"]!!.second)!!.copy(resource = "${other.base}/mcp").encode())
         assertTrue(failure { client(mock, sessions).listTools(mock.config) }.contains("Sign in"))
         assertTrue(other.seen.isEmpty())
@@ -291,6 +292,37 @@ class McpOAuthTest {
         mock.answers["/mcp"] = { it.responseHeaders.add("Location", "${other.base}/mcp"); it.reply(307, "") }
         assertTrue(failure { client(mock, sessions).listTools(mock.config) }.contains("another host"))
         assertTrue(other.seen.isEmpty())
+    }
+
+    @Test fun aSignInThatCantBeReadAnyMoreCountsAsSignedOut() = runBlocking {
+        for (lost in listOf("token:s1", "registration:s1")) {
+            val mock = mock(); val secrets = Memory(); var told = 0; val sessions = McpSessions(secrets) { told++ }
+            sessions.signIn(mock.config, approve)
+            secrets.values[lost] = "another key" to ""
+            assertEquals("Sign in to Docs in AI settings first.", failure { client(mock, sessions).listTools(mock.config) })
+            assertFalse("$lost: Settings would still offer only Sign out", "token:s1" in secrets.values); assertEquals(1, told)
+            sessions.signIn(mock.config, approve)
+            assertEquals(1, client(mock, sessions).listTools(mock.config).size)
+        }
+    }
+
+    @Test fun aLostClientSecretIsAskedForInsteadOfLeftOut() = runBlocking {
+        val mock = mock(); val secrets = Memory(); val config = mock.config.copy(clientId = "typed")
+        secrets.write(McpSessions.clientKey("s1"), "another key", "client-secret")
+        assertTrue(failure { McpSessions(secrets).signIn(config) { throw AssertionError("The browser must not open") } }.contains("client secret can't be read"))
+        assertTrue(mock.seen.none { it.path == "/token" })
+    }
+
+    @Test fun aTokenThatCantBeRenewedLastsUntilTheServerRefusesIt() = runBlocking {
+        val mock = mock(); val secrets = Memory(); var clock = 1_000_000L; val sessions = McpSessions(secrets, now = { clock })
+        mock.answers["/token"] = { mock.valid = "only"; it.reply(200, """{"access_token":"only","token_type":"Bearer","expires_in":60}""") }
+        sessions.signIn(mock.config, approve)
+        assertEquals(1, client(mock, sessions).listTools(mock.config).size)
+        clock += 86_400_000 // The clock of this device was wrong.
+        assertEquals(1, client(mock, sessions).listTools(mock.config).size)
+        mock.valid = "revoked"
+        assertEquals("Sign in to Docs in AI settings first.", failure { client(mock, sessions).listTools(mock.config) }); assertFalse("token:s1" in secrets.values)
+        assertEquals("There was nothing to renew it with", 1, mock.seen.count { it.path == "/token" })
     }
 
     @Test fun signingOutDuringARenewalWins() = runBlocking {
