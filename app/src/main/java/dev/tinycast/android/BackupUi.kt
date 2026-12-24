@@ -59,7 +59,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
             }
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = PaletteTheme.separator)
-        Text("Backups contain readable text, including notes, saved clips, snippets, custom commands, calculator history and AI prompts. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history and its consent setting stay here too. AI keys, addresses and chats, extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+        Text("Backups contain readable text, including notes, saved clips, snippets, custom commands, calculator history and AI prompts. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history, its consent setting and the calculator history switch stay here too. AI keys, addresses and chats, extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
         if (importing) {
             ForeignImportSummary(preview!!, store.clips, store.restorePolicy)
             var inspect by remember(preview) { mutableStateOf(false) }
@@ -104,7 +104,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                         add("Keyboard shortcut · $name" to chord.label())
                     }
                 } }
-                Text("All selected entries. Note, clip, snippet, custom command and prompt previews show the first 200 characters of each text.", fontSize = 11.sp, color = PaletteTheme.secondary)
+                Text("All selected entries. Note, clip, snippet, saved answer, custom command and prompt previews show the first 200 characters of each text.", fontSize = 11.sp, color = PaletteTheme.secondary)
                 LazyColumn(Modifier.fillMaxWidth().height(180.dp).testTag("backup-contents")) {
                     items(entries) { (title, detail) ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
