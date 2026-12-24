@@ -14,6 +14,13 @@ class ExtensionMathTest {
             "\\sin\\theta - \\text{if odd}" to "sinθ − if odd", "\\begin{aligned} a &= b \\\\ c &= d \\end{aligned}" to "a = b\nc = d",
             "\\sqrt[3]{x+1}" to "∛(x+1)", "f'(x)" to "f′(x)")) assertEquals(tex, text, TexText.convert(tex))
     }
+    @Test fun neighboursCannotBeReadAsPartOfAFractionRootPowerOrFunction() {
+        for ((tex, text) in listOf("2\\frac{1}{2}" to "2 1/2", "\\frac{1}{2}mv^2" to "1/2 mv²", "\\frac{d}{dx}(x)" to "d/(dx) (x)", "r\\cos\\theta" to "r cosθ",
+            "\\sin\\frac{x}{2}" to "sin(x/2)", "\\sin^2 \\frac{x}{2}" to "sin² (x/2)", "\\sin{x}" to "sin x", "\\sin x \\cos y" to "sin x cos y", "x^{N}y" to "x^N y",
+            "\\sqrt{x}y" to "√x y", "\\sqrt{x}^2" to "(√x)²", "{a+b}^2" to "(a+b)²", "{\\frac{a}{b}}^2" to "(a/b)²", "{10}^3" to "10³", "x^2\\frac{a}{b}" to "x² a/b",
+            "\\operatorname{rank}A" to "rank A", "\\frac{1}{2} + x" to "1/2 + x", "-\\frac{1}{2}" to "−1/2",
+            "\\begin{aligned} a &= b \\\\[6pt] c &= [d] \\end{aligned}" to "a = b\nc = [d]")) assertEquals(tex, text, TexText.convert(tex))
+    }
     @Test fun notationThatCannotBeWrittenHonestlyIsRefused() {
         for (tex in listOf("\\begin{pmatrix} 1 & 2 \\end{pmatrix}", "\\unknown{x}", "a & b", "\\frac{a}", "{a", "a}", "x^", "\\", "\\hat{ab}",
             "{".repeat(40) + "}".repeat(40), "x".repeat(TexText.MAX_SOURCE + 1), "", "\\text{a\\b}", "%")) assertNull(tex.take(40), TexText.convert(tex))
