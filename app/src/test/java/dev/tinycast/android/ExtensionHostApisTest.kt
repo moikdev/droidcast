@@ -92,6 +92,17 @@ class ExtensionHostApisTest {
         assertEquals("Delete", alert.confirm); assertEquals("Keep", alert.dismiss); assertTrue(alert.destructive)
     }
 
+    @Test fun aCautiousQuestionIgnoresAnEarlyYesButNotAnEarlyNo() {
+        val plain = ExtensionPrompt.alert(JSONObject()); plain.agree(0); assertTrue(plain.answer.isCompleted)
+        val cautious = ExtensionPrompt("Share?", "", "Share", "Cancel", cautious = true)
+        cautious.agree(9_000); assertFalse("Not on screen yet", cautious.answer.isCompleted)
+        cautious.shownAt = 10_000
+        cautious.agree(10_499); assertFalse(cautious.answer.isCompleted)
+        cautious.agree(10_500); assertTrue(cautious.answer.isCompleted)
+        val destructive = ExtensionPrompt.alert(JSONObject("""{"primaryAction":{"style":"destructive"}}"""))
+        destructive.shownAt = 0; destructive.agree(100); assertFalse(destructive.answer.isCompleted)
+    }
+
     private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
     @Test fun cryptoMatchesPublishedVectors() {
         // RFC 4231 case 2, RFC 6070 cases 2 and 5, RFC 7914 section 11, NIST SP 800-38A F.2.1.
