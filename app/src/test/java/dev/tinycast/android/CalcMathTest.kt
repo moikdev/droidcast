@@ -260,4 +260,10 @@ class CalcMathTest {
         check("days between monday and friday" to "4 days", "days between friday and monday" to "3 days")
         check("12/25/2026 - 7/24/2026" to "154 days", "12/25/2026 - 7/24/2026 in weeks" to "22 week", "12/25/2026 + 3" to "28 December", "25/12/2026 - 24/7/2026" to null, "12/25/26 - 7/24/26" to null, "12/25/26 - 1/2" to "-0.4815384615")
     }
+    @Test fun aConstantIsNamedOnceWhenSpoken() {
+        fun spoken(query: String) = Calculator.evaluateSearch(query, clock)!!.let { spokenCalculation(Command("result", it.result, it.expression, Kind.CALC, badges = it.badges)) }
+        assertEquals("speed of light. Result 299,792,458 m/s, Value", spoken("speed of light"))
+        assertEquals("the speed of light. Result 299,792,458 m/s, Value", spoken("the speed of light"))
+        assertEquals("= the speed of light. Result 299,792,458 m/s, Value", spoken("= the speed of light"))
+    }
 }
