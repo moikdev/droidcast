@@ -16,7 +16,7 @@ The calculator answers the same offline questions as Tinycast's: sums with units
 | Cooking and music | `2 cups butter to g`, `density of honey`, `a4 to hz`, `440 hz to note` |
 | Text | `length of "hello world"`, `"hello" in uppercase`, `reverse "abc"` |
 
-[Dates and time zones](CALCULATOR-DATES.md) also gained moments halfway between two dates, whole weeks and months, 258 country names, and Islamic, Jewish and Orthodox holidays. Holidays that depend on sighting the moon show `(±1 day)`.
+[Dates and time zones](CALCULATOR-DATES.md) also gained moments halfway between two dates, whole weeks, 258 country names, and Islamic, Jewish and Orthodox holidays. Holidays that depend on sighting the moon show `(±1 day)`.
 
 ## What changed for answers that already worked
 
@@ -66,7 +66,7 @@ Also different, outside those counts:
 ## Not implemented
 
 - Money in a longer sum. [Currency and crypto](CALCULATOR-COLORS-RATES.md) convert one amount, and loans and tips take plain numbers, not `$`.
-- Chinese holidays and decimal commas. A comma groups thousands, as in `1,234,567` and `12,34,567`, or separates a list. `1,5 + 2` has no answer. `1,234` always means one thousand two hundred thirty-four, so in a list write `100, 200` with a space.
+- Chinese holidays and decimal commas. A comma groups thousands, as in `1,234,567` and `12,34,567`, or separates a list. `1,5 + 2` has no answer. `1,234` means one thousand two hundred thirty-four. Only in the brackets of a list function without spaces, as in `max(5,100)`, does the comma part two numbers. With spaces, `sum(1,000, 2,000)` is 3,000.
 - Questions in languages other than English.
 
 ## Limits

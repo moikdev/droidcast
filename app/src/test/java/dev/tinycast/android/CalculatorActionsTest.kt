@@ -25,6 +25,8 @@ class CalculatorActionsTest {
         assertEquals("= 5 km, Kilometers. Result 5 km", spoken("= 5 km"))
         assertEquals("10 km to mi, Kilometers. Result 6.213711922 mi, Miles", spoken("10 km to mi"))
         assertEquals("17 rounded to nearest 5. Result 15, Rounded", spoken("17 rounded to nearest 5"))
+        assertEquals("speed of light. Result 299,792,458 m/s, Value", spoken("speed of light"))
+        assertEquals("= Speed of light. Result 299,792,458 m/s, Value", spoken("= Speed of light"))
     }
     @Test fun functionsAndUnitsRetainTheirExpressionAndAnswer() {
         assertEquals("sqrt(81)+log(1000) = 12", snapshot("= sqrt(81)+log(1000)").calculation)
