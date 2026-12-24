@@ -47,8 +47,10 @@ internal fun InterfaceScale(scale: Float = InterfaceSize.current.scale, content:
 @Composable
 internal fun Dp.ofWindow(): Dp = LocalDensity.current.density.let { this * ((LocalWindowDensity.current?.density ?: it) / it) }
 
+/** Follows the screen it opens from, so a dialog keeps its size in Settings and grows in the palette. */
 @Composable
-internal fun ScaledDialog(onDismissRequest: () -> Unit, properties: DialogProperties, scale: Float = InterfaceSize.current.scale,
+internal fun ScaledDialog(onDismissRequest: () -> Unit, properties: DialogProperties,
+                          scale: Float = if (LocalWindowDensity.current == null) 1f else InterfaceSize.current.scale,
                           content: @Composable () -> Unit) = Dialog(onDismissRequest, properties) { InterfaceScale(scale, content) }
 
 /**
