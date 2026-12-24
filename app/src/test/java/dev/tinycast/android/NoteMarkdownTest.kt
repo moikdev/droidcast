@@ -74,6 +74,14 @@ class NoteMarkdownTest {
         assertEquals(listOf(2, 2, 2, 1), cells.map { it.columns })
         assertEquals(listOf(1, 1, 1, 2), cells.map { it.table })
     }
+    @Test fun aVeryWideTableIsShownAsItsText() {
+        fun table(columns: Int) = "|a".repeat(columns) + "|\n" + "|-".repeat(columns) + "|\n|b|"
+        assertEquals(40, (rows(table(40))[0].block as NoteBlock.Cells).columns)
+        assertEquals(listOf(NoteBlock.Code(table(41), "")), rows(table(41)).map { it.block })
+        val quoted = rows("> " + table(41).replace("\n", "\n> ") + "\n\nafter")
+        assertEquals(listOf("q", ""), quoted.map { it.frames })
+        assertEquals(table(41), (quoted[0].block as NoteBlock.Code).text)
+    }
     @Test fun aHugeTableIsStillReadableAsText() {
         val source = "|a".repeat(2000) + "\n" + "|-".repeat(2000) + "\n" + "|b\n".repeat(20)
         assertTrue(rows(source).isNotEmpty())
@@ -83,6 +91,18 @@ class NoteMarkdownTest {
         assertEquals(listOf("l" to "•", "ll" to "•"), rows("- - a").map { it.frames to it.marker })
         assertEquals(emptyList<NoteRow>(), rows("\n \n"))
         assertTrue(rows("> ".repeat(200) + "deep").all { it.frames.length <= 6 })
+    }
+    @Test fun manyShortLinksAreSpreadOverRowsAndLimitedInACell() {
+        // Every link is its own touch target. Thousands of them in one row froze the preview for over a minute.
+        val count = NoteRules.MAX_BODY / 6
+        val rows = rows("[x](a)".repeat(count))
+        assertTrue(rows.all { row -> row.words().count { it.link != null } <= 40 })
+        assertEquals(count, rows.sumOf { row -> row.words().count { it.link != null } })
+        assertEquals(1, rows.count { it.startsBlock })
+        assertEquals("Forty links stay together", 1, rows("[x](a) ".repeat(40)).size)
+        val cell = (rows("|a|\n|-|\n|" + "[x](a)".repeat(500) + "|")[1].block as NoteBlock.Cells).cells.single().content.map { it as MarkdownInline.Words }
+        assertEquals("The text of a cell stays whole", "x".repeat(500), cell.joinToString("") { it.value })
+        assertEquals(40, cell.count { it.link != null })
     }
     @Test fun aNoteOfTheLargestSizeIsReadQuicklyIntoBoundedRows() {
         val max = NoteRules.MAX_BODY
