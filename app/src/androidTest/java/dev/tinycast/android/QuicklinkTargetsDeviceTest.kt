@@ -188,6 +188,18 @@ class QuicklinkTargetsDeviceTest {
         } finally { compose.runOnUiThread { InterfaceSize.current = before } }
     }
 
+    // A link's values are searches and names. A snippet's are prose.
+    @Test fun theFillInScreenCorrectsWordsForSnippetsOnly() {
+        for ((kind, corrects) in listOf("links" to false, "snippets" to true)) {
+            val body = "https://example.invalid/{selection}/{argument name=\"Words\"}"
+            val id = compose.runOnUiThread { store.reset(); store.save(kind, "Quicklink words $kind", body) }
+            compose.waitForIdle()
+            search("Quicklink words $kind"); click("result-$id")
+            for (tag in listOf("snippet-selection", "snippet-argument-Words")) compose.onNodeWithTag(tag).performScrollTo().assertAutoCorrect("$kind $tag", corrects)
+        }
+        assertTrue(opened.isEmpty())
+    }
+
     @Test fun sharedTextReplacesAFormAndItsProblem() {
         val id = add("Quicklink replaced", QuicklinkApps.join("https://example.com/{selection}", gone))
         search("Quicklink replaced"); click("result-$id")

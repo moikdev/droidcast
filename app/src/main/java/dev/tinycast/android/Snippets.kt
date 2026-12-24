@@ -239,6 +239,7 @@ internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: 
         if (session.readsSelection) {
             OutlinedTextField(session.selection, { session.selection = it }, label = { Text("Selected text", fontSize = 12.sp) },
                 supportingText = { Text("Android doesn't share another app's selection. Type or paste the text here.") },
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = !session.link),
                 shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp), maxLines = 5,
                 modifier = Modifier.paletteFocusBookmark().initial(true).fillMaxWidth().testTag("snippet-selection"))
             Spacer(Modifier.height(12.dp))
@@ -258,7 +259,7 @@ internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: 
                 label = { Text(if (session.link) quicklinkFieldLabel(session.item.body, argument.name) else argument.name, fontSize = 12.sp) }, singleLine = true,
                 supportingText = (if (argument.required) "Required" else argument.default?.takeIf(String::isNotEmpty)?.let { "Leave empty to use “$it”" })
                     ?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
-                keyboardOptions = KeyboardOptions(imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = !session.link, imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
                 keyboardActions = KeyboardActions(onDone = { submit(paste) }),
                 shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
                 modifier = Modifier.paletteFocusBookmark().initial(argument == firstField).fillMaxWidth().testTag("snippet-argument-${argument.name}"))
