@@ -320,6 +320,7 @@ class ExtensionCatalog(private val context: Context) {
         if (!ownsRuntime(owner, extension, command)) return null
         clearPasteCopy()
         runtimeStop?.second?.invoke()
+        runtimeToast = null // Its buttons belong to the engine that just stopped, as after rotation.
         val registration = Any()
         runtimeStop = registration to stop
         return registration
