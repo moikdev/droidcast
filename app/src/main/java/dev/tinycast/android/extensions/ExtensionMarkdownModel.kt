@@ -67,6 +67,7 @@ internal object ExtensionMarkdown {
         return MarkdownDocument(blocks(root, cancellationCheck), count)
     }
 
+    private val onlyComments = Regex("""\s*(?:<!--(?:(?!-->)[\s\S])*+-->\s*)++""")
     private fun children(node: Node): List<Node> = buildList {
         var child = node.firstChild
         while (child != null) { add(child); child = child.next }
@@ -80,7 +81,7 @@ internal object ExtensionMarkdown {
                 is FencedCodeBlock -> add(MarkdownBlock.Code(node.literal, node.info.orEmpty().trim().substringBefore(' ')))
                 is IndentedCodeBlock -> add(MarkdownBlock.Code(node.literal, ""))
                 // Literal HTML source is selectable native code; it is never sent to a WebView.
-                is HtmlBlock -> add(MarkdownBlock.Code(node.literal, "html"))
+                is HtmlBlock -> if (!onlyComments.matches(node.literal)) add(MarkdownBlock.Code(node.literal, "html"))
                 is BlockQuote -> add(MarkdownBlock.Quote(blocks(node, check)))
                 is BulletList -> add(MarkdownBlock.Items(false, 1, children(node).map { blocks(it, check) }))
                 is OrderedList -> add(MarkdownBlock.Items(true, node.markerStartNumber ?: 1, children(node).map { blocks(it, check) }))
@@ -124,7 +125,7 @@ internal object ExtensionMarkdown {
                 is Code -> add(MarkdownInline.Words(node.literal, marks.copy(code = true), link))
                 is SoftLineBreak -> add(MarkdownInline.Words(" ", marks, link))
                 is HardLineBreak -> add(MarkdownInline.Words("\n", marks, link))
-                is HtmlInline -> add(MarkdownInline.Words(node.literal, marks.copy(code = true), link))
+                is HtmlInline -> if (!onlyComments.matches(node.literal)) add(MarkdownInline.Words(node.literal, marks.copy(code = true), link))
                 is MathNode -> add(MarkdownInline.Math(node.source, TexText.convert(node.source), node.display, link))
                 is Emphasis -> addAll(inlines(node, check, marks.copy(italic = true), link))
                 is StrongEmphasis -> addAll(inlines(node, check, marks.copy(bold = true), link))

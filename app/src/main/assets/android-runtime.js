@@ -4,7 +4,9 @@
   // networking. Let the unchanged portable runtime install its native-host
   // transport and matching body/stream types as one coherent implementation.
   for (const name of ["fetch", "Headers", "Request", "Response", "Blob", "File", "FormData",
-                      "ReadableStream", "WritableStream", "TransformStream"]) {
+                      "ReadableStream", "WritableStream", "TransformStream",
+                      // Node has none. Libraries such as axios prefer it when it is there, and this page blocks it.
+                      "XMLHttpRequest"]) {
     Object.defineProperty(globalThis, name, {value: undefined, writable: true, configurable: true, enumerable: true});
   }
   // Node always has SharedArrayBuffer, and libraries such as webidl-conversions read it while they
@@ -302,6 +304,21 @@
     };
     for (const name of Object.keys(members)) Object.defineProperty(zlib, name, {value: members[name], writable: true, enumerable: true, configurable: true});
   }
+  // There are no sockets, but telling an address from a host name needs none.
+  function adaptNet(net) {
+    adapted.add(net);
+    const isIPv4 = value => /^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?!$)|$)){4}$/.test(value);
+    const isIPv6 = value => {
+      const address = /^([^%]*)(?:%[\da-z.:-]+)?$/i.exec(value)?.[1];
+      if (address === undefined) return false;
+      const halves = address.split("::"), groups = halves.flatMap(half => half ? half.split(":") : []);
+      let count = groups.length; // "::" stands for one or more groups of zeros, a trailing IPv4 address for two.
+      if (halves.at(-1) && isIPv4(groups.at(-1))) { groups.pop(); count++; }
+      return groups.every(group => /^[\da-f]{1,4}$/i.test(group)) && (halves.length === 1 ? count === 8 : halves.length === 2 && count < 8);
+    };
+    const members = {isIPv4, isIPv6, isIP: value => isIPv4(value) ? 4 : isIPv6(value) ? 6 : 0};
+    for (const name of Object.keys(members)) Object.defineProperty(net, name, {value: members[name], writable: true, enumerable: true, configurable: true});
+  }
   globalThis.__tinycastCompile = (code, filename) => {
     const compiled = new Function("exports", "require", "module", "__filename", "__dirname", code + "\n//# sourceURL=" + filename);
     return function (exports, require, module, path, directory) {
@@ -315,6 +332,7 @@
             return nativeApi(value, load("react"));
           }
           if ((args[0] === "zlib" || args[0] === "node:zlib") && !adapted.has(value)) adaptZlib(value, load);
+          if ((args[0] === "net" || args[0] === "node:net") && !adapted.has(value)) adaptNet(value);
           if ((args[0] === "http" || args[0] === "node:http") && !hydratedHttp.has(value)) {
             if (Object.keys(value.STATUS_CODES).length === 0) Object.assign(value.STATUS_CODES, httpStatusCodes);
             hydratedHttp.add(value);

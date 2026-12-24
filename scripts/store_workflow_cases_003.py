@@ -105,7 +105,7 @@ def gif_search(screen, extension, command, name):
     return {'status': WORKING, 'observed': 'The copied link serves a GIF'}
 
 
-@case('youtube', 'quick-search', 'Type “tokyo tower” without an API key, copy the address, then search: the browser opens YouTube with that search')
+@case('youtube', 'quick-search', 'Type “tokyo tower” without an API key, copy the address, then search: YouTube opens with that search')
 def youtube_quick(screen, extension, command, name):
     start(screen, extension, command)
     screen.enter('extension-search', 'tokyo tower')
@@ -117,7 +117,19 @@ def youtube_quick(screen, extension, command, name):
     screen.enter('extension-search', 'tokyo tower')
     screen.wait('extension-row-0')
     screen.primary()
-    address(screen, 'youtube.com/results?search_query=tokyo')
+    # Android gives the address to the YouTube app when it is installed.
+    limit = time.monotonic() + 60
+    while time.monotonic() < limit:
+        nodes = screen.nodes()
+        refuse = screen.find('Don’t allow', nodes)  # Its question about notifications covers the page.
+        if refuse:
+            screen.tap('Don’t allow')
+        elif any(node.get('package') == 'com.google.android.youtube' and node.get('text') == 'tokyo tower' or
+                 'youtube.com/results?search_query=tokyo' in node.get('text', '') for node in nodes):
+            break
+        time.sleep(1)
+    else:
+        raise WorkflowError(f'YouTube did not open the search: {screen.texts()[:20]}')
     return {'status': WORKING, 'observed': clip}
 
 
@@ -293,8 +305,10 @@ def cheatsheets(screen, extension, command, name):
     start(screen, extension, command)
     screen.wait('extension-row-0', 40)
     screen.enter('extension-search', 'bash')
-    screen.wait('bash')
-    screen.primary()
+    # Sheets such as bash-array-loop come first.
+    screen.tap(lambda node: node.get('text') == 'bash' and not node.get('resource-id'))
+    if not screen.find('extension-detail'):
+        screen.primary()
     screen.wait('extension-detail', 40)
     screen.wait('Bash', 30)
     wait_text(screen, 'Getting started')

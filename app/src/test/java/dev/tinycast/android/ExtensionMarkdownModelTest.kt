@@ -17,6 +17,14 @@ class ExtensionMarkdownModelTest {
         assertTrue(nested.marks.bold); assertTrue(nested.marks.italic)
         assertEquals("bold nested and soft", text(content)); assertNull(document.problem)
     }
+    @Test fun htmlCommentsAreNotContent() {
+        val source = "## Loop\n<!-- {: .-one} -->\n\n<!-- a\n\nb --> <!-- c -->\n\nbefore <!-- hidden --> after\n"
+        val blocks = ExtensionMarkdown.parse(source).blocks
+        assertEquals(2, blocks.size)
+        assertEquals("before  after", text((blocks[1] as MarkdownBlock.Paragraph).content))
+        assertEquals(MarkdownBlock.Code("<!-- x --><b>kept</b>", "html"), ExtensionMarkdown.parse("<!-- x --><b>kept</b>").blocks.single())
+        assertEquals(MarkdownBlock.Code("<!-- never closed", "html"), ExtensionMarkdown.parse("<!-- never closed").blocks.single())
+    }
     @Test fun escapesEntitiesAndLineBreaksFollowCommonMark() {
         val content = paragraph("\\*literal\\* &amp; first\nsecond  \nthird\\\nfourth\n")
         assertEquals("*literal* & first second\nthird\nfourth", text(content))

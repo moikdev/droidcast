@@ -8,6 +8,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import store_workflow_cases as cases
+import store_workflow_cases_003  # Adds its workflows to CASES.
 import store_workflows as driver
 
 EVIDENCE = ROOT / 'docs/validation/extension-compatibility'
@@ -15,8 +16,8 @@ EVIDENCE = ROOT / 'docs/validation/extension-compatibility'
 
 class StoreWorkflowsTest(unittest.TestCase):
     def test_every_planned_command_has_one_workflow(self):
-        plan = json.loads((EVIDENCE / 'batch-002-plan.json').read_text())
-        planned = [(item['store_name'], name) for item in plan['extensions'] for name in item['commands']]
+        plans = [json.loads((EVIDENCE / f'batch-{number}-plan.json').read_text()) for number in ('002', '003')]
+        planned = [(item['store_name'], name) for plan in plans for item in plan['extensions'] for name in item['commands']]
         self.assertCountEqual(planned, [(case.extension, case.command) for case in cases.CASES])
 
     def test_typeid_helpers_match_the_published_example(self):

@@ -83,6 +83,23 @@ class ExtensionWorkflowEvidenceTest {
         reject { snapshot(it).getJSONArray("commands").getJSONObject(0).put("sha256", "f".repeat(64)) }
         reject { record(it).put("archive_sha256", "f".repeat(64)) }
     }
+    @Test fun aStoreHandleMayContainDotsButNoPath() {
+        val dotted = fixture().also { snapshot(it).put("handle", "first.last") }
+        assertEquals(1, parse(dotted).candidates("first.last", snapshot(dotted).getString("name")).size)
+        for (handle in listOf("..", ".first", "first.", "a/b", "a..b")) reject { snapshot(it).put("handle", handle) }
+    }
+    @Test fun everyRecordedBatchCommandIsInTheShippedCatalog() {
+        val catalog = ExtensionWorkflowEvidence.parse(java.io.File("src/main/assets/extension-workflow-evidence-v1.json").readBytes())
+        val listed = catalog.observations.map { it.archiveSha256 to it.command }.toSet()
+        val results = java.io.File("../docs/validation/extension-compatibility").listFiles { file -> file.name.matches(Regex("batch-\\d+-results\\.json")) }.orEmpty()
+        assertTrue(results.isNotEmpty())
+        for (file in results) {
+            val rows = JSONObject(file.readText()).getJSONArray("commands")
+            for (at in 0 until rows.length()) rows.getJSONObject(at).let {
+                assertTrue("${file.name}: ${it.getString("command")}", it.getString("archive_sha256") to it.getString("command") in listed)
+            }
+        }
+    }
     @Test fun duplicateIdsAndDeclarationsCannotSilentlyReplaceHistory() {
         reject { it.getJSONArray("observations").put(JSONObject(record(it).toString())) }
         reject { it.getJSONArray("snapshots").put(JSONObject(snapshot(it).toString())) }

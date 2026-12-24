@@ -50,11 +50,22 @@ class ExtensionWorkflowFixesDeviceTest {
                   const manifest=path.join(api.environment.assetsPath,'..','package.json');
                   fs.closeSync(fs.openSync(manifest));out.push(code(()=>fs.openSync(manifest,'a')),code(()=>fs.openSync('/data/system/users/0.xml')));
                   await api.showHUD(out.join(' | '))};""")
+            // The order in which axios and similar libraries look for a way to send a request.
+            File(directory, "request.js").writeText("""
+                const api=require('@raycast/api'),https=require('https');
+                const browser=url=>new Promise((done,fail)=>{const x=new XMLHttpRequest();x.open('GET',url);x.onload=()=>done('browser '+x.status);x.onerror=()=>fail(new Error('Network Error'));x.send()});
+                const node=url=>new Promise((done,fail)=>https.get(url,r=>{r.resume();r.on('end',()=>done('node '+r.statusCode))}).on('error',e=>fail(e)));
+                module.exports.default=async()=>{const send=typeof XMLHttpRequest!=='undefined'?browser:node;
+                  await api.showHUD(await send('https://www.raycast.com/robots.txt').catch(e=>e.message))};""")
+            File(directory, "address.js").writeText("""
+                const api=require('@raycast/api'),net=require('net');
+                module.exports.default=()=>api.showHUD(['8.8.8.8','256.1.1.1','2001:db8::1','::ffff:1.2.3.4','1:2','example.com','']
+                  .map(value=>net.isIP(value)+(net.isIPv4(value)?'a':'')+(net.isIPv6(value)?'b':'')).join(' '));""")
             File(directory, "package.json").writeText("""{"name":"$ID","preferences":[
                 {"name":"language","type":"dropdown","title":"Language","required":true,"data":[${options(30)}]},
                 {"name":"size","type":"dropdown","title":"Size","required":false,"default":"value-1","data":[${options(3)}]}],
-                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"}]}""")
-            File(directory, ".tinycast-store.json").writeText(StoreExtension(ID, ID, "Workflow fixes", "", "Test", "test", "https://example.com", "", "", 4).json().toString())
+                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"},{"name":"request","title":"Request","mode":"no-view"},{"name":"address","title":"Address","mode":"no-view"}]}""")
+            File(directory, ".tinycast-store.json").writeText(StoreExtension(ID, ID, "Workflow fixes", "", "Test", "test", "https://example.com", "", "", 6).json().toString())
         }
         @AfterClass @JvmStatic fun remove() {
             directory.deleteRecursively(); File(target.filesDir, "extension-data/$ID").deleteRecursively()
@@ -110,6 +121,22 @@ class ExtensionWorkflowFixesDeviceTest {
         assertEquals(listOf("[object SharedArrayBuffer]", "EEXIST", "EBADF", "ENOENT", "café", "EBADF", "ENOTSUP", "ENOTSUP"), catalog.runtimeStatus.split(" | "))
         assertEquals("café 東京", File(target.filesDir, "extension-data/$ID/data.txt").readText())
         assertFalse(File(target.filesDir, "extension-data/$ID/list.lock").exists())
+    }
+
+    @Test fun aLibraryThatPrefersTheBrowsersRequestsUsesNodesInstead() {
+        target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
+        open("request")
+        compose.waitUntil(30000) { catalog.runtimeReady || catalog.runtimeError != null }
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        assertEquals("node 200", catalog.runtimeStatus)
+    }
+
+    @Test fun addressesAreToldFromHostNamesAsInNode() {
+        target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
+        open("address")
+        compose.waitUntil(30000) { catalog.runtimeReady || catalog.runtimeError != null }
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        assertEquals("4a 0 6b 6b 0 0 0", catalog.runtimeStatus)
     }
 
     @Test fun aCommandThatWantsAiSaysWhyItCannotHaveIt() {
