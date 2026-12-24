@@ -76,7 +76,7 @@ class CameraDeviceTest {
             (0 until 400).map { frame.getPixel(frame.width * (it % 20 + 1) / 22, frame.height * (it / 20 + 1) / 22) }.distinct().size > 8
         }
         compose.onNodeWithTag("camera-take").performClick()
-        val photo = photo()
+        val photo = photo(); compose.waitForIdle()
         compose.onNodeWithTag("camera-photo").assertIsDisplayed()
         waitForRelease()
 
