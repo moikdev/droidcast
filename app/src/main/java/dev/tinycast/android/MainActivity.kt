@@ -14,7 +14,6 @@ import android.view.KeyboardShortcutInfo
 import android.view.Menu
 import android.view.WindowManager
 import android.hardware.input.InputManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -26,7 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
+class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
     val store: PaletteStore by viewModels()
     var shortcutEnabled by mutableStateOf(false)
     private val customCommands by lazy { CustomCommandRunner(this) }

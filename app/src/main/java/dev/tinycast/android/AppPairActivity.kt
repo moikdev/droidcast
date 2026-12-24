@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.view.Gravity
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -28,7 +27,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * other, and has each open an app opposite itself. Every step waits for what is on screen, because a busy device can
  * take several seconds for each. Neither half closes before its app was started.
  */
-class AppPairActivity : ComponentActivity() {
+class AppPairActivity : LocalizedActivity() {
     private var entered = false
 
     override fun onCreate(savedInstanceState: Bundle?) {

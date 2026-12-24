@@ -8,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.KeyEvent
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -19,7 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class SettingsActivity : ComponentActivity(), android.hardware.input.InputManager.InputDeviceListener {
+class SettingsActivity : LocalizedActivity(), android.hardware.input.InputManager.InputDeviceListener {
     val store: PaletteStore by viewModels()
     var page by mutableStateOf("general"); private set
     var requestedCommand by mutableStateOf<String?>(null); private set

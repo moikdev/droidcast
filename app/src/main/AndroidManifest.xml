@@ -23,9 +23,9 @@
         <intent><action android:name="android.intent.action.SEND"/><data android:mimeType="text/plain"/></intent>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
     </queries>
-    <application android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security" android:theme="@style/AppTheme" android:label="Droidcast" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
+    <application android:name=".DroidcastApplication" android:localeConfig="@xml/languages" android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security" android:theme="@style/AppTheme" android:label="Droidcast" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
         <meta-data android:name="dev.droidcast.BUILD_COMMIT" android:value="${buildCommit}"/>
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:excludeFromRecents="true" android:taskAffinity="" android:windowSoftInputMode="adjustResize">
+        <activity android:name=".MainActivity" android:exported="true" android:configChanges="locale|layoutDirection" android:launchMode="singleTask" android:excludeFromRecents="true" android:taskAffinity="" android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.ASSIST"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
@@ -41,11 +41,11 @@
         <activity android:name=".PinnedCommandActivity" android:exported="false" android:noHistory="true"
             android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay"/>
         <!-- Enabled only while an AI provider is set up. -->
-        <activity-alias android:name=".AiShareActivity" android:targetActivity=".MainActivity" android:label="Ask AI" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".AiShareActivity" android:targetActivity=".MainActivity" android:label="@string/android_ask_ai" android:enabled="false" android:exported="true">
             <intent-filter><action android:name="android.intent.action.SEND"/><action android:name="android.intent.action.SEND_MULTIPLE"/><category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="image/*"/><data android:mimeType="text/*"/><data android:mimeType="application/json"/></intent-filter>
         </activity-alias>
-        <activity android:name=".EmojiSelectionActivity" android:label="Replace with emoji" android:exported="true"
+        <activity android:name=".EmojiSelectionActivity" android:configChanges="locale|layoutDirection" android:label="@string/android_replace_with_emoji" android:exported="true"
             android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/SettingsTheme"
             android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
@@ -74,14 +74,14 @@
             <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER"/></intent-filter>
         </provider>
         <!-- Enabled only while an AI provider is set up. -->
-        <activity android:name=".TextActionActivity" android:label="Edit with AI" android:enabled="false" android:exported="true"
+        <activity android:name=".TextActionActivity" android:configChanges="locale|layoutDirection" android:label="@string/android_edit_with_ai" android:enabled="false" android:exported="true"
             android:excludeFromRecents="true" android:taskAffinity="" android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
         </activity>
-        <activity android:name=".SettingsActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="dev.tinycast.android.settings" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".SettingsActivity" android:configChanges="locale|layoutDirection" android:exported="false" android:launchMode="singleTask" android:taskAffinity="dev.tinycast.android.settings" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".AppPairActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="dev.tinycast.android.pair"
-            android:theme="@style/SettingsTheme" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation|uiMode"/>
-        <activity android:name=".NoteActivity" android:label="Droidcast note" android:exported="false" android:launchMode="singleTask" android:resizeableActivity="true" android:taskAffinity="dev.tinycast.android.note" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize">
+            android:theme="@style/SettingsTheme" android:configChanges="locale|layoutDirection|screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation|uiMode"/>
+        <activity android:name=".NoteActivity" android:configChanges="locale|layoutDirection" android:label="@string/android_note_window" android:exported="false" android:launchMode="singleTask" android:resizeableActivity="true" android:taskAffinity="dev.tinycast.android.note" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize">
             <layout android:defaultWidth="420dp" android:defaultHeight="520dp" android:gravity="top|end" android:minWidth="280dp" android:minHeight="240dp"/>
         </activity>
         <provider android:name=".ClipImageProvider" android:authorities="${applicationId}.clips" android:exported="false" android:grantUriPermissions="true">
@@ -96,25 +96,25 @@
             <meta-data android:name="android.voice_interaction" android:resource="@xml/assistant_service"/>
         </service>
         <service android:name=".DroidcastSessionService" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION"/>
-        <service android:name=".PaletteShortcutService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="Droidcast keyboard shortcuts">
+        <service android:name=".PaletteShortcutService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="@string/android_keyboard_service">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/keyboard_service"/>
         </service>
         <!-- Gives the Now Playing widget media session access once the user allows it. It disconnects from notifications at once. -->
-        <service android:name=".MediaAccessService" android:label="Droidcast Now Playing" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+        <service android:name=".MediaAccessService" android:label="@string/android_media_access" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
             <meta-data android:name="android.service.notification.disabled_filter_types" android:value="conversations|alerting|ongoing|silent"/>
         </service>
         <!-- Reads another app's screen when the user runs Search app actions. Never merge it with the keyboard service above. -->
-        <service android:name=".MenuSearchService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="Droidcast app actions">
+        <service android:name=".MenuSearchService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="@string/android_app_actions_service">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/menu_search_service"/>
         </service>
         <!-- Connected only while Dismiss notifications runs. -->
-        <service android:name=".NotificationDismissService" android:label="Droidcast dismiss notifications" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+        <service android:name=".NotificationDismissService" android:label="@string/android_dismiss_service" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
         </service>
-        <service android:name=".PaletteTileService" android:label="Droidcast search" android:icon="@drawable/ic_palette_tile" android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+        <service android:name=".PaletteTileService" android:label="@string/android_search_tile" android:icon="@drawable/ic_palette_tile" android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
         </service>
     </application>

@@ -4,7 +4,6 @@ package dev.tinycast.android
 
 import android.os.Bundle
 import android.widget.ScrollView
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -82,7 +81,7 @@ internal fun NoteEditor(store: PaletteStore, run: (Command) -> Unit, close: () -
  * Android's counterpart of the floating note window. It is a separate task, so it stays in Recents and
  * can be resized, put in split screen or opened as a freeform window without the overlay permission.
  */
-class NoteActivity : ComponentActivity() {
+class NoteActivity : LocalizedActivity() {
     val store: PaletteStore by viewModels()
     private val documents = NoteDocuments(this) { store }
     override fun onCreate(savedInstanceState: Bundle?) {

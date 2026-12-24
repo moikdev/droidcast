@@ -3,7 +3,6 @@ package dev.tinycast.android
 import android.app.Application
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -29,7 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 
 /** A standard-mode activity retains the editor's start-for-result relationship. */
-class EmojiSelectionActivity : ComponentActivity() {
+class EmojiSelectionActivity : LocalizedActivity() {
     private val request by viewModels<EmojiSelectionRequest>()
 
     override fun onCreate(savedInstanceState: Bundle?) {

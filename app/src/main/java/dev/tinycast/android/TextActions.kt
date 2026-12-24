@@ -7,7 +7,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.BorderStroke
@@ -249,7 +248,7 @@ internal class TextActionRequest(app: Application) : AndroidViewModel(app) {
 }
 
 /** A standard-mode activity keeps the editor's start-for-result link, which is what allows Replace. */
-class TextActionActivity : ComponentActivity() {
+class TextActionActivity : LocalizedActivity() {
     private val request by viewModels<TextActionRequest>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
