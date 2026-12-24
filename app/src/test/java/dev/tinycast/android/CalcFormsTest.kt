@@ -57,7 +57,7 @@ class CalcFormsTest {
             "2026-08-01 - 2026-07-24" to "8 days", "next monday at 9:30 - next monday at 7:00" to "2 hr 30 min", "next monday at 9:30 - next monday at 7:00 to minutes" to "150 min",
             "7:30 - 13:30" to "-6 hr", "may 1 to may 31" to "30 days", "may 1 through may 31" to "31 days", "from jan 1 through jan 31" to "31 days", "weeks between june 1 and june 29" to "4 weeks",
             "from 9:15 to 17:45" to "8 hr 30 min", "10pm to 2am" to "4 hr", "hours from 8am to 6pm" to "10 hours", "workdays between july 27 and august 7" to "9 workdays",
-            "august 3 to august 14 in workdays" to "9 workdays", "days between monday and friday" to "-3 days")
+            "august 3 to august 14 in workdays" to "9 workdays", "days between monday and friday" to "4 days")
         badges("jul 4 - today", "Sunday, 4 July, 2027", "Friday, 24 July")
         badges("10pm to 2am", "Friday, 24 July at 10:00 PM", "Saturday, 25 July at 2:00 AM")
         silent("5/2 to 1/2")
@@ -282,12 +282,12 @@ class CalcFormsTest {
             "450 + 20% - 5" to "535", "450 + 20% + 10%" to "594", "100 - 10% - 10%" to "81", "450 + 20% - 20%" to "432", "1000 - 5% - 5% + 3" to "905.5", "100 + 200 + 10%" to "330",
             "100 + (200 + 10%)" to "320", "(100 + 200) - 10%" to "270", "450 + (20%)" to "540", "450 + (10% + 10%)" to "450.11", "(450 + 20%) * 2" to "1,080", "2 * (450 + 20%)" to "1,080",
             "20% + 450" to "450.2", "20% - 450" to "-449.8", "20% + 20%" to "0.24", "100% - 20%" to "0.8", "0 + 20%" to "0", "450 - 100%" to "0", "450 - 150%" to "-225")
-        // A percentage that is multiplied, divided, raised, negated or passed to a function is a plain number.
+        // A percentage that is multiplied, divided, raised or passed to a function is a plain number.
         check("450 * 20%" to "90", "450 / 20%" to "2,250", "20% * 450" to "90", "450 * 20% + 10%" to "99", "450 + 100 * 20%" to "470", "450 + 20% * 2" to "450.4", "450 + 20% / 2" to "450.1",
-            "450 + 20% ^ 2" to "450.04", "20%^2" to "0.04", "450 + -20%" to "449.8", "450 - -20%" to "450.2", "450 + +20%" to "540", "-450 + 20%" to "-540", "-(450 + 20%)" to "-540", "-20% + 450" to "449.8",
+            "450 + 20% ^ 2" to "450.04", "20%^2" to "0.04", "450 + -20%" to "360", "450 - -20%" to "540", "450 + +20%" to "540", "-450 + 20%" to "-540", "-(450 + 20%)" to "-540", "-20% + 450" to "449.8",
             "450 + abs(20%)" to "450.2", "sqrt(81) + 10%" to "9.9", "sqrt(100 + 21%)" to "11", "20%" to "0.2", "-20%" to "-0.2", "450 + 1/2%" to "500")
-        check("450 + 20% of 200" to "490", "100 + 10% of 200 + 5" to "125", "20% of 50%" to "0.1", "10 + 5% off 200" to "170", "450 + 20% to hex" to "0x21C")
-        silent("50%%", "450 + 20%%", "(20%)%", "20% off 50%", "20% on 50%", "15% tip on 50%", "10% 3", "today + 20%", "5pm + 20%", "5pm + 3pm")
+        check("450 + 20% of 200" to "490", "100 + 10% of 200 + 5" to "125", "20% of 50%" to "0.1", "(10 + 5)% off 200" to "170", "450 + 20% to hex" to "0x21C")
+        silent("10 + 5% off 200", "50%%", "450 + 20%%", "(20%)%", "20% off 50%", "20% on 50%", "15% tip on 50%", "10% 3", "today + 20%", "5pm + 20%", "5pm + 3pm")
     }
     @Test fun aPercentageOfAQuantityKeepsItsUnit() {
         check("10kg + 20%" to "12 kg", "10kg - 20%" to "8 kg", "10kg * 3%" to "0.3 kg", "3% * 10kg" to "0.3 kg", "10kg * 0%" to "0 kg", "10kg / 25%" to "40 kg", "10kg / 200%" to "5 kg", "10kg x 20%" to "2 kg",
