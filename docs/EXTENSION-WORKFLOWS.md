@@ -25,7 +25,7 @@ This batch gives every command left in [#95](https://github.com/moikdev/droidcas
 | `json-format/formatToJsonValue` | Working | Working | Paste text with quotes, a backslash, a line break and Japanese, copy it: the exact JSON string. Open the command again: the text is still there. |
 | `lorem-ipsum/paragraphs` | Working | Working | Type 3, run, read the clipboard: three paragraphs of 4 to 8 sentences. |
 | `lorem-ipsum/sentences` | Working | Working | Type 5, run, read the clipboard: five sentences of 4 to 16 words. |
-| `lorem-ipsum/ai-generate` | Failed | Failed | Type a topic and run. AI is not available to extensions, so the command must say so and leave the clipboard alone. **Result:** “You don't have access to AI.”, with Droidcast's reason under it. The clipboard is unchanged. |
+| `lorem-ipsum/ai-generate` | Failed | Failed | Type a topic and run. AI is not available to extensions, so the command must say so and leave the clipboard alone. **Result:** “You don't have access to AI.”, with Droidcast's reason under it. The clipboard is unchanged. **Since then:** extensions can use AI, and this command [works with a mock provider](EXTENSION-AI.md#checked-with-store-extensions) on a tablet. |
 | `weather/menubar` | Unsupported | Unsupported | Open the command from search: Droidcast must explain that it cannot run. **Result:** “This command needs a desktop menu bar. It can be installed, but cannot run on Android.” |
 | `translate/translate-form` | Working | Working | Choose Japanese in the preferences, type “hello”, wait for the translation, copy it. |
 | `translate/instant-translate-copy` | Working | Working | Select “hello” in another app, review it, run, read the clipboard: the Japanese greeting; the source is unchanged. |
@@ -73,7 +73,7 @@ The script needs the debug app and its test app installed. It stops the app and 
 
 - **Todo List stopped while loading.** Android's WebView hides `SharedArrayBuffer`, which Node always has, and its lock file needs `fs.openSync`. Both now work.
 - **Translate lists about 240 languages with no way to search them.** Option lists longer than ten, in preferences and in forms, now have a search field.
-- **“You don't have access to AI.” reads like a missing subscription.** Under it, Droidcast now says that it does not offer AI to extensions yet.
+- **“You don't have access to AI.” reads like a missing subscription.** In this batch, Droidcast said under it that it did not offer AI to extensions yet. It now offers to [set up AI](EXTENSION-AI.md) there.
 - **Unicode Symbols showed “Image unavailable” for every character.** The SVG check refused a whole picture over `alignment-baseline`. It now ignores that attribute, which only shifts text a little.
 - **Hacker News and Quick Translate needed the List dropdown and controlled search text** from [#181](https://github.com/moikdev/droidcast/pull/181). Before that work reached this branch, Hacker News stayed empty and Quick Translate left the search field blank.
 

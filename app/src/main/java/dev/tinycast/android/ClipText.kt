@@ -56,7 +56,8 @@ internal object ClipText {
         val token = text.trim()
         if (type(text) != ClipType.LINK) return null
         val name = scheme.find(token)?.groupValues?.get(1)?.lowercase(Locale.ROOT) ?: return "https://$token"
-        return token.takeIf { name == "https" || name == "http" }
+        // Android matches the scheme by exact case, so `HTTPS:` would find no browser.
+        return if (name == "https" || name == "http") name + token.drop(name.length) else null
     }
 
     private fun isLink(token: String): Boolean {

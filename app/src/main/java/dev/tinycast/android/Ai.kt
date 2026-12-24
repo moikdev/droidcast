@@ -154,10 +154,10 @@ internal class Ai private constructor(private val app: Application) {
             if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
     }
 
-    suspend fun ask(turns: List<AiTurn>, instructions: String?, choice: AiModelChoice?, update: (String) -> Unit): AiOutcome {
+    suspend fun ask(turns: List<AiTurn>, instructions: String?, choice: AiModelChoice?, temperature: Double? = null, update: (String) -> Unit): AiOutcome {
         val config = config ?: throw AiFailure("Add a provider in AI settings first.")
         val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
-        return AiClient(config.endpoint, key).reply(request(config.use(choice), turns, instructions)) { withContext(Dispatchers.Main) { update(it) } }
+        return AiClient(config.endpoint, key).reply(request(config.use(choice), turns, instructions).copy(temperature = temperature)) { withContext(Dispatchers.Main) { update(it) } }
     }
 
     private fun request(use: AiModelUse, turns: List<AiTurn>, instructions: String?) = AiRequest(use.model.id, turns, instructions, use.model.maxOutput, effort = use.effort)

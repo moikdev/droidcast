@@ -683,6 +683,15 @@ class InlinePaletteDeviceTest {
             compose.onNodeWithTag("editor-title").assertTextContains("Draft for $id")
             compose.waitUntil(5000) { !imeVisible() }
 
+            // A keyboard opened again gets the next press too, so writing on does not cost the draft.
+            compose.activityRule.scenario.onActivity {
+                androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            compose.waitUntil(10000) { imeVisible() }
+            deliverBack()
+            compose.onNodeWithTag("editor-title").assertTextContains("Draft for $id")
+            compose.waitUntil(5000) { !imeVisible() }
+
             deliverBack()
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
 
@@ -695,6 +704,25 @@ class InlinePaletteDeviceTest {
             compose.waitUntil(10000) { imeVisible() }
             compose.onNodeWithTag("inline-back").performClick()
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
+        }
+    }
+    @Test fun backInASearchableMenuHidesTheKeyboardEachTimeBeforeItCloses() = withTouchKeyboard("menu-back") {
+        repeat(2) { opening ->
+            compose.activityRule.scenario.onActivity { it.store.filter("All"); it.store.search("calculator") }
+            compose.waitForIdle()
+            key(KeyEvent.KEYCODE_K, KeyEvent.META_CTRL_ON)
+            compose.onNodeWithTag("inline-menu-search").performSemanticsAction(SemanticsActions.RequestFocus)
+            repeat(2) { press ->
+                compose.activityRule.scenario.onActivity {
+                    androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
+                }
+                compose.waitUntil(10000) { imeVisible() }
+                deliverBack()
+                compose.onNodeWithTag("inline-menu-search").assertExists("Opening $opening, press $press")
+                compose.waitUntil(5000) { !imeVisible() }
+            }
+            deliverBack()
+            compose.onNodeWithTag("inline-menu").assertDoesNotExist()
         }
     }
     /** The keyboard of another window, as in split screen, is not this window's to hide. */

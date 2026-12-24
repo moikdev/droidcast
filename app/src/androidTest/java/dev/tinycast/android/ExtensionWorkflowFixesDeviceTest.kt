@@ -117,10 +117,10 @@ class ExtensionWorkflowFixesDeviceTest {
         open("ai")
         compose.waitUntil(30000) { catalog.runtimeReady }; compose.waitForIdle()
         compose.onNodeWithTag("extension-status").assertTextEquals("You don't have access to AI.").assertIsDisplayed()
-        compose.onNodeWithTag("extension-note").assertTextEquals("Droidcast does not offer AI to extensions yet.").assertIsDisplayed()
+        compose.onNodeWithText("Droidcast has no AI provider yet.", useUnmergedTree = true).assertIsDisplayed()
         open("plain")
         compose.waitUntil(30000) { catalog.runtimeReady }; compose.waitForIdle()
         compose.onNodeWithTag("extension-status").assertTextEquals("Plain result")
-        compose.onNodeWithTag("extension-note").assertDoesNotExist()
+        compose.onNodeWithTag("extension-ai-setup").assertDoesNotExist()
     }
 }
