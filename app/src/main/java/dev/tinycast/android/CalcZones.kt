@@ -27,9 +27,11 @@ internal class CalcZones(private val clock: CalcClock) {
     /** `1pm et in london, tokyo`: one card, with the places in the same order as the times. */
     private fun list(text: String): CalcAnswer? {
         val (head, tail) = listPattern.matchEntire(text)?.destructured ?: return null
-        val places = tail.replace(" and ", ",").split(',').map(String::trim).filter(String::isNotEmpty)
-        if (places.size !in 2..6) return null
-        val answers = places.map { convert("$head in $it") ?: return null }
+        // A trailing `+ 2h` shifts every place, not only the last one.
+        val named = shiftPattern.matchEntire(tail)?.groupValues?.get(1) ?: tail
+        val places = named.replace(" and ", ",").split(',').map(String::trim).filter(String::isNotEmpty)
+        if (places.size !in 2..6 || places.any { zone(it) == null }) return null
+        val answers = places.map { convert("$head in $it${tail.removePrefix(named)}") ?: return null }
         // A narrow card wraps between places, not inside `4:00 PM`.
         return CalcAnswer(answers.joinToString(" · ") { it.result.replaceFirst(' ', '\u00a0') }, answers[0].source, answers.joinToString(" · ") { it.target },
             answers.joinToString(", ") { "${it.target} ${it.copy}" })
@@ -112,7 +114,7 @@ internal class CalcZones(private val clock: CalcClock) {
         for (length in minOf(3, words.size) downTo 1) for (start in words.size - length downTo 0) {
             val place = zone(words.subList(start, start + length).joinToString(" ")) ?: continue
             val day = (words.take(start) + words.drop(start + length)).joinToString(" ")
-            if (day.isEmpty() || CalcDates(clock).wallMoment("$day at noon") != null) return place to day
+            if (day.isEmpty() || CalcDates(clock.copy(now = now.withZoneSameInstant(place))).wallMoment("$day at noon") != null) return place to day
         }
         return if (named) home to words.joinToString(" ") else null
     }
