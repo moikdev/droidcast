@@ -1,0 +1,665 @@
+{
+ "measured": "24 December 2026, Android 16 (API 36) tablet emulators, 1920x1200, 4 virtual CPUs, debug builds",
+ "builds": {
+  "base": {
+   "commit": "2012ddd7",
+   "note": "The app code is the same at d24a2430, the base of this change.",
+   "apk_sha256": "61215cc8b93eb79d0703389a658f5a09b312208c12387bdfc01041c1d314ed02"
+  },
+  "fix": {
+   "commit": "bf4f40ad",
+   "apk_sha256": "743916ffd2db56098298271ea34414cd53588b663b02593d0605e0fe48b6ecb8"
+  }
+ },
+ "gap_ms": "From input focus leaving the palette to input focus entering Settings, from the Android event log. null: Settings had no focus when the run ended.",
+ "data": {
+  "notes": "2,000 saved notes",
+  "small": "no saved items"
+ },
+ "load": "busy loops running inside the emulator",
+ "validity": "A block counts when the host one-minute load is at most 45 at both ends and no other process had an ANR in its event logs. The limit was raised from 30 to 45 before these sessions ran, because the host idles near 28. Session e was left with one base and two fix blocks, so session h repeats and replaces it.",
+ "blocks": [
+  {
+   "session": "a",
+   "block": 1,
+   "build": "base",
+   "host_load": [
+    27,
+    56
+   ],
+   "rejected": [
+    "host load 27->56"
+   ],
+   "in_tables": false,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 16392, "anr": "key wait"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": null, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": null, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 18023, "anr": "key wait"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 21604, "anr": "key wait"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": null, "anr": "no focused window"}
+   ]
+  },
+  {
+   "session": "a",
+   "block": 2,
+   "build": "fix",
+   "host_load": [
+    55,
+    32
+   ],
+   "rejected": [
+    "host load 55->32"
+   ],
+   "in_tables": false,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 6230, "anr": "key wait"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 7759, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 2329, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": null, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1893, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 3453, "anr": null}
+   ]
+  },
+  {
+   "session": "a",
+   "block": 3,
+   "build": "fix",
+   "host_load": [
+    31,
+    20
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 3902, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 2419, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 1322, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1681, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 2096, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 596, "anr": null}
+   ]
+  },
+  {
+   "session": "a",
+   "block": 4,
+   "build": "base",
+   "host_load": [
+    20,
+    44
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 2437, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 11012, "anr": "key wait"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 20129, "anr": "key wait"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 13762, "anr": "key wait"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 8127, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": null, "anr": "no focused window"}
+   ]
+  },
+  {
+   "session": "b",
+   "block": 1,
+   "build": "base",
+   "host_load": [
+    30,
+    24
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 1004, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 1651, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 958, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 1511, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 941, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 1734, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 834, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 709, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 662, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 695, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 766, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 770, "anr": null}
+   ]
+  },
+  {
+   "session": "b",
+   "block": 2,
+   "build": "fix",
+   "host_load": [
+    24,
+    22
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 462, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 1026, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 774, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 544, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 588, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 901, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 118, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 459, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 311, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 386, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 200, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 316, "anr": null}
+   ]
+  },
+  {
+   "session": "b",
+   "block": 3,
+   "build": "fix",
+   "host_load": [
+    22,
+    19
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 669, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 421, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 890, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 739, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 728, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 758, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 249, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 372, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 227, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 482, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 388, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 220, "anr": null}
+   ]
+  },
+  {
+   "session": "b",
+   "block": 4,
+   "build": "base",
+   "host_load": [
+    19,
+    25
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 1384, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 941, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "general", "gap": 943, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 3374, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 957, "anr": null},
+    {"data": "notes", "load": 0, "start": "cold", "page": "shortcuts", "gap": 761, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 747, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 508, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "general", "gap": 447, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 570, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 711, "anr": null},
+    {"data": "notes", "load": 0, "start": "warm", "page": "shortcuts", "gap": 384, "anr": null}
+   ]
+  },
+  {
+   "session": "c",
+   "block": 1,
+   "build": "base",
+   "host_load": [
+    18,
+    17
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 1866, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 773, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 1545, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1134, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1863, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1665, "anr": null}
+   ]
+  },
+  {
+   "session": "c",
+   "block": 2,
+   "build": "fix",
+   "host_load": [
+    17,
+    19
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 668, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 901, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 512, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 2476, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 824, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 679, "anr": null}
+   ]
+  },
+  {
+   "session": "c",
+   "block": 3,
+   "build": "fix",
+   "host_load": [
+    19,
+    48
+   ],
+   "rejected": [
+    "host load 19->48"
+   ],
+   "in_tables": false,
+   "runs": [
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 15373, "anr": "no focused window"},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 4931, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 3267, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": null, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 4409, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 2206, "anr": null}
+   ]
+  },
+  {
+   "session": "c",
+   "block": 4,
+   "build": "base",
+   "host_load": [
+    48,
+    29
+   ],
+   "rejected": [
+    "host load 48->29"
+   ],
+   "in_tables": false,
+   "runs": [
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 3264, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 3780, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 2571, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 7415, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 2395, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 4168, "anr": null}
+   ]
+  },
+  {
+   "session": "d",
+   "block": 1,
+   "build": "base",
+   "host_load": [
+    30,
+    27
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 6174, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 5824, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 5259, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 13165, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 4659, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1066, "anr": null}
+   ]
+  },
+  {
+   "session": "d",
+   "block": 2,
+   "build": "fix",
+   "host_load": [
+    27,
+    23
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 905, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 351, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 797, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 804, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 933, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 527, "anr": null}
+   ]
+  },
+  {
+   "session": "d",
+   "block": 3,
+   "build": "fix",
+   "host_load": [
+    23,
+    32
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 2755, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 3769, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": null, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 5637, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 4228, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": null, "anr": "no focused window"}
+   ]
+  },
+  {
+   "session": "d",
+   "block": 4,
+   "build": "base",
+   "host_load": [
+    32,
+    24
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 5942, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 6238, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 4320, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 5494, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 7187, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 7827, "anr": "no focused window"}
+   ]
+  },
+  {
+   "session": "e",
+   "block": 1,
+   "build": "base",
+   "host_load": [
+    55,
+    30
+   ],
+   "rejected": [
+    "host load 55->30"
+   ],
+   "in_tables": false,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": null, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": null, "anr": "key wait"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 10396, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": null, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 5184, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 4752, "anr": null}
+   ]
+  },
+  {
+   "session": "e",
+   "block": 2,
+   "build": "fix",
+   "host_load": [
+    30,
+    22
+   ],
+   "rejected": [],
+   "in_tables": false,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 901, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 1010, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 1786, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 494, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 3763, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 926, "anr": null}
+   ]
+  },
+  {
+   "session": "e",
+   "block": 3,
+   "build": "fix",
+   "host_load": [
+    22,
+    25
+   ],
+   "rejected": [],
+   "in_tables": false,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 1279, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 490, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 3741, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1848, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 691, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1857, "anr": null}
+   ]
+  },
+  {
+   "session": "e",
+   "block": 4,
+   "build": "base",
+   "host_load": [
+    25,
+    24
+   ],
+   "rejected": [],
+   "in_tables": false,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 6824, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 5884, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 1666, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 4620, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 4145, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 2303, "anr": null}
+   ]
+  },
+  {
+   "session": "f",
+   "block": 1,
+   "build": "base",
+   "host_load": [
+    17,
+    14
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 649, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 830, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 1268, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 850, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 700, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 816, "anr": null}
+   ]
+  },
+  {
+   "session": "f",
+   "block": 2,
+   "build": "fix",
+   "host_load": [
+    14,
+    14
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 386, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 463, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 646, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 514, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 439, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 499, "anr": null}
+   ]
+  },
+  {
+   "session": "f",
+   "block": 3,
+   "build": "fix",
+   "host_load": [
+    14,
+    14
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 367, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 351, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 519, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 366, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 417, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 416, "anr": null}
+   ]
+  },
+  {
+   "session": "f",
+   "block": 4,
+   "build": "base",
+   "host_load": [
+    14,
+    12
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 702, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 788, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "general", "gap": 616, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 785, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 718, "anr": null},
+    {"data": "small", "load": 6, "start": "cold", "page": "shortcuts", "gap": 615, "anr": null}
+   ]
+  },
+  {
+   "session": "g",
+   "block": 1,
+   "build": "base",
+   "host_load": [
+    7,
+    9
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 633, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 755, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 667, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 933, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 918, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 904, "anr": null}
+   ]
+  },
+  {
+   "session": "g",
+   "block": 2,
+   "build": "fix",
+   "host_load": [
+    9,
+    9
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 465, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 532, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 493, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 350, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 433, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 434, "anr": null}
+   ]
+  },
+  {
+   "session": "g",
+   "block": 3,
+   "build": "fix",
+   "host_load": [
+    9,
+    12
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 449, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 451, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 617, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 456, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 393, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 493, "anr": null}
+   ]
+  },
+  {
+   "session": "g",
+   "block": 4,
+   "build": "base",
+   "host_load": [
+    12,
+    11
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 634, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 784, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 532, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 932, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 783, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 887, "anr": null}
+   ]
+  },
+  {
+   "session": "h",
+   "block": 1,
+   "build": "base",
+   "host_load": [
+    16,
+    23
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 3494, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 1118, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 2244, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 4261, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1958, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1982, "anr": null}
+   ]
+  },
+  {
+   "session": "h",
+   "block": 2,
+   "build": "fix",
+   "host_load": [
+    23,
+    21
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 533, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 548, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 862, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 767, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 521, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1335, "anr": null}
+   ]
+  },
+  {
+   "session": "h",
+   "block": 3,
+   "build": "fix",
+   "host_load": [
+    21,
+    23
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 883, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 5431, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 2185, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1067, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 1153, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 4186, "anr": null}
+   ]
+  },
+  {
+   "session": "h",
+   "block": 4,
+   "build": "base",
+   "host_load": [
+    23,
+    26
+   ],
+   "rejected": [],
+   "in_tables": true,
+   "runs": [
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 14380, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 4587, "anr": null},
+    {"data": "notes", "load": 6, "start": "cold", "page": "general", "gap": 10344, "anr": "key wait"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 12477, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 7696, "anr": "no focused window"},
+    {"data": "notes", "load": 6, "start": "cold", "page": "shortcuts", "gap": 4517, "anr": null}
+   ]
+  }
+ ]
+}
