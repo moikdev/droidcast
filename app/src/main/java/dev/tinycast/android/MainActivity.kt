@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         ShortcutRuntime.resumed(this)
         store.folderSearch.revalidate()
         if (store.dialog == "updates") store.updates.refresh()
+        if (store.dialog == null) store.calculations.refresh()
         shortcutEnabled = KeyboardServiceConsent.read(this) == KeyboardConsent.APPROVED
     }
     override fun onPause() {

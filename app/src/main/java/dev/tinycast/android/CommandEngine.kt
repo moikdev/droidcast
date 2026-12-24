@@ -22,7 +22,9 @@ data class Command(
     val alias: String = "",
     val mimeType: String? = null,
     /** A snippet's own trigger word: found like an alias, but user text rather than a palette alias. */
-    val keyword: String = ""
+    val keyword: String = "",
+    /** What a calculator card writes under the question and the answer. */
+    val badges: Pair<String, String>? = null
 ) {
     val trigger: String get() = alias.ifBlank { keyword }
 }
@@ -121,7 +123,7 @@ object CommandSearch {
     }
 }
 
-data class Calculation(val expression: String, val result: String, val explanation: String)
+data class Calculation(val expression: String, val result: String, val explanation: String, val copy: String = result, val badges: Pair<String, String>? = null)
 
 object Calculator {
     private data class UnitDef(val dimension: String, val factor: Double, val origin: Double = 0.0)
@@ -164,7 +166,15 @@ object Calculator {
 
     // Root search remains a search for ordinary numbers. Explicit calculator
     // mode, operations, functions, constants and conversions express intent.
-    fun evaluateSearch(input: String): Calculation? = calculate(input, requireIntent = true)
+    // Without a clock there are no dates, times or worded forms.
+    fun evaluateSearch(input: String, clock: CalcClock? = null): Calculation? =
+        if (clock == null) calculate(input, requireIntent = true) else CalcForms.evaluate(input, clock) { calculate(input, requireIntent = true) }
+
+    /** One operand of a worded form, at full precision. An amount to take a percentage of cannot itself be one. */
+    internal fun value(text: String, percent: Boolean = true): Double? = runCatching {
+        val parser = Parser(text)
+        parser.parse().also { require(percent || !parser.isPercent) }
+    }.getOrNull()?.takeIf(Double::isFinite)
 
     private fun calculate(input: String, requireIntent: Boolean): Calculation? = runCatching {
         val source = input.trim()
@@ -204,6 +214,8 @@ object Calculator {
     private class Parser(private val text: String) {
         private var pos = 0
         var hasOperation = false; private set
+        /** Whether the last value read is still a percentage: `450 + 20%` adds a fifth of 450, `450 + 20% * 2` adds 0.4. As in Tinycast. */
+        var isPercent = false; private set
         private val multiplicationPositions = mutableSetOf<Int>()
         fun displayExpression(original: String): String = original.mapIndexed { index, c ->
             if (index in multiplicationPositions) '×' else c
@@ -231,15 +243,29 @@ object Calculator {
         fun parse(): Double { val v = sum(); spaces(); require(pos == text.length); return v }
         private fun sum(): Double {
             var v = product()
-            while (true) v = when { operation('+') -> v + product(); operation('-') -> v - product(); else -> return v }
+            while (true) {
+                val sign = if (operation('+')) 1 else if (operation('-')) -1 else return v
+                val right = product()
+                v = if (isPercent) v * (1 + sign * right) else v + sign * right
+                isPercent = false
+            }
         }
         private fun product(): Double {
             var v = unary()
-            while (true) v = when { multiplication() -> v * unary(); operation('/') -> { val d = unary(); require(d != 0.0); v / d }; else -> return v }
+            while (true) {
+                v = when { multiplication() -> v * unary(); operation('/') -> { val d = unary(); require(d != 0.0); v / d }; else -> return v }
+                isPercent = false
+            }
         }
-        private fun unary(): Double = when { operation('+') -> unary(); operation('-') -> -unary(); else -> power() }
-        private fun power(): Double { var v = atom(); while (operation('%')) v /= 100; if (operation('^')) v = v.pow(unary()); return v }
+        private fun unary(): Double = when { operation('+') -> unary(); operation('-') -> (-unary()).also { isPercent = false }; else -> power() }
+        private fun power(): Double {
+            var v = atom()
+            while (operation('%')) { require(!isPercent); v /= 100; isPercent = true }
+            if (operation('^')) { v = v.pow(unary()); isPercent = false }
+            return v
+        }
         private fun atom(): Double {
+            isPercent = false
             if (take('(')) { val v = sum(); require(take(')')); return v }
             spaces()
             if (constant("pi")) return PI
@@ -248,7 +274,7 @@ object Calculator {
             if (pos < text.length && text[pos].isLetter()) {
                 while (pos < text.length && text[pos].isLetter()) pos++
                 val name = text.substring(start, pos)
-                require(take('(')); hasOperation = true; val v = sum(); require(take(')'))
+                require(take('(')); hasOperation = true; val v = sum(); require(take(')')); isPercent = false
                 return when (name) { "sqrt" -> sqrt(v); "abs" -> abs(v); "sin" -> sin(v); "cos" -> cos(v); "tan" -> tan(v); "ln" -> ln(v); "log" -> log10(v); "round" -> round(v); else -> error("Unknown function") }
             }
             val number = requireNotNull(numericLiteral.matchAt(text, pos))
