@@ -65,6 +65,8 @@ internal interface SpeechEngine {
     fun listen(route: SpeechRoute, language: String, listener: SpeechListener): SpeechSession
     /** Pauses other audio. Returns how to give it back, or null when Android refuses, as during a call. */
     fun holdAudio(lost: () -> Unit): (() -> Unit)?
+    /** A call is ringing or in progress. */
+    fun inCall(): Boolean
 }
 
 internal open class AndroidSpeechEngine(private val context: Context) : SpeechEngine {
@@ -160,4 +162,6 @@ internal open class AndroidSpeechEngine(private val context: Context) : SpeechEn
         if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return null
         return { audio.abandonAudioFocusRequest(request) }
     }
+
+    override fun inCall() = context.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL
 }
