@@ -152,7 +152,7 @@ private fun CustomRun(session: CustomSession, run: () -> Unit, close: () -> Unit
         if (session.readsSelection) {
             OutlinedTextField(session.selection, { session.failure = null; session.selection = it }, label = { Text(tr(R.string.selected_text), fontSize = 12.sp) },
                 supportingText = { Text(tr(R.string.custom_android_doesnt_share_another_apps_selection)) },
-                shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp), maxLines = 5,
+                shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp), maxLines = 5, keyboardOptions = KeyboardOptions(autoCorrectEnabled = session.prose),
                 modifier = Modifier.paletteFocusBookmark().initial(true).fillMaxWidth().testTag("custom-selection"))
             Spacer(Modifier.height(12.dp))
         }
@@ -165,7 +165,7 @@ private fun CustomRun(session: CustomSession, run: () -> Unit, close: () -> Unit
                 label = { Text(argumentLabel(argument.name), fontSize = 12.sp) }, singleLine = true,
                 supportingText = if (argument.name in expansion.missing) { { Text(tr(R.string.custom_required)) } }
                     else argument.default?.takeIf { !argument.required && it.isNotEmpty() }?.let { { Text(tr(R.string.custom_leave_empty_to_use, it), maxLines = 2, overflow = TextOverflow.Ellipsis) } },
-                keyboardOptions = KeyboardOptions(imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = session.prose, imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
                 keyboardActions = KeyboardActions(onDone = { run() }),
                 shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
                 modifier = Modifier.paletteFocusBookmark().initial(argument == firstField).fillMaxWidth().testTag("custom-argument-${argument.name}"))

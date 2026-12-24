@@ -238,7 +238,7 @@ private fun McpServerEditorDialog(mcp: McpManager, form: McpForm, signIn: (McpSe
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(form.name, { form.name = it; form.note = null }, label = { Text(tr(R.string.name)) }, singleLine = true,
-                        supportingText = { Text(tr(R.string.mcp_handle, previewSlug)) }, shape = RoundedCornerShape(10.dp),
+                        supportingText = { Text(tr(R.string.mcp_handle, previewSlug)) }, shape = RoundedCornerShape(10.dp), keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                         modifier = Modifier.fillMaxWidth().testTag("mcp-field-name"))
                     OutlinedTextField(form.url, { form.url = it; form.note = null }, label = { Text(tr(R.string.mcp_https_endpoint)) }, singleLine = true,
                         placeholder = { Text("https://example.com/mcp") },
