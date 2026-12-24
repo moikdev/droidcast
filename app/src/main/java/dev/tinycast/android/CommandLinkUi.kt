@@ -104,15 +104,18 @@ private fun LinkCard(content: @Composable ColumnScope.() -> Unit) = Surface(colo
     shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.clipToBounds().padding(12.dp), content = content) }
 
 /** Names what will really open, since a title can say anything. */
-private fun Command.linkDetail(details: List<Pair<String, String>>?) = when (kind) {
+internal fun Command.linkDetail(details: List<Pair<String, String>>?) = when (kind) {
     Kind.APP -> "Application · ${payload.substringBefore('/')}"
     Kind.LINK -> "Quicklink · ${start(payload)}"
     Kind.SNIPPET -> "Snippet · Copies this text to your clipboard:\n${start(payload)}"
     Kind.EXTENSION -> "Extension · $subtitle"
     Kind.CUSTOM -> listOfNotNull("Custom command" + if (payload == CustomCommands.OFF) " · Off, so it opens for review" else "",
-        details?.joinToString("\n") { (label, value) -> "$label: ${start(value)}" }).joinToString("\n")
+        details?.joinToString("\n") { (label, value) -> "${oneRow(label)}: ${oneRow(start(value))}" }).joinToString("\n")
     else -> kind.label.removeSuffix("s")
 }
+
+/** So a line break inside a value cannot pass for another row of the question. */
+private fun oneRow(text: String) = text.replace("\r\n", "\n").replace("\n", " ↵ ")
 
 private fun start(text: String) = if (text.length > SHOWN) text.take(SHOWN) + "…" else text
 
