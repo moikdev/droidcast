@@ -54,6 +54,16 @@ class ExtensionCommandLaunchTest {
         assertTrue(request(options().put("context", JSONObject())).sendsData)
     }
 
+    @Test fun theStoreOwnerWinsOverAnAuthorNamedInAnotherPackage() {
+        val launch = request(options().put("extensionName", "notes").put("ownerOrAuthorName", "you"))
+        fun resolve(source: List<String>, vararg installed: List<String>) = launch.target(source, installed.toList(), { it[0] }, { it.drop(1) })
+        val listed = listOf("notes", "you", ""); val written = listOf("notes", "company", "you"); val other = listOf("own", "me", "")
+        assertEquals(listed, resolve(other, written, listed)); assertEquals(listed, resolve(other, listed, written))
+        assertEquals("The running command is not the one named", listed, resolve(written, written, listed))
+        assertEquals(written, resolve(other, written)); assertEquals(written, resolve(written, written))
+        rejected { resolve(other, written, listOf("notes", "team", "you")) }
+    }
+
     @Test fun backgroundLaunchesAreRejected() {
         rejected { request(options().put("type", "background")) }
         rejected { request(JSONObject().put("name", "target")) }
