@@ -50,11 +50,36 @@ class ExtensionWorkflowFixesDeviceTest {
                   const manifest=path.join(api.environment.assetsPath,'..','package.json');
                   fs.closeSync(fs.openSync(manifest));out.push(code(()=>fs.openSync(manifest,'a')),code(()=>fs.openSync('/data/system/users/0.xml')));
                   await api.showHUD(out.join(' | '))};""")
+            // The order in which axios and similar libraries look for a way to send a request.
+            File(directory, "request.js").writeText("""
+                const api=require('@raycast/api'),https=require('https');
+                const browser=url=>new Promise((done,fail)=>{const x=new XMLHttpRequest();x.open('GET',url);x.onload=()=>done('browser '+x.status);x.onerror=()=>fail(new Error('Network Error'));x.send()});
+                const node=url=>new Promise((done,fail)=>https.get(url,r=>{r.resume();r.on('end',()=>done('node '+r.statusCode))}).on('error',e=>fail(e)));
+                module.exports.default=async()=>{const send=typeof XMLHttpRequest!=='undefined'?browser:node;
+                  await api.showHUD(await send('https://www.raycast.com/robots.txt').catch(e=>e.message))};""")
+            // Node's fetch unpacks an answer even when the caller chose the compression.
+            File(directory, "compressed.js").writeText("""
+                const api=require('@raycast/api');
+                module.exports.default=async()=>api.showHUD(await fetch('https://www.raycast.com/',{headers:{'Accept-Encoding':'gzip, deflate, br'}})
+                  .then(async r=>r.status+' '+(await r.text()).slice(0,15).toLowerCase()).catch(e=>e.message));""")
+            File(directory, "address.js").writeText("""
+                const api=require('@raycast/api'),net=require('net');
+                module.exports.default=()=>api.showHUD(['8.8.8.8','256.1.1.1','2001:db8::1','::ffff:1.2.3.4','1:2','example.com','']
+                  .map(value=>net.isIP(value)+(net.isIPv4(value)?'a':'')+(net.isIPv6(value)?'b':'')).join(' '));""")
+            // A catalog of 1,900 pictures with ten actions each: one tree is about 6 million characters.
+            File(directory, "large.js").writeText("""
+                const React=require('react'),api=require('@raycast/api'),h=React.createElement;
+                const items=Array.from({length:1900},(_,i)=>i);
+                module.exports.default=()=>{const [n,set]=React.useState(0);
+                  React.useEffect(()=>{if(n<40){const t=setTimeout(()=>set(n+1),50);return()=>clearTimeout(t)}},[n]);
+                  return h(api.Grid,{columns:5},items.map(i=>h(api.Grid.Item,{key:i,id:'item-'+i,title:i?'Family '+i:'Change '+n,content:api.Icon.Star,
+                    actions:h(api.ActionPanel,null,Array.from({length:10},(_,a)=>h(api.Action.CopyToClipboard,{key:a,title:'Copy version '+a+'…',shortcut:{modifiers:['cmd','shift'],key:'abcdefghij'[a]},
+                      content:'https://example.com/'+i+'/'+a+'?'+'text='.repeat(24)})))})))};""")
             File(directory, "package.json").writeText("""{"name":"$ID","preferences":[
                 {"name":"language","type":"dropdown","title":"Language","required":true,"data":[${options(30)}]},
                 {"name":"size","type":"dropdown","title":"Size","required":false,"default":"value-1","data":[${options(3)}]}],
-                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"}]}""")
-            File(directory, ".tinycast-store.json").writeText(StoreExtension(ID, ID, "Workflow fixes", "", "Test", "test", "https://example.com", "", "", 4).json().toString())
+                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"},{"name":"request","title":"Request","mode":"no-view"},{"name":"address","title":"Address","mode":"no-view"},{"name":"compressed","title":"Compressed","mode":"no-view"},{"name":"large","title":"Large","mode":"view"}]}""")
+            File(directory, ".tinycast-store.json").writeText(StoreExtension(ID, ID, "Workflow fixes", "", "Test", "test", "https://example.com", "", "", 6).json().toString())
         }
         @AfterClass @JvmStatic fun remove() {
             directory.deleteRecursively(); File(target.filesDir, "extension-data/$ID").deleteRecursively()
@@ -112,15 +137,52 @@ class ExtensionWorkflowFixesDeviceTest {
         assertFalse(File(target.filesDir, "extension-data/$ID/list.lock").exists())
     }
 
+    @Test fun aLibraryThatPrefersTheBrowsersRequestsUsesNodesInstead() {
+        target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
+        open("request")
+        compose.waitUntil(30000) { catalog.runtimeReady || catalog.runtimeError != null }
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        assertEquals("node 200", catalog.runtimeStatus)
+    }
+
+    @Test fun aCompressedAnswerArrivesUnpackedWhenTheCallerAskedForCompression() {
+        target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
+        open("compressed")
+        compose.waitUntil(30000) { catalog.runtimeReady || catalog.runtimeError != null }
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        assertEquals("200 <!doctype html>", catalog.runtimeStatus)
+    }
+
+    @Test fun addressesAreToldFromHostNamesAsInNode() {
+        target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
+        open("address")
+        compose.waitUntil(30000) { catalog.runtimeReady || catalog.runtimeError != null }
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        assertEquals("4a 0 6b 6b 0 0 0", catalog.runtimeStatus)
+    }
+
+    @Test fun aLargeViewThatChangesOftenShowsItsNewestState() {
+        target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
+        open("large")
+        compose.waitUntil(120000) { catalog.runtimeError != null || activeRoot(catalog.runtimeTree)?.nodes("Grid.Item")?.firstOrNull()?.props()?.optString("title") == "Change 40" }
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        compose.onAllNodesWithText("Change 40", useUnmergedTree = true).onFirst().assertExists()
+        // The panel of an item travels as text in a view this large, and is complete when opened.
+        compose.onNodeWithTag("extension-actions").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("inline-menu-search").performTextInput("version 9"); compose.waitForIdle()
+        compose.onNodeWithTag("inline-menu").assertExists()
+        compose.onAllNodesWithText("Copy version 9…", useUnmergedTree = true).onFirst().assertExists()
+    }
+
     @Test fun aCommandThatWantsAiSaysWhyItCannotHaveIt() {
         target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
         open("ai")
         compose.waitUntil(30000) { catalog.runtimeReady }; compose.waitForIdle()
         compose.onNodeWithTag("extension-status").assertTextEquals("You don't have access to AI.").assertIsDisplayed()
-        compose.onNodeWithTag("extension-note").assertTextEquals("Droidcast does not offer AI to extensions yet.").assertIsDisplayed()
+        compose.onNodeWithText("Droidcast has no AI provider yet.", useUnmergedTree = true).assertIsDisplayed()
         open("plain")
         compose.waitUntil(30000) { catalog.runtimeReady }; compose.waitForIdle()
         compose.onNodeWithTag("extension-status").assertTextEquals("Plain result")
-        compose.onNodeWithTag("extension-note").assertDoesNotExist()
+        compose.onNodeWithTag("extension-ai-setup").assertDoesNotExist()
     }
 }

@@ -22,11 +22,12 @@ Run **Set up AI**, or open Settings → AI.
 
 ## What is sent, and when
 
-Nothing is sent until you press **Send**, run a text action, or ask for the model list.
+Nothing is sent until you press **Send**, run a text action, ask for the model list, or allow an extension to use AI.
 
 - Chat sends your message and earlier turns of the same chat, up to about 100,000 bytes, dropping the oldest first. Partial and failed replies are never sent back. Droidcast adds no hidden instructions to a chat. Your own [custom instructions, preset and attached files](AI-PRESETS.md) are sent when you use them.
 - With [web search](#web-search) on, the provider can also send words from the chat to a web search. It is off until you turn it on.
 - A text action sends the text and a short instruction for that action.
+- An extension you allowed sends the text it chooses, whenever it runs. [AI for extensions](EXTENSION-AI.md) says how to allow and stop that.
 - Requests go straight to the address you set. Redirects are not followed.
 
 ## Your API key

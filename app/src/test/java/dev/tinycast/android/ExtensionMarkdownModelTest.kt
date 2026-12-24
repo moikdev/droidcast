@@ -17,6 +17,14 @@ class ExtensionMarkdownModelTest {
         assertTrue(nested.marks.bold); assertTrue(nested.marks.italic)
         assertEquals("bold nested and soft", text(content)); assertNull(document.problem)
     }
+    @Test fun htmlCommentsAreNotContent() {
+        val source = "## Loop\n<!-- {: .-one} -->\n\n<!-- a\n\nb --> <!-- c -->\n\nbefore <!-- hidden --> after\n"
+        val blocks = ExtensionMarkdown.parse(source).blocks
+        assertEquals(2, blocks.size)
+        assertEquals("before  after", text((blocks[1] as MarkdownBlock.Paragraph).content))
+        assertEquals(MarkdownBlock.Code("<!-- x --><b>kept</b>", "html"), ExtensionMarkdown.parse("<!-- x --><b>kept</b>").blocks.single())
+        assertEquals(MarkdownBlock.Code("<!-- never closed", "html"), ExtensionMarkdown.parse("<!-- never closed").blocks.single())
+    }
     @Test fun escapesEntitiesAndLineBreaksFollowCommonMark() {
         val content = paragraph("\\*literal\\* &amp; first\nsecond  \nthird\\\nfourth\n")
         assertEquals("*literal* & first second\nthird\nfourth", text(content))
@@ -50,6 +58,13 @@ class ExtensionMarkdownModelTest {
         assertEquals("Owned 日本", image.alternative)
         assertEquals("asset.png?raycast-width=120&raycast-height=60", image.source)
         assertEquals("https://example.invalid/owned", image.link?.destination)
+    }
+    @Test fun aPictureWithALineToItselfIsNotShrunkIntoTheText() {
+        val blocks = ExtensionMarkdown.parse("Tokyo (GMT+9)\n![map](map.png)\nafter  \n[![b](b.png)](https://example.invalid)\n").blocks.map { (it as MarkdownBlock.Paragraph).content }
+        assertEquals(listOf("Tokyo (GMT+9)", "", "after", ""), blocks.map(::text))
+        assertEquals(listOf("map.png", "b.png"), blocks.flatten().filterIsInstance<MarkdownInline.Picture>().map { it.source })
+        assertEquals(1, blocks[1].size); assertEquals(1, blocks[3].size)
+        assertEquals("a flag  in words and more", text(paragraph("a flag ![flag](flag.png) in words\nand more")))
     }
     @Test fun nestedListsPreserveStartingNumberAndParagraphs() {
         val items = ExtensionMarkdown.parse("3. first\n   - nested\n4. second\n").blocks.single() as MarkdownBlock.Items

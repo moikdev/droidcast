@@ -36,7 +36,8 @@ internal fun extensionActionEntries(panel: JSONObject?): List<ExtensionActionEnt
     if (isSubmenu(panel)) panel?.children()?.forEach(::visit) else panel?.let(::visit)
 }
 
-internal data class ExtensionActionScope(val rootId: String, val owner: String, val nodes: List<JSONObject>, val panel: JSONObject? = null) {
+internal data class ExtensionActionScope(val rootId: String, val owner: String, val nodes: List<JSONObject>, val panel: JSONObject? = null,
+                                         val quickLook: ExtensionQuickLook? = null) {
     val entries by lazy { extensionActionEntries(panel) }
     /** The first entry runs on Enter; a submenu in that place opens. */
     val primary get() = entries.firstOrNull()?.node
@@ -99,6 +100,8 @@ internal class ExtensionActionMenuState {
     /** Native ids of the submenus entered so far. */
     var path by mutableStateOf(emptyList<String>())
     var date by mutableStateOf<Pair<JSONObject, ExtensionActionScope>?>(null)
+    /** The action that opened Quick Look, and the item it was opened for. */
+    var preview by mutableStateOf<Pair<JSONObject, ExtensionActionScope>?>(null)
     fun show() { path = emptyList(); open = true }
     fun close() { open = false; path = emptyList() }
     /** Runs an already resolved entry: a submenu and a date open their own native control first. */
@@ -107,6 +110,7 @@ internal class ExtensionActionMenuState {
         when {
             isSubmenu(node) -> { path = listOf(node.optString("id")); open = true; dispatch(node.handle("onOpen"), JSONArray()) }
             node.props().has("pickDate") -> date = node to scope
+            isQuickLook(node) -> preview = node to scope
             else -> dispatch(node.handle("onAction"), JSONArray())
         }
     }
@@ -151,6 +155,7 @@ internal fun ExtensionActionMenu(state: ExtensionActionMenuState, scope: Extensi
             }.ifEmpty { listOf(PaletteChoice("extension-action-none", if (submenu?.props()?.optBoolean("isLoading") == true) "Loading…" else "No actions here", enabled = false) {}) },
             title = submenu?.props()?.optString("title") ?: title, returnFocus = returnFocus ?: home, searchable = true)
     }
+    state.preview?.let { (node, opened) -> ExtensionQuickLookDialog(opened.quickLook, images.extensionId, extensionShortcut(node.props().opt("shortcut"))) { state.preview = null } }
     state.date?.let { (node, opened) ->
         val pick = node.props().optJSONObject("pickDate") ?: JSONObject()
         val form = remember(node) {

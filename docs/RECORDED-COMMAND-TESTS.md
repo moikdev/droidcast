@@ -4,10 +4,21 @@ Issue #105 adds **Recorded tests** to installed extensions. It presents selected
 earlier Android workflow observations for an exact source payload. A match does
 not certify the current app, device, WebView, service or extension as a whole.
 
-The catalog contains **nine frozen source versions / 300 files / 34 declarations**
-and **16 observations covering 14 commands**. Twenty declarations remain **Not
-tested in this catalog**. Other published tests and the 11,153-declaration #72
-static inventory remain separate. These viewer tests run no extension command.
+The catalog contains **44 frozen source versions / 2,115 files / 165 declarations**
+and **91 observations covering 88 commands**: 77 worked for their workflow, 5 in
+part, 7 failed and 2 are commands Android cannot start. The other 77 declarations
+remain **Not tested in this catalog**.
+
+It covers every recorded batch in [Frozen extension workflow batches](EXTENSION-WORKFLOWS.md):
+the nine archives of batch 001 with the later runs that used them, batch 002 and
+batch 003. Mood, Checksum and HTML Colors from earlier reports cannot be listed,
+because their records hold no Store handle or file list to compare with an
+installed extension. The 11,153-declaration #72 static inventory remains separate.
+Showing the list runs no extension command.
+
+| Before: batch 002 missing | After |
+|---|---|
+| ![Cron Description without a recorded version](screenshots/extension-workflows-3/before-recorded-tests.png) | ![Cron Description with its recorded test](screenshots/extension-workflows-3/after-recorded-tests.png) |
 
 ## Source identity and historical results
 
@@ -32,17 +43,22 @@ preferences or data. **View report** explicitly opens a commit-pinned URL.
 Historical rows retain configuration, phase outcomes, limits, app/test source and
 APK identities, Android/profile and recorded WebView identity or its absence.
 
-The subset includes ten UUID/color/Base64/JSON/Lorem workflows; repaired HTTP404
+The first records include ten UUID/color/Base64/JSON/Lorem workflows; repaired HTTP404
 Copy and earlier startup failure; Weather's partial Tokyo observation and earlier
 service failure; Translate's explicit Copy fallback for unavailable Paste; and
 the menu-bar entry boundary. The last does not execute its extension bytecode.
 Weather stays partial: city identity, forecast values and destinations were not
 verified. No broader command/Raycast/API coverage is inferred.
 
-The read-only `scripts/verify-recorded-workflow-catalog.py` reconstructs the asset
-from seventeen pinned Git objects and independent complete-payload vectors.
-It requires full repository history and runs no app or service code. Its bindings
-are in `docs/validation/recorded-tests/catalog-sources.json`.
+`scripts/verify-recorded-workflow-catalog.py` reconstructs the asset from 92
+pinned Git objects and independent complete-payload vectors, and compares it with
+the shipped one. It requires full repository history and runs no app or service
+code. Its bindings are in `docs/validation/recorded-tests/catalog-sources.json`.
+
+To add a batch, commit its snapshot and results, add that commit to `BATCHES` in
+`scripts/recorded_workflow_batches.py`, and run the script with
+`--write artifacts/extension-catalog`, the folder with the frozen archives. A
+file list is accepted only when it gives the digest the snapshot already holds.
 
 ## Clear search, empty states and capture geometry
 
@@ -75,7 +91,9 @@ all-icon or physical-scanout certification. Separate pointer Clear checks restor
 the empty search and recorded results. Semantic filter/positioning setup does
 not establish physical typing or pointer navigation to every text line.
 
-## Current verification
+## Verification of the first version
+
+This section describes the list as it was first added, with nine source versions.
 
 The current harness source is `975ba30eb7b5602e251a30befca1e436425753e8`; the app source remains `2f7a3edf89644ba6841affb8fcdd3f8250d26e2c`. The frozen debug app is
 `b0fa0e302a63320b6e5ed163856756961b4480a1ce476f4cb6167be799535e54` and the common current/control test APK is

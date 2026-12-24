@@ -122,10 +122,10 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         var keyboardRequested by launcherKeyboard
         val list = launcherList
         val results by remember(store) {
-            var shown = emptyList<Command>()
+            var shown: List<Command>? = null
             // Running a command changes its rank. A closing palette keeps the list it shows:
             // sorting it again would only hold up the screen that is opening.
-            derivedStateOf { if (store.closing && shown.isNotEmpty()) shown else store.results().also { shown = it } }
+            derivedStateOf { shown?.takeIf { store.closing } ?: store.results().also { shown = it } }
         }
         val resultSelected = results.getOrNull(store.selected.coerceIn(0, (results.size - 1).coerceAtLeast(0)))
         val selected = if (store.dialog in setOf("actions", "alias", "delete")) store.actionCommand ?: resultSelected else resultSelected
@@ -397,6 +397,7 @@ private fun sectionTitle(command:Command,store:PaletteStore):String = fileSectio
     QuicklinkFallbacks.isRow(command.id) -> QuicklinkFallbacks.title(store.query)
     store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))"Selected folders" else "Recent documents"
     store.query.isBlank() && command.id in store.pins -> "Favorites"
+    store.query.isBlank() && dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id) -> "Drafts"
     store.query.isNotBlank() -> "Results"
     else -> command.kind.label
 }
@@ -452,18 +453,25 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
     }
 }
 
+/** What a screen reader says for the card. "Expression" and "Result" under the two sides add nothing to hear. */
+internal fun spokenCalculation(command:Command):String {
+    val (source,target)=command.badges ?: ("Expression" to "Result")
+    return "${command.subtitle}${if(source=="Expression") "" else ", $source"}. Result ${command.title}${if(target=="Result" || target==source) "" else ", $target"}"
+}
+
 @Composable
 private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:()->Unit,compact:Boolean){
     val conversion=if(command.badges!=null)null else Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val expression=conversion?.groupValues?.get(1) ?: command.subtitle
     val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: command.badges?.first ?: "Expression"
-    val lines=if(command.badges!=null)8 else 2
+    // The card scrolls with the list, so six places at a large font stay readable.
+    val lines=if(command.badges!=null)Int.MAX_VALUE else 2
     val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: command.badges?.second ?: "Result"
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))
         .combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button)
-        .semantics{selected=active;contentDescription="${command.subtitle}. Result ${command.title}"}.testTag("result-${command.id}")
+        .semantics{selected=active;contentDescription=spokenCalculation(command)}.testTag("result-${command.id}")
     if(reflow) Column(card.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
         HorizontalDivider(color=PaletteTheme.separator)

@@ -2,6 +2,111 @@
 
 This is the execution portion of [#72](https://github.com/moikdev/droidcast/issues/72), under [#7](https://github.com/moikdev/droidcast/issues/7). [Command discovery](EXTENSION-CATALOG.md) records declarations from a pinned open-source repository. A workflow batch executes specific prebuilt Store bundles on Android. These are different versioned populations; a Store result does not change the pinned source inventory's untested declarations.
 
+## Batch 003: twenty more popular extensions
+
+This batch runs one named workflow in each of twenty Store extensions that had no recorded run on Android. **Seventeen work, one works in part and two fail.** Before the fixes below, the same workflows stopped or lost something in eight of them.
+
+They were not picked by hand. The list is the Raycast Store's own order on 24 December 2026, from the first place down, leaving out an extension only if it needs an account, a key or a service of your own, needs a program, hardware or files of a desktop computer, is offered for macOS only, was already run, only pastes into other apps, or exists to get around paywalls. [`batch-003-selection.json`](validation/extension-compatibility/batch-003-selection.json) gives the place and the reason for all 125 extensions down to the twentieth choice. None was exchanged afterwards.
+
+[`batch-003-snapshot.json`](validation/extension-compatibility/batch-003-snapshot.json) holds the versions and command hashes, [`batch-003-results.json`](validation/extension-compatibility/batch-003-results.json) the results.
+
+**Working** means only that the workflow in that row gave the expected result. Other actions, settings and commands of the same extension are untested.
+
+| Command | Tablet | Phone | What was done, and what had to happen |
+| --- | --- | --- | --- |
+| `google-search/index` | Working | Working | Type “tokyo tower”: the suggestions are those the same public service gives; copy the address of the first row; choose it: the browser opens that search. |
+| `gif-search/search` | Working | Working | Search “cat”: pictures appear; copy the first link: it serves a GIF. |
+| `youtube/quick-search` | Working | Working | Type “tokyo tower” without an API key, copy the address, then search: YouTube opens with that search. |
+| `tailwindcss/search-classes` | Working | Working | Search “mt-4”: the class .mt-4 is listed with margin-top: 1rem; find .line-clamp-3 and copy its CSS. |
+| `emoji/emoji` | Working | Working | Search “snowman”, copy the first emoji; open the command again: it is listed as recently used. |
+| `perplexity/ask-perplexity` | Working | Working | Submit the empty form: it asks for a question. Type one and submit: the browser opens Perplexity with it. |
+| `google-maps-search/quickSearchMaps` | Working | Working | Set a home address (Tokyo Station), search “Tokyo Tower”: the browser or Maps opens that search. |
+| `easydict/easydict` | Working | Working | Refuse to share the app list. Type “hello” with the default languages: a Chinese translation is listed; copy it. |
+| `raycast-explorer/explore-snippets` | Working | Working | Find the snippet “Shrug” and copy it: the text is the one in the public catalog. |
+| `myip/index` | Working | Working | Open: the public address is the one another service reports; copy it. The address itself is not recorded. |
+| `qrcode-generator/index` | Working | Working | Type an address, choose PNG with a background, generate and show: the code on the screen reads back as that address. |
+| `ray-so/create-a-snippet` | Working | Working | Type a line of code, choose Python, submit: ray.so opens with exactly that code. |
+| `random/index` | Working | Working | Find “Uuid”, copy it twice: two different version 4 UUIDs. |
+| `cheatsheets/show-cheatsheets` | Working | Working | Find the “bash” sheet and open it: its headings and code come from the public sheet. |
+| `curl/index` | Working | Working | Request a public JSON address: status 200 and the same JSON as a separate request; copy the response. |
+| `google-fonts/search-fonts` | Working | Working | Search “Noto Serif JP”: the family is shown; copy its link tag: the address serves that font. |
+| `ip-geolocation/query-ip-geolocation` | Failed | Failed | Look up 8.8.8.8, a public DNS server: Google in the United States; copy everything as JSON. **Result:** The command says “Geolocation Service Unavailable”: its service is http://ip-api.com without encryption, and Droidcast allows only HTTPS. |
+| `iconify/search-icons` | Partial | Partial | Search “home”: icons are drawn; copy one by name and as SVG: the picture is the one the public service has under that name. **Result:** material-symbols:home is right. Animated icons, such as those of Line-MD, say “Image unavailable”. |
+| `reddit-search/index` | Failed | Failed | Search “android” without an account: posts are listed; copy the address of the first: it is a Reddit post. **Result:** The command says “Reddit responded with 404 Not Found.” |
+| `raycast-timezone-converter/index` | Working | Working | Choose a sort order. Add Asia/Tokyo and America/New York: both show the time computed separately; open the command again: they are kept. |
+
+### What this found, and what changed
+
+Each change is general. Nothing in the app knows the name of an extension, and each has a test with our own small extension or data that fails without it.
+
+- **Tailwind CSS did not install.** Its source map is over the 16 MB limit for one file. Droidcast never reads source maps, so one that is too large is now left out. The limits for all other files and for the whole extension (96 MB, source maps included) stay.
+- **cURL said “Network Error” for every address.** Libraries such as axios use a web page's `XMLHttpRequest` when there is one, and Droidcast's engine blocks it. Node has none, so it is now absent and they use `http`.
+- **Google Fonts closed Droidcast.** Its 1,961 fonts with a dozen actions each filled Android's memory. Droidcast now draws only the newest state of a view, and keeps the actions of a very large list as text until you select an item.
+- **Iconify showed a Java error.** It asks for up to 100 icons with one request per icon set, and Droidcast refused more than 36 requests at once. It now takes 264.
+- **Easy Dictionary showed an error for one of its services.** When an extension's `fetch` chose the compression, the answer arrived packed. Android now chooses, and unpacks it.
+- **IP Geolocation stopped on `net.isIP`.** That call and its two relatives now work. The command still fails, for the reason below.
+- **Cheatsheets showed HTML comments as code.** Comments are now left out.
+- **Timezone Converter drew its world map as small as a letter.** A picture with a line to itself now gets its own size.
+
+| Before | After |
+| --- | --- |
+| ![Tailwind CSS before](screenshots/extension-workflows-3/before-tailwind-css.png) | ![Tailwind CSS after](screenshots/extension-workflows-3/after-tailwind-css.png) |
+| ![cURL before](screenshots/extension-workflows-3/before-curl.png) | ![cURL after](screenshots/extension-workflows-3/after-curl.png) |
+| ![Google Fonts before](screenshots/extension-workflows-3/before-google-fonts.png) | ![Google Fonts after](screenshots/extension-workflows-3/after-google-fonts.png) |
+| ![Iconify before](screenshots/extension-workflows-3/before-iconify.png) | ![Iconify after](screenshots/extension-workflows-3/after-iconify.png) |
+| ![Easy Dictionary before](screenshots/extension-workflows-3/before-easy-dictionary.png) | ![Easy Dictionary after](screenshots/extension-workflows-3/after-easy-dictionary.png) |
+| ![IP Geolocation before](screenshots/extension-workflows-3/before-ip-geolocation.png) | ![IP Geolocation after](screenshots/extension-workflows-3/after-ip-geolocation.png) |
+| ![Cheatsheets before](screenshots/extension-workflows-3/before-cheatsheets.png) | ![Cheatsheets after](screenshots/extension-workflows-3/after-cheatsheets.png) |
+| ![Timezone Converter before](screenshots/extension-workflows-3/before-timezone-converter.png) | ![Timezone Converter after](screenshots/extension-workflows-3/after-timezone-converter.png) |
+
+### Failures and gaps that stay
+
+- **IP Geolocation** uses `http://ip-api.com` without encryption. Droidcast allows only HTTPS, on purpose.
+- **Reddit Search** gets “404 Not Found” from Reddit. The same request from a computer got the same answer on that day, so this is not about Android.
+- **Iconify** cannot show animated icons, for example those of the Line-MD set. Droidcast refuses animated SVG files. The other icons and both copies are right.
+- Search in a list or grid finds the typed text but does not put the best match first, as Raycast does. “bash” in Cheatsheets comes after “bash-arrays”, and “.mt-4” in Tailwind CSS after “.-mt-4”.
+- A required choice without a default, such as the sort order of Timezone Converter, has to be made before the first run. What Raycast does here was not checked.
+- Easy Dictionary asks for the list of installed apps. The workflow refuses, and the translation works without it.
+
+### How it was run
+
+The method is that of [batch 002](#how-it-was-run-1), with the workflows in [`store_workflow_cases_003.py`](../scripts/store_workflow_cases_003.py). Expected values come from elsewhere: the same public service asked separately, the published source of a cheat sheet, the time zone rules of the computer, or macOS reading the QR code from the screen. No account, key or personal data was used. The public address that My IP shows is compared but not recorded.
+
+The app is commit `e15c835f151b` on Android 16 (API 36, arm64) emulators with WebView 133.0.6943.137: tablet 1920x1200 and phone 1080x2340.
+
+Several rows first said `needs-triage` because of the script: a wrong action title, a row that was not scrolled into view, a question of Droidcast, Chrome or the YouTube app that it did not expect, or an earlier screen read again while a video kept the current one moving. Those steps were corrected and run again. In some runs the YouTube app stood on its home page. While it stays open, Android only shows that page again for the same address, also without Droidcast, so that step closes the YouTube app before each of at most three tries. Two workflow texts were made more exact on the way: Easy Dictionary refuses the app list, and Timezone Converter chooses a sort order.
+
+### Not tested
+
+- Everything outside the listed workflows, including other settings, other actions and the other commands of these extensions.
+- Whether translations, suggestions or search results are good.
+- Offline use, 200% text, short landscape, TalkBack, physical devices, and Android versions other than 16.
+
+### Versions
+
+| Extension | Store author | Archive SHA-256 |
+| --- | --- | --- |
+| Google Search | `mblode` | `cf38fd326db29c8c88ff0191e38dd8834f2b46efe87378bc19c53d4e4bea7107` |
+| GIF Search | `josephschmitt` | `fcb20743ad1bb9d785667ee512b90c2d829ca6c57170921045d02ca2899de7b8` |
+| YouTube | `tonka3000` | `4daeb062e6adc8af978ddda7a708da30aa301ce105529930d1f08b076802e942` |
+| Tailwind CSS | `vimtor` | `c9bf8242916827a04c9395728878c3ef5f393255e2dc00247135860fad9bcd50` |
+| Emoji Search | `FezVrasta` | `002c79c20a82ce8c86041de793ce9ea88356f35e83db63ef7a0a2e49f0b1741b` |
+| Perplexity | `third774` | `9692310d2664abdee53f532c0be7b1466bdc0e1879da60ae6a2a3a84b27e1163` |
+| Google Maps Search | `ratoru` | `0956913c5fbb70a61e6cc59788ba83a67abf7ab95ba1ed7a3d6a49fb467a31af` |
+| Easy Dictionary | `isfeng` | `5043c6a91db2d1395d2b6fbaaa5e3dc5a9a3952afef0628ef7a052780f48ddde` |
+| Raycast Explorer | `raycast` | `d46d2947608b80c3386c6287424d1ce202b48d32c284b476d90616d6ceed859c` |
+| MyIP | `Kang` | `f7490c25b407c76d322c78ed57b271002a40bbc61ee8836f9466c28c0ed98e72` |
+| QR Code Generator | `Melvynx` | `ac6a819f018bd5e5db8cba34c45bba91a7e34a4594731e3f82c0f4f7f0d0d9c2` |
+| ray.so | `garrett` | `9c0d9ec22ebe6e4f921c15a917666396bba0d98feecdf4364021f9f76da8d6ab` |
+| Random Data Generator | `loris` | `226c7a612cf26a1488aa4cfa7b72ccac78ec994fa783ee7832c33215eb6e490d` |
+| Cheatsheets | `destiner` | `e0011335e43b137a932982c1ef8b11f23b134cc3e2da8fdb918b30113c5800e3` |
+| cURL | `jonathangiardino` | `5060ac40c286cdea57e87b7286593b4b5f75d41dada7231b6745742b0f643be3` |
+| Google Fonts | `GastroGeek` | `46ae8c964f5f1d970e1c8bf253a919348bc45d96845f8360a35729e510f8ac7f` |
+| IP Geolocation | `koinzhang` | `3e9020a8c5204e22570c3fb66eba12e5e223908c907604a29d5a78da75fa8078` |
+| Iconify — Search Icons | `destiner` | `26f6d234c87d8545dc1dd2c785d5520c58a392948ede4ebc714dbe0648f6be97` |
+| Reddit Search | `ewlcheng` | `2f7329f3e2c6a10eb4f3c398b8111b8677c080322f91b393f1c2b9474a4ce08f` |
+| Timezone Converter | `joao.mainka` | `6ed8e985ace797e2260630eb612784b16fab08edf457945e97e356d64220a055` |
+
 ## Batch 002: current Store versions, through the real app
 
 This batch gives every command left in [#95](https://github.com/moikdev/droidcast/issues/95) a result, and adds fourteen commands from ten popular extensions that need no key or account. **It uses different bundles from the batches below.** The nine frozen archives of batch 001 are not kept in this repository. Raycast Store now serves other files for eight of them, and answers 404 for the ninth, Palette Colors by `douglas-pires`. The older results keep their own versions, and these do not replace them.
@@ -25,7 +130,7 @@ This batch gives every command left in [#95](https://github.com/moikdev/droidcas
 | `json-format/formatToJsonValue` | Working | Working | Paste text with quotes, a backslash, a line break and Japanese, copy it: the exact JSON string. Open the command again: the text is still there. |
 | `lorem-ipsum/paragraphs` | Working | Working | Type 3, run, read the clipboard: three paragraphs of 4 to 8 sentences. |
 | `lorem-ipsum/sentences` | Working | Working | Type 5, run, read the clipboard: five sentences of 4 to 16 words. |
-| `lorem-ipsum/ai-generate` | Failed | Failed | Type a topic and run. AI is not available to extensions, so the command must say so and leave the clipboard alone. **Result:** “You don't have access to AI.”, with Droidcast's reason under it. The clipboard is unchanged. |
+| `lorem-ipsum/ai-generate` | Failed | Failed | Type a topic and run. AI is not available to extensions, so the command must say so and leave the clipboard alone. **Result:** “You don't have access to AI.”, with Droidcast's reason under it. The clipboard is unchanged. **Since then:** extensions can use AI, and this command [works with a mock provider](EXTENSION-AI.md#checked-with-store-extensions) on a tablet. |
 | `weather/menubar` | Unsupported | Unsupported | Open the command from search: Droidcast must explain that it cannot run. **Result:** “This command needs a desktop menu bar. It can be installed, but cannot run on Android.” |
 | `translate/translate-form` | Working | Working | Choose Japanese in the preferences, type “hello”, wait for the translation, copy it. |
 | `translate/instant-translate-copy` | Working | Working | Select “hello” in another app, review it, run, read the clipboard: the Japanese greeting; the source is unchanged. |
@@ -73,7 +178,7 @@ The script needs the debug app and its test app installed. It stops the app and 
 
 - **Todo List stopped while loading.** Android's WebView hides `SharedArrayBuffer`, which Node always has, and its lock file needs `fs.openSync`. Both now work.
 - **Translate lists about 240 languages with no way to search them.** Option lists longer than ten, in preferences and in forms, now have a search field.
-- **“You don't have access to AI.” reads like a missing subscription.** Under it, Droidcast now says that it does not offer AI to extensions yet.
+- **“You don't have access to AI.” reads like a missing subscription.** In this batch, Droidcast said under it that it did not offer AI to extensions yet. It now offers to [set up AI](EXTENSION-AI.md) there.
 - **Unicode Symbols showed “Image unavailable” for every character.** The SVG check refused a whole picture over `alignment-baseline`. It now ignores that attribute, which only shifts text a little.
 - **Hacker News and Quick Translate needed the List dropdown and controlled search text** from [#181](https://github.com/moikdev/droidcast/pull/181). Before that work reached this branch, Hacker News stayed empty and Quick Translate left the search field blank.
 
@@ -83,7 +188,7 @@ The script needs the debug app and its test app installed. It stops the app and 
 - A real desktop-style paste, AI answers, and the weather itself. Show Weather was not part of this batch.
 - Whether translations are good. Only that “hello” becomes “こんにちは”.
 - Offline use, 200% text for every row, short landscape, TalkBack, physical devices, and Android versions other than 16.
-- Tailwind CSS could not be frozen: one of its files is over the 16 MB limit Droidcast sets for a single file, so installing it should fail too. That was read from the code, not tried.
+- Tailwind CSS could not be frozen or installed at that time: its source map is over the 16 MB limit for a single file. It is part of batch 003.
 
 ### Versions
 

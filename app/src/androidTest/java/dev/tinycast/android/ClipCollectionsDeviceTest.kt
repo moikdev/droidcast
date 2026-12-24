@@ -146,6 +146,21 @@ class ClipCollectionsDeviceTest {
         compose.onNodeWithTag("clip-image-cancel").performClick(); waitForFiles(0)
     }
 
+    @Test fun sharedTextReplacesAnUnsavedImageAndLeavesNoFile() {
+        fun shareText(flags: Int) {
+            compose.activityRule.scenario.onActivity {
+                it.onNewIntent(Intent(it, MainActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, "$owned text").addFlags(flags))
+            }
+            compose.waitForIdle()
+        }
+        listOf(0, Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY).forEach { flags ->
+            share(fixture("landscape.png")); waitForTag("clip-image-details"); waitForFiles(1)
+            shareText(flags)
+            assertEquals("text-input", store.dialog); assertNull(store.clipImage); waitForFiles(0)
+        }
+    }
+
     @Test fun aCopiedImageIsSavedAndCopiedBackThroughAReadOnlyLink() {
         compose.runOnUiThread {
             clipboard.setPrimaryClip(ClipData(ClipDescription("Fixture", arrayOf("text/html", "image/png")), ClipData.Item(fixture("landscape.png"))))
@@ -252,6 +267,9 @@ class ClipCollectionsDeviceTest {
         }
         compose.onNodeWithTag("search").performTextReplacement("north gate"); compose.waitForIdle()
         assertEquals(ids[ClipType.TEXT], store.results().first().id)
+        // Elsewhere a first # searches notes. Here it belongs to the color.
+        compose.onNodeWithTag("search").performTextReplacement("#FF5733"); compose.waitForIdle()
+        assertEquals(ids[ClipType.COLOR], store.results().firstOrNull()?.id)
         actions(ids.getValue(ClipType.TEXT))
         compose.onNodeWithTag("action-Open link").assertDoesNotExist()
         action("Edit saved clip")

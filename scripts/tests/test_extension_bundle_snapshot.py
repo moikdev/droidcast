@@ -71,6 +71,24 @@ class BundleSnapshotTests(unittest.TestCase):
             self.assertEqual(0o600, stat.S_IMODE(raw.stat().st_mode))
             self.assertEqual(0o700, stat.S_IMODE(output.stat().st_mode))
 
+    def test_a_source_map_over_the_file_limit_is_left_out_and_named(self):
+        oversized = b"0" * (bundles.MAX_FILE_BYTES + 1)
+        files = [("package.json", manifest()), ("copy.js", b"code")]
+        item = bundles.inspect_archive(target(), archive(files + [("copy.js.map", oversized)]))
+        self.assertEqual([{"path": "copy.js.map", "bytes": len(oversized)}], item["source_maps_not_installed"])
+        self.assertEqual(bundles.inspect_archive(target(), archive(files))["file_inventory_sha256"], item["file_inventory_sha256"])
+        with self.assertRaises(bundles.CatalogError):
+            bundles.inspect_archive(target(), archive(files + [("data.map", oversized)]))
+
+    def test_an_organization_owns_its_extension_and_a_handle_may_have_a_dot(self):
+        item = {**target(), "handle": "first.last"}
+        value = json.loads(metadata())
+        value["owner"] = {"handle": "first.last"}
+        with tempfile.TemporaryDirectory() as directory:
+            result = bundles.collect(plan(item), Path(directory),
+                                     fetcher=lambda url, limit: encoded(value) if "www.raycast.com" in url else archive())
+        self.assertEqual("first.last", result["extensions"][0]["store_handle"])
+
     def test_resume_preserves_lookup_handle_and_rebuilds_status_from_bytes(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)

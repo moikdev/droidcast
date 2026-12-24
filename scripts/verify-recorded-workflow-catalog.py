@@ -3,9 +3,15 @@
 
 Run from the repository root after fetching the full repository history. No app,
 Store or service is executed. Source inventory does not earn execution credit.
+
+--write DIR rebuilds the asset and its bindings instead. DIR holds the frozen
+archives in batch-002, batch-003, ... as extension_bundle_snapshot.py left them.
 """
 from pathlib import Path
-import hashlib,json,subprocess
+import argparse,hashlib,json,subprocess
+import recorded_workflow_batches as batches
+parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--write',type=Path,metavar='DIR');write=parser.parse_args().write
+asset=Path('app/src/main/assets/extension-workflow-evidence-v1.json')
 sources={}
 def require(condition, message):
  if not condition: raise ValueError(message)
@@ -87,11 +93,12 @@ add('weather','menubar','weather-menu-bar-entry','entry_unavailable','The menu-b
  ['This records the entry boundary only; it does not certify a desktop-menu equivalent or forecast execution.'],
  phases(startup=('blocked','The reviewed chooser did not offer the menu-bar command.'),interaction=('not_exercised','Extension bytecode was not executed.'),destination=('not_exercised','No Weather command action was performed.'),lifecycle=('passed','The source text/selection were unchanged after returning.')),
  env(m['installed_build_commit'],mr['app_sha256'],mi['test_source_commit'],mr['test_apk_sha256'],['Tablet and phone: 100% and 200%']),context_commit,mp,'docs/CONTEXT-COMMAND-WORKFLOWS.md',kind='entry_probe')
+batches.extend(revision,read,snapshots,by_name,add,phases,asset,write)
 result=dict(schema_version=1,snapshots=snapshots,observations=observations)
-expected=(json.dumps(result,indent=2,ensure_ascii=False)+'\n').encode()
-asset=Path('app/src/main/assets/extension-workflow-evidence-v1.json')
-require(asset.read_bytes()==expected, 'The shipped historical catalog differs from its pinned source projection')
+expected=batches.encode(result)
 bindings=Path('docs/validation/recorded-tests/catalog-sources.json')
 expected_bindings=dict(asset_sha256=sha(expected),sources=sources,scope='Historical reviewed workflow records; no current-build or whole-Store promotion')
+if write:asset.write_bytes(expected);bindings.write_text(json.dumps(expected_bindings,indent=2)+'\n')
+require(asset.read_bytes()==expected, 'The shipped historical catalog differs from its pinned source projection')
 require(json.loads(bindings.read_text())==expected_bindings, 'Catalog source bindings differ')
 print(json.dumps(dict(verified=True,snapshots=len(snapshots),observations=len(observations),commands=len({(x['archive_sha256'],x['command']) for x in observations}))))

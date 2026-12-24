@@ -73,6 +73,28 @@ class CalculatorDatesDeviceTest : CalculatorDeviceFixture() {
         key(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON)
         assertEquals("5pm Jakarta in Los Angeles", store.query)
     }
+    /** Tokyo is eight or nine hours ahead of London, so the answer is always the next day. */
+    @Test fun aDayNoteIsShownAndSpokenButNotCopied() {
+        val time = if (ZoneId.of("Europe/London").rules.isDaylightSavings(java.time.Instant.now())) "1:00 AM" else "2:00 AM"
+        result("5pm London in Tokyo", time)
+        card("$time (tomorrow)", "London", "Tokyo")
+        compose.onNodeWithTag("result-result").assertContentDescriptionEquals("5pm London in Tokyo, London. Result $time (tomorrow), Tokyo")
+        key(KeyEvent.KEYCODE_ENTER)
+        assertClipboard(time)
+    }
+
+    /** Also run at phone size with a 200% font, where six places need more than eight lines. */
+    @Test fun everyListedPlaceIsWrittenOut() {
+        search("1pm et in tokyo, seoul, sydney, auckland, melbourne, brisbane")
+        compose.onNodeWithTag("result-result").assertExists()
+        val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag("result-result")) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(4, texts.size)
+        for (node in texts) {
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!(layouts)
+            assertFalse(layouts.single().layoutInput.text.text, layouts.single().let { it.didOverflowHeight || it.isLineEllipsized(it.lineCount - 1) })
+        }
+    }
     private fun losAngelesIsInSummerTime() = ZoneId.of("America/Los_Angeles").rules.isDaylightSavings(java.time.Instant.now())
 
     @Test fun ordinarySearchesStaySearches() {

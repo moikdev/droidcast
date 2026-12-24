@@ -35,7 +35,7 @@ Pre-serialization probes check `instanceof Date`, null, string-array elements, I
 
 All three new field types participate in focus/blur, readable help/error output and SubmitForm error detection. Correction scenarios attempt both the disabled native action and a controlled JavaScript request, wait for the committed submission drain, then correct the value and require exactly one valid callback. Controlled JavaScript dispatch is labeled separately from pointer input.
 
-`storeValue` persistence and imperative field `.focus()` are still unsupported contracts. Uncontrolled Date/tag `.reset()` is exercised; same-field Date/null resets while a draft is open are covered. Other controlled reset contracts, arbitrary drafts and every FilePicker ref method are not certified. These gaps keep complete Forms open. A basic native selected/disabled/focus semantic is not a TalkBack or accessibility certification. Physical/OEM keyboards, arbitrary Dialog headings, actual split-window operation and wider platform readiness remain unverified.
+Drafts, `storeValue`, `.focus()` and `.reset()` came later and are described in [Extension views](EXTENSION-VIEWS.md#drafts-and-remembered-values). In the runs on this page, uncontrolled Date/tag `.reset()` is exercised; same-field Date/null resets while a draft is open are covered. Other controlled reset contracts and every FilePicker ref method are not certified. These gaps keep complete Forms open. A basic native selected/disabled/focus semantic is not a TalkBack or accessibility certification. Physical/OEM keyboards, arbitrary Dialog headings, actual split-window operation and wider platform readiness remain unverified.
 
 ## Frozen real-bundle workflows
 

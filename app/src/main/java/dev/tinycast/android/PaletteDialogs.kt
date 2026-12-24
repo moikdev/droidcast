@@ -235,6 +235,7 @@ internal fun ActionsMenu(store: PaletteStore, row: Command, run: (Command) -> Un
             }
         }
         linkActions.forEach { (label, act) -> add(Action(label, "") { act(); close() }) }
+        if (dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id)) add(Action("Delete draft", "") { dev.tinycast.android.extensions.ExtensionDrafts.delete(store.extensions, command); close(); store.message = "Draft deleted" })
         if (command.kind == Kind.COMMAND && store.ai.library.action(command.id) != null) {
             add(Action("Edit text action", "") { store.editAi(command.id) })
             if (command.id.startsWith(AiLibraryCodec.ACTION)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })

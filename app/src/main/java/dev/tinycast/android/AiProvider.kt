@@ -69,7 +69,8 @@ internal data class AiRequest(
     val toolExchanges: List<AiToolExchange> = emptyList(),
     val effort: String? = null,
     val provider: AiProvider? = null,
-    val search: Boolean = false
+    val search: Boolean = false,
+    val temperature: Double? = null
 )
 
 /** Android's parser recurses, so deeply nested input overflows the stack instead of failing to parse. */
@@ -127,6 +128,7 @@ internal object AiProtocol {
             }
         }
         val body = JSONObject().put("model", request.model).put("stream", true).put("messages", messages)
+        request.temperature?.let { body.put("temperature", it) }
         val tools = JSONArray()
         request.tools.forEach { tool ->
             if (format == AiFormat.OPENAI) {

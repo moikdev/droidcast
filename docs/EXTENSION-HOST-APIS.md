@@ -19,8 +19,10 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | `clearSearchBar` | Yes | List and Grid |
 | `Clipboard` | Partial | Text only. Reading works only while Droidcast is on screen. `paste` offers a copy instead: Android has no paste into another app |
 | `getSelectedText` | Partial | Only [text you select or share and approve](REVIEWED-TEXT-INPUT.md) |
-| `getPreferenceValues`, `environment` | Yes | `environment.canAccess` is always false |
-| `fetch`, `http`, `https` | Partial | HTTPS only, 8 MB replies, no streaming |
+| `getPreferenceValues`, `environment` | Yes | `environment.canAccess` is true only for `AI`, while a provider is set up |
+| `AI.ask`, `useAI` | Partial | Through [the provider you set up](EXTENSION-AI.md), after you agree for that extension. Streaming, `signal` and `creativity` work. Always your chosen model, whatever `model` says |
+| `fetch`, `http`, `https` | Partial | HTTPS only, 8 MB replies, no streaming. Eight requests run at once and 256 more wait, each for up to 45 seconds. Answers arrive unpacked: Android chooses the compression, whatever `Accept-Encoding` says. `XMLHttpRequest` is absent, as in Node, so libraries such as axios use `http` |
+| `net` | Partial | `isIP`, `isIPv4` and `isIPv6`. No sockets |
 | `fs` | Partial | The extension's own package (read) and data folder. 64 open file descriptors for each command, closed with it. No permissions or `watch` |
 | `SharedArrayBuffer` | Yes | The type and its memory. `Atomics.wait` is untested |
 | `crypto` | Partial | Hashes, HMAC, PBKDF2, AES-CBC/ECB, random values. No GCM or public keys. PBKDF2 stops at 1024 bytes and 2,000,000 rounds in all, and ends with the command |
@@ -30,7 +32,8 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | `zlib` | Partial | gzip, deflate and raw deflate both ways, and Brotli decoding. 16 MB in and out. Options such as `level` are ignored and streams work in one piece. No Brotli encoding |
 | `dns` | Missing | Possible later |
 | `launchCommand` with `LaunchType.Background`, and commands with an `interval` | Missing | Possible later. See [Background commands](#background-commands) |
-| `AI`, `Action.CreateSnippet`, `Action.CreateQuicklink`, `Action.ToggleQuickLook` | Missing | The upstream runtime rejects these before they reach Android |
+| AI tools (`tools` in `package.json`) | Missing | Droidcast does not offer them to its AI chat |
+| `AI.refreshModels`, `AI.experimental_decide`, `Action.CreateSnippet`, `Action.CreateQuicklink`, `Action.ToggleQuickLook` | Missing | The upstream runtime rejects these before they reach Android |
 | `MenuBarExtra` | Impossible | Android has no menu bar |
 | `child_process`, AppleScript, `runAppleScript` | Impossible | Android does not run other programs for an app |
 | `getFrontmostApplication`, `WindowManagement`, `BrowserExtension`, `getFrontmostBrowserTab` | Impossible | Android does not let an app see or move another app's windows |
@@ -55,7 +58,8 @@ A call Droidcast does not support fails with a message naming that API. It does 
 | Damaged or oversized `zlib` data | Throws with `code` set to `Z_DATA_ERROR`, `Z_BUF_ERROR` or `ERR_BUFFER_TOO_LARGE` |
 | `getSelectedFinderItems`, `child_process` and the other rows Android receives | `getSelectedFinderItems is not supported on Android`, and a short reason |
 | `dns.lookup` and other modules the upstream runtime leaves out | `dns.lookup is not supported in Tinycast extensions (no Node runtime).` |
-| `AI.ask` | Rejected by the upstream runtime. It waits for [#178](https://github.com/moikdev/droidcast/pull/178). A no-view command that asks `environment.canAccess(AI)` first also shows `Droidcast does not offer AI to extensions yet.` |
+| `AI.ask` without a provider | `No AI provider is set up. Choose Set up AI in Droidcast.` A bar under the command opens AI settings |
+| `AI.ask` when you choose **Cancel** | `You chose not to let this extension use AI` |
 
 `open` also shows its message in the command's footer, because extensions rarely wait for it.
 
@@ -111,6 +115,7 @@ Installed from Raycast Store through the app on an Android 16 emulator, without 
 | NumPy Documentation Search | `zlib` inflate | Finds and shows live documentation. It could not load any before |
 | Hyperliquid, Markets | `WebSocket` | Prices keep changing while it is open. Its charts are SVG images, which do not show |
 | Museum, Pick Color from Screen | `launchCommand` for Color Picker | Asks, then runs **Pick Color**, which fails by itself because it needs a program for Mac or Windows |
+| Lorem Ipsum, Lucide Icons Search | `AI.ask`, and `useAI` from `@raycast/utils` | Work with a mock provider, after a question. See [AI for extensions](EXTENSION-AI.md#checked-with-store-extensions) |
 
 Nobody signed in to Globalping, so a real provider finishing the sign-in is not checked. The device tests cover that part with a local provider: exchange, refresh, expiry, wrong state, replay and cancel.
 

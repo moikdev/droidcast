@@ -7,24 +7,32 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
 
-/** What an installed extension was given: sign-ins, the app list, and its commands' launcher subtitles. */
+/** What an installed extension was given: sign-ins, the app list, the AI provider it may use, and its commands' launcher subtitles and form drafts. */
 internal class ExtensionAccess(private val context: Context) {
-    data class Grants(val signedIn: Boolean = false, val apps: Boolean = false, val subtitles: Map<String, String> = emptyMap())
+    data class Grants(val signedIn: Boolean = false, val apps: Boolean = false, val subtitles: Map<String, String> = emptyMap(), val ai: String? = null,
+                      /** What each unsent form says, by command. */ val drafts: Map<String, String> = emptyMap())
     private var grants by mutableStateOf<Map<String, Grants>>(emptyMap())
     operator fun get(extensionId: String): Grants = grants[extensionId] ?: Grants()
     private fun prefs(id: String) = context.getSharedPreferences("extension-$id", Context.MODE_PRIVATE)
     private fun read(id: String) = Grants(ExtensionTokens(context, id).signedIn(), prefs(id).getBoolean("apps-allowed", false),
-        JSONObject(prefs(id).getString("subtitles", "{}")!!).let { saved -> saved.keys().asSequence().associateWith { saved.getString(it) } })
+        JSONObject(prefs(id).getString("subtitles", "{}")!!).let { saved -> saved.keys().asSequence().associateWith { saved.getString(it) } }, prefs(id).getString("ai-allowed", null),
+        prefs(id).all.keys.filter { it.startsWith(DRAFT_KEY) }.associate { it.removePrefix(DRAFT_KEY) to JSONObject(prefs(id).getString(it, "{}")!!).optString("summary") })
 
     suspend fun load(extensionIds: List<String>) { grants = withContext(Dispatchers.IO) { extensionIds.associateWith(::read) } }
     fun refresh(extensionId: String) { grants = grants + (extensionId to read(extensionId)) }
 
     fun allowApps(extensionId: String) { prefs(extensionId).edit().putBoolean("apps-allowed", true).apply(); refresh(extensionId) }
+    /** Remembers which provider this extension may send text to, or with null that it must ask. */
+    fun setAi(extensionId: String, provider: String?) { prefs(extensionId).edit().putString("ai-allowed", provider).apply(); refresh(extensionId) }
     fun setSubtitle(extensionId: String, command: String, subtitle: String?) {
         val next = this[extensionId].subtitles.let { if (subtitle == null) it - command else it + (command to subtitle) }
         prefs(extensionId).edit().putString("subtitles", JSONObject(next).toString()).apply(); refresh(extensionId)
     }
+    fun draftValues(extensionId: String, command: String): JSONObject? = prefs(extensionId).getString(DRAFT_KEY + command, null)
+        ?.let { withoutLostFiles(JSONObject(it).getJSONObject("values"), File(context.filesDir, "extension-data/$extensionId")) }
+    fun deleteDraft(extensionId: String, command: String) { prefs(extensionId).edit().remove(DRAFT_KEY + command).apply(); refresh(extensionId) }
     /** Signs out of every provider and forgets the app-list choice. The extension must ask again. */
     suspend fun reset(extensionId: String) {
         withContext(Dispatchers.IO) { prefs(extensionId).edit().remove("apps-allowed").apply(); ExtensionTokens(context, extensionId).clear() }
