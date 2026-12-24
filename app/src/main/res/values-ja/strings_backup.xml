@@ -2,7 +2,7 @@
 <resources>
     <string name="backup_pins_and_aliases">ピンとエイリアス</string>
     <string name="backup_usage_ranking">使用頻度による順位</string>
-    <string name="backup_emoji_favorites_and_grid">お気に入りの絵文字とグリッド</string>
+    <string name="backup_emoji_favorites_and_grid">よく使う絵文字とグリッド</string>
     <string name="backup_calculator_history">計算機の履歴</string>
     <string name="backup_file_search_rules">ファイル検索のルール</string>
     <string name="backup_ai_actions_presets_and_instructions">AIのアクション、プリセット、指示</string>
@@ -16,7 +16,7 @@
         <item quantity="other">ウィジェット%1$d個</item>
     </plurals>
     <plurals name="backup_emoji_favorites">
-        <item quantity="other">お気に入りの絵文字%1$d個</item>
+        <item quantity="other">よく使う絵文字%1$d個</item>
     </plurals>
     <plurals name="backup_grid_columns">
         <item quantity="other">グリッド%1$d列</item>
@@ -88,8 +88,8 @@
     <string name="backup_invalid_ranking_entry">使用頻度の記録が無効です</string>
     <string name="backup_document_shortcuts_cannot_be_imported">書類のショートカットは読み込めません</string>
     <string name="backup_invalid_emoji_grid_size">絵文字グリッドのサイズが無効です</string>
-    <string name="backup_invalid_emoji_favorite">お気に入りの絵文字が無効です</string>
-    <string name="backup_duplicate_emoji_favorite">お気に入りの絵文字が重複しています</string>
+    <string name="backup_invalid_emoji_favorite">よく使う絵文字が無効です</string>
+    <string name="backup_duplicate_emoji_favorite">よく使う絵文字が重複しています</string>
     <string name="backup_invalid_droidcast_backup">Droidcastのバックアップとして無効です</string>
     <string name="backup_select_at_least_one_category">カテゴリを1つ以上選択してください</string>
     <string name="backup_select_available_categories">利用できるカテゴリを選択してください</string>
@@ -99,7 +99,7 @@
     <string name="backup_duplicate_content_has_conflicting_alias">重複する内容のエイリアスが競合しています。統合するには「ピンとエイリアス」を除外してください。</string>
     <string name="backup_alias_conflict_exclude_pins_and_aliases_or">エイリアスが競合しています。「ピンとエイリアス」または「クイックリンク」を除外するか、先に競合するエイリアスを変更してください。</string>
     <string name="backup_duplicate_content_has_conflicting_keyboard">重複する内容のショートカットが競合しています</string>
-    <string name="backup_too_many_emoji_favorites_after_merge">統合後のお気に入りの絵文字が多すぎます</string>
+    <string name="backup_too_many_emoji_favorites_after_merge">統合後のよく使う絵文字が多すぎます</string>
     <string name="backup_original_prompt">元のプロンプト</string>
     <string name="backup_model">モデル: %1$s</string>
     <string name="backup_apply_this_backup">このバックアップを適用しますか？</string>
@@ -140,7 +140,7 @@
         <item quantity="other">%1$d列</item>
     </plurals>
     <string name="backup_automatic">自動</string>
-    <string name="backup_emoji_favorite">お気に入りの絵文字 %1$s</string>
+    <string name="backup_emoji_favorite">よく使う絵文字 %1$s</string>
     <string name="backup_unavailable_emoji">利用できない絵文字 · %1$s</string>
     <string name="backup_hidden_files_in_search">検索での不可視ファイル</string>
     <string name="backup_included">含める</string>
@@ -304,7 +304,7 @@
     <string name="backup_not_set">未設定</string>
     <string name="backup_androids_file_chooser_is_unavailable_on_this">このデバイスではAndroidのファイル選択画面を利用できません。</string>
     <string name="backup_waiting_for_the_app_that_stores_the_file">ファイルを保管しているアプリを待っています…</string>
-    <string name="backup_droidcast_writes_your_settings_to_one_file">Droidcastは設定を1つのファイルに書き込み、ファイルへの編集を読み戻します。ファイルに入るのは、ランチャーのショートカット、コマンド、アプリ、Androidの設定のショートカットとエイリアス、ピン、お気に入りの絵文字、グリッドのサイズです。</string>
+    <string name="backup_droidcast_writes_your_settings_to_one_file">Droidcastは設定を1つのファイルに書き込み、ファイルへの編集を読み戻します。ファイルに入るのは、ランチャーのショートカット、コマンド、アプリ、Androidの設定のショートカットとエイリアス、ピン、よく使う絵文字、グリッドのサイズです。</string>
     <string name="backup_notes_clips_snippets_quicklinks_extensions">メモ、クリップ、スニペット、クイックリンク、拡張機能、権限、パスワードがファイルに入ることはありません。</string>
     <string name="backup_create_a_file">ファイルを作成…</string>
     <string name="backup_use_an_existing_file">既存のファイルを使用…</string>

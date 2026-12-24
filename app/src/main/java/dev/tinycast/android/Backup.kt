@@ -131,6 +131,10 @@ object BackupCodec {
             else -> throw ImportFailure(KeptText(R.string.backup_invalid_backup_value))
         }
     }
+    /** Widgets and history are also read from this device's own storage, where nobody sees the reason, so theirs is English. */
+    private inline fun <T> readable(read: () -> T): T = try { read() } catch (_: IllegalArgumentException) { throw ImportFailure(KeptText(R.string.backup_invalid_droidcast_backup)) }
+    internal fun widgets(value: JSONObject) = readable { WidgetLayout.decode(value) }
+    internal fun calculations(array: JSONArray) = readable { CalculationRules.decodeBackup(array) }
     fun read(input: InputStream): BackupDocument {
         val output = java.io.ByteArrayOutputStream()
         val buffer = ByteArray(8192)
@@ -187,7 +191,7 @@ object BackupCodec {
             if (BackupCategory.PREFERENCES in categories) {
                 val preferences = sections.getJSONObject("PREFERENCES")
                 // Additive within every version, as SHORTCUTS was. Older readers reject a backup that has it.
-                if (preferences.has("widgets")) widgets = WidgetLayout.decode(preferences.getJSONObject("widgets"))
+                if (preferences.has("widgets")) widgets = widgets(preferences.getJSONObject("widgets"))
                 keys(preferences, setOf("pins", "aliases") + listOf("widgets").filter(preferences::has))
                 val array = preferences.getJSONArray("pins")
                 allow(array.length() <= 5000) { KeptText(R.string.backup_too_many_pins) }
@@ -225,7 +229,7 @@ object BackupCodec {
                 PortableEmojiSettings(ids, columns.takeIf { it > 0 })
             } else PortableEmojiSettings()
             val fileRules = if (BackupCategory.FILE_RULES in categories) FileSearchRules.decode(sections.getJSONObject("FILE_RULES")) else FileSearchRules()
-            val calculations = if (BackupCategory.CALCULATIONS in categories) CalculationRules.decodeBackup(sections.getJSONArray("CALCULATIONS")) else emptyList()
+            val calculations = if (BackupCategory.CALCULATIONS in categories) calculations(sections.getJSONArray("CALCULATIONS")) else emptyList()
             return BackupDocument(BackupData(items(BackupCategory.NOTES, "notes"), items(BackupCategory.LINKS, "links"), items(BackupCategory.CLIPS, "clips"), pins, aliases, usage, shortcuts, emoji, items(BackupCategory.SNIPPETS, "snippets"),
                 if (BackupCategory.CUSTOM in categories) CustomCommands.decodeBackup(sections.getJSONArray("CUSTOM")) else emptyList(), calculations, widgets, fileRules,
                 if (BackupCategory.AI in categories) AiLibraryCodec.decode(sections.getJSONObject("AI")) else AiContent()), categories)

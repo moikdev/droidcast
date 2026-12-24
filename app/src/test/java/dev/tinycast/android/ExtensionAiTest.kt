@@ -7,6 +7,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
+import java.util.Locale
 
 class ExtensionAiTest {
     @get:Rule val english = EnglishText()
@@ -19,6 +20,15 @@ class ExtensionAiTest {
         assertTrue(assertThrows(IllegalArgumentException::class.java) { parse("1", "x".repeat(ExtensionAiRequest.MAX_PROMPT + 1)) }.message!!.startsWith("This prompt is too long"))
         for (bad in listOf<Any?>("", " \n\t", null, 7, JSONObject(), JSONArray())) assertThrows(IllegalArgumentException::class.java) { parse("1", bad) }
         assertThrows(IllegalArgumentException::class.java) { parse("1") }
+    }
+
+    @Test fun theLimitIsWrittenAsTheLanguageOfTheAppWritesNumbers() {
+        val device = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.GERMANY)
+            val said = assertThrows(IllegalArgumentException::class.java) { parse("1", "x".repeat(ExtensionAiRequest.MAX_PROMPT + 1)) }.said()!!
+            assertTrue(said.text, "100,000" in said.text)
+        } finally { Locale.setDefault(device) }
     }
 
     @Test fun creativityBecomesATemperatureTheProviderTakes() {
