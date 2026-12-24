@@ -1,7 +1,9 @@
 package dev.tinycast.android
 
+import android.os.Build
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
+import android.view.inspector.WindowInspector
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.performClick
@@ -21,7 +23,9 @@ internal fun assertFocusedAutoCorrect(name: String, expected: Boolean) {
     val info = EditorInfo()
     InstrumentationRegistry.getInstrumentation().runOnMainSync {
         val activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single()
-        requireNotNull(activity.window.decorView.findFocus()?.onCreateInputConnection(info)) { "$name has no editor" }
+        // A dialog has a window of its own.
+        val dialog = if (Build.VERSION.SDK_INT >= 29) WindowInspector.getGlobalWindowViews().firstOrNull { it.hasWindowFocus() } else null
+        requireNotNull((dialog ?: activity.window.decorView).findFocus()?.onCreateInputConnection(info)) { "$name has no editor" }
     }
     assertEquals("$name is a text field", InputType.TYPE_CLASS_TEXT, info.inputType and InputType.TYPE_MASK_CLASS)
     assertEquals("$name autocorrects", expected, info.inputType and InputType.TYPE_TEXT_FLAG_AUTO_CORRECT != 0)
