@@ -20,8 +20,7 @@ internal class SettingsFilePlan(val settings: AppSettings, val text: String?, va
                         mine[path] == theirs[path] || base[path] == mine[path] -> theirs[path]
                         base[path] == theirs[path] && unusable == null -> mine[path]
                         else -> {
-                            conflicts += SettingChange(path.joinToString("."), SettingsFileSchema.show(mine[path]),
-                                if (unusable == null) SettingsFileSchema.show(theirs[path]) else SettingsFileSchema.show(unusable) + " (can't be used)")
+                            conflicts += SettingChange(path.joinToString("."), mine[path], unusable ?: theirs[path], unusable != null)
                             if (prefer == SettingsSide.FILE) theirs[path] else mine[path]
                         }
                     }
@@ -40,16 +39,23 @@ internal class SettingsFilePlan(val settings: AppSettings, val text: String?, va
             path.fold(root as Json?) { node, name -> (node as? Json.Object)?.members?.get(name) }?.line ?: 0
 
         /** Refuses new aliases and shortcuts that something else already holds, and says who holds them. */
-        fun settle(app: AppSettings, wanted: AppSettings, names: CommandNames, linkAliases: Map<String, String>): Pair<AppSettings, Map<SettingsPath, String>> {
-            fun owner(id: String) = if (id == ShortcutRules.PALETTE) "the palette" else names.titles[id] ?: when (id.substringBefore(':')) {
-                "links" -> "one of your quicklinks"; "notes" -> "one of your notes"; "snippets" -> "one of your snippets"
-                "clips" -> "one of your clips"; "files" -> "one of your files"; "ext" -> "an extension command"; "app" -> "an app"; else -> id
+        fun settle(app: AppSettings, wanted: AppSettings, names: CommandNames, linkAliases: Map<String, String>): Pair<AppSettings, Map<SettingsPath, KeptText>> {
+            fun taken(value: String, holder: String): KeptText = if (holder == ShortcutRules.PALETTE) KeptText(R.string.backup_is_already_used_by_the_palette, value)
+            else names.titles[holder]?.let { KeptText(R.string.backup_is_already_used_by, value, it) } ?: when (holder.substringBefore(':')) {
+                "links" -> KeptText(R.string.backup_is_already_used_by_one_of_your_quicklinks, value)
+                "notes" -> KeptText(R.string.backup_is_already_used_by_one_of_your_notes, value)
+                "snippets" -> KeptText(R.string.backup_is_already_used_by_one_of_your_snippets, value)
+                "clips" -> KeptText(R.string.backup_is_already_used_by_one_of_your_clips, value)
+                "files" -> KeptText(R.string.backup_is_already_used_by_one_of_your_files, value)
+                "ext" -> KeptText(R.string.backup_is_already_used_by_an_extension_command, value)
+                "app" -> KeptText(R.string.backup_is_already_used_by_an_app, value)
+                else -> KeptText(R.string.backup_is_already_used_by, value, holder)
             }
             val (shortcuts, busyShortcuts) = settle(app.shortcuts, wanted.shortcuts) { chord ->
                 if (chord.trigger == ShortcutTrigger.DOUBLE_TAP && chord.side == ModifierSide.ANY)
                     setOf(chord.copy(side = ModifierSide.LEFT), chord.copy(side = ModifierSide.RIGHT)) else setOf(chord)
             }
-            if (shortcuts.size > ShortcutRules.MAX_BINDINGS) throw SettingsFileError("There are more than ${ShortcutRules.MAX_BINDINGS} shortcuts.")
+            if (shortcuts.size > ShortcutRules.MAX_BINDINGS) throw SettingsFileError(KeptText(R.string.backup_there_are_more_than_shortcuts, ShortcutRules.MAX_BINDINGS))
             val defaults = names.aliases + linkAliases
             val (_, busyAliases) = settle(defaults + app.aliases, defaults + wanted.aliases) { if (it.isEmpty()) emptySet() else setOf(it) }
             val aliases = wanted.aliases.toMutableMap()
@@ -57,11 +63,10 @@ internal class SettingsFilePlan(val settings: AppSettings, val text: String?, va
             val taken = buildMap {
                 busyShortcuts.forEach { (id, holder) ->
                     val path = if (id == ShortcutRules.PALETTE) SettingsFileSchema.LAUNCHER_SHORTCUT else SettingsFileSchema.recordPath(id)!! + "shortcut"
-                    put(path, "“${ChordSpelling.write(wanted.shortcuts.getValue(id))}” is already used by ${owner(holder)}.")
+                    put(path, taken(ChordSpelling.write(wanted.shortcuts.getValue(id)), holder))
                 }
                 busyAliases.forEach { (id, holder) ->
-                    val alias = wanted.aliases[id] ?: defaults[id].orEmpty()
-                    put(SettingsFileSchema.recordPath(id)!! + "alias", "“$alias” is already used by ${owner(holder)}.")
+                    put(SettingsFileSchema.recordPath(id)!! + "alias", taken(wanted.aliases[id] ?: defaults[id].orEmpty(), holder))
                 }
             }
             return wanted.copy(shortcuts = shortcuts, aliases = aliases) to taken

@@ -26,9 +26,11 @@ import dev.tinycast.android.Glyph
 import dev.tinycast.android.Kind
 import dev.tinycast.android.KeyChord
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.ScaledDialog
 import dev.tinycast.android.asChord
 import dev.tinycast.android.ofWindow
+import dev.tinycast.android.tr
 import java.io.File
 import java.io.FileNotFoundException
 import java.net.URI
@@ -60,10 +62,10 @@ internal fun ExtensionQuickLookDialog(file: ExtensionQuickLook?, extensionId: St
     val tooltips = LocalExtensionTooltips.current
     LaunchedEffect(Unit) { tooltips?.clear() }
     val (document, problem) = remember(file, extensionId) {
-        if (file == null) null to "This item has no file to preview."
+        if (file == null) null to R.string.extensions_this_item_has_no_file_to_preview
         else try { quickLookDocument(context.filesDir, extensionId, file.path) to null }
-            catch (_: FileNotFoundException) { null to "This file does not exist." }
-            catch (_: Exception) { null to "Extensions can only show files in their own package and data folder." }
+            catch (_: FileNotFoundException) { null to R.string.extensions_this_file_does_not_exist_2 }
+            catch (_: Exception) { null to R.string.extensions_extensions_can_only_show_files_in_their_own }
     }
     ScaledDialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
         FormPickerBackdrop()
@@ -78,13 +80,13 @@ internal fun ExtensionQuickLookDialog(file: ExtensionQuickLook?, extensionId: St
             }.testTag("extension-quick-look"), shape = MaterialTheme.shapes.extraLarge, color = PaletteTheme.surface) {
             Column {
                 Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(file?.name ?: "Quick Look", color = PaletteTheme.ink, fontSize = 18.sp, lineHeight = 26.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    Text(file?.name ?: tr(R.string.extensions_quick_look), color = PaletteTheme.ink, fontSize = 18.sp, lineHeight = 26.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).semantics { heading() }.testTag("extension-quick-look-name"))
                     val button = if (document == null) Modifier.focusRequester(focus) else Modifier
-                    IconButton(onClick = close, modifier = button.size(48.dp).testTag("extension-quick-look-close").semantics { contentDescription = "Close preview" }) { Glyph("close", PaletteTheme.ink, 20) }
+                    IconButton(onClick = close, modifier = button.size(48.dp).testTag("extension-quick-look-close").semantics { contentDescription = tr(R.string.extensions_close_preview) }) { Glyph("close", PaletteTheme.ink, 20) }
                 }
                 HorizontalDivider(color = PaletteTheme.separator)
-                if (document == null) Text(problem.orEmpty(), color = PaletteTheme.secondary, fontSize = 14.sp, lineHeight = 21.sp,
+                if (document == null) Text(problem?.let { tr(it) }.orEmpty(), color = PaletteTheme.secondary, fontSize = 14.sp, lineHeight = 21.sp,
                     modifier = Modifier.padding(20.dp).testTag("extension-quick-look-problem"))
                 else Box(Modifier.weight(1f).fillMaxWidth()) {
                     val command = remember(document) { Command("extension-quick-look:$document", file!!.name, "", Kind.FILE,

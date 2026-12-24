@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -14,7 +15,11 @@ import java.util.PriorityQueue
 import org.json.JSONObject
 
 /** Things left out of an import for one [reason]. [names] holds at most the first 200. */
-data class ImportSkip(val what: String, val reason: String, val count: Int, val names: List<String>)
+class ImportSkip internal constructor(@StringRes private val things: Int, private val why: KeptText, val count: Int, private val called: List<KeptText>) {
+    val what get() = tr(things)
+    val reason get() = why.text
+    val names get() = called.map { it.text }
+}
 
 /** Reads Tinycast's `.tinycast` and Raycast 2's `.rayconfig` into the same document a Droidcast backup yields. */
 internal class ForeignImport(
@@ -34,19 +39,19 @@ internal class ForeignImport(
         val head = ByteArray(8).let { it.copyOf(fill(input, it)) }
         val whole = SequenceInputStream(ByteArrayInputStream(head), input)
         when {
-            AppleArchive.isArchive(head) -> tinycast(LimitedInput(whole, limits.archiveBytes, "This backup is larger than ${limits.archiveBytes shr 20} MiB."))
+            AppleArchive.isArchive(head) -> tinycast(LimitedInput(whole, limits.archiveBytes, KeptText(R.string.backup_this_backup_is_larger_than_mib, limits.archiveBytes shr 20)))
             RaycastContainer.isExport(head) -> {
-                val file = LimitedInput(whole, limits.exportBytes, "This export is larger than ${limits.exportBytes shr 20} MiB. Export it again without clipboard history.").readBytes()
+                val file = LimitedInput(whole, limits.exportBytes, KeptText(R.string.backup_this_export_is_larger_than_mib_export_it, limits.exportBytes shr 20)).readBytes()
                 raycast(BoundedJson(RaycastContainer.open(file, password, limits.decodedBytes)))
             }
             String(head, Charsets.ISO_8859_1).trimStart().let { it.isEmpty() || it[0] == '{' } -> droidcast(whole)
-            else -> throw ImportFailure("Choose a Droidcast backup, a .tinycast backup or a .rayconfig export from Raycast 2.")
+            else -> throw ImportFailure(KeptText(R.string.backup_choose_a_droidcast_backup_a_tinycast_backup))
         }
     } catch (error: IOException) {
         if (Thread.interrupted()) throw InterruptedException()
-        throw ImportFailure("This file is damaged or could not be read to the end.")
+        throw ImportFailure(KeptText(R.string.backup_this_file_is_damaged_or_could_not_be_read_to))
     } catch (_: OutOfMemoryError) {
-        throw ImportFailure("Opening this file needs more memory than this device has.")
+        throw ImportFailure(KeptText(R.string.backup_opening_this_file_needs_more_memory_than))
     }
 
     private fun fill(input: InputStream, buffer: ByteArray): Int {
@@ -74,10 +79,10 @@ internal class ForeignImport(
             fun json() = BoundedJson(content)
             fun isDocumentIn(folder: String) = path.startsWith("$folder/") && path.endsWith(".md") && path.count { it == '/' } == 1
             // One unusable document is listed instead of refusing the whole backup.
-            fun document(what: String): String? = try {
+            fun document(@StringRes what: Int): String? = try {
                 Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(LimitedInput(content, MAX_DOCUMENT, TOO_LONG).readBytes())).toString()
-            } catch (error: ImportFailure) { items.skip(what, error.message.orEmpty(), name); null }
-            catch (_: CharacterCodingException) { items.skip(what, "They aren't readable text.", name); null }
+            } catch (error: ImportFailure) { items.skip(what, error.said, name); null }
+            catch (_: CharacterCodingException) { items.skip(what, KeptText(R.string.backup_they_arent_readable_text), name); null }
             when {
                 path == "manifest.json" -> {
                     val manifest = json().value() as? Map<*, *> ?: damaged()
@@ -97,13 +102,13 @@ internal class ForeignImport(
                             key == "favoriteApps" && isArray -> elements { (value() as? String)?.let { if (pins.size < MAX_REFERENCES) pins += it.take(MAX_KEY) } }
                             key == "hotkeys" && isObject -> members { group ->
                                 // The launcher's own key sits beside the groups that hold every other one.
-                                if (group != "togglePalette" && isObject) members { target -> skip(); items.skip("Keyboard shortcuts", SHORTCUTS, target) }
-                                else { skip(); items.skip("Keyboard shortcuts", SHORTCUTS, group) }
+                                if (group != "togglePalette" && isObject) members { target -> skip(); items.skip(R.string.keyboard_shortcuts, SHORTCUTS, target) }
+                                else { skip(); items.skip(R.string.keyboard_shortcuts, SHORTCUTS, group) }
                             }
                             else -> skip()
                         }
                     }
-                    items.skip("Mac settings", "They control macOS features.")
+                    items.skip(R.string.backup_mac_settings, KeptText(R.string.backup_they_control_macos_features))
                 }
                 path == "clipboard/items.jsonl" -> json().run {
                     while (!isEnd) { clips++; tinycastClip(value(), items) }
@@ -114,20 +119,20 @@ internal class ForeignImport(
                 path.startsWith("clipboard/images/") -> Unit // counted from the clip that names it
                 isDocumentIn("notes") -> {
                     notes++
-                    document("Notes")?.let { items.add(BackupCategory.NOTES, noteTitle(name.removeSuffix(".md"), it), it) }
+                    document(R.string.notes)?.let { items.add(BackupCategory.NOTES, noteTitle(name.removeSuffix(".md"), it), it) }
                 }
                 isDocumentIn("snippets") -> {
                     snippets++
-                    val text = document("Snippets") ?: return
-                    val snippet = try { SnippetFile.parse(name, text) } catch (error: ImportFailure) { items.skip("Snippets", error.message.orEmpty(), name); return }
-                    if (!snippet.enabled) { items.skip("Snippets", DISABLED, snippet.name); return }
+                    val text = document(R.string.snippets) ?: return
+                    val snippet = try { SnippetFile.parse(name, text) } catch (error: ImportFailure) { items.skip(R.string.snippets, error.said, name); return }
+                    if (!snippet.enabled) { items.skip(R.string.snippets, DISABLED, snippet.name); return }
                     references["snippet:$name"] = items.add(BackupCategory.SNIPPETS, snippet.name, snippet.text, snippet.keyword) ?: return
                     if (snippet.pinned) pins += "snippet:$name"
                 }
-                path == "custom-commands.json" -> items.skip("Custom commands", "They run Mac scripts. Droidcast never imports code.")
-                path == "window-management.json" -> items.skip("Window layouts", "They arrange Mac windows.")
-                path.startsWith("learning/") -> items.skip("Emoji and calculator history", "Droidcast imports only launcher ranking.")
-                else -> items.skip("Unknown files", "This version of Droidcast doesn't recognize them.", path)
+                path == "custom-commands.json" -> items.skip(R.string.custom_commands, KeptText(R.string.backup_they_run_mac_scripts_droidcast_never_imports))
+                path == "window-management.json" -> items.skip(R.string.backup_window_layouts, KeptText(R.string.backup_they_arrange_mac_windows))
+                path.startsWith("learning/") -> items.skip(R.string.backup_emoji_and_calculator_history, KeptText(R.string.backup_droidcast_imports_only_launcher_ranking))
+                else -> items.skip(R.string.backup_unknown_files, KeptText(R.string.backup_this_version_of_droidcast_doesnt_recognize), path)
             }
         }
 
@@ -135,23 +140,23 @@ internal class ForeignImport(
             // The manifest can come last, and a file of another version should be reported as that.
             try { entry(path, content) } catch (error: IllegalArgumentException) { failure = failure ?: error }
         }
-        val found = version ?: throw ImportFailure("This archive isn't a Tinycast backup.")
-        if (found != 2.0) throw ImportFailure("This backup uses Tinycast format ${BoundedJson.plain(found)}. Droidcast reads format 2.")
+        val found = version ?: throw ImportFailure(KeptText(R.string.backup_this_archive_isnt_a_tinycast_backup))
+        if (found != 2.0) throw ImportFailure(KeptText(R.string.backup_this_backup_uses_tinycast_format_droidcast, BoundedJson.plain(found)))
         failure?.let { throw it }
         // The container has no checksum. Its own totals reveal a file cut between two blocks.
         if (listOf("notes" to notes, "snippets" to snippets, "clipboard" to clips).any { (key, count) -> count < ((counts?.get(key) as? Double) ?: 0.0) }) damaged()
 
         fun resolve(key: String): String? = references[if (key.startsWith("snippet:")) "snippet:" + Normalizer.normalize(key.substringAfterLast('/').removePrefix("snippet:"), Normalizer.Form.NFC) else key]
             ?: TINYCAST_COMMANDS[key]
-        val resolvedPins = pins.mapNotNull { key -> resolve(key).also { if (it == null) items.skip("Favorites", NO_TARGET, key) } }
+        val resolvedPins = pins.mapNotNull { key -> resolve(key).also { if (it == null) items.skip(R.string.favorites, NO_TARGET, key) } }
         aliases.forEach { (key, alias) -> items.alias(resolve(key), alias, key) }
         ranking.forEach { (key, anchor) ->
             val target = resolve(key)
             // Tinycast adds 100 per use and halves every ten days. The anchor is when that reaches 1.
             val uses = Math.round(Math.exp(minOf(20.0, Math.log(2.0) * (anchor.epochSecond - createdAt.epochSecond) / (10 * 86_400))) / 100)
             when {
-                target == null -> items.skip("Ranking", NO_TARGET, key)
-                anchor <= createdAt -> items.skip("Ranking", "It had already expired.", key)
+                target == null -> items.skip(R.string.backup_ranking, NO_TARGET, key)
+                anchor <= createdAt -> items.skip(R.string.backup_ranking, KeptText(R.string.backup_it_had_already_expired), key)
                 else -> items.usage[target] = maxOf(items.usage[target] ?: 0, uses.toInt().coerceIn(1, 1000))
             }
         }
@@ -161,9 +166,9 @@ internal class ForeignImport(
     private fun quicklink(value: Any?, items: Collector, references: MutableMap<String, String>, pins: MutableList<String>) {
         val link = value as? Map<*, *> ?: damaged()
         val name = link["name"] as? String ?: damaged()
-        if (link["isEnabled"] == false) { items.skip("Quicklinks", DISABLED, name); return }
+        if (link["isEnabled"] == false) { items.skip(R.string.quicklinks, DISABLED, name); return }
         val id = items.quicklink(name, link["link"] as? String ?: damaged()) ?: return
-        if (link["openWithBundleID"] is String) items.skip("Quicklink apps", DEFAULT_APP, name)
+        if (link["openWithBundleID"] is String) items.skip(R.string.backup_quicklink_apps, DEFAULT_APP, name)
         // The file can repeat one link under any number of ids.
         if (references.size >= MAX_REFERENCES) return
         val key = "quicklink:" + (link["id"] as? String).orEmpty().take(MAX_KEY).lowercase()
@@ -175,8 +180,8 @@ internal class ForeignImport(
         val clip = value as? Map<*, *> ?: damaged()
         when (clip["kind"]) {
             "text" -> items.clip(clip["text"] as? String ?: damaged(), date(clip["createdAt"]), clip["pinnedAt"] != null)
-            "image" -> items.skip("Clipboard images", TEXT_ONLY)
-            "file" -> items.skip("Clipboard files", "They are paths on your Mac.", (clip["text"] as? String).orEmpty().substringAfterLast('/'))
+            "image" -> items.skip(R.string.backup_clipboard_images, TEXT_ONLY)
+            "file" -> items.skip(R.string.backup_clipboard_files, KeptText(R.string.backup_they_are_paths_on_your_mac), (clip["text"] as? String).orEmpty().substringAfterLast('/'))
             else -> damaged()
         }
     }
@@ -205,7 +210,7 @@ internal class ForeignImport(
                     if (key == "clipboardEntries" && json.isArray) json.elements { raycastClip(json.value(), items) } else json.skip()
                 }
                 section == "settings" && json.isObject -> {
-                    items.skip("Raycast settings", "They control macOS features.")
+                    items.skip(R.string.backup_raycast_settings, KeptText(R.string.backup_they_control_macos_features))
                     json.members { key ->
                         if (key == "commands" && json.isArray) json.elements { raycastCommand(json.value(), items, pins, aliases) } else json.skip()
                     }
@@ -213,7 +218,7 @@ internal class ForeignImport(
                 else -> {
                     val value = json.isObject || json.isArray
                     json.skip()
-                    if (value) items.skip("Other Raycast data", "Droidcast never imports extensions, their data, or sign-ins.", section)
+                    if (value) items.skip(R.string.backup_other_raycast_data, KeptText(R.string.backup_droidcast_never_imports_extensions_their), section)
                 }
             }
         }
@@ -226,7 +231,7 @@ internal class ForeignImport(
         val snippet = value as? Map<*, *> ?: damaged()
         val name = (snippet["title"] as? String).orEmpty()
         val text = snippet["text"] as? String
-        if (text == null) items.skip("Snippets", "They have no text.", name)
+        if (text == null) items.skip(R.string.snippets, KeptText(R.string.backup_they_have_no_text), name)
         else items.add(BackupCategory.SNIPPETS, name, text, (snippet["keyword"] as? String).orEmpty().trim())
     }
 
@@ -234,14 +239,14 @@ internal class ForeignImport(
         val link = value as? Map<*, *> ?: damaged()
         val name = (link["name"] as? String).orEmpty()
         items.quicklink(name, (link["link"] as? String).orEmpty()) ?: return
-        if (link["openWith"] is String || link["applicationId"] is String) items.skip("Quicklink apps", DEFAULT_APP, name)
+        if (link["openWith"] is String || link["applicationId"] is String) items.skip(R.string.backup_quicklink_apps, DEFAULT_APP, name)
     }
 
     private fun raycastClip(value: Any?, items: Collector) {
         val clip = value as? Map<*, *> ?: damaged()
         val forms = (clip["items"] as? List<*>).orEmpty().flatMap { ((it as? Map<*, *>)?.get("representations") as? List<*>).orEmpty() }.filterIsInstance<Map<*, *>>()
         val text = forms.firstOrNull { (it["mimeType"] as? String).orEmpty().startsWith("text/plain") }?.get("content") as? String
-        if (text.isNullOrEmpty()) items.skip("Clipboard images and files", TEXT_ONLY)
+        if (text.isNullOrEmpty()) items.skip(R.string.backup_clipboard_images_and_files, TEXT_ONLY)
         else items.clip(text, date(clip["createdAt"]), clip["pinned"] == true)
     }
 
@@ -251,8 +256,8 @@ internal class ForeignImport(
         // The extension must agree with the command id, so a third-party command can't pose as a built-in one.
         val target = RAYCAST_COMMANDS[id].takeIf { command["extensionId"] == "e:r:" + id.removePrefix("c:r:").substringBefore("::") }
         val name = id.substringAfterLast("::").substringAfterLast('/')
-        if (command["macosHotkey"] != null) items.skip("Keyboard shortcuts", SHORTCUTS, name)
-        if (command["favoriteOrder"] != null) { if (target != null) pins += target else items.skip("Favorites", NO_TARGET, name) }
+        if (command["macosHotkey"] != null) items.skip(R.string.keyboard_shortcuts, SHORTCUTS, name)
+        if (command["favoriteOrder"] != null) { if (target != null) pins += target else items.skip(R.string.favorites, NO_TARGET, name) }
         if (!(command["alias"] as? String).isNullOrBlank() && aliases.size < MAX_REFERENCES) aliases += Triple(target, (command["alias"] as String).trim().take(MAX_KEY), name.take(MAX_KEY))
     }
 
@@ -263,16 +268,16 @@ internal class ForeignImport(
     /** Applies Droidcast's limits while a file is read, and records everything that is left out. */
     private inner class Collector {
         private val kept = LinkedHashMap<String, Pair<BackupCategory, SavedItem>>()
-        private val skipped = LinkedHashMap<Pair<String, String>, Pair<Int, List<String>>>()
+        private val skipped = LinkedHashMap<Pair<Int, KeptText>, Pair<Int, List<KeptText>>>()
         private val clips = PriorityQueue(compareBy<Clip> { it.pinned }.thenBy { it.at })
         private val aliases = LinkedHashMap<String, String>()
         private val counts = HashMap<BackupCategory, Int>()
         private var bytes = 0
         val usage = LinkedHashMap<String, Int>()
 
-        fun skip(what: String, reason: String, name: String = "") {
+        fun skip(@StringRes what: Int, reason: KeptText, name: String = "", called: KeptText? = null) {
             val (count, names) = skipped[what to reason] ?: (0 to emptyList())
-            skipped[what to reason] = count + 1 to if (name.isBlank() || names.size >= MAX_NAMES) names else names + name.replace(Regex("\\s+"), " ").cut(80)
+            skipped[what to reason] = count + 1 to if (name.isBlank() || names.size >= MAX_NAMES) names else names + (called ?: KeptText.raw(name.replace(Regex("\\s+"), " ").cut(80)))
         }
 
         /** Returns the item's id here, also when the file repeats it, or null when it was skipped. */
@@ -281,19 +286,19 @@ internal class ForeignImport(
             val digest = MessageDigest.getInstance("SHA-256").digest(listOf(name, body, keyword).joinToString("\u0000").toByteArray())
             // Derived from the content, so importing the same file again finds the items it added before.
             val id = category.name.lowercase() + ":import-" + digest.take(16).joinToString("") { "%02x".format(it) }
-            fun refuse(reason: String): String? { skip(category.label, reason, name.ifEmpty { body.trim() }); return null }
-            if (id in kept) { refuse("The file lists them more than once."); return id }
-            if (name.isEmpty()) return refuse("They have no name.")
-            if (name.length > MAX_TITLE) return refuse("Their names are longer than $MAX_TITLE characters.")
+            fun refuse(reason: KeptText): String? { skip(category.title, reason, name.ifEmpty { body.trim() }); return null }
+            if (id in kept) { refuse(KeptText(R.string.backup_the_file_lists_them_more_than_once)); return id }
+            if (name.isEmpty()) return refuse(KeptText(R.string.backup_they_have_no_name))
+            if (name.length > MAX_TITLE) return refuse(KeptText(R.string.backup_their_names_are_longer_than_characters, MAX_TITLE))
             if (body.length > BoundedJson.MAX_TEXT) return refuse(TOO_LONG)
-            if ((counts[category] ?: 0) >= MAX_ITEMS) return refuse("Droidcast imports up to $MAX_ITEMS of each kind.")
+            if ((counts[category] ?: 0) >= MAX_ITEMS) return refuse(KeptText(R.string.backup_droidcast_imports_up_to_of_each_kind, MAX_ITEMS))
             // A keyword Droidcast can't store shouldn't cost the snippet its text.
             val usable = keyword.length <= SnippetRules.MAX_KEYWORD && keyword.none(Char::isWhitespace)
-            if (!usable) skip("Snippet keywords", "Keywords are one word of up to ${SnippetRules.MAX_KEYWORD} characters. The snippets were kept.", name)
+            if (!usable) skip(R.string.backup_snippet_keywords, KeptText(R.string.backup_keywords_are_one_word_of_up_to_characters, SnippetRules.MAX_KEYWORD), name)
             val item = SavedItem(id, name, body, if (usable) keyword else "")
             val size = ITEM_OVERHEAD + listOf(name, body, item.alias).sumOf { JSONObject.quote(it).toByteArray().size }
-            if (bytes + size > MAX_TOTAL) return refuse("The import reached its ${MAX_TOTAL shr 20} MiB limit.")
-            try { validate(category, item) } catch (error: IllegalArgumentException) { return refuse(error.message.orEmpty()) }
+            if (bytes + size > MAX_TOTAL) return refuse(KeptText(R.string.backup_the_import_reached_its_mib_limit, MAX_TOTAL shr 20))
+            try { validate(category, item) } catch (error: IllegalArgumentException) { return refuse(error.said() ?: KeptText.raw("")) }
             bytes += size
             counts[category] = (counts[category] ?: 0) + 1
             kept[id] = category to item
@@ -308,17 +313,17 @@ internal class ForeignImport(
 
         /** Keeps the pinned and most recent texts, because a history can be far longer than Droidcast's collection. */
         fun clip(text: String, at: Instant?, pinned: Boolean) {
-            if (text.isBlank()) { skip(BackupCategory.CLIPS.label, "They are empty."); return }
-            if (text.length > BoundedJson.MAX_TEXT) { skip(BackupCategory.CLIPS.label, TOO_LONG, text.cut(60)); return }
+            if (text.isBlank()) { skip(BackupCategory.CLIPS.title, KeptText(R.string.backup_they_are_empty)); return }
+            if (text.length > BoundedJson.MAX_TEXT) { skip(BackupCategory.CLIPS.title, TOO_LONG, text.cut(60)); return }
             val clip = Clip(text, at ?: Instant.EPOCH, pinned)
             clips.firstOrNull { it.text == text }?.let { same ->
-                skip(BackupCategory.CLIPS.label, "The file lists them more than once.")
+                skip(BackupCategory.CLIPS.title, KeptText(R.string.backup_the_file_lists_them_more_than_once))
                 clips.remove(same)
                 clips += Clip(text, maxOf(same.at, clip.at), same.pinned || pinned)
                 return
             }
             clips += clip
-            if (clips.size > MAX_CLIPS) { clips.poll(); skip(BackupCategory.CLIPS.label, "Droidcast keeps up to $MAX_CLIPS. The pinned and newest ones were chosen.") }
+            if (clips.size > MAX_CLIPS) { clips.poll(); skip(BackupCategory.CLIPS.title, KeptText(R.string.backup_droidcast_keeps_up_to_the_pinned_and_newest, MAX_CLIPS)) }
         }
 
         fun alias(target: String?, value: Any?, key: String) {
@@ -327,10 +332,10 @@ internal class ForeignImport(
             val label = "$alias → ${kept[target]?.second?.title ?: key}"
             val owner = aliasOwner(alias)
             when {
-                target == null -> skip("Aliases", NO_TARGET, label)
-                !ALIAS.matches(alias) -> skip("Aliases", "Droidcast aliases are one word of letters, numbers, _ or -, up to 24 characters.", label)
-                owner != null && owner.first != target -> skip("Aliases", "They are already in use here.", "$alias, used by ${owner.second}")
-                alias in aliases.values || target in aliases -> skip("Aliases", "Another imported alias took the same place.", label)
+                target == null -> skip(R.string.backup_aliases, NO_TARGET, label)
+                !ALIAS.matches(alias) -> skip(R.string.backup_aliases, KeptText(R.string.backup_droidcast_aliases_are_one_word_of_letters), label)
+                owner != null && owner.first != target -> skip(R.string.backup_aliases, KeptText(R.string.backup_they_are_already_in_use_here), alias, KeptText(R.string.backup_used_by, alias, owner.second))
+                alias in aliases.values || target in aliases -> skip(R.string.backup_aliases, KeptText(R.string.backup_another_imported_alias_took_the_same_place), label)
                 else -> aliases[target] = alias
             }
         }
@@ -364,12 +369,12 @@ internal class ForeignImport(
         /** The longest text in its widest encoding, plus a snippet's settings block. */
         private const val MAX_DOCUMENT = BoundedJson.MAX_TEXT * 3L + 8192
 
-        private const val TOO_LONG = "They are longer than ${BoundedJson.MAX_TEXT} characters."
-        private const val DISABLED = "They were turned off in Tinycast."
-        private const val NO_TARGET = "They belong to Mac apps or commands Droidcast doesn't have."
-        private const val SHORTCUTS = "They use Mac keys. Record new ones in Keyboard shortcuts."
-        private const val TEXT_ONLY = "Droidcast saves text clips only."
-        private const val DEFAULT_APP = "The Mac app they opened in isn't available. They open in your default app."
+        private val TOO_LONG = KeptText(R.string.backup_they_are_longer_than_characters, BoundedJson.MAX_TEXT)
+        private val DISABLED = KeptText(R.string.backup_they_were_turned_off_in_tinycast)
+        private val NO_TARGET = KeptText(R.string.backup_they_belong_to_mac_apps_or_commands)
+        private val SHORTCUTS = KeptText(R.string.backup_they_use_mac_keys_record_new_ones_in)
+        private val TEXT_ONLY = KeptText(R.string.backup_droidcast_saves_text_clips_only)
+        private val DEFAULT_APP = KeptText(R.string.backup_the_mac_app_they_opened_in_isnt_available)
         private val ALIAS = Regex("[a-z][a-z0-9_-]{0,23}")
         /** Tinycast opens `example.com/path` as a website too. */
         private val BARE_HOST = Regex("[^\\s/:?#.]+(\\.[^\\s/:?#.]+)*\\.\\p{L}{2,}(:[0-9]+)?([/?#]\\S*)?")
@@ -417,7 +422,6 @@ internal fun BackupDocument.fitting(saved: List<SavedItem>, policy: RestorePolic
 internal object SnippetFile {
     class Snippet(val name: String, val text: String, val keyword: String, val enabled: Boolean, val pinned: Boolean)
 
-    private const val UNREADABLE = "Their settings block can't be read."
     private val breaks = Regex("\r\n|\r|\n")
 
     fun parse(file: String, content: String): Snippet {
@@ -466,5 +470,5 @@ internal object SnippetFile {
         unreadable()
     }
 
-    private fun unreadable(): Nothing = throw ImportFailure(UNREADABLE)
+    private fun unreadable(): Nothing = throw ImportFailure(KeptText(R.string.backup_their_settings_block_cant_be_read))
 }

@@ -26,10 +26,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import dev.tinycast.android.CommandLinkPolicy
+import dev.tinycast.android.KeptText
 import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.ScaledDialog
 import dev.tinycast.android.ofWindow
+import dev.tinycast.android.tr
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,9 +42,16 @@ import org.json.JSONObject
  * One native question from the running command. [answer] is true only when the person picks [confirm].
  * The command chooses when a question appears, so a [cautious] one must not take an Enter or a tap meant for something else.
  */
-internal class ExtensionPrompt(val title: String, val message: String, val confirm: String, val dismiss: String, val destructive: Boolean = false, val cautious: Boolean = destructive,
+internal class ExtensionPrompt(private val titleSaid: KeptText, private val messageSaid: KeptText, private val confirmSaid: KeptText, private val dismissSaid: KeptText,
+                               val destructive: Boolean = false, val cautious: Boolean = destructive,
                                /** Text the answer is about, shown apart from Droidcast's own words. */
                                val text: String? = null) {
+    constructor(title: String, message: String, confirm: String, dismiss: String, destructive: Boolean = false, cautious: Boolean = destructive, text: String? = null) :
+        this(KeptText.raw(title), KeptText.raw(message), KeptText.raw(confirm), KeptText.raw(dismiss), destructive, cautious, text)
+    val title get() = titleSaid.text
+    val message get() = messageSaid.text
+    val confirm get() = confirmSaid.text
+    val dismiss get() = dismissSaid.text
     val answer = CompletableDeferred<Boolean>()
     /** When the question reached the screen, in uptime milliseconds. */
     var shownAt: Long? = null
@@ -52,18 +62,19 @@ internal class ExtensionPrompt(val title: String, val message: String, val confi
         private const val SETTLE_MILLIS = 500L
         /** `confirmAlert`, bounded so a long title or message still fits the dialog. */
         fun alert(options: JSONObject): ExtensionPrompt {
-            fun text(source: JSONObject?, name: String, limit: Int) = (source?.opt(name) as? String)?.trim()?.take(limit)?.ifEmpty { null }
+            fun text(source: JSONObject?, name: String, limit: Int) = (source?.opt(name) as? String)?.trim()?.take(limit)?.ifEmpty { null }?.let(KeptText::raw)
             val primary = options.optJSONObject("primaryAction")
-            return ExtensionPrompt(text(options, "title", 200) ?: "Continue?", text(options, "message", 4000).orEmpty(),
-                text(primary, "title", 80) ?: "Confirm", text(options.optJSONObject("dismissAction"), "title", 80) ?: "Cancel",
+            return ExtensionPrompt(text(options, "title", 200) ?: KeptText(R.string.extensions_continue_text), text(options, "message", 4000) ?: KeptText.raw(""),
+                text(primary, "title", 80) ?: KeptText(R.string.extensions_confirm), text(options.optJSONObject("dismissAction"), "title", 80) ?: KeptText(R.string.cancel),
                 primary?.opt("style") == "destructive")
         }
         /** `launchCommand` for another extension. */
-        fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt("Run “${command.take(100)}”?",
-            "${source.take(100)} wants to run this command from ${target.take(100)}." + if (sendsData) " It also sends information to it." else "", "Run command", "Cancel", cautious = true)
+        fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt(KeptText(R.string.extensions_run, command.take(100)),
+            if (sendsData) KeptText(R.string.extensions_wants_to_run_this_command_from_it_also_sends, source.take(100), target.take(100))
+            else KeptText(R.string.extensions_wants_to_run_this_command_from, source.take(100), target.take(100)), KeptText(R.string.extensions_run_command), KeptText(R.string.cancel), cautious = true)
         /** `Clipboard.paste` that does not follow from the person's own action. */
-        fun paste(source: String, app: String, text: String) = ExtensionPrompt("Paste into ${CommandLinkPolicy.visible(app.take(100))}?",
-            "${source.take(100)} wants to paste this text:", "Paste", "Cancel", cautious = true, text = CommandLinkPolicy.visible(text, lines = true))
+        fun paste(source: String, app: String, text: String) = ExtensionPrompt(KeptText(R.string.extensions_paste_into, CommandLinkPolicy.visible(app.take(100))),
+            KeptText(R.string.extensions_wants_to_paste_this_text, source.take(100)), KeptText(R.string.extensions_paste), KeptText(R.string.cancel), cautious = true, text = CommandLinkPolicy.visible(text, lines = true))
     }
 }
 
@@ -101,7 +112,7 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
                     Text(prompt.title, fontSize = 18.sp, lineHeight = 26.sp, color = PaletteTheme.ink, modifier = Modifier.semantics { heading() })
                     if (prompt.message.isNotEmpty()) Text(prompt.message, fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.secondary)
                     prompt.text?.let { Text(it, Modifier.fillMaxWidth().background(PaletteTheme.control, RoundedCornerShape(10.dp)).padding(12.dp).testTag("extension-prompt-text"), fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.ink) }
-                    Text("From $extension", fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
+                    Text(tr(R.string.extensions_from, extension), fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
                 }
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
@@ -125,6 +136,6 @@ internal fun ExtensionAccessButton(store: PaletteStore, extension: InstalledExte
     val grants = store.extensions.access[extension.listing.id]
     if (!grants.signedIn && !grants.apps) return
     TextButton({ if (isCurrent()) store.resetExtensionAccess(extension) }, Modifier.heightIn(min = 48.dp).testTag("reset-access-${extension.listing.name}"), enabled = isCurrent()) {
-        Text(when { grants.signedIn && grants.apps -> "Sign out and stop sharing app list"; grants.signedIn -> "Sign out"; else -> "Stop sharing app list" }, fontSize = 14.sp, lineHeight = 20.sp)
+        Text(when { grants.signedIn && grants.apps -> tr(R.string.extensions_sign_out_and_stop_sharing_app_list); grants.signedIn -> tr(R.string.extensions_sign_out); else -> tr(R.string.extensions_stop_sharing_app_list) }, fontSize = 14.sp, lineHeight = 20.sp)
     }
 }

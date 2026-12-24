@@ -2,6 +2,8 @@ package dev.tinycast.android.extensions
 
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import dev.tinycast.android.R
+import dev.tinycast.android.tr
 import org.json.JSONObject
 
 internal data class FormFieldOwner(val rootId: String, val nativeId: String, val logicalId: String, val type: String)
@@ -63,14 +65,14 @@ private fun formItemChoices(field: JSONObject, itemType: String): List<FormChoic
     val p = formProps(it)
     val value = p.opt("value") as? String ?: return@mapNotNull null
     val id = it.optString("id").takeIf(String::isNotBlank) ?: return@mapNotNull null
-    FormChoice(id, value, (p.opt("title") as? String).orEmpty().ifBlank { "Untitled option" })
+    FormChoice(id, value, (p.opt("title") as? String).orEmpty().ifBlank { tr(R.string.extensions_untitled_option) })
 }.toList()
 
 internal fun formChoices(field: JSONObject): List<FormChoice> = formItemChoices(field, "Form.Dropdown.Item")
 internal fun formTagChoices(field: JSONObject): List<FormChoice> = formItemChoices(field, "Form.TagPicker.Item")
 
-internal fun formChoiceTitle(value: String, choices: List<FormChoice>, placeholder: String = "Choose…"): String =
-    choices.firstOrNull { it.value == value }?.title ?: if (value.isBlank()) placeholder else "Selection unavailable"
+internal fun formChoiceTitle(value: String, choices: List<FormChoice>, placeholder: String = tr(R.string.extensions_choose)): String =
+    choices.firstOrNull { it.value == value }?.title ?: if (value.isBlank()) placeholder else tr(R.string.extensions_selection_unavailable)
 
 internal fun liveFormChoice(owner: FormFieldOwner, expected: FormChoice, root: JSONObject?): Pair<JSONObject, FormChoice>? {
     val field = liveFormField(owner, root) ?: return null

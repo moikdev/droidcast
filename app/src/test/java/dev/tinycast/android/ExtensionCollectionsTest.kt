@@ -6,9 +6,11 @@ import java.time.ZoneOffset
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ExtensionCollectionsTest {
+    @get:Rule val english = EnglishText()
     private val now = Instant.parse("2026-12-23T12:00:00Z")
 
     @Test fun lateSearchEchoesNeverUndoNewerTypingButRealChangesApply() {

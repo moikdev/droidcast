@@ -9,8 +9,10 @@ import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/** Thrown when an encrypted export needs a password. [message] is null the first time it is asked for. */
-internal class PasswordNeeded(message: String?) : Exception(message)
+/** Thrown when an encrypted export needs a password. [said] is null the first time it is asked for. */
+internal class PasswordNeeded(val said: KeptText?) : Exception() {
+    override val message get() = said?.text
+}
 
 /**
  * Opens the `RAYCFG3` container written by Raycast 2: a readable header holding a salt and nonce, then
@@ -31,10 +33,10 @@ internal object RaycastContainer {
         val headerSize = (3 downTo 0).fold(0L) { value, index -> value shl 8 or (file[magic.size + index].toLong() and 0xff) }
         if (headerSize !in 1..MAX_HEADER || start + headerSize + TAG >= file.size) damaged()
         val payload = start + headerSize.toInt()
-        val header = BoundedJson(LimitedInput(GZIPInputStream(ByteArrayInputStream(file, start, headerSize.toInt())), MAX_HEADER.toLong(), "This file is damaged or incomplete."))
+        val header = BoundedJson(LimitedInput(GZIPInputStream(ByteArrayInputStream(file, start, headerSize.toInt())), MAX_HEADER.toLong(), KeptText(R.string.backup_this_file_is_damaged_or_incomplete)))
             .value() as? Map<*, *> ?: damaged()
         val version = header["schemaVersion"] as? Double ?: damaged()
-        if (version != 3.0) throw ImportFailure("This Raycast export uses format ${BoundedJson.plain(version)}. Droidcast reads format 3, from Raycast 2.")
+        if (version != 3.0) throw ImportFailure(KeptText(R.string.backup_this_raycast_export_uses_format_droidcast, BoundedJson.plain(version)))
         val encryption = header["encryption"] as? Map<*, *> ?: damaged()
         val nonce = hex(encryption["iv"])
         val salt = hex(encryption["salt"])
@@ -50,9 +52,9 @@ internal object RaycastContainer {
             written += cipher.update(file, at, minOf(CHUNK, file.size - at), plain, written)
         }
         try { written += cipher.doFinal(plain, written) } catch (_: BadPaddingException) {
-            throw PasswordNeeded("That password doesn't open this file. If you're sure it's right, the file is damaged.")
+            throw PasswordNeeded(KeptText(R.string.backup_that_password_doesnt_open_this_file_if_youre))
         }
-        return LimitedInput(GZIPInputStream(ByteArrayInputStream(plain, 0, written)), maxDecoded, "This export expands to more data than Droidcast can import.")
+        return LimitedInput(GZIPInputStream(ByteArrayInputStream(plain, 0, written)), maxDecoded, KeptText(R.string.backup_this_export_expands_to_more_data_than))
     }
 
     private fun hex(value: Any?): ByteArray {

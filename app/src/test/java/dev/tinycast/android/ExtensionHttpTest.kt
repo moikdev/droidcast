@@ -3,6 +3,7 @@ package dev.tinycast.android
 import dev.tinycast.android.extensions.ExtensionHttpClient
 import kotlinx.coroutines.*
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -14,6 +15,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class ExtensionHttpTest {
+    @get:Rule val english = EnglishText()
     private class Connection(private val source: InputStream, private val code: Int = 200,
                              private val location: String? = null) : HttpURLConnection(URL("https://fixture.example/body")) {
         val started = CountDownLatch(1)

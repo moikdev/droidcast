@@ -4,9 +4,11 @@ import dev.tinycast.android.extensions.*
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ExtensionEngineCompatibilityTest {
+    @get:Rule val english = EnglishText()
     private val adapter = ExtensionEngineProbe.Stage.ADAPTER
     private val runtime = ExtensionEngineProbe.Stage.RUNTIME
     private val apis = ExtensionEngineProbe.Stage.APIS

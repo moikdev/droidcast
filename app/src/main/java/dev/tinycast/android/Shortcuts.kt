@@ -51,25 +51,26 @@ object ShortcutRules {
     private val editing = setOf(KeyEvent.KEYCODE_K, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_N, KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_S,
         KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) + (KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_8)
     fun targetAllowed(id: String) = reference.matches(id) && !id.startsWith(MeetingEvent.PREFIX) && id !in setOf("result", "web", "backup-write", "backup-read")
-    fun error(chord: KeyChord): String? {
+    fun error(chord: KeyChord): String? = problem(chord)?.text
+    internal fun problem(chord: KeyChord): KeptText? {
         val key = chord.keyCode; val modifiers = chord.modifiers
         if (chord.trigger == ShortcutTrigger.DOUBLE_TAP) {
             val family = modifierFamily(key)
             return if (modifiers != 0 || family == null || modifierCode(family) != key)
-                tr(R.string.settings_double_tap_shortcuts_use_ctrl_alt_shift_or) else null
+                KeptText(R.string.settings_double_tap_shortcuts_use_ctrl_alt_shift_or) else null
         }
-        if (chord.side != ModifierSide.ANY) return tr(R.string.settings_side_selection_is_available_for_double_tap)
+        if (chord.side != ModifierSide.ANY) return KeptText(R.string.settings_side_selection_is_available_for_double_tap)
         val function = key in KeyEvent.KEYCODE_F1..KeyEvent.KEYCODE_F12
-        if (modifiers !in 0..15) return tr(R.string.settings_unsupported_modifier_combination)
-        if (key == KeyEvent.KEYCODE_ESCAPE) return tr(R.string.settings_escape_is_reserved_for_cancelling_and)
+        if (modifiers !in 0..15) return KeptText(R.string.settings_unsupported_modifier_combination)
+        if (key == KeyEvent.KEYCODE_ESCAPE) return KeptText(R.string.settings_escape_is_reserved_for_cancelling_and)
         if (key !in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z && key !in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 &&
             key !in KeyEvent.KEYCODE_COMMA..KeyEvent.KEYCODE_PERIOD && key !in KeyEvent.KEYCODE_GRAVE..KeyEvent.KEYCODE_SLASH && key !in navigation && !function)
-            return tr(R.string.settings_choose_a_letter_number_navigation_key_or_f1)
-        if (modifiers and (CTRL or ALT or META) == 0 && !function) return tr(R.string.settings_use_ctrl_alt_or_meta_plain_typing_is_never_a)
-        if (modifiers in setOf(CTRL, META) && key in editing) return tr(R.string.settings_reserved_for_droidcasts_search_editor_or)
-        if (modifiers in setOf(ALT, ALT or SHIFT) && key in setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_F4)) return tr(R.string.settings_reserved_for_android_window_navigation)
-        if (modifiers in setOf(META, META or SHIFT) && key in setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_SLASH)) return tr(R.string.settings_reserved_for_android_system_navigation)
-        if (modifiers and (CTRL or ALT) == (CTRL or ALT) && key in setOf(KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_FORWARD_DEL)) return tr(R.string.settings_reserved_for_system_control)
+            return KeptText(R.string.settings_choose_a_letter_number_navigation_key_or_f1)
+        if (modifiers and (CTRL or ALT or META) == 0 && !function) return KeptText(R.string.settings_use_ctrl_alt_or_meta_plain_typing_is_never_a)
+        if (modifiers in setOf(CTRL, META) && key in editing) return KeptText(R.string.settings_reserved_for_droidcasts_search_editor_or)
+        if (modifiers in setOf(ALT, ALT or SHIFT) && key in setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_F4)) return KeptText(R.string.settings_reserved_for_android_window_navigation)
+        if (modifiers in setOf(META, META or SHIFT) && key in setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_SLASH)) return KeptText(R.string.settings_reserved_for_android_system_navigation)
+        if (modifiers and (CTRL or ALT) == (CTRL or ALT) && key in setOf(KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_FORWARD_DEL)) return KeptText(R.string.settings_reserved_for_system_control)
         return null
     }
     fun validate(configuration: ShortcutConfiguration) {

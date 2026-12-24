@@ -21,7 +21,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal const val IMPORT_FORMATS = "You can also choose a Tinycast backup (.tinycast) or a Raycast 2 export (.rayconfig)."
+internal val IMPORT_FORMATS get() = tr(R.string.backup_you_can_also_choose_a_tinycast_backup)
 
 @Composable
 internal fun ImportPasswordDialog(store: PaletteStore, file: Uri, embedded: Boolean) {
@@ -33,8 +33,8 @@ internal fun ImportPasswordDialog(store: PaletteStore, file: Uri, embedded: Bool
     LaunchedEffect(file) { focus.requestFocus() }
     fun open() { if (password.isNotEmpty() && !busy) { val entered = password; password = ""; store.readBackup(file, entered) } }
     fun close() { if (busy) store.cancelImport() else store.discardImport() }
-    Shell("Enter the export password", "Raycast encrypts every export with the password you chose there.", ::close, embedded = embedded) {
-        OutlinedTextField(password, { password = it }, label = { Text("Password") }, singleLine = true, enabled = !busy,
+    Shell(tr(R.string.backup_enter_the_export_password), tr(R.string.backup_raycast_encrypts_every_export_with_the), ::close, embedded = embedded) {
+        OutlinedTextField(password, { password = it }, label = { Text(tr(R.string.backup_password)) }, singleLine = true, enabled = !busy,
             visualTransformation = PasswordVisualTransformation(), shape = RoundedCornerShape(10.dp), isError = store.backupError != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { open() }), modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("import-password"))
@@ -42,11 +42,11 @@ internal fun ImportPasswordDialog(store: PaletteStore, file: Uri, embedded: Bool
             Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 19.sp,
                 modifier = Modifier.padding(top = 10.dp).testTag("backup-error").semantics { liveRegion = LiveRegionMode.Polite })
         }
-        Text("The file is opened on this device. Droidcast doesn't save the password.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 10.dp))
+        Text(tr(R.string.backup_the_file_is_opened_on_this_device_droidcast), color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 10.dp))
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 14.dp))
         Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = ::close, modifier = Modifier.testTag("import-cancel")) { Text("Cancel") }
-            Button(onClick = ::open, enabled = password.isNotEmpty() && !busy, modifier = Modifier.testTag("import-unlock")) { Text("Open export") }
+            TextButton(onClick = ::close, modifier = Modifier.testTag("import-cancel")) { Text(tr(R.string.cancel)) }
+            Button(onClick = ::open, enabled = password.isNotEmpty() && !busy, modifier = Modifier.testTag("import-unlock")) { Text(tr(R.string.backup_open_export)) }
         }
     }
 }
@@ -57,20 +57,20 @@ internal fun ForeignImportSummary(document: BackupDocument, saved: List<SavedIte
     val source = document.source ?: return
     val full = document.data.clips.size - document.fitting(saved, policy).data.clips.size
     val skipped = document.skipped + if (full == 0) emptyList() else
-        listOf(ImportSkip("Saved clips", "Droidcast keeps up to ${ForeignImport.MAX_CLIPS}, and yours are kept when merging.", full, emptyList()))
+        listOf(ImportSkip(R.string.saved_clips, KeptText(R.string.backup_droidcast_keeps_up_to_and_yours_are_kept, ForeignImport.MAX_CLIPS), full, emptyList()))
     var open by remember(document) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        Text(if (document.categories.isEmpty()) "Nothing in this $source file can be imported." else "Read from a $source file. Nothing is saved until you apply it.",
+        Text(if (document.categories.isEmpty()) tr(R.string.backup_nothing_in_this_file_can_be_imported, source) else tr(R.string.backup_read_from_a_file_nothing_is_saved_until_you, source),
             fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("import-source"))
         if (skipped.isEmpty()) return@Column
         TextButton(onClick = { open = !open }, modifier = Modifier.testTag("import-skipped")) {
-            Text(if (open) "Hide what is not imported" else "Show what is not imported (${skipped.size})")
+            Text(if (open) tr(R.string.backup_hide_what_is_not_imported) else tr(R.string.backup_show_what_is_not_imported, skipped.size))
         }
         if (open) skipped.forEach { skip ->
             Column(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}) {
                 Text("${skip.what} · ${skip.count}", fontSize = 13.sp, modifier = Modifier.semantics { heading() })
                 Text(skip.reason, fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
-                if (skip.names.isNotEmpty()) Text(skip.names.joinToString(", ") + if (skip.names.size < skip.count) ", and more" else "",
+                if (skip.names.isNotEmpty()) Text(skip.names.joinToString(", ").let { if (skip.names.size < skip.count) tr(R.string.backup_and_more, it) else it },
                     fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.ink)
             }
         }

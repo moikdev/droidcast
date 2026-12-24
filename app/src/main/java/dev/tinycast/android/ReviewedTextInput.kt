@@ -22,7 +22,8 @@ internal enum class TextInputProblem(@StringRes private val id: Int) {
 }
 
 /** Its message can reach an extension's code, so that stays English. */
-internal class TextInputRejected(val problem: TextInputProblem) : IllegalArgumentException() {
+internal class TextInputRejected(val problem: TextInputProblem) : IllegalArgumentException(), Said {
+    override val said get() = problem.kept
     override val message get() = problem.kept.english
 }
 

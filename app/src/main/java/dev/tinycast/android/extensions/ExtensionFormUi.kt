@@ -26,12 +26,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.tinycast.android.KeptText
 import dev.tinycast.android.PaletteChoice
 import dev.tinycast.android.MenuList
 import dev.tinycast.android.PaletteChoiceMenu
 import dev.tinycast.android.LONG_CHOICE_LIST
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.paletteFocusBookmark
+import dev.tinycast.android.said
+import dev.tinycast.android.tr
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -99,12 +103,12 @@ internal fun NativeExtensionForm(root: JSONObject, liveRoot: () -> JSONObject?, 
 @Composable
 private fun FormLink(props: JSONObject) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var problem by remember(props.optString("target")) { mutableStateOf("") }
+    var problem by remember(props.optString("target")) { mutableStateOf<KeptText?>(null) }
     Column {
-        TextButton(onClick = { problem = try { openExtensionLink(context, props.optString("target")); "" }
-            catch (failure: RuntimeException) { failure.message ?: "This link is unavailable on Android" } },
-            modifier = Modifier.heightIn(min = 48.dp).testTag("extension-form-link")) { Text(props.optString("text").ifBlank { "Open link" }, fontSize = 14.sp, lineHeight = 20.sp) }
-        ExtensionFieldFeedback(problem, "", "link")
+        TextButton(onClick = { problem = try { openExtensionLink(context, props.optString("target")); null }
+            catch (failure: RuntimeException) { failure.said() ?: KeptText(R.string.extensions_this_link_is_unavailable_on_android) } },
+            modifier = Modifier.heightIn(min = 48.dp).testTag("extension-form-link")) { Text(props.optString("text").ifBlank { tr(R.string.extensions_open_link) }, fontSize = 14.sp, lineHeight = 20.sp) }
+        ExtensionFieldFeedback(problem?.text.orEmpty(), "", "link")
     }
 }
 
@@ -236,7 +240,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
             val choices = formChoices(node)
             val sectionStarts = node.nodes("Form.Dropdown.Section").mapNotNull { it.nodes("Form.Dropdown.Item").firstOrNull()?.optString("id") }
             val value = (p.opt("value") as? String).orEmpty()
-            val label = formChoiceTitle(value, choices, p.optString("placeholder", "Choose…"))
+            val label = formChoiceTitle(value, choices, p.optString("placeholder", tr(R.string.extensions_choose)))
             val icons = node.nodes("Form.Dropdown.Item").associate { it.optString("id") to it.props().opt("icon")?.takeIf { icon -> icon != JSONObject.NULL } }
             val chosenIcon = choices.firstOrNull { it.value == value }?.let { icons[it.nativeId] }
             var menuOwner by remember(owner) { mutableStateOf<Any?>(null) }
@@ -270,7 +274,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
                             }
                         }, title = title, searchable = choices.size > LONG_CHOICE_LIST, list = MenuList.OPTIONS)
                 }
-                if (choices.isEmpty()) Text(if (p.optBoolean("isLoading")) "Loading choices…" else "No choices available", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
+                if (choices.isEmpty()) Text(if (p.optBoolean("isLoading")) tr(R.string.extensions_loading_choices) else tr(R.string.extensions_no_choices_available), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
                 ExtensionFieldFeedback(errorText, info, id)
             }
         }
@@ -281,6 +285,6 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
         "Form.Separator" -> HorizontalDivider(color = PaletteTheme.separator)
         else -> if (node.children().isNotEmpty()) node.children().forEach { child ->
             key(child.optString("id")) { NativeFormNode(root, child, liveRoot, dispatch, focus, values, fileStorage, images, wanted, focused) }
-        } else Text("$type is not supported yet", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
+        } else Text(tr(R.string.extensions_is_not_supported_yet, type), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
     }
 }

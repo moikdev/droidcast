@@ -7,9 +7,14 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
+import androidx.annotation.StringRes
 import dev.tinycast.android.AiEndpoint
+import dev.tinycast.android.KeptText
 import dev.tinycast.android.MainActivity
 import dev.tinycast.android.McpOAuth
+import dev.tinycast.android.R
+import dev.tinycast.android.Said
+import dev.tinycast.android.tr
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -61,10 +66,13 @@ internal class ExtensionSignInRequest private constructor(val url: String, val h
 }
 
 /** Why a sign-in ended without an answer. Its message is for an extension's code, so it stays English. */
-internal class SignInFailure(val reason: Reason) : IllegalStateException(reason.message) {
-    enum class Reason(val message: String) {
-        CANCELLED("Sign-in was cancelled"), TIMED_OUT("Sign-in timed out. Try again."), ALREADY_OPEN("Another sign-in is already open"), NO_BROWSER("Install a web browser to sign in")
+internal class SignInFailure(val reason: Reason) : IllegalStateException(), Said {
+    enum class Reason(@StringRes private val id: Int) {
+        CANCELLED(R.string.extensions_sign_in_was_cancelled), TIMED_OUT(R.string.extensions_sign_in_timed_out_try_again), ALREADY_OPEN(R.string.extensions_another_sign_in_is_already_open), NO_BROWSER(R.string.extensions_install_a_web_browser_to_sign_in);
+        val said get() = KeptText(id)
     }
+    override val said get() = reason.said
+    override val message get() = said.english
 }
 
 /** Holds the one sign-in this process is waiting for. A redirect is used once, then forgotten. */
@@ -85,20 +93,20 @@ internal object ExtensionSignIn {
     /** Returns the redirect address. Nothing opens until the person agrees, and closing the command cancels it. */
     suspend fun authorize(prompts: ExtensionPrompts, extension: String, request: ExtensionSignInRequest,
                           timeoutMillis: Long = TIMEOUT_MILLIS, returnTo: Class<out Activity> = MainActivity::class.java,
-                          message: String = "$extension opens this site in your browser. After you sign in, it can use the access you approve there. Droidcast keeps the sign-in encrypted on this device.",
+                          message: KeptText = KeptText(R.string.extensions_opens_this_site_in_your_browser_after_you, extension),
                           open: (String) -> Unit): String {
         val current = Pending(request)
         if (!pending.compareAndSet(null, current)) throw SignInFailure(SignInFailure.Reason.ALREADY_OPEN)
         this.returnTo = returnTo
         try {
-            if (!prompts.ask(ExtensionPrompt("Sign in to ${request.host}?", message, "Open browser", "Cancel"))) throw SignInFailure(SignInFailure.Reason.CANCELLED)
+            if (!prompts.ask(ExtensionPrompt(KeptText(R.string.extensions_sign_in_to, request.host), message, KeptText(R.string.extensions_open_browser), KeptText(R.string.cancel)))) throw SignInFailure(SignInFailure.Reason.CANCELLED)
             open(request.url)
             return withTimeoutOrNull(timeoutMillis) {
                 coroutineScope {
                     val prompt = launch {
-                        while (prompts.ask(ExtensionPrompt("Waiting for ${request.host}",
-                                "Finish signing in there and you come back here. Keep Droidcast open until then.",
-                                "Open browser again", "Cancel sign-in"))) {
+                        while (prompts.ask(ExtensionPrompt(KeptText(R.string.extensions_waiting_for, request.host),
+                                KeptText(R.string.extensions_finish_signing_in_there_and_you_come_back),
+                                KeptText(R.string.extensions_open_browser_again), KeptText(R.string.extensions_cancel_sign_in)))) {
                             try { open(request.url) } catch (failure: IllegalStateException) { current.redirect.completeExceptionally(failure) }
                         }
                         current.redirect.completeExceptionally(SignInFailure(SignInFailure.Reason.CANCELLED))
@@ -124,7 +132,7 @@ class ExtensionSignInActivity : Activity() {
         val accepted = intent.action == Intent.ACTION_VIEW && ExtensionSignIn.deliver(intent.dataString)
         setIntent(Intent())
         if (accepted) startActivity(Intent(this, ExtensionSignIn.returnTo).setAction(ExtensionSignIn.RETURN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        else Toast.makeText(this, "Droidcast isn’t waiting for this sign-in. Start it again.", Toast.LENGTH_LONG).show()
+        else Toast.makeText(this, tr(R.string.extensions_droidcast_isnt_waiting_for_this_sign_in), Toast.LENGTH_LONG).show()
         finish()
     }
 }

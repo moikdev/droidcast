@@ -4,9 +4,11 @@ import dev.tinycast.android.extensions.ExtensionPasteCopy
 import dev.tinycast.android.extensions.ExtensionPasteTurn
 import dev.tinycast.android.extensions.ExtensionPrompt
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ExtensionPasteTest {
+    @get:Rule val english = EnglishText()
     private var now = 1000L
     private val turn = ExtensionPasteTurn { now }
 

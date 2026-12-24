@@ -2,9 +2,11 @@ package dev.tinycast.android
 
 import dev.tinycast.android.extensions.*
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ExtensionFormContractTest {
+    @get:Rule val english = EnglishText()
     private val name = FormFieldOwner("root-one", "native-one", "name", "Form.TextField")
     private val notes = FormFieldOwner("root-one", "native-two", "notes", "Form.TextArea")
     private val choices = listOf(FormChoice("option-one", "internal-one", "Readable first"), FormChoice("option-two", "internal-two", "Readable second"))
