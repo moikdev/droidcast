@@ -26,8 +26,11 @@ class CurrencyConversionTest {
         ).forEach { (query, expected) -> assertEquals(query, expected, answer(query)) }
     }
     @Test fun theAmountIsShownAsItWasTyped() {
-        mapOf("1234567890.12 usd to eur" to "1234567890.12 USD to EUR", "0.1+0.2 usd to eur" to "0.3 USD to EUR", "0.00001 btc to usd" to "1e-05 BTC to USD", "2*50 usd to eur" to "100 USD to EUR")
-            .forEach { (query, expected) -> assertEquals(query, expected, CurrencyConversion.parse(query)!!.expression) }
+        mapOf("1234567890.12 usd to eur" to "1234567890.12 USD to EUR", "0.1+0.2 usd to eur" to "0.3 USD to EUR", "0.00001 btc to usd" to "0.00001 BTC to USD", "2*50 usd to eur" to "100 USD to EUR", "0 usd to eur" to "0 USD to EUR",
+            "5000 trillion idr to usd" to "5000000000000000 IDR to USD").forEach { (query, expected) ->
+            assertEquals(query, expected, CurrencyConversion.parse(query)!!.expression)
+            assertEquals("The question shown can be asked again", answer(query), answer(expected))
+        }
     }
     @Test fun convertsCoins() {
         mapOf("1 btc to usd" to "60,000.00 USD", "1 bitcoin to usd" to "60,000.00 USD", "0.5 sol to eur" to "46.00 EUR", "2 eth to gbp" to "3,160.00 GBP", "100XRP to usd" to "50.00 USD",

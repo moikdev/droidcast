@@ -87,9 +87,11 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
             return if (abs(exact - shown) <= abs(shown) * 1e-8) exact else shown
         }
 
-        /** The amount as it was typed, with its cents. */
-        private fun written(amount: Double) = if (abs(amount) < 1e-3 || abs(amount) >= 1e15) Calculator.format(amount)
-            else DecimalFormat("0.########", DecimalFormatSymbols(Locale.US)).format(amount)
+        /** The amount with its cents and in plain digits, so the question can be asked again as it is shown. */
+        private fun written(amount: Double): String {
+            val digits = BigDecimal(amount.toString()).let { if (abs(amount) < 1e15) it.round(MathContext(15)) else it }.stripTrailingZeros().toPlainString()
+            return if (digits.length <= 40) digits else Calculator.format(amount)
+        }
 
         /** Two decimals, more for coins, and four significant digits below a cent. Plain digits, so it pastes as a number. */
         fun format(value: Double, currency: Currency, grouped: Boolean): String {
