@@ -136,6 +136,8 @@ class AiProviderTest {
         assertFalse(cut.contains("abc")); assertTrue(cut.length <= 601)
         assertEquals("The provider rejected the request (HTTP 400).", AiErrors.http(400, null, "<html>$key</html>", key))
         assertEquals("The provider rejected the request (HTTP 400).\na b", AiErrors.http(400, null, """{"message":"a\u0000b"}""", null))
+        // Gemini's OpenAI-format address answers a wrong key this way.
+        assertEquals("The provider rejected the request (HTTP 400).\nAPI key not valid.", AiErrors.http(400, null, "[{\n  \"error\": {\"code\": 400, \"message\": \"API key not valid.\"}\n}\n]", null))
         assertEquals("Rate limit reached. Try again in 12 seconds.", AiErrors.http(429, "12", "", null))
         listOf(null, "soon", "-1", "999999999999").forEach { assertEquals("Rate limit or quota reached. Try again later.", AiErrors.http(429, it, "", null)) }
     }
