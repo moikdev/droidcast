@@ -2,14 +2,28 @@ package dev.tinycast.android
 
 import java.io.EOFException
 import java.io.InputStream
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 
 /** Why a file from another app was refused. The message is shown as it is. */
-internal class ImportFailure(message: String) : IllegalArgumentException(message)
+internal class ImportFailure(val said: KeptText) : IllegalArgumentException() {
+    override val message get() = said.text
+}
 
-internal fun damaged(): Nothing = throw ImportFailure("This file is damaged or incomplete.")
+/** Why something failed, for people. A failure that Droidcast wrote for them follows the language. */
+internal fun Throwable.said(): KeptText? = (this as? ImportFailure)?.said ?: message?.let(KeptText::raw)
+
+/** Like [require], with a [reason] that follows the language. */
+@OptIn(ExperimentalContracts::class)
+internal inline fun allow(allowed: Boolean, reason: () -> KeptText) {
+    contract { returns() implies allowed }
+    if (!allowed) throw ImportFailure(reason())
+}
+
+internal fun damaged(): Nothing = throw ImportFailure(KeptText(R.string.backup_this_file_is_damaged_or_incomplete))
 
 /** Stops at [limit] bytes and when the reading thread is interrupted, which is how an import is cancelled. */
-internal class LimitedInput(private val source: InputStream, private var limit: Long, private val message: String) : InputStream() {
+internal class LimitedInput(private val source: InputStream, private var limit: Long, private val reason: KeptText) : InputStream() {
     override fun read(): Int {
         val one = ByteArray(1)
         return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xff
@@ -20,7 +34,7 @@ internal class LimitedInput(private val source: InputStream, private var limit: 
         val count = source.read(buffer, offset, length)
         if (count > 0) {
             limit -= count
-            if (limit < 0) throw ImportFailure(message)
+            if (limit < 0) throw ImportFailure(reason)
         }
         return count
     }
@@ -53,7 +67,7 @@ internal object AppleArchive {
 
     /** Calls [file] once per regular file. Whatever it leaves unread is skipped. */
     fun read(input: InputStream, maxDecoded: Long, maxEntries: Int, file: (path: String, content: InputStream) -> Unit) {
-        val archive = LimitedInput(Blocks(input).buffered(), maxDecoded, "This backup expands to more data than Droidcast can import.")
+        val archive = LimitedInput(Blocks(input).buffered(), maxDecoded, KeptText(R.string.backup_this_backup_expands_to_more_data_than))
         val seen = HashSet<String>()
         while (true) {
             val first = archive.read()
@@ -63,8 +77,8 @@ internal object AppleArchive {
             val size = u16(head, 3)
             if (size < 6) damaged()
             val entry = Header(archive.readExactly(size - 6))
-            if (seen.size >= maxEntries) throw ImportFailure("This backup contains too many files.")
-            if (!seen.add(entry.path)) throw ImportFailure("This backup lists the same file twice.")
+            if (seen.size >= maxEntries) throw ImportFailure(KeptText(R.string.backup_this_backup_contains_too_many_files))
+            if (!seen.add(entry.path)) throw ImportFailure(KeptText(R.string.backup_this_backup_lists_the_same_file_twice))
             for ((key, length) in entry.blobs) {
                 val content = Slice(archive, length)
                 if (key == "DAT" && entry.type == 'F') file(entry.path, content)
@@ -106,12 +120,12 @@ internal object AppleArchive {
                     else -> damaged()
                 }
             }
-            if (type != 'D' && type != 'F') throw ImportFailure("This backup contains links or special files, so it was not opened.")
+            if (type != 'D' && type != 'F') throw ImportFailure(KeptText(R.string.backup_this_backup_contains_links_or_special_files))
             val names = path.split('/')
             // The archive's own root is the one directory with no name.
             val root = type == 'D' && path.isEmpty()
             if (!root && names.any { it.isEmpty() || it == "." || it == ".." || it.any { char -> char in "\\:\u0000" } }) {
-                throw ImportFailure("This backup contains an unsafe file path, so it was not opened.")
+                throw ImportFailure(KeptText(R.string.backup_this_backup_contains_an_unsafe_file_path_so))
             }
         }
     }
@@ -127,7 +141,7 @@ internal object AppleArchive {
 
         init {
             val magic = String(input.readExactly(4), Charsets.ISO_8859_1)
-            if (magic != "pbze") throw ImportFailure("This Apple Archive isn't compressed the way Tinycast backups are.")
+            if (magic != "pbze") throw ImportFailure(KeptText(R.string.backup_this_apple_archive_isnt_compressed_the_way))
             blockSize = number(input.readExactly(8), 0)
             if (blockSize !in 1..MAX_BLOCK) damaged()
         }

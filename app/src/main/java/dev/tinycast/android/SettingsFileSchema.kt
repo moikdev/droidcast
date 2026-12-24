@@ -7,10 +7,16 @@ internal typealias SettingsPath = List<String>
 /** Every mirrored value in its one canonical form, so two sides can be compared. A missing record field means "not set". */
 internal typealias MirroredSettings = Map<SettingsPath, Json>
 
-internal data class FileIssue(val line: Int, val key: String, val message: String) {
-    override fun toString() = (if (line > 0) "Line $line, " else "") + "$key: $message"
+internal data class FileIssue(val line: Int, val key: String, val said: KeptText) {
+    val message get() = said.text
+    /** The whole issue in one line. */
+    val summary get() = if (line > 0) KeptText(R.string.backup_line, line, key, said) else KeptText(R.string.backup_names_a_problem, key, said)
 }
-internal data class SettingChange(val key: String, val app: String, val file: String)
+/** [unusable] means the file's value can't be used. */
+internal data class SettingChange(val key: String, private val mine: Json?, private val theirs: Json?, private val unusable: Boolean = false) {
+    val app get() = SettingsFileSchema.show(mine)
+    val file get() = SettingsFileSchema.show(theirs).let { if (unusable) tr(R.string.backup_cant_be_used, it) else it }
+}
 internal enum class SettingsSide { APP, FILE }
 
 /** The settings Droidcast stores, including entries for the user's own items, which never reach the file. */
@@ -85,18 +91,18 @@ internal object SettingsFileSchema {
         val values = base.toMutableMap()
         val unusable = mutableMapOf<SettingsPath, Json>()
         val issues = mutableListOf<FileIssue>()
-        fun note(node: Json, path: SettingsPath, message: String) { issues += FileIssue(node.line, path.joinToString("."), message) }
-        fun reject(node: Json, path: SettingsPath, message: String) { unusable[path] = node; note(node, path, message) }
+        fun note(node: Json, path: SettingsPath, message: KeptText) { issues += FileIssue(node.line, path.joinToString("."), message) }
+        fun reject(node: Json, path: SettingsPath, message: KeptText) { unusable[path] = node; note(node, path, message) }
         fun unknownCommand(node: Json, path: SettingsPath, id: String) {
-            if (!id.startsWith("app:") && id !in knownCommands) note(node, path, "Droidcast has no command called “$id”. The entry is kept.")
+            if (!id.startsWith("app:") && id !in knownCommands) note(node, path, KeptText(R.string.backup_droidcast_has_no_command_called_the_entry_is, id))
         }
-        fun list(node: Json, path: SettingsPath, check: (String) -> String?): List<String>? {
-            val items = (node as? Json.Items)?.values ?: run { reject(node, path, "Use a list, such as [\"calculator\"]."); return null }
-            if (items.size > MAX_ENTRIES) throw SettingsFileError("Line ${node.line}: ${path.joinToString(".")} has more than $MAX_ENTRIES entries.")
+        fun list(node: Json, path: SettingsPath, check: (String) -> KeptText?): List<String>? {
+            val items = (node as? Json.Items)?.values ?: run { reject(node, path, KeptText(R.string.backup_use_a_list_such_as_calculator)); return null }
+            if (items.size > MAX_ENTRIES) throw SettingsFileError(KeptText(R.string.backup_line_has_more_than_entries, node.line, path.joinToString("."), MAX_ENTRIES))
             val found = linkedSetOf<String>()
             items.forEach { item ->
                 val text = (item as? Json.Text)?.value
-                val problem = when { text == null -> "Use text in double quotes."; text in found -> "“$text” is listed twice."; else -> check(text) }
+                val problem = when { text == null -> KeptText(R.string.backup_use_text_in_double_quotes); text in found -> KeptText(R.string.backup_is_listed_twice, text); else -> check(text) }
                 if (problem == null) found += text!! else { unusable[path] = node; note(item, path, problem) }
             }
             return found.toList()
@@ -104,23 +110,23 @@ internal object SettingsFileSchema {
         fun shortcut(node: Json, path: SettingsPath): Json? {
             if (node == Json.NULL) return Json.NULL
             val chord = (node as? Json.Text)?.let { ChordSpelling.read(it.value) }
-                ?: run { reject(node, path, "Write a shortcut like \"ctrl+alt+c\" or \"double-tap ctrl\", or null for none."); return null }
-            ShortcutRules.error(chord)?.let { reject(node, path, "$it."); return null }
+                ?: run { reject(node, path, KeptText(R.string.backup_write_a_shortcut_like_ctrl_alt_c_or_double)); return null }
+            ShortcutRules.problem(chord)?.let { reject(node, path, KeptText(R.string.backup_sentence, it)); return null }
             return Json.Text(ChordSpelling.write(chord))
         }
         fun record(node: Json, path: SettingsPath) {
             val shortcutPath = path + "shortcut"; val aliasPath = path + "alias"
-            val fields = (node as? Json.Object)?.members ?: run { reject(node, path, "Use { } with a shortcut or an alias inside."); return }
+            val fields = (node as? Json.Object)?.members ?: run { reject(node, path, KeptText(R.string.backup_use_with_a_shortcut_or_an_alias_inside)); return }
             fields.forEach { (name, field) ->
                 when (name) {
                     "shortcut" -> shortcut(field, shortcutPath)?.let { if (it == Json.NULL) values -= shortcutPath else values[shortcutPath] = it }
                     "alias" -> {
                         val text = if (field == Json.NULL) "" else (field as? Json.Text)?.value
                         if (text == null || (text.isNotEmpty() && !alias.matches(text)))
-                            reject(field, aliasPath, "Use one lowercase word of up to 24 letters, numbers, _ or -, or null for none.")
+                            reject(field, aliasPath, KeptText(R.string.backup_use_one_lowercase_word_of_up_to_24_letters))
                         else values[aliasPath] = if (text.isEmpty()) Json.NULL else Json.Text(text)
                     }
-                    else -> note(field, path + name, "Droidcast doesn't know this setting. It is kept.")
+                    else -> note(field, path + name, KeptText(R.string.backup_droidcast_doesnt_know_this_setting_it_is))
                 }
             }
         }
@@ -129,7 +135,7 @@ internal object SettingsFileSchema {
             when {
                 path == LAUNCHER_SHORTCUT -> shortcut(node, path)?.let { values[path] = it }
                 path == PINS -> list(node, path) { id ->
-                    if (recordPath(id) == null) "“${id.take(80)}” can't be pinned from this file. Only commands, apps and Android settings can." else null
+                    if (recordPath(id) == null) KeptText(R.string.backup_cant_be_pinned_from_this_file_only_commands, id.take(80)) else null
                 }?.let { ids ->
                     values[path] = texts(ids.sorted())
                     (node as Json.Items).values.forEach { item -> (item as? Json.Text)?.value?.takeIf(ids::contains)?.let { unknownCommand(item, path, it) } }
@@ -138,28 +144,28 @@ internal object SettingsFileSchema {
                     val columns = (node as? Json.Number)?.raw?.toIntOrNull()
                     if (node == Json.Text(AUTOMATIC)) values[path] = Json.Text(AUTOMATIC)
                     else if (columns != null && columns in 1..10) values[path] = Json.Number(columns.toString())
-                    else reject(node, path, "Use a number from 1 to 10, or \"automatic\".")
+                    else reject(node, path, KeptText(R.string.backup_use_a_number_from_1_to_10_or_automatic))
                 }
-                path == FAVORITES -> list(node, path) { if (emoji.matches(it)) null else "“${it.take(80)}” is not an emoji name." }
+                path == FAVORITES -> list(node, path) { if (emoji.matches(it)) null else KeptText(R.string.backup_is_not_an_emoji_name, it.take(80)) }
                     ?.let { values[path] = texts(it) }
                 prefix != null -> {
-                    val entries = (node as? Json.Object)?.members ?: run { reject(node, path, "Use { } with one entry for each command."); return }
-                    if (entries.size > MAX_ENTRIES) throw SettingsFileError("Line ${node.line}: ${path.joinToString(".")} has more than $MAX_ENTRIES entries.")
+                    val entries = (node as? Json.Object)?.members ?: run { reject(node, path, KeptText(R.string.backup_use_with_one_entry_for_each_command)); return }
+                    if (entries.size > MAX_ENTRIES) throw SettingsFileError(KeptText(R.string.backup_line_has_more_than_entries, node.line, path.joinToString("."), MAX_ENTRIES))
                     // A record left out has no shortcut and no alias of its own.
                     values.keys.removeAll { it.size == 4 && it.take(2) == path && it[2] !in entries }
                     entries.forEach { (name, value) ->
                         val id = prefix + name
-                        if (recordPath(id) != path + name) note(value, path + name.take(80), "This is not a command Droidcast keeps in this file. The entry is kept.")
+                        if (recordPath(id) != path + name) note(value, path + name.take(80), KeptText(R.string.backup_this_is_not_a_command_droidcast_keeps_in))
                         else { unknownCommand(value, path + name, id); record(value, path + name) }
                     }
                 }
-                else -> note(node, path.map { it.take(80) }, "Droidcast doesn't know this setting. It is kept.")
+                else -> note(node, path.map { it.take(80) }, KeptText(R.string.backup_droidcast_doesnt_know_this_setting_it_is))
             }
         }
         root.members.forEach { (section, node) ->
             when {
-                section !in sections -> note(node, listOf(section.take(80)), "Droidcast doesn't know this setting. It is kept.")
-                node !is Json.Object -> reject(node, listOf(section), "Use { } with settings inside.")
+                section !in sections -> note(node, listOf(section.take(80)), KeptText(R.string.backup_droidcast_doesnt_know_this_setting_it_is))
+                node !is Json.Object -> reject(node, listOf(section), KeptText(R.string.backup_use_with_settings_inside))
                 else -> node.members.forEach { (name, value) -> entry(value, listOf(section, name)) }
             }
         }
@@ -194,15 +200,15 @@ internal object SettingsFileSchema {
     fun write(values: MirroredSettings) = write(Json.Object(), emptyMap(), values)
 
     fun show(value: Json?): String = when (value) {
-        null -> "Not set"
-        Json.NULL -> "None"
+        null -> tr(R.string.backup_not_set)
+        Json.NULL -> tr(R.string.none)
         is Json.Text -> value.value
-        is Json.Items -> value.values.joinToString(", ") { show(it) }.ifEmpty { "Empty" }
+        is Json.Items -> value.values.joinToString(", ") { show(it) }.ifEmpty { tr(R.string.empty) }
         else -> SettingsFileFormat.print(value).trim()
     }.let { if (it.length > 200) it.take(200) + "…" else it }
 
     fun changes(from: MirroredSettings, to: MirroredSettings): List<SettingChange> =
-        (from.keys + to.keys).filter { from[it] != to[it] }.map { SettingChange(it.joinToString("."), show(from[it]), show(to[it])) }
+        (from.keys + to.keys).filter { from[it] != to[it] }.map { SettingChange(it.joinToString("."), from[it], to[it]) }
 }
 
 /** Shortcuts as typed text, after Tinycast's HotKeySpelling. Android's Alt and Meta stand in for Option and Command. */
