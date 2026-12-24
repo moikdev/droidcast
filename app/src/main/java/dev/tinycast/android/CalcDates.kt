@@ -57,20 +57,20 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
             val (fact, isIt, phrase) = match.destructured
             if (fact == "week" && isIt.isEmpty()) return null
             val date = if (phrase.isEmpty()) start(today) else (moment(phrase, Bias.NEAREST) ?: return null).at
-            val day = clock.format(date, "EEEE, d MMMM, yyyy")
+            val day = clock.label(date, "EEEE, d MMMM, yyyy")
             return when {
                 fact.startsWith("week") && fact.endsWith("month") -> CalcAnswer("${date.get(WeekFields.of(clock.weekFields.firstDayOfWeek, 1).weekOfMonth())}", day, "Week of the month")
                 fact.startsWith("week") && fact != "weekday" -> CalcAnswer("${date.get(clock.weekFields.weekOfWeekBasedYear())}", day, "Week of the year")
                 fact.endsWith("year") -> CalcAnswer("${date.dayOfYear}", day, "Day of the year")
                 fact.endsWith("month") -> CalcAnswer("${date.dayOfMonth}", day, "Day of the month")
-                else -> CalcAnswer(clock.format(date, "EEEE"), clock.format(date, "d MMMM, yyyy"), "Day of the week")
+                else -> CalcAnswer(clock.format(date, "EEEE"), clock.label(date, "d MMMM, yyyy"), "Day of the week")
             }
         }
         agePattern.matchEntire(text)?.let { match ->
             // A birthday without a year could be any year.
             val born = match.groupValues[1].takeIf { writtenYear.containsMatchIn(it) }?.let { moment(it, Bias.NEAREST) } ?: return null
             if (born.at.isAfter(now)) return null
-            return CalcAnswer(Step.YEAR.count(Period.between(born.at.toLocalDate(), today).years.toDouble()), clock.format(born.at, "EEEE, d MMMM, yyyy"), "Age")
+            return CalcAnswer(Step.YEAR.count(Period.between(born.at.toLocalDate(), today).years.toDouble()), clock.label(born.at, "EEEE, d MMMM, yyyy"), "Age")
         }
         weekPattern.matchEntire(text)?.let { match ->
             // `week 3` without a year may be a title.
@@ -93,12 +93,12 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
     }
 
     private fun period(phrase: String): Triple<ZonedDateTime, ZonedDateTime, String>? {
-        val month = { first: LocalDate -> Triple(start(first), start(first.plusMonths(1)), clock.format(start(first), "MMMM yyyy")) }
+        val month = { first: LocalDate -> Triple(start(first), start(first.plusMonths(1)), clock.label(start(first), "MMMM yyyy")) }
         val year = { value: Int -> Triple(start(LocalDate.of(value, 1, 1)), start(LocalDate.of(value + 1, 1, 1)), "$value") }
         return when (phrase) {
             "the year", "this year" -> year(today.year)
             "the month", "this month" -> month(today.withDayOfMonth(1))
-            "today" -> Triple(start(today), start(today.plusDays(1)), clock.format(now, "EEEE, d MMMM"))
+            "today" -> Triple(start(today), start(today.plusDays(1)), clock.label(now, "EEEE, d MMMM"))
             else -> phrase.takeIf { writtenYear.matches(it) }?.let { year(it.toInt()) }
                 ?: moment("1 $phrase", Bias.NEAREST)?.takeIf { months[phrase.substringBefore(' ')] != null }?.let { month(it.at.toLocalDate()) }
         }
@@ -150,7 +150,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         val from = if (past) other.at else now
         val to = if (past) now else other.at
         // Two clocks alone would not say that `hours until saturday` ends on another day.
-        val label = { at: ZonedDateTime -> if (step.subDay && from.toLocalDate() == to.toLocalDate()) clock.time(at, showSeconds) else label(Moment(at, step.subDay)) }
+        val label = { at: ZonedDateTime -> if (step.subDay && from.toLocalDate() == to.toLocalDate()) clock.timeLabel(at, showSeconds) else label(Moment(at, step.subDay)) }
         return CalcAnswer(measure(from, to, step), label(from), label(to))
     }
 
@@ -288,7 +288,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
 
     /** A moment on its own. Search needs a written day; `=` also takes words such as `tomorrow` and `next week`. */
     private fun named(text: String): CalcAnswer? {
-        if (explicit && text == "time") return CalcAnswer(clock.time(now), clock.date(now, weekday = true), CalcZones.label(now.zone))
+        if (explicit && text == "time") return CalcAnswer(clock.time(now), clock.dateLabel(now), CalcZones.label(now.zone))
         val atoms = atoms(text)
         val names = atoms.count { it in months }
         val qualifies = explicit || " at " in text || holidayYear.matches(text) ||
@@ -455,8 +455,8 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
     // Writing answers.
 
     private fun answer(moment: Moment, from: Moment = Moment(now, false)) =
-        CalcAnswer(clock.date(moment.at, weekday = false) + at(moment), label(from), clock.format(moment.at, "EEEE"))
-    private fun label(moment: Moment) = clock.date(moment.at, weekday = true) + at(moment)
+        CalcAnswer(clock.date(moment.at, weekday = false) + at(moment), label(from), clock.label(moment.at, "EEEE"))
+    private fun label(moment: Moment) = clock.dateLabel(moment.at).let { if (moment.hasTime) clock.labels.at(it, clock.timeLabel(moment.at, showSeconds)) else it }
     private fun at(moment: Moment) = if (moment.hasTime) " at " + clock.time(moment.at, showSeconds) else ""
 
     /** `monday to friday` may be a title; a digit or a word such as `today` makes it a question. */

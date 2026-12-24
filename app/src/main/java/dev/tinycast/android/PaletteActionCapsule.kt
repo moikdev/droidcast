@@ -3,6 +3,7 @@ package dev.tinycast.android
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -11,8 +12,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -28,7 +32,7 @@ internal fun PaletteActionCapsule(title: String, primary: () -> Unit, actions: (
     BoxWithConstraints(modifier.widthIn(max=420.dp).then(if(reflow)Modifier.fillMaxWidth() else Modifier)) {
         val surface=Modifier.clip(shape).background(PaletteTheme.control).border(1.dp,PaletteTheme.border,shape)
             .testTag("palette-action-capsule")
-        if (reflow && largeFont && maxWidth < 300.dp) {
+        if (reflow && largeFont && (maxWidth < 300.dp || showActions && cutsAWord(title, maxWidth))) {
             Column(surface.fillMaxWidth()) {
                 PrimaryControl(title,description,primary,primaryTag,enabled,3,false,Modifier.fillMaxWidth().heightIn(min=48.dp))
                 if(showActions) {
@@ -47,6 +51,15 @@ internal fun PaletteActionCapsule(title: String, primary: () -> Unit, actions: (
             }
         }
     }
+}
+
+/** Whether the longest word of [title] is wider than the space that the actions leave in [width]. */
+@Composable
+private fun cutsAWord(title: String, width: Dp): Boolean {
+    val measurer = rememberTextMeasurer(); val base = LocalTextStyle.current
+    val word = measurer.measure(title, base.merge(TextStyle(fontSize=14.sp,fontWeight=FontWeight.Medium))).multiParagraph.minIntrinsicWidth
+    val actions = measurer.measure(tr(R.string.actions), base.merge(TextStyle(fontSize=13.sp))).size.width
+    return with(LocalDensity.current) { word + actions + 57.dp.toPx() > width.toPx() }
 }
 
 @Composable

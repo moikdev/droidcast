@@ -3,6 +3,7 @@ package dev.tinycast.android
 import android.app.Application
 import android.content.SharedPreferences
 import android.view.KeyEvent
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.*
 import androidx.compose.ui.unit.Dp
@@ -96,19 +97,22 @@ internal class WidgetFace(val description: String, val actions: List<WidgetActio
  * [face] is composed only while the card is in the row on screen. Load and sample inside [WhileShown] so that work stops with it.
  * A kind whose source is switched off returns a [WidgetStatus] and an action that opens the source's own settings.
  */
-internal class WidgetKind(val id: String, val title: String, val purpose: String, val icon: String,
-                          val settings: (@Composable (PaletteStore) -> Unit)? = null, val face: @Composable (WidgetScope) -> WidgetFace)
+internal class WidgetKind(val id: String, @StringRes private val titleId: Int, @StringRes private val purposeId: Int, val icon: String,
+                          val settings: (@Composable (PaletteStore) -> Unit)? = null, val face: @Composable (WidgetScope) -> WidgetFace) {
+    val title get() = tr(titleId)
+    val purpose get() = tr(purposeId)
+}
 
 internal val widgetKinds: List<WidgetKind> by lazy {
     listOf(
-        WidgetKind("worldClocks", "World Clocks", "Compare cities and copy the local time.", "clock", { ClockSettings(it) }) { clockFace(it) },
-        WidgetKind("weather", "Weather", "Hourly forecast for a city you choose.", "cloud-sun", { WeatherSettings(it) }) { weatherFace(it) },
-        WidgetKind("nowPlaying", "Now Playing", "See and control what’s playing. Needs access you grant in Android settings.", "music", { NowPlayingSettings() }) { nowPlayingFace(it) },
-        WidgetKind("memory", "Memory", "Watch how much memory this device uses.", "chip") { memoryFace(it) },
-        WidgetKind("network", "Network", "Watch download and upload speed.", "network") { networkFace(it) },
-        WidgetKind("agenda", "Agenda", "See and open your next events. Needs the calendar turned on.", "calendar") { agendaFace(it) },
-        WidgetKind("notes", "Notes", "Open a recent note.", "note") { notesFace(it) },
-        WidgetKind("aiChats", "AI Chat", "Open a recent AI chat. Needs AI set up.", "command") { chatsFace(it) }
+        WidgetKind("worldClocks", R.string.widgets_world_clocks, R.string.widgets_compare_cities_and_copy_the_local_time, "clock", { ClockSettings(it) }) { clockFace(it) },
+        WidgetKind("weather", R.string.widgets_weather, R.string.widgets_hourly_forecast_for_a_city_you_choose, "cloud-sun", { WeatherSettings(it) }) { weatherFace(it) },
+        WidgetKind("nowPlaying", R.string.widgets_now_playing, R.string.widgets_see_and_control_whats_playing_needs_access, "music", { NowPlayingSettings() }) { nowPlayingFace(it) },
+        WidgetKind("memory", R.string.widgets_memory, R.string.widgets_watch_how_much_memory_this_device_uses, "chip") { memoryFace(it) },
+        WidgetKind("network", R.string.widgets_network, R.string.widgets_watch_download_and_upload_speed, "network") { networkFace(it) },
+        WidgetKind("agenda", R.string.widgets_agenda, R.string.widgets_see_and_open_your_next_events_needs_the, "calendar") { agendaFace(it) },
+        WidgetKind("notes", R.string.notes, R.string.widgets_open_a_recent_note, "note") { notesFace(it) },
+        WidgetKind("aiChats", R.string.widgets_ai_chat, R.string.widgets_open_a_recent_ai_chat_needs_ai_set_up, "command") { chatsFace(it) }
     )
 }
 

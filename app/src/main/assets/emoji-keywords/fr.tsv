@@ -159,7 +159,7 @@
 1f4a8	décamper	bande dessinée	bd	déguerpir	détaler	filer	fumée	nuage	partir en courant	pet	vent	vite
 1f573-fe0f	trou
 1f4ac	bulle de parole	bande dessinée	bd	bulle	dialogue	écrire	message	sms
-1f441-fe0f-200d-1f5e8-fe0f	œil dans une bulle de bd	bande dessinée	bd	bulle de bd	œil	témoin	voir
+1f441-fe0f-200d-1f5e8-fe0f	œil dans une bulle de BD	bande dessinée	bd	bulle de bd	œil	témoin	voir
 1f5e8-fe0f	bulle de parole gauche	bulle	bulle à gauche	dialogue	gauche
 1f5ef-fe0f	bulle colère droite	bande dessinée	bd	bulle	colère	crier	droite	hurler
 1f4ad	bulle de pensée	bande dessinée	bd	bulle	idée	imaginer	inventer	invention	pensée	penser	rêve	rêver
@@ -178,7 +178,7 @@
 1f44c	ok	compris	d’accord	geste	main	nickel	ok	parfait	super	tout va bien
 1f90c	bout des doigts joints	agacement	argumentation	doigts	geste	interrogation	main	parler avec les mains	patience	silence !
 1f90f	pouce et index rapprochés	à deux doigts	petit	petite	petite quantité	petite somme	peu	un peu
-270c-fe0f	v de la victoire	ciseaux	doigts	main	paix et amour	peace and love	victoire
+270c-fe0f	V de la victoire	ciseaux	doigts	main	paix et amour	peace and love	victoire
 1f91e	doigts croisés	bonne chance	chance	croisés	doigts	main
 1faf0	main avec index et pouce croisés	amour	argent	cher	claquer des doigts	cœur
 1f91f	signe je t’aime	amour	geste pour je t’aime	ily	je t’aime	main	trois doigts
@@ -366,15 +366,15 @@
 1f468-200d-1f37c	homme allaitant un bébé	allaitement	bébé	biberon	homme	nouveau né	papa	père	personne
 1f9d1-200d-1f37c	personne allaitant un bébé	allaitement	bébé	biberon	homme	maman	mère	nounou	nouveau né	papa	père	personne
 1f47c	bébé ange	ailes	ange	auréole	bébé	église	émoticône	fantastique	visage
-1f385	père noël	bonnet	fêtes	magie	noël	noël	père	santa claus	tradition
-1f936	mère noël	bonnet	fêtes	mère	noël	santa
+1f385	père Noël	bonnet	fêtes	magie	noël	noël	père	santa claus	tradition
+1f936	mère Noël	bonnet	fêtes	mère	noël	santa
 1f9d1-200d-1f384	santa	joyeux noël	noël	noël	papa noël	père noël	personne	saint nicolas	santa
-1f9b8	super héros	bien	cape	force	heroïne	héroïne	héros	personnage	sauver le monde	super pouvoir	super pouvoir	superhéros	superman	vengeur	voler
-1f9b8-200d-2642-fe0f	super héros homme	bien	héros	homme	super pouvoir
-1f9b8-200d-2640-fe0f	super héroïne	bien	femme	héroïne	héros	super pouvoir
-1f9b9	super vilain	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	personnage	super pouvoir	super vilain	super pouvoir
-1f9b9-200d-2642-fe0f	super vilain homme	criminel	homme	mal	méchant	super pouvoir
-1f9b9-200d-2640-fe0f	super vilain femme	criminelle	femme	mal	méchante	super pouvoir
+1f9b8	super-héros	bien	cape	force	heroïne	héroïne	héros	personnage	sauver le monde	super pouvoir	super pouvoir	superhéros	superman	vengeur	voler
+1f9b8-200d-2642-fe0f	super-héros homme	bien	héros	homme	super pouvoir
+1f9b8-200d-2640-fe0f	super-héroïne	bien	femme	héroïne	héros	super pouvoir
+1f9b9	super-vilain	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	personnage	super pouvoir	super vilain	super pouvoir
+1f9b9-200d-2642-fe0f	super-vilain homme	criminel	homme	mal	méchant	super pouvoir
+1f9b9-200d-2640-fe0f	super-vilain femme	criminelle	femme	mal	méchante	super pouvoir
 1f9d9	mage	chapeau	enchantement	ensorceleur	envoûtement	jeu de rôle	magicien	personnage	sorcier	sorcière	sortilège
 1f9d9-200d-2642-fe0f	mage homme	magicien	sorcier
 1f9d9-200d-2640-fe0f	mage femme	ensorceleuse	sorcière
@@ -461,18 +461,18 @@
 1f6b4	cycliste	course	guidon	homme	pédaler	personne	rouler	sport	tour de france	vélo
 1f6b4-200d-2642-fe0f	cycliste homme	cyclisme	cycliste	homme	vélo
 1f6b4-200d-2640-fe0f	cycliste femme	cyclisme	cycliste	femme	sport	vélo
-1f6b5	personne en vtt	coureur	cyclisme	grimper	homme en vtt	montagne	personne	sport	tour de france	vélo	vtt
-1f6b5-200d-2642-fe0f	homme en vtt	cycliste	homme	vélo	vtt
-1f6b5-200d-2640-fe0f	femme en vtt	cycliste	femme	montagne	sport	vélo	vtt	vttiste
+1f6b5	personne en VTT	coureur	cyclisme	grimper	homme en vtt	montagne	personne	sport	tour de france	vélo	vtt
+1f6b5-200d-2642-fe0f	homme en VTT	cycliste	homme	vélo	vtt
+1f6b5-200d-2640-fe0f	femme en VTT	cycliste	femme	montagne	sport	vélo	vtt	vttiste
 1f938	personne faisant la roue	agilité	athlète	faire la roue	femme faisant la roue	gymnaste	gymnastique	personne	roue	sport
 1f938-200d-2642-fe0f	homme faisant la roue	acrobatie	content	faire la roue	garçon	gymnastique	homme	personne	roue	souple	sport
 1f938-200d-2640-fe0f	femme faisant la roue	acrobatie	exercice	faire la roue	femme	gymnaste	gymnastique	personne	roue	sport
 1f93c	personnes faisant de la lutte	bataille	lutte	lutteur	lutteurs	personnes	sport
 1f93c-200d-2642-fe0f	lutteurs	athlètes	bataille	force	hommes	lutte	personne	personnes	sport	sur le ring
 1f93c-200d-2640-fe0f	lutteuses	bataille	combat	duel	femmes	lutte	lutteuse	personne	personnes	sport
-1f93d	personne jouant au water polo	ballon	homme qui joue au water polo	personne	piscine	sport	water polo
-1f93d-200d-2642-fe0f	joueur de water polo	ballon	eau	homme	jeu	match	personne	piscine	sport	water polo
-1f93d-200d-2640-fe0f	joueuse de water polo	ballon	femme	nager	personne	piscine	sport	water polo
+1f93d	personne jouant au water-polo	ballon	homme qui joue au water polo	personne	piscine	sport	water polo
+1f93d-200d-2642-fe0f	joueur de water-polo	ballon	eau	homme	jeu	match	personne	piscine	sport	water polo
+1f93d-200d-2640-fe0f	joueuse de water-polo	ballon	femme	nager	personne	piscine	sport	water polo
 1f93e	personne jouant au handball	athlète	ballon	handball	handballeur	lancer	personne	sport
 1f93e-200d-2642-fe0f	handballeur	handball	homme	sport
 1f93e-200d-2640-fe0f	handballeuse	athlète	attaquante	ballon	femme	handball	personne	sport	tir
@@ -530,7 +530,7 @@
 1f435	tête de singe	animal	georges le petit curieux	singe	sourire	visage
 1f412	singe	animal	primate
 1f98d	gorille	animal	primate
-1f9a7	orang outan	animal	primate	singe
+1f9a7	orang-outan	animal	primate	singe
 1f436	tête de chien	animal	animal domestique	chien	chiot	visage
 1f415	chien	aboyer	animal	animal domestique
 1f9ae	chien guide	accessibilité	animal	aveugle	guide	malvoyant	non voyant
@@ -582,7 +582,7 @@
 1f43f-fe0f	écureuil	animal	noisettes
 1f9ab	castor	animal	barrage	dents	rongeur
 1f994	hérisson	animal	épines	épineux	piquant	porc épic
-1f987	chauve souris	animal	vampire
+1f987	chauve-souris	animal	vampire
 1f43b	ours	animal	miel	nounours	ours brun	teddy	tête	visage
 1f43b-200d-2744-fe0f	ours polaire	arctique	blanc	ours
 1f428	koala	animal	australie
@@ -622,14 +622,14 @@
 1f432	tête de dragon	animal	dragon	mythe	tradition
 1f409	dragon	animal	chine	chinois	game of thrones	mythe	tradition
 1f995	sauropode	animal	brachiosaure	brontosaure	dinosaure	diplodocus
-1f996	t rex	animal	dinosaure	t. rex	tyrannosaure	tyrannosaurus rex	tyrannosaurus rex
+1f996	T-Rex	animal	dinosaure	t. rex	tyrannosaure	tyrannosaurus rex	tyrannosaurus rex
 1f433	baleine soufflant par son évent	animal	baleine	baleine avec évent	mer	océan	plage	souffle
 1f40b	baleine	animal	mer	océan	plage
 1f42c	dauphin	animal	flipper	mer	océan	plage
 1f9ad	phoque	animal	lion de mer	océan	otarie
 1f41f	poisson	alimentation	animal	astrologie	horoscope	manger	nourriture	poissons	poissons	repas	zodiaque
 1f420	poisson tropical	animal	poisson
-1f421	poisson lune	animal	poisson
+1f421	poisson-lune	animal	poisson
 1f988	requin	animal	dents de la mer	poisson
 1f419	pieuvre	animal	créature	mer	mollusque	océan	poulpe
 1f41a	coquille en spirale	animal	conque	coquillage	coquille	mer	plage	spirale
@@ -745,7 +745,7 @@
 1fad5	fondue	bourguignonne	chocolat	fromage	plat	poêlon	savoyarde	ski	suisse	suisse
 1f963	bol avec cuillère	bol avec une cuillère	céréales	congee	déjeuner	petit déjeuner	soupe
 1f957	salade verte	nourriture	salade	verte
-1f37f	pop corn	cinéma	nourriture
+1f37f	pop-corn	cinéma	nourriture
 1f9c8	beurre	gras	produit laitier
 1f9c2	sel	condiment	salé	salière	saveur
 1f96b	aliments en conserve	boîte de conserve	conserve	nourriture
@@ -812,17 +812,17 @@
 1f52a	couteau de cuisine	arme	chef	couteau	cuisine	outil
 1fad9	bocal	condiments	conserver	pot	récipient	rien	sauce	vide
 1f3fa	amphore	astrologie	cuisine	grec	grèce	horoscope	vase	verseau	zodiaque
-1f30d	globe tourné sur l’afrique et l’europe	afrique	afrique	espace	europe	europe	globe	globe présentant l’europe et l’afrique	monde	planète	terre
-1f30e	globe tourné sur les amériques	amérique	amérique	espace	globe	globe présentant l’amérique	monde	planète	terre
-1f30f	globe tourné sur l’asie et l’australie	asie	asie	australie	australie	espace	globe	globe présentant l’asie et l’australie	monde	planète	terre
+1f30d	globe tourné sur l’Afrique et l’Europe	afrique	afrique	espace	europe	europe	globe	globe présentant l’europe et l’afrique	monde	planète	terre
+1f30e	globe tourné sur les Amériques	amérique	amérique	espace	globe	globe présentant l’amérique	monde	planète	terre
+1f30f	globe tourné sur l’Asie et l’Australie	asie	asie	australie	australie	espace	globe	globe présentant l’asie et l’australie	monde	planète	terre
 1f310	globe avec méridiens	globe terrestre	internet	méridiens	monde	net	toile
 1f5fa-fe0f	carte du monde	carte	monde	planisphère	voyage
-1f5fe	carte du japon	carte	japon	voyage
+1f5fe	carte du Japon	carte	japon	voyage
 1f9ed	boussole	compas	direction	magnétique	navigation	orientation
 1f3d4-fe0f	montagne enneigée	froid	montagne	neige	sommet	voyage
 26f0-fe0f	montagne	nature	sommet	voyage
 1f30b	volcan	éruption	lave	nature
-1f5fb	mont fuji	montagne	nature	sommet	voyage
+1f5fb	mont Fuji	montagne	nature	sommet	voyage
 1f3d5-fe0f	camping	nature	tente avec un sapin	voyage
 1f3d6-fe0f	plage avec parasol	parasol	plage	voyage
 1f3dc-fe0f	désert	voyage
@@ -853,8 +853,8 @@
 1f3ef	château japonais	bâtiment	château	japonais	voyage
 1f3f0	château	bâtiment	européen	voyage
 1f492	mariage	amour	chapelle	cœur	église
-1f5fc	tour de tokyo	japon	tokyo	tour	voyage
-1f5fd	statue de la liberté	liberté	new york	statue	statue de la liberté	voyage
+1f5fc	tour de Tokyo	japon	tokyo	tour	voyage
+1f5fd	statue de la Liberté	liberté	new york	statue	statue de la liberté	voyage
 26ea	église	bâtiment	chapelle	chrétien	croix	religion	voyage
 1f54c	mosquée	islam	musulman	musulmane	religion	voyage
 1f6d5	temple hindou	bouddhisme	hindou	pagode	religion	stupa	temple	temple bouddhiste
@@ -880,7 +880,7 @@
 1f3aa	chapiteau	cirque
 1f682	locomotive	chemin de fer	machine à vapeur	moyen de transport	rail	tchou tchou	train	vapeur	voyage
 1f683	wagon	chemin de fer	moyen de transport	rail	train	tram	tramway	voiture	voyage
-1f684	tgv	chemin de fer	moyen de transport	rail	rapide	train	train à grande vitesse	vitesse	voyage
+1f684	TGV	chemin de fer	moyen de transport	rail	rapide	train	train à grande vitesse	vitesse	voyage
 1f685	train à grande vitesse	chemin de fer	moyen de transport	rail	rapide	tgv	train	voyage
 1f686	train	arrivée	chemin de fer	moyen de transport	rail	voyage
 1f687	métro	moyen de transport
@@ -903,9 +903,9 @@
 1f697	voiture	automobile	conduire	moyen de transport	véhicule	voyage
 1f698	voiture de face	automobile	conduire	moyen de transport	véhicule	voiture	voiture qui arrive	voyage
 1f699	véhicule utilitaire sport	automobile	conduire	loisirs	moyen de transport	véhicule de loisirs	voiture	voyage
-1f6fb	pick up	auto	camion benne	camionnette	pickup	plateau	poids lourd	transports	véhicule
+1f6fb	pick-up	auto	camion benne	camionnette	pickup	plateau	poids lourd	transports	véhicule
 1f69a	camion de livraison	camion	camionnette	moyen de transport	véhicule
-1f69b	semi remorque	camion	moyen de transport	poids lourd	semi	véhicule
+1f69b	semi-remorque	camion	moyen de transport	poids lourd	semi	véhicule
 1f69c	tracteur	moyen de transport	véhicule
 1f3ce-fe0f	voiture de course	course	course automobile	formule 1	voiture
 1f3cd-fe0f	moto	course
@@ -932,7 +932,7 @@
 1f6df	bouée de sauvetage	flotter	sauver	sauveteur	secours	sécurité
 26f5	voilier	bateau	mer	moyen de transport	plaisance	voyage	yacht
 1f6f6	canoë	bateau	rame	ramer
-1f6a4	hors bord	bateau	été	luxe	moyen de transport	vedette	voyage
+1f6a4	hors-bord	bateau	été	luxe	moyen de transport	vedette	voyage
 1f6f3-fe0f	paquebot	bateau	croisière	voyage
 26f4-fe0f	ferry	bateau	moyen de transport	voyage
 1f6e5-fe0f	bateau à moteur	bateau
@@ -1017,7 +1017,7 @@
 1f32b-fe0f	brouillard	brume	fog	météo	nuage
 1f32c-fe0f	vent avec visage	météo	nuage	souffle	vent	visage	visage du vent
 1f300	cyclone	spirale	tourbillon	typhon	vertige
-1f308	arc en ciel	bisexuelle	gay pride	homosexuelle	lesbienne	lgbtqia	météo	nature	pluie	transgenre
+1f308	arc-en-ciel	bisexuelle	gay pride	homosexuelle	lesbienne	lgbtqia	météo	nature	pluie	transgenre
 1f302	parapluie fermé	météo	parapluie	pluie
 2602-fe0f	parapluie ouvert	parapluie	pluie
 2614	parapluie avec gouttes de pluie	gouttes	météo	parapluie	parapluie avec gouttes	pluie
@@ -1031,7 +1031,7 @@
 1f4a7	goutte d’eau	bd	eau	froid	goutte	larme	météo	nature	pluie	sueurs froides	tristesse
 1f30a	vague	eau	kanagawa	lame	large	marée	mer	nature	océan	remous	rouleau	surf
 1f383	citrouille	halloween	halloween	lanterne
-1f384	sapin de noël	arbre	fête	fêtes	guirlandes	noël	sapin de noël
+1f384	sapin de Noël	arbre	fête	fêtes	guirlandes	noël	sapin de noël
 1f386	feu d’artifice	14 juillet	artifice	fête
 1f387	cierge magique	14 juillet	artifice	étincelle	étincelles	fête	feu d’artifice
 1f9e8	pétard	dynamite	étincelle	explosif	explosive	feu d’artifice	tnt
@@ -1061,7 +1061,7 @@
 26be	baseball	balle	balle de baseball	sport
 1f94e	softball	balle	gant	sports
 1f3c0	basket	ballon	basket ball	panier	sport
-1f3d0	volley ball	ballon	jeu	match	sport	volley
+1f3d0	volley-ball	ballon	jeu	match	sport	volley
 1f3c8	football américain	ballon	sport	super bowl
 1f3c9	rugby	ballon	sport
 1f3be	tennis	balle	balle de tennis	sport
@@ -1071,7 +1071,7 @@
 1f3d1	hockey sur gazon	balle	crosse	hockey	sport
 1f3d2	hockey sur glace	crosse	hockey	palet	sport
 1f94d	crosse	balle	but	lacrosse	raquette	sport
-1f3d3	ping pong	balle	jeu	partie	raquette	sport	tennis de table
+1f3d3	ping-pong	balle	jeu	partie	raquette	sport	tennis de table
 1f3f8	badminton	jeu	match	raquette	sport	volant
 1f94a	gant de boxe	boxe	gant	sport
 1f94b	tenue d’arts martiaux	arts martiaux	judo	karaté	kimono	sport	taekwondo	tenue
@@ -1086,7 +1086,7 @@
 1f94c	pierre de curling	curling	granit	jeu	match	partie	pierre	sport
 1f3af	dans le mille	cible	fléchettes	jeu
 1fa80	yoyo	descendre	jouet	monter	osciller
-1fa81	cerf volant	planer	voler
+1fa81	cerf-volant	planer	voler
 1f52b	pistolet à eau	arme	arme à feu	flingue	pistolet	revolver
 1f3b1	boule de billard	8	billard	boule magique	huit	jeu	pool
 1f52e	boule de cristal	avenir	cristal	magie	voyant	voyante
@@ -1105,7 +1105,7 @@
 2666-fe0f	carreau	carreaux	carte	couleur	jeu
 2663-fe0f	trèfle cartes	cartes à jouer	couleur	jeu	noir	trèfle
 265f-fe0f	pion d’échec	duper	échec	sacrifiable
-1f0cf	carte joker	cartes à jouer	jeu	joker
+1f0cf	carte Joker	cartes à jouer	jeu	joker
 1f004	dragon rouge mahjong	jeu	mah jong	mahjong	rouge
 1f3b4	jeu des fleurs	carte	carte à jouer	fleur	fleurs	japonais	jeu
 1f3ad	spectacle vivant	acteur	actrice	art	masque	spectacle	théâtre
@@ -1121,7 +1121,7 @@
 1f97c	blouse blanche	blouse	docteur	expérience	expérimentation	labo	laboratoire	manteau blanc	médecin	scientifique	vêtements
 1f9ba	gilet de sécurité	chantier	fluo	gilet jaune	gilet orange	sécurité	sûreté	visibilité
 1f454	cravate	chemise	travail	vêtements
-1f455	t shirt	bleu	chemise	courses	décontracté	polo	shopping	tee shirt	vêtements	week end
+1f455	T-shirt	bleu	chemise	courses	décontracté	polo	shopping	tee shirt	vêtements	week end
 1f456	jean	bleu	courses	denim	pantalon	shopping	vêtements	week end
 1f9e3	foulard	cou	écharpe	froid	glagla	vêtements
 1f9e4	gants	gant	main	vêtements
@@ -1136,7 +1136,7 @@
 1f459	bikini	maillot de bain	nager	piscine	plage	vêtements
 1f45a	vêtements de femme	chemise	chemisier	courses	femme	shopping	vêtements
 1faad	éventail	agiter	chaleur	charmer	chaud	danse	danser	éventer	rafraîchir	timide
-1f45b	porte monnaie	accessoire	courses	monnaie	sac à main	shopping	vêtements
+1f45b	porte-monnaie	accessoire	courses	monnaie	sac à main	shopping	vêtements
 1f45c	sac à main	accessoire	courses	sac	shopping	vêtements
 1f45d	pochette	accessoire	sac	sac à main	trousse	vêtements
 1f6cd-fe0f	sacs de shopping	achats	courses	sac	sacs	shopping
@@ -1166,8 +1166,8 @@
 1f508	volume des enceintes faible	enceinte	haut parleur	haut parleur d’enceinte	son	volume bas
 1f509	volume des enceintes moyen	enceinte	haut parleur	haut parleur d’enceinte	son	volume moyen
 1f50a	volume des enceintes élevé	enceinte	fort	haut parleur	haut parleur d’enceinte	musique	son	volume élevé
-1f4e2	haut parleur	communication	fort	mégaphone	message	son
-1f4e3	porte voix	encourager	hourra	manifestation	mégaphone
+1f4e2	haut-parleur	communication	fort	mégaphone	message	son
+1f4e3	porte-voix	encourager	hourra	manifestation	mégaphone
 1f4ef	cor postal	cor de facteur	facteur	poste
 1f514	cloche	clochette	sonner
 1f515	alarme désactivée	barrée	cloche	silence
@@ -1208,8 +1208,8 @@
 1f5b2-fe0f	boule de commande	informatique	ordinateur	souris à boule	trackball
 1f4bd	disque d’ordinateur	disque	minidisc
 1f4be	disquette	disque	informatique	ordinateur
-1f4bf	cd	blu ray	disque	dvd
-1f4c0	dvd	blu ray	cd	disque
+1f4bf	CD	blu ray	disque	dvd
+1f4c0	DVD	blu ray	cd	disque
 1f9ee	abaque	boulier	calcul	calculation	math	mathématiques
 1f3a5	caméra	cinéma	film	filmer	réalisateur	réalisatrice	vidéo
 1f39e-fe0f	pellicule	bande	cinéma	film
@@ -1242,7 +1242,7 @@
 1f4f0	journal	actualités	communication	gros titres	presse	une
 1f5de-fe0f	journal roulé	actualités	journal	presse
 1f4d1	signets	marque	marqueur	onglets	signet
-1f516	marque page	marqueur	signet
+1f516	marque-page	marqueur	signet
 1f3f7-fe0f	étiquette
 1f4b0	sac plein d’argent	argent	avare	banque	dollar	parier	payer	sac	sac d’argent
 1fa99	pièce	argent	euro	fortune	métal	or	pièce de monnaie	riche	sou	trésor
@@ -1255,7 +1255,7 @@
 1f9fe	reçu	compta	comptabilité	comptable	facture	faire les comptes	justificatif	preuve	ticket de caisse
 1f4b9	courbe avec yen en hausse	banque	croissance	devise	graphique	hausse	marché	monnaie	tendance	yen
 2709-fe0f	enveloppe	courrier électronique	e mail	lettre	message
-1f4e7	e mail	courriel	courrier électronique	lettre	message
+1f4e7	e-mail	courriel	courrier électronique	lettre	message
 1f4e8	message reçu	courriel	courrier	courrier électronique	e mail	enveloppe	envoyer	lettre	message	message électronique	recevoir
 1f4e9	enveloppe avec flèche	communication	courriel	courrier électronique	e mail	enveloppe	envoi	envoyer	flèche	message	message électronique	message envoyé
 1f4e4	boîte d’envoi	courriel	courrier électronique	e mail	envoyer	flèche	lettre	message	message électronique
@@ -1274,19 +1274,19 @@
 1f58c-fe0f	pinceau	peinture
 1f58d-fe0f	crayon pastel	pastel	rouge
 1f4dd	mémo	bloc notes	crayon	écrire
-1f4bc	porte documents	accessoire	bureau	cartable
+1f4bc	porte-documents	accessoire	bureau	cartable
 1f4c1	dossier	fichier	répertoire
 1f4c2	dossier ouvert	dossier	ouvrir	ouvrir le dossier	répertoire
 1f5c2-fe0f	intercalaires	classement	classeur	index	intercalaire
 1f4c5	calendrier	date
 1f4c6	éphéméride	agenda	calendrier	date	planning
-1f5d2-fe0f	bloc notes à spirale	bloc notes à spirales	cahier	notes
+1f5d2-fe0f	bloc-notes à spirale	bloc notes à spirales	cahier	notes
 1f5d3-fe0f	calendrier à spirale	bloc notes	calendrier	calendrier à spirales
 1f4c7	carnet d’adresses	carte	fiche	index	rolodex	vintage
 1f4c8	graphique en hausse	croissance	données	graphique	hausse	haut	tendance
 1f4c9	graphique en baisse	baisse	bas	chute	données	graphique	négatif	tendance
 1f4ca	graphiques à barres	données	graphique
-1f4cb	porte bloc	fournitures	liste	presse papiers
+1f4cb	porte-bloc	fournitures	liste	presse papiers
 1f4cc	punaise	fournitures
 1f4cd	épingle	carte	emplacement	fournitures	punaise ronde
 1f4ce	trombone	fournitures
@@ -1319,7 +1319,7 @@
 1fa9b	tournevis	outil	outillage	vis
 1f529	vis et écrou	boulon	écrou	outil	travaux	vis
 2699-fe0f	roue dentée	engrenage	outil
-1f5dc-fe0f	serre joint	compresser	comprimer	outil	serre joints
+1f5dc-fe0f	serre-joint	compresser	comprimer	outil	serre joints
 2696-fe0f	balance à poids	astrologie	balance	horoscope	justice	poids	zodiaque
 1f9af	canne blanche	accessibilité	aveugle	déficient visuel	malvoyant
 1f517	chaînons	chaîne	maillons	mousqueton
@@ -1372,19 +1372,19 @@
 1faa6	pierre tombale	cimetière	enterrement	funérailles	mémorial	mort	rip	sépulture	stèle	tombe
 26b1-fe0f	urne funéraire	cendres	mort	obsèques	urne
 1f9ff	mauvais œil	amulette	l’oeil bleu	mauvais oeil	nazar	nazar boncuk	nazarboncuk	œil bleu	perle	superstition	talisman	talisman turc
-1faac	main de fatma	amulette	chance	fatma	hamsa	khamsa	myriam	protection
+1faac	main de Fatma	amulette	chance	fatma	hamsa	khamsa	myriam	protection
 1f5ff	moai	île de pâques	moaï	monolithe	statue	voyage
 1faa7	pancarte	affiche	écriteau	grève	manifestation	panneau	protestation	signe
 1faaa	carte d’identité	justificatif	papiers	permis de conduire	pièce d’identité	sécurité
 1f3e7	distributeur de billets	argent	banque	dab	distributeur	distributeur automatiques de billets	guichet automatique	retrait
-1f6ae	icône poubelle	corbeille	déchets	jeter	poubelle
+1f6ae	icône Poubelle	corbeille	déchets	jeter	poubelle
 1f6b0	eau potable	eau	eau du robinet	robinet
-267f	symbole accès handicapés	accès	accès handicapés	fauteuil roulant	mobilité réduite
-1f6b9	symbole toilettes hommes	homme	symbole homme	toilettes	wc
-1f6ba	symbole toilettes femmes	femme	symbole femme	toilettes	wc
-1f6bb	panneau toilettes	toilettes	wc
-1f6bc	symbole bébé	bébé	espace de change
-1f6be	wc	toilettes
+267f	symbole Accès handicapés	accès	accès handicapés	fauteuil roulant	mobilité réduite
+1f6b9	symbole Toilettes hommes	homme	symbole homme	toilettes	wc
+1f6ba	symbole Toilettes femmes	femme	symbole femme	toilettes	wc
+1f6bb	panneau Toilettes	toilettes	wc
+1f6bc	symbole Bébé	bébé	espace de change
+1f6be	WC	toilettes
 1f6c2	contrôle des passeports	contrôle	passeport
 1f6c3	douane	douanes
 1f6c4	retrait des bagages	aéroport	arrivée	avion	bagages	valise	voyage
@@ -1418,16 +1418,16 @@
 2935-fe0f	flèche courbe bas	bas	flèche
 1f503	flèches dans le sens horaire	actualiser	flèche	sens des aiguilles d’une montre	sens horaire	symbole recharger
 1f504	flèches dans le sens antihoraire	actualiser	flèche	flèches	retour	sens antihoraire	sens contraire des aiguilles d’une montre	sens horaire inverse	sens inverse des aiguilles d’une montre
-1f519	flèche retour	flèche	flèche vers la gauche	retour
-1f51a	flèche fin	fin	flèche	flèche vers la gauche
-1f51b	flèche activé	activé	droite et gauche	flèche	flèche dans les deux sens
-1f51c	flèche bientôt	bientôt	flèche
-1f51d	flèche en haut	flèche	flèche vers le haut	haut
+1f519	flèche Retour	flèche	flèche vers la gauche	retour
+1f51a	flèche Fin	fin	flèche	flèche vers la gauche
+1f51b	flèche Activé	activé	droite et gauche	flèche	flèche dans les deux sens
+1f51c	flèche Bientôt	bientôt	flèche
+1f51d	flèche En haut	flèche	flèche vers le haut	haut
 1f6d0	lieu de culte	culte	prier	religion
 269b-fe0f	symbole de l’atome	athée	atome
 1f549-fe0f	om	hindou	religion
-2721-fe0f	étoile de david	david	étoile	judaïsme	juif	juif	juive	religion
-2638-fe0f	roue du dharma	bouddhisme	bouddhiste	dharma	religion	roue	roue de dharma
+2721-fe0f	étoile de David	david	étoile	judaïsme	juif	juif	juive	religion
+2638-fe0f	roue du Dharma	bouddhisme	bouddhiste	dharma	religion	roue	roue de dharma
 262f-fe0f	yin yang	complémentaire	religion	tao	taoïsme	yang	yin
 271d-fe0f	croix latine	chrétien	chrétienne	croix	religion
 2626-fe0f	croix orthodoxe	chrétien	chrétienne	croix	religion
@@ -1493,7 +1493,7 @@
 1f4b1	conversion de devise	argent	banque	change	conversion	devise
 1f4b2	symbole dollar	argent	devise	dollar	espèces	payer
 2695-fe0f	caducée	docteur	esculape	médecine	personnel
-267b-fe0f	symbole recyclage	recyclage
+267b-fe0f	symbole Recyclage	recyclage
 269c-fe0f	fleur de lys	blason	fleur de lis	reine	roi	royauté française
 1f531	trident	ancre	bateau	fourche	mer	poséidon
 1f4db	badge nominatif	badge	nom
@@ -1531,23 +1531,23 @@ ae-fe0f	marque déposée	®	marque commerciale	r
 1f522	saisie de chiffres	1234	chiffres	saisie
 1f523	saisie de symboles	saisie	symboles
 1f524	alphabet latin	abc	alphabet	lettres	saisie	saisie de lettres
-1f170-fe0f	groupe sanguin a	a	groupe sanguin
-1f18e	groupe sanguin ab	ab	groupe sanguin
-1f171-fe0f	groupe sanguin b	b	groupe sanguin
-1f191	bouton effacer	cl	effacer	icône effacer
-1f192	bouton cool	cool	icône cool
-1f193	bouton gratuit	gratuit	icône gratuit
+1f170-fe0f	groupe sanguin A	a	groupe sanguin
+1f18e	groupe sanguin AB	ab	groupe sanguin
+1f171-fe0f	groupe sanguin B	b	groupe sanguin
+1f191	bouton Effacer	cl	effacer	icône effacer
+1f192	bouton Cool	cool	icône cool
+1f193	bouton Gratuit	gratuit	icône gratuit
 2139-fe0f	source d’informations	guichet d’informations	i	informations
-1f194	bouton identifiant	bouton	icône identifiant	id	identifiant
+1f194	bouton Identifiant	bouton	icône identifiant	id	identifiant
 24c2-fe0f	m encerclé	cercle	m
-1f195	bouton nouveau	icône nouveau	nouveau	nouveauté
-1f196	bouton pas bien	bouton ng	interdit	mauvais	ng
-1f17e-fe0f	groupe sanguin o	groupe sanguin	o
-1f197	bouton ok	icône ok	ok
-1f17f-fe0f	bouton p	bouton	p	panneau parking	parking
-1f198	bouton sos	à l’aide	au secours	icône sos	sos
-1f199	bouton vers le haut	icône nouveauté	nouveau	nouveauté	up
-1f19a	bouton vs	contre	icône contre	versus	vs
+1f195	bouton Nouveau	icône nouveau	nouveau	nouveauté
+1f196	bouton Pas bien	bouton ng	interdit	mauvais	ng
+1f17e-fe0f	groupe sanguin O	groupe sanguin	o
+1f197	bouton OK	icône ok	ok
+1f17f-fe0f	bouton P	bouton	p	panneau parking	parking
+1f198	bouton SOS	à l’aide	au secours	icône sos	sos
+1f199	bouton Vers le haut	icône nouveauté	nouveau	nouveauté	up
+1f19a	bouton VS	contre	icône contre	versus	vs
 1f201	bouton ici en japonais	ici	idéogramme	idéogramme katakana ici	japonais
 1f202-fe0f	bouton frais de service en japonais	frais de service	idéogramme katakana	japonais
 1f237-fe0f	bouton montant mensuel en japonais	idéogramme	japonais	montant mensuel
@@ -1604,270 +1604,270 @@ ae-fe0f	marque déposée	®	marque commerciale	r
 1f38c	drapeaux croisés	drapeaux	japonais
 1f3f4	drapeau noir	drapeau	drapeau qui flotte au vent
 1f3f3-fe0f	drapeau blanc	drapeau	drapeau qui flotte au vent
-1f3f3-fe0f-200d-1f308	drapeau arc en ciel	arc en ciel	drapeau	lgbt
+1f3f3-fe0f-200d-1f308	drapeau arc-en-ciel	arc en ciel	drapeau	lgbt
 1f3f3-fe0f-200d-26a7-fe0f	drapeau transgenre	blanc	bleu clair	rose	transgenre
 1f3f4-200d-2620-fe0f	drapeau de pirate	pillage	piller	pirate	trésor
-1f1e6-1f1e8	drapeau : île de l’ascension	drapeau
-1f1e6-1f1e9	drapeau : andorre	drapeau
-1f1e6-1f1ea	drapeau : émirats arabes unis	drapeau
-1f1e6-1f1eb	drapeau : afghanistan	drapeau
-1f1e6-1f1ec	drapeau : antigua et barbuda	drapeau
-1f1e6-1f1ee	drapeau : anguilla	drapeau
-1f1e6-1f1f1	drapeau : albanie	drapeau
-1f1e6-1f1f2	drapeau : arménie	drapeau
-1f1e6-1f1f4	drapeau : angola	drapeau
-1f1e6-1f1f6	drapeau : antarctique	drapeau
-1f1e6-1f1f7	drapeau : argentine	drapeau
-1f1e6-1f1f8	drapeau : samoa américaines	drapeau
-1f1e6-1f1f9	drapeau : autriche	drapeau
-1f1e6-1f1fa	drapeau : australie	drapeau
-1f1e6-1f1fc	drapeau : aruba	drapeau
-1f1e6-1f1fd	drapeau : îles åland	drapeau
-1f1e6-1f1ff	drapeau : azerbaïdjan	drapeau
-1f1e7-1f1e6	drapeau : bosnie herzégovine	drapeau
-1f1e7-1f1e7	drapeau : barbade	drapeau
-1f1e7-1f1e9	drapeau : bangladesh	drapeau
-1f1e7-1f1ea	drapeau : belgique	drapeau
-1f1e7-1f1eb	drapeau : burkina faso	drapeau
-1f1e7-1f1ec	drapeau : bulgarie	drapeau
-1f1e7-1f1ed	drapeau : bahreïn	drapeau
-1f1e7-1f1ee	drapeau : burundi	drapeau
-1f1e7-1f1ef	drapeau : bénin	drapeau
-1f1e7-1f1f1	drapeau : saint barthélemy	drapeau
-1f1e7-1f1f2	drapeau : bermudes	drapeau
-1f1e7-1f1f3	drapeau : brunei	drapeau
-1f1e7-1f1f4	drapeau : bolivie	drapeau
-1f1e7-1f1f6	drapeau : pays bas caribéens	drapeau
-1f1e7-1f1f7	drapeau : brésil	drapeau
-1f1e7-1f1f8	drapeau : bahamas	drapeau
-1f1e7-1f1f9	drapeau : bhoutan	drapeau
-1f1e7-1f1fb	drapeau : île bouvet	drapeau
-1f1e7-1f1fc	drapeau : botswana	drapeau
-1f1e7-1f1fe	drapeau : biélorussie	drapeau
-1f1e7-1f1ff	drapeau : belize	drapeau
-1f1e8-1f1e6	drapeau : canada	drapeau
-1f1e8-1f1e8	drapeau : îles cocos	drapeau
-1f1e8-1f1e9	drapeau : congo kinshasa	drapeau
-1f1e8-1f1eb	drapeau : république centrafricaine	drapeau
-1f1e8-1f1ec	drapeau : congo brazzaville	drapeau
-1f1e8-1f1ed	drapeau : suisse	drapeau
-1f1e8-1f1ee	drapeau : côte d’ivoire	drapeau
-1f1e8-1f1f0	drapeau : îles cook	drapeau
-1f1e8-1f1f1	drapeau : chili	drapeau
-1f1e8-1f1f2	drapeau : cameroun	drapeau
-1f1e8-1f1f3	drapeau : chine	drapeau
-1f1e8-1f1f4	drapeau : colombie	drapeau
-1f1e8-1f1f5	drapeau : île clipperton	drapeau
-1f1e8-1f1f7	drapeau : costa rica	drapeau
-1f1e8-1f1fa	drapeau : cuba	drapeau
-1f1e8-1f1fb	drapeau : cap vert	drapeau
-1f1e8-1f1fc	drapeau : curaçao	drapeau
-1f1e8-1f1fd	drapeau : île christmas	drapeau
-1f1e8-1f1fe	drapeau : chypre	drapeau
-1f1e8-1f1ff	drapeau : tchéquie	drapeau
-1f1e9-1f1ea	drapeau : allemagne	drapeau
-1f1e9-1f1ec	drapeau : diego garcia	drapeau
-1f1e9-1f1ef	drapeau : djibouti	drapeau
-1f1e9-1f1f0	drapeau : danemark	drapeau
-1f1e9-1f1f2	drapeau : dominique	drapeau
-1f1e9-1f1f4	drapeau : république dominicaine	drapeau
-1f1e9-1f1ff	drapeau : algérie	drapeau
-1f1ea-1f1e6	drapeau : ceuta et melilla	drapeau
-1f1ea-1f1e8	drapeau : équateur	drapeau
-1f1ea-1f1ea	drapeau : estonie	drapeau
-1f1ea-1f1ec	drapeau : égypte	drapeau
-1f1ea-1f1ed	drapeau : sahara occidental	drapeau
-1f1ea-1f1f7	drapeau : érythrée	drapeau
-1f1ea-1f1f8	drapeau : espagne	drapeau
-1f1ea-1f1f9	drapeau : éthiopie	drapeau
-1f1ea-1f1fa	drapeau : union européenne	drapeau
-1f1eb-1f1ee	drapeau : finlande	drapeau
-1f1eb-1f1ef	drapeau : fidji	drapeau
-1f1eb-1f1f0	drapeau : îles malouines	drapeau
-1f1eb-1f1f2	drapeau : micronésie	drapeau
-1f1eb-1f1f4	drapeau : îles féroé	drapeau
-1f1eb-1f1f7	drapeau : france	drapeau
-1f1ec-1f1e6	drapeau : gabon	drapeau
-1f1ec-1f1e7	drapeau : royaume uni	drapeau
-1f1ec-1f1e9	drapeau : grenade	drapeau
-1f1ec-1f1ea	drapeau : géorgie	drapeau
-1f1ec-1f1eb	drapeau : guyane française	drapeau
-1f1ec-1f1ec	drapeau : guernesey	drapeau
-1f1ec-1f1ed	drapeau : ghana	drapeau
-1f1ec-1f1ee	drapeau : gibraltar	drapeau
-1f1ec-1f1f1	drapeau : groenland	drapeau
-1f1ec-1f1f2	drapeau : gambie	drapeau
-1f1ec-1f1f3	drapeau : guinée	drapeau
-1f1ec-1f1f5	drapeau : guadeloupe	drapeau
-1f1ec-1f1f6	drapeau : guinée équatoriale	drapeau
-1f1ec-1f1f7	drapeau : grèce	drapeau
-1f1ec-1f1f8	drapeau : géorgie du sud et les îles sandwich du sud	drapeau
-1f1ec-1f1f9	drapeau : guatemala	drapeau
-1f1ec-1f1fa	drapeau : guam	drapeau
-1f1ec-1f1fc	drapeau : guinée bissau	drapeau
-1f1ec-1f1fe	drapeau : guyana	drapeau
-1f1ed-1f1f0	drapeau : r.a.s. chinoise de hong kong	drapeau
-1f1ed-1f1f2	drapeau : îles heard et macdonald	drapeau
-1f1ed-1f1f3	drapeau : honduras	drapeau
-1f1ed-1f1f7	drapeau : croatie	drapeau
-1f1ed-1f1f9	drapeau : haïti	drapeau
-1f1ed-1f1fa	drapeau : hongrie	drapeau
-1f1ee-1f1e8	drapeau : îles canaries	drapeau
-1f1ee-1f1e9	drapeau : indonésie	drapeau
-1f1ee-1f1ea	drapeau : irlande	drapeau
-1f1ee-1f1f1	drapeau : israël	drapeau
-1f1ee-1f1f2	drapeau : île de man	drapeau
-1f1ee-1f1f3	drapeau : inde	drapeau
-1f1ee-1f1f4	drapeau : territoire britannique de l’océan indien	drapeau
-1f1ee-1f1f6	drapeau : irak	drapeau
-1f1ee-1f1f7	drapeau : iran	drapeau
-1f1ee-1f1f8	drapeau : islande	drapeau
-1f1ee-1f1f9	drapeau : italie	drapeau
-1f1ef-1f1ea	drapeau : jersey	drapeau
-1f1ef-1f1f2	drapeau : jamaïque	drapeau
-1f1ef-1f1f4	drapeau : jordanie	drapeau
-1f1ef-1f1f5	drapeau : japon	drapeau
-1f1f0-1f1ea	drapeau : kenya	drapeau
-1f1f0-1f1ec	drapeau : kirghizstan	drapeau
-1f1f0-1f1ed	drapeau : cambodge	drapeau
-1f1f0-1f1ee	drapeau : kiribati	drapeau
-1f1f0-1f1f2	drapeau : comores	drapeau
-1f1f0-1f1f3	drapeau : saint christophe et niévès	drapeau
-1f1f0-1f1f5	drapeau : corée du nord	drapeau
-1f1f0-1f1f7	drapeau : corée du sud	drapeau
-1f1f0-1f1fc	drapeau : koweït	drapeau
-1f1f0-1f1fe	drapeau : îles caïmans	drapeau
-1f1f0-1f1ff	drapeau : kazakhstan	drapeau
-1f1f1-1f1e6	drapeau : laos	drapeau
-1f1f1-1f1e7	drapeau : liban	drapeau
-1f1f1-1f1e8	drapeau : sainte lucie	drapeau
-1f1f1-1f1ee	drapeau : liechtenstein	drapeau
-1f1f1-1f1f0	drapeau : sri lanka	drapeau
-1f1f1-1f1f7	drapeau : liberia	drapeau
-1f1f1-1f1f8	drapeau : lesotho	drapeau
-1f1f1-1f1f9	drapeau : lituanie	drapeau
-1f1f1-1f1fa	drapeau : luxembourg	drapeau
-1f1f1-1f1fb	drapeau : lettonie	drapeau
-1f1f1-1f1fe	drapeau : libye	drapeau
-1f1f2-1f1e6	drapeau : maroc	drapeau
-1f1f2-1f1e8	drapeau : monaco	drapeau
-1f1f2-1f1e9	drapeau : moldavie	drapeau
-1f1f2-1f1ea	drapeau : monténégro	drapeau
-1f1f2-1f1eb	drapeau : saint martin	drapeau
-1f1f2-1f1ec	drapeau : madagascar	drapeau
-1f1f2-1f1ed	drapeau : îles marshall	drapeau
-1f1f2-1f1f0	drapeau : macédoine du nord	drapeau
-1f1f2-1f1f1	drapeau : mali	drapeau
-1f1f2-1f1f2	drapeau : myanmar (birmanie)	drapeau
-1f1f2-1f1f3	drapeau : mongolie	drapeau
-1f1f2-1f1f4	drapeau : r.a.s. chinoise de macao	drapeau
-1f1f2-1f1f5	drapeau : îles mariannes du nord	drapeau
-1f1f2-1f1f6	drapeau : martinique	drapeau
-1f1f2-1f1f7	drapeau : mauritanie	drapeau
-1f1f2-1f1f8	drapeau : montserrat	drapeau
-1f1f2-1f1f9	drapeau : malte	drapeau
-1f1f2-1f1fa	drapeau : maurice	drapeau
-1f1f2-1f1fb	drapeau : maldives	drapeau
-1f1f2-1f1fc	drapeau : malawi	drapeau
-1f1f2-1f1fd	drapeau : mexique	drapeau
-1f1f2-1f1fe	drapeau : malaisie	drapeau
-1f1f2-1f1ff	drapeau : mozambique	drapeau
-1f1f3-1f1e6	drapeau : namibie	drapeau
-1f1f3-1f1e8	drapeau : nouvelle calédonie	drapeau
-1f1f3-1f1ea	drapeau : niger	drapeau
-1f1f3-1f1eb	drapeau : île norfolk	drapeau
-1f1f3-1f1ec	drapeau : nigeria	drapeau
-1f1f3-1f1ee	drapeau : nicaragua	drapeau
-1f1f3-1f1f1	drapeau : pays bas	drapeau
-1f1f3-1f1f4	drapeau : norvège	drapeau
-1f1f3-1f1f5	drapeau : népal	drapeau
-1f1f3-1f1f7	drapeau : nauru	drapeau
-1f1f3-1f1fa	drapeau : niue	drapeau
-1f1f3-1f1ff	drapeau : nouvelle zélande	drapeau
-1f1f4-1f1f2	drapeau : oman	drapeau
-1f1f5-1f1e6	drapeau : panama	drapeau
-1f1f5-1f1ea	drapeau : pérou	drapeau
-1f1f5-1f1eb	drapeau : polynésie française	drapeau
-1f1f5-1f1ec	drapeau : papouasie nouvelle guinée	drapeau
-1f1f5-1f1ed	drapeau : philippines	drapeau
-1f1f5-1f1f0	drapeau : pakistan	drapeau
-1f1f5-1f1f1	drapeau : pologne	drapeau
-1f1f5-1f1f2	drapeau : saint pierre et miquelon	drapeau
-1f1f5-1f1f3	drapeau : îles pitcairn	drapeau
-1f1f5-1f1f7	drapeau : porto rico	drapeau
-1f1f5-1f1f8	drapeau : territoires palestiniens	drapeau
-1f1f5-1f1f9	drapeau : portugal	drapeau
-1f1f5-1f1fc	drapeau : palaos	drapeau
-1f1f5-1f1fe	drapeau : paraguay	drapeau
-1f1f6-1f1e6	drapeau : qatar	drapeau
-1f1f7-1f1ea	drapeau : la réunion	drapeau
-1f1f7-1f1f4	drapeau : roumanie	drapeau
-1f1f7-1f1f8	drapeau : serbie	drapeau
-1f1f7-1f1fa	drapeau : russie	drapeau
-1f1f7-1f1fc	drapeau : rwanda	drapeau
-1f1f8-1f1e6	drapeau : arabie saoudite	drapeau
-1f1f8-1f1e7	drapeau : îles salomon	drapeau
-1f1f8-1f1e8	drapeau : seychelles	drapeau
-1f1f8-1f1e9	drapeau : soudan	drapeau
-1f1f8-1f1ea	drapeau : suède	drapeau
-1f1f8-1f1ec	drapeau : singapour	drapeau
-1f1f8-1f1ed	drapeau : sainte hélène	drapeau
-1f1f8-1f1ee	drapeau : slovénie	drapeau
-1f1f8-1f1ef	drapeau : svalbard et jan mayen	drapeau
-1f1f8-1f1f0	drapeau : slovaquie	drapeau
-1f1f8-1f1f1	drapeau : sierra leone	drapeau
-1f1f8-1f1f2	drapeau : saint marin	drapeau
-1f1f8-1f1f3	drapeau : sénégal	drapeau
-1f1f8-1f1f4	drapeau : somalie	drapeau
-1f1f8-1f1f7	drapeau : suriname	drapeau
-1f1f8-1f1f8	drapeau : soudan du sud	drapeau
-1f1f8-1f1f9	drapeau : sao tomé et principe	drapeau
-1f1f8-1f1fb	drapeau : salvador	drapeau
-1f1f8-1f1fd	drapeau : saint martin (partie néerlandaise)	drapeau
-1f1f8-1f1fe	drapeau : syrie	drapeau
-1f1f8-1f1ff	drapeau : eswatini	drapeau
-1f1f9-1f1e6	drapeau : tristan da cunha	drapeau
-1f1f9-1f1e8	drapeau : îles turques et caïques	drapeau
-1f1f9-1f1e9	drapeau : tchad	drapeau
-1f1f9-1f1eb	drapeau : terres australes françaises	drapeau
-1f1f9-1f1ec	drapeau : togo	drapeau
-1f1f9-1f1ed	drapeau : thaïlande	drapeau
-1f1f9-1f1ef	drapeau : tadjikistan	drapeau
-1f1f9-1f1f0	drapeau : tokelau	drapeau
-1f1f9-1f1f1	drapeau : timor oriental	drapeau
-1f1f9-1f1f2	drapeau : turkménistan	drapeau
-1f1f9-1f1f3	drapeau : tunisie	drapeau
-1f1f9-1f1f4	drapeau : tonga	drapeau
-1f1f9-1f1f7	drapeau : turquie	drapeau
-1f1f9-1f1f9	drapeau : trinité et tobago	drapeau
-1f1f9-1f1fb	drapeau : tuvalu	drapeau
-1f1f9-1f1fc	drapeau : taïwan	drapeau
-1f1f9-1f1ff	drapeau : tanzanie	drapeau
-1f1fa-1f1e6	drapeau : ukraine	drapeau
-1f1fa-1f1ec	drapeau : ouganda	drapeau
-1f1fa-1f1f2	drapeau : îles mineures éloignées des états unis	drapeau
-1f1fa-1f1f3	drapeau : nations unies	drapeau
-1f1fa-1f1f8	drapeau : états unis	drapeau
-1f1fa-1f1fe	drapeau : uruguay	drapeau
-1f1fa-1f1ff	drapeau : ouzbékistan	drapeau
-1f1fb-1f1e6	drapeau : état de la cité du vatican	drapeau
-1f1fb-1f1e8	drapeau : saint vincent et les grenadines	drapeau
-1f1fb-1f1ea	drapeau : venezuela	drapeau
-1f1fb-1f1ec	drapeau : îles vierges britanniques	drapeau
-1f1fb-1f1ee	drapeau : îles vierges des états unis	drapeau
-1f1fb-1f1f3	drapeau : viêt nam	drapeau
-1f1fb-1f1fa	drapeau : vanuatu	drapeau
-1f1fc-1f1eb	drapeau : wallis et futuna	drapeau
-1f1fc-1f1f8	drapeau : samoa	drapeau
-1f1fd-1f1f0	drapeau : kosovo	drapeau
-1f1fe-1f1ea	drapeau : yémen	drapeau
-1f1fe-1f1f9	drapeau : mayotte	drapeau
-1f1ff-1f1e6	drapeau : afrique du sud	drapeau
-1f1ff-1f1f2	drapeau : zambie	drapeau
-1f1ff-1f1fc	drapeau : zimbabwe	drapeau
-1f3f4-e0067-e0062-e0065-e006e-e0067-e007f	drapeau : angleterre	drapeau
-1f3f4-e0067-e0062-e0073-e0063-e0074-e007f	drapeau : écosse	drapeau
-1f3f4-e0067-e0062-e0077-e006c-e0073-e007f	drapeau : pays de galles	drapeau
+1f1e6-1f1e8	drapeau : Île de l’Ascension	drapeau
+1f1e6-1f1e9	drapeau : Andorre	drapeau
+1f1e6-1f1ea	drapeau : Émirats arabes unis	drapeau
+1f1e6-1f1eb	drapeau : Afghanistan	drapeau
+1f1e6-1f1ec	drapeau : Antigua-et-Barbuda	drapeau
+1f1e6-1f1ee	drapeau : Anguilla	drapeau
+1f1e6-1f1f1	drapeau : Albanie	drapeau
+1f1e6-1f1f2	drapeau : Arménie	drapeau
+1f1e6-1f1f4	drapeau : Angola	drapeau
+1f1e6-1f1f6	drapeau : Antarctique	drapeau
+1f1e6-1f1f7	drapeau : Argentine	drapeau
+1f1e6-1f1f8	drapeau : Samoa américaines	drapeau
+1f1e6-1f1f9	drapeau : Autriche	drapeau
+1f1e6-1f1fa	drapeau : Australie	drapeau
+1f1e6-1f1fc	drapeau : Aruba	drapeau
+1f1e6-1f1fd	drapeau : Îles Åland	drapeau
+1f1e6-1f1ff	drapeau : Azerbaïdjan	drapeau
+1f1e7-1f1e6	drapeau : Bosnie-Herzégovine	drapeau
+1f1e7-1f1e7	drapeau : Barbade	drapeau
+1f1e7-1f1e9	drapeau : Bangladesh	drapeau
+1f1e7-1f1ea	drapeau : Belgique	drapeau
+1f1e7-1f1eb	drapeau : Burkina Faso	drapeau
+1f1e7-1f1ec	drapeau : Bulgarie	drapeau
+1f1e7-1f1ed	drapeau : Bahreïn	drapeau
+1f1e7-1f1ee	drapeau : Burundi	drapeau
+1f1e7-1f1ef	drapeau : Bénin	drapeau
+1f1e7-1f1f1	drapeau : Saint-Barthélemy	drapeau
+1f1e7-1f1f2	drapeau : Bermudes	drapeau
+1f1e7-1f1f3	drapeau : Brunei	drapeau
+1f1e7-1f1f4	drapeau : Bolivie	drapeau
+1f1e7-1f1f6	drapeau : Pays-Bas caribéens	drapeau
+1f1e7-1f1f7	drapeau : Brésil	drapeau
+1f1e7-1f1f8	drapeau : Bahamas	drapeau
+1f1e7-1f1f9	drapeau : Bhoutan	drapeau
+1f1e7-1f1fb	drapeau : Île Bouvet	drapeau
+1f1e7-1f1fc	drapeau : Botswana	drapeau
+1f1e7-1f1fe	drapeau : Biélorussie	drapeau
+1f1e7-1f1ff	drapeau : Belize	drapeau
+1f1e8-1f1e6	drapeau : Canada	drapeau
+1f1e8-1f1e8	drapeau : Îles Cocos	drapeau
+1f1e8-1f1e9	drapeau : Congo-Kinshasa	drapeau
+1f1e8-1f1eb	drapeau : République centrafricaine	drapeau
+1f1e8-1f1ec	drapeau : Congo-Brazzaville	drapeau
+1f1e8-1f1ed	drapeau : Suisse	drapeau
+1f1e8-1f1ee	drapeau : Côte d’Ivoire	drapeau
+1f1e8-1f1f0	drapeau : Îles Cook	drapeau
+1f1e8-1f1f1	drapeau : Chili	drapeau
+1f1e8-1f1f2	drapeau : Cameroun	drapeau
+1f1e8-1f1f3	drapeau : Chine	drapeau
+1f1e8-1f1f4	drapeau : Colombie	drapeau
+1f1e8-1f1f5	drapeau : Île Clipperton	drapeau
+1f1e8-1f1f7	drapeau : Costa Rica	drapeau
+1f1e8-1f1fa	drapeau : Cuba	drapeau
+1f1e8-1f1fb	drapeau : Cap-Vert	drapeau
+1f1e8-1f1fc	drapeau : Curaçao	drapeau
+1f1e8-1f1fd	drapeau : Île Christmas	drapeau
+1f1e8-1f1fe	drapeau : Chypre	drapeau
+1f1e8-1f1ff	drapeau : Tchéquie	drapeau
+1f1e9-1f1ea	drapeau : Allemagne	drapeau
+1f1e9-1f1ec	drapeau : Diego Garcia	drapeau
+1f1e9-1f1ef	drapeau : Djibouti	drapeau
+1f1e9-1f1f0	drapeau : Danemark	drapeau
+1f1e9-1f1f2	drapeau : Dominique	drapeau
+1f1e9-1f1f4	drapeau : République dominicaine	drapeau
+1f1e9-1f1ff	drapeau : Algérie	drapeau
+1f1ea-1f1e6	drapeau : Ceuta et Melilla	drapeau
+1f1ea-1f1e8	drapeau : Équateur	drapeau
+1f1ea-1f1ea	drapeau : Estonie	drapeau
+1f1ea-1f1ec	drapeau : Égypte	drapeau
+1f1ea-1f1ed	drapeau : Sahara occidental	drapeau
+1f1ea-1f1f7	drapeau : Érythrée	drapeau
+1f1ea-1f1f8	drapeau : Espagne	drapeau
+1f1ea-1f1f9	drapeau : Éthiopie	drapeau
+1f1ea-1f1fa	drapeau : Union européenne	drapeau
+1f1eb-1f1ee	drapeau : Finlande	drapeau
+1f1eb-1f1ef	drapeau : Fidji	drapeau
+1f1eb-1f1f0	drapeau : Îles Malouines	drapeau
+1f1eb-1f1f2	drapeau : Micronésie	drapeau
+1f1eb-1f1f4	drapeau : Îles Féroé	drapeau
+1f1eb-1f1f7	drapeau : France	drapeau
+1f1ec-1f1e6	drapeau : Gabon	drapeau
+1f1ec-1f1e7	drapeau : Royaume-Uni	drapeau
+1f1ec-1f1e9	drapeau : Grenade	drapeau
+1f1ec-1f1ea	drapeau : Géorgie	drapeau
+1f1ec-1f1eb	drapeau : Guyane française	drapeau
+1f1ec-1f1ec	drapeau : Guernesey	drapeau
+1f1ec-1f1ed	drapeau : Ghana	drapeau
+1f1ec-1f1ee	drapeau : Gibraltar	drapeau
+1f1ec-1f1f1	drapeau : Groenland	drapeau
+1f1ec-1f1f2	drapeau : Gambie	drapeau
+1f1ec-1f1f3	drapeau : Guinée	drapeau
+1f1ec-1f1f5	drapeau : Guadeloupe	drapeau
+1f1ec-1f1f6	drapeau : Guinée équatoriale	drapeau
+1f1ec-1f1f7	drapeau : Grèce	drapeau
+1f1ec-1f1f8	drapeau : Géorgie du Sud-et-les Îles Sandwich du Sud	drapeau
+1f1ec-1f1f9	drapeau : Guatemala	drapeau
+1f1ec-1f1fa	drapeau : Guam	drapeau
+1f1ec-1f1fc	drapeau : Guinée-Bissau	drapeau
+1f1ec-1f1fe	drapeau : Guyana	drapeau
+1f1ed-1f1f0	drapeau : R.A.S. chinoise de Hong Kong	drapeau
+1f1ed-1f1f2	drapeau : Îles Heard-et-MacDonald	drapeau
+1f1ed-1f1f3	drapeau : Honduras	drapeau
+1f1ed-1f1f7	drapeau : Croatie	drapeau
+1f1ed-1f1f9	drapeau : Haïti	drapeau
+1f1ed-1f1fa	drapeau : Hongrie	drapeau
+1f1ee-1f1e8	drapeau : Îles Canaries	drapeau
+1f1ee-1f1e9	drapeau : Indonésie	drapeau
+1f1ee-1f1ea	drapeau : Irlande	drapeau
+1f1ee-1f1f1	drapeau : Israël	drapeau
+1f1ee-1f1f2	drapeau : Île de Man	drapeau
+1f1ee-1f1f3	drapeau : Inde	drapeau
+1f1ee-1f1f4	drapeau : Territoire britannique de l’océan Indien	drapeau
+1f1ee-1f1f6	drapeau : Irak	drapeau
+1f1ee-1f1f7	drapeau : Iran	drapeau
+1f1ee-1f1f8	drapeau : Islande	drapeau
+1f1ee-1f1f9	drapeau : Italie	drapeau
+1f1ef-1f1ea	drapeau : Jersey	drapeau
+1f1ef-1f1f2	drapeau : Jamaïque	drapeau
+1f1ef-1f1f4	drapeau : Jordanie	drapeau
+1f1ef-1f1f5	drapeau : Japon	drapeau
+1f1f0-1f1ea	drapeau : Kenya	drapeau
+1f1f0-1f1ec	drapeau : Kirghizstan	drapeau
+1f1f0-1f1ed	drapeau : Cambodge	drapeau
+1f1f0-1f1ee	drapeau : Kiribati	drapeau
+1f1f0-1f1f2	drapeau : Comores	drapeau
+1f1f0-1f1f3	drapeau : Saint-Christophe-et-Niévès	drapeau
+1f1f0-1f1f5	drapeau : Corée du Nord	drapeau
+1f1f0-1f1f7	drapeau : Corée du Sud	drapeau
+1f1f0-1f1fc	drapeau : Koweït	drapeau
+1f1f0-1f1fe	drapeau : Îles Caïmans	drapeau
+1f1f0-1f1ff	drapeau : Kazakhstan	drapeau
+1f1f1-1f1e6	drapeau : Laos	drapeau
+1f1f1-1f1e7	drapeau : Liban	drapeau
+1f1f1-1f1e8	drapeau : Sainte-Lucie	drapeau
+1f1f1-1f1ee	drapeau : Liechtenstein	drapeau
+1f1f1-1f1f0	drapeau : Sri Lanka	drapeau
+1f1f1-1f1f7	drapeau : Liberia	drapeau
+1f1f1-1f1f8	drapeau : Lesotho	drapeau
+1f1f1-1f1f9	drapeau : Lituanie	drapeau
+1f1f1-1f1fa	drapeau : Luxembourg	drapeau
+1f1f1-1f1fb	drapeau : Lettonie	drapeau
+1f1f1-1f1fe	drapeau : Libye	drapeau
+1f1f2-1f1e6	drapeau : Maroc	drapeau
+1f1f2-1f1e8	drapeau : Monaco	drapeau
+1f1f2-1f1e9	drapeau : Moldavie	drapeau
+1f1f2-1f1ea	drapeau : Monténégro	drapeau
+1f1f2-1f1eb	drapeau : Saint-Martin	drapeau
+1f1f2-1f1ec	drapeau : Madagascar	drapeau
+1f1f2-1f1ed	drapeau : Îles Marshall	drapeau
+1f1f2-1f1f0	drapeau : Macédoine du Nord	drapeau
+1f1f2-1f1f1	drapeau : Mali	drapeau
+1f1f2-1f1f2	drapeau : Myanmar (Birmanie)	drapeau
+1f1f2-1f1f3	drapeau : Mongolie	drapeau
+1f1f2-1f1f4	drapeau : R.A.S. chinoise de Macao	drapeau
+1f1f2-1f1f5	drapeau : Îles Mariannes du Nord	drapeau
+1f1f2-1f1f6	drapeau : Martinique	drapeau
+1f1f2-1f1f7	drapeau : Mauritanie	drapeau
+1f1f2-1f1f8	drapeau : Montserrat	drapeau
+1f1f2-1f1f9	drapeau : Malte	drapeau
+1f1f2-1f1fa	drapeau : Maurice	drapeau
+1f1f2-1f1fb	drapeau : Maldives	drapeau
+1f1f2-1f1fc	drapeau : Malawi	drapeau
+1f1f2-1f1fd	drapeau : Mexique	drapeau
+1f1f2-1f1fe	drapeau : Malaisie	drapeau
+1f1f2-1f1ff	drapeau : Mozambique	drapeau
+1f1f3-1f1e6	drapeau : Namibie	drapeau
+1f1f3-1f1e8	drapeau : Nouvelle-Calédonie	drapeau
+1f1f3-1f1ea	drapeau : Niger	drapeau
+1f1f3-1f1eb	drapeau : Île Norfolk	drapeau
+1f1f3-1f1ec	drapeau : Nigeria	drapeau
+1f1f3-1f1ee	drapeau : Nicaragua	drapeau
+1f1f3-1f1f1	drapeau : Pays-Bas	drapeau
+1f1f3-1f1f4	drapeau : Norvège	drapeau
+1f1f3-1f1f5	drapeau : Népal	drapeau
+1f1f3-1f1f7	drapeau : Nauru	drapeau
+1f1f3-1f1fa	drapeau : Niue	drapeau
+1f1f3-1f1ff	drapeau : Nouvelle-Zélande	drapeau
+1f1f4-1f1f2	drapeau : Oman	drapeau
+1f1f5-1f1e6	drapeau : Panama	drapeau
+1f1f5-1f1ea	drapeau : Pérou	drapeau
+1f1f5-1f1eb	drapeau : Polynésie française	drapeau
+1f1f5-1f1ec	drapeau : Papouasie-Nouvelle-Guinée	drapeau
+1f1f5-1f1ed	drapeau : Philippines	drapeau
+1f1f5-1f1f0	drapeau : Pakistan	drapeau
+1f1f5-1f1f1	drapeau : Pologne	drapeau
+1f1f5-1f1f2	drapeau : Saint-Pierre-et-Miquelon	drapeau
+1f1f5-1f1f3	drapeau : Îles Pitcairn	drapeau
+1f1f5-1f1f7	drapeau : Porto Rico	drapeau
+1f1f5-1f1f8	drapeau : Territoires palestiniens	drapeau
+1f1f5-1f1f9	drapeau : Portugal	drapeau
+1f1f5-1f1fc	drapeau : Palaos	drapeau
+1f1f5-1f1fe	drapeau : Paraguay	drapeau
+1f1f6-1f1e6	drapeau : Qatar	drapeau
+1f1f7-1f1ea	drapeau : La Réunion	drapeau
+1f1f7-1f1f4	drapeau : Roumanie	drapeau
+1f1f7-1f1f8	drapeau : Serbie	drapeau
+1f1f7-1f1fa	drapeau : Russie	drapeau
+1f1f7-1f1fc	drapeau : Rwanda	drapeau
+1f1f8-1f1e6	drapeau : Arabie saoudite	drapeau
+1f1f8-1f1e7	drapeau : Îles Salomon	drapeau
+1f1f8-1f1e8	drapeau : Seychelles	drapeau
+1f1f8-1f1e9	drapeau : Soudan	drapeau
+1f1f8-1f1ea	drapeau : Suède	drapeau
+1f1f8-1f1ec	drapeau : Singapour	drapeau
+1f1f8-1f1ed	drapeau : Sainte-Hélène	drapeau
+1f1f8-1f1ee	drapeau : Slovénie	drapeau
+1f1f8-1f1ef	drapeau : Svalbard et Jan Mayen	drapeau
+1f1f8-1f1f0	drapeau : Slovaquie	drapeau
+1f1f8-1f1f1	drapeau : Sierra Leone	drapeau
+1f1f8-1f1f2	drapeau : Saint-Marin	drapeau
+1f1f8-1f1f3	drapeau : Sénégal	drapeau
+1f1f8-1f1f4	drapeau : Somalie	drapeau
+1f1f8-1f1f7	drapeau : Suriname	drapeau
+1f1f8-1f1f8	drapeau : Soudan du Sud	drapeau
+1f1f8-1f1f9	drapeau : Sao Tomé-et-Principe	drapeau
+1f1f8-1f1fb	drapeau : Salvador	drapeau
+1f1f8-1f1fd	drapeau : Saint-Martin (partie néerlandaise)	drapeau
+1f1f8-1f1fe	drapeau : Syrie	drapeau
+1f1f8-1f1ff	drapeau : Eswatini	drapeau
+1f1f9-1f1e6	drapeau : Tristan da Cunha	drapeau
+1f1f9-1f1e8	drapeau : Îles Turques-et-Caïques	drapeau
+1f1f9-1f1e9	drapeau : Tchad	drapeau
+1f1f9-1f1eb	drapeau : Terres australes françaises	drapeau
+1f1f9-1f1ec	drapeau : Togo	drapeau
+1f1f9-1f1ed	drapeau : Thaïlande	drapeau
+1f1f9-1f1ef	drapeau : Tadjikistan	drapeau
+1f1f9-1f1f0	drapeau : Tokelau	drapeau
+1f1f9-1f1f1	drapeau : Timor oriental	drapeau
+1f1f9-1f1f2	drapeau : Turkménistan	drapeau
+1f1f9-1f1f3	drapeau : Tunisie	drapeau
+1f1f9-1f1f4	drapeau : Tonga	drapeau
+1f1f9-1f1f7	drapeau : Turquie	drapeau
+1f1f9-1f1f9	drapeau : Trinité-et-Tobago	drapeau
+1f1f9-1f1fb	drapeau : Tuvalu	drapeau
+1f1f9-1f1fc	drapeau : Taïwan	drapeau
+1f1f9-1f1ff	drapeau : Tanzanie	drapeau
+1f1fa-1f1e6	drapeau : Ukraine	drapeau
+1f1fa-1f1ec	drapeau : Ouganda	drapeau
+1f1fa-1f1f2	drapeau : Îles mineures éloignées des États-Unis	drapeau
+1f1fa-1f1f3	drapeau : Nations Unies	drapeau
+1f1fa-1f1f8	drapeau : États-Unis	drapeau
+1f1fa-1f1fe	drapeau : Uruguay	drapeau
+1f1fa-1f1ff	drapeau : Ouzbékistan	drapeau
+1f1fb-1f1e6	drapeau : État de la Cité du Vatican	drapeau
+1f1fb-1f1e8	drapeau : Saint-Vincent-et-les Grenadines	drapeau
+1f1fb-1f1ea	drapeau : Venezuela	drapeau
+1f1fb-1f1ec	drapeau : Îles Vierges britanniques	drapeau
+1f1fb-1f1ee	drapeau : Îles Vierges des États-Unis	drapeau
+1f1fb-1f1f3	drapeau : Viêt Nam	drapeau
+1f1fb-1f1fa	drapeau : Vanuatu	drapeau
+1f1fc-1f1eb	drapeau : Wallis-et-Futuna	drapeau
+1f1fc-1f1f8	drapeau : Samoa	drapeau
+1f1fd-1f1f0	drapeau : Kosovo	drapeau
+1f1fe-1f1ea	drapeau : Yémen	drapeau
+1f1fe-1f1f9	drapeau : Mayotte	drapeau
+1f1ff-1f1e6	drapeau : Afrique du Sud	drapeau
+1f1ff-1f1f2	drapeau : Zambie	drapeau
+1f1ff-1f1fc	drapeau : Zimbabwe	drapeau
+1f3f4-e0067-e0062-e0065-e006e-e0067-e007f	drapeau : Angleterre	drapeau
+1f3f4-e0067-e0062-e0073-e0063-e0074-e007f	drapeau : Écosse	drapeau
+1f3f4-e0067-e0062-e0077-e006c-e0073-e007f	drapeau : Pays de Galles	drapeau
 2192	flèche vers la droite	droite	flèche
 2190	flèche vers la gauche	flèche	gauche
 2191	flèche vers le haut	flèche	haut
@@ -1879,7 +1879,7 @@ ae-fe0f	marque déposée	®	marque commerciale	r
 21b5	flèche vers le bas avec coin vers la gauche
 21e7	flèche creuse vers le haut
 21e5	flèche vers la droite jusqu’à un taquet
-b1	plus moins
+b1	plus-moins
 d7	signe de multiplication	fois	multiplication	multiplier
 f7	signe de division	diviser	division	obélus
 2260	non égal	inégalité	inéquation
@@ -1911,7 +1911,7 @@ b2	exposant deux	au carré	deux	exposant
 b3	exposant trois	au cube	exposant	trois
 2022	puce	point
 2026	points de suspension	ellipse	suspension
-2013	tiret demi cadratin	demi cadratin	tiret
+2013	tiret demi-cadratin	demi cadratin	tiret
 2014	tiret cadratin	cadratin	tiret
 a7	section	paragraphe	partie	symbole
 2020	obèle	dague	obélus
@@ -1991,11 +1991,11 @@ a7	section	paragraphe	partie	symbole
 1f90f-1f3fd	pouce et index rapprochés : peau légèrement mate	à deux doigts	peau légèrement mate	petit	petite	petite quantité	petite somme	peu	pouce et index rapprochés	un peu
 1f90f-1f3fe	pouce et index rapprochés : peau mate	à deux doigts	peau mate	petit	petite	petite quantité	petite somme	peu	pouce et index rapprochés	un peu
 1f90f-1f3ff	pouce et index rapprochés : peau foncée	à deux doigts	peau foncée	petit	petite	petite quantité	petite somme	peu	pouce et index rapprochés	un peu
-270c-1f3fb	v de la victoire : peau claire	ciseaux	doigts	main	paix et amour	peace and love	peau claire	v de la victoire	victoire
-270c-1f3fc	v de la victoire : peau moyennement claire	ciseaux	doigts	main	paix et amour	peace and love	peau moyennement claire	v de la victoire	victoire
-270c-1f3fd	v de la victoire : peau légèrement mate	ciseaux	doigts	main	paix et amour	peace and love	peau légèrement mate	v de la victoire	victoire
-270c-1f3fe	v de la victoire : peau mate	ciseaux	doigts	main	paix et amour	peace and love	peau mate	v de la victoire	victoire
-270c-1f3ff	v de la victoire : peau foncée	ciseaux	doigts	main	paix et amour	peace and love	peau foncée	v de la victoire	victoire
+270c-1f3fb	V de la victoire : peau claire	ciseaux	doigts	main	paix et amour	peace and love	peau claire	v de la victoire	victoire
+270c-1f3fc	V de la victoire : peau moyennement claire	ciseaux	doigts	main	paix et amour	peace and love	peau moyennement claire	v de la victoire	victoire
+270c-1f3fd	V de la victoire : peau légèrement mate	ciseaux	doigts	main	paix et amour	peace and love	peau légèrement mate	v de la victoire	victoire
+270c-1f3fe	V de la victoire : peau mate	ciseaux	doigts	main	paix et amour	peace and love	peau mate	v de la victoire	victoire
+270c-1f3ff	V de la victoire : peau foncée	ciseaux	doigts	main	paix et amour	peace and love	peau foncée	v de la victoire	victoire
 1f91e-1f3fb	doigts croisés : peau claire	bonne chance	chance	croisés	doigts	main	peau claire
 1f91e-1f3fc	doigts croisés : peau moyennement claire	bonne chance	chance	croisés	doigts	main	peau moyennement claire
 1f91e-1f3fd	doigts croisés : peau légèrement mate	bonne chance	chance	croisés	doigts	main	peau légèrement mate
@@ -2903,51 +2903,51 @@ a7	section	paragraphe	partie	symbole
 1f47c-1f3fd	bébé ange : peau légèrement mate	ailes	ange	auréole	bébé	église	émoticône	fantastique	peau légèrement mate	visage
 1f47c-1f3fe	bébé ange : peau mate	ailes	ange	auréole	bébé	église	émoticône	fantastique	peau mate	visage
 1f47c-1f3ff	bébé ange : peau foncée	ailes	ange	auréole	bébé	église	émoticône	fantastique	peau foncée	visage
-1f385-1f3fb	père noël : peau claire	bonnet	fêtes	magie	noël	noël	peau claire	père	santa claus	tradition
-1f385-1f3fc	père noël : peau moyennement claire	bonnet	fêtes	magie	noël	noël	peau moyennement claire	père	santa claus	tradition
-1f385-1f3fd	père noël : peau légèrement mate	bonnet	fêtes	magie	noël	noël	peau légèrement mate	père	santa claus	tradition
-1f385-1f3fe	père noël : peau mate	bonnet	fêtes	magie	noël	noël	peau mate	père	santa claus	tradition
-1f385-1f3ff	père noël : peau foncée	bonnet	fêtes	magie	noël	noël	peau foncée	père	santa claus	tradition
-1f936-1f3fb	mère noël : peau claire	bonnet	fêtes	mère	noël	peau claire	santa
-1f936-1f3fc	mère noël : peau moyennement claire	bonnet	fêtes	mère	noël	peau moyennement claire	santa
-1f936-1f3fd	mère noël : peau légèrement mate	bonnet	fêtes	mère	noël	peau légèrement mate	santa
-1f936-1f3fe	mère noël : peau mate	bonnet	fêtes	mère	noël	peau mate	santa
-1f936-1f3ff	mère noël : peau foncée	bonnet	fêtes	mère	noël	peau foncée	santa
+1f385-1f3fb	père Noël : peau claire	bonnet	fêtes	magie	noël	noël	peau claire	père	santa claus	tradition
+1f385-1f3fc	père Noël : peau moyennement claire	bonnet	fêtes	magie	noël	noël	peau moyennement claire	père	santa claus	tradition
+1f385-1f3fd	père Noël : peau légèrement mate	bonnet	fêtes	magie	noël	noël	peau légèrement mate	père	santa claus	tradition
+1f385-1f3fe	père Noël : peau mate	bonnet	fêtes	magie	noël	noël	peau mate	père	santa claus	tradition
+1f385-1f3ff	père Noël : peau foncée	bonnet	fêtes	magie	noël	noël	peau foncée	père	santa claus	tradition
+1f936-1f3fb	mère Noël : peau claire	bonnet	fêtes	mère	noël	peau claire	santa
+1f936-1f3fc	mère Noël : peau moyennement claire	bonnet	fêtes	mère	noël	peau moyennement claire	santa
+1f936-1f3fd	mère Noël : peau légèrement mate	bonnet	fêtes	mère	noël	peau légèrement mate	santa
+1f936-1f3fe	mère Noël : peau mate	bonnet	fêtes	mère	noël	peau mate	santa
+1f936-1f3ff	mère Noël : peau foncée	bonnet	fêtes	mère	noël	peau foncée	santa
 1f9d1-1f3fb-200d-1f384	santa : peau claire	joyeux noël	noël	noël	papa noël	peau claire	père noël	personne	saint nicolas	santa
 1f9d1-1f3fc-200d-1f384	santa : peau moyennement claire	joyeux noël	noël	noël	papa noël	peau moyennement claire	père noël	personne	saint nicolas	santa
 1f9d1-1f3fd-200d-1f384	santa : peau légèrement mate	joyeux noël	noël	noël	papa noël	peau légèrement mate	père noël	personne	saint nicolas	santa
 1f9d1-1f3fe-200d-1f384	santa : peau mate	joyeux noël	noël	noël	papa noël	peau mate	père noël	personne	saint nicolas	santa
 1f9d1-1f3ff-200d-1f384	santa : peau foncée	joyeux noël	noël	noël	papa noël	peau foncée	père noël	personne	saint nicolas	santa
-1f9b8-1f3fb	super héros : peau claire	bien	cape	force	heroïne	héroïne	héros	peau claire	personnage	sauver le monde	super pouvoir	super héros	super pouvoir	superhéros	superman	vengeur	voler
-1f9b8-1f3fc	super héros : peau moyennement claire	bien	cape	force	heroïne	héroïne	héros	peau moyennement claire	personnage	sauver le monde	super pouvoir	super héros	super pouvoir	superhéros	superman	vengeur	voler
-1f9b8-1f3fd	super héros : peau légèrement mate	bien	cape	force	heroïne	héroïne	héros	peau légèrement mate	personnage	sauver le monde	super pouvoir	super héros	super pouvoir	superhéros	superman	vengeur	voler
-1f9b8-1f3fe	super héros : peau mate	bien	cape	force	heroïne	héroïne	héros	peau mate	personnage	sauver le monde	super pouvoir	super héros	super pouvoir	superhéros	superman	vengeur	voler
-1f9b8-1f3ff	super héros : peau foncée	bien	cape	force	heroïne	héroïne	héros	peau foncée	personnage	sauver le monde	super pouvoir	super héros	super pouvoir	superhéros	superman	vengeur	voler
-1f9b8-1f3fb-200d-2642-fe0f	super héros homme : peau claire	bien	héros	homme	peau claire	super héros homme	super pouvoir
-1f9b8-1f3fc-200d-2642-fe0f	super héros homme : peau moyennement claire	bien	héros	homme	peau moyennement claire	super héros homme	super pouvoir
-1f9b8-1f3fd-200d-2642-fe0f	super héros homme : peau légèrement mate	bien	héros	homme	peau légèrement mate	super héros homme	super pouvoir
-1f9b8-1f3fe-200d-2642-fe0f	super héros homme : peau mate	bien	héros	homme	peau mate	super héros homme	super pouvoir
-1f9b8-1f3ff-200d-2642-fe0f	super héros homme : peau foncée	bien	héros	homme	peau foncée	super héros homme	super pouvoir
-1f9b8-1f3fb-200d-2640-fe0f	super héroïne : peau claire	bien	femme	héroïne	héros	peau claire	super héroïne	super pouvoir
-1f9b8-1f3fc-200d-2640-fe0f	super héroïne : peau moyennement claire	bien	femme	héroïne	héros	peau moyennement claire	super héroïne	super pouvoir
-1f9b8-1f3fd-200d-2640-fe0f	super héroïne : peau légèrement mate	bien	femme	héroïne	héros	peau légèrement mate	super héroïne	super pouvoir
-1f9b8-1f3fe-200d-2640-fe0f	super héroïne : peau mate	bien	femme	héroïne	héros	peau mate	super héroïne	super pouvoir
-1f9b8-1f3ff-200d-2640-fe0f	super héroïne : peau foncée	bien	femme	héroïne	héros	peau foncée	super héroïne	super pouvoir
-1f9b9-1f3fb	super vilain : peau claire	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	peau claire	personnage	super pouvoir	super vilain	super pouvoir	super vilain
-1f9b9-1f3fc	super vilain : peau moyennement claire	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	peau moyennement claire	personnage	super pouvoir	super vilain	super pouvoir	super vilain
-1f9b9-1f3fd	super vilain : peau légèrement mate	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	peau légèrement mate	personnage	super pouvoir	super vilain	super pouvoir	super vilain
-1f9b9-1f3fe	super vilain : peau mate	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	peau mate	personnage	super pouvoir	super vilain	super pouvoir	super vilain
-1f9b9-1f3ff	super vilain : peau foncée	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	peau foncée	personnage	super pouvoir	super vilain	super pouvoir	super vilain
-1f9b9-1f3fb-200d-2642-fe0f	super vilain homme : peau claire	criminel	homme	mal	méchant	peau claire	super pouvoir	super vilain homme
-1f9b9-1f3fc-200d-2642-fe0f	super vilain homme : peau moyennement claire	criminel	homme	mal	méchant	peau moyennement claire	super pouvoir	super vilain homme
-1f9b9-1f3fd-200d-2642-fe0f	super vilain homme : peau légèrement mate	criminel	homme	mal	méchant	peau légèrement mate	super pouvoir	super vilain homme
-1f9b9-1f3fe-200d-2642-fe0f	super vilain homme : peau mate	criminel	homme	mal	méchant	peau mate	super pouvoir	super vilain homme
-1f9b9-1f3ff-200d-2642-fe0f	super vilain homme : peau foncée	criminel	homme	mal	méchant	peau foncée	super pouvoir	super vilain homme
-1f9b9-1f3fb-200d-2640-fe0f	super vilain femme : peau claire	criminelle	femme	mal	méchante	peau claire	super pouvoir	super vilain femme
-1f9b9-1f3fc-200d-2640-fe0f	super vilain femme : peau moyennement claire	criminelle	femme	mal	méchante	peau moyennement claire	super pouvoir	super vilain femme
-1f9b9-1f3fd-200d-2640-fe0f	super vilain femme : peau légèrement mate	criminelle	femme	mal	méchante	peau légèrement mate	super pouvoir	super vilain femme
-1f9b9-1f3fe-200d-2640-fe0f	super vilain femme : peau mate	criminelle	femme	mal	méchante	peau mate	super pouvoir	super vilain femme
-1f9b9-1f3ff-200d-2640-fe0f	super vilain femme : peau foncée	criminelle	femme	mal	méchante	peau foncée	super pouvoir	super vilain femme
+1f9b8-1f3fb	super-héros : peau claire	bien	cape	force	heroïne	héroïne	héros	peau claire	personnage	sauver le monde	super pouvoir	super héros	super pouvoir	superhéros	superman	vengeur	voler
+1f9b8-1f3fc	super-héros : peau moyennement claire	bien	cape	force	heroïne	héroïne	héros	peau moyennement claire	personnage	sauver le monde	super pouvoir	super héros	super pouvoir	superhéros	superman	vengeur	voler
+1f9b8-1f3fd	super-héros : peau légèrement mate	bien	cape	force	heroïne	héroïne	héros	peau légèrement mate	personnage	sauver le monde	super pouvoir	super héros	super pouvoir	superhéros	superman	vengeur	voler
+1f9b8-1f3fe	super-héros : peau mate	bien	cape	force	heroïne	héroïne	héros	peau mate	personnage	sauver le monde	super pouvoir	super héros	super pouvoir	superhéros	superman	vengeur	voler
+1f9b8-1f3ff	super-héros : peau foncée	bien	cape	force	heroïne	héroïne	héros	peau foncée	personnage	sauver le monde	super pouvoir	super héros	super pouvoir	superhéros	superman	vengeur	voler
+1f9b8-1f3fb-200d-2642-fe0f	super-héros homme : peau claire	bien	héros	homme	peau claire	super héros homme	super pouvoir
+1f9b8-1f3fc-200d-2642-fe0f	super-héros homme : peau moyennement claire	bien	héros	homme	peau moyennement claire	super héros homme	super pouvoir
+1f9b8-1f3fd-200d-2642-fe0f	super-héros homme : peau légèrement mate	bien	héros	homme	peau légèrement mate	super héros homme	super pouvoir
+1f9b8-1f3fe-200d-2642-fe0f	super-héros homme : peau mate	bien	héros	homme	peau mate	super héros homme	super pouvoir
+1f9b8-1f3ff-200d-2642-fe0f	super-héros homme : peau foncée	bien	héros	homme	peau foncée	super héros homme	super pouvoir
+1f9b8-1f3fb-200d-2640-fe0f	super-héroïne : peau claire	bien	femme	héroïne	héros	peau claire	super héroïne	super pouvoir
+1f9b8-1f3fc-200d-2640-fe0f	super-héroïne : peau moyennement claire	bien	femme	héroïne	héros	peau moyennement claire	super héroïne	super pouvoir
+1f9b8-1f3fd-200d-2640-fe0f	super-héroïne : peau légèrement mate	bien	femme	héroïne	héros	peau légèrement mate	super héroïne	super pouvoir
+1f9b8-1f3fe-200d-2640-fe0f	super-héroïne : peau mate	bien	femme	héroïne	héros	peau mate	super héroïne	super pouvoir
+1f9b8-1f3ff-200d-2640-fe0f	super-héroïne : peau foncée	bien	femme	héroïne	héros	peau foncée	super héroïne	super pouvoir
+1f9b9-1f3fb	super-vilain : peau claire	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	peau claire	personnage	super pouvoir	super vilain	super pouvoir	super vilain
+1f9b9-1f3fc	super-vilain : peau moyennement claire	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	peau moyennement claire	personnage	super pouvoir	super vilain	super pouvoir	super vilain
+1f9b9-1f3fd	super-vilain : peau légèrement mate	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	peau légèrement mate	personnage	super pouvoir	super vilain	super pouvoir	super vilain
+1f9b9-1f3fe	super-vilain : peau mate	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	peau mate	personnage	super pouvoir	super vilain	super pouvoir	super vilain
+1f9b9-1f3ff	super-vilain : peau foncée	cape	criminel	déguisement	diabolique	mal	mauvais	méchant	peau foncée	personnage	super pouvoir	super vilain	super pouvoir	super vilain
+1f9b9-1f3fb-200d-2642-fe0f	super-vilain homme : peau claire	criminel	homme	mal	méchant	peau claire	super pouvoir	super vilain homme
+1f9b9-1f3fc-200d-2642-fe0f	super-vilain homme : peau moyennement claire	criminel	homme	mal	méchant	peau moyennement claire	super pouvoir	super vilain homme
+1f9b9-1f3fd-200d-2642-fe0f	super-vilain homme : peau légèrement mate	criminel	homme	mal	méchant	peau légèrement mate	super pouvoir	super vilain homme
+1f9b9-1f3fe-200d-2642-fe0f	super-vilain homme : peau mate	criminel	homme	mal	méchant	peau mate	super pouvoir	super vilain homme
+1f9b9-1f3ff-200d-2642-fe0f	super-vilain homme : peau foncée	criminel	homme	mal	méchant	peau foncée	super pouvoir	super vilain homme
+1f9b9-1f3fb-200d-2640-fe0f	super-vilain femme : peau claire	criminelle	femme	mal	méchante	peau claire	super pouvoir	super vilain femme
+1f9b9-1f3fc-200d-2640-fe0f	super-vilain femme : peau moyennement claire	criminelle	femme	mal	méchante	peau moyennement claire	super pouvoir	super vilain femme
+1f9b9-1f3fd-200d-2640-fe0f	super-vilain femme : peau légèrement mate	criminelle	femme	mal	méchante	peau légèrement mate	super pouvoir	super vilain femme
+1f9b9-1f3fe-200d-2640-fe0f	super-vilain femme : peau mate	criminelle	femme	mal	méchante	peau mate	super pouvoir	super vilain femme
+1f9b9-1f3ff-200d-2640-fe0f	super-vilain femme : peau foncée	criminelle	femme	mal	méchante	peau foncée	super pouvoir	super vilain femme
 1f9d9-1f3fb	mage : peau claire	chapeau	enchantement	ensorceleur	envoûtement	jeu de rôle	mage	magicien	peau claire	personnage	sorcier	sorcière	sortilège
 1f9d9-1f3fc	mage : peau moyennement claire	chapeau	enchantement	ensorceleur	envoûtement	jeu de rôle	mage	magicien	peau moyennement claire	personnage	sorcier	sorcière	sortilège
 1f9d9-1f3fd	mage : peau légèrement mate	chapeau	enchantement	ensorceleur	envoûtement	jeu de rôle	mage	magicien	peau légèrement mate	personnage	sorcier	sorcière	sortilège
@@ -3508,21 +3508,21 @@ a7	section	paragraphe	partie	symbole
 1f6b4-1f3fd-200d-2640-fe0f	cycliste femme : peau légèrement mate	cyclisme	cycliste	femme	peau légèrement mate	sport	vélo
 1f6b4-1f3fe-200d-2640-fe0f	cycliste femme : peau mate	cyclisme	cycliste	femme	peau mate	sport	vélo
 1f6b4-1f3ff-200d-2640-fe0f	cycliste femme : peau foncée	cyclisme	cycliste	femme	peau foncée	sport	vélo
-1f6b5-1f3fb	personne en vtt : peau claire	coureur	cyclisme	grimper	homme en vtt	montagne	peau claire	personne	personne en vtt	sport	tour de france	vélo	vtt
-1f6b5-1f3fc	personne en vtt : peau moyennement claire	coureur	cyclisme	grimper	homme en vtt	montagne	peau moyennement claire	personne	personne en vtt	sport	tour de france	vélo	vtt
-1f6b5-1f3fd	personne en vtt : peau légèrement mate	coureur	cyclisme	grimper	homme en vtt	montagne	peau légèrement mate	personne	personne en vtt	sport	tour de france	vélo	vtt
-1f6b5-1f3fe	personne en vtt : peau mate	coureur	cyclisme	grimper	homme en vtt	montagne	peau mate	personne	personne en vtt	sport	tour de france	vélo	vtt
-1f6b5-1f3ff	personne en vtt : peau foncée	coureur	cyclisme	grimper	homme en vtt	montagne	peau foncée	personne	personne en vtt	sport	tour de france	vélo	vtt
-1f6b5-1f3fb-200d-2642-fe0f	homme en vtt : peau claire	cycliste	homme	homme en vtt	peau claire	vélo	vtt
-1f6b5-1f3fc-200d-2642-fe0f	homme en vtt : peau moyennement claire	cycliste	homme	homme en vtt	peau moyennement claire	vélo	vtt
-1f6b5-1f3fd-200d-2642-fe0f	homme en vtt : peau légèrement mate	cycliste	homme	homme en vtt	peau légèrement mate	vélo	vtt
-1f6b5-1f3fe-200d-2642-fe0f	homme en vtt : peau mate	cycliste	homme	homme en vtt	peau mate	vélo	vtt
-1f6b5-1f3ff-200d-2642-fe0f	homme en vtt : peau foncée	cycliste	homme	homme en vtt	peau foncée	vélo	vtt
-1f6b5-1f3fb-200d-2640-fe0f	femme en vtt : peau claire	cycliste	femme	femme en vtt	montagne	peau claire	sport	vélo	vtt	vttiste
-1f6b5-1f3fc-200d-2640-fe0f	femme en vtt : peau moyennement claire	cycliste	femme	femme en vtt	montagne	peau moyennement claire	sport	vélo	vtt	vttiste
-1f6b5-1f3fd-200d-2640-fe0f	femme en vtt : peau légèrement mate	cycliste	femme	femme en vtt	montagne	peau légèrement mate	sport	vélo	vtt	vttiste
-1f6b5-1f3fe-200d-2640-fe0f	femme en vtt : peau mate	cycliste	femme	femme en vtt	montagne	peau mate	sport	vélo	vtt	vttiste
-1f6b5-1f3ff-200d-2640-fe0f	femme en vtt : peau foncée	cycliste	femme	femme en vtt	montagne	peau foncée	sport	vélo	vtt	vttiste
+1f6b5-1f3fb	personne en VTT : peau claire	coureur	cyclisme	grimper	homme en vtt	montagne	peau claire	personne	personne en vtt	sport	tour de france	vélo	vtt
+1f6b5-1f3fc	personne en VTT : peau moyennement claire	coureur	cyclisme	grimper	homme en vtt	montagne	peau moyennement claire	personne	personne en vtt	sport	tour de france	vélo	vtt
+1f6b5-1f3fd	personne en VTT : peau légèrement mate	coureur	cyclisme	grimper	homme en vtt	montagne	peau légèrement mate	personne	personne en vtt	sport	tour de france	vélo	vtt
+1f6b5-1f3fe	personne en VTT : peau mate	coureur	cyclisme	grimper	homme en vtt	montagne	peau mate	personne	personne en vtt	sport	tour de france	vélo	vtt
+1f6b5-1f3ff	personne en VTT : peau foncée	coureur	cyclisme	grimper	homme en vtt	montagne	peau foncée	personne	personne en vtt	sport	tour de france	vélo	vtt
+1f6b5-1f3fb-200d-2642-fe0f	homme en VTT : peau claire	cycliste	homme	homme en vtt	peau claire	vélo	vtt
+1f6b5-1f3fc-200d-2642-fe0f	homme en VTT : peau moyennement claire	cycliste	homme	homme en vtt	peau moyennement claire	vélo	vtt
+1f6b5-1f3fd-200d-2642-fe0f	homme en VTT : peau légèrement mate	cycliste	homme	homme en vtt	peau légèrement mate	vélo	vtt
+1f6b5-1f3fe-200d-2642-fe0f	homme en VTT : peau mate	cycliste	homme	homme en vtt	peau mate	vélo	vtt
+1f6b5-1f3ff-200d-2642-fe0f	homme en VTT : peau foncée	cycliste	homme	homme en vtt	peau foncée	vélo	vtt
+1f6b5-1f3fb-200d-2640-fe0f	femme en VTT : peau claire	cycliste	femme	femme en vtt	montagne	peau claire	sport	vélo	vtt	vttiste
+1f6b5-1f3fc-200d-2640-fe0f	femme en VTT : peau moyennement claire	cycliste	femme	femme en vtt	montagne	peau moyennement claire	sport	vélo	vtt	vttiste
+1f6b5-1f3fd-200d-2640-fe0f	femme en VTT : peau légèrement mate	cycliste	femme	femme en vtt	montagne	peau légèrement mate	sport	vélo	vtt	vttiste
+1f6b5-1f3fe-200d-2640-fe0f	femme en VTT : peau mate	cycliste	femme	femme en vtt	montagne	peau mate	sport	vélo	vtt	vttiste
+1f6b5-1f3ff-200d-2640-fe0f	femme en VTT : peau foncée	cycliste	femme	femme en vtt	montagne	peau foncée	sport	vélo	vtt	vttiste
 1f938-1f3fb	personne faisant la roue : peau claire	agilité	athlète	faire la roue	femme faisant la roue	gymnaste	gymnastique	peau claire	personne	personne faisant la roue	roue	sport
 1f938-1f3fc	personne faisant la roue : peau moyennement claire	agilité	athlète	faire la roue	femme faisant la roue	gymnaste	gymnastique	peau moyennement claire	personne	personne faisant la roue	roue	sport
 1f938-1f3fd	personne faisant la roue : peau légèrement mate	agilité	athlète	faire la roue	femme faisant la roue	gymnaste	gymnastique	peau légèrement mate	personne	personne faisant la roue	roue	sport
@@ -3613,21 +3613,21 @@ a7	section	paragraphe	partie	symbole
 1f469-1f3ff-200d-1faef-200d-1f469-1f3fc	lutteuses : peau foncée et peau moyennement claire	bataille	combat	duel	femmes	lutte	lutteuse	lutteuses	peau foncée	peau moyennement claire	personne	personnes	sport
 1f469-1f3ff-200d-1faef-200d-1f469-1f3fd	lutteuses : peau foncée et peau légèrement mate	bataille	combat	duel	femmes	lutte	lutteuse	lutteuses	peau foncée	peau légèrement mate	personne	personnes	sport
 1f469-1f3ff-200d-1faef-200d-1f469-1f3fe	lutteuses : peau foncée et peau mate	bataille	combat	duel	femmes	lutte	lutteuse	lutteuses	peau foncée	peau mate	personne	personnes	sport
-1f93d-1f3fb	personne jouant au water polo : peau claire	ballon	homme qui joue au water polo	peau claire	personne	personne jouant au water polo	piscine	sport	water polo
-1f93d-1f3fc	personne jouant au water polo : peau moyennement claire	ballon	homme qui joue au water polo	peau moyennement claire	personne	personne jouant au water polo	piscine	sport	water polo
-1f93d-1f3fd	personne jouant au water polo : peau légèrement mate	ballon	homme qui joue au water polo	peau légèrement mate	personne	personne jouant au water polo	piscine	sport	water polo
-1f93d-1f3fe	personne jouant au water polo : peau mate	ballon	homme qui joue au water polo	peau mate	personne	personne jouant au water polo	piscine	sport	water polo
-1f93d-1f3ff	personne jouant au water polo : peau foncée	ballon	homme qui joue au water polo	peau foncée	personne	personne jouant au water polo	piscine	sport	water polo
-1f93d-1f3fb-200d-2642-fe0f	joueur de water polo : peau claire	ballon	eau	homme	jeu	joueur de water polo	match	peau claire	personne	piscine	sport	water polo
-1f93d-1f3fc-200d-2642-fe0f	joueur de water polo : peau moyennement claire	ballon	eau	homme	jeu	joueur de water polo	match	peau moyennement claire	personne	piscine	sport	water polo
-1f93d-1f3fd-200d-2642-fe0f	joueur de water polo : peau légèrement mate	ballon	eau	homme	jeu	joueur de water polo	match	peau légèrement mate	personne	piscine	sport	water polo
-1f93d-1f3fe-200d-2642-fe0f	joueur de water polo : peau mate	ballon	eau	homme	jeu	joueur de water polo	match	peau mate	personne	piscine	sport	water polo
-1f93d-1f3ff-200d-2642-fe0f	joueur de water polo : peau foncée	ballon	eau	homme	jeu	joueur de water polo	match	peau foncée	personne	piscine	sport	water polo
-1f93d-1f3fb-200d-2640-fe0f	joueuse de water polo : peau claire	ballon	femme	joueuse de water polo	nager	peau claire	personne	piscine	sport	water polo
-1f93d-1f3fc-200d-2640-fe0f	joueuse de water polo : peau moyennement claire	ballon	femme	joueuse de water polo	nager	peau moyennement claire	personne	piscine	sport	water polo
-1f93d-1f3fd-200d-2640-fe0f	joueuse de water polo : peau légèrement mate	ballon	femme	joueuse de water polo	nager	peau légèrement mate	personne	piscine	sport	water polo
-1f93d-1f3fe-200d-2640-fe0f	joueuse de water polo : peau mate	ballon	femme	joueuse de water polo	nager	peau mate	personne	piscine	sport	water polo
-1f93d-1f3ff-200d-2640-fe0f	joueuse de water polo : peau foncée	ballon	femme	joueuse de water polo	nager	peau foncée	personne	piscine	sport	water polo
+1f93d-1f3fb	personne jouant au water-polo : peau claire	ballon	homme qui joue au water polo	peau claire	personne	personne jouant au water polo	piscine	sport	water polo
+1f93d-1f3fc	personne jouant au water-polo : peau moyennement claire	ballon	homme qui joue au water polo	peau moyennement claire	personne	personne jouant au water polo	piscine	sport	water polo
+1f93d-1f3fd	personne jouant au water-polo : peau légèrement mate	ballon	homme qui joue au water polo	peau légèrement mate	personne	personne jouant au water polo	piscine	sport	water polo
+1f93d-1f3fe	personne jouant au water-polo : peau mate	ballon	homme qui joue au water polo	peau mate	personne	personne jouant au water polo	piscine	sport	water polo
+1f93d-1f3ff	personne jouant au water-polo : peau foncée	ballon	homme qui joue au water polo	peau foncée	personne	personne jouant au water polo	piscine	sport	water polo
+1f93d-1f3fb-200d-2642-fe0f	joueur de water-polo : peau claire	ballon	eau	homme	jeu	joueur de water polo	match	peau claire	personne	piscine	sport	water polo
+1f93d-1f3fc-200d-2642-fe0f	joueur de water-polo : peau moyennement claire	ballon	eau	homme	jeu	joueur de water polo	match	peau moyennement claire	personne	piscine	sport	water polo
+1f93d-1f3fd-200d-2642-fe0f	joueur de water-polo : peau légèrement mate	ballon	eau	homme	jeu	joueur de water polo	match	peau légèrement mate	personne	piscine	sport	water polo
+1f93d-1f3fe-200d-2642-fe0f	joueur de water-polo : peau mate	ballon	eau	homme	jeu	joueur de water polo	match	peau mate	personne	piscine	sport	water polo
+1f93d-1f3ff-200d-2642-fe0f	joueur de water-polo : peau foncée	ballon	eau	homme	jeu	joueur de water polo	match	peau foncée	personne	piscine	sport	water polo
+1f93d-1f3fb-200d-2640-fe0f	joueuse de water-polo : peau claire	ballon	femme	joueuse de water polo	nager	peau claire	personne	piscine	sport	water polo
+1f93d-1f3fc-200d-2640-fe0f	joueuse de water-polo : peau moyennement claire	ballon	femme	joueuse de water polo	nager	peau moyennement claire	personne	piscine	sport	water polo
+1f93d-1f3fd-200d-2640-fe0f	joueuse de water-polo : peau légèrement mate	ballon	femme	joueuse de water polo	nager	peau légèrement mate	personne	piscine	sport	water polo
+1f93d-1f3fe-200d-2640-fe0f	joueuse de water-polo : peau mate	ballon	femme	joueuse de water polo	nager	peau mate	personne	piscine	sport	water polo
+1f93d-1f3ff-200d-2640-fe0f	joueuse de water-polo : peau foncée	ballon	femme	joueuse de water polo	nager	peau foncée	personne	piscine	sport	water polo
 1f93e-1f3fb	personne jouant au handball : peau claire	athlète	ballon	handball	handballeur	lancer	peau claire	personne	personne jouant au handball	sport
 1f93e-1f3fc	personne jouant au handball : peau moyennement claire	athlète	ballon	handball	handballeur	lancer	peau moyennement claire	personne	personne jouant au handball	sport
 1f93e-1f3fd	personne jouant au handball : peau légèrement mate	athlète	ballon	handball	handballeur	lancer	peau légèrement mate	personne	personne jouant au handball	sport
@@ -4004,7 +4004,7 @@ a7	section	paragraphe	partie	symbole
 1f34b-200d-1f7e9	citron vert	acide	agrume	citron	fruit	lime	mojito	tropical	vert	zeste
 1fadd	cornichon	condiment	pickle	saumure	vinaigre
 1f344-200d-1f7eb	champignon marron	automne	brun	cèpe	champignon	fongus	marron	nature	nourriture
-1fadc	légume racine	betterave	jardin	légume	navet	racine
+1fadc	légume-racine	betterave	jardin	légume	navet	racine
 1f6d8	éboulement	avalanche	catastrophe	coulée de boue	danger	glissement de terrain	montagne	rochers	tremblement de terre
 1f6d9	phare	lumière	mer	navigation	repère	signal	tour
 1fa8b	météorite	apocalypse	boule de feu	chute	espace	étoile	gravité	roche
@@ -4016,4 +4016,4 @@ a7	section	paragraphe	partie	symbole
 26d3-fe0f-200d-1f4a5	chaîne brisée	chaîne	chaîne cassée	chaîne rompue	liberté
 1fa8f	pelle	bêche	creuser	trou
 1fadf	éclaboussure	holi	peinture	tache
-1f1e8-1f1f6	drapeau : sercq	drapeau
+1f1e8-1f1f6	drapeau : Sercq	drapeau

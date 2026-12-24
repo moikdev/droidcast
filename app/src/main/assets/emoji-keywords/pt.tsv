@@ -121,7 +121,7 @@
 1f63d	rosto de gato mandando um beijo	beijando	beijo	fechado	gato	olho	rosto
 1f640	rosto de gato desolado	choque	desolado	gato	meu deus	oh!	rosto	surpresa	surpreso
 1f63f	rosto de gato chorando	chorando	choro	gato	lágrima	rosto	triste
-1f63e	rosto de gato mal humorado	bico	bravo	gato	mal humorado	rosto
+1f63e	rosto de gato mal-humorado	bico	bravo	gato	mal humorado	rosto
 1f648	macaco que não vê nada	envergonhado	macaco	não veja o mal	não vi nada	olhos	tapados	vergonha
 1f649	macaco que não ouve nada	macaco	não ouça o mal	não ouço	não ouve nada	não quero ouvir	ouvidos	tapados
 1f64a	macaco que não fala nada	animal	boca tapada	macaco	não	não fale nada	não posso contar	não posso falar	segredo	silencio	ups
@@ -144,7 +144,7 @@
 1f49b	coração amarelo	amarelo	amor	coração	emoção	love	s2
 1f49a	coração verde	coração	emoção	s2	verde
 1f499	coração azul	azul	coração	emoção	s2
-1fa75	coração azul claro	adorar	adorei	amo você	amor	coração	emoção	especial	fofo	gostar	gostei	te amo
+1fa75	coração azul-claro	adorar	adorei	amo você	amor	coração	emoção	especial	fofo	gostar	gostei	te amo
 1f49c	coração roxo	coração	coração lilás	emoção	roxo	s2
 1f90e	coração marrom	coração	marrom	s2
 1f5a4	coração preto	coração	negro	preto	s2
@@ -178,7 +178,7 @@
 1f44c	sinal de ok	beliscar	certo	concordo	mão	ok	ótimo	rude	sinal	sinalizando
 1f90c	dedos comprimidos	beliscado	coxinha	dedos	gesto de mão	hã	interrogação	itália	italiana	mão	maravilha	o quê	sarcástico
 1f90f	mão beliscando	beliscar	mão	pequena quantidade	pequeno	pouco	pouquinho
-270c-fe0f	mão em v de vitória	beleza	mão	paz	sim	v de vitória	vitória
+270c-fe0f	mão em V de vitória	beleza	mão	paz	sim	v de vitória	vitória
 1f91e	dedos cruzados	boa sorte	cruzados	dedos	mão	sorte	torcendo
 1faf0	mão com dedo indicador e polegar cruzados	<3	amor	army	caro	coração	dinheiro	estalar	k pop	kpop	mão
 1f91f	gesto de "te amo"	amor	gesto	mão	te amo
@@ -262,9 +262,9 @@
 1f645	pessoa fazendo gesto de “não”	de jeito nenhum	gesto	mão	não	proibido	sem chance
 1f645-200d-2642-fe0f	homem fazendo gesto de “não”	gesto	homem	mão	menino	não	proibido	proibir
 1f645-200d-2640-fe0f	mulher fazendo gesto de “não”	gesto	mão	mulher	proibido
-1f646	pessoa fazendo gesto de “ok”	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pessoa
-1f646-200d-2642-fe0f	homem fazendo gesto de “ok”	cabeça	exercício	gesto	homem	mão	menino	nossa	ok
-1f646-200d-2640-fe0f	mulher fazendo gesto de “ok”	gesto	mão	mulher	ok
+1f646	pessoa fazendo gesto de “OK”	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pessoa
+1f646-200d-2642-fe0f	homem fazendo gesto de “OK”	cabeça	exercício	gesto	homem	mão	menino	nossa	ok
+1f646-200d-2640-fe0f	mulher fazendo gesto de “OK”	gesto	mão	mulher	ok
 1f481	pessoa com a palma virada para cima	ajuda	diva	divo	fala sério	fofoca	informações	jogada de cabelo	mão	pessoa	pessoa com a mão virada para cima	sarcasmo
 1f481-200d-2642-fe0f	homem com a palma virada para cima	ajuda	fofoca	garoto	gorjeta	guri	homem	menino	sarcasmo	sarcástico
 1f481-200d-2640-fe0f	mulher com a palma virada para cima	mulher
@@ -366,12 +366,12 @@
 1f468-200d-1f37c	homem alimentando bebê	alimentando	amamentação	amamentando	amor	bebê	homem	neném	pai	papai	pessoa	recém nascido	recém nascido
 1f9d1-200d-1f37c	pessoa alimentando bebê	alimentando	amamentação	amamentar	bebê	homem	mãe	mulher	neném	pai	pessoa	recém nascido
 1f47c	bebê anjo	anjo	bebê	conto	fadas	rosto
-1f385	papai noel	comemoração	festas	natal	noel	papai
-1f936	mamãe noel	comemoração	mamãe	natal	noel	vovó
+1f385	Papai Noel	comemoração	festas	natal	noel	papai
+1f936	Mamãe Noel	comemoração	mamãe	natal	noel	vovó
 1f9d1-200d-1f384	noel	chapéu	feliz	festas	gorro	mamãe	natal	noel	pessoa
-1f9b8	super herói	bem	boa	bom	herói	heroína	super homem	superman	superpoder
-1f9b8-200d-2642-fe0f	homem super herói	bom	herói	homem	superpoder
-1f9b8-200d-2640-fe0f	super heroína	boa	herói	heroína	mulher	superpoder
+1f9b8	super-herói	bem	boa	bom	herói	heroína	super homem	superman	superpoder
+1f9b8-200d-2642-fe0f	homem super-herói	bom	herói	homem	superpoder
+1f9b8-200d-2640-fe0f	super-heroína	boa	herói	heroína	mulher	superpoder
 1f9b9	supervilão	bandido	criminoso	mal	malvado	mau	superpoder	vilão
 1f9b9-200d-2642-fe0f	homem supervilão	criminoso	homem	mal	superpoder	vilão
 1f9b9-200d-2640-fe0f	supervilã	criminosa	má	mulher	superpoder	vilã
@@ -533,7 +533,7 @@
 1f9a7	orangotango	macaco	primata
 1f436	rosto de cachorro	animal	cachorro	rosto
 1f415	cachorro	animal	cão
-1f9ae	cão guia	acessibilidade	cachorro	cadela	cão	cega	cego	cegueira	deficiência visual	guia	labrador
+1f9ae	cão-guia	acessibilidade	cachorro	cadela	cão	cega	cego	cegueira	deficiência visual	guia	labrador
 1f415-200d-1f9ba	cão de serviço	accessibilidade	assistência	cachorro	cadela	cão	cão guia	pastor alemão	serviço
 1f429	poodle	animal	cachorro
 1f43a	rosto de lobo	animal	lobo	rosto
@@ -556,7 +556,7 @@
 1f9ac	bisão	animal	bisonte	búfalo	rebanho
 1f42e	rosto de vaca	animal	fazenda	leite	muuu	rosto	vaca	vaquinha
 1f402	boi	animal	touro	zodíaco
-1f403	búfalo asiático	água	animal	búfalo
+1f403	búfalo-asiático	água	animal	búfalo
 1f404	vaca	animal	fazenda
 1f437	rosto de porco	animal	porco	rosto
 1f416	porco	animal
@@ -581,7 +581,7 @@
 1f407	coelho	animal	coelhinho	coelhinho da páscoa
 1f43f-fe0f	esquilo	animal
 1f9ab	castor	animal	dentuço	represa
-1f994	porco espinho	animal	espinhoso	ouriço
+1f994	porco-espinho	animal	espinhoso	ouriço
 1f987	morcego	animal	vampiro
 1f43b	rosto de urso	animal	rosto	urso
 1f43b-200d-2744-fe0f	urso polar	ártico	branco	urso
@@ -634,7 +634,7 @@
 1f419	polvo	animal	oceano	octopus
 1f41a	caramujo	animal	concha	concha do mar	concha em espiral
 1fab8	coral	mar	mudança climática	oceano	recife
-1fabc	água viva	ai	animal	aquário	ferrão	invertebrado	mar	marinha	medusa	oceano	queimadura	tentáculos
+1fabc	água-viva	ai	animal	aquário	ferrão	invertebrado	mar	marinha	medusa	oceano	queimadura	tentáculos
 1f40c	caracol	animal	escargot
 1f98b	borboleta	beleza	inseto
 1f41b	inseto	animal	centopeia	lagarta
@@ -731,7 +731,7 @@
 1f354	hambúrguer	búrguer	cheese burguer	restaurante
 1f35f	batata frita	comida	fast food	fome	fritas	lanchonete	restaurante
 1f355	pizza	fatia	restaurante
-1f32d	cachorro quente	cachorro quente	hot dog	pão com salsicha	pão com vina	vina
+1f32d	cachorro-quente	cachorro quente	hot dog	pão com salsicha	pão com vina	vina
 1f96a	sanduíche	pão	pão de forma
 1f32e	taco	comida mexicana	mexicano	tacos
 1f32f	burrito	comida mexicana	mexicano
@@ -812,19 +812,19 @@
 1f52a	faca de cozinha	chef	cozinhar	faca
 1fad9	jarro	armazenar	condimento	conserva	jarra	molho	nada	pote	recipiente	vazio	vidro
 1f3fa	ânfora	ornamento chinês	vaso	vaso chinês
-1f30d	globo mostrando europa e áfrica	áfrica	europa	terra
-1f30e	globo mostrando as américas	américa	as américas	terra
-1f30f	globo mostrando ásia e oceania	ásia	austrália	oceania	planeta terra	terra
+1f30d	globo mostrando Europa e África	áfrica	europa	terra
+1f30e	globo mostrando as Américas	américa	as américas	terra
+1f30f	globo mostrando Ásia e Oceania	ásia	austrália	oceania	planeta terra	terra
 1f310	globo com meridianos	meridianos
-1f5fa-fe0f	mapa múndi	geografia	mapa	mundo
-1f5fe	mapa do japão	japão	mapa
+1f5fa-fe0f	mapa-múndi	geografia	mapa	mundo
+1f5fe	mapa do Japão	japão	mapa
 1f9ed	bússola	bússola magnética	direção	ímã	magnético	navegação	norte	orientação	pontos cardeais
 1f3d4-fe0f	montanha com neve	alpes	frio	montanha	neve
 26f0-fe0f	montanha	natureza
 1f30b	vulcão	erupção vulcânica	lava	natureza
-1f5fb	monte fuji	montanha
+1f5fb	Monte Fuji	montanha
 1f3d5-fe0f	acampamento	barraca
-1f3d6-fe0f	praia e guarda sol	guarda sol	praia
+1f3d6-fe0f	praia e guarda-sol	guarda sol	praia
 1f3dc-fe0f	deserto	clima seco
 1f3dd-fe0f	ilha deserta	ilha	palmeira	praia
 1f3de-fe0f	parque nacional	parque	parque com rio	reserva florestal	rio
@@ -853,8 +853,8 @@
 1f3ef	castelo japonês	castelo	japonês	pagoda	pagode	prédio
 1f3f0	castelo	castelo europeu	castelo medieval	prédio
 1f492	capela de casamento	capela	casamento	romance
-1f5fc	torre de tóquio	japão	tóquio	torre
-1f5fd	estátua da liberdade	estátua	liberdade
+1f5fc	Torre de Tóquio	japão	tóquio	torre
+1f5fd	Estátua da Liberdade	estátua	liberdade
 26ea	igreja	capela	cristã	cristão	missa	prédio	religião
 1f54c	mesquita	islã	muçulmano	religião
 1f6d5	templo hindu	hindu	templo
@@ -902,7 +902,7 @@
 1f696	táxi se aproximando	chegada	táxi	transporte	veículo
 1f697	carro	automóvel	veículo
 1f698	carro se aproximando	automóvel	carona	carro	chegada	se aproximando	veículo
-1f699	suv	carro	trailer	veículo	veículo recreacional
+1f699	SUV	carro	trailer	veículo	veículo recreacional
 1f6fb	caminhonete	automóvel	caçamba	caminhão	carro	picape	pick up	pickup	transporte	veículo
 1f69a	caminhão de entrega	caminhão	veículo
 1f69b	caminhão	caminhão articulado	semi	trailer	veículo
@@ -1017,11 +1017,11 @@
 1f32b-fe0f	nevoeiro	clima	furacão	neblina	nuvem
 1f32c-fe0f	rosto de vento	clima	nuvem	rosto	soprar	sopro	vento
 1f300	ciclone	clima	espiral	furacão	tonto	twister	zonzo
-1f308	arco íris	chuva	clima	gay	lésbica	lgbt	lgbtqia+	natureza	orgulho	queer	transgênero
-1f302	guarda chuva fechado	chuva	chuvoso	guarda chuva
-2602-fe0f	guarda chuva	acessório	chuva	clima	sombrinha aberta
+1f308	arco-íris	chuva	clima	gay	lésbica	lgbt	lgbtqia+	natureza	orgulho	queer	transgênero
+1f302	guarda-chuva fechado	chuva	chuvoso	guarda chuva
+2602-fe0f	guarda-chuva	acessório	chuva	clima	sombrinha aberta
 2614	sombrinha na chuva	acessório	chuva	clima	gotas	guarda chuva	sombrinha
-26f1-fe0f	guarda sol	chuva	clima	praia	sol	sombra	sombrinha
+26f1-fe0f	guarda-sol	chuva	clima	praia	sol	sombra	sombrinha
 26a1	alta tensão	alta	eletricidade	natureza	perigo	relâmpago	sinal	tensão
 2744-fe0f	floco de neve	clima	floco	frio	neve
 2603-fe0f	boneco de neve	boneco	clima	frio	inverno	neve
@@ -1071,7 +1071,7 @@
 1f3d1	hóquei de campo	bola	campo	hóquei	jogo	taco
 1f3d2	hóquei no gelo	disco	gelo	hóquei	jogo	taco
 1f94d	lacrosse	bastão	bola	esporte	gol	raquete	taco
-1f3d3	pingue pongue	mesa	pingpong	raquete	tênis
+1f3d3	pingue-pongue	mesa	pingpong	raquete	tênis
 1f3f8	badminton	jogo	peteca	raquete
 1f94a	luva de boxe	boxe	esporte	luta	luva
 1f94b	quimono de artes marciais	artes	esporte	faixa	judô	karatê	marciais	preta	quimono	taekwondo	uniforme
@@ -1093,9 +1093,9 @@
 1fa84	varinha mágica	bruxa	condão	magia	mágica	mago	varinha
 1f3ae	videogame	controle	game	jogo	jogos	playstation	video	xbox
 1f579-fe0f	joystick	atari	controle	game	jogo	video	videogame
-1f3b0	caça níquel	aposta	azar	cassino	jogo	máquina
+1f3b0	caça-níquel	aposta	azar	cassino	jogo	máquina
 1f3b2	jogo de dado	dado	dados	jogo	sorte
-1f9e9	quebra cabeça	dica	encaixe	peça
+1f9e9	quebra-cabeça	dica	encaixe	peça
 1f9f8	ursinho de pelúcia	bichinho	brinquedo	enchimento	pelúcia	ursinho	urso
 1fa85	pinhata	cinco de maio	comemoração	doce	festa	festival
 1faa9	globo de espelhos	balada	boate	bola	brilho	dança	dançar	discoteca	espelhado	espelho	festa	globo	night
@@ -1119,7 +1119,7 @@
 1f576-fe0f	óculos escuros	óculos	óculos de sol
 1f97d	óculos de proteção	mergulho	natação	óculos	olhos	proteção	ski	solda	soldagem
 1f97c	jaleco	cientista	dr.	experiência	experimento	médico	roupa
-1f9ba	colete salva vidas	colete	emergência	refletivo	salva vidas	segurança
+1f9ba	colete salva-vidas	colete	emergência	refletivo	salva vidas	segurança
 1f454	gravata	acessório	roupa
 1f455	camiseta	camisa	roupa
 1f456	jeans	calça	roupa
@@ -1162,10 +1162,10 @@
 1f484	batom	cosméticos	makeup	maquiagem	vermelho
 1f48d	anel	diamante	romance
 1f48e	pedra preciosa	diamante	joia
-1f507	alto falante silenciado	alto falante	calar	mudo	mute	quieto	silenciar	silêncio	som
-1f508	alto falante com volume baixo	alto falante	baixo	mudo	música	silêncio	som	volume
-1f509	alto falante com volume médio	alto falante	baixo	diminuir	médio	som	volume
-1f50a	alto falante com volume alto	alto	alto falante	gritar	música	som	volume
+1f507	alto-falante silenciado	alto falante	calar	mudo	mute	quieto	silenciar	silêncio	som
+1f508	alto-falante com volume baixo	alto falante	baixo	mudo	música	silêncio	som	volume
+1f509	alto-falante com volume médio	alto falante	baixo	diminuir	médio	som	volume
+1f50a	alto-falante com volume alto	alto	alto falante	gritar	música	som	volume
 1f4e2	buzina	alto	alto falante	aviso	comunicado	discurso	gritar	megafone
 1f4e3	megafone	aplausos	comunicação
 1f4ef	corneta postal	corneta	correios	postal
@@ -1209,7 +1209,7 @@
 1f4bd	minidisc	computação	disc	disco	hd	md	mini	rígido
 1f4be	disquete	computador	disco	disco flexível
 1f4bf	cd	blu ray	cd	computador	disco	dvd	óptico
-1f4c0	dvd	blu ray	cd	computador	disco	dvd	óptico
+1f4c0	DVD	blu ray	cd	computador	disco	dvd	óptico
 1f9ee	ábaco	calculadora	cálculo	matemática	número
 1f3a5	câmera de cinema	câmera	cinema	entretenimento	filmar	filme	hollywood
 1f39e-fe0f	rolo de filmes	cinema	filme
@@ -1255,7 +1255,7 @@
 1f9fe	recibo	contabilidade	escrituração	evidência	fatura	prova
 1f4b9	gráfico subindo com iene	ascendente	ascensão	crescimento	dinheiro	gráfico	iene	iene em alta	mercado
 2709-fe0f	envelope	carta	correspondência	e mail	email
-1f4e7	e mail	carta	comunicação	correspondência
+1f4e7	e-mail	carta	comunicação	correspondência
 1f4e8	envelope chegando	carta	chegando	comunicação	correspondência	e mail	envelope	nova	recebida
 1f4e9	envelope com seta	carta	comunicação	correspondência	e mail	email	envelope	seta
 1f4e4	bandeja de saída	bandeja	caixa	comunicação	correspondência	enviada	saída
@@ -1307,7 +1307,7 @@
 1fa93	machado	cortar	madeira	partir
 26cf-fe0f	picareta	ferramenta	mineração
 2692-fe0f	martelo e picareta	ferramenta	geologia	martelo	picareta
-1f6e0-fe0f	martelo e chave inglesa	chave	chave inglesa	ferramenta	inglesa	martelo
+1f6e0-fe0f	martelo e chave-inglesa	chave	chave inglesa	ferramenta	inglesa	martelo
 1f5e1-fe0f	adaga	arma	faca
 2694-fe0f	espadas cruzadas	arma	batalha	cruzadas	espadas	guerra
 1f4a3	bomba	emoção	engraçado	explosão	explosivo	perigo
@@ -1330,7 +1330,7 @@
 1fa9c	escada	degrau	mão	subir
 2697-fe0f	alambique	ferramenta	química
 1f9ea	tubo de ensaio	ciência	ensaio	experiência	experimento	laboratório	química	químico	tubo
-1f9eb	placa de petri	bactéria	biologia	biologista	biólogo	ciência	cultura	laboratório	petri	placa
+1f9eb	placa de Petri	bactéria	biologia	biologista	biólogo	ciência	cultura	laboratório	petri	placa
 1f9ec	dna	biologista	biólogo	código	evolução	gene	genética	genético	vida
 1f52c	microscópio	ciência	ferramenta	microscópico
 1f52d	telescópio	ciência	ferramenta
@@ -1384,7 +1384,7 @@
 1f6ba	banheiro feminino	banheiro	feminino	lavabo	lavatório	mulher	símbolo	toalete	wc
 1f6bb	banheiro	lavabo	sanitário	símbolo	toalete
 1f6bc	símbolo de bebê	bebê	fralda	fraldário	símbolo	trocar
-1f6be	wc	latrina	lavabo	privada	toalete	vaso sanitário
+1f6be	WC	latrina	lavabo	privada	toalete	vaso sanitário
 1f6c2	controle de passaportes	controle	passaporte
 1f6c3	alfândega	aduana	aduaneira	bens	federal	impostos	receita
 1f6c4	restituição de bagagem	aeroporto	área	bagagem	bagagens	esteira	férias	mala	recolhimento	restituição	viagem
@@ -1417,17 +1417,17 @@
 2934-fe0f	seta para a direita curvada para cima	curva	flecha	seta	seta curva de baixo para cima	seta para cima
 2935-fe0f	seta para a direita curvada para baixo	curva	embaixo	flecha	seta curva de cima para baixo	seta para baixo
 1f503	setas verticais no sentido horário	flechas	recarregar	sentido horário	seta	setas	setas em sentido horário na vertical	símbolo de recarregar
-1f504	botão de setas em sentido anti horário	anti horário	atualizar	botão de setas no sentido anti horário	sentido anti horário	seta	setas	setas em sentido anti horário
-1f519	seta "back"	flecha	seta	seta para a esquerda	seta para voltar	voltar	voltar com seta para a esquerda
-1f51a	seta "end"	fim	fim com seta para a esquerda	final	seta	seta para a esquerda	seta para ir para o fim
-1f51b	seta "on!"	flecha	marca	on	on!	seta	seta “on”
-1f51c	seta "soon"	“soon” com seta para a direita	em breve	flecha	seta	símbolo “soon”	soon
-1f51d	seta "top"	cima	para cima	seta	seta "top	seta para cima	símbolo top	top	top com seta para cima
+1f504	botão de setas em sentido anti-horário	anti horário	atualizar	botão de setas no sentido anti horário	sentido anti horário	seta	setas	setas em sentido anti horário
+1f519	seta "BACK"	flecha	seta	seta para a esquerda	seta para voltar	voltar	voltar com seta para a esquerda
+1f51a	seta "END"	fim	fim com seta para a esquerda	final	seta	seta para a esquerda	seta para ir para o fim
+1f51b	seta "ON!"	flecha	marca	on	on!	seta	seta “on”
+1f51c	seta "SOON"	“soon” com seta para a direita	em breve	flecha	seta	símbolo “soon”	soon
+1f51d	seta "TOP"	cima	para cima	seta	seta "top	seta para cima	símbolo top	top	top com seta para cima
 1f6d0	local de culto	culto	local sagrado	oração	religião	reza
 269b-fe0f	símbolo de átomo	ateísmo	ateu	átomo	símbolo do ateísmo
 1f549-fe0f	om	hindu	religião
-2721-fe0f	estrela de davi	davi	estrela	judaico	judeu	religião
-2638-fe0f	roda do dharma	budista	dharma	religião	roda
+2721-fe0f	estrela de Davi	davi	estrela	judaico	judeu	religião
+2638-fe0f	roda do Dharma	budista	dharma	religião	roda
 262f-fe0f	yin yang	religião	tao	taoista	taoistas	yang	yin	yin yang
 271d-fe0f	cruz latina	cristão	cruz	religião
 2626-fe0f	cruz ortodoxa	cristão	cruz	religião
@@ -1436,19 +1436,19 @@
 1f54e	menorá	candelabro	candelabro judeu	castiçal	judaísmo	memorah	religião
 1f52f	estrela de seis pontas	adivinhação	destino	seis pontas
 1faaf	khanda	deg tegh fateh	fé	khalsa	religião	sikh	sikhismo	siquismo
-2648	signo de áries	áries	carneiro	zodíaco
-2649	signo de touro	boi	touro	zodíaco
-264a	signo de gêmeos	gêmeos	zodíaco
-264b	signo de câncer	câncer	caranguejo	zodíaco
-264c	signo de leão	leão	zodíaco
-264d	signo de virgem	virgem	zodíaco
-264e	signo de libra	balança	justiça	libra	signo de virgem	zodíaco
-264f	signo de escorpião	escorpião	zodíaco
-2650	signo de sagitário	arqueiro	sagitário	zodíaco
-2651	signo de capricórnio	cabra	capricórnio	zodíaco
-2652	signo de aquário	água	aquário	zodíaco
-2653	signo de peixes	peixes	zodíaco
-26ce	signo de ofiúco	cobra	ofiúco	ophiuchus	serpente	zodíaco
+2648	signo de Áries	áries	carneiro	zodíaco
+2649	signo de Touro	boi	touro	zodíaco
+264a	signo de Gêmeos	gêmeos	zodíaco
+264b	signo de Câncer	câncer	caranguejo	zodíaco
+264c	signo de Leão	leão	zodíaco
+264d	signo de Virgem	virgem	zodíaco
+264e	signo de Libra	balança	justiça	libra	signo de virgem	zodíaco
+264f	signo de Escorpião	escorpião	zodíaco
+2650	signo de Sagitário	arqueiro	sagitário	zodíaco
+2651	signo de Capricórnio	cabra	capricórnio	zodíaco
+2652	signo de Aquário	água	aquário	zodíaco
+2653	signo de Peixes	peixes	zodíaco
+26ce	signo de Ofiúco	cobra	ofiúco	ophiuchus	serpente	zodíaco
 1f500	botão de músicas aleatórias	cruzadas	flechas	seta	setas	setas cruzadas em direção à direita
 1f501	botão de repetir	flechas	horário	repetir	sentido horário	seta	setas	setas em sentido horário
 1f502	botão de repetir uma única faixa	botão de repetir	horário	número 1	repetir	repetir uma vez	sentido horário	seta	setas	setas em sentido horário com número 1	uma vez
@@ -1494,7 +1494,7 @@
 1f4b2	cifrão	dinheiro	dólar	grana	moeda	símbolo do dólar	símbolo do dólar em negrito
 2695-fe0f	símbolo da medicina	bastão de asclépio	esculápio	medicina	símbolo
 267b-fe0f	símbolo de reciclagem	reciclagem	reclicar	símbolo de reciclagem sólido universal	sinal
-269c-fe0f	flor de lis	cavaleiros	símbolo
+269c-fe0f	flor-de-lis	cavaleiros	símbolo
 1f531	emblema de tridente	âncora	emblema	ferramenta	navio	símbolo de tridente	tridente
 1f4db	crachá	identificação	nome
 1f530	símbolo japonês de principiante	folha verde e amarela	iniciante	japonês	símbolo japonês para iniciante	verde e amarela	verde e amarelo
@@ -1531,23 +1531,23 @@ ae-fe0f	símbolo de registrado	marca registrada	marca registrada	marca registrad
 1f522	números	1234	digitação	inserir números
 1f523	símbolos	〒♪&%	digitação	inserir símbolos
 1f524	letras latinas	abc	abc	alfabeto	digitação	inglês	inserir alfabeto latino	latinas	latino	letras
-1f170-fe0f	botão a (tipo sanguíneo)	a	sangue	tipo a	tipo sanguíneo	tipo sanguíneo a
-1f18e	botão ab (tipo sanguíneo)	ab	sangue	tipo ab	tipo sanguíneo	tipo sanguíneo ab
-1f171-fe0f	botão b (tipo sanguíneo)	b	sangue	tipo b	tipo sanguíneo	tipo sanguíneo b
-1f191	botão cl	cl	cl	limpar	símbolo do cl
-1f192	botão "cool"	botão cool	cool	legal	símbolo “cool”
-1f193	botão "free"	free	grátis	gratuito	símbolo	símbolo “free”
+1f170-fe0f	botão A (tipo sanguíneo)	a	sangue	tipo a	tipo sanguíneo	tipo sanguíneo a
+1f18e	botão AB (tipo sanguíneo)	ab	sangue	tipo ab	tipo sanguíneo	tipo sanguíneo ab
+1f171-fe0f	botão B (tipo sanguíneo)	b	sangue	tipo b	tipo sanguíneo	tipo sanguíneo b
+1f191	botão CL	cl	cl	limpar	símbolo do cl
+1f192	botão "COOL"	botão cool	cool	legal	símbolo “cool”
+1f193	botão "FREE"	free	grátis	gratuito	símbolo	símbolo “free”
 2139-fe0f	informações	i	informação	símbolo	símbolo de informações
-1f194	botão id	id	identidade	símbolo	símbolo “id”
-24c2-fe0f	círculo com a letra m	círculo	letra m	m
-1f195	botão "new"	new	novo	símbolo
-1f196	botão ng	ng	símbolo	símbolo “ng”
-1f17e-fe0f	botão o (tipo sanguíneo)	o	sangue	tipo o	tipo sanguíneo	tipo sanguíneo o
-1f197	botão ok	ok	sim	símbolo “ok”
-1f17f-fe0f	botão p	estacionamento	estacionar	garagem de carros
-1f198	botão sos	ajuda	símbolo	símbolo “sos”	socorro	sos
-1f199	botão "up!"	para cima	símbolo	símbolo “up!”	up	up!
-1f19a	botão vs	botão vs	símbolo	símbolo “vs”	versus	vs
+1f194	botão ID	id	identidade	símbolo	símbolo “id”
+24c2-fe0f	círculo com a letra M	círculo	letra m	m
+1f195	botão "NEW"	new	novo	símbolo
+1f196	botão NG	ng	símbolo	símbolo “ng”
+1f17e-fe0f	botão O (tipo sanguíneo)	o	sangue	tipo o	tipo sanguíneo	tipo sanguíneo o
+1f197	botão OK	ok	sim	símbolo “ok”
+1f17f-fe0f	botão P	estacionamento	estacionar	garagem de carros
+1f198	botão SOS	ajuda	símbolo	símbolo “sos”	socorro	sos
+1f199	botão "UP!"	para cima	símbolo	símbolo “up!”	up	up!
+1f19a	botão VS	botão vs	símbolo	símbolo “vs”	versus	vs
 1f201	botão japonês de “aqui”	aqui	botão	japonês	katakana
 1f202-fe0f	botão japonês de “taxa de serviço”	botão	cobrança	japonês	katakana	serviço
 1f237-fe0f	botão japonês de “quantidade mensal”	botão	ideograma	japonês	mensal	quantidade	valor
@@ -1604,270 +1604,270 @@ ae-fe0f	símbolo de registrado	marca registrada	marca registrada	marca registrad
 1f38c	bandeiras cruzadas	bandeira	comemoração	cruzadas	cruzar	japão	japonês
 1f3f4	bandeira preta	bandeira	preta	tremulando
 1f3f3-fe0f	bandeira branca	bandeira	branca	paz	tremulando
-1f3f3-fe0f-200d-1f308	bandeira do arco íris	arco íris	bandeira	bissexual	gay	lésbica	lgbt	lgbtq	lgbtqia	orgulho	transexual	transgênero	travesti
+1f3f3-fe0f-200d-1f308	bandeira do arco-íris	arco íris	bandeira	bissexual	gay	lésbica	lgbt	lgbtq	lgbtqia	orgulho	transexual	transgênero	travesti
 1f3f3-fe0f-200d-26a7-fe0f	bandeira transgênero	azul claro	bandeira	branco	rosa	transgênero
 1f3f4-200d-2620-fe0f	bandeira de pirata	bandeira	caveira	osso	pirata	saque	tesouro
-1f1e6-1f1e8	bandeira: ilha de ascensão	bandeira
-1f1e6-1f1e9	bandeira: andorra	bandeira
-1f1e6-1f1ea	bandeira: emirados árabes unidos	bandeira
-1f1e6-1f1eb	bandeira: afeganistão	bandeira
-1f1e6-1f1ec	bandeira: antígua e barbuda	bandeira
-1f1e6-1f1ee	bandeira: anguila	bandeira
-1f1e6-1f1f1	bandeira: albânia	bandeira
-1f1e6-1f1f2	bandeira: armênia	bandeira
-1f1e6-1f1f4	bandeira: angola	bandeira
-1f1e6-1f1f6	bandeira: antártida	bandeira
-1f1e6-1f1f7	bandeira: argentina	bandeira
-1f1e6-1f1f8	bandeira: samoa americana	bandeira
-1f1e6-1f1f9	bandeira: áustria	bandeira
-1f1e6-1f1fa	bandeira: austrália	bandeira
-1f1e6-1f1fc	bandeira: aruba	bandeira
-1f1e6-1f1fd	bandeira: ilhas aland	bandeira
-1f1e6-1f1ff	bandeira: azerbaijão	bandeira
-1f1e7-1f1e6	bandeira: bósnia e herzegovina	bandeira
-1f1e7-1f1e7	bandeira: barbados	bandeira
-1f1e7-1f1e9	bandeira: bangladesh	bandeira
-1f1e7-1f1ea	bandeira: bélgica	bandeira
-1f1e7-1f1eb	bandeira: burquina faso	bandeira
-1f1e7-1f1ec	bandeira: bulgária	bandeira
-1f1e7-1f1ed	bandeira: barein	bandeira
-1f1e7-1f1ee	bandeira: burundi	bandeira
-1f1e7-1f1ef	bandeira: benin	bandeira
-1f1e7-1f1f1	bandeira: são bartolomeu	bandeira
-1f1e7-1f1f2	bandeira: bermudas	bandeira
-1f1e7-1f1f3	bandeira: brunei	bandeira
-1f1e7-1f1f4	bandeira: bolívia	bandeira
-1f1e7-1f1f6	bandeira: países baixos caribenhos	bandeira
-1f1e7-1f1f7	bandeira: brasil	bandeira
-1f1e7-1f1f8	bandeira: bahamas	bandeira
-1f1e7-1f1f9	bandeira: butão	bandeira
-1f1e7-1f1fb	bandeira: ilha bouvet	bandeira
-1f1e7-1f1fc	bandeira: botsuana	bandeira
-1f1e7-1f1fe	bandeira: bielorrússia	bandeira
-1f1e7-1f1ff	bandeira: belize	bandeira
-1f1e8-1f1e6	bandeira: canadá	bandeira
-1f1e8-1f1e8	bandeira: ilhas cocos (keeling)	bandeira
-1f1e8-1f1e9	bandeira: congo   kinshasa	bandeira
-1f1e8-1f1eb	bandeira: república centro africana	bandeira
-1f1e8-1f1ec	bandeira: república do congo	bandeira
-1f1e8-1f1ed	bandeira: suíça	bandeira
-1f1e8-1f1ee	bandeira: costa do marfim	bandeira
-1f1e8-1f1f0	bandeira: ilhas cook	bandeira
-1f1e8-1f1f1	bandeira: chile	bandeira
-1f1e8-1f1f2	bandeira: camarões	bandeira
-1f1e8-1f1f3	bandeira: china	bandeira
-1f1e8-1f1f4	bandeira: colômbia	bandeira
-1f1e8-1f1f5	bandeira: ilha de clipperton	bandeira
-1f1e8-1f1f7	bandeira: costa rica	bandeira
-1f1e8-1f1fa	bandeira: cuba	bandeira
-1f1e8-1f1fb	bandeira: cabo verde	bandeira
-1f1e8-1f1fc	bandeira: curaçao	bandeira
-1f1e8-1f1fd	bandeira: ilha christmas	bandeira
-1f1e8-1f1fe	bandeira: chipre	bandeira
-1f1e8-1f1ff	bandeira: tchéquia	bandeira
-1f1e9-1f1ea	bandeira: alemanha	bandeira
-1f1e9-1f1ec	bandeira: diego garcia	bandeira
-1f1e9-1f1ef	bandeira: djibuti	bandeira
-1f1e9-1f1f0	bandeira: dinamarca	bandeira
-1f1e9-1f1f2	bandeira: dominica	bandeira
-1f1e9-1f1f4	bandeira: república dominicana	bandeira
-1f1e9-1f1ff	bandeira: argélia	bandeira
-1f1ea-1f1e6	bandeira: ceuta e melilla	bandeira
-1f1ea-1f1e8	bandeira: equador	bandeira
-1f1ea-1f1ea	bandeira: estônia	bandeira
-1f1ea-1f1ec	bandeira: egito	bandeira
-1f1ea-1f1ed	bandeira: saara ocidental	bandeira
-1f1ea-1f1f7	bandeira: eritreia	bandeira
-1f1ea-1f1f8	bandeira: espanha	bandeira
-1f1ea-1f1f9	bandeira: etiópia	bandeira
-1f1ea-1f1fa	bandeira: união europeia	bandeira
-1f1eb-1f1ee	bandeira: finlândia	bandeira
-1f1eb-1f1ef	bandeira: fiji	bandeira
-1f1eb-1f1f0	bandeira: ilhas malvinas	bandeira
-1f1eb-1f1f2	bandeira: micronésia	bandeira
-1f1eb-1f1f4	bandeira: ilhas faroé	bandeira
-1f1eb-1f1f7	bandeira: frança	bandeira
-1f1ec-1f1e6	bandeira: gabão	bandeira
-1f1ec-1f1e7	bandeira: reino unido	bandeira
-1f1ec-1f1e9	bandeira: granada	bandeira
-1f1ec-1f1ea	bandeira: geórgia	bandeira
-1f1ec-1f1eb	bandeira: guiana francesa	bandeira
-1f1ec-1f1ec	bandeira: guernsey	bandeira
-1f1ec-1f1ed	bandeira: gana	bandeira
-1f1ec-1f1ee	bandeira: gibraltar	bandeira
-1f1ec-1f1f1	bandeira: groenlândia	bandeira
-1f1ec-1f1f2	bandeira: gâmbia	bandeira
-1f1ec-1f1f3	bandeira: guiné	bandeira
-1f1ec-1f1f5	bandeira: guadalupe	bandeira
-1f1ec-1f1f6	bandeira: guiné equatorial	bandeira
-1f1ec-1f1f7	bandeira: grécia	bandeira
-1f1ec-1f1f8	bandeira: ilhas geórgia do sul e sandwich do sul	bandeira
-1f1ec-1f1f9	bandeira: guatemala	bandeira
-1f1ec-1f1fa	bandeira: guam	bandeira
-1f1ec-1f1fc	bandeira: guiné bissau	bandeira
-1f1ec-1f1fe	bandeira: guiana	bandeira
-1f1ed-1f1f0	bandeira: hong kong, rae da china	bandeira
-1f1ed-1f1f2	bandeira: ilhas heard e mcdonald	bandeira
-1f1ed-1f1f3	bandeira: honduras	bandeira
-1f1ed-1f1f7	bandeira: croácia	bandeira
-1f1ed-1f1f9	bandeira: haiti	bandeira
-1f1ed-1f1fa	bandeira: hungria	bandeira
-1f1ee-1f1e8	bandeira: ilhas canárias	bandeira
-1f1ee-1f1e9	bandeira: indonésia	bandeira
-1f1ee-1f1ea	bandeira: irlanda	bandeira
-1f1ee-1f1f1	bandeira: israel	bandeira
-1f1ee-1f1f2	bandeira: ilha de man	bandeira
-1f1ee-1f1f3	bandeira: índia	bandeira
-1f1ee-1f1f4	bandeira: território britânico do oceano índico	bandeira
-1f1ee-1f1f6	bandeira: iraque	bandeira
-1f1ee-1f1f7	bandeira: irã	bandeira
-1f1ee-1f1f8	bandeira: islândia	bandeira
-1f1ee-1f1f9	bandeira: itália	bandeira
-1f1ef-1f1ea	bandeira: jersey	bandeira
-1f1ef-1f1f2	bandeira: jamaica	bandeira
-1f1ef-1f1f4	bandeira: jordânia	bandeira
-1f1ef-1f1f5	bandeira: japão	bandeira
-1f1f0-1f1ea	bandeira: quênia	bandeira
-1f1f0-1f1ec	bandeira: quirguistão	bandeira
-1f1f0-1f1ed	bandeira: camboja	bandeira
-1f1f0-1f1ee	bandeira: quiribati	bandeira
-1f1f0-1f1f2	bandeira: comores	bandeira
-1f1f0-1f1f3	bandeira: são cristóvão e névis	bandeira
-1f1f0-1f1f5	bandeira: coreia do norte	bandeira
-1f1f0-1f1f7	bandeira: coreia do sul	bandeira
-1f1f0-1f1fc	bandeira: kuwait	bandeira
-1f1f0-1f1fe	bandeira: ilhas cayman	bandeira
-1f1f0-1f1ff	bandeira: cazaquistão	bandeira
-1f1f1-1f1e6	bandeira: laos	bandeira
-1f1f1-1f1e7	bandeira: líbano	bandeira
-1f1f1-1f1e8	bandeira: santa lúcia	bandeira
-1f1f1-1f1ee	bandeira: liechtenstein	bandeira
-1f1f1-1f1f0	bandeira: sri lanka	bandeira
-1f1f1-1f1f7	bandeira: libéria	bandeira
-1f1f1-1f1f8	bandeira: lesoto	bandeira
-1f1f1-1f1f9	bandeira: lituânia	bandeira
-1f1f1-1f1fa	bandeira: luxemburgo	bandeira
-1f1f1-1f1fb	bandeira: letônia	bandeira
-1f1f1-1f1fe	bandeira: líbia	bandeira
-1f1f2-1f1e6	bandeira: marrocos	bandeira
-1f1f2-1f1e8	bandeira: mônaco	bandeira
-1f1f2-1f1e9	bandeira: moldávia	bandeira
-1f1f2-1f1ea	bandeira: montenegro	bandeira
-1f1f2-1f1eb	bandeira: são martinho	bandeira
-1f1f2-1f1ec	bandeira: madagascar	bandeira
-1f1f2-1f1ed	bandeira: ilhas marshall	bandeira
-1f1f2-1f1f0	bandeira: macedônia do norte	bandeira
-1f1f2-1f1f1	bandeira: mali	bandeira
-1f1f2-1f1f2	bandeira: mianmar (birmânia)	bandeira
-1f1f2-1f1f3	bandeira: mongólia	bandeira
-1f1f2-1f1f4	bandeira: macau, rae da china	bandeira
-1f1f2-1f1f5	bandeira: ilhas marianas do norte	bandeira
-1f1f2-1f1f6	bandeira: martinica	bandeira
-1f1f2-1f1f7	bandeira: mauritânia	bandeira
-1f1f2-1f1f8	bandeira: montserrat	bandeira
-1f1f2-1f1f9	bandeira: malta	bandeira
-1f1f2-1f1fa	bandeira: maurício	bandeira
-1f1f2-1f1fb	bandeira: maldivas	bandeira
-1f1f2-1f1fc	bandeira: malaui	bandeira
-1f1f2-1f1fd	bandeira: méxico	bandeira
-1f1f2-1f1fe	bandeira: malásia	bandeira
-1f1f2-1f1ff	bandeira: moçambique	bandeira
-1f1f3-1f1e6	bandeira: namíbia	bandeira
-1f1f3-1f1e8	bandeira: nova caledônia	bandeira
-1f1f3-1f1ea	bandeira: níger	bandeira
-1f1f3-1f1eb	bandeira: ilha norfolk	bandeira
-1f1f3-1f1ec	bandeira: nigéria	bandeira
-1f1f3-1f1ee	bandeira: nicarágua	bandeira
-1f1f3-1f1f1	bandeira: países baixos	bandeira
-1f1f3-1f1f4	bandeira: noruega	bandeira
-1f1f3-1f1f5	bandeira: nepal	bandeira
-1f1f3-1f1f7	bandeira: nauru	bandeira
-1f1f3-1f1fa	bandeira: niue	bandeira
-1f1f3-1f1ff	bandeira: nova zelândia	bandeira
-1f1f4-1f1f2	bandeira: omã	bandeira
-1f1f5-1f1e6	bandeira: panamá	bandeira
-1f1f5-1f1ea	bandeira: peru	bandeira
-1f1f5-1f1eb	bandeira: polinésia francesa	bandeira
-1f1f5-1f1ec	bandeira: papua nova guiné	bandeira
-1f1f5-1f1ed	bandeira: filipinas	bandeira
-1f1f5-1f1f0	bandeira: paquistão	bandeira
-1f1f5-1f1f1	bandeira: polônia	bandeira
-1f1f5-1f1f2	bandeira: são pedro e miquelão	bandeira
-1f1f5-1f1f3	bandeira: ilhas pitcairn	bandeira
-1f1f5-1f1f7	bandeira: porto rico	bandeira
-1f1f5-1f1f8	bandeira: territórios palestinos	bandeira
-1f1f5-1f1f9	bandeira: portugal	bandeira
-1f1f5-1f1fc	bandeira: palau	bandeira
-1f1f5-1f1fe	bandeira: paraguai	bandeira
-1f1f6-1f1e6	bandeira: catar	bandeira
-1f1f7-1f1ea	bandeira: reunião	bandeira
-1f1f7-1f1f4	bandeira: romênia	bandeira
-1f1f7-1f1f8	bandeira: sérvia	bandeira
-1f1f7-1f1fa	bandeira: rússia	bandeira
-1f1f7-1f1fc	bandeira: ruanda	bandeira
-1f1f8-1f1e6	bandeira: arábia saudita	bandeira
-1f1f8-1f1e7	bandeira: ilhas salomão	bandeira
-1f1f8-1f1e8	bandeira: seicheles	bandeira
-1f1f8-1f1e9	bandeira: sudão	bandeira
-1f1f8-1f1ea	bandeira: suécia	bandeira
-1f1f8-1f1ec	bandeira: singapura	bandeira
-1f1f8-1f1ed	bandeira: santa helena	bandeira
-1f1f8-1f1ee	bandeira: eslovênia	bandeira
-1f1f8-1f1ef	bandeira: svalbard e jan mayen	bandeira
-1f1f8-1f1f0	bandeira: eslováquia	bandeira
-1f1f8-1f1f1	bandeira: serra leoa	bandeira
-1f1f8-1f1f2	bandeira: san marino	bandeira
-1f1f8-1f1f3	bandeira: senegal	bandeira
-1f1f8-1f1f4	bandeira: somália	bandeira
-1f1f8-1f1f7	bandeira: suriname	bandeira
-1f1f8-1f1f8	bandeira: sudão do sul	bandeira
-1f1f8-1f1f9	bandeira: são tomé e príncipe	bandeira
-1f1f8-1f1fb	bandeira: el salvador	bandeira
-1f1f8-1f1fd	bandeira: sint maarten	bandeira
-1f1f8-1f1fe	bandeira: síria	bandeira
-1f1f8-1f1ff	bandeira: essuatíni	bandeira
-1f1f9-1f1e6	bandeira: tristão da cunha	bandeira
-1f1f9-1f1e8	bandeira: ilhas turcas e caicos	bandeira
-1f1f9-1f1e9	bandeira: chade	bandeira
-1f1f9-1f1eb	bandeira: territórios franceses do sul	bandeira
-1f1f9-1f1ec	bandeira: togo	bandeira
-1f1f9-1f1ed	bandeira: tailândia	bandeira
-1f1f9-1f1ef	bandeira: tadjiquistão	bandeira
-1f1f9-1f1f0	bandeira: tokelau	bandeira
-1f1f9-1f1f1	bandeira: timor leste	bandeira
-1f1f9-1f1f2	bandeira: turcomenistão	bandeira
-1f1f9-1f1f3	bandeira: tunísia	bandeira
-1f1f9-1f1f4	bandeira: tonga	bandeira
-1f1f9-1f1f7	bandeira: turquia	bandeira
-1f1f9-1f1f9	bandeira: trinidad e tobago	bandeira
-1f1f9-1f1fb	bandeira: tuvalu	bandeira
-1f1f9-1f1fc	bandeira: taiwan	bandeira
-1f1f9-1f1ff	bandeira: tanzânia	bandeira
-1f1fa-1f1e6	bandeira: ucrânia	bandeira
-1f1fa-1f1ec	bandeira: uganda	bandeira
-1f1fa-1f1f2	bandeira: ilhas menores distantes dos eua	bandeira
-1f1fa-1f1f3	bandeira: nações unidas	bandeira
-1f1fa-1f1f8	bandeira: estados unidos	bandeira
-1f1fa-1f1fe	bandeira: uruguai	bandeira
-1f1fa-1f1ff	bandeira: uzbequistão	bandeira
-1f1fb-1f1e6	bandeira: cidade do vaticano	bandeira
-1f1fb-1f1e8	bandeira: são vicente e granadinas	bandeira
-1f1fb-1f1ea	bandeira: venezuela	bandeira
-1f1fb-1f1ec	bandeira: ilhas virgens britânicas	bandeira
-1f1fb-1f1ee	bandeira: ilhas virgens americanas	bandeira
-1f1fb-1f1f3	bandeira: vietnã	bandeira
-1f1fb-1f1fa	bandeira: vanuatu	bandeira
-1f1fc-1f1eb	bandeira: wallis e futuna	bandeira
-1f1fc-1f1f8	bandeira: samoa	bandeira
-1f1fd-1f1f0	bandeira: kosovo	bandeira
-1f1fe-1f1ea	bandeira: iêmen	bandeira
-1f1fe-1f1f9	bandeira: mayotte	bandeira
-1f1ff-1f1e6	bandeira: áfrica do sul	bandeira
-1f1ff-1f1f2	bandeira: zâmbia	bandeira
-1f1ff-1f1fc	bandeira: zimbábue	bandeira
-1f3f4-e0067-e0062-e0065-e006e-e0067-e007f	bandeira: inglaterra	bandeira
-1f3f4-e0067-e0062-e0073-e0063-e0074-e007f	bandeira: escócia	bandeira
-1f3f4-e0067-e0062-e0077-e006c-e0073-e007f	bandeira: país de gales	bandeira
+1f1e6-1f1e8	bandeira: Ilha de Ascensão	bandeira
+1f1e6-1f1e9	bandeira: Andorra	bandeira
+1f1e6-1f1ea	bandeira: Emirados Árabes Unidos	bandeira
+1f1e6-1f1eb	bandeira: Afeganistão	bandeira
+1f1e6-1f1ec	bandeira: Antígua e Barbuda	bandeira
+1f1e6-1f1ee	bandeira: Anguila	bandeira
+1f1e6-1f1f1	bandeira: Albânia	bandeira
+1f1e6-1f1f2	bandeira: Armênia	bandeira
+1f1e6-1f1f4	bandeira: Angola	bandeira
+1f1e6-1f1f6	bandeira: Antártida	bandeira
+1f1e6-1f1f7	bandeira: Argentina	bandeira
+1f1e6-1f1f8	bandeira: Samoa Americana	bandeira
+1f1e6-1f1f9	bandeira: Áustria	bandeira
+1f1e6-1f1fa	bandeira: Austrália	bandeira
+1f1e6-1f1fc	bandeira: Aruba	bandeira
+1f1e6-1f1fd	bandeira: Ilhas Aland	bandeira
+1f1e6-1f1ff	bandeira: Azerbaijão	bandeira
+1f1e7-1f1e6	bandeira: Bósnia e Herzegovina	bandeira
+1f1e7-1f1e7	bandeira: Barbados	bandeira
+1f1e7-1f1e9	bandeira: Bangladesh	bandeira
+1f1e7-1f1ea	bandeira: Bélgica	bandeira
+1f1e7-1f1eb	bandeira: Burquina Faso	bandeira
+1f1e7-1f1ec	bandeira: Bulgária	bandeira
+1f1e7-1f1ed	bandeira: Barein	bandeira
+1f1e7-1f1ee	bandeira: Burundi	bandeira
+1f1e7-1f1ef	bandeira: Benin	bandeira
+1f1e7-1f1f1	bandeira: São Bartolomeu	bandeira
+1f1e7-1f1f2	bandeira: Bermudas	bandeira
+1f1e7-1f1f3	bandeira: Brunei	bandeira
+1f1e7-1f1f4	bandeira: Bolívia	bandeira
+1f1e7-1f1f6	bandeira: Países Baixos Caribenhos	bandeira
+1f1e7-1f1f7	bandeira: Brasil	bandeira
+1f1e7-1f1f8	bandeira: Bahamas	bandeira
+1f1e7-1f1f9	bandeira: Butão	bandeira
+1f1e7-1f1fb	bandeira: Ilha Bouvet	bandeira
+1f1e7-1f1fc	bandeira: Botsuana	bandeira
+1f1e7-1f1fe	bandeira: Bielorrússia	bandeira
+1f1e7-1f1ff	bandeira: Belize	bandeira
+1f1e8-1f1e6	bandeira: Canadá	bandeira
+1f1e8-1f1e8	bandeira: Ilhas Cocos (Keeling)	bandeira
+1f1e8-1f1e9	bandeira: Congo - Kinshasa	bandeira
+1f1e8-1f1eb	bandeira: República Centro-Africana	bandeira
+1f1e8-1f1ec	bandeira: República do Congo	bandeira
+1f1e8-1f1ed	bandeira: Suíça	bandeira
+1f1e8-1f1ee	bandeira: Costa do Marfim	bandeira
+1f1e8-1f1f0	bandeira: Ilhas Cook	bandeira
+1f1e8-1f1f1	bandeira: Chile	bandeira
+1f1e8-1f1f2	bandeira: Camarões	bandeira
+1f1e8-1f1f3	bandeira: China	bandeira
+1f1e8-1f1f4	bandeira: Colômbia	bandeira
+1f1e8-1f1f5	bandeira: Ilha de Clipperton	bandeira
+1f1e8-1f1f7	bandeira: Costa Rica	bandeira
+1f1e8-1f1fa	bandeira: Cuba	bandeira
+1f1e8-1f1fb	bandeira: Cabo Verde	bandeira
+1f1e8-1f1fc	bandeira: Curaçao	bandeira
+1f1e8-1f1fd	bandeira: Ilha Christmas	bandeira
+1f1e8-1f1fe	bandeira: Chipre	bandeira
+1f1e8-1f1ff	bandeira: Tchéquia	bandeira
+1f1e9-1f1ea	bandeira: Alemanha	bandeira
+1f1e9-1f1ec	bandeira: Diego Garcia	bandeira
+1f1e9-1f1ef	bandeira: Djibuti	bandeira
+1f1e9-1f1f0	bandeira: Dinamarca	bandeira
+1f1e9-1f1f2	bandeira: Dominica	bandeira
+1f1e9-1f1f4	bandeira: República Dominicana	bandeira
+1f1e9-1f1ff	bandeira: Argélia	bandeira
+1f1ea-1f1e6	bandeira: Ceuta e Melilla	bandeira
+1f1ea-1f1e8	bandeira: Equador	bandeira
+1f1ea-1f1ea	bandeira: Estônia	bandeira
+1f1ea-1f1ec	bandeira: Egito	bandeira
+1f1ea-1f1ed	bandeira: Saara Ocidental	bandeira
+1f1ea-1f1f7	bandeira: Eritreia	bandeira
+1f1ea-1f1f8	bandeira: Espanha	bandeira
+1f1ea-1f1f9	bandeira: Etiópia	bandeira
+1f1ea-1f1fa	bandeira: União Europeia	bandeira
+1f1eb-1f1ee	bandeira: Finlândia	bandeira
+1f1eb-1f1ef	bandeira: Fiji	bandeira
+1f1eb-1f1f0	bandeira: Ilhas Malvinas	bandeira
+1f1eb-1f1f2	bandeira: Micronésia	bandeira
+1f1eb-1f1f4	bandeira: Ilhas Faroé	bandeira
+1f1eb-1f1f7	bandeira: França	bandeira
+1f1ec-1f1e6	bandeira: Gabão	bandeira
+1f1ec-1f1e7	bandeira: Reino Unido	bandeira
+1f1ec-1f1e9	bandeira: Granada	bandeira
+1f1ec-1f1ea	bandeira: Geórgia	bandeira
+1f1ec-1f1eb	bandeira: Guiana Francesa	bandeira
+1f1ec-1f1ec	bandeira: Guernsey	bandeira
+1f1ec-1f1ed	bandeira: Gana	bandeira
+1f1ec-1f1ee	bandeira: Gibraltar	bandeira
+1f1ec-1f1f1	bandeira: Groenlândia	bandeira
+1f1ec-1f1f2	bandeira: Gâmbia	bandeira
+1f1ec-1f1f3	bandeira: Guiné	bandeira
+1f1ec-1f1f5	bandeira: Guadalupe	bandeira
+1f1ec-1f1f6	bandeira: Guiné Equatorial	bandeira
+1f1ec-1f1f7	bandeira: Grécia	bandeira
+1f1ec-1f1f8	bandeira: Ilhas Geórgia do Sul e Sandwich do Sul	bandeira
+1f1ec-1f1f9	bandeira: Guatemala	bandeira
+1f1ec-1f1fa	bandeira: Guam	bandeira
+1f1ec-1f1fc	bandeira: Guiné-Bissau	bandeira
+1f1ec-1f1fe	bandeira: Guiana	bandeira
+1f1ed-1f1f0	bandeira: Hong Kong, RAE da China	bandeira
+1f1ed-1f1f2	bandeira: Ilhas Heard e McDonald	bandeira
+1f1ed-1f1f3	bandeira: Honduras	bandeira
+1f1ed-1f1f7	bandeira: Croácia	bandeira
+1f1ed-1f1f9	bandeira: Haiti	bandeira
+1f1ed-1f1fa	bandeira: Hungria	bandeira
+1f1ee-1f1e8	bandeira: Ilhas Canárias	bandeira
+1f1ee-1f1e9	bandeira: Indonésia	bandeira
+1f1ee-1f1ea	bandeira: Irlanda	bandeira
+1f1ee-1f1f1	bandeira: Israel	bandeira
+1f1ee-1f1f2	bandeira: Ilha de Man	bandeira
+1f1ee-1f1f3	bandeira: Índia	bandeira
+1f1ee-1f1f4	bandeira: Território Britânico do Oceano Índico	bandeira
+1f1ee-1f1f6	bandeira: Iraque	bandeira
+1f1ee-1f1f7	bandeira: Irã	bandeira
+1f1ee-1f1f8	bandeira: Islândia	bandeira
+1f1ee-1f1f9	bandeira: Itália	bandeira
+1f1ef-1f1ea	bandeira: Jersey	bandeira
+1f1ef-1f1f2	bandeira: Jamaica	bandeira
+1f1ef-1f1f4	bandeira: Jordânia	bandeira
+1f1ef-1f1f5	bandeira: Japão	bandeira
+1f1f0-1f1ea	bandeira: Quênia	bandeira
+1f1f0-1f1ec	bandeira: Quirguistão	bandeira
+1f1f0-1f1ed	bandeira: Camboja	bandeira
+1f1f0-1f1ee	bandeira: Quiribati	bandeira
+1f1f0-1f1f2	bandeira: Comores	bandeira
+1f1f0-1f1f3	bandeira: São Cristóvão e Névis	bandeira
+1f1f0-1f1f5	bandeira: Coreia do Norte	bandeira
+1f1f0-1f1f7	bandeira: Coreia do Sul	bandeira
+1f1f0-1f1fc	bandeira: Kuwait	bandeira
+1f1f0-1f1fe	bandeira: Ilhas Cayman	bandeira
+1f1f0-1f1ff	bandeira: Cazaquistão	bandeira
+1f1f1-1f1e6	bandeira: Laos	bandeira
+1f1f1-1f1e7	bandeira: Líbano	bandeira
+1f1f1-1f1e8	bandeira: Santa Lúcia	bandeira
+1f1f1-1f1ee	bandeira: Liechtenstein	bandeira
+1f1f1-1f1f0	bandeira: Sri Lanka	bandeira
+1f1f1-1f1f7	bandeira: Libéria	bandeira
+1f1f1-1f1f8	bandeira: Lesoto	bandeira
+1f1f1-1f1f9	bandeira: Lituânia	bandeira
+1f1f1-1f1fa	bandeira: Luxemburgo	bandeira
+1f1f1-1f1fb	bandeira: Letônia	bandeira
+1f1f1-1f1fe	bandeira: Líbia	bandeira
+1f1f2-1f1e6	bandeira: Marrocos	bandeira
+1f1f2-1f1e8	bandeira: Mônaco	bandeira
+1f1f2-1f1e9	bandeira: Moldávia	bandeira
+1f1f2-1f1ea	bandeira: Montenegro	bandeira
+1f1f2-1f1eb	bandeira: São Martinho	bandeira
+1f1f2-1f1ec	bandeira: Madagascar	bandeira
+1f1f2-1f1ed	bandeira: Ilhas Marshall	bandeira
+1f1f2-1f1f0	bandeira: Macedônia do Norte	bandeira
+1f1f2-1f1f1	bandeira: Mali	bandeira
+1f1f2-1f1f2	bandeira: Mianmar (Birmânia)	bandeira
+1f1f2-1f1f3	bandeira: Mongólia	bandeira
+1f1f2-1f1f4	bandeira: Macau, RAE da China	bandeira
+1f1f2-1f1f5	bandeira: Ilhas Marianas do Norte	bandeira
+1f1f2-1f1f6	bandeira: Martinica	bandeira
+1f1f2-1f1f7	bandeira: Mauritânia	bandeira
+1f1f2-1f1f8	bandeira: Montserrat	bandeira
+1f1f2-1f1f9	bandeira: Malta	bandeira
+1f1f2-1f1fa	bandeira: Maurício	bandeira
+1f1f2-1f1fb	bandeira: Maldivas	bandeira
+1f1f2-1f1fc	bandeira: Malaui	bandeira
+1f1f2-1f1fd	bandeira: México	bandeira
+1f1f2-1f1fe	bandeira: Malásia	bandeira
+1f1f2-1f1ff	bandeira: Moçambique	bandeira
+1f1f3-1f1e6	bandeira: Namíbia	bandeira
+1f1f3-1f1e8	bandeira: Nova Caledônia	bandeira
+1f1f3-1f1ea	bandeira: Níger	bandeira
+1f1f3-1f1eb	bandeira: Ilha Norfolk	bandeira
+1f1f3-1f1ec	bandeira: Nigéria	bandeira
+1f1f3-1f1ee	bandeira: Nicarágua	bandeira
+1f1f3-1f1f1	bandeira: Países Baixos	bandeira
+1f1f3-1f1f4	bandeira: Noruega	bandeira
+1f1f3-1f1f5	bandeira: Nepal	bandeira
+1f1f3-1f1f7	bandeira: Nauru	bandeira
+1f1f3-1f1fa	bandeira: Niue	bandeira
+1f1f3-1f1ff	bandeira: Nova Zelândia	bandeira
+1f1f4-1f1f2	bandeira: Omã	bandeira
+1f1f5-1f1e6	bandeira: Panamá	bandeira
+1f1f5-1f1ea	bandeira: Peru	bandeira
+1f1f5-1f1eb	bandeira: Polinésia Francesa	bandeira
+1f1f5-1f1ec	bandeira: Papua-Nova Guiné	bandeira
+1f1f5-1f1ed	bandeira: Filipinas	bandeira
+1f1f5-1f1f0	bandeira: Paquistão	bandeira
+1f1f5-1f1f1	bandeira: Polônia	bandeira
+1f1f5-1f1f2	bandeira: São Pedro e Miquelão	bandeira
+1f1f5-1f1f3	bandeira: Ilhas Pitcairn	bandeira
+1f1f5-1f1f7	bandeira: Porto Rico	bandeira
+1f1f5-1f1f8	bandeira: Territórios palestinos	bandeira
+1f1f5-1f1f9	bandeira: Portugal	bandeira
+1f1f5-1f1fc	bandeira: Palau	bandeira
+1f1f5-1f1fe	bandeira: Paraguai	bandeira
+1f1f6-1f1e6	bandeira: Catar	bandeira
+1f1f7-1f1ea	bandeira: Reunião	bandeira
+1f1f7-1f1f4	bandeira: Romênia	bandeira
+1f1f7-1f1f8	bandeira: Sérvia	bandeira
+1f1f7-1f1fa	bandeira: Rússia	bandeira
+1f1f7-1f1fc	bandeira: Ruanda	bandeira
+1f1f8-1f1e6	bandeira: Arábia Saudita	bandeira
+1f1f8-1f1e7	bandeira: Ilhas Salomão	bandeira
+1f1f8-1f1e8	bandeira: Seicheles	bandeira
+1f1f8-1f1e9	bandeira: Sudão	bandeira
+1f1f8-1f1ea	bandeira: Suécia	bandeira
+1f1f8-1f1ec	bandeira: Singapura	bandeira
+1f1f8-1f1ed	bandeira: Santa Helena	bandeira
+1f1f8-1f1ee	bandeira: Eslovênia	bandeira
+1f1f8-1f1ef	bandeira: Svalbard e Jan Mayen	bandeira
+1f1f8-1f1f0	bandeira: Eslováquia	bandeira
+1f1f8-1f1f1	bandeira: Serra Leoa	bandeira
+1f1f8-1f1f2	bandeira: San Marino	bandeira
+1f1f8-1f1f3	bandeira: Senegal	bandeira
+1f1f8-1f1f4	bandeira: Somália	bandeira
+1f1f8-1f1f7	bandeira: Suriname	bandeira
+1f1f8-1f1f8	bandeira: Sudão do Sul	bandeira
+1f1f8-1f1f9	bandeira: São Tomé e Príncipe	bandeira
+1f1f8-1f1fb	bandeira: El Salvador	bandeira
+1f1f8-1f1fd	bandeira: Sint Maarten	bandeira
+1f1f8-1f1fe	bandeira: Síria	bandeira
+1f1f8-1f1ff	bandeira: Essuatíni	bandeira
+1f1f9-1f1e6	bandeira: Tristão da Cunha	bandeira
+1f1f9-1f1e8	bandeira: Ilhas Turcas e Caicos	bandeira
+1f1f9-1f1e9	bandeira: Chade	bandeira
+1f1f9-1f1eb	bandeira: Territórios Franceses do Sul	bandeira
+1f1f9-1f1ec	bandeira: Togo	bandeira
+1f1f9-1f1ed	bandeira: Tailândia	bandeira
+1f1f9-1f1ef	bandeira: Tadjiquistão	bandeira
+1f1f9-1f1f0	bandeira: Tokelau	bandeira
+1f1f9-1f1f1	bandeira: Timor-Leste	bandeira
+1f1f9-1f1f2	bandeira: Turcomenistão	bandeira
+1f1f9-1f1f3	bandeira: Tunísia	bandeira
+1f1f9-1f1f4	bandeira: Tonga	bandeira
+1f1f9-1f1f7	bandeira: Turquia	bandeira
+1f1f9-1f1f9	bandeira: Trinidad e Tobago	bandeira
+1f1f9-1f1fb	bandeira: Tuvalu	bandeira
+1f1f9-1f1fc	bandeira: Taiwan	bandeira
+1f1f9-1f1ff	bandeira: Tanzânia	bandeira
+1f1fa-1f1e6	bandeira: Ucrânia	bandeira
+1f1fa-1f1ec	bandeira: Uganda	bandeira
+1f1fa-1f1f2	bandeira: Ilhas Menores Distantes dos EUA	bandeira
+1f1fa-1f1f3	bandeira: Nações Unidas	bandeira
+1f1fa-1f1f8	bandeira: Estados Unidos	bandeira
+1f1fa-1f1fe	bandeira: Uruguai	bandeira
+1f1fa-1f1ff	bandeira: Uzbequistão	bandeira
+1f1fb-1f1e6	bandeira: Cidade do Vaticano	bandeira
+1f1fb-1f1e8	bandeira: São Vicente e Granadinas	bandeira
+1f1fb-1f1ea	bandeira: Venezuela	bandeira
+1f1fb-1f1ec	bandeira: Ilhas Virgens Britânicas	bandeira
+1f1fb-1f1ee	bandeira: Ilhas Virgens Americanas	bandeira
+1f1fb-1f1f3	bandeira: Vietnã	bandeira
+1f1fb-1f1fa	bandeira: Vanuatu	bandeira
+1f1fc-1f1eb	bandeira: Wallis e Futuna	bandeira
+1f1fc-1f1f8	bandeira: Samoa	bandeira
+1f1fd-1f1f0	bandeira: Kosovo	bandeira
+1f1fe-1f1ea	bandeira: Iêmen	bandeira
+1f1fe-1f1f9	bandeira: Mayotte	bandeira
+1f1ff-1f1e6	bandeira: África do Sul	bandeira
+1f1ff-1f1f2	bandeira: Zâmbia	bandeira
+1f1ff-1f1fc	bandeira: Zimbábue	bandeira
+1f3f4-e0067-e0062-e0065-e006e-e0067-e007f	bandeira: Inglaterra	bandeira
+1f3f4-e0067-e0062-e0073-e0063-e0074-e007f	bandeira: Escócia	bandeira
+1f3f4-e0067-e0062-e0077-e006c-e0073-e007f	bandeira: País de Gales	bandeira
 2192	seta apontando para a direita	direção	direita	seta
 2190	seta apontando para a esquerda	direção	esquerda	seta
 2191	seta apontando para cima	cima	direção	seta
@@ -1888,8 +1888,8 @@ f7	sinal de divisão	dividir	divisão	símbolo	sinal
 2265	maior que ou igual	desigual	igual	igual a	maior que	mais que
 221e	sinal de infinito	infinito	sinal
 221a	raiz quadrada	aritmética	base	quadrada	radical	radiciação	raiz
-2211	somatório n ário	matemática	n ário	somatório
-220f	produto n ário	lógica	produto
+2211	somatório n-ário	matemática	n ário	somatório
+220f	produto n-ário	lógica	produto
 222b	integral	cálculo
 2202	diferencial parcial	diferencial	parcial
 2206	delta	triângulo
@@ -1911,7 +1911,7 @@ b2	número dois sobrescrito	dois	número	quadrado	sobrescrito
 b3	número três sobrescrito	cubo	número	sobrescrito	três
 2022	ponto lista	lista	ponto
 2026	reticências	omissão	pontos	três pontos
-2013	meia risca	traço
+2013	meia-risca	traço
 2014	travessão	traço
 a7	seção	parágrafo	parte	símbolo
 2020	obelisco	adaga	cruz	óbelo
@@ -1991,11 +1991,11 @@ a7	seção	parágrafo	parte	símbolo
 1f90f-1f3fd	mão beliscando: pele morena	beliscar	mão	pele morena	pequena quantidade	pequeno	pouco	pouquinho
 1f90f-1f3fe	mão beliscando: pele morena escura	beliscar	mão	pele morena escura	pequena quantidade	pequeno	pouco	pouquinho
 1f90f-1f3ff	mão beliscando: pele escura	beliscar	mão	pele escura	pequena quantidade	pequeno	pouco	pouquinho
-270c-1f3fb	mão em v de vitória: pele clara	beleza	mão	paz	pele clara	sim	v de vitória	vitória
-270c-1f3fc	mão em v de vitória: pele morena clara	beleza	mão	paz	pele morena clara	sim	v de vitória	vitória
-270c-1f3fd	mão em v de vitória: pele morena	beleza	mão	paz	pele morena	sim	v de vitória	vitória
-270c-1f3fe	mão em v de vitória: pele morena escura	beleza	mão	paz	pele morena escura	sim	v de vitória	vitória
-270c-1f3ff	mão em v de vitória: pele escura	beleza	mão	paz	pele escura	sim	v de vitória	vitória
+270c-1f3fb	mão em V de vitória: pele clara	beleza	mão	paz	pele clara	sim	v de vitória	vitória
+270c-1f3fc	mão em V de vitória: pele morena clara	beleza	mão	paz	pele morena clara	sim	v de vitória	vitória
+270c-1f3fd	mão em V de vitória: pele morena	beleza	mão	paz	pele morena	sim	v de vitória	vitória
+270c-1f3fe	mão em V de vitória: pele morena escura	beleza	mão	paz	pele morena escura	sim	v de vitória	vitória
+270c-1f3ff	mão em V de vitória: pele escura	beleza	mão	paz	pele escura	sim	v de vitória	vitória
 1f91e-1f3fb	dedos cruzados: pele clara	boa sorte	cruzados	dedos	mão	pele clara	sorte	torcendo
 1f91e-1f3fc	dedos cruzados: pele morena clara	boa sorte	cruzados	dedos	mão	pele morena clara	sorte	torcendo
 1f91e-1f3fd	dedos cruzados: pele morena	boa sorte	cruzados	dedos	mão	pele morena	sorte	torcendo
@@ -2383,21 +2383,21 @@ a7	seção	parágrafo	parte	símbolo
 1f645-1f3fd-200d-2640-fe0f	mulher fazendo gesto de “não”: pele morena	gesto	mão	mulher	mulher fazendo gesto de “não”	pele morena	proibido
 1f645-1f3fe-200d-2640-fe0f	mulher fazendo gesto de “não”: pele morena escura	gesto	mão	mulher	mulher fazendo gesto de “não”	pele morena escura	proibido
 1f645-1f3ff-200d-2640-fe0f	mulher fazendo gesto de “não”: pele escura	gesto	mão	mulher	mulher fazendo gesto de “não”	pele escura	proibido
-1f646-1f3fb	pessoa fazendo gesto de “ok”: pele clara	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pele clara	pessoa	pessoa fazendo gesto de “ok”
-1f646-1f3fc	pessoa fazendo gesto de “ok”: pele morena clara	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pele morena clara	pessoa	pessoa fazendo gesto de “ok”
-1f646-1f3fd	pessoa fazendo gesto de “ok”: pele morena	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pele morena	pessoa	pessoa fazendo gesto de “ok”
-1f646-1f3fe	pessoa fazendo gesto de “ok”: pele morena escura	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pele morena escura	pessoa	pessoa fazendo gesto de “ok”
-1f646-1f3ff	pessoa fazendo gesto de “ok”: pele escura	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pele escura	pessoa	pessoa fazendo gesto de “ok”
-1f646-1f3fb-200d-2642-fe0f	homem fazendo gesto de “ok”: pele clara	cabeça	exercício	gesto	homem	mão	menino	nossa	ok	pele clara
-1f646-1f3fc-200d-2642-fe0f	homem fazendo gesto de “ok”: pele morena clara	cabeça	exercício	gesto	homem	mão	menino	nossa	ok	pele morena clara
-1f646-1f3fd-200d-2642-fe0f	homem fazendo gesto de “ok”: pele morena	cabeça	exercício	gesto	homem	mão	menino	nossa	ok	pele morena
-1f646-1f3fe-200d-2642-fe0f	homem fazendo gesto de “ok”: pele morena escura	cabeça	exercício	gesto	homem	mão	menino	nossa	ok	pele morena escura
-1f646-1f3ff-200d-2642-fe0f	homem fazendo gesto de “ok”: pele escura	cabeça	exercício	gesto	homem	mão	menino	nossa	ok	pele escura
-1f646-1f3fb-200d-2640-fe0f	mulher fazendo gesto de “ok”: pele clara	gesto	mão	mulher	mulher fazendo gesto de “ok”	ok	pele clara
-1f646-1f3fc-200d-2640-fe0f	mulher fazendo gesto de “ok”: pele morena clara	gesto	mão	mulher	mulher fazendo gesto de “ok”	ok	pele morena clara
-1f646-1f3fd-200d-2640-fe0f	mulher fazendo gesto de “ok”: pele morena	gesto	mão	mulher	mulher fazendo gesto de “ok”	ok	pele morena
-1f646-1f3fe-200d-2640-fe0f	mulher fazendo gesto de “ok”: pele morena escura	gesto	mão	mulher	mulher fazendo gesto de “ok”	ok	pele morena escura
-1f646-1f3ff-200d-2640-fe0f	mulher fazendo gesto de “ok”: pele escura	gesto	mão	mulher	mulher fazendo gesto de “ok”	ok	pele escura
+1f646-1f3fb	pessoa fazendo gesto de “OK”: pele clara	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pele clara	pessoa	pessoa fazendo gesto de “ok”
+1f646-1f3fc	pessoa fazendo gesto de “OK”: pele morena clara	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pele morena clara	pessoa	pessoa fazendo gesto de “ok”
+1f646-1f3fd	pessoa fazendo gesto de “OK”: pele morena	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pele morena	pessoa	pessoa fazendo gesto de “ok”
+1f646-1f3fe	pessoa fazendo gesto de “OK”: pele morena escura	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pele morena escura	pessoa	pessoa fazendo gesto de “ok”
+1f646-1f3ff	pessoa fazendo gesto de “OK”: pele escura	exercício	gesto	gesto para ok	mão	mãos para cima	ok	pele escura	pessoa	pessoa fazendo gesto de “ok”
+1f646-1f3fb-200d-2642-fe0f	homem fazendo gesto de “OK”: pele clara	cabeça	exercício	gesto	homem	mão	menino	nossa	ok	pele clara
+1f646-1f3fc-200d-2642-fe0f	homem fazendo gesto de “OK”: pele morena clara	cabeça	exercício	gesto	homem	mão	menino	nossa	ok	pele morena clara
+1f646-1f3fd-200d-2642-fe0f	homem fazendo gesto de “OK”: pele morena	cabeça	exercício	gesto	homem	mão	menino	nossa	ok	pele morena
+1f646-1f3fe-200d-2642-fe0f	homem fazendo gesto de “OK”: pele morena escura	cabeça	exercício	gesto	homem	mão	menino	nossa	ok	pele morena escura
+1f646-1f3ff-200d-2642-fe0f	homem fazendo gesto de “OK”: pele escura	cabeça	exercício	gesto	homem	mão	menino	nossa	ok	pele escura
+1f646-1f3fb-200d-2640-fe0f	mulher fazendo gesto de “OK”: pele clara	gesto	mão	mulher	mulher fazendo gesto de “ok”	ok	pele clara
+1f646-1f3fc-200d-2640-fe0f	mulher fazendo gesto de “OK”: pele morena clara	gesto	mão	mulher	mulher fazendo gesto de “ok”	ok	pele morena clara
+1f646-1f3fd-200d-2640-fe0f	mulher fazendo gesto de “OK”: pele morena	gesto	mão	mulher	mulher fazendo gesto de “ok”	ok	pele morena
+1f646-1f3fe-200d-2640-fe0f	mulher fazendo gesto de “OK”: pele morena escura	gesto	mão	mulher	mulher fazendo gesto de “ok”	ok	pele morena escura
+1f646-1f3ff-200d-2640-fe0f	mulher fazendo gesto de “OK”: pele escura	gesto	mão	mulher	mulher fazendo gesto de “ok”	ok	pele escura
 1f481-1f3fb	pessoa com a palma virada para cima: pele clara	ajuda	diva	divo	fala sério	fofoca	informações	jogada de cabelo	mão	pele clara	pessoa	pessoa com a mão virada para cima	pessoa com a palma virada para cima	sarcasmo
 1f481-1f3fc	pessoa com a palma virada para cima: pele morena clara	ajuda	diva	divo	fala sério	fofoca	informações	jogada de cabelo	mão	pele morena clara	pessoa	pessoa com a mão virada para cima	pessoa com a palma virada para cima	sarcasmo
 1f481-1f3fd	pessoa com a palma virada para cima: pele morena	ajuda	diva	divo	fala sério	fofoca	informações	jogada de cabelo	mão	pele morena	pessoa	pessoa com a mão virada para cima	pessoa com a palma virada para cima	sarcasmo
@@ -2903,36 +2903,36 @@ a7	seção	parágrafo	parte	símbolo
 1f47c-1f3fd	bebê anjo: pele morena	anjo	bebê	conto	fadas	pele morena	rosto
 1f47c-1f3fe	bebê anjo: pele morena escura	anjo	bebê	conto	fadas	pele morena escura	rosto
 1f47c-1f3ff	bebê anjo: pele escura	anjo	bebê	conto	fadas	pele escura	rosto
-1f385-1f3fb	papai noel: pele clara	comemoração	festas	natal	noel	papai	pele clara
-1f385-1f3fc	papai noel: pele morena clara	comemoração	festas	natal	noel	papai	pele morena clara
-1f385-1f3fd	papai noel: pele morena	comemoração	festas	natal	noel	papai	pele morena
-1f385-1f3fe	papai noel: pele morena escura	comemoração	festas	natal	noel	papai	pele morena escura
-1f385-1f3ff	papai noel: pele escura	comemoração	festas	natal	noel	papai	pele escura
-1f936-1f3fb	mamãe noel: pele clara	comemoração	mamãe	natal	noel	pele clara	vovó
-1f936-1f3fc	mamãe noel: pele morena clara	comemoração	mamãe	natal	noel	pele morena clara	vovó
-1f936-1f3fd	mamãe noel: pele morena	comemoração	mamãe	natal	noel	pele morena	vovó
-1f936-1f3fe	mamãe noel: pele morena escura	comemoração	mamãe	natal	noel	pele morena escura	vovó
-1f936-1f3ff	mamãe noel: pele escura	comemoração	mamãe	natal	noel	pele escura	vovó
+1f385-1f3fb	Papai Noel: pele clara	comemoração	festas	natal	noel	papai	pele clara
+1f385-1f3fc	Papai Noel: pele morena clara	comemoração	festas	natal	noel	papai	pele morena clara
+1f385-1f3fd	Papai Noel: pele morena	comemoração	festas	natal	noel	papai	pele morena
+1f385-1f3fe	Papai Noel: pele morena escura	comemoração	festas	natal	noel	papai	pele morena escura
+1f385-1f3ff	Papai Noel: pele escura	comemoração	festas	natal	noel	papai	pele escura
+1f936-1f3fb	Mamãe Noel: pele clara	comemoração	mamãe	natal	noel	pele clara	vovó
+1f936-1f3fc	Mamãe Noel: pele morena clara	comemoração	mamãe	natal	noel	pele morena clara	vovó
+1f936-1f3fd	Mamãe Noel: pele morena	comemoração	mamãe	natal	noel	pele morena	vovó
+1f936-1f3fe	Mamãe Noel: pele morena escura	comemoração	mamãe	natal	noel	pele morena escura	vovó
+1f936-1f3ff	Mamãe Noel: pele escura	comemoração	mamãe	natal	noel	pele escura	vovó
 1f9d1-1f3fb-200d-1f384	noel: pele clara	chapéu	feliz	festas	gorro	mamãe	natal	noel	pele clara	pessoa
 1f9d1-1f3fc-200d-1f384	noel: pele morena clara	chapéu	feliz	festas	gorro	mamãe	natal	noel	pele morena clara	pessoa
 1f9d1-1f3fd-200d-1f384	noel: pele morena	chapéu	feliz	festas	gorro	mamãe	natal	noel	pele morena	pessoa
 1f9d1-1f3fe-200d-1f384	noel: pele morena escura	chapéu	feliz	festas	gorro	mamãe	natal	noel	pele morena escura	pessoa
 1f9d1-1f3ff-200d-1f384	noel: pele escura	chapéu	feliz	festas	gorro	mamãe	natal	noel	pele escura	pessoa
-1f9b8-1f3fb	super herói: pele clara	bem	boa	bom	herói	heroína	pele clara	super herói	super homem	superman	superpoder
-1f9b8-1f3fc	super herói: pele morena clara	bem	boa	bom	herói	heroína	pele morena clara	super herói	super homem	superman	superpoder
-1f9b8-1f3fd	super herói: pele morena	bem	boa	bom	herói	heroína	pele morena	super herói	super homem	superman	superpoder
-1f9b8-1f3fe	super herói: pele morena escura	bem	boa	bom	herói	heroína	pele morena escura	super herói	super homem	superman	superpoder
-1f9b8-1f3ff	super herói: pele escura	bem	boa	bom	herói	heroína	pele escura	super herói	super homem	superman	superpoder
-1f9b8-1f3fb-200d-2642-fe0f	homem super herói: pele clara	bom	herói	homem	homem super herói	pele clara	superpoder
-1f9b8-1f3fc-200d-2642-fe0f	homem super herói: pele morena clara	bom	herói	homem	homem super herói	pele morena clara	superpoder
-1f9b8-1f3fd-200d-2642-fe0f	homem super herói: pele morena	bom	herói	homem	homem super herói	pele morena	superpoder
-1f9b8-1f3fe-200d-2642-fe0f	homem super herói: pele morena escura	bom	herói	homem	homem super herói	pele morena escura	superpoder
-1f9b8-1f3ff-200d-2642-fe0f	homem super herói: pele escura	bom	herói	homem	homem super herói	pele escura	superpoder
-1f9b8-1f3fb-200d-2640-fe0f	super heroína: pele clara	boa	herói	heroína	mulher	pele clara	super heroína	superpoder
-1f9b8-1f3fc-200d-2640-fe0f	super heroína: pele morena clara	boa	herói	heroína	mulher	pele morena clara	super heroína	superpoder
-1f9b8-1f3fd-200d-2640-fe0f	super heroína: pele morena	boa	herói	heroína	mulher	pele morena	super heroína	superpoder
-1f9b8-1f3fe-200d-2640-fe0f	super heroína: pele morena escura	boa	herói	heroína	mulher	pele morena escura	super heroína	superpoder
-1f9b8-1f3ff-200d-2640-fe0f	super heroína: pele escura	boa	herói	heroína	mulher	pele escura	super heroína	superpoder
+1f9b8-1f3fb	super-herói: pele clara	bem	boa	bom	herói	heroína	pele clara	super herói	super homem	superman	superpoder
+1f9b8-1f3fc	super-herói: pele morena clara	bem	boa	bom	herói	heroína	pele morena clara	super herói	super homem	superman	superpoder
+1f9b8-1f3fd	super-herói: pele morena	bem	boa	bom	herói	heroína	pele morena	super herói	super homem	superman	superpoder
+1f9b8-1f3fe	super-herói: pele morena escura	bem	boa	bom	herói	heroína	pele morena escura	super herói	super homem	superman	superpoder
+1f9b8-1f3ff	super-herói: pele escura	bem	boa	bom	herói	heroína	pele escura	super herói	super homem	superman	superpoder
+1f9b8-1f3fb-200d-2642-fe0f	homem super-herói: pele clara	bom	herói	homem	homem super herói	pele clara	superpoder
+1f9b8-1f3fc-200d-2642-fe0f	homem super-herói: pele morena clara	bom	herói	homem	homem super herói	pele morena clara	superpoder
+1f9b8-1f3fd-200d-2642-fe0f	homem super-herói: pele morena	bom	herói	homem	homem super herói	pele morena	superpoder
+1f9b8-1f3fe-200d-2642-fe0f	homem super-herói: pele morena escura	bom	herói	homem	homem super herói	pele morena escura	superpoder
+1f9b8-1f3ff-200d-2642-fe0f	homem super-herói: pele escura	bom	herói	homem	homem super herói	pele escura	superpoder
+1f9b8-1f3fb-200d-2640-fe0f	super-heroína: pele clara	boa	herói	heroína	mulher	pele clara	super heroína	superpoder
+1f9b8-1f3fc-200d-2640-fe0f	super-heroína: pele morena clara	boa	herói	heroína	mulher	pele morena clara	super heroína	superpoder
+1f9b8-1f3fd-200d-2640-fe0f	super-heroína: pele morena	boa	herói	heroína	mulher	pele morena	super heroína	superpoder
+1f9b8-1f3fe-200d-2640-fe0f	super-heroína: pele morena escura	boa	herói	heroína	mulher	pele morena escura	super heroína	superpoder
+1f9b8-1f3ff-200d-2640-fe0f	super-heroína: pele escura	boa	herói	heroína	mulher	pele escura	super heroína	superpoder
 1f9b9-1f3fb	supervilão: pele clara	bandido	criminoso	mal	malvado	mau	pele clara	superpoder	supervilão	vilão
 1f9b9-1f3fc	supervilão: pele morena clara	bandido	criminoso	mal	malvado	mau	pele morena clara	superpoder	supervilão	vilão
 1f9b9-1f3fd	supervilão: pele morena	bandido	criminoso	mal	malvado	mau	pele morena	superpoder	supervilão	vilão
@@ -3999,7 +3999,7 @@ a7	seção	parágrafo	parte	símbolo
 1f9b2	careca	nenhum cabelo	quimioterapia	raspado	sem cabelo
 1f426-200d-1f525	fênix	fantasia	imortal	pássaro de fogo	reemergir	reencarnação	reencarnar	reincarnação	renascer	renascimento	reviver	transformação
 1facd	orca	baleia	marinho	oceano
-1facc	borboleta monarca	esperança	frágil	inseto	lagarta	metamorfose	migração	mudança	transformação
+1facc	borboleta-monarca	esperança	frágil	inseto	lagarta	metamorfose	migração	mudança	transformação
 1fabe	árvore seca	árvore sem folhas	inverno	seca
 1f34b-200d-1f7e9	lima	acidez	caipirinha	cítrica	cítrico	drink	fruta	limão	limonada	tequila	tropical	verde
 1fadd	picles	condimento	conserva	fermentar	pepino	problema	salmoura
@@ -4016,4 +4016,4 @@ a7	seção	parágrafo	parte	símbolo
 26d3-fe0f-200d-1f4a5	corrente quebrada	algema	corrente	liberdade	quebrada	quebrando	quebrar
 1fa8f	pá	buraco	cavar	pazinha
 1fadf	respingo	mancha	pingo	tinta
-1f1e8-1f1f6	bandeira: sark	bandeira
+1f1e8-1f1f6	bandeira: Sark	bandeira

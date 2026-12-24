@@ -95,7 +95,7 @@ internal object CalculationRules {
         val fresh = incoming.filter { it.key !in known }
         if (fresh.isEmpty()) { count(0, incoming.size, 0); return current }
         val all = (current + fresh).sortedByDescending { it.savedAt }
-        require(all.count { it.pinned } <= MAX_PINNED) { "Merge would exceed $MAX_PINNED pinned answers; replace this category or unpin some first" }
+        require(all.count { it.pinned } <= MAX_PINNED) { tr(R.string.calculator_merge_would_exceed_pinned_answers_replace, MAX_PINNED) }
         val next = bounded(all)
         val kept = next.mapTo(hashSetOf()) { it.key }
         count(fresh.count { it.key in kept }, incoming.size - fresh.size, current.count { it.key !in kept })

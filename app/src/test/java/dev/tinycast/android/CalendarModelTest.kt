@@ -226,7 +226,7 @@ class CalendarModelTest {
         assertEquals("Agenda\nQ&A\n\nWrap up", plain("<b>Agenda</b><br>Q&amp;A<br/><br><br>Wrap&nbsp;up"))
         assertEquals("• One\n• Two", plain("<ul><li>One</li><li>Two</li></ul>"))
         assertEquals("&lt;b&gt;", plain("&amp;lt;b&amp;gt; <br>"))
-        val hostile = MeetingDetails(" ", "<a ".repeat(200_000), listOf(MeetingGuest("B", "Accepted", false), MeetingGuest("A", "Accepted", true)), false)
+        val hostile = MeetingDetails(" ", "<a ".repeat(200_000), listOf(MeetingGuest("B", R.string.widgets_accepted, false), MeetingGuest("A", R.string.widgets_accepted, true)), false)
         assertTrue(hostile.notesCut); assertTrue(hostile.notes!!.length <= MeetingDetails.MAX_NOTES); assertNull(hostile.location)
         assertEquals(listOf("A", "B"), hostile.guests.map { it.name })
     }

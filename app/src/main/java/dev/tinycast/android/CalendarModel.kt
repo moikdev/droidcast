@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
@@ -87,13 +88,15 @@ internal class InstanceRow(
 
 /** One occurrence. Location, notes and guests are read only when its details open. */
 internal data class MeetingEvent(
-    val eventId: Long, val title: String, val allDay: Boolean,
+    val eventId: Long, private val name: String, val allDay: Boolean,
     /** Real instants in the device's zone. An all-day event runs from local midnight to local midnight. */
     val start: Long, val end: Long,
     /** The provider's own values, which are UTC midnights for an all-day event. */
     val instanceBegin: Long, val instanceEnd: Long,
-    val calendarId: Long, val calendarName: String, val color: Int, val link: MeetingLink?
+    val calendarId: Long, private val calendar: String, val color: Int, val link: MeetingLink?
 ) {
+    val title get() = name.ifEmpty { tr(R.string.widgets_no_title) }
+    val calendarName get() = calendar.ifBlank { tr(R.string.widgets_calendar) }
     /** A recurring series shares one event ID, so the occurrence's start is part of the identity. */
     val id get() = "$PREFIX$eventId:$instanceBegin"
 
@@ -112,9 +115,9 @@ internal data class MeetingEvent(
                 start = first.atStartOfDay(zone).toInstant().toEpochMilli()
                 end = maxOf(after, first.plusDays(1)).atStartOfDay(zone).toInstant().toEpochMilli()
             } else { start = row.begin; end = maxOf(row.end, row.begin) }
-            val title = row.title.orEmpty().trim().replace(Regex("\\s+"), " ").take(300).ifEmpty { "(No title)" }
-            return MeetingEvent(row.eventId, title, row.allDay, start, end, row.begin, row.end, row.calendarId,
-                row.calendarName.orEmpty().ifBlank { "Calendar" }, row.color, MeetingLink.detect(row.location, row.description))
+            val name = row.title.orEmpty().trim().replace(Regex("\\s+"), " ").take(300)
+            return MeetingEvent(row.eventId, name, row.allDay, start, end, row.begin, row.end, row.calendarId,
+                row.calendarName.orEmpty(), row.color, MeetingLink.detect(row.location, row.description))
         }
     }
 }
@@ -172,7 +175,7 @@ internal object Agenda {
     }
 }
 
-/** Patterns come from the device's language and 12/24-hour setting. */
+/** Patterns come from the shown language and the device's 12/24-hour setting. */
 internal class MeetingText(private val zone: ZoneId, locale: Locale, time: String, day: String, longDay: String) {
     private val time = formatter(time, locale)
     private val day = formatter(day, locale)
@@ -184,8 +187,8 @@ internal class MeetingText(private val zone: ZoneId, locale: Locale, time: Strin
     private fun time(value: Long): String = at(value).format(time)
 
     fun heading(date: LocalDate, now: Long): String = when (ChronoUnit.DAYS.between(at(now).toLocalDate(), date)) {
-        0L -> "Today, ${date.format(longDay)}"
-        1L -> "Tomorrow, ${date.format(longDay)}"
+        0L -> tr(R.string.widgets_today, date.format(longDay))
+        1L -> tr(R.string.widgets_tomorrow, date.format(longDay))
         else -> date.format(longDay)
     }
 
@@ -195,10 +198,10 @@ internal class MeetingText(private val zone: ZoneId, locale: Locale, time: Strin
         // An end at midnight belongs to the day before it.
         val last = at(maxOf(event.start, event.end - 1)).toLocalDate()
         return when {
-            event.allDay -> if (first == last) "All day" else "${first.format(day)} – ${last.format(day)}, all day"
+            event.allDay -> if (first == last) tr(R.string.widgets_all_day) else tr(R.string.widgets_all_day_2, first.format(day), last.format(day))
             event.start == event.end -> time(event.start)
             first == last -> "${time(event.start)} – ${time(event.end)}"
-            else -> "${first.format(day)}, ${time(event.start)} – ${at(event.end).toLocalDate().format(day)}, ${time(event.end)}"
+            else -> "${tr(R.string.widgets_date_and_time, first.format(day), time(event.start))} – ${tr(R.string.widgets_date_and_time, at(event.end).toLocalDate().format(day), time(event.end))}"
         }
     }
 
@@ -206,25 +209,27 @@ internal class MeetingText(private val zone: ZoneId, locale: Locale, time: Strin
     fun full(event: MeetingEvent): String {
         val first = at(event.start).toLocalDate()
         val oneDay = first == at(maxOf(event.start, event.end - 1)).toLocalDate()
-        return if (oneDay) "${first.format(longDay)}, ${hours(event).replaceFirstChar { if (event.allDay) it.lowercaseChar() else it }}" else hours(event)
+        return if (!oneDay) hours(event) else if (event.allDay) tr(R.string.widgets_all_day_3, first.format(longDay)) else tr(R.string.widgets_date_and_time, first.format(longDay), hours(event))
     }
 
     /** "Now" or "In 4 min" inside the last hour, rounded up so it never promises less time than there is. */
     fun countdown(event: MeetingEvent, now: Long): String? = when {
         event.allDay || event.end <= now -> null
-        event.start <= now -> "Now"
-        event.start - now <= 3_600_000 -> "In ${(event.start - now + 59_999) / 60_000} min"
+        event.start <= now -> tr(R.string.widgets_now)
+        event.start - now <= 3_600_000 -> ((event.start - now + 59_999) / 60_000).toInt().let { minutes -> trCount(R.plurals.widgets_in_min, minutes) }
         else -> null
     }
 
     fun summary(event: MeetingEvent, now: Long): String {
         val date = Agenda.day(event, now, zone)
-        val label = when (ChronoUnit.DAYS.between(at(now).toLocalDate(), date)) { 0L -> "Today"; 1L -> "Tomorrow"; else -> date.format(day) }
-        return if (event.allDay) "$label, all day" else "${countdown(event, now) ?: label}, ${time(event.start)}"
+        val label = when (ChronoUnit.DAYS.between(at(now).toLocalDate(), date)) { 0L -> tr(R.string.widgets_today_2); 1L -> tr(R.string.widgets_tomorrow_2); else -> date.format(day) }
+        return if (event.allDay) tr(R.string.widgets_all_day_3, label) else tr(R.string.widgets_date_and_time, countdown(event, now) ?: label, time(event.start))
     }
 }
 
-internal class MeetingGuest(val name: String, val response: String, val organizer: Boolean)
+internal class MeetingGuest(val name: String, @StringRes private val answer: Int, val organizer: Boolean) {
+    val response get() = tr(answer)
+}
 
 internal class MeetingDetails(location: String?, notes: String?, guests: List<MeetingGuest>, val repeats: Boolean) {
     val location = location?.trim()?.let { if (it.length > MAX_LOCATION) it.take(MAX_LOCATION) + "…" else it }?.ifEmpty { null }

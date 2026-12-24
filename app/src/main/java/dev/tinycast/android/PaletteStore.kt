@@ -422,7 +422,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    internal val calculations = CalculatorMemo { CalcClock(java.time.ZonedDateTime.now(), Languages.device.first(), android.text.format.DateFormat.is24HourFormat(getApplication())) }
+    internal val calculations = CalculatorMemo({ Languages.shown }) { CalcClock(java.time.ZonedDateTime.now(), Languages.device.first(), android.text.format.DateFormat.is24HourFormat(getApplication()), ShownDateLabels()) }
     internal var appView by mutableStateOf<AppView?>(null); private set
     internal fun showAppView(view: AppView) { appView = view; dialog = null; actionCommand = null; filter(view.title) }
     internal val shownAppView get() = appView?.takeIf { it.title == category }

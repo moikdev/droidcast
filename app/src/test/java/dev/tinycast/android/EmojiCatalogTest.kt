@@ -1,10 +1,12 @@
 package dev.tinycast.android
 
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import java.io.File
 
 class EmojiCatalogTest {
+    @get:Rule val english = EnglishText()
     private val entries = File("src/main/assets/emoji-catalog.tsv").useLines { EmojiCatalog.parse(it) }
     private fun search(q: String, filter: String = "All", favorites: Set<String> = emptySet(), recent: List<String> = emptyList()) = EmojiCatalog.search(entries, q, filter, favorites, recent)
 
@@ -69,6 +71,16 @@ class EmojiCatalogTest {
         assertEquals("🫫", first("cracking face"))
         assertEquals("🫱🏽‍🫲🏻", first("handshake: medium skin tone, light skin tone"))
         assertEquals("👍", first(":+1:"))
+    }
+
+    @Test fun peopleReadTheNameInTheirLanguageWithItsOwnSpelling() {
+        fun label(pack: String, glyph: String): String {
+            val terms = mutableMapOf<String, EmojiCatalog.Annotations>()
+            File("src/main/assets/emoji-keywords/$pack.tsv").useLines { EmojiCatalog.readKeywords(it, terms, shown = true) }
+            return File("src/main/assets/emoji-catalog.tsv").useLines { EmojiCatalog.parse(it, terms) }.single { it.glyph == glyph }.label
+        }
+        assertEquals("Katzengesicht", label("de", "🐱")); assertEquals("Flagge: Andorra", label("de", "🇦🇩")); assertEquals("ネコの顔", label("ja", "🐱"))
+        assertEquals("cat face", entries.single { it.glyph == "🐱" }.label)
     }
 
     @Test fun resolvesScriptAndRegionAndDeduplicatesPreferredLanguages() {

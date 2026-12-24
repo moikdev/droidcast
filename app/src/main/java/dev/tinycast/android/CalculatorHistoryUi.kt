@@ -1,6 +1,6 @@
 package dev.tinycast.android
 
-import android.text.format.DateUtils
+import android.text.format.DateFormat
 import android.view.KeyEvent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -41,8 +41,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
-private fun answers(count: Int) = if (count == 1) "1 saved answer" else "$count saved answers"
+private fun answers(count: Int) = trCount(R.plurals.calculator_saved_answers, count)
 
 @Composable
 internal fun CalculatorHistoryScreen(store: PaletteStore, copy: (String) -> Unit, close: () -> Unit) {
@@ -52,17 +55,18 @@ internal fun CalculatorHistoryScreen(store: PaletteStore, copy: (String) -> Unit
     when (page) {
         "clear" -> {
             val pinned = history.entries.count { it.pinned }
-            Shell("Clear history?", if (pinned == 0) "This deletes ${answers(history.entries.size)}." else "This deletes ${answers(history.entries.size)}, including $pinned pinned.",
-                ::list, backLabel = "Back") {
-                Text("You can’t undo this.", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
-                Choices(::list, "Clear all", "calc-history-confirm-clear", destructive = true) { history.clear(); list() }
+            Shell(tr(R.string.calculator_clear_history), if (pinned == 0) trCount(R.plurals.calculator_this_deletes_saved_answers, history.entries.size)
+                else trCount(R.plurals.calculator_this_deletes_saved_answers_including_pinned, history.entries.size, pinned),
+                ::list, backLabel = tr(R.string.back)) {
+                Text(tr(R.string.calculator_you_cant_undo_this), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
+                Choices(::list, tr(R.string.calculator_clear_all), "calc-history-confirm-clear", destructive = true) { history.clear(); list() }
             }
         }
-        "off" -> Shell("Turn off history?", "Answers you copy or use will no longer be saved.", ::list, backLabel = "Back") {
-            Text(if (history.entries.isEmpty()) "You have no saved answers. You can turn history on again at any time."
-                else "${answers(history.entries.size).replaceFirstChar { it.uppercase() }} will stay here until you delete ${if (history.entries.size == 1) "it" else "them"}. You can turn history on again at any time.",
+        "off" -> Shell(tr(R.string.calculator_turn_off_history), tr(R.string.calculator_answers_you_copy_or_use_will_no_longer_be), ::list, backLabel = tr(R.string.back)) {
+            Text(if (history.entries.isEmpty()) tr(R.string.calculator_you_have_no_saved_answers_you_can_turn)
+                else trCount(R.plurals.calculator_saved_answers_will_stay_here_until_you, history.entries.size),
                 color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
-            Choices(::list, "Turn off", "calc-history-confirm-off") { history.turnOn(false); list() }
+            Choices(::list, tr(R.string.calculator_turn_off), "calc-history-confirm-off") { history.turnOn(false); list() }
         }
         else -> HistoryList(store, copy, close) { page = it }
     }
@@ -91,21 +95,21 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
     val keyboard = LocalSoftwareKeyboardController.current
     val menus = LocalPaletteMenus.current
     var menu by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf<KeptText?>(null) }
     var searching by remember { mutableStateOf(false) }
     var input by remember { mutableStateOf(TextFieldValue(history.query, TextRange(history.query.length))) }
-    fun type(value: TextFieldValue) { input = value; if (value.text != history.query) { history.search(value.text); status = "" } }
+    fun type(value: TextFieldValue) { input = value; if (value.text != history.query) { history.search(value.text); status = null } }
     fun back() { if (history.query.isNotEmpty()) type(TextFieldValue("")) else close() }
 
     // Keys can arrive before the next frame, so each action reads the selection when it runs.
-    fun put(text: String, done: String) { copy(text); store.message = null; status = done }
-    fun copyAnswer() { history.current()?.let { put(it.copy, "Copied ${it.copy}") } }
-    fun copyCalculation() { history.current()?.let { put(it.calculation, "Copied ${it.calculation}") } }
+    fun put(text: String) { copy(text); store.message = null; status = KeptText(R.string.calculator_copied, text) }
+    fun copyAnswer() { history.current()?.let { put(it.copy) } }
+    fun copyCalculation() { history.current()?.let { put(it.calculation) } }
     fun useAgain() { history.current()?.let { store.filter("All"); store.search(it.question); close() } }
     fun pin() { history.current()?.let {
-        status = if (!history.togglePin(it)) "Unpin an answer first. Droidcast keeps up to ${CalculationRules.MAX_PINNED} pinned." else if (it.pinned) "Unpinned ${it.asked}" else "Pinned ${it.asked}"
+        status = if (!history.togglePin(it)) KeptText(R.string.calculator_unpin_an_answer_first_droidcast_keeps_up_to, CalculationRules.MAX_PINNED) else if (it.pinned) KeptText(R.string.calculator_unpinned, it.asked) else KeptText(R.string.calculator_pinned, it.asked)
     } }
-    fun delete() { history.current()?.let { history.delete(it); status = "Deleted ${it.asked}" } }
+    fun delete() { history.current()?.let { history.delete(it); status = KeptText(R.string.calculator_deleted, it.asked) } }
 
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val imeVisible = WindowInsets.isImeVisible
@@ -165,15 +169,15 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
         val wide = LocalPaletteWide.current
         val reflow = !wide || LocalDensity.current.fontScale > 1.3f
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(close, Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
+            IconButton(close, Modifier.size(48.dp).semantics { contentDescription = tr(R.string.back_to_commands) }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
             Spacer(Modifier.width(2.dp))
             BasicTextField(input, ::type, Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); keyboardRequested = true } }
-                .semantics { contentDescription = "Search calculator history" }.testTag("calc-history-search"),
+                .semantics { contentDescription = tr(R.string.calculator_search_calculator_history) }.testTag("calc-history-search"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = keyboardRequested), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    if (input.text.isEmpty()) Text("Search history…", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner()
+                    if (input.text.isEmpty()) Text(tr(R.string.calculator_search_history), color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner()
                 } })
             SearchClearButton(input.text.isNotEmpty(), store, "calc-history-search-clear", { true }) { type(TextFieldValue("")) }
             if (wide) SearchKeyboardButton(imeVisible, store to windowFocused, "calc-history-keyboard", focus, searching, current = { menus.current == null }) { keyboardRequested = it }
@@ -182,9 +186,9 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
         if (results.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             val (message, hint) = when {
-                history.entries.isNotEmpty() -> "No matching answers" to "Search looks at questions and answers."
-                history.enabled -> "No saved answers yet" to "Answers you copy or use from the calculator appear here."
-                else -> "Calculator history is off" to "Answers you copy or use are not saved."
+                history.entries.isNotEmpty() -> tr(R.string.calculator_no_matching_answers) to tr(R.string.calculator_search_looks_at_questions_and_answers)
+                history.enabled -> tr(R.string.calculator_no_saved_answers_yet) to tr(R.string.calculator_answers_you_copy_or_use_from_the_calculator)
+                else -> tr(R.string.calculator_calculator_history_is_off) to tr(R.string.calculator_answers_you_copy_or_use_are_not_saved)
             }
             Text(message, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.testTag("calc-history-empty").semantics { liveRegion = LiveRegionMode.Polite })
             Text(hint, fontSize = 12.sp, textAlign = TextAlign.Center, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp))
@@ -192,37 +196,37 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("calc-history-list"), list, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
             if (!history.enabled) item(key = "notice") {
                 Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("History is off. New answers are not saved.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f).testTag("calc-history-off"))
+                    Text(tr(R.string.calculator_history_is_off_new_answers_are_not_saved), color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f).testTag("calc-history-off"))
                     TurnOn(history)
                 }
             }
             itemsIndexed(results, key = { _, item -> item.key }) { i, item ->
-                if (i == 0 && item.pinned) Heading("Pinned")
-                else if (!item.pinned && (i == 0 || results[i - 1].pinned)) Heading("Recent")
+                if (i == 0 && item.pinned) Heading(tr(R.string.calculator_pinned_2))
+                else if (!item.pinned && (i == 0 || results[i - 1].pinned)) Heading(tr(R.string.calculator_recent))
                 AnswerRow(item, i, i == index, reflow, { history.selected = i; copyAnswer() }) { history.selected = i; menu = true }
             }
         }
         HorizontalDivider(color = PaletteTheme.separator)
-        val text = status.ifEmpty { if (wide && history.entries.isNotEmpty()) answers(history.entries.size) else "" }
+        val text = status?.text ?: run { if (wide && history.entries.isNotEmpty()) answers(history.entries.size) else "" }
         PaletteFooter(metadata = { modifier ->
             // The live region must exist before a copy, or TalkBack stays silent about it.
             Text(text, modifier.then(if (text.isEmpty()) Modifier.height(1.dp) else Modifier).semantics { liveRegion = LiveRegionMode.Polite }.testTag("calc-history-status"),
                 color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }) {
             Box {
-                PaletteActionCapsule("Copy answer", ::copyAnswer, { menu = true }, "calc-history-copy", "calc-history-actions", compact = !wide, enabled = selected != null, actionsEnabled = true)
+                PaletteActionCapsule(tr(R.string.calculator_copy_answer), ::copyAnswer, { menu = true }, "calc-history-copy", "calc-history-actions", compact = !wide, enabled = selected != null, actionsEnabled = true)
                 val on = selected != null
                 val enter = KeyEvent.KEYCODE_ENTER
                 PaletteChoiceMenu(menu, { menu = false }, listOf(
-                    PaletteChoice("calc-copy-answer", "Copy answer", enabled = on, shortcut = listOf("↵"), icon = "clipboard") { copyAnswer() },
-                    PaletteChoice("calc-copy-calculation", "Copy question and answer", enabled = on, shortcut = listOf("Ctrl", "Shift", "↵"), icon = "clipboard", chord = KeyChord(enter, ShortcutRules.CTRL or ShortcutRules.SHIFT)) { copyCalculation() },
-                    PaletteChoice("calc-use-again", "Use again", enabled = on, shortcut = listOf("Ctrl", "↵"), icon = "calculator", chord = KeyChord(enter, ShortcutRules.CTRL)) { useAgain() },
-                    PaletteChoice("calc-pin", if (selected?.pinned == true) "Unpin" else "Pin", enabled = on, shortcut = listOf("Ctrl", "D"), icon = "pin", separator = true, chord = KeyChord(KeyEvent.KEYCODE_D, ShortcutRules.CTRL)) { pin() },
-                    PaletteChoice("calc-delete", "Delete", enabled = on, icon = "trash") { delete() },
-                    PaletteChoice("calc-clear", "Clear all…", enabled = history.entries.isNotEmpty(), icon = "trash", separator = true) { show("clear") },
-                    if (history.enabled) PaletteChoice("calc-turn-off", "Turn off history…", icon = "settings") { show("off") }
-                    else PaletteChoice("calc-turn-on", "Turn on history", icon = "settings") { history.turnOn(true) }
-                ), title = selected?.asked ?: "Calculator history", returnFocus = focus, searchable = true)
+                    PaletteChoice("calc-copy-answer", tr(R.string.calculator_copy_answer), enabled = on, shortcut = listOf("↵"), icon = "clipboard") { copyAnswer() },
+                    PaletteChoice("calc-copy-calculation", tr(R.string.calculator_copy_question_and_answer), enabled = on, shortcut = listOf("Ctrl", "Shift", "↵"), icon = "clipboard", chord = KeyChord(enter, ShortcutRules.CTRL or ShortcutRules.SHIFT)) { copyCalculation() },
+                    PaletteChoice("calc-use-again", tr(R.string.calculator_use_again), enabled = on, shortcut = listOf("Ctrl", "↵"), icon = "calculator", chord = KeyChord(enter, ShortcutRules.CTRL)) { useAgain() },
+                    PaletteChoice("calc-pin", if (selected?.pinned == true) tr(R.string.calculator_unpin) else tr(R.string.calculator_pin), enabled = on, shortcut = listOf("Ctrl", "D"), icon = "pin", separator = true, chord = KeyChord(KeyEvent.KEYCODE_D, ShortcutRules.CTRL)) { pin() },
+                    PaletteChoice("calc-delete", tr(R.string.delete), enabled = on, icon = "trash") { delete() },
+                    PaletteChoice("calc-clear", tr(R.string.calculator_clear_all_2), enabled = history.entries.isNotEmpty(), icon = "trash", separator = true) { show("clear") },
+                    if (history.enabled) PaletteChoice("calc-turn-off", tr(R.string.calculator_turn_off_history_2), icon = "settings") { show("off") }
+                    else PaletteChoice("calc-turn-on", tr(R.string.calculator_turn_on_history), icon = "settings") { history.turnOn(true) }
+                ), title = selected?.asked ?: tr(R.string.calculator_calculator_history), returnFocus = focus, searchable = true)
             }
         }
     }
@@ -230,7 +234,7 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
 
 @Composable
 private fun TurnOn(history: CalculatorHistory) =
-    TextButton({ history.turnOn(true) }, Modifier.heightIn(min = 48.dp).testTag("calc-history-turn-on")) { Text("Turn on") }
+    TextButton({ history.turnOn(true) }, Modifier.heightIn(min = 48.dp).testTag("calc-history-turn-on")) { Text(tr(R.string.calculator_turn_on)) }
 
 @Composable
 private fun Heading(text: String) = Text(text, color = PaletteTheme.secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium,
@@ -239,16 +243,19 @@ private fun Heading(text: String) = Text(text, color = PaletteTheme.secondary, f
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AnswerRow(item: SavedCalculation, position: Int, active: Boolean, reflow: Boolean, run: () -> Unit, actions: () -> Unit) {
-    val date = DateUtils.formatDateTime(LocalContext.current, item.savedAt,
-        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+    val context = LocalContext.current
+    val date = remember(item.savedAt, Languages.shown) {
+        val pattern = DateFormat.getBestDateTimePattern(Languages.locale, if (DateFormat.is24HourFormat(context)) "yMMMdHm" else "yMMMdhma")
+        DateTimeFormatter.ofPattern(pattern, Languages.locale).format(Instant.ofEpochMilli(item.savedAt).atZone(ZoneId.systemDefault()))
+    }
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     @Composable fun Saved(modifier: Modifier) = Text(date, modifier, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp)
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if (active) PaletteTheme.selection else if (hovered) PaletteTheme.hover else Color.Transparent)
-        .hoverable(interaction).combinedClickable(onClick = run, onClickLabel = "Copy answer", onLongClick = actions, onLongClickLabel = "Open actions", role = Role.Button)
+        .hoverable(interaction).combinedClickable(onClick = run, onClickLabel = tr(R.string.calculator_copy_answer), onLongClick = actions, onLongClickLabel = tr(R.string.open_actions), role = Role.Button)
         .padding(horizontal = 8.dp, vertical = 8.dp)
-        .semantics(mergeDescendants = true) { selected = active; contentDescription = "${item.asked}. Answer ${item.answer}. Saved $date" + if (item.pinned) ". Pinned" else "" }
+        .semantics(mergeDescendants = true) { selected = active; contentDescription = if (item.pinned) tr(R.string.calculator_answer_pinned, item.asked, item.answer, date) else tr(R.string.calculator_answer_spoken, item.asked, item.answer, date) }
         .testTag("calc-history-$position"), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(item.asked, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

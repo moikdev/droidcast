@@ -6,9 +6,11 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class WidgetsTest {
+    @get:Rule val english = EnglishText()
     private fun row(vararg slots: Pair<String, Int>) = WidgetLayout(slots.map { WidgetSlot(it.first, it.second) })
     private fun WidgetLayout.spans() = slots.map { it.span }
     private fun WidgetLayout.ids() = slots.map { it.id }

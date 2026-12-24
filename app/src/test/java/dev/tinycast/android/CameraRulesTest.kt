@@ -6,9 +6,11 @@ import androidx.camera.core.CameraSelector.LENS_FACING_FRONT
 import androidx.camera.core.CameraSelector.LENS_FACING_UNKNOWN
 import androidx.camera.core.CameraState
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class CameraRulesTest {
+    @get:Rule val english = EnglishText()
     @Test fun saysTheReasonTheUserCanActOnFirst() {
         fun before(granted: Boolean = true, blocked: Boolean = false, off: Boolean = false, cameras: Int = 2) =
             CameraRules.beforeOpening(granted, blocked, off, cameras)

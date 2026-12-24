@@ -50,39 +50,37 @@ internal fun SystemActionScreen(action: SystemAction, close: () -> Unit) {
     val granted = remember(resumes, focused, MenuSearch.service) { access.granted(activity) }
     val stalled = access == ActionAccess.SERVICE && KeyboardServiceConsent.read(activity, MenuSearchService::class.java) == KeyboardConsent.APPROVED
     val summary = when {
-        granted -> "Access is on. You can run this now."
-        stalled -> "Android has not started this service. Turn it off and on again."
-        else -> "This needs access that is off."
+        granted -> tr(R.string.widgets_access_is_on_you_can_run_this_now)
+        stalled -> tr(R.string.widgets_android_has_not_started_this_service_turn_it)
+        else -> tr(R.string.widgets_this_needs_access_that_is_off)
     }
     Shell(action.title, summary, close, footer = {
         if (granted) Button(onClick = { SystemActions.run(activity, action) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("system-action-run")) { Text(action.title) }
         else Button(onClick = {
             try { activity.startActivity(access.settings(activity)) }
-            catch (_: ActivityNotFoundException) { activity.store.message = "This device has no settings page for this access." }
-        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("system-action-enable")) { Text(if (access == ActionAccess.SERVICE) "Open accessibility settings" else "Open Android settings") }
+            catch (_: ActivityNotFoundException) { activity.store.message = tr(R.string.widgets_this_device_has_no_settings_page_for_this) }
+        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("system-action-enable")) { Text(if (access == ActionAccess.SERVICE) tr(R.string.open_accessibility_settings) else tr(R.string.widgets_open_android_settings)) }
     }) {
         explanation(action).forEach { Text(it, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(bottom = 12.dp)) }
     }
 }
 
-private const val BLOCKED = "You can turn it off there at any time. If the switch is blocked, open App info for Droidcast, choose the menu at the top, then “Allow restricted settings”."
-
 private fun explanation(action: SystemAction): List<String> = when (action.access) {
     ActionAccess.DO_NOT_DISTURB -> listOf(
-        "Android asks you to allow this once. In Android settings, choose Droidcast and allow Do Not Disturb access. Newer Android versions call it Modes access. You can remove it there at any time.",
-        "Droidcast turns Do Not Disturb on or off only when you run this command. The people and apps you let through in Android still get through."
+        tr(R.string.widgets_android_asks_you_to_allow_this_once_in),
+        tr(R.string.widgets_droidcast_turns_do_not_disturb_on_or_off)
     )
     ActionAccess.NOTIFICATIONS -> listOf(
-        "Android lets an app dismiss notifications only if it may also read them. That is a lot of access for one command, so leave it off if you do not need this.",
-        "Droidcast connects only while this command runs. It checks which notifications can be cleared, clears them and disconnects. It does not look at what they say, and saves, logs and sends nothing.",
-        "The same access also covers Do Not Disturb. Droidcast changes that only when you run Toggle Do Not Disturb.",
-        "In Android settings, choose “Droidcast dismiss notifications” and allow it. $BLOCKED"
+        tr(R.string.widgets_android_lets_an_app_dismiss_notifications),
+        tr(R.string.widgets_droidcast_connects_only_while_this_command),
+        tr(R.string.widgets_the_same_access_also_covers_do_not_disturb),
+        tr(R.string.widgets_in_android_settings_choose_droidcast_dismiss)
     )
     else -> listOf(
-        if (action == SystemAction.LOCK_SCREEN) "Android lets an app lock the screen only through an accessibility service."
-        else "Android lets an app open the power menu only through an accessibility service. Restart and shut down are choices in that menu. Nothing happens until you choose one.",
-        "Droidcast uses “Droidcast app actions”, the service that Search app actions also uses. It can read the screen, but does so only when you run Search app actions. This command reads nothing.",
-        "In Android settings, choose “Droidcast app actions” and turn it on. $BLOCKED"
+        if (action == SystemAction.LOCK_SCREEN) tr(R.string.widgets_android_lets_an_app_lock_the_screen_only)
+        else tr(R.string.widgets_android_lets_an_app_open_the_power_menu_only),
+        tr(R.string.widgets_droidcast_uses_droidcast_app_actions_the),
+        tr(R.string.widgets_in_android_settings_choose_droidcast_app)
     )
 }
 
@@ -97,17 +95,17 @@ private fun SetVolume(activity: MainActivity, close: () -> Unit) {
     var ready by remember { mutableStateOf(false) }
     LaunchedEffect(ready) { if (ready) focus.requestFocus() }
     fun submit() { VolumeLevel.parse(value.text)?.let { SystemActions.setVolume(activity, it) } ?: run { error = true } }
-    Shell("Set volume", "Media volume is $current% now.", close, footer = {
+    Shell(tr(R.string.widgets_set_volume), tr(R.string.widgets_media_volume_is_now, current), close, footer = {
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel", color = PaletteTheme.secondary) }
+        TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr(R.string.cancel), color = PaletteTheme.secondary) }
         Spacer(Modifier.width(8.dp))
-        Button(onClick = ::submit, modifier = Modifier.heightIn(min = 48.dp).testTag("volume-set")) { Text("Set volume") }
+        Button(onClick = ::submit, modifier = Modifier.heightIn(min = 48.dp).testTag("volume-set")) { Text(tr(R.string.widgets_set_volume)) }
     }) {
-        OutlinedTextField(value, { if (it.text != value.text) error = false; value = it }, label = { Text("Volume, 0 to 100", fontSize = 12.sp) }, suffix = { Text("%") },
+        OutlinedTextField(value, { if (it.text != value.text) error = false; value = it }, label = { Text(tr(R.string.widgets_volume_0_to_100), fontSize = 12.sp) }, suffix = { Text("%") },
             singleLine = true, isError = error, shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { submit() }),
             modifier = Modifier.paletteFocusBookmark().focusRequester(focus).onGloballyPositioned { ready = true }.fillMaxWidth().testTag("volume-field"))
-        if (error) Text("Type a whole number from 0 to 100.", color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,
+        if (error) Text(tr(R.string.widgets_type_a_whole_number_from_0_to_100), color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,
             modifier = Modifier.padding(top = 8.dp).testTag("volume-error").semantics { liveRegion = LiveRegionMode.Polite })
     }
 }

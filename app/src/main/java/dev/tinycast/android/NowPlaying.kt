@@ -120,20 +120,20 @@ internal fun nowPlayingFace(scope: WidgetScope): WidgetFace {
     val context = LocalContext.current
     val source = remember { NowPlaying(context.applicationContext) }
     WhileShown { source.follow() }
-    val settings = WidgetAction("Widget settings", "settings") { scope.openSettings() }
+    val settings = WidgetAction(tr(R.string.widgets_widget_settings), "settings") { scope.openSettings() }
     val track = when (val playback = source.playback) {
-        Playback.Loading -> return WidgetFace("Loading", listOf(settings)) { WidgetStatus("music", "Now Playing", "Loading…") }
-        Playback.NoAccess -> return WidgetFace("Needs access", listOf(WidgetAction("Review access", "settings") { scope.openSettings() })) { WidgetStatus("music", "Now Playing", "Needs access. Tap to review.") }
-        Playback.Idle -> return WidgetFace("Nothing is playing", listOf(settings)) { WidgetStatus("music", "Now Playing", "Nothing is playing") }
+        Playback.Loading -> return WidgetFace(tr(R.string.widgets_loading), listOf(settings)) { WidgetStatus("music", tr(R.string.widgets_now_playing), tr(R.string.loading)) }
+        Playback.NoAccess -> return WidgetFace(tr(R.string.widgets_needs_access), listOf(WidgetAction(tr(R.string.widgets_review_access), "settings") { scope.openSettings() })) { WidgetStatus("music", tr(R.string.widgets_now_playing), tr(R.string.widgets_needs_access_tap_to_review)) }
+        Playback.Idle -> return WidgetFace(tr(R.string.widgets_nothing_is_playing), listOf(settings)) { WidgetStatus("music", tr(R.string.widgets_now_playing), tr(R.string.widgets_nothing_is_playing)) }
         is Playback.Track -> playback
     }
     val app = scope.store.apps.ofThisProfile().firstOrNull { it.keywords == track.app }
-    val open = app?.let { WidgetAction("Open ${it.title}", "app") { scope.run(it) } }
-    val toggle = WidgetAction(if (track.playing) "Pause" else "Play", "command") { track.toggle() }.takeIf { track.canToggle }
-    val actions = listOfNotNull(toggle, WidgetAction("Next track", "arrow") { track.skip() }.takeIf { track.canSkip },
-        WidgetAction("Previous track", "back") { track.previous() }.takeIf { track.canReturn }, open, settings)
+    val open = app?.let { WidgetAction(tr(R.string.widgets_open, it.title), "app") { scope.run(it) } }
+    val toggle = WidgetAction(if (track.playing) tr(R.string.widgets_pause) else tr(R.string.widgets_play), "command") { track.toggle() }.takeIf { track.canToggle }
+    val actions = listOfNotNull(toggle, WidgetAction(tr(R.string.widgets_next_track), "arrow") { track.skip() }.takeIf { track.canSkip },
+        WidgetAction(tr(R.string.widgets_previous_track), "back") { track.previous() }.takeIf { track.canReturn }, open, settings)
     val by = listOfNotNull(track.artist.ifEmpty { null }, app?.title).joinToString(" · ")
-    return WidgetFace(listOf(track.title, by, if (track.playing) "Playing" else "Paused").filter { it.isNotEmpty() }.joinToString(". "), actions) {
+    return WidgetFace(listOf(track.title, by, if (track.playing) tr(R.string.widgets_playing) else tr(R.string.widgets_paused)).filter { it.isNotEmpty() }.joinToString(". "), actions) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (track.art != null && scope.room >= 220.dp) Image(track.art, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(6.dp)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
