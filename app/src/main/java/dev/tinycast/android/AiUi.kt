@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.ui.ExperimentalComposeUiApi::class)
 
 package dev.tinycast.android
 
@@ -38,10 +38,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -186,12 +188,20 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
             if (config == null) Button(onClick = { go("ai-setup") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-set-up")) { Text("Set up AI") }
             else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LaunchedEffect(Unit) { if (chat.messages.isEmpty()) runCatching { focus.requestFocus() } }
-                OutlinedTextField(ai.draft, { ai.draft = it; ai.problem = null }, placeholder = { Text("Message", fontSize = 14.sp) }, maxLines = 5,
+                val view = LocalView.current
+                var typed by remember { mutableStateOf(TextFieldValue()) }
+                val message = typed.takeIf { it.text == ai.draft } ?: TextFieldValue(ai.draft, TextRange(ai.draft.length))
+                // Enter sends and Shift+Enter adds a line. A touch keyboard inserts text instead of sending this key.
+                fun send(it: KeyEvent): Boolean {
+                    if ((it.key != Key.Enter && it.key != Key.NumPadEnter) || it.isShiftPressed || it.isAltPressed) return false
+                    if (it.type == KeyEventType.KeyDown) ai.send()
+                    return true
+                }
+                OutlinedTextField(message, { typed = it; if (it.text != ai.draft) { ai.draft = it.text; ai.problem = null } }, placeholder = { Text("Message", fontSize = 14.sp) }, maxLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
-                    modifier = Modifier.weight(1f).paletteFocusBookmark(focus).testTag("ai-input").semantics { contentDescription = "Message" }.onPreviewKeyEvent {
-                        // Enter sends and Shift+Enter adds a line. A touch keyboard inserts text instead of sending this key.
-                        if (it.key == Key.Enter && !it.isShiftPressed && !it.isAltPressed) { if (it.type == KeyEventType.KeyDown) ai.send(); true } else false
-                    })
+                    modifier = Modifier.weight(1f).paletteFocusBookmark(focus).testTag("ai-input").semantics { contentDescription = "Message" }
+                        // Gboard turns Enter into a line break before the field sees the key. Text being converted keeps its Enter.
+                        .onPreInterceptKeyBeforeSoftKeyboard { !message.isConverting(view) && send(it) }.onPreviewKeyEvent(::send))
                 if (chat.replying) Button(onClick = ai::stop, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text("Stop") }
                 else Button(onClick = ai::send, enabled = ai.draft.isNotBlank(), modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text("Send") }
             }

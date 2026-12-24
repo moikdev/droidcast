@@ -250,7 +250,7 @@ class AiDeviceTest {
         compose.waitForIdle()
         field("ai-address").assertTextContains("https://api.anthropic.com", substring = true)
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_ESCAPE)
-        compose.waitUntil(5000) { store.dialog == null }
+        compose.waitUntil(5000) { store.dialog == null }; compose.waitForIdle()
         run("ai-setup")
         field("ai-address").assertTextContains(address); field("ai-model").assertTextContains("mock-chat")
         field("ai-key").assertTextContains("A key is saved", substring = true)
@@ -261,7 +261,7 @@ class AiDeviceTest {
         beforeModels = { asked.countDown(); release.await(10, TimeUnit.SECONDS) }
         field("ai-models").performClick()
         assertTrue(asked.await(10, TimeUnit.SECONDS))
-        compose.onNodeWithTag("inline-back").performClick()
+        compose.onNodeWithTag("inline-back").performClick(); compose.waitForIdle()
         run("ai-setup"); release.countDown()
         Thread.sleep(500); compose.waitForIdle()
         compose.onNodeWithTag("ai-setup-busy").assertDoesNotExist()
@@ -283,7 +283,8 @@ class AiDeviceTest {
         press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
         assertEquals("One\n", ai.draft); assertTrue(requests.isEmpty())
         answer("Sent."); press(KeyEvent.KEYCODE_ENTER)
-        shows("ai-answer", "Sent."); assertEquals("", ai.draft)
+        assertEquals("Enter did not send", "", ai.draft)
+        shows("ai-answer", "Sent.")
         press(KeyEvent.KEYCODE_ESCAPE)
         compose.waitUntil(5000) { store.dialog == null }
         run("ai-fix"); requests.clear()
