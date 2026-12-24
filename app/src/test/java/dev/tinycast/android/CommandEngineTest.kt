@@ -119,6 +119,27 @@ class CommandEngineTest {
         assertEquals("Add search folder", find("a s", named("Raycast Store"), named("Droidcast preferences"), named("Assistant"), named("Add search folder")).first())
         assertEquals("Annual Report.pdf", find("a r", named("archive.zip"), named("calendar.ics"), named("Annual Report.pdf")).first())
     }
+    @Test fun joinedWordsRankAboveScatteredLetters() {
+        assertTrue(CommandSearch.score("quicklink", "My quick link") > CommandSearch.score("quicklink", "Quickly link"))
+        // The first place it could match is inside a word; the next one counts.
+        assertEquals(CommandSearch.score("ab", "x a b"), CommandSearch.score("ab", "xa b a b") + 3)
+        // A match can begin inside one that failed.
+        assertEquals(497, CommandSearch.score("aab", "a aa b"))
+    }
+    @Test fun wordsStartAfterAccentsAndRareLettersCorrectly() {
+        fun joined(query: String, text: String) = CommandSearch.score(query, text) in 350..499
+        assertFalse("An accent is part of its word", joined("stapp", "te\u0301st app"))
+        assertFalse("So is a vowel sign", joined("\u092C\u0910", "\u0915\u093F\u0924\u093E\u092C \u0910\u092A"))
+        assertFalse("So is a letter outside the basic plane", joined("bcdef", "\uD835\uDC1Abc def"))
+        assertFalse("Two such letters are initials", joined("\uD801\uDC28 \uD801\uDC29", "\uD801\uDC28\uD801\uDC29x"
+            .replaceFirst("\uD801\uDC28", "- \uD801\uDC28")))
+        assertTrue(joined("te\u0301stapp", "te\u0301st app"))
+    }
+    @Test(timeout = 5000) fun longQueriesAndTextStayLinear() {
+        val text = "a ".repeat(500_000)
+        assertEquals(-1, CommandSearch.score("a".repeat(20_000) + "b", text))
+        assertEquals(-1, CommandSearch.score("aa ".repeat(20_000) + "b", text))
+    }
     @Test(timeout = 5000) fun longTextIsSearchedQuickly() {
         val text = "a ".repeat(50_000)
         repeat(20) { CommandSearch.score("a".repeat(200) + "b", text) }
