@@ -54,6 +54,14 @@ class ExtensionAiTest {
         assertThrows(kotlinx.coroutines.CancellationException::class.java) { extensionAiProblem(kotlinx.coroutines.CancellationException(), host) }
     }
 
+    @Test fun aNameCannotHideOrTurnAroundWhoReceivesTheText() {
+        val question = extensionAiQuestion("Notes\u202E\nhelper" + "x".repeat(200), "proxy.example")
+        val name = "Notes[U+202E][U+000A]helper" + "x".repeat(87)
+        assertEquals("Let $name use your AI?", question.title)
+        assertTrue(question.message, question.message.startsWith("$name wants to send text to proxy.example, "))
+        assertTrue(question.cautious); assertEquals("Cancel", question.dismiss)
+    }
+
     @Test fun consentBelongsToOneProviderAndAddress() {
         val openAi = config(AiProvider.OPENAI)
         assertEquals("OpenAI", openAi.receiver)
