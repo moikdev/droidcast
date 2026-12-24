@@ -137,6 +137,17 @@ class AiClientTest {
         assertEquals(listOf("A"), seen)
     }
 
+    @Test fun aStoppedReplyIsNotReportedAsCutOff() = runBlocking {
+        respond { out, _ -> out.head(); out.send("data: {\"choices\":[{\"delta\":{\"content\":\"A\"}}]}\n\n") }
+        val ended = CompletableDeferred<Throwable>()
+        launch(Dispatchers.Default) {
+            val asked = coroutineContext.job
+            try { client().reply(request) { Thread.sleep(200); asked.cancel() } } catch (failure: Throwable) { ended.complete(failure) }
+        }
+        val failure = withTimeout(5000) { ended.await() }
+        assertTrue(failure.toString(), failure is CancellationException)
+    }
+
     @Test fun listsModels() = runBlocking {
         respond { out, _ -> out.head(type = "application/json"); out.send("{\"data\":[{\"id\":\"mock-small\"}]}") }
         assertEquals(listOf("mock-small"), client().models().map { it.id })
