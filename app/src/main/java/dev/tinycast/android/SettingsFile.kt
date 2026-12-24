@@ -54,6 +54,7 @@ internal class SettingsFile(private val context: Context, private val directory:
     private data class Saved(val uri: String? = null, val name: String = "", val base: MirroredSettings = emptyMap(),
                              val writing: String? = null, val candidate: String? = null, val announced: String? = null)
 
+    /** True once the first operation is over. Until then [status] says nothing about the file. */
     var loaded by mutableStateOf(false); private set
     var status by mutableStateOf<SettingsFileStatus>(SettingsFileStatus.Off); private set
     var question by mutableStateOf<SettingsFileQuestion?>(null); private set
@@ -73,6 +74,7 @@ internal class SettingsFile(private val context: Context, private val directory:
     private val stateFile = AtomicFile(File(directory, "state.json"))
     private val historyFile = AtomicFile(File(directory, "history.json"))
     private var saved = Saved()
+    private var restored = false
     private var names = CommandNames()
     private var visible = WeakReference<PaletteStore>(null)
     private var pending: Job? = null
@@ -117,7 +119,7 @@ internal class SettingsFile(private val context: Context, private val directory:
     fun checkNow() = perform { sync() }
     fun resolve(side: SettingsSide) { val shown = (status as? SettingsFileStatus.Conflict)?.changes ?: return; perform { sync(side, shown) } }
     /** For a file whose contents can't be used. */
-    fun replaceUnusable() = perform { if (stillSeen(uri(), name)) replace() else sync() }
+    fun replaceUnusable() = perform { if (stillSeen(uri(), name)) { rememberAppChange(readApp().first); replace() } else sync() }
     fun turnOff() = perform {
         if (pending?.isActive == true) { pending?.cancel(); runCatching { sync() }.onFailure { if (it is CancellationException) throw it } }
         dropCandidate()
@@ -156,7 +158,7 @@ internal class SettingsFile(private val context: Context, private val directory:
             catch (e: SettingsFileError) { issues = emptyList(); seen = fetched; status = SettingsFileStatus.Unusable(e.message!!) }
             catch (e: SettingsFileUnavailable) { status = SettingsFileStatus.Unavailable(e.message!!) }
             catch (_: java.io.IOException) { status = SettingsFileStatus.Unavailable("Droidcast could not save its own record of the file. Check available storage, then try again.") }
-            finally { busy = false }
+            finally { loaded = true; busy = false }
         }
     }
     private suspend fun syncAndAnnounce() {
@@ -183,18 +185,22 @@ internal class SettingsFile(private val context: Context, private val directory:
 
     private suspend fun examine() {
         val uri = Uri.parse(saved.candidate ?: return)
+        val called: String
         try {
-            val called = displayName(uri)
+            called = displayName(uri)
             if (!writable(uri)) throw SettingsFileUnavailable("$called is read-only, so Droidcast can't keep settings in it. Choose another file.")
             val (app, links) = readApp()
             question = try {
                 val text = read(uri, called)
-                if (text.isBlank()) return adopt(uri, called, replace = true)
-                val plan = plan(app.mirrored(), app, text, links)
-                SettingsFileQuestion(called, SettingsFileSchema.changes(app.mirrored(), plan.settings.mirrored()), plan.issues, null)
+                if (text.isBlank()) null else {
+                    val plan = plan(app.mirrored(), app, text, links)
+                    SettingsFileQuestion(called, SettingsFileSchema.changes(app.mirrored(), plan.settings.mirrored()), plan.issues, null)
+                }
             } catch (e: SettingsFileError) { SettingsFileQuestion(called, emptyList(), emptyList(), e.message) }
             seen = fetched
-        } catch (e: SettingsFileUnavailable) { dropCandidate(); pickError = e.message }
+        } catch (e: SettingsFileUnavailable) { dropCandidate(); pickError = e.message; return }
+        // From here the file is on, so a problem writing it belongs to its status.
+        if (question == null) adopt(uri, called, replace = true)
     }
     private fun answer(replace: Boolean) = perform {
         val uri = Uri.parse(saved.candidate ?: return@perform)
@@ -205,8 +211,13 @@ internal class SettingsFile(private val context: Context, private val directory:
     }
     private suspend fun adopt(uri: Uri, called: String, replace: Boolean) {
         val former = saved.uri
-        val app = readApp().first
-        save(Saved(uri.toString(), called, app.mirrored()))
+        val app = readApp().first.mirrored()
+        // If replacing fails, the file still has its old settings. As the base they lose to the app's at the next check.
+        val base = if (!replace) app else withContext(Dispatchers.Default) {
+            try { SettingsFileSchema.read(SettingsFileFormat.parse(SettingsFileFormat.decode(fetched)), app, names.titles.keys).values }
+            catch (_: SettingsFileError) { app }
+        }
+        save(Saved(uri.toString(), called, base))
         name = called; question = null; issues = emptyList()
         observe()
         if (former != null && former != uri.toString()) release(former)
@@ -219,13 +230,15 @@ internal class SettingsFile(private val context: Context, private val directory:
         save(saved.copy(candidate = null))
         if (candidate != saved.uri) release(candidate)
     }
-    /** A recent document may point at the same file and still need to read it. */
+    /** A recent document or a quicklink may point at the same file and still need to read it. */
     private suspend fun release(uri: String) {
         val recent = prefs.getString("files", "[]")
-        withContext(Dispatchers.IO) {
-            val shared = runCatching { JSONArray(recent).let { rows -> (0 until rows.length()).any { rows.getJSONObject(it).getString("body") == uri } } }.getOrDefault(true)
+        val kept = withContext(Dispatchers.IO) {
+            val shared = runCatching { JSONArray(recent).let { rows -> (0 until rows.length()).any { rows.getJSONObject(it).getString("body") == uri } } || uri in QuicklinkFiles.references(prefs) }.getOrDefault(true)
             runCatching { resolver.releasePersistableUriPermission(Uri.parse(uri), if (shared) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else DOCUMENT_ACCESS) }
+            shared
         }
+        if (kept) RecentDocumentGrants.takeOver(prefs, uri)
     }
     private fun observe() {
         if (observed == saved.uri) return
@@ -255,6 +268,7 @@ internal class SettingsFile(private val context: Context, private val directory:
                 status = SettingsFileStatus.Conflict(plan.conflicts)
                 return false
             }
+            rememberAppChange(app)
             val updates = plan.settings != app
             if (updates) { if (!publish("Before changes from the file", stored) { _, _ -> plan.settings }) return@repeat }
             else {
@@ -264,7 +278,6 @@ internal class SettingsFile(private val context: Context, private val directory:
             }
             val next = plan.text ?: interrupted
             if (next != null) {
-                if (!updates) remember(APP_CHANGE, saved.base)
                 if (read(uri) != text) return@repeat
                 write(uri, next)
             }
@@ -374,7 +387,7 @@ internal class SettingsFile(private val context: Context, private val directory:
     // Private storage
 
     private suspend fun load() {
-        if (loaded) return
+        if (restored) return
         withContext(Dispatchers.IO) {
             fun read(file: AtomicFile) = runCatching { file.readFully().toString(Charsets.UTF_8) }.getOrNull()
             fun values(text: String) = SettingsFileSchema.read(SettingsFileFormat.parse(text), AppSettings().mirrored(), emptySet()).values
@@ -390,13 +403,14 @@ internal class SettingsFile(private val context: Context, private val directory:
             state to earlier
         }.let { (state, earlier) -> saved = state; history = earlier; name = state.name }
         if (saved.uri != null) observe()
-        loaded = true
+        restored = true
     }
     private suspend fun save(next: Saved) {
         store(stateFile, JSONObject().put("uri", next.uri).put("name", next.name).put("writing", next.writing).put("candidate", next.candidate)
             .put("announced", next.announced).put("base", next.uri?.let { SettingsFileSchema.write(next.base) }))
         saved = next
     }
+    private suspend fun rememberAppChange(app: AppSettings) { if (app.mirrored() != saved.base) remember(APP_CHANGE, saved.base) }
     private suspend fun remember(reason: String, values: MirroredSettings) {
         val now = System.currentTimeMillis()
         val latest = history.firstOrNull()
