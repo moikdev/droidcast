@@ -34,7 +34,7 @@ Starting an activity returns at once, so there is no running job to stop. Cancel
 
 ## Limits
 
-2,000 commands, 20 extras each, 8,192 characters per data address or extra value, 32,768 characters of text, and 100,000 characters in total once filled in.
+2,000 commands, 20 extras each, 8,192 characters per data address or extra value, 32,768 characters of text, and 100,000 characters in total once filled in. One command can ask for up to 40 arguments with 200 choices in total.
 
 ## Not implemented
 

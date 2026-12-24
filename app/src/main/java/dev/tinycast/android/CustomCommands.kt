@@ -95,11 +95,13 @@ internal data class CustomSpec(
             TemplateEngine.expand(template, context(uri), values).also { results += it }.text
         val filled = try {
             copy(data = fill(data, uri = true), text = fill(text), extras = extras.map { it.copy(value = fill(it.value)) })
-        } catch (_: TemplateEngine.TooLarge) { return CustomExpansion(this, emptyList(), emptySet(), false, TOO_LONG) }
+        } catch (error: TemplateEngine.TooLarge) { return failed(if (error is TemplateEngine.TooManyFields) TOO_MANY_FIELDS else TOO_LONG) }
         val arguments = results.flatMap { it.arguments }.groupBy { it.name }.map { (name, uses) ->
             TemplateEngine.Argument(name, uses.firstOrNull { it.options.isNotEmpty() }?.options.orEmpty(),
                 uses.firstNotNullOfOrNull { it.default }, uses.any { it.required })
         }
+        // The engine's own limits cover one template, and a command can have 21.
+        if (arguments.size > TemplateEngine.MAX_ARGUMENTS || arguments.sumOf { it.options.size } > TemplateEngine.MAX_CHOICES) return failed(TOO_MANY_FIELDS)
         val missing = results.flatMap { it.missing }.toSet()
         val problem = when {
             missing.isNotEmpty() -> null
@@ -108,6 +110,8 @@ internal data class CustomSpec(
         }
         return CustomExpansion(filled, arguments, missing, results.any { it.readsSelection }, problem)
     }
+
+    private fun failed(problem: String) = CustomExpansion(this, emptyList(), emptySet(), false, problem)
 
     fun details(appName: (String) -> String = { it }): List<Pair<String, String>> = buildList {
         add("Does" to action.label)
@@ -138,6 +142,7 @@ internal data class CustomSpec(
         // Android rejects an intent near 1 MB; this leaves room for two-byte text and overhead.
         private const val MAX_SENT = 100_000
         private const val TOO_LONG = "This is too much text to send. Shorten it to $MAX_SENT characters."
+        private const val TOO_MANY_FIELDS = "This asks for too many values. Use up to ${TemplateEngine.MAX_ARGUMENTS} arguments and ${TemplateEngine.MAX_CHOICES} choices."
         private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*")
         private val CLASS = Regex("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*")
         private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
