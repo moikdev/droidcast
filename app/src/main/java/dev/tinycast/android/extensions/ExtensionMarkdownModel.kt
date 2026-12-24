@@ -98,7 +98,7 @@ internal object ExtensionMarkdown {
             }
         }
     }
-    private fun inlines(parent: Node, check: () -> Unit, marks: MarkdownMarks = MarkdownMarks(), link: MarkdownLink? = null): List<MarkdownInline> = buildList {
+    internal fun inlines(parent: Node, check: () -> Unit, marks: MarkdownMarks = MarkdownMarks(), link: MarkdownLink? = null): List<MarkdownInline> = buildList {
         for (node in children(parent)) {
             check()
             when (node) {

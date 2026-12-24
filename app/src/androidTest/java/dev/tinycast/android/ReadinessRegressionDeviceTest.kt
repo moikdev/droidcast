@@ -57,6 +57,8 @@ class ReadinessRegressionDeviceTest {
             if (hostClipboardRecovery) manager.resetClipboardForTest()
             else clipboard?.let(manager::setPrimaryClip) ?: manager.resetClipboardForTest()
         }
+        // A new note's draft now outlives its Activity, so it would reach the next test.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { NoteDrafts.get(context).run { discard(open(null)) } }
         restorePalettePreferences(context, original)
         fixture?.deleteRecursively(); support?.deleteRecursively()
     }
@@ -408,7 +410,7 @@ class ReadinessRegressionDeviceTest {
         compose.waitForIdle()
         compose.activityRule.scenario.recreate()
         editable("editor-title", "Audit large draft")
-        val shown=compose.onNodeWithTag("editor-body").fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        val shown=compose.activity.findViewById<android.widget.EditText>(R.id.note_text).text.toString()
         assertEquals(text.length,shown.length); assertTrue("Exact large draft text", text==shown)
         assertFalse(compose.activity.store.notes.any { it.title=="Audit large draft" })
         capture("large-draft-recreated")
@@ -416,12 +418,11 @@ class ReadinessRegressionDeviceTest {
     @Test fun cancellingADraftDoesNotRestoreItInANewEditor() {
         compose.activityRule.scenario.onActivity { it.execute(Command("new-note","New note","")) }
         compose.onNodeWithTag("editor-title").performTextReplacement("Discard this audit draft")
-        val back=compose.onNodeWithTag("inline-back").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
-        val abandoned=compose.activity.store.editorDraft("note")
+        val cancel=compose.onNodeWithTag("cancel-editor").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
         compose.activityRule.scenario.onActivity {
-            assertTrue(back())
+            assertTrue(cancel())
             it.execute(Command("new-note","New note",""))
-            assertNotSame("Same-turn reopening owns a fresh draft",abandoned,it.store.editorDraft("note"))
+            assertEquals("Same-turn reopening starts empty","",it.store.editorDraft("note").title)
         }
         editable("editor-title", "")
         editable("editor-body", "")

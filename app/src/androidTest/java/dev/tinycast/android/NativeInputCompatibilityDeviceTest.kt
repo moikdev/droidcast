@@ -455,6 +455,9 @@ class NativeInputCompatibilityDeviceTest {
         record.put("contract_completed", true)
     }
 
+    /** A long note is in the platform text field, which has no Compose text semantics. */
+    private fun longNoteText(activity: MainActivity) = activity.findViewById<android.widget.EditText>(R.id.note_text).text.toString()
+
     @Test fun largeDraftRestoresExactCharactersAfterRecreation() {
         contract("Owned unsaved 540000-unit multilingual draft survives recreation with exact title/body characters")
         val ownedTitle = "Owned large draft 日本"
@@ -462,13 +465,13 @@ class NativeInputCompatibilityDeviceTest {
         ui { it.execute(Command("new-note", "New note", "")); it.store.editorDraft("note").apply { title = ownedTitle; body = ownedBody } }
         compose.waitForIdle(); compose.activityRule.scenario.recreate(); compose.waitForIdle()
         compose.onNodeWithTag("editor-title").assert(editableCharactersExactly(ownedTitle))
-        compose.onNodeWithTag("editor-body").assert(editableCharactersExactly(ownedBody))
         ui {
+            assertEquals(ownedBody, longNoteText(it))
             assertEquals(ownedTitle, it.store.editorDraft("note").title)
             assertEquals(ownedBody, it.store.editorDraft("note").body)
             assertFalse(it.store.notes.any { note -> note.title == ownedTitle })
         }
-        observe("exact-recreated-title", "editor-title"); observe("exact-recreated-body", "editor-body")
+        observe("exact-recreated-title", "editor-title")
         capture("large-draft-exact-characters")
         record.put("expected_body_length", ownedBody.length).put("expected_body_sha256", digest(ownedBody)).put("contract_completed", true)
     }
@@ -479,11 +482,11 @@ class NativeInputCompatibilityDeviceTest {
         ui { it.execute(Command("new-note", "New note", "")); it.store.editorDraft("note").apply { title = ownedTitle; body = ownedBody } }
         compose.waitForIdle(); compose.activityRule.scenario.recreate(); compose.waitForIdle()
         ui { hook(it) }
-        observe("recreated-title", "editor-title"); observe("recreated-body", "editor-body")
+        observe("recreated-title", "editor-title")
         val actualTitle = compose.onNodeWithTag("editor-title").fetchSemanticsNode().config[SemanticsProperties.EditableText]
-        val actualBody = compose.onNodeWithTag("editor-body").fetchSemanticsNode().config[SemanticsProperties.EditableText]
+        var actualBody = ""; ui { actualBody = longNoteText(it) }
         record.put("title_plain_exact", actualTitle.text == ownedTitle).put("title_annotated_exact", actualTitle == AnnotatedString(ownedTitle))
-            .put("body_plain_exact", actualBody.text == ownedBody).put("body_annotated_exact", actualBody == AnnotatedString(ownedBody))
+            .put("body_plain_exact", actualBody == ownedBody)
             .put("expected_body_length", ownedBody.length).put("expected_body_sha256", digest(ownedBody)).put("diagnostic_completed", true)
         capture("large-draft-recreated")
     }
@@ -496,6 +499,7 @@ class NativeInputCompatibilityDeviceTest {
             ui { current ->
                 hooks.forEach { (activity, original, wrapper) -> if (activity.window.callback === wrapper) activity.window.callback = original }
                 current.store.reset()
+                current.store.noteDrafts.run { discard(open(null)) }
             }
             restorePalettePreferences(context, palette)
             assertEquals(palette, context.getSharedPreferences("palette", Context.MODE_PRIVATE).all)
