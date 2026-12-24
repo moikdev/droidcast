@@ -114,6 +114,7 @@ Installed from Raycast Store through the app on an Android 16 emulator, without 
 | NumPy Documentation Search | `zlib` inflate | Finds and shows live documentation. It could not load any before |
 | Hyperliquid, Markets | `WebSocket` | Prices keep changing while it is open. Its charts are SVG images, which do not show |
 | Museum, Pick Color from Screen | `launchCommand` for Color Picker | Asks, then runs **Pick Color**, which fails by itself because it needs a program for Mac or Windows |
+| Lorem Ipsum, Lucide Icons Search | `AI.ask`, and `useAI` from `@raycast/utils` | Work with a mock provider, after a question. See [AI for extensions](EXTENSION-AI.md#checked-with-store-extensions) |
 
 Nobody signed in to Globalping, so a real provider finishing the sign-in is not checked. The device tests cover that part with a local provider: exchange, refresh, expiry, wrong state, replay and cancel.
 

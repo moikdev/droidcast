@@ -44,6 +44,33 @@ Closing the command, or leaving it with Back or Escape, ends its requests. A pro
 - `AI.refreshModels` and `AI.experimental_decide`. The upstream runtime rejects them.
 - Choosing a model for each extension.
 
+## Checked with Store extensions
+
+Installed from Raycast Store through the app on an Android 16 tablet emulator, at commit `05661028`. The provider was a mock server on the development computer that returns fixed text. **No real provider or key was used.**
+
+| Command | What happened |
+| --- | --- |
+| Lorem Ipsum, `ai-generate` (`AI.ask`) | Without a provider it says “You don't have access to AI.”, and the bar under it leads to AI settings. After **Cancel** it says it failed, and the server received nothing. After **Allow** the clipboard held exactly the server's text. A second run did not ask again |
+| Lucide Icons Search, `index` (`useAI`) | Sent one prompt of 31,376 characters, and the grid showed the three icons the server named |
+
+In Lucide Icons Search the question opened while a search was still being typed, so only “somewhere” of “somewhere to sleep” reached the search field. The rest has to be typed again.
+
+Archive SHA-256: Lorem Ipsum `3dc00fdb93783a8592b4351653a36ff70d7fe97870cfb18c59575370a321fc35`, Lucide Icons Search `9c51bb748e90406672d917aeaf46fec0e1b7136475dd14eb955d4403546794a9`.
+
+Device tests with a local fake provider cover streaming, abort, closing the command, the limits, refusals and calls that skip the JavaScript side. Not checked: a real provider, Android 8, TalkBack and physical devices.
+
+| No provider yet | The question |
+| --- | --- |
+| ![Lorem Ipsum without a provider, with the Set up AI bar](screenshots/extension-ai/tablet-no-provider.png) | ![The question before the first request, on a tablet](screenshots/extension-ai/tablet-consent.png) |
+
+| Icons found through `useAI` | Taking it back |
+| --- | --- |
+| ![Lucide Icons Search showing three icons](screenshots/extension-ai/tablet-lucide.png) | ![Stop AI access in Raycast Store](screenshots/extension-ai/tablet-access.png) |
+
+| Phone, light | Phone, 200% text |
+| --- | --- |
+| ![The question on a phone in light appearance](screenshots/extension-ai/phone-consent-light.png) | ![The question on a phone with 200% text](screenshots/extension-ai/phone200-consent.png) |
+
 ## How it works
 
 The upstream runtime's own `AI.ask` only rejects, and that file is unchanged. [`android-runtime.js`](../app/src/main/assets/android-runtime.js) already stands between an extension and `@raycast/api`. It now hands out an `AI` whose `ask` goes to [`ExtensionAi.kt`](../app/src/main/java/dev/tinycast/android/extensions/ExtensionAi.kt). Permission, limits and the provider are checked there, in native code, because an extension can call the bridge directly.
