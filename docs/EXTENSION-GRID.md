@@ -8,7 +8,7 @@ Package, `data:` and HTTPS images, including static SVG, are decoded as bounded 
 
 This is a subset of [Raycast Grid](https://developers.raycast.com/api-reference/user-interface/grid) and [Images](https://developers.raycast.com/api-reference/user-interface/icons-and-images). The [inventory](EXTENSION-VIEWS.md#inventory) lists what is missing. A successful Grid render does not establish support for an extension's other APIs or commands.
 
-The real **Palette Colors** Store bundle is used for color rendering, copying, dropdown callbacks and reopening with the stored scheme. **Tailwind CSS** is currently rejected by the existing archive file-size limit; Grid support does not bypass that installer limit. Store versions and checks are recorded in the [validation record](validation/extension-grid.md).
+The real **Palette Colors** Store bundle is used for color rendering, copying, dropdown callbacks and reopening with the stored scheme. **Tailwind CSS** was rejected by the archive file-size limit then; it [installs now](EXTENSION-WORKFLOWS.md), without its oversized source map. Store versions and checks are recorded in the [validation record](validation/extension-grid.md).
 
 Controlled selectedItemId requests are resolved with fallback in one policy. Unavailable requested IDs remain pending until their items arrive; explicit local selection cancels a pending request. Section boundaries, including untitled ones, share the rendering/scroll slot plan. Native late-error Back/Close leaves the failed command without JS navigation and restores its launcher or Store caller.
 
