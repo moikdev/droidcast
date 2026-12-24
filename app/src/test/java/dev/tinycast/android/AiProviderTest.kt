@@ -30,7 +30,7 @@ class AiProviderTest {
 
     @Test fun refusesAddressesThatAreIncompleteOrCarrySecrets() {
         listOf("", "api.example.com", "ftp://example.com", "file:///etc/hosts", "https://", "https:///v1", "https://user:pass@example.com", "https://example.com/v1?key=a",
-            "https://example.com/#x", "https://exa mple.com", "https://example.com\nX: y", "https://example.com:99999", "https://" + "a".repeat(3000)).forEach { rejected(it) }
+            "https://example.com/#x", "https://exa mple.com", "https://example.com\nX: y", "https://example.com:99999", "https://example.com:0/v1", "https://" + "a".repeat(3000)).forEach { rejected(it) }
     }
 
     @Test fun bodiesFollowEachFormat() {

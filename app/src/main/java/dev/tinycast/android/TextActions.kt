@@ -137,7 +137,7 @@ internal fun TextActionScreen(session: TextActionSession, copy: (String) -> Unit
     LaunchedEffect(session.state) { if (session.state != null) { withFrameNanos { }; view.bringIntoView() } }
     Shell("Text actions", "Your text is sent to ${session.ai.config?.endpoint?.host ?: "your provider"} when you run an action.", { session.stop(); close() },
         Modifier.onPreviewKeyEvent {
-            if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed) { session.run(); true } else false
+            if (it.type == KeyEventType.KeyDown && (it.key == Key.Enter || it.key == Key.NumPadEnter) && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed) { session.run(); true } else false
         }, footer = {
             FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 val button = Modifier.heightIn(min = 48.dp)

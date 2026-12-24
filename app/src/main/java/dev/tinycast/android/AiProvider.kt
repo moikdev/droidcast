@@ -37,7 +37,7 @@ internal data class AiEndpoint(val format: AiFormat, val base: String) {
             val uri = if (text.length <= 2048) runCatching { URI(text) }.getOrNull() else null
             val scheme = uri?.scheme?.lowercase()
             val host = uri?.host?.lowercase()
-            if (uri == null || host.isNullOrEmpty() || uri.port > 65535 || scheme !in setOf("https", "http"))
+            if (uri == null || host.isNullOrEmpty() || uri.port == 0 || uri.port > 65535 || scheme !in setOf("https", "http"))
                 throw AiFailure("Enter a complete address that starts with https://")
             if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null)
                 throw AiFailure("Leave out sign-in details, ? and # from the address.")
