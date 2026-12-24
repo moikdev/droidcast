@@ -234,7 +234,13 @@ class DictationDeviceTest {
             if (compose.onAllNodes(hasTestTag("dictate-cancel") and isFocused()).fetchSemanticsNodes().isEmpty()) { device.pressKeyCode(KeyEvent.KEYCODE_TAB); compose.waitForIdle() }
         }
         compose.onNodeWithTag("dictate-cancel").assertIsFocused()
-        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        // A person holds a key for a moment. An instant press would hide what the key going down does.
+        val down = android.os.SystemClock.uptimeMillis()
+        fun enter(action: Int) = assertTrue(instrumentation.uiAutomation.injectInputEvent(KeyEvent(down, android.os.SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_ENTER, 0, 0,
+            android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, android.view.InputDevice.SOURCE_KEYBOARD), true))
+        enter(KeyEvent.ACTION_DOWN)
+        try { Thread.sleep(300); assertEquals("Holding the key does not stop and keep the words", Phase.LISTENING, dictation.phase) }
+        finally { enter(KeyEvent.ACTION_UP) }
         idle(); Thread.sleep(600); compose.waitForIdle()
         assertEquals("", dictation.text.text)
         compose.onNodeWithTag("dictate-notice").assertTextContains("Cancelled", substring = true)
