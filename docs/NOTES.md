@@ -67,7 +67,7 @@ Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, t
 | One import | About 4 million characters |
 | Encoding | UTF-8, or UTF-16 with a byte order mark. Anything else is refused rather than guessed |
 
-PERF
+Typing in a note of the largest size took 23 to 52 ms of main-thread work for each key in the middle of the text, and 7 to 20 ms at its end. A note of 1,000 characters took 8 to 17 ms. Notes over 16,384 characters took 85 ms before. These are debug builds on a shared, busy tablet emulator, so they show the size of the difference and not the speed of a real device. Only the lines on and near the screen are styled.
 
 A line over 4,096 characters is not styled, because Android measures the whole line again for each style.
 
@@ -88,20 +88,28 @@ Compared with Tinycast's notes on macOS:
 
 ## Verified on Android
 
-Real captures from an API 36 tablet emulator, taken with the debug build just before `708c3b9`. The only app change after them closes the keyboard when a long note switches to its preview. Phone captures use the same emulator at 1080×2340 and 420 dpi. The note was imported through the system file picker, not seeded.
+Real captures of the debug build at `e2097e92`. The tablet is an API 36 emulator, the phone is the same emulator at 1080×2340 and 420 dpi, and Android 8 is an API 26 phone emulator, captured one commit earlier, before the word count could take three lines. "Weekend trip" was imported through the system file picker and "Shopping" was typed, not seeded.
 
-| Write | Preview, with Tent just ticked | Imported, one file refused |
+| Tablet | A list typed with Enter and Tab | The same note after a forced stop |
 | --- | --- | --- |
-| ![Editing the Markdown source](screenshots/notes/tablet-edit.png) | ![Rendered note](screenshots/notes/tablet-preview-ticked.png) | ![Import report](screenshots/notes/tablet-import-report.png) |
+| ![Styled note](screenshots/notes-editing/tablet-note.png) | ![Typed list](screenshots/notes-editing/tablet-typed.png) | ![Recovered note](screenshots/notes-editing/tablet-after-kill.png) |
 
-| Draft after Android stopped the app | Note window in split screen | Switching notes there |
+| Phone, Enter and a word on the on-screen keyboard | Heading menu | Bar hidden | Phone, 200% font | Bar hidden, 200% font | Android 8 |
+| --- | --- | --- | --- | --- | --- |
+| ![List continued on a phone](screenshots/notes-editing/phone-composing.png) | ![Heading menu](screenshots/notes-editing/phone-heading.png) | ![Word count](screenshots/notes-editing/phone-collapsed.png) | ![Large text](screenshots/notes-editing/phone-200-note.png) | ![Word count in large text](screenshots/notes-editing/phone-200-count.png) | ![Android 8](screenshots/notes-editing/api26.png) |
+
+| Note window | Note options |
+| --- | --- |
+| ![Note window](screenshots/notes-editing/tablet-window.png) | ![Note options](screenshots/notes-editing/tablet-menu.png) |
+
+Composing Chinese, Japanese and Korean was tested by sending the same calls a keyboard makes. English was also typed on the real Gboard, on API 36 and API 26. No real Chinese, Japanese or Korean keyboard was used.
+
+The preview, import and split screen are unchanged and were captured with the version before this one:
+
+| Preview | Import report | Quote, table, code, HTML and image |
 | --- | --- | --- |
-| ![Restored draft](screenshots/notes/tablet-draft-after-kill.png) | ![Split screen](screenshots/notes/tablet-window-split.png) | ![Switch note menu](screenshots/notes/tablet-window-switch.png) |
-
-| Phone | Quote, table, code, HTML and image | Note window on a phone | Phone, 200% font |
-| --- | --- | --- | --- |
-| ![Phone preview](screenshots/notes/phone-preview.png) | ![Other blocks](screenshots/notes/phone-preview-blocks.png) | ![Phone window](screenshots/notes/phone-window.png) | ![Preview at 200%](screenshots/notes/phone-200-preview.png) |
+| ![Rendered note](screenshots/notes/tablet-preview-ticked.png) | ![Import report](screenshots/notes/tablet-import-report.png) | ![Other blocks](screenshots/notes/phone-preview-blocks.png) |
 
 Freeform windows were not checked, because the emulator did not offer them.
 
-With the keyboard open, Back leaves the editor instead of only hiding the keyboard ([#165](https://github.com/moikdev/droidcast/issues/165)). The text is kept as a draft.
+With the keyboard open, Back leaves the editor instead of only hiding the keyboard ([#165](https://github.com/moikdev/droidcast/issues/165)). The note is saved.
