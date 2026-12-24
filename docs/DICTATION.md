@@ -3,8 +3,8 @@
 Speak, then edit, copy or save the text. Tracked in [#28](https://github.com/moikdev/droidcast/issues/28).
 
 - Run **Dictate**, then press **Start listening** (or Enter). Opening the screen, launching Droidcast, or importing a backup never turns the microphone on.
-- While it listens, the screen shows a red microphone, moving level bars and the words so far. Android shows its own microphone indicator too.
-- It stops when you pause, press **Stop** (or Enter), press **Cancel** (or Escape or Back), leave the screen, turn the display off, or when another app starts using audio. One recording lasts up to 5 minutes. **Cancel** discards what you just said. The other ways of stopping keep it on the Dictate screen. Opening Droidcast again from its icon or shortcut starts fresh, as it does for unsaved notes.
+- While it listens, the screen shows a red microphone, moving level bars and the words so far. On Android 12 and later Android shows its own microphone indicator too.
+- It stops when you pause, press **Stop** (or Enter), press **Cancel** (or Escape or Back), leave the screen, turn the display off, or when another app starts using audio. One recording lasts up to 5 minutes. **Cancel** discards what you just said. The other ways of stopping keep it on the Dictate screen. Closing the screen or opening Droidcast again from its icon or shortcut discards the text without asking. Unlike a note, dictated text has no draft, so it is also lost if Android stops Droidcast in the background.
 - The result is ordinary text you can edit. **Copy** (Ctrl+Enter), **Save as note** (Ctrl+S), **Save as clip**, or **Search for this**. **Dictate more** adds words at the cursor.
 - A keyboard shortcut assigned to Dictate opens the screen. Pressed again on that screen, it starts and stops listening.
 
@@ -16,6 +16,7 @@ Droidcast bundles no speech model. It uses the recognizer Android provides.
 | --- | --- |
 | Android 12 or later with an on-device recognizer | Speech is turned into text on the device |
 | Only another speech service is installed | Droidcast names the service, says it may send your speech over the internet, and waits for you to choose it. The choice is for that service only. If the device switches to another one, nothing is recorded until you choose again. You can undo the choice on the same screen |
+| The on-device recognizer doesn't support your language, and another speech service is installed | Droidcast offers that service with the same explanation. Once you choose it, it is used for every language until you press **Stop using** |
 | Android 8 to 11 | Android has no on-device recognizer interface, so only the second route exists |
 | No speech service | Droidcast says that it can't dictate |
 
@@ -23,8 +24,8 @@ On Android 13 and later Droidcast asks the on-device recognizer which languages 
 
 ## Privacy
 
-- Droidcast asks for the microphone only when you press Start. After a refusal it explains how to be asked again, or opens Android's app settings when Android no longer asks.
-- Droidcast receives text, not audio. It keeps no recording and writes no dictated text to logs. Text stays in memory until you copy or save it, and leaving the screen discards it.
+- Droidcast asks for the microphone only when you press Start. After a refusal it explains how to be asked again, and offers Android's app settings in case Android no longer asks.
+- Droidcast receives text, not audio. It keeps no recording and writes no dictated text to logs. Text stays in memory until you copy or save it, and closing the screen discards it.
 - The language, the service choice and the capitalization setting are not in backups.
 
 ## Spacing and capitals
@@ -36,7 +37,7 @@ Adding words puts a space before or after them where one is needed. **Capitalize
 - **Typing into other apps is not possible.** Android has no supported way for a launcher to insert text at another app's cursor. Tinycast's paste, paste-and-copy and live insertion rely on macOS Accessibility. Use Copy, then paste.
 - Accuracy, punctuation, languages and how long a pause ends the recording depend on the device's recognizer.
 - A recognizer that is still closing the last recording can refuse a new one. Droidcast tries once more before it shows an error.
-- Some recognizers take audio focus while they start. Droidcast ignores a focus loss until the microphone is ready, so that a recognizer doesn't stop itself.
+- Some recognizers take audio focus while they start. Droidcast ignores a focus loss until the microphone is ready, so that a recognizer doesn't stop itself. If a call has come in by then, it stops.
 
 ## Not implemented
 

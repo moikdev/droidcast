@@ -23,6 +23,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -48,7 +49,7 @@ internal fun MenuSearchScreen(openAccessibility: () -> Unit, close: () -> Unit) 
             (state as? MenuSearchState.Message)?.let {
                 Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
                     Text(it.title, fontSize = 16.sp, lineHeight = 22.sp, modifier = Modifier.testTag("menu-search-message"))
-                    Text(it.text, fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp, bottom = 16.dp))
+                    Text(it.text, fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp, bottom = 16.dp).testTag("menu-search-reason"))
                 }
             }
             Button(onClick = { MenuSearch.read(activity) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("menu-search-read")) {
@@ -89,7 +90,8 @@ private fun ActionList(ready: MenuSearchState.Ready, activate: (MenuAction) -> U
         val row = layout.visibleItemsInfo.firstOrNull { it.index == selected }
         if (row == null || row.offset < layout.viewportStartOffset || row.offset + row.size > layout.viewportEndOffset) list.scrollToItem(selected.coerceAtMost(rows.size))
     }
-    fun submit() { if (query.composition == null) rows.getOrNull(selected)?.let(activate) }
+    val view = LocalView.current
+    fun submit() { if (!query.isConverting(view)) rows.getOrNull(selected)?.let(activate) }
     PaletteFrame(close, Modifier.onPreviewKeyEvent { event ->
         val key = event.nativeKeyEvent
         if (key.action != KeyEvent.ACTION_DOWN) false else when (key.keyCode) {
@@ -120,12 +122,8 @@ private fun ActionList(ready: MenuSearchState.Ready, activate: (MenuAction) -> U
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("menu-search-list"), list, PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
             itemsIndexed(rows) { index, action -> ActionRow(action, index == selected) { activate(action) } }
             item {
-                val note = when {
-                    rows.isEmpty() -> "No matching actions in ${ready.app}."
-                    ready.truncated -> "This screen is large, so only part of it was read."
-                    else -> null
-                }
-                if (note != null) Text(note, fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(8.dp))
+                val note = listOfNotNull("No matching actions in ${ready.app}.".takeIf { rows.isEmpty() }, MenuSearch.PARTLY_READ.takeIf { ready.truncated }).joinToString(" ")
+                if (note.isNotEmpty()) Text(note, fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(8.dp).testTag("menu-search-note"))
             }
         }
         rows.getOrNull(selected)?.let { action ->
