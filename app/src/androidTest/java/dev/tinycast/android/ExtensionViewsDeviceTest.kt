@@ -135,7 +135,10 @@ class ExtensionViewsDeviceTest {
         compose.onNodeWithTag("extension-row-2").assertIsSelected()
         compose.onNodeWithTag("inline-menu-heading").assertTextEquals("Two")
         compose.onNodeWithTag("extension-action-0").performClick(); copied("late:Two")
-        menu(); compose.onNodeWithTag("extension-action-2").performClick(); compose.waitForIdle(); menu()
+        menu()
+        // With the keyboard open the menu shows two rows, and the third exists only after scrolling.
+        compose.onNode(hasScrollToNodeAction() and hasAnyAncestor(hasTestTag("inline-menu"))).performScrollToNode(hasTestTag("extension-action-2"))
+        compose.onNodeWithTag("extension-action-2").performClick(); compose.waitForIdle(); menu()
         compose.waitUntil(10_000) { root().nodes("List.Item").size == 3 }; compose.waitForIdle()
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
         compose.onNodeWithTag("extension-row-2").assertIsSelected() // The next row takes the place, but nothing ran on it.
