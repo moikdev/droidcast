@@ -37,6 +37,7 @@ The width and height of the palette still stop at the window, so on a phone a la
 - An extension's date calendar has a fixed width in Material. Its dialog grows only as far as the window allows, so on most phones it stays close to Default.
 - On a phone narrower than 432 dp, Larger hides the shortcut shown in a row, as Default already does below 360 dp. TalkBack still reads it.
 - On a phone held sideways with a 200% font and the keyboard open, the actions menu has room for its search field and little else. Default shows part of one action there and Larger shows none. The button beside the field hides the keyboard and brings the list back.
+- With the keyboard hidden on that same screen, Larger makes the palette taller than the window. The whole palette then scrolls to reach its bottom bar, as Default does when there is less room.
 - Text selection handles and the copy and paste toolbar belong to Android and keep their size.
 - Extensions still read `environment.textSize` as `medium`.
 - Interface size is not part of a backup, the same as color mode. Tinycast includes both.
