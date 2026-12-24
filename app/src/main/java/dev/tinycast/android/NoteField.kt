@@ -3,7 +3,6 @@ package dev.tinycast.android
 import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
-import android.os.Build
 import android.text.Editable
 import android.text.InputType
 import android.text.Spanned
@@ -67,7 +66,8 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         // The draft keeps the text. A long note would not fit in the saved state of an Activity.
         isSaveEnabled = false
-        recolor()
+        setTextColor(PaletteTheme.ink.toArgb())
+        setHintTextColor(PaletteTheme.secondary.toArgb())
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         setLineSpacing(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 5f, resources.displayMetrics), 1f)
         val edge = (18 * resources.displayMetrics.density).toInt()
@@ -79,16 +79,6 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         addTextChangedListener(this)
         ready = true
         report()
-    }
-
-    /** Android's field keeps the colors it was given, so a new color mode has to be handed to it. The styled spans read theirs while drawing. */
-    fun recolor() {
-        val ink = PaletteTheme.ink.toArgb()
-        val hint = PaletteTheme.secondary.toArgb()
-        if (currentTextColor == ink && currentHintTextColor == hint) return
-        setTextColor(ink)
-        setHintTextColor(hint)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) textCursorDrawable?.let { textCursorDrawable = it.mutate().apply { setTint(ink) } }
     }
 
     override fun onAttachedToWindow() {

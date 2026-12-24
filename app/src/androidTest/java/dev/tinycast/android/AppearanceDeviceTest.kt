@@ -158,13 +158,16 @@ class AppearanceDeviceTest {
         try {
             compose.runOnUiThread { store.noteDrafts.open(null).body = "word ".repeat(4_000); store.dialog = "note" }
             compose.waitForIdle()
-            val opened = field()
+            compose.runOnUiThread { field().append("end"); field().setSelection(5) }
+            compose.waitForIdle()
             for (mode in listOf(AppearanceMode.LIGHT, AppearanceMode.DARK)) {
                 compose.runOnUiThread { Appearance.mode = mode }
                 compose.waitForIdle()
-                assertSame("The field keeps its cursor and undo history", opened, field())
-                assertEquals("$mode text", PaletteTheme.ink.toArgb(), opened.currentTextColor)
-                assertEquals("$mode placeholder", PaletteTheme.secondary.toArgb(), opened.currentHintTextColor)
+                assertEquals("$mode text", PaletteTheme.ink.toArgb(), field().currentTextColor)
+                assertEquals("$mode placeholder", PaletteTheme.secondary.toArgb(), field().currentHintTextColor)
+                assertTrue("$mode keeps what was typed", field().text.endsWith("word end"))
+                assertEquals("$mode keeps the cursor", 5, field().selectionStart)
+                assertTrue("$mode keeps the undo history", store.noteDrafts.open(null).canUndo)
             }
         } finally { compose.runOnUiThread { store.reset(); clearNoteDrafts(context) } }
     }
