@@ -106,11 +106,11 @@ internal fun MainActivity.executeClip(command: Command): Boolean {
 }
 
 /** ClipDescription.EXTRA_IS_SENSITIVE. The constant needs API 33, but password managers set the same key on older versions. */
-private const val SENSITIVE = "android.content.extra.IS_SENSITIVE"
+internal const val CLIP_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
 private fun MainActivity.saveClipboard() {
     val clip = getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }
-    if (clip?.description?.extras?.getBoolean(SENSITIVE) == true) {
+    if (clip?.description?.extras?.getBoolean(CLIP_IS_SENSITIVE) == true) {
         store.message = "Not saved. The app you copied from marked this as sensitive, such as a password."
         return
     }
