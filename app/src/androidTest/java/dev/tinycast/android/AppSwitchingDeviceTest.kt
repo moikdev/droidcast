@@ -127,11 +127,13 @@ class AppSwitchingDeviceTest {
         usageAccess("allow")
         listOf(store.command(AppActions.RECENT)!!, store.command("app:$clock")!!.copy(id = "app-beside")).forEach { command ->
             compose.runOnUiThread { store.reset(); compose.activity.execute(command); store.editing = null; store.dialog = "note" }
-            compose.onNodeWithTag("editor-title").performTextInput("Half typed")
+            // A note keeps its draft after it closes, so the second pass starts with the first one's text.
+            compose.onNodeWithTag("editor-title").performTextReplacement("Half typed")
             Thread.sleep(3_000); compose.waitForIdle()
             assertEquals("note", store.dialog); assertNull(store.shownAppView)
             compose.onNodeWithTag("editor-title").assertTextContains("Half typed")
         }
+        compose.runOnUiThread { store.noteDrafts.discard(store.noteDrafts.open(null)) }
         compose.runOnUiThread { store.reset(); compose.activity.execute(store.command(AppActions.RECENT)!!) }
         compose.waitUntil(10_000) { store.shownAppView != null }
     }
