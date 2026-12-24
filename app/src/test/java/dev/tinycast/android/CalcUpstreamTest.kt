@@ -41,8 +41,10 @@ class CalcUpstreamTest {
         assertEquals("a number, one amount or a lone moment is a search until it begins with =", 0, withEquals.count { it.answer() != null })
         assertEquals("matches with =: ${withEquals.map { it.query }}", 84, withEquals.size)
         assertEquals("keeps the amount: ${kept.map { it.query }}", 24, kept.size)
+        assertEquals("one amount is a search until it begins with =", 0, kept.count { it.answer() != null })
         // Tinycast counts "(tomorrow)" from the day a shift lands on, which can call today tomorrow.
         assertEquals("constants answer alone, a count of hours to another day names the day, a shifted clock counts days from today, and the Chinese calendar is left out",
             listOf("pi", "e", "hrs till july", "23:30 Pago Pago to Kiritimati + 30 min", "time in tokyo - 2", "chinese new year 2027"), unexplained.map { it.query })
+        assertEquals("what those six answer", listOf("3.141592654", "2.718281828", "Friday, 24 July at 12:18 AM → Thursday, 1 July, 2027 at 12:00 AM", "1:00 AM (in 2 days)", "7:18 AM", "no answer"), unexplained.map { if (it.answer() == null) "no answer" else it.read(it.answer()) })
     }
 }
