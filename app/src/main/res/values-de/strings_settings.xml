@@ -77,7 +77,7 @@
     <string name="settings_droidcast_app_actions">Droidcast-App-Aktionen</string>
     <string name="settings_on_in_android_accessibility_settings_search">Ein in den Bedienungshilfen von Android. „App-Aktionen durchsuchen“ verwendet diesen Dienst ebenfalls.</string>
     <string name="settings_off_until_you_turn_this_service_on_in">Aus. Bis du diesen Dienst in den Bedienungshilfen von Android einschaltest, kopiert Droidcast nur.</string>
-    <string name="settings_while_this_is_on_droidcast_notes_which">Solange das eingeschaltet ist, merkt sich Droidcast beim Öffnen, welches Fenster und welche App vorn sind. Nach deiner Auswahl prüft es das ausgewählte Feld dieses Fensters, sobald Droidcast geschlossen ist. In Passwortfelder setzt es nie ein. Es sichert, protokolliert oder sendet nichts aus der App.</string>
+    <string name="settings_while_this_is_on_droidcast_notes_which">Solange das eingeschaltet ist, merkt sich Droidcast beim Öffnen, welches Fenster und welche App vorn sind. Nach deiner Auswahl prüft es das ausgewählte Feld dieses Fensters, sobald Droidcast geschlossen ist. In Felder, die als Passwort gekennzeichnet sind, setzt es nichts ein. Es sichert, protokolliert oder sendet nichts aus der App.</string>
     <string name="settings_unavailable_command">Nicht verfügbarer Befehl</string>
     <string name="settings_show_or_hide_droidcast">Droidcast ein- oder ausblenden</string>
     <string name="settings_global_palette_shortcut">Globaler Launcher-Kurzbefehl</string>

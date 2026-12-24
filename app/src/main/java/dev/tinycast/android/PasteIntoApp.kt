@@ -21,6 +21,7 @@ import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.*
 
 /** How a paste ended. Every ending except [PASTED] leaves the text on the clipboard and says so. */
@@ -51,7 +52,7 @@ internal object PasteIntoApp {
     /** A web page can need a moment to list its fields after its window is focused again. */
     private const val FIELD_WAIT_MILLIS = 600L
     private const val NOTICE_MILLIS = 4000
-    private const val MAX_NODES = 2000
+    const val MAX_NODES = 2000
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var chosen by mutableStateOf<Boolean?>(null)
@@ -91,7 +92,10 @@ internal object PasteIntoApp {
         var last = PasteResult.OTHER_WINDOW
         while (SystemClock.uptimeMillis() < deadline) {
             val service = MenuSearch.service ?: return PasteResult.SERVICE_OFF
-            val result = MenuSearch.callWithLimit { attempt(service, windowId) } ?: return PasteResult.NO_ANSWER
+            // The attempt goes on in the background after the limit, so it must not paste once this has ended.
+            val wanted = AtomicBoolean(true)
+            val result = try { MenuSearch.callWithLimit { attempt(service, windowId, wanted) } } finally { wanted.set(false) }
+            if (result == null) return PasteResult.NO_ANSWER
             if (result == PasteResult.NO_FIELD && last != result) deadline = minOf(deadline, SystemClock.uptimeMillis() + FIELD_WAIT_MILLIS)
             last = result
             if (last != PasteResult.OTHER_WINDOW && last != PasteResult.NO_FIELD) return last
@@ -100,13 +104,14 @@ internal object PasteIntoApp {
         return last
     }
 
-    private fun attempt(service: MenuSearchService, windowId: Int): PasteResult {
+    private fun attempt(service: MenuSearchService, windowId: Int, wanted: AtomicBoolean): PasteResult {
         if (Build.VERSION.SDK_INT >= 33) service.clearCache()
         val window = service.windows.firstOrNull { it.id == windowId && it.isFocused } ?: return PasteResult.OTHER_WINDOW
-        val field = window.root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.let(::focusedField)?.takeIf { it.refresh() }
+        val field = window.root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.let { focusedField(it, wanted) }?.takeIf { it.refresh() }
         return when {
             field == null || !field.isFocused || !field.isEditable || !field.isEnabled -> PasteResult.NO_FIELD
             field.isPassword || isPasswordType(field.inputType) -> PasteResult.PASSWORD
+            !wanted.getAndSet(false) -> PasteResult.NO_ANSWER
             field.performAction(AccessibilityNodeInfo.ACTION_PASTE) -> PasteResult.PASTED
             else -> PasteResult.REFUSED
         }
@@ -116,15 +121,24 @@ internal object PasteIntoApp {
      * Android reports a focused web page as one view, so its focused field has to be looked for inside it.
      * Chrome calls that view a FrameLayout, but like other views with their own node tree it says it is not focused.
      */
-    private fun focusedField(focused: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+    private fun focusedField(focused: AccessibilityNodeInfo, wanted: AtomicBoolean): AccessibilityNodeInfo? {
         if (focused.isEditable || (focused.isFocused && focused.className?.endsWith("WebView") != true)) return focused
-        val queue = ArrayDeque(listOf(focused))
-        repeat(MAX_NODES) {
+        return firstInTree(focused, wanted::get, { it.isFocused && it.isEditable }, { it.childCount }) { node, index -> node.getChild(index) }
+    }
+
+    /** Breadth first. Each child is a call to the app and one list on a page can have many thousands, so the limit counts children, not lists. */
+    fun <T : Any> firstInTree(root: T, wanted: () -> Boolean, matches: (T) -> Boolean, count: (T) -> Int, child: (T, Int) -> T?): T? {
+        val queue = ArrayDeque(listOf(root))
+        var left = MAX_NODES
+        while (true) {
             val node = queue.removeFirstOrNull() ?: return null
-            if (node.isFocused && node.isEditable) return node
-            for (index in 0 until node.childCount) node.getChild(index)?.let(queue::add)
+            if (matches(node)) return node
+            for (index in 0 until minOf(count(node), left)) {
+                if (!wanted()) return null
+                left--
+                child(node, index)?.let(queue::add)
+            }
         }
-        return null
     }
 
     /** A password shown as plain text no longer reports itself as a password, but keeps its input type. */

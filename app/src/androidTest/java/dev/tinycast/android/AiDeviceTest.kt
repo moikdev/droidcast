@@ -174,6 +174,24 @@ class AiDeviceTest {
         } finally { compose.runOnUiThread { store.widgets.hideTitles(false); store.reset(); store.widgets.edit { layout } } }
     }
 
+    @Test fun theChatCardSaysWhenSavedChatsCannotBeRead() {
+        val layout = store.widgets.layout
+        val database = (Ai::class.java.getDeclaredField("saved").apply { isAccessible = true }.get(ai) as AiChatStore).writableDatabase
+        setUp()
+        compose.waitUntil(10_000) { compose.runOnUiThread<Boolean> { ai.chats != null } }
+        database.execSQL("ALTER TABLE chat RENAME TO chat_away")
+        try {
+            compose.runOnUiThread {
+                Ai::class.java.getDeclaredMethod("setChats", List::class.java).apply { isAccessible = true }.invoke(ai, null)
+                store.reset(); store.widgets.edit { WidgetLayout().add("aiChats") }
+            }
+            compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("widget-aiChats") and hasContentDescription("Your saved chats couldn’t be read.", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            database.execSQL("ALTER TABLE chat_away RENAME TO chat")
+            compose.runOnUiThread { store.reset(); store.widgets.edit { layout } }
+        }
+    }
+
     @Test fun aReplySurvivesRotationAndCanBeStoppedRetriedOrExplained() {
         setUp(); run("ai-chat")
         val closed = CountDownLatch(1)

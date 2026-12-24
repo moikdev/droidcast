@@ -77,7 +77,7 @@
     <string name="settings_droidcast_app_actions">Droidcastアプリ操作</string>
     <string name="settings_on_in_android_accessibility_settings_search">Androidのユーザー補助の設定でオンです。「アプリの操作を検索」もこのサービスを使います。</string>
     <string name="settings_off_until_you_turn_this_service_on_in">オフです。Androidのユーザー補助の設定でこのサービスをオンにするまで、Droidcastはコピーだけします。</string>
-    <string name="settings_while_this_is_on_droidcast_notes_which">オンの間、Droidcastは開くときに前面のウインドウとアプリを覚えます。項目を選ぶと、Droidcastが閉じた後にそのウインドウで選択中の欄を確認します。パスワード欄には決してペーストしません。アプリの内容を保存、記録、送信することはありません。</string>
+    <string name="settings_while_this_is_on_droidcast_notes_which">オンの間、Droidcastは開くときに前面のウインドウとアプリを覚えます。項目を選ぶと、Droidcastが閉じた後にそのウインドウで選択中の欄を確認します。パスワード用と示されている欄にはペーストしません。アプリの内容を保存、記録、送信することはありません。</string>
     <string name="settings_unavailable_command">利用できないコマンド</string>
     <string name="settings_show_or_hide_droidcast">Droidcastを表示または隠す</string>
     <string name="settings_global_palette_shortcut">ランチャーの全体ショートカット</string>

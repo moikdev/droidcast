@@ -77,7 +77,7 @@
     <string name="settings_droidcast_app_actions">Acciones de apps de Droidcast</string>
     <string name="settings_on_in_android_accessibility_settings_search">Activado en los ajustes de accesibilidad de Android. Buscar acciones de la app también usa este servicio.</string>
     <string name="settings_off_until_you_turn_this_service_on_in">Desactivado. Hasta que actives este servicio en los ajustes de accesibilidad de Android, Droidcast solo copia.</string>
-    <string name="settings_while_this_is_on_droidcast_notes_which">Mientras esté activado, Droidcast anota qué ventana y app están delante al abrirse. Cuando eliges algo, comprueba el campo seleccionado de esa ventana una vez cerrado Droidcast. Nunca pega en campos de contraseña. No guarda, registra ni envía nada de la app.</string>
+    <string name="settings_while_this_is_on_droidcast_notes_which">Mientras esté activado, Droidcast anota qué ventana y app están delante al abrirse. Cuando eliges algo, comprueba el campo seleccionado de esa ventana una vez cerrado Droidcast. No pega en campos marcados como contraseña. No guarda, registra ni envía nada de la app.</string>
     <string name="settings_unavailable_command">Comando no disponible</string>
     <string name="settings_show_or_hide_droidcast">Mostrar u ocultar Droidcast</string>
     <string name="settings_global_palette_shortcut">Atajo global del lanzador</string>

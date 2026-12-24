@@ -77,7 +77,7 @@
     <string name="settings_droidcast_app_actions">Droidcast 앱 동작</string>
     <string name="settings_on_in_android_accessibility_settings_search">Android 접근성 설정에서 켜져 있습니다. ‘앱 동작 검색’도 이 서비스를 사용합니다.</string>
     <string name="settings_off_until_you_turn_this_service_on_in">꺼져 있습니다. Android 접근성 설정에서 이 서비스를 켤 때까지 Droidcast는 복사만 합니다.</string>
-    <string name="settings_while_this_is_on_droidcast_notes_which">이 옵션이 켜져 있으면 Droidcast는 열릴 때 맨 앞의 윈도우와 앱을 기억합니다. 항목을 선택하면 Droidcast가 닫힌 후 그 윈도우에서 선택된 필드를 확인합니다. 암호 필드에는 절대 붙여넣지 않습니다. 앱의 내용을 저장, 기록, 전송하지 않습니다.</string>
+    <string name="settings_while_this_is_on_droidcast_notes_which">이 옵션이 켜져 있으면 Droidcast는 열릴 때 맨 앞의 윈도우와 앱을 기억합니다. 항목을 선택하면 Droidcast가 닫힌 후 그 윈도우에서 선택된 필드를 확인합니다. 암호로 표시된 필드에는 붙여넣지 않습니다. 앱의 내용을 저장, 기록, 전송하지 않습니다.</string>
     <string name="settings_unavailable_command">사용할 수 없는 명령</string>
     <string name="settings_show_or_hide_droidcast">Droidcast 보기 또는 가리기</string>
     <string name="settings_global_palette_shortcut">전역 런처 단축키</string>
