@@ -22,13 +22,19 @@ internal class ExtensionAccess(private val context: Context) {
 
     suspend fun load(extensionIds: List<String>) { grants = withContext(Dispatchers.IO) { extensionIds.associateWith(::read) } }
     fun refresh(extensionId: String) { grants = grants + (extensionId to read(extensionId)) }
+    /** Reading sign-ins waits for a save that is under way, so a running command does it off the main thread. */
+    suspend fun refreshSignIn(extensionId: String) {
+        val signedIn = withContext(Dispatchers.IO) { ExtensionTokens(context, extensionId).signedIn() }
+        change(extensionId) { it.copy(signedIn = signedIn) }
+    }
+    private fun change(extensionId: String, next: (Grants) -> Grants) { grants = grants + (extensionId to next(this[extensionId])) }
 
-    fun allowApps(extensionId: String) { prefs(extensionId).edit().putBoolean("apps-allowed", true).apply(); refresh(extensionId) }
+    fun allowApps(extensionId: String) { prefs(extensionId).edit().putBoolean("apps-allowed", true).apply(); change(extensionId) { it.copy(apps = true) } }
     /** Remembers which provider this extension may send text to, or with null that it must ask. */
-    fun setAi(extensionId: String, provider: String?) { prefs(extensionId).edit().putString("ai-allowed", provider).apply(); refresh(extensionId) }
+    fun setAi(extensionId: String, provider: String?) { prefs(extensionId).edit().putString("ai-allowed", provider).apply(); change(extensionId) { it.copy(ai = provider) } }
     fun setSubtitle(extensionId: String, command: String, subtitle: String?) {
         val next = this[extensionId].subtitles.let { if (subtitle == null) it - command else it + (command to subtitle) }
-        prefs(extensionId).edit().putString("subtitles", JSONObject(next).toString()).apply(); refresh(extensionId)
+        prefs(extensionId).edit().putString("subtitles", JSONObject(next).toString()).apply(); change(extensionId) { it.copy(subtitles = next) }
     }
     fun draftValues(extensionId: String, command: String): JSONObject? = prefs(extensionId).getString(DRAFT_KEY + command, null)
         ?.let { withoutLostFiles(JSONObject(it).getJSONObject("values"), File(context.filesDir, "extension-data/$extensionId")) }

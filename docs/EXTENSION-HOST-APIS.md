@@ -6,7 +6,7 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | --- | --- | --- |
 | `OAuth.PKCEClient` | Yes | See [Sign-in](#sign-in) |
 | `LocalStorage` | Yes | 4 MB for each extension |
-| `Cache` | Yes | 4 MB for each extension, names included, then the oldest writes are dropped. Two `Cache` objects made in one run do not see each other's writes |
+| `Cache` | Yes | 4 MB for each extension, names included. A write that does not fit first drops entries of the extension's other caches, then the oldest writes of its own. Two `Cache` objects made in one run do not see each other's writes |
 | `confirmAlert`, `Alert` | Partial | A native question. `icon` is ignored and `rememberUserChoice` asks every time |
 | `showHUD`, `showToast`, `Toast` | Partial | Text in the command's footer, or a bar with its primary and secondary buttons. A shown toast can be changed or hidden. A button's `shortcut` is ignored, and a toast ends with its command |
 | `getApplications`, `getDefaultApplication` | Partial | Launchable apps, after you agree once. `bundleId` and `path` are the package name. Lookup by target works for web links and the extension's own files |
@@ -17,7 +17,7 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | `popToRoot` | Yes | Returns to search and shows the last HUD. A no-view command finishes first |
 | `closeMainWindow` | Partial | The palette stays open so you can see the result: closing it would end the command. `popToRootType: Immediate` returns to search |
 | `clearSearchBar` | Yes | List and Grid |
-| `Clipboard`, `Action.Paste` | Partial | Text only. Reading works only while Droidcast is on screen. `paste` and `Action.Paste` put text into the app behind Droidcast [once you turn that on](PASTE-INTO-APP.md#extensions), without a question after your own action and after one otherwise. With it off they offer a copy. Once per run. `concealed` is ignored |
+| `Clipboard`, `Action.Paste` | Partial | Text only, and only the current item: a file, HTML without text, or an older item (`offset`) fails. `concealed` marks copied text as sensitive, so Droidcast does not save it as a clip; `paste` ignores it. Reading works only while Droidcast is on screen. `paste` and `Action.Paste` put text into the app behind Droidcast [once you turn that on](PASTE-INTO-APP.md#extensions), without a question after your own action and after one otherwise. With it off they offer a copy. Once per run |
 | `getSelectedText` | Partial | Only [text you select or share and approve](REVIEWED-TEXT-INPUT.md) |
 | `getPreferenceValues`, `environment` | Yes | `environment.canAccess` is true only for `AI`, while a provider is set up |
 | `AI.ask`, `useAI` | Partial | Through [the provider you set up](EXTENSION-AI.md), after you agree for that extension. Streaming, `signal` and `creativity` work. Always your chosen model, whatever `model` says |
@@ -59,7 +59,7 @@ A call Droidcast does not support fails with a message naming that API. It does 
 | `open` when no app fits | `No app on this device can open this kind of file` |
 | `new WebSocket("ws://…")` | An `error` event with `WebSocket needs a secure wss:// address on Android`, then `close` with code 1006 |
 | `zlib.brotliCompressSync` | Throws `zlib brotli is not supported in Tinycast extensions.` |
-| Damaged or oversized `zlib` data | Throws with `code` set to `Z_DATA_ERROR`, `Z_BUF_ERROR` or `ERR_BUFFER_TOO_LARGE` |
+| `zlib` data that is damaged, too large or needs a preset dictionary | Throws with `code` set to `Z_DATA_ERROR`, `Z_BUF_ERROR`, `ERR_BUFFER_TOO_LARGE` or `Z_NEED_DICT` |
 | `getSelectedFinderItems`, `child_process` and the other rows Android receives | `getSelectedFinderItems is not supported on Android`, and a short reason |
 | `dns.lookup` and other modules the upstream runtime leaves out | `dns.lookup is not supported in Tinycast extensions (no Node runtime).` |
 | `AI.ask` without a provider | `No AI provider is set up. Choose Set up AI in Droidcast.` A bar under the command opens AI settings |
@@ -75,7 +75,9 @@ The target starts as a new command with only what the launch carried. Text you a
 
 ## Files and folders
 
-An extension can open a file or folder in its own package or data folder. The app that opens it gets a read-only `content://` address for that one item, and loses it when the extension is uninstalled. Android's Files app shows a folder. It lists only folders opened since Droidcast started, up to 1,000 items in each. `~/Downloads` and other paths under the home folder are inside the extension's data folder, not the device's Downloads.
+An extension can open a file or folder in its own package or data folder. The app that opens a file gets a read-only `content://` address for that one item. It loses it when it closes the screen that opened the file, or when the extension is uninstalled.
+
+Opening a folder shares more. Android's Files app then lists the extension's whole data folder, or its whole package folder if that is where the folder is, until Droidcast's process ends. In Files you can open or copy anything in it. Files shows up to 1,000 items in each folder, and nobody can change them there. `~/Downloads` and other paths under the home folder are inside the extension's data folder, not the device's Downloads.
 
 Android app packages are refused, because Droidcast may be allowed to install its own updates and an extension must not borrow that.
 
@@ -93,7 +95,7 @@ A version for Android would offer it for no-view commands only, off until you tu
 ## Sign-in
 
 1. The command asks to sign in. Droidcast names the site and opens nothing until you choose **Open browser**.
-2. The provider's page opens in your browser. Droidcast never sees your password. A **Waiting** question offers to open the page again or cancel. Opening Droidcast from another app, such as a code generator, keeps the sign-in going.
+2. The provider's page opens in your browser. Droidcast never sees your password. A **Waiting** question offers to open the page again or cancel. Opening Droidcast again from another app, such as a code generator, keeps the sign-in going: from its icon, the Quick Settings tile, the assistant gesture or its own keyboard shortcut. A shortcut for another command ends it.
 3. The provider sends the browser back to `raycast://oauth` or `com.raycast:/oauth`, the addresses these extensions already registered.
 
 Droidcast accepts that redirect only while a sign-in is open, only at its exact address, and only with exactly one matching `state`. It is used once. Anything else shows a short notice, does not open Droidcast and does not disturb the sign-in in progress. The page must use HTTPS, PKCE with S256 and a `state`. Another app could register the same address on Android, which is why PKCE is required: a stolen code is useless without the verifier, which the command sends only to the provider.
@@ -104,7 +106,11 @@ Tokens are encrypted with AES-GCM under an Android Keystore key made for that ex
 
 ## App list
 
-Installed apps can say a lot about a person and an extension can use the internet, so the first use asks. The question starts on **Don’t share**, so an Enter meant for something else shares nothing. **Stop sharing app list** in Raycast Store → Installed takes it back.
+Installed apps can say a lot about a person and an extension can use the internet, so the first use asks. The question starts on **Don’t share**, so an Enter meant for something else shares nothing. Calls made together ask once. **Stop sharing app list** in Raycast Store → Installed takes it back. After a sign-in the same button reads **Sign out and stop sharing app list** and does both.
+
+## Questions
+
+An extension decides when a question appears, so it can appear just as you press or tap something else. A key that was already down when the question appeared does not answer it. A question about your app list, about running another extension, or about something destructive also starts on its safe button and ignores the other one for its first half second.
 
 ## Checked with Store extensions
 
