@@ -17,26 +17,33 @@ Type a question about a date, a clock or an amount and the answer appears above 
 ## How it reads a question
 
 - Ordinary searches come first. A lone word such as `today` or `time`, a bare period such as `next week`, and a range such as `monday to friday` stay searches. Start with `=` to ask for them: `= today`.
-- Questions are read in English. Answers follow the device language, first day of the week and 12/24-hour setting.
+- Questions are read in English. Month and weekday names, the first day of the week and the 12/24-hour clock follow the device. Every other word in an answer, such as `days`, `at`, `(tomorrow)` and the labels, is English.
 - `5/6` in a date is month first. A day first is accepted after `until` or `since` when the other order is impossible, as in `29/10`. `25.12.2026` is day first.
-- A date without a year means the next one, or the last one after `since`. `days until feb 29` counts to the next leap year.
-- `(tomorrow)` beside a converted time is a note. Copying gives only the time. `diff London Tokyo` copies only the difference, `+8h`. A list of places copies each name with its time. `(±1 day)` beside a holiday is not copied either.
+- After `until`, `before`, `after` and `from`, and in a difference such as `jan 5 - today`, a date without a year means the next one. When the first side of a difference has a clock time, as in `now - jan 5`, it means this year's. After `since` it means the last one. `days until feb 29` counts to the next leap year.
+- Anywhere else it means this year's date, even if that has passed: `jan 5 - 3 days`, `weekday on jan 5`, `jan 5 1pm ET`. `feb 29 + 1 day` has no answer in a year without that day.
+- `(tomorrow)` beside a converted time is a note, counted from today in the place the question starts from. Copying gives only the time. `diff London Tokyo` copies only the difference, `+8h`. A list of places copies each name with its time. `(±1 day)` beside a holiday is not copied either.
 - An answer keeps the moment it was asked at, so the card, its menu and the copy agree. It is read again when Droidcast returns to the front.
-- Time zones and daylight saving come from Android's own zone data. Places are its zone cities plus a small table of other cities, countries and abbreviations.
+- Time zones and daylight saving come from Android's own zone data. Places are its zone cities plus a small table of other cities, countries and abbreviations. A name that is also a day is the day beside a clock: `christmas at 5pm in tokyo` is 25 December, and `christmas island` is the place. Everyday words such as `wake` or `nice` need a destination: `5pm nice in london`.
+- A clock that daylight saving skips on the day you name has no answer: `march 8 2026 at 2:30am` in New York. Neither has a bare clock on such a day, as in `2:30am + 1 hour`. `until 2:30am` and `since 2:30am` pass over today if it skips that clock, and have no answer if the next or last day does.
+- A shift after a list of places, as in `1pm ET in London, Tokyo + 2h`, moves every time in the list.
 - Durations have ten significant digits, like other answers: `hrs till 9am` can be `8.696388889 hours`.
 
 ## Differences to know about
 
-- Dates written as `yyyy-MM-dd` are now read as dates in a sum. `2026-08-01 - 2026-07-24` was -40 and is now 8 days. `2026-12-25` alone is still arithmetic.
+- Dates written as `yyyy-MM-dd` are now read as dates in a sum. `2026-08-01 - 2026-07-24` was -40 and is now 8 days. `2026-12-25` alone is still arithmetic, but `= 2026-12-25` was 1989 and is now 25 December.
 - A percentage after `+` or `-` is now a share of everything before it, as in Tinycast. `450 + 20%` was 450.2 and is now 540, and `450 - 20%` is 360. In a chain each step uses the running total, so `100 - 10% - 10%` is 81.
 - Anywhere else a percentage is a plain number: `450 * 20%` is 90, `20% + 450` is 450.2 and `450 + 20% * 2` is 450.4. `50%%` no longer has an answer.
+- Tinycast counts `(tomorrow)` from the day a shift lands on. Droidcast counts from today, so `time in tokyo - 2` has no note when it is still today there.
+- A workday is eight hours in a conversion, as in `55h in workdays`. Tinycast also divides calendar time by it and says a week has 21 business days; Droidcast has no answer for days, weeks, months and years. `workdays in march` counts Monday to Friday.
+- `hours until friday` has no answer on a Friday, because the day has already begun. `days until friday` is 0.
+- In a difference, a bare clock is today's, so `today - 9am` is `-9 hr` all day. Tinycast takes tomorrow's once it has passed.
 - `0x12` needs a target, as in `0x12 to decimal`. Alone it still means 0 × 12.
 - **Put Answer in Search Bar** is off for dates and times, because the calculator cannot continue from them.
 
 ## Not implemented
 
-- Currency and crypto rates, and colors. They are the other half of #13.
-- Chinese holidays, calculator history and locale number formats.
+- [Currency and crypto rates, and colors](CALCULATOR-COLORS-RATES.md) have their own page.
+- Chinese holidays and locale number formats.
 - [Sums, units, finance and statistics](CALCULATOR-MATH.md) have their own page.
 - Questions in languages other than English.
 
@@ -60,3 +67,7 @@ Phone size, and phone size at 200% font after scrolling:
 | Phone | 200% font |
 | --- | --- |
 | ![One time in three places](screenshots/calculator-dates/phone-list.png) | ![The same answer at 200% font](screenshots/calculator-dates/phone-200-list-scrolled.png) |
+
+Six places at 200% font, scrolled. The times are in the order the places were typed:
+
+![Six times, none cut off](screenshots/calculator-dates/phone-200-six-places.png)

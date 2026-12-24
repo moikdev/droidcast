@@ -683,6 +683,15 @@ class InlinePaletteDeviceTest {
             compose.onNodeWithTag("editor-title").assertTextContains("Draft for $id")
             compose.waitUntil(5000) { !imeVisible() }
 
+            // A keyboard opened again gets the next press too, so writing on does not cost the draft.
+            compose.activityRule.scenario.onActivity {
+                androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            compose.waitUntil(10000) { imeVisible() }
+            deliverBack()
+            compose.onNodeWithTag("editor-title").assertTextContains("Draft for $id")
+            compose.waitUntil(5000) { !imeVisible() }
+
             deliverBack()
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
 
@@ -695,6 +704,25 @@ class InlinePaletteDeviceTest {
             compose.waitUntil(10000) { imeVisible() }
             compose.onNodeWithTag("inline-back").performClick()
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
+        }
+    }
+    @Test fun backInASearchableMenuHidesTheKeyboardEachTimeBeforeItCloses() = withTouchKeyboard("menu-back") {
+        repeat(2) { opening ->
+            compose.activityRule.scenario.onActivity { it.store.filter("All"); it.store.search("calculator") }
+            compose.waitForIdle()
+            key(KeyEvent.KEYCODE_K, KeyEvent.META_CTRL_ON)
+            compose.onNodeWithTag("inline-menu-search").performSemanticsAction(SemanticsActions.RequestFocus)
+            repeat(2) { press ->
+                compose.activityRule.scenario.onActivity {
+                    androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
+                }
+                compose.waitUntil(10000) { imeVisible() }
+                deliverBack()
+                compose.onNodeWithTag("inline-menu-search").assertExists("Opening $opening, press $press")
+                compose.waitUntil(5000) { !imeVisible() }
+            }
+            deliverBack()
+            compose.onNodeWithTag("inline-menu").assertDoesNotExist()
         }
     }
     /** The keyboard of another window, as in split screen, is not this window's to hide. */
@@ -794,14 +822,15 @@ class InlinePaletteDeviceTest {
             it.store.actionCommand=it.store.command(noteId); it.store.dialog="delete"
         }
         compose.onNodeWithTag("confirm-delete").assertIsDisplayed()
-        capture("inline-delete-review","Original documents are kept")
+        capture("inline-delete-review","The note moves to Recently deleted notes")
         compose.onNodeWithTag("inline-back").performClick()
         assertNotNull(compose.activity.store.command(noteId))
         compose.activityRule.scenario.onActivity {
             it.store.actionCommand=it.store.command(noteId); it.store.dialog="delete"
         }
         compose.onNodeWithTag("confirm-delete").performClick()
-        assertNull(compose.activity.store.command(noteId))
+        // Its copy among the deleted notes is written first.
+        compose.waitUntil(5000) { compose.activity.store.command(noteId) == null }
         compose.activityRule.scenario.onActivity { it.store.dialog="shortcut-help"; it.store.message="Inline feedback stays in the palette" }
         compose.onNodeWithText("Inline feedback stays in the palette").assertIsDisplayed()
         val frame=compose.onNodeWithTag("palette-screen").fetchSemanticsNode().boundsInWindow

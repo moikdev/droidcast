@@ -95,7 +95,7 @@ class ExtensionCommandHandoffDeviceTest {
         assumeTrue("Use the guarded input runner", args.getString("reviewedTextFixture") == "true")
         assertEquals("Tinycast_Tablet_API_36", args.getString("dedicatedAvd"))
         lease()
-        val root = File(context.filesDir, "extensions")
+        val root = File(context.filesDir, "extensions").apply { mkdirs() } // Absent until something is installed.
         originalDirectories = root.listFiles().orEmpty().map { it.name }.toSet()
         preserved = root.listFiles().orEmpty().flatMap { directory -> listOf(directory,
             File(context.filesDir, "extension-data/${directory.name}"), File(context.applicationInfo.dataDir, "shared_prefs/extension-${directory.name}.xml")) }
@@ -382,7 +382,10 @@ class ExtensionCommandHandoffDeviceTest {
         tap("extension-primary"); awaitChild(); val previous = activity(); val previousCatalog = catalog; val oldBack = backAction(); val expected = payload()
         instrumentation.runOnMainSync { previous.recreate() }
         compose.waitUntil(20000) { currentActivity()?.let { it !== previous && !it.store.loading } == true }
-        awaitChild(); assertSame(previousCatalog, catalog); assertEquals(expected, payload())
+        awaitChild(); assertSame(previousCatalog, catalog)
+        // The old view stays up while the command starts again in a new engine.
+        compose.waitUntil(20000) { runCatching { payload() }.getOrDefault("null") != "null" }
+        assertEquals(expected, payload())
         instrumentation.runOnMainSync { oldBack() }
         assertEquals("Disposed Back must not close the recreated child", "child", catalog.running?.second?.name)
         assertEquals("extension-run", activity().store.dialog); assertEquals(sentinel, clipboard())

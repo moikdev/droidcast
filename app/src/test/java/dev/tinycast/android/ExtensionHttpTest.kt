@@ -89,6 +89,27 @@ class ExtensionHttpTest {
         started.close()
         Unit
     }
+    @Test fun androidChoosesTheCompressionSoThatItCanUndoIt() = runBlocking {
+        val connection=Connection(ByteArrayInputStream("body".toByteArray()))
+        ExtensionHttpClient(connect={connection}).use { client -> get(client,mapOf("accept-encoding" to "gzip, br","Accept" to "text/plain")) }
+        assertNull(connection.getRequestProperty("Accept-Encoding")); assertEquals("text/plain",connection.getRequestProperty("Accept"))
+    }
+    @Test fun aRequestForEveryItemOfALongListIsAnsweredAndExcessIsExplained() = runBlocking {
+        val open=CountDownLatch(1)
+        val client=ExtensionHttpClient(connect={ Connection(object:InputStream() {
+            var sent=false
+            override fun read(): Int { open.await(5,TimeUnit.SECONDS); return if(sent) -1 else { sent=true; 65 } }
+            override fun read(bytes: ByteArray, offset: Int, length: Int): Int { val value=read(); if(value<0) return -1; bytes[offset]=value.toByte(); return 1 }
+        }) })
+        client.use {
+            val results=(1..300).map { async(Dispatchers.Default) { runCatching { get(client) } } }
+            while(results.none { it.isCompleted }) delay(5)
+            open.countDown()
+            val (answered,refused)=results.awaitAll().partition { it.isSuccess }
+            assertTrue("${answered.size} answered",answered.size>=256)
+            assertEquals(setOf("Too many requests at once. Try again."),refused.map { it.exceptionOrNull()?.message }.toSet())
+        }
+    }
     @Test fun boundedBodyAlwaysClosesTheConnection() = runBlocking {
         val connection=Connection(ByteArrayInputStream(ByteArray(20)))
         ExtensionHttpClient(connect={connection}).use { client ->

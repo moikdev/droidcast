@@ -51,14 +51,14 @@ internal fun detailImageRequest(source: String): DetailImageRequest {
     return DetailImageRequest(clean, dimension("width"), dimension("height"), tint)
 }
 
-/** URI decoding precedes canonical containment, including siblings and symbolic links. */
-internal fun detailImageAsset(directory: File, source: String): File {
+/** URI decoding precedes canonical containment, including siblings and symbolic links. [data] holds pictures the extension made itself. */
+internal fun detailImageAsset(directory: File, source: String, data: File? = null): File {
     val uri = URI(source.replace(" ", "%20"))
     require((uri.scheme == null || uri.scheme == "file") && uri.rawAuthority.isNullOrBlank() && uri.query == null && uri.fragment == null)
     val path = requireNotNull(uri.path); require(path.isNotBlank() && '\u0000' !in path)
     val root = directory.canonicalFile
     val file = (if (File(path).isAbsolute) File(path) else File(File(root, "assets"), path)).canonicalFile
-    require(file != root && file.toPath().startsWith(root.toPath())) { "Image is outside its extension package" }
+    require(listOfNotNull(root, data?.canonicalFile).any { file != it && file.toPath().startsWith(it.toPath()) }) { "Image is outside its extension's folders" }
     return file
 }
 

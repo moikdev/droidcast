@@ -36,10 +36,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -200,7 +202,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
         HorizontalDivider(color = PaletteTheme.separator)
         Column(Modifier.fillMaxWidth().paletteFooterSurface().padding(horizontal = 12.dp, vertical = 8.dp)) {
             ai.problem?.let { AiNote(it, true, "ai-problem"); Spacer(Modifier.height(6.dp)) }
-            if (config != null && chat.messages.isNotEmpty()) AiChatCaption(ai, config)
+            if (config != null) AiChatOptions(ai, config)
             if (config == null) Button(onClick = { go("ai-setup") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-set-up")) { Text("Set up AI") }
             else AiFileStrip(ai, config.endpoint.host)
             if (config != null) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,6 +244,7 @@ private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, 
     if (message.toolUses.isNotEmpty()) Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         message.toolUses.forEach { McpToolUseRow(it) }
     }
+    if (!message.searches.isNullOrEmpty()) Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { message.searches!!.forEach { AiSearchRow(it) } }
     if (message.state == AiMessageState.REPLYING) {
         if (message.text.isNotEmpty()) Text(message.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.testTag("ai-answer"))
         Text("Replying…", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp).testTag("ai-replying").semantics { liveRegion = LiveRegionMode.Polite })
@@ -253,6 +256,7 @@ private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, 
                 // About as tall as the result, so the list doesn't jump when a reply finishes or the screen rotates.
                 loading = { Text(message.text, fontSize = 14.sp, lineHeight = 22.sp) })
         }
+        message.searches?.let { if (message.text.isNotBlank()) AiSources(message.text, it.isNotEmpty()) }
         message.note?.let { AiNote(it, message.state == AiMessageState.FAILED, "ai-note") }
         Row {
             if (message.text.isNotBlank()) TextButton(onClick = { copy(message.text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-copy")) { Text("Copy") }
@@ -270,27 +274,37 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
     var clearing by remember { mutableStateOf(false) }
     LaunchedEffect(query) { ai.find(query) }
     val chats = ai.chats
+    val list = rememberLazyListState()
+    // The list keeps its place when a chat moves to the pinned section, which would hide that section from someone at the top.
+    var atTop by remember { mutableStateOf(false) }
+    LaunchedEffect(chats) { if (atTop) { atTop = false; list.scrollToItem(0) } }
     AiFrame("Saved chats", backLabel, close, { AiIcon("plus", "New chat", "ai-new") { ai.newChat(); open() } }) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
             Field("Search chats", query, { query = it }, "Words in a title or message", "ai-chats-search", Modifier.padding(top = 8.dp), autoCorrect = false)
             when {
                 chats == null -> Text("Loading chats…", fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp))
                 chats.isEmpty() -> Text(if (query.isBlank()) "No saved chats yet." else "No chats match “${query.trim()}”.", fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp).testTag("ai-chats-empty"))
-                else -> LazyColumn(Modifier.weight(1f).testTag("ai-chats"), contentPadding = PaddingValues(vertical = 8.dp)) {
-                    items(chats, key = { it.id }) { chat ->
+                else -> LazyColumn(Modifier.weight(1f).testTag("ai-chats"), list, contentPadding = PaddingValues(vertical = 8.dp)) {
+                    val (pinned, others) = chats.partition { it.pinned }
+                    @Composable fun ChatRow(chat: AiSavedChat) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = "Open chat") { ai.open(chat.id); open() }.heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp).testTag("ai-chat-row"),
                                 verticalArrangement = Arrangement.Center) {
                                 Text(chat.title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(if (System.currentTimeMillis() - chat.updated < 60_000) "Just now" else DateUtils.getRelativeTimeSpanString(chat.updated).toString(), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
                             }
+                            AiIcon("pin", if (chat.pinned) "Unpin ${chat.title}" else "Pin ${chat.title}", "ai-chat-pin") { atTop = !list.canScrollBackward; ai.setPinned(chat.id, !chat.pinned, query) }
                             AiIcon("trash", "Delete ${chat.title}", "ai-chat-delete") { deleting = chat }
                         }
                     }
+                    if (pinned.isNotEmpty()) item(key = "pinned") { AiChatsHeading("Pinned") }
+                    items(pinned, key = { it.id }) { ChatRow(it) }
+                    if (pinned.isNotEmpty() && others.isNotEmpty()) item(key = "others") { AiChatsHeading("Other chats") }
+                    items(others, key = { it.id }) { ChatRow(it) }
                     // Part of the list, because a footer would leave no room for results above a tablet's touch keyboard.
                     if (query.isBlank()) item(key = "all") {
-                        Text("Keeps your ${AiChatStore.MAX_CHATS} newest chats, on this device only.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp))
-                        TextButton(onClick = { clearing = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-delete-all")) { Text("Delete all chats…") }
+                        Text("Keeps your ${AiChatStore.MAX_CHATS} newest chats and every pinned one, on this device only.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp))
+                        if (others.isNotEmpty()) TextButton(onClick = { clearing = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-delete-all")) { Text("Delete all chats…") }
                     }
                 }
             }
@@ -302,9 +316,11 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
             PaletteChoice("ai-keep", "Keep chat", icon = "close") { deleting = null }), title = "Delete “${target?.title.orEmpty()}”?")
         PaletteChoiceMenu(clearing, { clearing = false }, listOf(
             PaletteChoice("ai-confirm-delete-all", "Delete all chats", icon = "trash") { query = ""; ai.deleteAll(); clearing = false },
-            PaletteChoice("ai-keep-all", "Keep chats", icon = "close") { clearing = false }), title = "Delete every saved chat?")
+            PaletteChoice("ai-keep-all", "Keep chats", icon = "close") { clearing = false }), title = if (chats.orEmpty().any { it.pinned }) "Delete every chat that isn't pinned?" else "Delete every saved chat?")
     }
 }
+@Composable
+private fun AiChatsHeading(title: String) = Text(title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 4.dp).semantics { heading() })
 
 // Setup
 
@@ -407,7 +423,7 @@ internal fun AiSetupForm(ai: Ai, open: () -> Boolean, saved: (String) -> Unit) {
         onDispose { if (secure) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
     val host = runCatching { AiEndpoint.parse(form.provider.format, form.address, true).host }.getOrNull()
-    Text("What you send leaves this device. ${host?.let { "$it receives" } ?: "The provider you choose receives"} your chat messages and attached files, the chat's earlier messages, any text you run an action on, and the prompt or instructions you use with them. That provider's prices and privacy terms apply.",
+    Text("What you send leaves this device. ${host?.let { "$it receives" } ?: "The provider you choose receives"} your chat messages and attached files, the chat's earlier messages, any text you run an action on, text from extensions you allow, and the prompt or instructions you use with them. That provider's prices and privacy terms apply.",
         fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.testTag("ai-setup-disclosure"))
     FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
         AiProvider.entries.forEach { AiChip(it.label, form.provider == it, "ai-provider-${it.id}") { form.choose(it) } }

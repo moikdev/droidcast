@@ -105,7 +105,7 @@ class ExtensionPasteCopyDeviceTest {
         assumeTrue("Use the guarded input runner", args.getString("reviewedTextFixture") == "true")
         assertEquals("Tinycast_Tablet_API_36", args.getString("dedicatedAvd"))
         lease()
-        val root = File(context.filesDir, "extensions")
+        val root = File(context.filesDir, "extensions").apply { mkdirs() } // Absent until something is installed.
         originalDirectories = root.listFiles().orEmpty().map { it.name }.toSet()
         preserved = root.listFiles().orEmpty().flatMap { directory -> listOf(directory,
             File(context.filesDir, "extension-data/${directory.name}"), File(context.applicationInfo.dataDir, "shared_prefs/extension-${directory.name}.xml")) }

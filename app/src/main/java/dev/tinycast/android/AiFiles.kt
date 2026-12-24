@@ -39,9 +39,9 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 
-/** One attached file, exactly as it would be sent: [text] for a text file or [jpeg] for an image. */
-internal class AiFile(val name: String, val text: String? = null, val jpeg: ByteArray? = null, val width: Int = 0, val height: Int = 0) {
-    val detail: String get() = if (jpeg != null) "$width × $height · ${size(jpeg.size)}" else "Text · ${size(text!!.toByteArray().size)}"
+/** One attached file, exactly as it would be sent: [text] for a text file, [jpeg] for an image or [pdf]. No [pages] means they could not be counted. */
+internal class AiFile(val name: String, val text: String? = null, val jpeg: ByteArray? = null, val width: Int = 0, val height: Int = 0, val pdf: ByteArray? = null, val pages: Int = 0) {
+    val detail: String get() = if (jpeg != null) "$width × $height · ${size(jpeg.size)}" else if (pdf != null) listOfNotNull("PDF", if (pages == 0) null else if (pages == 1) "1 page" else "$pages pages", size(pdf.size)).joinToString(" · ") else "Text · ${size(text!!.toByteArray().size)}"
     private fun size(bytes: Int) = if (bytes < 1024) "$bytes bytes" else "${(bytes + 1023) / 1024} KB"
 }
 
@@ -96,10 +96,12 @@ internal object AiFiles {
         val documents = DocumentProviderQueries(context.contentResolver)
         val type = runCatching { documents.mimeType(uri) }.getOrNull()
         val name = cleanName(runCatching { documents.displayName(uri) }.getOrNull())
-        val image = isImage(name, type) ?: throw AiFailure("$name can't be attached. Choose an image or a text file.")
-        val limit = if (image) MAX_IMAGE_BYTES else MAX_TEXT_BYTES
+        val pdf = AiDocuments.isPdf(name, type)
+        val image = !pdf && isImage(name, type) ?: throw AiFailure("$name can't be attached. Choose an image, a PDF or a text file.")
+        val limit = if (pdf) AiDocuments.MAX_BYTES else if (image) MAX_IMAGE_BYTES else MAX_TEXT_BYTES
         val bytes = try { context.contentResolver.openInputStream(uri)?.use { read(it, limit + 1) } } catch (_: Exception) { null }
             ?: throw AiFailure("$name couldn't be read. Choose it again.")
+        if (pdf) return AiDocuments.read(context, name, bytes)
         if (!image) return AiFile(name, text = decodeText(name, bytes))
         if (bytes.size > limit) throw AiFailure("$name is too large. An image can be up to ${MAX_IMAGE_BYTES / 1024 / 1024} MB.")
         val bitmap = try { decode(bytes) } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null } ?: throw AiFailure("$name isn't an image that this device can read.")
@@ -165,8 +167,8 @@ internal fun PaletteStore.receiveAiShare(intent: Intent) {
 @Composable
 internal fun AiAttachButton(ai: Ai) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) ai.attach(it) }
-    IconButton(onClick = { runCatching { picker.launch(arrayOf("image/*", "text/*", "application/json", "application/xml", "application/octet-stream")) }.onFailure { ai.problem = "This device has no file picker." } },
-        enabled = !ai.attaching, modifier = Modifier.paletteFocusBookmark().padding(vertical = 4.dp).size(48.dp).semantics { contentDescription = "Attach images or text files" }.testTag("ai-attach")) {
+    IconButton(onClick = { runCatching { picker.launch(arrayOf("image/*", AiDocuments.TYPE, "text/*", "application/json", "application/xml", "application/octet-stream")) }.onFailure { ai.problem = "This device has no file picker." } },
+        enabled = !ai.attaching, modifier = Modifier.paletteFocusBookmark().padding(vertical = 4.dp).size(48.dp).semantics { contentDescription = "Attach files" }.testTag("ai-attach")) {
         Glyph("attach", if (ai.attaching) PaletteTheme.tertiary else PaletteTheme.ink, 22)
     }
 }

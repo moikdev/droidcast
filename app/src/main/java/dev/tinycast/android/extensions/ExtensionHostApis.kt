@@ -39,6 +39,8 @@ internal interface ExtensionScreen {
     suspend fun pasteTarget(): PasteTarget?
     /** Moves the palette out of the way, pastes, and closes the palette once [finished] returns. */
     suspend fun paste(target: PasteTarget, label: String, text: String, finished: suspend () -> Unit): PasteResult
+    /** Says something in the launcher, where the person is after leaving the command. */
+    fun tell(message: String)
 }
 
 /** Launchable apps as Raycast `Application` values. A package name stands in for the bundle ID and path. */

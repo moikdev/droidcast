@@ -79,6 +79,19 @@ def uses_only_local_detail_cases(classes):
     return set(classes.split(',')) <= allowed
 
 
+def reads_no_archive(classes):
+    """Named cases that use only fixtures written by the test itself. Cases that read an archive start with "frozen"."""
+    source = Path(__file__).resolve().parents[1] / 'app/src/androidTest/java/dev/tinycast/android'
+    for item in classes.split(','):
+        name, _, method = item.removeprefix('dev.tinycast.android.').partition('#')
+        if name not in ('ExtensionFormDeviceTest', 'ExtensionDetailDeviceTest', 'ExtensionMarkdownDeviceTest',
+                        'ExtensionPasteCopyDeviceTest', 'ExtensionCommandHandoffDeviceTest', 'ReviewedTextLifecycleDeviceTest'):
+            return False
+        if method.startswith('frozen') or f'fun {method}()' not in (source / f'{name}.kt').read_text():
+            return False
+    return True
+
+
 def frozen_form_archive(path, expected):
     limit = 32 * 1024 * 1024
     require(path.stat().st_size <= limit, 'Frozen Form archive exceeds the size bound')
@@ -108,7 +121,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--apk', type=Path, required=True)
     parser.add_argument('--test-apk', type=Path, required=True)
-    parser.add_argument('--json-archive', type=Path, help='Required frozen formatter for extension and shared regression cohorts')
+    parser.add_argument('--json-archive', type=Path, help='Frozen formatter. Not needed for named cases that use only their own fixtures')
     parser.add_argument('--mood-archive', type=Path, help='Optional hash-pinned Mood Tracker bundle for the owned real-Form workflow')
     parser.add_argument('--checksum-archive', type=Path, help='Optional hash-pinned Checksum bundle for the owned real-picker workflow')
     parser.add_argument('--html-colors-archive', type=Path, help='Optional hash-pinned HTML Colors bundle for the owned native Detail workflow')
@@ -213,7 +226,7 @@ def main():
         'quicklinkEditorKeepsPeerAliasAndValidatesDeliberateChanges',
     )}
     require(selected <= quicklink_cases or local_inventory or calculator or settings_navigation or uses_only_local_detail_cases(args.classes)
-            or args.json_archive is not None,
+            or reads_no_archive(args.classes) or args.json_archive is not None,
             'A frozen JSON archive is required outside the owned calculator cohort or named local inventory, Detail or Settings cases')
     archive = None if args.json_archive is None else frozen_form_archive(args.json_archive,
         'fc420406a59251daee0c9af32e216026724631480b3a4e2f5d65d0c507b09a58')

@@ -35,6 +35,8 @@ internal enum class UnitKind(vararg powers: Double) {
 
 /** One [factor] base units, after adding [offset], which only temperatures have. */
 internal class CalcUnit(val symbol: String, val name: String, val kind: UnitKind, val factor: Double, val offset: Double = 0.0, val dimension: CalcDimension? = kind.dimension) {
+    /** A workday is eight hours of work, so it measures hours. A calendar week does not hold 21 of them. */
+    val isWorkday get() = symbol == "workdays"
     fun fits(other: CalcUnit) = if (kind != UnitKind.COMPOUND && kind == other.kind) true else dimension != null && dimension == other.dimension
 }
 
@@ -65,6 +67,7 @@ internal object CalcUnits {
                 put("${prefix}bit", CalcUnit("${prefix}bit", "${label}bits", UnitKind.DIGITAL_STORAGE, factor / 8))
                 put("${prefix}bit/s", CalcUnit("${prefix}bit/s", "${label}bits per second", UnitKind.DATA_RATE, factor / 8))
             }
+            put("KB/s", getValue("kB/s"))
         }
     }
 
@@ -78,6 +81,7 @@ internal object CalcUnits {
 
     /** Null when the answer is too large, or so small that it would read as zero. */
     fun convert(amount: Double, from: CalcUnit, to: CalcUnit): Double? {
+        if ((from.isWorkday && !to.isWorkday && to.factor >= 86400) || (to.isWorkday && !from.isWorkday && from.factor >= 86400)) return null
         // `-459.67 f to k` is zero, without the last binary digits of 255.37.
         if (from.offset != to.offset) return (amount * from.factor + from.offset - to.offset).let { if (abs(it) < 1e-12) 0.0 else it / to.factor }.takeIf(Double::isFinite)
         val direct = amount * from.factor / to.factor
@@ -147,6 +151,7 @@ internal object CalcUnitExpression {
     fun power(unit: CalcUnit, exponent: Double): CalcUnit? {
         val symbol = if (unit.symbol.any { it in "/·" }) "(${unit.symbol})" else unit.symbol
         val suffix = when (exponent) { 2.0 -> "²"; 3.0 -> "³"; else -> "^" + CalcFormat.copy(exponent) }
+        CalcUnits.byName[CalcTokenizer.superscripts(symbol + suffix)]?.let { return it }
         return compound(symbol + suffix, unit.factor.pow(exponent), (unit.dimension ?: return null).raised(exponent))
     }
 
@@ -201,7 +206,7 @@ internal object CalcMixedUnits {
         if (CalcFormat.copy(rest).toDouble() >= ratio) { whole++; rest = 0.0 }
         val parts = listOfNotNull(if (whole > 0) "${CalcFormat.display(whole)} ${larger.symbol}" else null,
             if (rest > 0 || whole == 0.0) "${CalcFormat.display(rest)} ${smaller.symbol}" else null)
-        return (if (amount < 0) "-" else "") + parts.joinToString(" ")
+        return (if (amount < 0 && total > 0) "-" else "") + parts.joinToString(" ")
     }
 }
 

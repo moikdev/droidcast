@@ -2,6 +2,9 @@ package dev.tinycast.android
 
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -11,10 +14,13 @@ import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: () -> Boolean, saved: (Boolean) -> Unit, close: () -> Unit) {
     var original by rememberSaveable { mutableStateOf(store.customKeywordText(entry.id)) }
@@ -62,16 +68,24 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
         OutlinedTextField(draft, { draft = it }, label = { Text("Keywords") },
             supportingText = { Text(error ?: "One word or phrase per line. Clear all lines to remove the keywords.") },
             isError = error != null, minLines = 2, maxLines = 5,
+            // Keywords are often not words, such as "lgtm", and a keyboard would rewrite them.
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth().paletteFocusBookmark(focus).testTag("emoji-keywords-field"))
         if (conflict) {
-            Text("These keywords changed in another window.", color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = {
-                if (current()) {
-                    original = store.customKeywordText(entry.id)
-                    draft = TextFieldValue(original)
-                    conflict = false
-                }
-            }, modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-reload")) { Text("Load saved keywords") }
+            // Save is off now, and with the keyboard open the reason could be below the visible part of the form.
+            val shown = remember { BringIntoViewRequester() }
+            LaunchedEffect(Unit) { withFrameNanos { }; shown.bringIntoView() }
+            Column(Modifier.bringIntoViewRequester(shown)) {
+                Text("These keywords changed in another window.", color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                TextButton(onClick = {
+                    if (current()) {
+                        original = store.customKeywordText(entry.id)
+                        draft = TextFieldValue(original)
+                        conflict = false
+                    }
+                }, modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-reload")) { Text("Load saved keywords") }
+            }
         }
     }
 }

@@ -119,7 +119,8 @@ class ExtensionEmptyViewDeviceTest {
         canvas.drawCircle(32f, 32f, 18f, Paint().apply { color = Color.rgb(255, 205, 65) })
         File(assets, "owned-icon.png").outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         bitmap.recycle()
-        val outside = File(support, "outside-package-control.png")
+        // Neither the package nor the extension's own data folder, which it may show images from.
+        val outside = File(context.cacheDir, "$id-outside.png")
         File(assets, "owned-icon.png").copyTo(outside)
         val icon = when (mode) { "image" -> "owned-icon.png"; "unavailable" -> outside.path; else -> "⛈️" }
         val title = if (mode == "long") longTitle else shortTitle
@@ -230,8 +231,10 @@ class ExtensionEmptyViewDeviceTest {
     private fun ime(show: Boolean) {
         if (show) {
             touch("extension-search")
-            if (compose.onAllNodesWithContentDescription("Show on-screen keyboard").fetchSemanticsNodes().isNotEmpty())
+            // The keyboard may open by itself between the look and the tap. The wait below still requires it.
+            if (compose.onAllNodesWithContentDescription("Show on-screen keyboard").fetchSemanticsNodes().isNotEmpty()) try {
                 compose.onNodeWithContentDescription("Show on-screen keyboard").performTouchInput { click(center) }
+            } catch (error: AssertionError) { if (!imeVisible()) throw error }
         } else if (imeVisible()) assertTrue(UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack())
         compose.waitUntil(10000) { imeVisible() == show }
         var previous: Rect? = null
@@ -463,7 +466,7 @@ class ExtensionEmptyViewDeviceTest {
             }
             restorePalettePreferences(context, palette)
             ownedId?.let { id ->
-                listOf(File(context.cacheDir, id), File(context.filesDir, "extension-data/$id")).forEach { it.deleteRecursively(); assertFalse(it.exists()) }
+                listOf(File(context.cacheDir, id), File(context.cacheDir, "$id-outside.png"), File(context.filesDir, "extension-data/$id")).forEach { it.deleteRecursively(); assertFalse(it.exists()) }
                 listOf(".xml", ".xml.bak").forEach { suffix -> val file = File(context.applicationInfo.dataDir, "shared_prefs/extension-$id$suffix"); file.delete(); assertFalse(file.exists()) }
             }
             assertEquals(originalIds, catalog.installed.map { it.listing.id }.toSet())

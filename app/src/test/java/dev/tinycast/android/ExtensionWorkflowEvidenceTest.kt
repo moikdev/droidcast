@@ -22,14 +22,17 @@ class ExtensionWorkflowEvidenceTest {
     @Test fun shippedCatalogParsesAndKeepsUntestedCommandsSeparateFromHistoricalOutcomes() {
         val bytes = java.io.File("src/main/assets/extension-workflow-evidence-v1.json").readBytes()
         val catalog = ExtensionWorkflowEvidence.parse(bytes)
-        assertEquals(9, catalog.snapshots.size)
-        assertEquals(300, catalog.snapshots.sumOf { it.payload.files.size })
-        assertEquals(34, catalog.snapshots.sumOf { it.commands.size })
-        assertEquals(16, catalog.observations.size)
-        assertEquals(14, catalog.observations.map { it.archiveSha256 to it.command }.distinct().size)
-        assertEquals(11, catalog.observations.count { it.outcome == RecordedWorkflowOutcome.WORKED })
-        assertEquals(1, catalog.observations.count { it.entryProbe })
-        val weather = catalog.candidates("tonka3000", "weather").single()
+        assertEquals(44, catalog.snapshots.size)
+        assertEquals(2115, catalog.snapshots.sumOf { it.payload.files.size })
+        assertEquals(165, catalog.snapshots.sumOf { it.commands.size })
+        assertEquals(91, catalog.observations.size)
+        assertEquals(88, catalog.observations.map { it.archiveSha256 to it.command }.distinct().size)
+        assertEquals(77, catalog.observations.count { it.outcome == RecordedWorkflowOutcome.WORKED })
+        assertEquals(2, catalog.observations.count { it.entryProbe })
+        // Batches 001 and 002 ran different versions, and each keeps its own records.
+        val (weather, newer) = catalog.candidates("tonka3000", "weather").also { assertEquals(2, it.size) }
+        assertTrue(catalog.records(newer, "index").isEmpty())
+        assertEquals(listOf(RecordedWorkflowOutcome.ENTRY_UNAVAILABLE), catalog.records(newer, "menubar").map { it.outcome })
         assertEquals(setOf(RecordedWorkflowOutcome.PARTIAL, RecordedWorkflowOutcome.FAILED), catalog.records(weather, "index").map { it.outcome }.toSet())
         assertTrue(catalog.records(weather, "owned-unknown-command").isEmpty())
         assertTrue(catalog.observations.all { it.environment.appSource != "local" })
@@ -82,6 +85,23 @@ class ExtensionWorkflowEvidenceTest {
         reject { snapshot(it).getJSONArray("files").getJSONObject(0).put("sha256", "f".repeat(64)) }
         reject { snapshot(it).getJSONArray("commands").getJSONObject(0).put("sha256", "f".repeat(64)) }
         reject { record(it).put("archive_sha256", "f".repeat(64)) }
+    }
+    @Test fun aStoreHandleMayContainDotsButNoPath() {
+        val dotted = fixture().also { snapshot(it).put("handle", "first.last") }
+        assertEquals(1, parse(dotted).candidates("first.last", snapshot(dotted).getString("name")).size)
+        for (handle in listOf("..", ".first", "first.", "a/b", "a..b")) reject { snapshot(it).put("handle", handle) }
+    }
+    @Test fun everyRecordedBatchCommandIsInTheShippedCatalog() {
+        val catalog = ExtensionWorkflowEvidence.parse(java.io.File("src/main/assets/extension-workflow-evidence-v1.json").readBytes())
+        val listed = catalog.observations.map { it.archiveSha256 to it.command }.toSet()
+        val results = java.io.File("../docs/validation/extension-compatibility").listFiles { file -> file.name.matches(Regex("batch-\\d+-results\\.json")) }.orEmpty()
+        assertTrue(results.isNotEmpty())
+        for (file in results) {
+            val rows = JSONObject(file.readText()).getJSONArray("commands")
+            for (at in 0 until rows.length()) rows.getJSONObject(at).let {
+                assertTrue("${file.name}: ${it.getString("command")}", it.getString("archive_sha256") to it.getString("command") in listed)
+            }
+        }
     }
     @Test fun duplicateIdsAndDeclarationsCannotSilentlyReplaceHistory() {
         reject { it.getJSONArray("observations").put(JSONObject(record(it).toString())) }

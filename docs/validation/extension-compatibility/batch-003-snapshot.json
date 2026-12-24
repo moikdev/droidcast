@@ -1,0 +1,2603 @@
+{
+  "batch_id": "current-003",
+  "extensions": [
+    {
+      "archive_bytes": 300250,
+      "archive_cache_path": "archives/d2cefdd7cd67face48f96857d999cc4b7e4c2c2fa80f8af7a3a6175f3b6cd4fd.zip",
+      "archive_sha256": "cf38fd326db29c8c88ff0191e38dd8834f2b46efe87378bc19c53d4e4bea7107",
+      "commands": [
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "query",
+              "required": false,
+              "type": "text"
+            },
+            {
+              "has_default": false,
+              "name": "mode",
+              "required": false,
+              "type": "dropdown"
+            }
+          ],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 15818,
+          "file_sha256": "d81c334e4da76cc4f0f43e06794a0ff57d608b4d690f0daad2facc82dd432edb",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Google Search",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "query",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 15789,
+          "file_sha256": "a568cb506fa0b00db7f0fd1c963960a98416bc0571e4e552467a8eff6c7d9168",
+          "mode": "view",
+          "name": "aiSearch",
+          "preferences": [],
+          "title": "AI Search Mode",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 4607,
+          "file_sha256": "d80578e0af605b0f36d11d4f29d23e60adf2e17d797db71b710bc2f13c3949eb",
+          "mode": "no-view",
+          "name": "searchSelectText",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "useClipboardFallback",
+              "required": false,
+              "type": "checkbox"
+            }
+          ],
+          "title": "Google Search Selected Text",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@chrismessina/raycast-logger": "^1.5.0",
+          "@raycast/api": "^1.104.25",
+          "@raycast/utils": "^2.3.3"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.2.0",
+          "@types/node": "^24.19.2",
+          "@types/react": "^19.3.0",
+          "eslint": "^9.39.5",
+          "prettier": "^3.9.10",
+          "react": "^19.3.0",
+          "typescript": "^5.9.3"
+        }
+      },
+      "directory": "google-search",
+      "expanded_bytes": 1037008,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "rememberSearchHistory",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": false,
+          "name": "suggestionLanguage",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "verboseLogging",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "strictRedaction",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "6226f0c735e002f10f98e1f38f6f9740576d47f1ff8fd812568e392ac495f0db",
+      "files": 15,
+      "handle": "mblode",
+      "manifest_path": "google-search/package.json",
+      "manifest_sha256": "329f10c5e95ecca96d59469ad36d74d37ee5d91ecc37b740ea24d203aefc7f9d",
+      "metadata_sha256": "49917721e61ad11e9d0cf24253ef1b9d04c68efc54bfc2231282ed36815a3c78",
+      "name": "google-search",
+      "package_name": "google-search",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "mblode",
+      "store_id": "6ca71a12-3d6f-4dba-95d0-1d187c8706d4",
+      "store_name": "google-search",
+      "store_reported_commit_sha": "8618e4761ff8fa094f35fe3db219ab41aff44ca9",
+      "title": "Google Search",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 969554,
+      "archive_cache_path": "archives/224698786f97ca34a05cd4a66fafa6ac13c8f0bf15711bd04eb784976a5e9b13.zip",
+      "archive_sha256": "fcb20743ad1bb9d785667ee512b90c2d829ca6c57170921045d02ca2899de7b8",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 49016,
+          "file_sha256": "f1b4c0e7db523c2a3327ca8f7cacdb2c3391771f0699f20afccc2e49c135ac09",
+          "mode": "view",
+          "name": "search",
+          "preferences": [],
+          "title": "Search for GIFs",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 43959,
+          "file_sha256": "34e4c7e18064778ca1f73041e458e2d0413b9961891872e2fb36f443ffe74df6",
+          "mode": "view",
+          "name": "favorites",
+          "preferences": [],
+          "title": "Browse Favorite GIFs",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 43957,
+          "file_sha256": "808762a6b291e310e35551f4f2bb2725f8ab252baf6c716b7fb26191c0033bff",
+          "mode": "view",
+          "name": "recents",
+          "preferences": [],
+          "title": "Browse Recent GIFs",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@giphy/js-fetch-api": "^5.4.0",
+          "@raycast/api": "^2.16.1",
+          "@raycast/utils": "^2.2.2",
+          "date-fns": "^3.6.0",
+          "tempy": "^2.0.0"
+        },
+        "devDependencies": {
+          "@giphy/js-types": "^5.1.0",
+          "@raycast/eslint-config": "^2.0.4",
+          "@types/node": "^26.6.5",
+          "@types/react": "^19.3.0",
+          "eslint": "^9.22.0",
+          "prettier": "^3.5.3",
+          "typescript": "^5.8.2"
+        }
+      },
+      "directory": "gif-search",
+      "expanded_bytes": 3622165,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "gridItemSize",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "gridTrendingItemSize",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "maxResults",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "defaultAction",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": false,
+          "name": "downloadPath",
+          "required": false,
+          "type": "directory"
+        },
+        {
+          "has_default": true,
+          "name": "hideFilename",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "giphyLocale",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "klipyLocale",
+          "required": false,
+          "type": "dropdown"
+        }
+      ],
+      "file_inventory_sha256": "5878a6cc8a177f3af06bef872108a80285e809dc5b778d674961688edab67aa6",
+      "files": 205,
+      "handle": "josephschmitt",
+      "manifest_path": "gif-search/package.json",
+      "manifest_sha256": "5f54ae17aa8cfca2f14f287b9fe558d6bc16f6928230b84d6b0d9d9250ec57e1",
+      "metadata_sha256": "efd345d25dff0208e4f795d9baedf0e474d00c615cb070d69d81546eb02909ef",
+      "name": "gif-search",
+      "package_name": "gif-search",
+      "planned_commands": [
+        "search"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "josephschmitt",
+      "store_id": "4d1a2bc7-9a6c-4e7c-be66-5b54b3787e61",
+      "store_name": "gif-search",
+      "store_reported_commit_sha": "15892d695de258d01d8f87ecdd952bab84a2f6cb",
+      "title": "GIF Search",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 1266060,
+      "archive_cache_path": "archives/24e6654bfd1ab85bebb1f721a4be46e6fdb9ea8974d14442d3aaecd1f971fcbb.zip",
+      "archive_sha256": "4daeb062e6adc8af978ddda7a708da30aa301ce105529930d1f08b076802e942",
+      "commands": [
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "query",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 20550,
+          "file_sha256": "399be943bf277869ccb9634018c74e27c59a2f279649328034bf3622385da76d",
+          "mode": "view",
+          "name": "search-videos",
+          "preferences": [],
+          "title": "Search Videos",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "query",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 27239,
+          "file_sha256": "95e9b4329a0e0db8a12bb9d38f1b6e1695c29e8e9a3af81c8e542e5df7cd9a43",
+          "mode": "view",
+          "name": "search-channel",
+          "preferences": [],
+          "title": "Search Channels",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 21325,
+          "file_sha256": "8f1c3fdf8ed7b1c8fc1999fe0c65f7cafb5e364a497150e84433b0173f530eae",
+          "mode": "view",
+          "name": "popular-videos",
+          "preferences": [],
+          "title": "Popular Videos",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "query",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 20652,
+          "file_sha256": "c9521753d160f0abaa531f403e03f5195a824e57648f6a7588aa1f3121f76578",
+          "mode": "view",
+          "name": "search-live",
+          "preferences": [],
+          "title": "Search Live Streams",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "query",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 4,
+          "declared_platforms": null,
+          "file_bytes": 9243,
+          "file_sha256": "fcffb4bfd97f43764d3115e690c162364ad17c893d35df6036f94033e8c8e874",
+          "mode": "view",
+          "name": "quick-search",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "showSuggestions",
+              "required": false,
+              "type": "checkbox"
+            }
+          ],
+          "title": "Quick Search",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 5,
+          "declared_platforms": null,
+          "file_bytes": 2924,
+          "file_sha256": "601ac37efd045ee0245e59f087d16c2a1ee68f43c18da482c6e845c18bf9b4e0",
+          "mode": "no-view",
+          "name": "search-selected-text",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "useClipboardFallback",
+              "required": false,
+              "type": "checkbox"
+            }
+          ],
+          "title": "Search Selected Text",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@googleapis/youtube": "^33.0.0",
+          "@raycast/api": "^1.104.20",
+          "@raycast/utils": "^2.2.6",
+          "duration-iso-8601": "^1.1.0",
+          "he": "^1.2.0",
+          "javascript-time-ago": "^2.6.4"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.1.1",
+          "@types/he": "^1.2.3",
+          "@types/node": "26.0.1",
+          "@types/react": "19.2.17",
+          "eslint": "^9.0.0",
+          "prettier": "^3.8.4",
+          "typescript": "^6.0.3"
+        }
+      },
+      "directory": "youtube",
+      "expanded_bytes": 5274971,
+      "extension_preferences": [
+        {
+          "has_default": false,
+          "name": "apikey",
+          "required": false,
+          "type": "password"
+        },
+        {
+          "has_default": true,
+          "name": "view",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "griditemsize",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "primaryaction",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "showRecentVideos",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "showRecentChannels",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "rememberSearchHistory",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "6baae23a8ddc616293d4d3c6b1b96c11c64f2d121aa848a53684ce1f3b64b14a",
+      "files": 252,
+      "handle": "tonka3000",
+      "manifest_path": "youtube/package.json",
+      "manifest_sha256": "d7b5c026f7d835d1f00a53c57267d7f321c4a98009985bd15eaebe5f4ce812ce",
+      "metadata_sha256": "625eea2994f953a342295ddee5bffc4d9fba4cc5c59ca57cc7b68e2b16ae4de7",
+      "name": "youtube",
+      "package_name": "youtube",
+      "planned_commands": [
+        "quick-search"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "tonka3000",
+      "store_id": "b3f8cbba-a0f8-4f17-a711-0194a6f2ff4d",
+      "store_name": "youtube",
+      "store_reported_commit_sha": "a7ada1630c14e16c185c5a67376a5acf4f0880b8",
+      "title": "YouTube",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 1882181,
+      "archive_cache_path": "archives/bb8e94b352aa28a80bcc994ebf539fc6bec515abb53ba73a275e846bcb029d52.zip",
+      "archive_sha256": "c9bf8242916827a04c9395728878c3ef5f393255e2dc00247135860fad9bcd50",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 58255,
+          "file_sha256": "56f635acbb6a9ff230c84703a530ec063e68db9e327db065b4e8a656e748f431",
+          "mode": "view",
+          "name": "search-documentation",
+          "preferences": [],
+          "title": "Search Documentation",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 15118935,
+          "file_sha256": "0915cf0ca600c44deefb8478988187e82136b5eee9f7ea37d4d0fcee2d2dbae6",
+          "mode": "view",
+          "name": "search-classes",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "measuringUnit",
+              "required": true,
+              "type": "dropdown"
+            },
+            {
+              "has_default": true,
+              "name": "defaultAction",
+              "required": false,
+              "type": "dropdown"
+            }
+          ],
+          "title": "Search Classes",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 57186,
+          "file_sha256": "bfce7a9a9714649e1a35f8bbaef87547392e78cfc26e6b564f2865646c26014b",
+          "mode": "view",
+          "name": "search-colors",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "defaultAction",
+              "required": false,
+              "type": "dropdown"
+            }
+          ],
+          "title": "Search Colors",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 17293,
+          "file_sha256": "e953108947764194ae26431850d75232e9da7f8e107c8d1a4219fc7992afd7a0",
+          "mode": "view",
+          "name": "search-components",
+          "preferences": [],
+          "title": "Search Components",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.104.1",
+          "css": "^3.0.0",
+          "culori": "^4.0.1",
+          "lodash": "^4.17.21",
+          "tailwindcss": "^4.2.0",
+          "tailwindcss-v3": "[non-semver specifier; inspect pinned source]"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.0.4",
+          "@types/css": "^0.0.33",
+          "@types/culori": "^2.1.0",
+          "@types/lodash": "^4.14.188",
+          "@types/node": "22.13.10",
+          "@types/react": "19.0.10",
+          "eslint": "^9.22.0",
+          "prettier": "^3.5.3",
+          "typescript": "^5.8.2"
+        }
+      },
+      "directory": "tailwindcss",
+      "expanded_bytes": 16477730,
+      "extension_preferences": [],
+      "file_inventory_sha256": "fd62c28ebb576989986c9a834d7d8a1a7f52eadb6a9bdf2288a3e8e38de11b26",
+      "files": 16,
+      "handle": "vimtor",
+      "manifest_path": "tailwindcss/package.json",
+      "manifest_sha256": "711b1b7eebc1743f973280904a69c330e7452d7712210378702cfa2919385713",
+      "metadata_sha256": "f031220697879f82f4d6ba328220353c94f9b75415771b4890cbdf92245234a6",
+      "name": "tailwindcss",
+      "package_name": "tailwindcss",
+      "planned_commands": [
+        "search-classes"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "source_maps_not_installed": [
+        {
+          "bytes": 23606473,
+          "path": "tailwindcss/search-classes.js.map"
+        }
+      ],
+      "state": "frozen",
+      "store_handle": "vimtor",
+      "store_id": "80b2f7bf-85ba-4946-8b87-c0f015284bf5",
+      "store_name": "tailwindcss",
+      "store_reported_commit_sha": "c4e0f79975a011e16032382f2d1263f712f8b43c",
+      "title": "Tailwind CSS",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 905581,
+      "archive_cache_path": "archives/4030f0c0b99ba5e189b6fe295448a8ca31ca589a55930175de18032545c11501.zip",
+      "archive_sha256": "002c79c20a82ce8c86041de793ce9ea88356f35e83db63ef7a0a2e49f0b1741b",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 496170,
+          "file_sha256": "9b7ca7dcc0f74fcac04d43cb3f799d3f485e7b9e7a4bd4000454e6673ebeb118",
+          "mode": "view",
+          "name": "emoji",
+          "preferences": [],
+          "title": "Search Emoji",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": null,
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.77.0",
+          "cross-fetch": "^3.1.5",
+          "emojilib": "^3.0.12",
+          "fuse.js": "^6.5.3",
+          "raycast-toolkit": "^1.0.3"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^1.0.8",
+          "@types/node": "^20.8.10",
+          "@types/react": "^18.3.3",
+          "@typescript-eslint/eslint-plugin": "^5.0.0",
+          "@typescript-eslint/parser": "^5.0.0",
+          "eslint": "^7.32.0",
+          "eslint-config-prettier": "^8.3.0",
+          "react": "^18.2.0",
+          "typescript": "^4.6.2"
+        }
+      },
+      "directory": "emoji",
+      "expanded_bytes": 6663813,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "primaryAction",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "unicodeVersion",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "shortCodes",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "0a099f24488fc3ba24f9cb5eb42e66bf84f833bdb5ae64335e3e6787301143c6",
+      "files": 15,
+      "handle": "FezVrasta",
+      "manifest_path": "emoji/package.json",
+      "manifest_sha256": "300002d50f757fca69420eb1095b0129cd37b474c8ac1864895c5d3ebecb5f9e",
+      "metadata_sha256": "b500047d1d63b4361b29617c25caed6473c824ffdf824a65a0a48f1d072589f3",
+      "name": "emoji",
+      "package_name": "emoji",
+      "planned_commands": [
+        "emoji"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "FezVrasta",
+      "store_id": "e00a9804-c047-414a-bf61-4d6701429328",
+      "store_name": "emoji",
+      "store_reported_commit_sha": "393c420cf53d00c6ab83f1ad8094bf2b66a1244b",
+      "title": "Emoji Search",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 318197,
+      "archive_cache_path": "archives/45d780f82c9247fc1142f8b60c12b6c6cd3d9f23dd836cfa6e84c498d2f83292.zip",
+      "archive_sha256": "9692310d2664abdee53f532c0be7b1466bdc0e1879da60ae6a2a3a84b27e1163",
+      "commands": [
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "query",
+              "required": null,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 351131,
+          "file_sha256": "2c17e7bcbd4f84be6728f19df8c9cca8cf374effeb38d0d6403770a49a0d47e5",
+          "mode": "view",
+          "name": "ask-perplexity",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "perplexityApp",
+              "required": false,
+              "type": "checkbox"
+            }
+          ],
+          "title": "Ask Perplexity",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.60.1",
+          "@raycast/utils": "^1.10.1"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^1.0.6",
+          "@types/node": "18.18.4",
+          "@types/react": "18.2.27",
+          "eslint": "^8.51.0",
+          "prettier": "^3.0.3",
+          "typescript": "^5.2.2"
+        }
+      },
+      "directory": "perplexity",
+      "expanded_bytes": 1435230,
+      "extension_preferences": [],
+      "file_inventory_sha256": "3c545a4c83cab4399d7497c8cc6a7f2feaabec836502d07d5350f98d4a08299a",
+      "files": 5,
+      "handle": "third774",
+      "manifest_path": "perplexity/package.json",
+      "manifest_sha256": "d4065be0a8b1bc9d8ac76f9499582fc1e514be0670e476b180adfd219d78a01a",
+      "metadata_sha256": "7b0b813a5ced56519d5c778b17b07ce6672c7be843aa9e03156ebbaee3b7c700",
+      "name": "perplexity",
+      "package_name": "perplexity",
+      "planned_commands": [
+        "ask-perplexity"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "third774",
+      "store_id": "1b1ffd81-218f-4ca0-ae2a-1c7889043e35",
+      "store_name": "perplexity",
+      "store_reported_commit_sha": "480c8790efdca370fda96f8f95bc914604e362d5",
+      "title": "Perplexity",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 31239,
+      "archive_cache_path": "archives/01e106b7d08352fdcf6de2f7d1499712088ad55db3b899b8ec9f6d02749d2e2d.zip",
+      "archive_sha256": "0956913c5fbb70a61e6cc59788ba83a67abf7ab95ba1ed7a3d6a49fb467a31af",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 760,
+          "file_sha256": "af5529784fe5748c6a26eb9145f30a211408f24dfb7d59b78068651c75211e0c",
+          "mode": "no-view",
+          "name": "travelHome",
+          "preferences": [],
+          "title": "Get Me Home",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 2947,
+          "file_sha256": "89a30c8cf12e02a39894958d9e9615145dfe2c5aeff5b0aef9c8e1dc93175b18",
+          "mode": "view",
+          "name": "travelTo",
+          "preferences": [],
+          "title": "Get Me Somewhere",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "query",
+              "required": true,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 672,
+          "file_sha256": "a88268d050e15853536ee3db090d59c8887c0cc652d7f1026012469091a5f28d",
+          "mode": "no-view",
+          "name": "quickSearchMaps",
+          "preferences": [],
+          "title": "Quickly Search Google Maps",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 2565,
+          "file_sha256": "9e6cfc62236c3f5b1033d3002e9863a1b19769eff5c2bc469c1dcb7fe71e1596",
+          "mode": "view",
+          "name": "find",
+          "preferences": [],
+          "title": "Search Google Maps",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.80.0"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^1.0.5",
+          "@types/node": "^18.8.3",
+          "@types/react": "^18.0.9",
+          "eslint": "^8.22.0",
+          "typescript": "^4.7.4"
+        }
+      },
+      "directory": "google-maps-search",
+      "expanded_bytes": 52116,
+      "extension_preferences": [
+        {
+          "has_default": false,
+          "name": "homeAddress",
+          "required": true,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "preferredMode",
+          "required": true,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "preferredOrigin",
+          "required": true,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "useSelected",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "saveSearchHistory",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "e93705d8d45f6d5f0a55f10aaf0eb5e9da5b5869ab3966107d14aa5b0a1652b0",
+      "files": 11,
+      "handle": "ratoru",
+      "manifest_path": "google-maps-search/package.json",
+      "manifest_sha256": "6f98564d4b4c296870307c01aa45a3c75b0881f0aef7ea6eb82c15b4120e0de2",
+      "metadata_sha256": "1ad8169a44c5f77f717c46aec0b32dd347950d0d29b99e25cec0a6b72e1098a7",
+      "name": "google-maps-search",
+      "package_name": "google-maps-search",
+      "planned_commands": [
+        "quickSearchMaps"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "ratoru",
+      "store_id": "8c7fc31e-ff31-4074-ba10-4f9f9a935ff5",
+      "store_name": "google-maps-search",
+      "store_reported_commit_sha": "dccfc8877dd0e658295cb4b6d29b4a0a1b79baf8",
+      "title": "Google Maps Search",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 3934454,
+      "archive_cache_path": "archives/1ace8bfa517ec7a5766c82ae1c0e92bffd538b0d1abe2a0c2962db3b9f8467dc.zip",
+      "archive_sha256": "5043c6a91db2d1395d2b6fbaaa5e3dc5a9a3952afef0628ef7a052780f48ddde",
+      "commands": [
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "queryText",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 856382,
+          "file_sha256": "f93f3c2b07e5fbd610d03379a8bd8219be269f2f9ff1d230a7fe32f3c8fefbb7",
+          "mode": "view",
+          "name": "easydict",
+          "preferences": [],
+          "title": "Search Word",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 15707,
+          "file_sha256": "ff1284193581a84b8475d35b48fc0ae280426e8ccec290d6f311b58268412d0e",
+          "mode": "no-view",
+          "name": "search-selected-text",
+          "preferences": [],
+          "title": "Search Selected Text",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 80794,
+          "file_sha256": "d53569b049062d38bd9055b1d701c7e8464a472c3dc8543e0af0bf7cfbe5e29a",
+          "mode": "view",
+          "name": "manage-providers",
+          "preferences": [],
+          "title": "Manage Providers",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 5496,
+          "file_sha256": "8c8204bf727cfe4353d8f263469d12c616e8baf2b84e72e3e95ee4517a588e89",
+          "mode": "no-view",
+          "name": "ocr",
+          "preferences": [],
+          "title": "OCR Translate",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 4,
+          "declared_platforms": null,
+          "file_bytes": 7764,
+          "file_sha256": "c0c19ff286dc484da937a4076ccea7e1e1e87d951afa06ebf82439e4067d44cd",
+          "mode": "view",
+          "name": "ocr-language",
+          "preferences": [],
+          "title": "Select OCR Language",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 5,
+          "declared_platforms": null,
+          "file_bytes": 257085,
+          "file_sha256": "4150e4cef1be008d65483fdd8a868b09605e1ad9614c02294cca5a85b444bc1d",
+          "mode": "view",
+          "name": "favorites",
+          "preferences": [],
+          "title": "Favorite Words",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@deeplx/core": "^0.3.1",
+          "@raycast/api": "^2.13.1",
+          "@raycast/utils": "^2.3.3",
+          "@xsai/shared-chat": "^0.5.1",
+          "@xsai/stream-text": "^0.5.1",
+          "franc": "^6.2.0",
+          "google-translate-api-x": "10.7.3",
+          "native-say": "^0.0.4",
+          "node-html-parser": "^9.0.7",
+          "ofetch": "^1.5.1",
+          "tinyexec": "^1.3.1"
+        },
+        "devDependencies": {
+          "@commitlint/cli": "^21.2.2",
+          "@commitlint/config-conventional": "^21.2.2",
+          "@raycast/eslint-config": "^2.2.0",
+          "@testing-library/react": "^16.3.2",
+          "@types/node": "22.13.10",
+          "@types/react": "19.2.14",
+          "@types/react-dom": "^19.2.4",
+          "automd": "^0.4.3",
+          "eslint": "^10.8.0",
+          "eslint-plugin-import-x": "^4.17.1",
+          "eslint-plugin-simple-import-sort": "^13.0.0",
+          "eslint-plugin-unused-imports": "^4.4.1",
+          "jsdom": "^29.1.1",
+          "nano-staged": "^1.0.2",
+          "prettier": "^3.9.6",
+          "react": "^19.2.8",
+          "react-dom": "^19.2.8",
+          "simple-git-hooks": "^2.13.1",
+          "typescript": "^5.9.3",
+          "vitest": "^4.1.11"
+        }
+      },
+      "directory": "easydict",
+      "expanded_bytes": 10275629,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "language1",
+          "required": true,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "language2",
+          "required": true,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "bingHost",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "enableAutomaticQuerySelectedText",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "showOpenInEudicFirst",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableDetectLanguageSpeedFirst",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableAutomaticPlayWordAudio",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableSelectTargetLanguage",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "queryCacheMode",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "aiQueryCacheMode",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "enableBaiduLanguageDetect",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableVolcanoLanguageDetect",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableAppleTranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "flagsAreNotLanguages",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableAutomaticAddFavoriteToAnki",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "ankiDeckName",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "ankiConnectUrl",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "enableYoudaoDictionary",
+          "required": true,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableLingueeDictionary",
+          "required": true,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableWiktionaryDictionary",
+          "required": true,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableOpenAITranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableGeminiTranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableDeepLTranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableDeepLXTranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableGoogleTranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableBingTranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableBaiduTranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableVolcanoTranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableYoudaoTranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "enableCaiyunTranslate",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "servicesOrder",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": false,
+          "name": "openAIAPIKey",
+          "required": false,
+          "type": "password"
+        },
+        {
+          "has_default": true,
+          "name": "openAIAPIURL",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "openAIModel",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "forceMaxCompletionTokens",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": false,
+          "name": "geminiAPIKey",
+          "required": false,
+          "type": "password"
+        },
+        {
+          "has_default": true,
+          "name": "geminiAPIURL",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "geminiModel",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": false,
+          "name": "deepLAuthKey",
+          "required": false,
+          "type": "password"
+        },
+        {
+          "has_default": true,
+          "name": "deepLEndpoint",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": false,
+          "name": "baiduAppId",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": false,
+          "name": "baiduAppSecret",
+          "required": false,
+          "type": "password"
+        },
+        {
+          "has_default": true,
+          "name": "volcanoAccessKeyId",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": false,
+          "name": "volcanoAccessKeySecret",
+          "required": false,
+          "type": "password"
+        },
+        {
+          "has_default": false,
+          "name": "caiyunToken",
+          "required": false,
+          "type": "password"
+        }
+      ],
+      "file_inventory_sha256": "bc374fa1cb731b284c986be3a3697d6e97f5d842518c69270e33714250d0ab8c",
+      "files": 154,
+      "handle": "isfeng",
+      "manifest_path": "easydict/package.json",
+      "manifest_sha256": "ae7089d906de962f1bd784455699c9b1e3492e233ab320e15e318bc82d44ffb8",
+      "metadata_sha256": "e42f56522ec19569ccbcd91437352e05093c406542076ab7d55fcc1c5edbe827",
+      "name": "easydict",
+      "package_name": "easydict",
+      "planned_commands": [
+        "easydict"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "isfeng",
+      "store_id": "44949313-8a50-437e-9a9d-32134222efb3",
+      "store_name": "easydict",
+      "store_reported_commit_sha": "02f8584c0b8855027384901916e8f9650d95ba45",
+      "title": "Easy Dictionary",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 899695,
+      "archive_cache_path": "archives/e07f4a5f181815e3284128a2c64df573abd725046404d6b6f170fd453f9fb2a7.zip",
+      "archive_sha256": "d46d2947608b80c3386c6287424d1ce202b48d32c284b476d90616d6ceed859c",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 22840,
+          "file_sha256": "dbb818afd6a69d941b30dd7a33b8a10f2857d773efc56f151ee5e558443945c3",
+          "mode": "view",
+          "name": "explore-prompts",
+          "preferences": [],
+          "title": "Explore Prompts",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 19984,
+          "file_sha256": "b774f1ea405da87d66d0f0ccfa2040b7e61d07b2b28bbc7a7f7f9acc15dd7986",
+          "mode": "view",
+          "name": "explore-presets",
+          "preferences": [],
+          "title": "Explore Presets",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 21057,
+          "file_sha256": "20887a486bbc0db3a394eb28b30e2af3c95454fe3e69f7f1ea2f0e4ea004d0cf",
+          "mode": "view",
+          "name": "explore-quicklinks",
+          "preferences": [],
+          "title": "Explore Quicklinks",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 22117,
+          "file_sha256": "e7c6d3cdc41d15e68a4c1552d52595b510530c7d8009bc67f62e5a5147c2ea34",
+          "mode": "view",
+          "name": "explore-themes",
+          "preferences": [],
+          "title": "Explore Themes",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 4,
+          "declared_platforms": null,
+          "file_bytes": 20323,
+          "file_sha256": "3ff186d30abb84c9990ae790b2514b89616f27d2887da326eb90790d3b8c8490",
+          "mode": "view",
+          "name": "explore-snippets",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "startModifier",
+              "required": false,
+              "type": "dropdown"
+            },
+            {
+              "has_default": true,
+              "name": "endModifier",
+              "required": false,
+              "type": "dropdown"
+            }
+          ],
+          "title": "Explore Snippets",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.104.12",
+          "@raycast/utils": "^2.2.3",
+          "axios": "^1.15.1",
+          "node-fetch": "^3.3.2",
+          "remove-markdown": "^0.6.3"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.1.1",
+          "@types/node": "25.6.0",
+          "@types/react": "19.2.14",
+          "@types/remove-markdown": "^0.3.4",
+          "eslint": "^10.2.1",
+          "eslint-plugin-react-hooks": "^7.1.1",
+          "prettier": "^3.8.3",
+          "typescript": "^6.0.3"
+        }
+      },
+      "directory": "raycast-explorer",
+      "expanded_bytes": 2640715,
+      "extension_preferences": [],
+      "file_inventory_sha256": "c0d53e52724d277f90fa32cf8439010eacecebba155d768731c5266966913512",
+      "files": 43,
+      "handle": "raycast",
+      "manifest_path": "raycast-explorer/package.json",
+      "manifest_sha256": "40c598b11b5acd83304ba925916116939fdfdd2478935535a191af19aa1c7b28",
+      "metadata_sha256": "6afa1435f7a200a500a23841c0f79a2a55c8a395f44662a7a863ae5307f34c09",
+      "name": "raycast-explorer",
+      "package_name": "raycast-explorer",
+      "planned_commands": [
+        "explore-snippets"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "raycast",
+      "store_id": "a02e27d2-e48e-4960-81a6-f78b3e921ac7",
+      "store_name": "raycast-explorer",
+      "store_reported_commit_sha": "480c8790efdca370fda96f8f95bc914604e362d5",
+      "title": "Raycast Explorer",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 244011,
+      "archive_cache_path": "archives/feacfbb47ad987522ee13359717da6277a552c71c0f0b84500895dfc269654fb.zip",
+      "archive_sha256": "f7490c25b407c76d322c78ed57b271002a40bbc61ee8836f9466c28c0ed98e72",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 9598,
+          "file_sha256": "9a4d248352b3f45cfab12c6fef6a2d667922ccdfb0532f52448783011f4f69e6",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "My IP",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 12656,
+          "file_sha256": "fab671b7be6739322c380650add652ce4f441195dbe3e879aecf5dd9ebdb1cd7",
+          "mode": "menu-bar",
+          "name": "menubar",
+          "preferences": [],
+          "title": "IP in Menu Bar",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^2.12.1",
+          "@raycast/utils": "^2.2.7"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.2.0",
+          "@types/node": "26.6.5",
+          "@types/react": "19.3.0",
+          "eslint": "^10.13.0",
+          "prettier": "^3.9.10",
+          "typescript": "^6.0.3"
+        }
+      },
+      "directory": "myip",
+      "expanded_bytes": 684169,
+      "extension_preferences": [],
+      "file_inventory_sha256": "945446836efafbe6bfd75990312025057b1eb9e34737381d413ab2e4b196ca8c",
+      "files": 7,
+      "handle": "Kang",
+      "manifest_path": "myip/package.json",
+      "manifest_sha256": "1b07dd6342775cc714922b03d35690a663a189b05312416cfafd3af93de445df",
+      "metadata_sha256": "5e8cea5308d58c3dd6031821a9256a6a797d46ca3cc10172c36acb34d8e9efd3",
+      "name": "myip",
+      "package_name": "myip",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "Kang",
+      "store_id": "6a921dd0-e3da-4c31-81dc-437d0eaac5e0",
+      "store_name": "myip",
+      "store_reported_commit_sha": "f0392f41feaf95bb56fd4b13c4c4ce11f41dcb01",
+      "title": "MyIP",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 503211,
+      "archive_cache_path": "archives/4f894cd73fadd23e8d0d152ffa69fe11bf1b386a6f7daeb5ebe8167f2826954b.zip",
+      "archive_sha256": "ac6a819f018bd5e5db8cba34c45bba91a7e34a4594731e3f82c0f4f7f0d0d9c2",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 11392,
+          "file_sha256": "0e643d4f8b7e2ef33de82fa238a15c664be22c353e52a173a272b6819221e758",
+          "mode": "view",
+          "name": "index",
+          "preferences": [
+            {
+              "has_default": false,
+              "name": "primaryAction",
+              "required": false,
+              "type": "dropdown"
+            },
+            {
+              "has_default": false,
+              "name": "defaultFormat",
+              "required": false,
+              "type": "dropdown"
+            }
+          ],
+          "title": "Generate QR Code",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 5176,
+          "file_sha256": "778f9d175650012d170658e7023c380f754a1f011b22a21f4dbec2309ea20124",
+          "mode": "view",
+          "name": "clipboard",
+          "preferences": [],
+          "title": "Generate QR Code from Clipboard",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 5176,
+          "file_sha256": "62b90bae06610311d826280005b34ddd58099374d9e402ad5f2e87d616e3688f",
+          "mode": "view",
+          "name": "selection",
+          "preferences": [],
+          "title": "Generate QR Code from Selection",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.103.10",
+          "@raycast/utils": "^2.2.2",
+          "qrcode": "^1.5.4"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "2.1.1",
+          "@types/node": "25.0.1",
+          "@types/qrcode": "^1.5.6",
+          "@types/react": "19.2.7",
+          "eslint": "^9.39.1",
+          "prettier": "^3.7.4",
+          "typescript": "^5.9.3"
+        }
+      },
+      "directory": "qrcode-generator",
+      "expanded_bytes": 1334472,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "defaultColor",
+          "required": false,
+          "type": "textfield"
+        }
+      ],
+      "file_inventory_sha256": "4a7e72e9ec31c1fe5ebfe841bbdaf13576874763d6d6acc1cf02d7beadd6ef33",
+      "files": 25,
+      "handle": "Melvynx",
+      "manifest_path": "qrcode-generator/package.json",
+      "manifest_sha256": "b9253264e46e9327f1e08067efa5ee67cc16b564c577a74c33361d4429087077",
+      "metadata_sha256": "e93023bc91f4b00b450a704e12ac5cba4424918f10a048ed6929004b3defadd9",
+      "name": "qrcode-generator",
+      "package_name": "qrcode-generator",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "Melvynx",
+      "store_id": "25ea8ce6-1d26-48e2-866b-2ca1af025a74",
+      "store_name": "qrcode-generator",
+      "store_reported_commit_sha": "480c8790efdca370fda96f8f95bc914604e362d5",
+      "title": "QR Code Generator",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 325476,
+      "archive_cache_path": "archives/b1d3beb806852fdeaba7f2032eb6d9e3ba67c64b9a74e8474e9347642603aa99.zip",
+      "archive_sha256": "9c0d9ec22ebe6e4f921c15a917666396bba0d98feecdf4364021f9f76da8d6ab",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 20760,
+          "file_sha256": "50cfee370ae735c0e0cb8f4377f22c20861ad5a827996ccf2bc04a709ea8e4f2",
+          "mode": "view",
+          "name": "create-a-snippet",
+          "preferences": [],
+          "title": "Create Image from Code",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 1265,
+          "file_sha256": "c0edc0cfea11895ce000e7484639b99f810c5491803c59247411ed72ae7efbbe",
+          "mode": "no-view",
+          "name": "generate-image",
+          "preferences": [],
+          "title": "Generate Image",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "~2.4.1",
+          "@raycast/utils": "^2.3.1"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.2.0",
+          "@types/node": "^26.6.2",
+          "@types/react": "^19.3.0",
+          "@typescript/native": "[non-semver specifier; inspect pinned source]",
+          "eslint": "^10.11.0",
+          "prettier": "^3.9.8",
+          "react": "^19.3.0",
+          "typescript": "~6.0.3"
+        }
+      },
+      "directory": "ray-so",
+      "expanded_bytes": 572196,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "theme",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "padding",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "darkMode",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "background",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "4ff3bd12fd4530d072d45642d911ba8d6f31a422861e502ac55f1dd2bfcca791",
+      "files": 11,
+      "handle": "garrett",
+      "manifest_path": "ray-so/package.json",
+      "manifest_sha256": "7ef719bc706c9d120dc3f15bf55635d6942fed64d3b56506ac938a86965b6ddc",
+      "metadata_sha256": "a30f471491c0104652f83f75dceebd648e22c8943eb6b866c9ac0bafb66ca6eb",
+      "name": "ray-so",
+      "package_name": "ray-so",
+      "planned_commands": [
+        "create-a-snippet"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "garrett",
+      "store_id": "30667be5-d294-4921-a450-034ce776cbc0",
+      "store_name": "ray-so",
+      "store_reported_commit_sha": "eb711e05870440e012d06bfeb43fea8c0319b9c4",
+      "title": "ray.so",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 2204546,
+      "archive_cache_path": "archives/a441b15fe9a3cf56661190a0b93b9dec7d04127288cc87250967cf3b52894d11.zip",
+      "archive_sha256": "226c7a612cf26a1488aa4cfa7b72ccac78ec994fa783ee7832c33215eb6e490d",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 17873,
+          "file_sha256": "52bc5b1d00e46e81da283498c2b137abf5128c165c63bc0e58490207880647f6",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Generate Random Data",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 2489,
+          "file_sha256": "24976eec126643384ef7415597264c166387330dfb42a1ae87158657f3641009",
+          "mode": "no-view",
+          "name": "open-quicklink",
+          "preferences": [],
+          "title": "Open Quicklink",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@faker-js/faker": "^10.2.0",
+          "@raycast/api": "^1.104.1",
+          "@raycast/utils": "^2.3.1",
+          "is-url": "^1.2.4",
+          "lodash": "^4.17.21"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.1.1",
+          "@trivago/prettier-plugin-sort-imports": "^5.2.2",
+          "@types/is-url": "^1.2.32",
+          "@types/lodash": "^4.17.20",
+          "@types/node": "^24.9.1",
+          "@types/react": "^19.2.2",
+          "eslint": "^9.38.0",
+          "prettier": "^3.6.2",
+          "typescript": "^5.9.3"
+        }
+      },
+      "directory": "random",
+      "expanded_bytes": 8446297,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "defaultAction",
+          "required": false,
+          "type": "dropdown"
+        }
+      ],
+      "file_inventory_sha256": "0eeaa653cd35bee6bd9669047f5fcfdb261bd5e87db6b1f5df4caf682a06be89",
+      "files": 16,
+      "handle": "loris",
+      "manifest_path": "random/package.json",
+      "manifest_sha256": "ee2f76e2ec41b2f74b2b3dfc45157ec56dde7db95fc6f6fa2c861d9496f4db42",
+      "metadata_sha256": "e60cb28d3969ffe55f76c71e41f154a53f93886c0a9496ad1fc7b5cae517e387",
+      "name": "random",
+      "package_name": "random",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "loris",
+      "store_id": "571401ee-5d78-473f-92c6-cc1d15ea6a03",
+      "store_name": "random",
+      "store_reported_commit_sha": "a638ff22dbb5599151a227fa9e4ae1dba3692f3f",
+      "title": "Random Data Generator",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 297983,
+      "archive_cache_path": "archives/0ee6202440ed9b1652bbbb9a7399d458ce85e35a1e1843eff40f08eff46640e2.zip",
+      "archive_sha256": "e0011335e43b137a932982c1ef8b11f23b134cc3e2da8fdb918b30113c5800e3",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 15483,
+          "file_sha256": "a2762eda46dbff18835ede094efbbc9403b1d796c8a7a0d9f7b9cb41bb4e57ba",
+          "mode": "view",
+          "name": "show-cheatsheets",
+          "preferences": [],
+          "title": "Show Cheatsheets",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.103.0",
+          "@raycast/utils": "^2.0.1"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.0.4",
+          "@types/node": "22.13.10",
+          "@types/react": "19.0.10",
+          "eslint": "^9.22.0",
+          "prettier": "^3.5.3",
+          "typescript": "^5.8.2"
+        }
+      },
+      "directory": "cheatsheets",
+      "expanded_bytes": 508591,
+      "extension_preferences": [],
+      "file_inventory_sha256": "c73bea229c7d185688eac223331b495a3e4b16910bc6919198d98049f5e6f5d6",
+      "files": 5,
+      "handle": "destiner",
+      "manifest_path": "cheatsheets/package.json",
+      "manifest_sha256": "005beb858aba0abdba261d0ce9bb1e32e3469003449354750b0cb874461b445b",
+      "metadata_sha256": "a8d899d175a0211babf2a2b5fc64272a05282b7cf782cee5edb599f48ada64c0",
+      "name": "cheatsheets",
+      "package_name": "cheatsheets",
+      "planned_commands": [
+        "show-cheatsheets"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "destiner",
+      "store_id": "e37ade8d-84d5-4262-9cbc-376e32f55ad4",
+      "store_name": "cheatsheets",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "title": "Cheatsheets",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 589681,
+      "archive_cache_path": "archives/427e4b79b1f0fc90306cbe064b1297b21dc6835bfa656d3bf46bc156e3f24bb0.zip",
+      "archive_sha256": "5060ac40c286cdea57e87b7286593b4b5f75d41dada7231b6745742b0f643be3",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 9704,
+          "file_sha256": "537f521492262a802f2f7321084179da9f4f6538dc151e6d42969004892be8b8",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Make HTTP Request",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 31603,
+          "file_sha256": "94763ea54f89bcf3af85bf5104ef8ae52a6efd4ca855ffc9a70a878ad45fb7a0",
+          "mode": "view",
+          "name": "requests",
+          "preferences": [],
+          "title": "Requests History",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.104.1",
+          "@raycast/utils": "^2.2.2",
+          "axios": "^1.8.4",
+          "curl-string": "^1.1.1",
+          "jsonpath-plus": "^10.3.0"
+        },
+        "devDependencies": {
+          "@eslint/eslintrc": "^3.3.1",
+          "@eslint/js": "^9.34.0",
+          "@raycast/eslint-config": "^2.0.4",
+          "@types/node": "^22.18.6",
+          "@types/react": "^19.1.13",
+          "eslint": "^9.35.0",
+          "prettier": "^3.6.2",
+          "react": "^19.1.1",
+          "typescript": "^5.9.2"
+        }
+      },
+      "directory": "curl",
+      "expanded_bytes": 1992460,
+      "extension_preferences": [],
+      "file_inventory_sha256": "7b8fab5da607038d17f1ee37f74b6a3adc468a793b14756fdc294a25a398a6ef",
+      "files": 87,
+      "handle": "jonathangiardino",
+      "manifest_path": "curl/package.json",
+      "manifest_sha256": "875f71e57718bd15eed7f57c7a1fc0171dce8ce1790e3a6772f8a1a11f52d068",
+      "metadata_sha256": "d8193ee64ba8440acf56436d4e51eaee3d3af88362cf2cda583cf416ebb74bc6",
+      "name": "curl",
+      "package_name": "curl",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "jonathangiardino",
+      "store_id": "a5faaafa-956f-45a2-a5a0-4bb69a4fe81c",
+      "store_name": "curl",
+      "store_reported_commit_sha": "f84dbbf4808bfbd5c1f2bb814326d2317e539a41",
+      "title": "cURL",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 864031,
+      "archive_cache_path": "archives/44cc382c5980a9a513a8d9576634fc4aa2940ce78a93b15a40edb8548d95fde4.zip",
+      "archive_sha256": "46ae8c964f5f1d970e1c8bf253a919348bc45d96845f8360a35729e510f8ac7f",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 77914,
+          "file_sha256": "a781b013eb4bf6559d34c94716c29cc5960405dae6d6b35aee2d873871b16687",
+          "mode": "view",
+          "name": "search-fonts",
+          "preferences": [],
+          "title": "Search Fonts",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 68870,
+          "file_sha256": "d0e87dfdbc54cff00ee5f935faa691e8b8eb953486c9df32c48776e93ae5ffee",
+          "mode": "view",
+          "name": "manage-fonts",
+          "preferences": [],
+          "title": "Manage Google Fonts",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@chrismessina/raycast-logger": "^2.0.0",
+          "@chrismessina/raycast-markdown-kit": "^0.1.1",
+          "@raycast/api": "^2.18.1",
+          "@raycast/utils": "^2.3.3",
+          "opentype.js": "^1.3.4",
+          "turndown": "^7.2.5"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.2.0",
+          "@types/node": "26.6.5",
+          "@types/opentype.js": "^1.3.10",
+          "@types/react": "19.3.0",
+          "@types/turndown": "^5.0.6",
+          "eslint": "^9.22.0",
+          "prettier": "^3.5.3",
+          "typescript": "^5.9.3"
+        }
+      },
+      "directory": "google-fonts",
+      "expanded_bytes": 3356413,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "downloadDirectory",
+          "required": false,
+          "type": "directory"
+        },
+        {
+          "has_default": false,
+          "name": "apiKey",
+          "required": false,
+          "type": "password"
+        },
+        {
+          "has_default": true,
+          "name": "verboseLogging",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "strictRedaction",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "8d4283d93fb2cde23d541ac8ea6401c0ffbfba45e78fea0e599c5eeab9d8504b",
+      "files": 28,
+      "handle": "GastroGeek",
+      "manifest_path": "google-fonts/package.json",
+      "manifest_sha256": "8ee5238218ef38ac607796ebadc17e7cd5bbeba73f650f349fa3e6710e1007bd",
+      "metadata_sha256": "fd60c155be4216c6d8eafa548af42f3cf41d9af99416120ab05d031c68fa9f41",
+      "name": "google-fonts",
+      "package_name": "google-fonts",
+      "planned_commands": [
+        "search-fonts"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "GastroGeek",
+      "store_id": "d97dfa9d-7646-4c6d-bbca-209335af5c6d",
+      "store_name": "google-fonts",
+      "store_reported_commit_sha": "65233d5999889f103e5ff3dc190f9cee6d9a7aeb",
+      "title": "Google Fonts",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 2497695,
+      "archive_cache_path": "archives/d6c8cdf1e074204bcccffbd5b49e5d02b8892c7a35cd7c24ee8836e8bdb96075.zip",
+      "archive_sha256": "3e9020a8c5204e22570c3fb66eba12e5e223908c907604a29d5a78da75fa8078",
+      "commands": [
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "ipAddress",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 14304,
+          "file_sha256": "c7f0770d02a05538277313b7b5b469cd810520554a44c7945c700a8ac84e9e09",
+          "mode": "view",
+          "name": "query-ip-geolocation",
+          "preferences": [],
+          "title": "Query IP Geolocation",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "ipAddress",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 82243,
+          "file_sha256": "9674ec46951c78e0cda9b7889b7da45a61f095cf8dee7390dc27a3cbdea57235",
+          "mode": "view",
+          "name": "compare-ip-providers",
+          "preferences": [],
+          "title": "Compare IP Providers",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 74769,
+          "file_sha256": "c1367f80b23628318fe7b01029bcad603e06b8b41ba62699855c16f323abc8b9",
+          "mode": "view",
+          "name": "my-ip-geolocation",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "showIPv6",
+              "required": false,
+              "type": "checkbox"
+            }
+          ],
+          "title": "My IP Geolocation",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "ipType",
+              "required": false,
+              "type": "dropdown"
+            },
+            {
+              "has_default": false,
+              "name": "ipVersion",
+              "required": false,
+              "type": "dropdown"
+            }
+          ],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 62848,
+          "file_sha256": "3d6741753bfbddb7e67a621eeaf8b69dcbee10e949f80959fb229cbf1887abfa",
+          "mode": "no-view",
+          "name": "copy-ip",
+          "preferences": [],
+          "title": "Copy IP",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.100.3",
+          "@raycast/utils": "^2.2.0",
+          "axios": "^1.8.4",
+          "public-ip": "^7.0.1"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.0.4",
+          "@types/node": "24.0.14",
+          "@types/react": "19.1.8",
+          "eslint": "^9.31.0",
+          "prettier": "^3.6.2",
+          "typescript": "^5.5.4"
+        }
+      },
+      "directory": "ip-geolocation",
+      "expanded_bytes": 5130425,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "language",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "coordinatesFormat",
+          "required": false,
+          "type": "dropdown"
+        }
+      ],
+      "file_inventory_sha256": "2a4c1a72f7281848907bb34717c89539664325b15b077351317bde5df8352c9c",
+      "files": 210,
+      "handle": "koinzhang",
+      "manifest_path": "ip-geolocation/package.json",
+      "manifest_sha256": "34dea88d7818f40cfdb746d63cb803d957c16b446718744065aa62ed3a85faf5",
+      "metadata_sha256": "2eee223d6d4e6e1b03e49ef516bffd9704b6f1c0df380a2af39323ff35d5b440",
+      "name": "ip-geolocation",
+      "package_name": "ip-geolocation",
+      "planned_commands": [
+        "query-ip-geolocation"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "koinzhang",
+      "store_id": "f90c318a-2154-4319-b704-6d683a77dc9a",
+      "store_name": "ip-geolocation",
+      "store_reported_commit_sha": "9e63c419b0349f91f86bd9e9963e7ec410d94114",
+      "title": "IP Geolocation",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 542896,
+      "archive_cache_path": "archives/479d724e535f50888568ebf69fac58ef3ab3ba25d16d89618672d3b36e6a2041.zip",
+      "archive_sha256": "26f6d234c87d8545dc1dd2c785d5520c58a392948ede4ebc714dbe0648f6be97",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 28727,
+          "file_sha256": "31284396cd2ac9c7bb704061af331ebcddf73e54054d1d2cb194f148509cfb1a",
+          "mode": "view",
+          "name": "view-icons",
+          "preferences": [],
+          "title": "View Icons",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 27038,
+          "file_sha256": "369a241689a268ea770964c24226d8cc7ee42231f8b1599d98ab240db80fbb6a",
+          "mode": "view",
+          "name": "search-icons",
+          "preferences": [],
+          "title": "Search All Icons",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.103.10",
+          "@raycast/utils": "^2.2.2",
+          "raycast-cross-extension": "^0.2.3",
+          "react-hooks-global-state": "^2.1.0"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.1.1",
+          "@types/jest": "^30.0.0",
+          "@types/node": "22.13.10",
+          "@types/react": "19.0.10",
+          "eslint": "^9.39.1",
+          "jest": "^30.2.0",
+          "prettier": "^3.7.4",
+          "ts-jest": "^29.4.6",
+          "typescript": "^5.9.3"
+        }
+      },
+      "directory": "iconify",
+      "expanded_bytes": 1334575,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "primaryAction",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "iconColor",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "customColor",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "iconNameFormat",
+          "required": false,
+          "type": "dropdown"
+        }
+      ],
+      "file_inventory_sha256": "cdcfc2f5f229ebd2fb0e2673493558d234ac2c50f9aa62a390da29d6ab9d5095",
+      "files": 121,
+      "handle": "destiner",
+      "manifest_path": "iconify/package.json",
+      "manifest_sha256": "347ecc411bfa5121700df3992057f4217ee6162265095915fcfafc7f921fec72",
+      "metadata_sha256": "d3c395759ea337d26ada4ed0dd786050d6a7bb22291a3ecddb2bbc3352f8f5d0",
+      "name": "iconify",
+      "package_name": "iconify",
+      "planned_commands": [
+        "search-icons"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "destiner",
+      "store_id": "662c8adc-5711-465d-89c0-3488c1dc6e59",
+      "store_name": "iconify",
+      "store_reported_commit_sha": "a638ff22dbb5599151a227fa9e4ae1dba3692f3f",
+      "title": "Iconify \u2014 Search Icons",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 988989,
+      "archive_cache_path": "archives/6fd095e1b3982f706a312d5186087ea25dcb2fe9a5f70d80a1a0d6aea4ab3bf7.zip",
+      "archive_sha256": "2f7329f3e2c6a10eb4f3c398b8111b8677c080322f91b393f1c2b9474a4ce08f",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 108370,
+          "file_sha256": "eba2453b2ef673bd80875b2e1ba0f290b759377fc0eac0568f34269701f643e1",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Search Reddit",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 18233,
+          "file_sha256": "68fdc377298a627401620a58ff27472b37f3f30837a96f9698abaf5f27e7434d",
+          "mode": "view",
+          "name": "search-subreddits",
+          "preferences": [],
+          "title": "Search Subreddits",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "subreddit",
+              "required": true,
+              "type": "text"
+            },
+            {
+              "has_default": false,
+              "name": "query",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 1935,
+          "file_sha256": "426f37b86c939bff2456e3883ad70853c722fcbf5a5070c83bd98490ccaef117",
+          "mode": "no-view",
+          "name": "quick-search-subreddit",
+          "preferences": [],
+          "title": "Quick Search Subreddit",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 101266,
+          "file_sha256": "ecf5511741ae25170d0f4a9ac57c145afac5a09594b0a217627a77ef6d1ad1a0",
+          "mode": "view",
+          "name": "browse-feed",
+          "preferences": [],
+          "title": "Browse Feed",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 4,
+          "declared_platforms": null,
+          "file_bytes": 117820,
+          "file_sha256": "ba8c450e228f661070fd8da70b4f51666134060376395e487c1f02909cf25ddc",
+          "mode": "view",
+          "name": "my-inbox",
+          "preferences": [],
+          "title": "Inbox & Saved",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 5,
+          "declared_platforms": null,
+          "file_bytes": 59606,
+          "file_sha256": "a6dfadf0edde76bec8752bc7dbc13013c26011a6402d6824fa7b478dfc813773",
+          "mode": "view",
+          "name": "account",
+          "preferences": [],
+          "title": "Reddit Account",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@chrismessina/raycast-logger": "^1.2.4",
+          "@raycast/api": "^1.104.23",
+          "@raycast/utils": "^2.2.7",
+          "fast-xml-parser": "^5.10.1"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.2.0",
+          "@types/node": "^22.13.10",
+          "@types/react": "^19.0.12",
+          "eslint": "^9.22.0",
+          "prettier": "^3.7.4",
+          "typescript": "^5.9.3"
+        }
+      },
+      "directory": "reddit-search",
+      "expanded_bytes": 3705721,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "resultLimit",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "verboseLogging",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": false,
+          "name": "oauthClientId",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "defaultFeed",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "defaultSort",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "showNsfw",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "3725de382abfa5900aaae52642eaa82d873e425bb7adff605944b2c96b85cb7d",
+      "files": 52,
+      "handle": "ewlcheng",
+      "manifest_path": "reddit-search/package.json",
+      "manifest_sha256": "62c427b91a6ac46c1c5b5e5435717d1caf11799b548a68eedf58c149ac65ae27",
+      "metadata_sha256": "2cc63890300f56ff3232a4d72ca7915595546a862c30aa742dc5fa3a6c87f01a",
+      "name": "reddit-search",
+      "package_name": "reddit-search",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "ewlcheng",
+      "store_id": "3f5dfab1-9474-4fb1-aa2d-f6e681334244",
+      "store_name": "reddit-search",
+      "store_reported_commit_sha": "569112ccb595007a46b346aa8a1b1965bda38610",
+      "title": "Reddit Search",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 1472683,
+      "archive_cache_path": "archives/808da32f3072eba69efa992fd8553b1eedca57520bde05e9146c600fad2fc21f.zip",
+      "archive_sha256": "6ed8e985ace797e2260630eb612784b16fab08edf457945e97e356d64220a055",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 414305,
+          "file_sha256": "ff5be4d94dc48b4279648c5cd7faaf238879e67602c39226a5a6cdd839bbcbbb",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Timezone Converter",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": null,
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.48.5",
+          "@raycast/utils": "^1.4.16",
+          "luxon": "^3.2.1"
+        },
+        "devDependencies": {
+          "@types/luxon": "^3.2.0",
+          "@types/node": "18.8.3",
+          "@types/react": "18.0.9",
+          "@typescript-eslint/eslint-plugin": "^5.0.0",
+          "@typescript-eslint/parser": "^5.0.0",
+          "eslint": "^7.32.0",
+          "eslint-config-prettier": "^8.3.0",
+          "prettier": "^2.5.1",
+          "typescript": "^4.4.3"
+        }
+      },
+      "directory": "raycast-timezone-converter",
+      "expanded_bytes": 2892798,
+      "extension_preferences": [
+        {
+          "has_default": false,
+          "name": "sortTimezones",
+          "required": true,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "hideWorldMap",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "842dc1103545ca2afc814381011702f802fa0bd4c39017eb0e1a60fb5da46af8",
+      "files": 30,
+      "handle": "joao.mainka",
+      "manifest_path": "raycast-timezone-converter/package.json",
+      "manifest_sha256": "f7261b0b838645f924cef65bf35340c6b34060d6b039e8f6ba5f59f3b8dfdcf9",
+      "metadata_sha256": "04ec314ac8f9872546c92b5d9b287ed5bd46630cf50d60b3fa13c278522c8571",
+      "name": "raycast-timezone-converter",
+      "package_name": "raycast-timezone-converter",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "joao.mainka",
+      "store_id": "88224f81-2df0-4bf1-aa09-8857d5ba06bb",
+      "store_name": "raycast-timezone-converter",
+      "store_reported_commit_sha": "c4e0f79975a011e16032382f2d1263f712f8b43c",
+      "title": "Timezone Converter",
+      "verification": "untested"
+    }
+  ],
+  "plan_sha256": "c02776bc96515668359cf2e18a1d8a5a50106ab53b246475af98d43b3be1286b",
+  "schema_version": 1,
+  "scope": "Frozen public Store bundles for a named execution batch; snapshotting is not Android compatibility evidence.",
+  "summary": {
+    "frozen": 20,
+    "inspection-error": 0,
+    "pending": 0,
+    "plan_mismatches": 0,
+    "ready_for_execution": true,
+    "retrieval-error": 0,
+    "runtime_tested_commands": 0,
+    "targets": 20
+  }
+}

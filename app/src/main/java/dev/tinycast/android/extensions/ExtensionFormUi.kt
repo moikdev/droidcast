@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
@@ -62,10 +63,11 @@ internal fun ExtensionCheckboxRow(label: String, checked: Boolean, change: (Bool
 @Composable
 internal fun NativeExtensionForm(root: JSONObject, liveRoot: () -> JSONObject?, dispatch: (String?, JSONArray) -> Unit,
                                   dispatchFocus: (String?, String, Boolean, Any) -> Unit,
-                                  submission: FormSubmitPreparation, fileStorage: () -> FormFileStorage?, modifier: Modifier = Modifier) {
+                                  submission: FormSubmitPreparation, fileStorage: () -> FormFileStorage?, images: ExtensionDetailImages,
+                                  edited: (FormFieldOwner, Any) -> Unit, wanted: FormFieldOwner?, focused: (FormFieldOwner) -> Unit, modifier: Modifier = Modifier) {
     val rootId = root.optString("id")
     val scroll = remember(rootId) { androidx.compose.foundation.ScrollState(0) }
-    val values = remember(rootId) { FormEditorValues() }
+    val values = remember(rootId) { FormEditorValues(edited) }
     // This provider belongs to CommandRunner's captured runtime/launch epoch.
     // Keeping it with this form prevents an old callback adopting a new session.
     val focus = remember(rootId) {
@@ -89,7 +91,7 @@ internal fun NativeExtensionForm(root: JSONObject, liveRoot: () -> JSONObject?, 
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (root.props().optBoolean("isLoading")) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("extension-form-loading"))
         root.props().optJSONObject("searchBarAccessory")?.nodes("Form.LinkAccessory")?.firstOrNull()?.let { FormLink(it.props()) }
-        root.children().forEach { node -> key(node.optString("id")) { NativeFormNode(root, node, liveRoot, dispatch, focus, values, fileStorage) } }
+        root.children().forEach { node -> key(node.optString("id")) { NativeFormNode(root, node, liveRoot, dispatch, focus, values, fileStorage, images, wanted, focused) } }
     }
 }
 
@@ -107,7 +109,8 @@ private fun FormLink(props: JSONObject) {
 
 @Composable
 private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> JSONObject?,
-                           dispatch: (String?, JSONArray) -> Unit, focus: FormFocusDelivery, values: FormEditorValues, fileStorage: () -> FormFileStorage?) {
+                           dispatch: (String?, JSONArray) -> Unit, focus: FormFocusDelivery, values: FormEditorValues, fileStorage: () -> FormFileStorage?,
+                           images: ExtensionDetailImages, wanted: FormFieldOwner?, focused: (FormFieldOwner) -> Unit) {
     val p = node.props()
     val type = node.optString("type")
     val id = p.optString("id")
@@ -118,7 +121,18 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
     owner?.let { values.observe(it, root, formFieldValue(node), formEditsAnswered(node)) }
     DisposableEffect(owner, values) { onDispose { owner?.let(values::remove) } }
     var nativeFocused by remember(owner) { mutableStateOf(false) }
-    val focusModifier = Modifier.onFocusChanged {
+    val requester = remember(owner) { FocusRequester() }
+    // Buttons refuse focus while the screen is used by touch, so an extension's focus() has to allow it first.
+    var called by remember(owner) { mutableStateOf(false) }
+    if (owner != null && wanted == owner) LaunchedEffect(owner) {
+        called = true
+        withFrameNanos { }
+        runCatching { requester.requestFocus() }
+        if (!nativeFocused) called = false
+        focused(owner)
+    }
+    val focusModifier = Modifier.focusProperties { if (called) canFocus = true }.onFocusChanged {
+        if (!it.isFocused && nativeFocused) called = false
         if (nativeFocused != it.isFocused) {
             nativeFocused = it.isFocused
             owner?.let { current -> if (nativeFocused) focus.focus(current) else focus.blur(current) }
@@ -165,7 +179,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
                     isError = errorText.isNotBlank(),
                     visualTransformation = if (type == "Form.PasswordField") PasswordVisualTransformation() else VisualTransformation.None,
                     keyboardOptions = if (type == "Form.PasswordField") KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false) else KeyboardOptions.Default,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).paletteFocusBookmark().then(focusModifier)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).paletteFocusBookmark(requester).then(focusModifier)
                         .testTag("extension-field-$id").semantics {
                             contentDescription = title
                             if (errorText.isNotBlank()) error(errorText)
@@ -174,7 +188,6 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
             }
         }
         "Form.Checkbox" -> {
-            val requester = remember(owner) { FocusRequester() }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ExtensionFieldLabel(title, "extension-field-title-$id")
                 ExtensionCheckboxRow(p.optString("label", title), p.optBoolean("value"), { next ->
@@ -192,7 +205,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
         "Form.DatePicker" -> {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ExtensionFieldLabel(title, "extension-field-title-$id")
-                NativeFormDatePicker(node, owner, liveRoot, Modifier.paletteFocusBookmark().then(focusModifier),
+                NativeFormDatePicker(node, owner, liveRoot, Modifier.paletteFocusBookmark(requester).then(focusModifier),
                     onOpen = ::beginPickerFocus, change = { selected ->
                         val iso = selected?.toString()
                         change(iso ?: JSONObject.NULL, iso?.let { JSONObject().put("\$date", it) } ?: JSONObject.NULL)
@@ -203,7 +216,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
         "Form.TagPicker" -> {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ExtensionFieldLabel(title, "extension-field-title-$id")
-                NativeFormTagPicker(root, node, owner, liveRoot, Modifier.paletteFocusBookmark().then(focusModifier),
+                NativeFormTagPicker(root, node, owner, liveRoot, Modifier.paletteFocusBookmark(requester).then(focusModifier),
                     onOpen = ::beginPickerFocus, currentValue = ::currentValue,
                     change = { selected -> change(JSONArray(selected)) })
                 ExtensionFieldFeedback(errorText, info, id)
@@ -212,7 +225,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
         "Form.FilePicker" -> {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ExtensionFieldLabel(title, "extension-field-title-$id")
-                NativeFormFilePicker(root, node, owner, liveRoot, fileStorage, Modifier.paletteFocusBookmark().then(focusModifier),
+                NativeFormFilePicker(root, node, owner, liveRoot, fileStorage, Modifier.paletteFocusBookmark(requester).then(focusModifier),
                     onOpen = ::beginPickerFocus, currentValue = ::currentValue,
                     change = { selected -> change(JSONArray(selected)) })
                 ExtensionFieldFeedback(errorText, info, id)
@@ -223,6 +236,8 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
             val sectionStarts = node.nodes("Form.Dropdown.Section").mapNotNull { it.nodes("Form.Dropdown.Item").firstOrNull()?.optString("id") }
             val value = (p.opt("value") as? String).orEmpty()
             val label = formChoiceTitle(value, choices, p.optString("placeholder", "Choose…"))
+            val icons = node.nodes("Form.Dropdown.Item").associate { it.optString("id") to it.props().opt("icon")?.takeIf { icon -> icon != JSONObject.NULL } }
+            val chosenIcon = choices.firstOrNull { it.value == value }?.let { icons[it.nativeId] }
             var menuOwner by remember(owner) { mutableStateOf<Any?>(null) }
             val menu = menuOwner
             DisposableEffect(owner) { onDispose { menuOwner = null } }
@@ -232,14 +247,17 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
                     OutlinedButton(onClick = {
                         if (owner != null && liveFormField(owner, liveRoot()) != null) { focus.focus(owner); menuOwner = Any() }
                     }, enabled = choices.isNotEmpty() && owner != null,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).paletteFocusBookmark().then(focusModifier)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).paletteFocusBookmark(requester).then(focusModifier)
                             .testTag("extension-choice-$id").semantics { contentDescription = title; stateDescription = label }) {
+                        chosenIcon?.let { NativeDetailIcon(it, images, Modifier.padding(end = 8.dp).clearAndSetSemantics { }, 20.dp) }
                         Text(label, fontSize = 14.sp, lineHeight = 20.sp)
                     }
                     PaletteChoiceMenu(menu != null, { if (menuOwner === menu) menuOwner = null },
                         choices.map { choice ->
+                            val icon = icons[choice.nativeId]
                             PaletteChoice("form-option-${node.optString("id")}-${choice.nativeId}-${choice.value}", choice.title,
                                 checked = value == choice.value, separator = choice.nativeId in sectionStarts && choice != choices.first(),
+                                icon = icon?.let { "command" }, iconContent = icon?.let { { NativeDetailIcon(it, images, Modifier.clearAndSetSemantics { }, 20.dp) } },
                                 labelLines = Int.MAX_VALUE, activateBeforeDismiss = true) choose@{
                                 if (menu == null || menuOwner !== menu || owner == null) return@choose
                                 val current = liveFormChoice(owner, choice, liveRoot())
@@ -261,7 +279,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
         }
         "Form.Separator" -> HorizontalDivider(color = PaletteTheme.separator)
         else -> if (node.children().isNotEmpty()) node.children().forEach { child ->
-            key(child.optString("id")) { NativeFormNode(root, child, liveRoot, dispatch, focus, values, fileStorage) }
+            key(child.optString("id")) { NativeFormNode(root, child, liveRoot, dispatch, focus, values, fileStorage, images, wanted, focused) }
         } else Text("$type is not supported yet", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
     }
 }

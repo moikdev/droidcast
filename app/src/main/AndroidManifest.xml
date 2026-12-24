@@ -62,6 +62,12 @@
                 <category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="com.raycast"/>
             </intent-filter>
+            <!-- Droidcast's own sign-ins, for MCP servers. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="${applicationId}"/>
+            </intent-filter>
         </activity>
         <provider android:name=".extensions.ExtensionFilesProvider" android:authorities="${applicationId}.extension-files" android:exported="true"
             android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">

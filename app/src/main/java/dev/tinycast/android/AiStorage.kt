@@ -3,6 +3,7 @@ package dev.tinycast.android
 import android.content.ContentValues
 import android.content.Context
 import android.content.SharedPreferences
+import android.database.Cursor
 import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
@@ -59,9 +60,12 @@ internal class AiKeyStore(private val prefs: SharedPreferences) {
 }
 
 internal enum class AiMessageState { COMPLETE, REPLYING, STOPPED, FAILED }
+/** One tool a reply called. What was sent to it and what it returned are never saved. */
+internal data class AiSavedTool(val server: String, val tool: String, val state: String)
 /** [files] holds the names of attached files. Their contents are never saved. */
-internal data class AiSavedMessage(val user: Boolean, val text: String, val state: AiMessageState, val note: String?, val files: List<String> = emptyList())
-internal data class AiSavedChat(val id: String, val title: String, val updated: Long)
+internal data class AiSavedMessage(val user: Boolean, val text: String, val state: AiMessageState, val note: String?, val files: List<String> = emptyList(), val tools: List<AiSavedTool> = emptyList(),
+                                  val searches: List<AiSearchUse>? = null)
+internal data class AiSavedChat(val id: String, val title: String, val updated: Long, val pinned: Boolean = false, val search: Boolean = false)
 
 /** What a chat was started with. Later changes to its preset, the custom instructions or AI settings don't reach it. */
 internal data class AiChatSettings(val preset: String?, val instructions: String?, val address: String, val use: AiModelUse) {
@@ -74,7 +78,7 @@ internal data class AiChatSettings(val preset: String?, val instructions: String
 }
 
 /** Saved chats, in app-private storage only. Every call belongs off the main thread. */
-internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQLiteOpenHelper(context, name, null, 2) {
+internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQLiteOpenHelper(context, name, null, 4) {
     // A write-ahead log would keep deleted text until its next checkpoint.
     init { setWriteAheadLoggingEnabled(false) }
     override fun onConfigure(db: SQLiteDatabase) {
@@ -84,12 +88,17 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
         db.rawQuery("PRAGMA journal_mode = TRUNCATE", null).use { it.moveToFirst() }
     }
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE chat (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated INTEGER NOT NULL, settings TEXT)")
+        db.execSQL("CREATE TABLE chat (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated INTEGER NOT NULL, settings TEXT, pinned INTEGER NOT NULL DEFAULT 0, search INTEGER NOT NULL DEFAULT 0)")
         db.execSQL("CREATE TABLE message (chat TEXT NOT NULL REFERENCES chat(id) ON DELETE CASCADE, position INTEGER NOT NULL, " +
-            "user INTEGER NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL, note TEXT, files TEXT, PRIMARY KEY (chat, position))")
+            "user INTEGER NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL, note TEXT, files TEXT, tools TEXT, searches TEXT, PRIMARY KEY (chat, position))")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) { db.execSQL("ALTER TABLE chat ADD COLUMN settings TEXT"); db.execSQL("ALTER TABLE message ADD COLUMN files TEXT") }
+        if (oldVersion < 3) db.execSQL("ALTER TABLE message ADD COLUMN tools TEXT")
+        if (oldVersion < 4) {
+            db.execSQL("ALTER TABLE chat ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0"); db.execSQL("ALTER TABLE chat ADD COLUMN search INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE message ADD COLUMN searches TEXT")
+        }
     }
 
     /** A reply still marked as running belongs to a process that ended. */
@@ -98,12 +107,12 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
             arrayOf(AiMessageState.FAILED.name, "The reply was interrupted.", AiMessageState.REPLYING.name))
     }
 
-    /** Writes [messages] from [changed] on, and any earlier ones that a failed save left out. */
+    /** Writes [messages] from [changed] on, and any earlier ones that a failed save left out. Only [setPinned] changes a pin. */
     fun put(chat: AiSavedChat, changed: Int, messages: List<AiSavedMessage>, settings: AiChatSettings? = null) = transaction { db ->
-        val row = ContentValues().apply { put("id", chat.id); put("title", chat.title); put("updated", chat.updated); put("settings", settings?.encode()) }
+        val row = ContentValues().apply { put("id", chat.id); put("title", chat.title); put("updated", chat.updated); put("settings", settings?.encode()); put("search", chat.search) }
         if (db.update("chat", row, "id = ?", arrayOf(chat.id)) == 0) {
             db.insertOrThrow("chat", null, row)
-            db.execSQL("DELETE FROM chat WHERE id != ?1 AND id NOT IN (SELECT id FROM chat ORDER BY id = ?1 DESC, updated DESC LIMIT $MAX_CHATS)", arrayOf(chat.id))
+            db.execSQL("DELETE FROM chat WHERE pinned = 0 AND id != ?1 AND id NOT IN (SELECT id FROM chat WHERE pinned = 0 ORDER BY id = ?1 DESC, updated DESC LIMIT $MAX_CHATS)", arrayOf(chat.id))
         }
         val stored = DatabaseUtils.queryNumEntries(db, "message", "chat = ?", arrayOf(chat.id)).toInt()
         val position = minOf(changed, stored)
@@ -112,24 +121,35 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
                 put("chat", chat.id); put("position", position + index); put("user", message.user)
                 put("text", message.text); put("state", message.state.name); put("note", message.note)
                 put("files", if (message.files.isEmpty()) null else JSONArray(message.files).toString())
+                put("tools", if (message.tools.isEmpty()) null else JSONArray(message.tools.map { JSONArray(listOf(it.server, it.tool, it.state)) }).toString())
+                put("searches", message.searches?.let(AiSearchUse::encode))
             })
         }
     }
 
     fun chats(query: String): List<AiSavedChat> {
         val words = "%${query.trim().take(200).replace(Regex("[\\\\%_]")) { "\\" + it.value }}%"
-        return readableDatabase.rawQuery("SELECT id, title, updated FROM chat WHERE title LIKE ?1 ESCAPE '\\' OR EXISTS " +
-            "(SELECT 1 FROM message WHERE chat = chat.id AND text LIKE ?1 ESCAPE '\\') ORDER BY updated DESC", arrayOf(words)).use {
-            buildList { while (it.moveToNext()) add(AiSavedChat(it.getString(0), it.getString(1), it.getLong(2))) }
+        return readableDatabase.rawQuery("SELECT $SUMMARY FROM chat WHERE title LIKE ?1 ESCAPE '\\' OR EXISTS " +
+            "(SELECT 1 FROM message WHERE chat = chat.id AND text LIKE ?1 ESCAPE '\\') ORDER BY pinned DESC, updated DESC", arrayOf(words)).use {
+            buildList { while (it.moveToNext()) add(summary(it)) }
         }
     }
+    private fun summary(row: Cursor) = AiSavedChat(row.getString(0), row.getString(1), row.getLong(2), row.getInt(3) != 0, row.getInt(4) != 0)
+    fun chat(id: String): AiSavedChat? = readableDatabase.rawQuery("SELECT $SUMMARY FROM chat WHERE id = ?", arrayOf(id)).use { if (it.moveToFirst()) summary(it) else null }
+    /** The chat that changed last, pinned or not. */
+    fun recent(): AiSavedChat? = readableDatabase.rawQuery("SELECT $SUMMARY FROM chat ORDER BY updated DESC LIMIT 1", null).use { if (it.moveToFirst()) summary(it) else null }
+    fun setPinned(id: String, on: Boolean) = set(id, "pinned", on)
+    fun setSearch(id: String, on: Boolean) = set(id, "search", on)
+    private fun set(id: String, column: String, on: Boolean) { writableDatabase.update("chat", ContentValues().apply { put(column, on) }, "id = ?", arrayOf(id)) }
 
     fun messages(id: String): List<AiSavedMessage> =
-        readableDatabase.rawQuery("SELECT user, text, state, note, files FROM message WHERE chat = ? ORDER BY position", arrayOf(id)).use {
-            buildList { while (it.moveToNext()) add(AiSavedMessage(it.getInt(0) != 0, it.getString(1), AiMessageState.valueOf(it.getString(2)), it.getString(3), names(it.getString(4)))) }
+        readableDatabase.rawQuery("SELECT user, text, state, note, files, tools, searches FROM message WHERE chat = ? ORDER BY position", arrayOf(id)).use {
+            buildList { while (it.moveToNext()) add(AiSavedMessage(it.getInt(0) != 0, it.getString(1), AiMessageState.valueOf(it.getString(2)), it.getString(3), names(it.getString(4)), tools(it.getString(5)), it.getString(6)?.let(AiSearchUse::decode))) }
         }
 
     private fun names(text: String?): List<String> = if (text == null) emptyList() else JSONArray(text).run { List(length()) { getString(it) } }
+
+    private fun tools(text: String?): List<AiSavedTool> = if (text == null) emptyList() else JSONArray(text).run { List(length()) { getJSONArray(it).run { AiSavedTool(getString(0), getString(1), getString(2)) } } }
 
     /** Null for a chat saved before chats kept their settings. */
     fun settings(id: String): AiChatSettings? = readableDatabase.rawQuery("SELECT settings FROM chat WHERE id = ?", arrayOf(id)).use {
@@ -139,12 +159,13 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
     fun any(): Boolean = DatabaseUtils.queryNumEntries(readableDatabase, "chat") > 0
 
     fun delete(id: String) { writableDatabase.delete("chat", "id = ?", arrayOf(id)) }
-    fun deleteAll() { writableDatabase.delete("chat", null, null) }
+    /** Pinned chats stay. */
+    fun deleteAll() { writableDatabase.delete("chat", "pinned = 0", null) }
 
     private fun transaction(work: (SQLiteDatabase) -> Unit) = writableDatabase.run {
         beginTransaction()
         try { work(this); setTransactionSuccessful() } finally { endTransaction() }
     }
 
-    companion object { const val MAX_CHATS = 500 }
+    companion object { const val MAX_CHATS = 500; private const val SUMMARY = "id, title, updated, pinned, search" }
 }

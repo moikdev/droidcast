@@ -1,6 +1,7 @@
 package dev.tinycast.android.extensions
 
 import android.annotation.SuppressLint
+import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -17,7 +18,9 @@ import org.json.JSONObject
 import java.io.File
 import java.io.ByteArrayInputStream
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
+import dev.tinycast.android.Ai
 import dev.tinycast.android.Appearance
 import dev.tinycast.android.PasteResult
 import dev.tinycast.android.TextInputProblem
@@ -49,10 +52,19 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private val pasteTurn = ExtensionPasteTurn()
     private var pasting: Pair<String, Deferred<PasteResult>>? = null // The one paste of this run.
     private var nextToast = 1
+    // A large view takes megabytes, so trees that a newer one replaced must not wait in a queue.
+    private val newestTree = AtomicReference<String?>()
+    private var waiting = 0
     private val webSockets = ExtensionWebSockets()
     private val openFiles = ExtensionOpenFiles()
+    private val ai = ExtensionAi(Ai.get(context.applicationContext as Application), catalog, extension, scope)
     private val cleanupHandler = Handler(Looper.getMainLooper())
     private var pendingLaunchAcknowledgement: Any? = null
+    internal val forms = ExtensionFormMemory(command.name, { storage.getString(it, null) }) { key, value ->
+        storage.edit().putString(key, value).apply(); catalog.access.refresh(extension.listing.id)
+    }
+    /** Where the extension asked to put the focus, until that field takes it. */
+    internal var fieldFocus by mutableStateOf<FormFieldOwner?>(null)
     private var acknowledgementTimeout: Runnable? = null
     private var engineDestroyed = false
     private val engineGate = ExtensionEngineGate()
@@ -83,6 +95,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         }
     }
     private val runtimeRegistration = catalog.attachRuntime(textContext.owner, extension, command) {
+        keepDraft(last = true)
         engineGate.close()
         scope.cancel()
         if (pendingLaunchAcknowledgement == null) webView.stopLoading()
@@ -91,6 +104,10 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         // However this session ends, its connections and open files end with it.
         scope.launch(Dispatchers.IO) { try { awaitCancellation() } finally { webSockets.close(); openFiles.close() } }
         if (runtimeRegistration == null) { engineGate.close(); scope.cancel() }
+    }
+    /** Raycast neither keeps nor changes a draft once the command asked to return to the root. */
+    internal fun keepDraft(last: Boolean) {
+        if (popToRoot == null && !forms.leave(last)) screen?.tell("This draft is too long to keep.")
     }
     private fun active() = !destroyed && scope.isActive && catalog.ownsRuntime(textContext.owner,extension,command) && catalog.runtimeError == null
     private fun authorized() = engineGate.approved && active()
@@ -130,10 +147,10 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private fun startWatchdog() {
         watchdog = scope.launch { delay(20000); if (active() && !catalog.runtimeReady) fail("This command did not respond. It may require unsupported desktop APIs.") }
     }
-    /** A person may take minutes to answer. That is not a command that stopped responding. */
+    /** A person, or an AI model, may take minutes to answer. That is not a command that stopped responding. */
     private suspend fun <T> whilePersonAnswers(block: suspend () -> T): T {
-        watchdog?.cancel()
-        try { return block() } finally { if (active() && !catalog.runtimeReady) startWatchdog() }
+        waiting++; watchdog?.cancel()
+        try { return block() } finally { if (--waiting == 0 && active() && !catalog.runtimeReady) startWatchdog() }
     }
     private suspend fun allowApps() {
         val id = extension.listing.id
@@ -195,7 +212,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                     .put("assetsPath", File(extension.directory, "assets").path).put("supportPath", support.path).put("raycastVersion", "2.0.3").put("ownerOrAuthorName", extension.listing.handle).put("launchType", "userInitiated").put("appearance", if (Appearance.dark) "dark" else "light").put("theme", if (Appearance.dark) "dark" else "light").put("textSize", "medium").put("isDevelopment", false)
                 val configuration = JSONObject().put("node", node).put("environment", env).put("preferences", catalog.preferences(extension, command))
                     .put("caches", JSONObject(storage.getString("caches", "{}")!!)).put("launchProps", JSONObject(textContext.launchProperties))
-                evaluate("try { __tinycast.boot(${quote(configuration.toString())}); if(globalThis.process) process.platform='android'; __tinycast.start(${quote(session)},${quote(bundle)},${quote(File(extension.directory,"${command.name}.js").path)},${quote(extension.directory.path)},${quote(command.mode)},${quote(configuration.toString())}); } catch(e) { AndroidHost.failed(String(e.stack || e)); }")
+                evaluate("try { __androidFormStored(${quote(storage.getString(STORED_KEY + command.name, null)?.let { withoutLostFiles(JSONObject(it), support).toString() } ?: "{}")}); __tinycast.boot(${quote(configuration.toString())}); if(globalThis.process) process.platform='android'; __androidStart(${quote(session)},${quote(bundle)},${quote(File(extension.directory,"${command.name}.js").path)},${quote(extension.directory.path)},${quote(command.mode)},${quote(configuration.toString())}); } catch(e) { AndroidHost.failed(String(e.stack || e)); }")
             } }
         }
     }
@@ -211,6 +228,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     fun back() { evaluate("__tinycast.popNavigation(${quote(session)})") }
     fun close() {
         if (destroyed) return
+        keepDraft(last = true)
         destroyed = true; engineGate.close(); catalog.detachRuntime(runtimeRegistration); textContext.input?.let(catalog.reviewedText::release); scope.cancel()
         (webView.parent as? android.view.ViewGroup)?.removeView(webView)
         // Only the acknowledgement may finish in this retired, detached engine.
@@ -308,7 +326,15 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private fun quote(s: String) = JSONObject.quote(s)
     private fun post(block: () -> Unit) { if (authorized()) scope.launch { if (authorized()) block() } }
     inner class Bridge {
-        @JavascriptInterface fun render(tree: String) = post { ready(); catalog.runtimeTree = JSONObject(tree); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
+        @JavascriptInterface fun render(tree: String) {
+            if (newestTree.getAndSet(tree) != null) return
+            post { ready(); catalog.runtimeTree = JSONObject(newestTree.getAndSet(null)!!).also(forms::published); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
+        }
+        /** Runs after the tree with the submitted values was drawn and before the extension receives them. */
+        @JavascriptInterface fun formSubmitted() = post { forms.submitted(catalog.runtimeTree)?.let { evaluate("__androidFormStored(${quote(it)})") } }
+        @JavascriptInterface fun focusField(id: String) = post {
+            fieldFocus = activeRoot(catalog.runtimeTree)?.takeIf { it.optString("type") == "Form" }?.let(::formFields)?.firstOrNull { it.first.logicalId == id }?.first
+        }
         @JavascriptInterface fun failed(message: String) = post {
             // Your own Cancel is no crash, so it is shown without a stack trace.
             val first = message.lineSequence().first().removePrefix("Error: ")
@@ -320,7 +346,6 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                 untilQuiet()
                 if (active()) popToRoot?.let { screen?.popToRoot(it, lastFeedback?.take(300)) }
             } }
-        @JavascriptInterface fun aiRefused() = post { catalog.runtimeNote = "Droidcast does not offer AI to extensions yet." }
         @JavascriptInterface fun depth(value: String) = post { catalog.navigationDepth = value.toIntOrNull() ?: 1 }
         @JavascriptInterface fun log(message: String) = post { if (catalog.runtimeTree == null) catalog.runtimeStatus = message.take(300) }
         @JavascriptInterface fun invoke(id: String, api: String, method: String, raw: String) {
@@ -328,6 +353,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                 if(!authorized())return@launch
                 // A WebSocket always has one read waiting. That is not work in progress.
                 val busy = if (api == "websocket" && method == "receive") 0 else 1
+                val answer = if (api == "ai") "__androidAi.settle" else "__tinycast.settle"
                 calls++; activeCalls += busy
                 try {
                     if (api == "system" && method == "launchCommand") {
@@ -336,12 +362,12 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                     }
                     val result = if (api == "clipboard" && method == "paste") { paste(raw); null } else asyncCall(api, method, JSONArray(raw))
                     if(!authorized())return@launch
-                    fun settle() = "__tinycast.settle(${quote(id)},true,${quote(JSONArray().put(result ?: JSONObject.NULL).toString().drop(1).dropLast(1))})"
+                    fun settle() = "$answer(${quote(id)},true,${quote(JSONArray().put(result ?: JSONObject.NULL).toString().drop(1).dropLast(1))})"
                     // A server chooses the size of these, up to 8 MB each, and a WebSocket can send them without a pause.
                     evaluate(if (api == "websocket" || api == "fetch") withContext(Dispatchers.Default) { settle() } else settle())
                 } catch (e: CancellationException) { throw e } catch (e: Throwable) {
                     catalog.releaseText(textContext.owner)
-                    evaluate("__tinycast.settle(${quote(id)},false,${quote(e.message ?: "$api.$method failed on Android")})")
+                    evaluate("$answer(${quote(id)},false,${quote(e.message ?: "$api.$method failed on Android")})")
                 } finally { activeCalls -= busy }
             }
         }
@@ -434,6 +460,12 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             ExtensionHttp.fetch(a.getJSONObject(0))
         }
         "websocket" -> webSockets.call(method, a)
+        "ai" -> when (method) {
+            "ask" -> { val request = ExtensionAiRequest.parse(a)
+                whilePersonAnswers { ai.ask(request) { evaluate("__androidAi.data(${quote(request.id)},${quote(it)})") } }; null }
+            "abort" -> { ai.abort(a.getString(0)); null }
+            else -> error(unsupportedApi(api, method))
+        }
         else -> error(unsupportedApi(api, method))
     }
     /** Extensions rarely wait for `open`, so say on screen why nothing opened. */
@@ -456,6 +488,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             "cpus" -> { require(a.length() == 0) { "os.cpus does not accept paths or options" }; NodeCpuInfo.read().json() }
             else -> error(unsupportedApi(api, method))
         }
+        "ai" -> { check(method == "canAccess") { unsupportedApi(api, method) }; ai.available.also { if (!it) post { ai.offerSetup() } } }
         "crypto" -> ExtensionCrypto.call(method, a) { check(authorized()) { "This command session has ended" } }
         "zlib" -> Base64.encodeToString(ExtensionZlib.call(method, Base64.decode(a.getString(0), Base64.DEFAULT)), Base64.NO_WRAP)
         "fs" -> when (method) {

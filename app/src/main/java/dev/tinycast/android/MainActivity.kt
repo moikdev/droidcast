@@ -406,7 +406,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 val parts = command.payload.split('/', limit = 2)
                 val extension = store.extensions.installed.firstOrNull { it.listing.id == parts[0] }
                 val entry = extension?.commands?.firstOrNull { it.name == parts.getOrNull(1) }
-                if (extension != null && entry != null) openExtension(extension, entry) else store.message = "This extension is no longer installed"
+                if (extension != null && entry != null) store.openExtension(extension, entry, draft = dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id)) else store.message = "This extension is no longer installed"
             }
             Kind.COMMAND -> if (!store.runAiCommand(command.id)) when (command.id) {
                 "check-updates" -> { store.updates.check(); store.dialog = "updates" }
@@ -452,5 +452,4 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             }
         }
     }
-    private fun openExtension(extension: dev.tinycast.android.extensions.InstalledExtension, command: dev.tinycast.android.extensions.ExtensionCommand) { store.openExtension(extension, command) }
 }

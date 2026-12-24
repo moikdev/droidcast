@@ -63,4 +63,5 @@ internal class ExtensionSessionScreen(private val store: PaletteStore, private v
         }
         return result.await()
     }
+    override fun tell(message: String) { store.message = message }
 }

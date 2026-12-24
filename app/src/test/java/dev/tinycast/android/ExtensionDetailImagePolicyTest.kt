@@ -57,6 +57,21 @@ class ExtensionDetailImagePolicyTest {
             rejected { detailImageAsset(root, "bad%00.png") }
         } finally { parent.deleteRecursively() }
     }
+    @Test fun picturesInTheOwnDataFolderAreAllowedAndSiblingsAreNot() {
+        val parent = Files.createTempDirectory("owned-drawn-image").toFile()
+        try {
+            val root = java.io.File(parent, "package").apply { mkdir() }; val data = java.io.File(parent, "data").apply { mkdir() }
+            val image = java.io.File(data, "drawn.svg").apply { writeText("owned") }
+            assertEquals(image.canonicalFile, detailImageAsset(root, image.path, data))
+            rejected { detailImageAsset(root, image.path) }
+            rejected { detailImageAsset(root, data.path, data) }
+            rejected { detailImageAsset(root, data.path + "/../data-other/drawn.svg", data) }
+            rejected { detailImageAsset(root, "../../data/../outside.svg", data) }
+            val outside = java.io.File(parent, "outside.svg").apply { writeText("outside") }
+            Files.createSymbolicLink(java.io.File(data, "link.svg").toPath(), outside.toPath())
+            rejected { detailImageAsset(root, data.path + "/link.svg", data) }
+        } finally { parent.deleteRecursively() }
+    }
     @Test fun packageSymlinksCannotReadOutsideTheirOwner() {
         val parent = Files.createTempDirectory("owned-detail-symlink").toFile()
         try {

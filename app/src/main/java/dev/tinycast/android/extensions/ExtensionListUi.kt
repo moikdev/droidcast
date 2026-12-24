@@ -152,6 +152,11 @@ private fun ListSectionHeader(section: JSONObject) {
 }
 
 @Composable
+private fun Modifier.explained(label: Any?): Modifier = extensionTooltip(label)?.let { tooltip ->
+    extensionTooltip(tooltip, touch = null).semantics { contentDescription = spokenWithTooltip(extensionLabelText(label), tooltip) }
+} ?: this
+
+@Composable
 private fun ListRow(row: JSONObject, chosen: Boolean, opensDetail: Boolean, images: ExtensionDetailImages, width: androidx.compose.ui.unit.Dp,
                     modifier: Modifier, select: () -> Unit) {
     val props = row.props()
@@ -160,13 +165,17 @@ private fun ListRow(row: JSONObject, chosen: Boolean, opensDetail: Boolean, imag
     val beside = accessories.isNotEmpty() && width >= 520.dp * LocalDensity.current.fontScale
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(9.dp))
         .background(if (chosen) PaletteTheme.ink.copy(alpha = .12f) else PaletteTheme.control)
-        .semantics { selected = chosen }.clickable(onClick = select).padding(horizontal = 14.dp, vertical = 12.dp).then(modifier),
+        .extensionTooltip(hover = null, touch = rowTooltips(props, accessories)).semantics { selected = chosen }.clickable(onClick = select).padding(horizontal = 14.dp, vertical = 12.dp).then(modifier),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        props.opt("icon")?.takeIf { it != JSONObject.NULL }?.let { NativeDetailIcon(it, images, Modifier.clearAndSetSemantics { }) }
+        props.opt("icon")?.takeIf { it != JSONObject.NULL }?.let {
+            val tooltip = extensionTooltip(it)
+            NativeDetailIcon(it, images, Modifier.extensionTooltip(tooltip, touch = null).clearAndSetSemantics { if (tooltip != null) contentDescription = tooltip })
+        }
         Column(Modifier.weight(1f)) {
-            Text(extensionLabelText(props.opt("title")), fontSize = 14.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(extensionLabelText(props.opt("title")), fontSize = 14.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.explained(props.opt("title")))
             val subtitle = extensionLabelText(props.opt("subtitle"))
-            if (subtitle.isNotBlank()) Text(subtitle, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+            if (subtitle.isNotBlank()) Text(subtitle, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.explained(props.opt("subtitle")))
             if (accessories.isNotEmpty() && !beside) RowAccessories(accessories, images, Modifier.padding(top = 4.dp))
         }
         if (beside) RowAccessories(accessories, images, Modifier.widthIn(max = width * .45f))
