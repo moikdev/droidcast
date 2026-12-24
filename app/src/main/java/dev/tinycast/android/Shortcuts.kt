@@ -50,7 +50,7 @@ object ShortcutRules {
         KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
     private val editing = setOf(KeyEvent.KEYCODE_K, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_N, KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_S,
         KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) + (KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_8)
-    fun targetAllowed(id: String) = reference.matches(id) && id !in setOf("result", "web", "backup-write", "backup-read")
+    fun targetAllowed(id: String) = reference.matches(id) && !id.startsWith(MeetingEvent.PREFIX) && id !in setOf("result", "web", "backup-write", "backup-read")
     fun error(chord: KeyChord): String? {
         val key = chord.keyCode; val modifiers = chord.modifiers
         if (chord.trigger == ShortcutTrigger.DOUBLE_TAP) {

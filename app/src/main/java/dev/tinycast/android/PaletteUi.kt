@@ -381,6 +381,7 @@ internal fun primaryActionTitle(command:Command):String = when(command.kind) {
     Kind.LINK -> "Open Link"
     Kind.EXTENSION -> "Run Command"
     Kind.CUSTOM -> if(command.payload==CustomCommands.OFF)"Review Command" else "Run Command"
+    Kind.EVENT -> if(command.payload==CalendarCommands.JOIN)"Join Meeting" else "Show Details"
     Kind.COMMAND -> if(command.id=="web")"Search Web" else "Open Command"
 }
 
@@ -391,7 +392,7 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val shortcutHint=LocalDensity.current.fontScale<=1.3f &&
         (!compact || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=360)
-    val kind=when(command.kind){Kind.APP->"Application";Kind.COMMAND->"Command";Kind.EXTENSION,Kind.CUSTOM->command.subtitle;Kind.CLIP->remember(command) { ClipType.of(command).rowLabel };else->command.kind.label.removeSuffix("s")}
+    val kind=when(command.kind){Kind.APP->"Application";Kind.COMMAND->"Command";Kind.EXTENSION,Kind.CUSTOM,Kind.EVENT->command.subtitle;Kind.CLIP->remember(command) { ClipType.of(command).rowLabel };else->command.kind.label.removeSuffix("s")}
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else if(hovered)PaletteTheme.hover else Color.Transparent)
         .hoverable(interaction).combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button).padding(horizontal=8.dp,vertical=6.dp)
@@ -416,7 +417,7 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
         Spacer(Modifier.width(8.dp))
         if (shortcut != null) { Box(Modifier.widthIn(max=120.dp)) { KeyCap(shortcut) }; Spacer(Modifier.width(8.dp)) }
         Text(kind,
-            color=PaletteTheme.secondary,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.widthIn(max=130.dp))
+            color=PaletteTheme.secondary,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.widthIn(max=if(command.kind==Kind.EVENT)240.dp else 130.dp))
         }
     }
 }
@@ -503,6 +504,8 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "star", "star-filled" -> { val p=Path(); for(i in 0 until 10) { val angle=-Math.PI/2+i*Math.PI/5; val radius=if(i%2==0)9f else 4f; val x=(12f+kotlin.math.cos(angle)*radius).toFloat()*scale; val y=(12f+kotlin.math.sin(angle)*radius).toFloat()*scale; if(i==0)p.moveTo(x,y)else p.lineTo(x,y) }; p.close(); drawPath(p,tint,style=if(name=="star-filled")androidx.compose.ui.graphics.drawscope.Fill else Stroke(1.6f*scale)) }
             "keyboard" -> { rect(2f, 5f, 20f, 14f); for (y in listOf(9f,12f)) for (x in listOf(6f,10f,14f,18f)) line(x,y,x+.4f,y); line(7f,16f,17f,16f) }
             "keyboard-hide" -> { rect(2f, 2f, 20f, 13f); for (y in listOf(6f,9f)) for (x in listOf(6f,10f,14f,18f)) line(x,y,x+.4f,y); line(7f,12f,17f,12f); line(8f,19f,12f,22f); line(12f,22f,16f,19f) }
+            "calendar" -> { rect(4f,5f,16f,16f); line(4f,10f,20f,10f); line(8f,3f,8f,7f); line(16f,3f,16f,7f) }
+            "video" -> { rect(3f,7f,12f,10f); line(15f,11f,21f,8f); line(21f,8f,21f,16f); line(21f,16f,15f,13f) }
             "app" -> { for (y in listOf(3f,14f)) for (x in listOf(3f,14f)) rect(x,y,7f,7f,1f) }
             "pin" -> { line(8f,3f,16f,3f); line(9f,3f,9f,10f); line(15f,3f,15f,10f); line(9f,10f,6f,14f); line(15f,10f,18f,14f); line(6f,14f,18f,14f); line(12f,14f,12f,22f) }
             "link" -> { line(8f,16f,16f,8f); val p=Path().apply { moveTo(7f*scale,12f*scale); cubicTo(-1f*scale,16f*scale,8f*scale,25f*scale,13f*scale,17f*scale); moveTo(11f*scale,7f*scale); cubicTo(16f*scale,-1f*scale,25f*scale,8f*scale,17f*scale,12f*scale) }; drawPath(p,tint,style=Stroke(1.7f*scale,cap=StrokeCap.Round)) }

@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     var shortcutEnabled by mutableStateOf(false)
     private val customCommands by lazy { CustomCommandRunner(this) }
     private val modifierShortcuts = ModifierShortcutObserver()
+    private val calendar = CalendarActions(this)
     private var documentNameJob: Job? = null
     private var documentOpenJob: Job? = null
     private val documentReader by lazy { DocumentProviderQueries(applicationContext.contentResolver) }
@@ -110,6 +111,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         savedInstanceState?.getString("note")?.takeIf { store.dialog == null && store.textReview == null }?.let { id ->
             store.editing = store.notes.firstOrNull { it.id == id }; store.dialog = "note"
         }
+        calendar.start()
         setContent {
             val windowFocused = LocalWindowInfo.current.isWindowFocused
             LaunchedEffect(store.pendingShortcut, store.loading, store.folderSearch.loading, windowFocused) {
@@ -285,7 +287,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Droidcast", text))
         store.message = "Copied to clipboard"
     }
-    private fun open(intent: Intent, unavailableMessage: String = "No available app can open this item"): Boolean {
+    internal fun open(intent: Intent, unavailableMessage: String = "No available app can open this item"): Boolean {
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             finish()
@@ -314,6 +316,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (noteDocuments.run(command)) return
         if (executeClip(command)) return
         if (command.kind !in setOf(Kind.LINK, Kind.CUSTOM) && command.id !in setOf("custom-command-run", "backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-fill", "link-open")) store.used(command.id)
+        if (calendar.run(command)) return
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
@@ -327,6 +330,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             Kind.SNIPPET -> openSnippet(command.id, preview = false)
             Kind.CUSTOM -> customCommands.open(command.id)
             Kind.FILE -> openRecentDocument(command)
+            Kind.EVENT -> Unit // Handled by CalendarActions above.
             Kind.EXTENSION -> {
                 val parts = command.payload.split('/', limit = 2)
                 val extension = store.extensions.installed.firstOrNull { it.listing.id == parts[0] }
