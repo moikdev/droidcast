@@ -9,9 +9,9 @@ Run **Manage widgets**, or open Settings and choose **Widgets**, to add the firs
 | World Clocks | Up to twelve cities, with the weekday when it differs from yours, or +1 or −1 on a narrow card | Copies the time |
 | Weather | The next hours for one city, on up to four pages: 4 hours on the narrowest card, up to 36 on a full-width one | Turns the page, or opens Settings when no city is chosen |
 | Now Playing | Title, artist and artwork from the app that is playing | Plays or pauses |
-| Agenda | Events in the next 7 days, three at a time, without the one the meeting row already shows | Opens the first event shown |
-| Notes | Your notes, three at a time | Opens the first note shown, or creates one |
-| AI Chat | Saved chats, three at a time | Opens the first chat shown, or AI setup |
+| Agenda | The next 12 events within 7 days, three at a time, without the one the meeting row already shows. A narrow card puts the time under the title and shows two at a time | Enter opens the first event shown, a tap the one you touch |
+| Notes | Your 12 newest notes, three at a time | Enter opens the first note shown, a tap the one you touch. With no notes, both create one |
+| AI Chat | The 12 chats used last, three at a time, with their age unless the card is narrow | Enter opens the first chat shown, a tap the one you touch. With no saved chats, both start a chat, or open AI setup if it is not set up |
 | Memory | Memory in use and the last minute | Opens app settings |
 | Network | Download and upload speed and the last minute | Opens Wi-Fi settings |
 
@@ -19,7 +19,7 @@ Run **Manage widgets**, or open Settings and choose **Widgets**, to add the firs
 
 - A fresh **Up** from the first result reaches the row. Holding Up stops at the first result. **Left** and **Right** move between cards, and **Down** returns to the results.
 - **Enter** runs the card. **Ctrl+K** opens its actions: pages, move, width and remove. **Ctrl++** and **Ctrl+−** make the selected card wider or narrower.
-- Tap a card to run it, or hold it for the same actions. TalkBack reads each card's contents once and says whether it is selected.
+- Tap a card to run it, or hold it for the same actions. Rows on the Agenda, Notes and AI Chat cards are lower than 48 dp; the actions list the same items at full size. TalkBack opens the first item, and the others from the actions. TalkBack reads each card's contents once and says whether it is selected.
 - The first result stays selected when the palette opens.
 - Widths use Tinycast's twelve tracks: one card is full width, two are 25% to 75%, three are 25% to 50%, and four are 25% each. When a card would be narrower than 170 dp, scaled with the text size, the row scrolls sideways instead.
 
@@ -39,7 +39,7 @@ Weather data is from MET Norway under [CC BY 4.0](https://creativecommons.org/li
 
 The layout, the on/off switch and the clock cities travel with **Pins and aliases**. The weather city, the forecast, **Hide titles** and notification access do not. See [backup details](BACKUP.md#launcher-widgets).
 
-The layout, the switch, the clock cities and the weather city are not in the [settings file](SETTINGS-FILE.md).
+The layout, the switch, the clock cities, the weather city and **Hide titles** are not in the [settings file](SETTINGS-FILE.md).
 
 ## Adding another card
 
@@ -97,7 +97,11 @@ The cards were added in Settings, the city came from Android's geocoder, and the
 | --- | --- |
 | ![Setup prompts](screenshots/widgets/sources-setup.png) | ![Light cards](screenshots/widgets/sources-light.png) |
 
-The events, notes and chats in these four are owned samples. The notes were typed in the app; the events were added to a local test calendar and the chats to the app's database.
+| Agenda on a narrow card, phone | Phone, 200% font |
+| --- | --- |
+| ![Two events with their times under the titles](screenshots/widgets/agenda-phone.png) | ![The same card at 200%](screenshots/widgets/agenda-phone200.png) |
+
+The events, notes and chats in these six are owned samples. The notes were typed in the app; the events were added to a local test calendar and the chats to the app's database.
 
 | Selected card after Ctrl++ (from 50% to 67%) |
 | --- |
