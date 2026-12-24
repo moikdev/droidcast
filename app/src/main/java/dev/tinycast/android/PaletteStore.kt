@@ -332,12 +332,17 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     }
 
     fun results(): List<Command> {
-        val prefixKind = when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
+        // Inside Snippets a first @, #, : or > belongs to the keyword.
+        val prefixKind = if (category == "Snippets") null else when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
         val q = if (prefixKind != null) query.drop(1).trimStart() else query
         val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Snippets" -> Kind.SNIPPET; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }
         val all = commands().filter { filter == null || it.kind == filter }.filter { category != "Pinned" || it.id in pins }
             .filter { category != "Files" || folderSearch.type == FileSearchType.ALL || it.mimeType?.let(folderSearch.type::acceptsMime) == true }
         val result = CommandSearch.find(all, q, pins, usage).toMutableList()
+        // A keyword may start with one of those characters too, and typing it still has to find its snippet.
+        val typed = query.trim()
+        if (prefixKind != null && category == "All" && typed.length > 1) result.addAll(0, commands()
+            .filter { it.kind == Kind.SNIPPET && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
         if (filter == null && category != "Pinned") {
             val calculation = Calculator.evaluateSearch(q)
             calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.result)) }
