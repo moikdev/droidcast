@@ -48,6 +48,10 @@ class QuicklinkTest {
             "intent:x#Intent;scheme=INTENT;end").forEach { rejected(it) }
         rejected("intent:" + "#Intent;scheme=intent;end".repeat(5000))
         assertTrue(rejected("intent://x#Intent;scheme=zxing;package=a${".a".repeat(65_000)};end").contains("can only set"))
+        // The scheme is shown in messages, so an imported one must stay short enough to read.
+        assertEquals("a".repeat(255), LinkTarget.parse("a".repeat(255) + ":x").scheme)
+        for (link in listOf("a".repeat(256) + ":x", "a".repeat(90_000) + ":x", "intent:x#Intent;scheme=${"a".repeat(90_000)};end"))
+            assertTrue(rejected(link).startsWith("Start the link with"))
     }
 
     @Test fun valuesAreEncodedAfterModifiersUnlessTheTemplateOptsOut() {
