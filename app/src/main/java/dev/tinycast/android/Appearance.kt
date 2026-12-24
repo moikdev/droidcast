@@ -57,14 +57,19 @@ internal object Appearance {
         PalettePreferences.write(preferences(context), KEY, value.id)
     }
 
+    fun systemChanged(configuration: Configuration) {
+        systemDark = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    }
+
     /**
-     * Call once in onCreate, before setContent. Android recreates the activity when the system mode changes.
+     * Call once in onCreate, before setContent. An activity that Android does not recreate when the system mode
+     * changes also calls [systemChanged].
      * The themes only matter for what Android draws itself, such as the text selection toolbar.
      */
     fun follow(activity: ComponentActivity, darkTheme: Int, lightTheme: Int, edgeToEdge: Boolean = true) {
         mode = AppearanceMode.of(preferences(activity).all[KEY])
         InterfaceSize.current = InterfaceSize.of(preferences(activity).all[InterfaceSize.KEY])
-        systemDark = activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        systemChanged(activity.resources.configuration)
         var ownsBars = edgeToEdge
         fun apply(dark: Boolean) {
             activity.setTheme(if (dark) darkTheme else lightTheme)

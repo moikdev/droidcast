@@ -11,7 +11,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +49,20 @@ class LanguagesDeviceTest {
             compose.onNodeWithTag("search").assertTextContains("bluetooth")
             scenario!!.onActivity { assertSame("the window was not started again", activity, it) }
         }
+    }
+
+    @Test fun aChosenLanguageStaysWhenTheDeviceTurnsAndGoesDark() {
+        choose(AppLanguage.GERMAN)
+        val activity = launch<MainActivity>(); val screen = ScreenChanges { activity }
+        fun configuration() = activity.resources.configuration
+        fun check() { compose.waitForIdle(); compose.onNodeWithText("Bluetooth-Einstellungen").assertExists(); assertEquals("de", configuration().locales[0].language) }
+        search("bluetooth"); check()
+        val width = configuration().screenWidthDp
+        try {
+            screen.change { turn() }; check(); assertNotEquals(width, configuration().screenWidthDp)
+            screen.change { shell("cmd uimode night yes") }; check(); assertTrue(Appearance.systemDark)
+            scenario!!.onActivity { assertSame("the window was not started again", activity, it) }
+        } finally { screen.restore() }
     }
 
     @Test fun commandsAreFoundByTheirNameInEitherLanguage() {
