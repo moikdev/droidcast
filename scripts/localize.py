@@ -44,7 +44,7 @@ def slices():
 
 def escape(text):
     text = text.replace('\\', '\\\\').replace('\n', '\\n').replace("'", "\\'").replace('"', '\\"')
-    text = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+    text = text.replace('\u00a0', '\\u00a0').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
     if text[:1] in ('@', '?'):
         text = '\\' + text
     return f'"{text}"' if text != text.strip() or '  ' in text else text
@@ -85,7 +85,14 @@ def write(path, entries):
 def write_translations(slice_name, language, translations):
     """Keeps the order of the English file, and drops what English no longer has."""
     english = read(file_of(slice_name, 'en'))
+    if language == 'de':
+        translations = {name: OrderedDict((q, german(t)) for q, t in value.items()) if isinstance(value, dict) else german(value) for name, value in translations.items()}
     write(file_of(slice_name, language), OrderedDict((name, translations[name]) for name in english if name in translations))
+
+
+def german(text):
+    """A no-break space before the dots, so that they never start a line."""
+    return text.replace(' …', '\u00a0…')
 
 
 # --- extract ----------------------------------------------------------------------------------------------------

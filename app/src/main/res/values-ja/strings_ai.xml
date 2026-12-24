@@ -208,6 +208,7 @@
     <string name="ai_this_model_or_account_may_not_allow_web">このモデルまたはアカウントではWeb検索を使えない可能性があります。Web検索をオフにして送信してください。</string>
     <string name="ai_this_chat_couldnt_be_opened">このチャットを開けませんでした。</string>
     <string name="ai_droidcast_couldnt_use_its_saved_chats_check">保存したチャットを使用できませんでした。空き容量を確認してください。</string>
+    <string name="ai_action_or_preset_name">名前</string>
     <string name="ai_give_it_a_name_first">先に名前を付けてください</string>
     <plurals name="ai_use_a_name_of_up_to_characters">
         <item quantity="other">名前は%1$d文字以内にしてください</item>

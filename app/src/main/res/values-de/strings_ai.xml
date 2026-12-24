@@ -212,6 +212,7 @@
     <string name="ai_this_model_or_account_may_not_allow_web">Dieses Modell oder Konto erlaubt möglicherweise keine Websuche. Schalte die Websuche aus, um ohne sie zu senden.</string>
     <string name="ai_this_chat_couldnt_be_opened">Dieser Chat konnte nicht geöffnet werden.</string>
     <string name="ai_droidcast_couldnt_use_its_saved_chats_check">Droidcast konnte die gesicherten Chats nicht verwenden. Prüfe den verfügbaren Speicherplatz.</string>
+    <string name="ai_action_or_preset_name">Name</string>
     <string name="ai_give_it_a_name_first">Vergib zuerst einen Namen</string>
     <plurals name="ai_use_a_name_of_up_to_characters">
         <item quantity="one">Verwende einen Namen mit höchstens %1$d Zeichen</item>

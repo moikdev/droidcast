@@ -208,6 +208,7 @@
     <string name="ai_this_model_or_account_may_not_allow_web">此模型或帐户可能不允许网页搜索。请关闭网页搜索后再发送。</string>
     <string name="ai_this_chat_couldnt_be_opened">无法打开此聊天。</string>
     <string name="ai_droidcast_couldnt_use_its_saved_chats_check">Droidcast 无法使用已存储的聊天。请检查可用储存空间。</string>
+    <string name="ai_action_or_preset_name">名称</string>
     <string name="ai_give_it_a_name_first">请先为它命名</string>
     <plurals name="ai_use_a_name_of_up_to_characters">
         <item quantity="other">名称不能超过 %1$d 个字符</item>

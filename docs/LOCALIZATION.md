@@ -64,6 +64,7 @@ To change an English text later, edit `values/`, then change or delete the eight
 - a language lacks a text, has an empty one, or has one that English no longer has,
 - a language lacks a plural form that it needs: `one` and `other` in German, also `many` in Spanish, French and Portuguese, `one`, `few`, `many` and `other` in Russian, only `other` in Japanese, Korean and Chinese,
 - the values (`%1$s`) differ from the English text,
+- a German text has no no-break space before `…`,
 - code gives a text too many or too few values,
 - code keeps the result of `tr` in a top-level value, an object or an enum constant,
 - Android's list of languages differs from `AppLanguage`.
@@ -100,7 +101,7 @@ It cannot find text that is still written in Kotlin. `python3 scripts/localize.p
 
 - Write what an app of that language would say, not word for word. Labels are short, sentences are complete and end with a full stop.
 - Address people with *du* in German, *tú* in Spanish, *vous* in French, *você* in Portuguese, *вы* in Russian, and politely in Japanese and Korean.
-- Follow the punctuation of the language: „…“, « … », 「…」, “…”, and a space before `…` in German.
+- Follow the punctuation of the language: „…“, « … », 「…」, “…”, and in German a no-break space before `…`, written `\u00a0…`. `apply` and `fill` turn an ordinary space there into one.
 - For something in Android's own settings, use the name that Android shows in that language.
 - Use these terms, which are Tinycast's:
 

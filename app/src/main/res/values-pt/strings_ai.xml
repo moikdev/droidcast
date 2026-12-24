@@ -216,6 +216,7 @@
     <string name="ai_this_model_or_account_may_not_allow_web">Este modelo ou esta conta pode não permitir busca na web. Desative-a para enviar sem ela.</string>
     <string name="ai_this_chat_couldnt_be_opened">Não foi possível abrir este chat.</string>
     <string name="ai_droidcast_couldnt_use_its_saved_chats_check">O Droidcast não conseguiu usar os chats salvos. Verifique o armazenamento disponível.</string>
+    <string name="ai_action_or_preset_name">Nome</string>
     <string name="ai_give_it_a_name_first">Dê um nome primeiro</string>
     <plurals name="ai_use_a_name_of_up_to_characters">
         <item quantity="one">Use um nome de até %1$d caractere</item>

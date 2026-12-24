@@ -24,9 +24,9 @@
     <string name="try_again">Erneut versuchen</string>
     <string name="always_allow">Immer erlauben</string>
     <string name="restore_default">Standard wiederherstellen</string>
-    <string name="loading">Wird geladen …</string>
-    <string name="searching">Suche läuft …</string>
-    <string name="working">Wird verarbeitet…</string>
+    <string name="loading">Wird geladen\u00a0…</string>
+    <string name="searching">Suche läuft\u00a0…</string>
+    <string name="working">Wird verarbeitet\u00a0…</string>
     <string name="name">Name</string>
     <string name="title">Titel</string>
     <string name="text">Text</string>
@@ -87,7 +87,7 @@
     <string name="create_a_quicklink">Quicklink erstellen</string>
     <string name="create_a_snippet">Textbaustein erstellen</string>
     <string name="create_a_custom_command">Eigenen Befehl erstellen</string>
-    <string name="loading_installed_extensions">Installierte Erweiterungen werden geladen …</string>
+    <string name="loading_installed_extensions">Installierte Erweiterungen werden geladen\u00a0…</string>
     <string name="no_matching_commands">Keine passenden Befehle</string>
     <string name="open_accessibility_settings">Bedienungshilfen öffnen</string>
     <string name="open_palette">Launcher öffnen</string>

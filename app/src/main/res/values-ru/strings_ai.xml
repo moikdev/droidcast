@@ -220,12 +220,13 @@
     <string name="ai_this_model_or_account_may_not_allow_web">Возможно, модель или учётная запись не допускает поиск в интернете. Выключите его, чтобы отправить сообщение без поиска.</string>
     <string name="ai_this_chat_couldnt_be_opened">Не удалось открыть этот чат.</string>
     <string name="ai_droidcast_couldnt_use_its_saved_chats_check">Droidcast не смог использовать сохранённые чаты. Проверьте свободное место.</string>
-    <string name="ai_give_it_a_name_first">Сначала укажите имя</string>
+    <string name="ai_action_or_preset_name">Название</string>
+    <string name="ai_give_it_a_name_first">Сначала укажите название</string>
     <plurals name="ai_use_a_name_of_up_to_characters">
-        <item quantity="one">Имя должно быть не длиннее %1$d символа</item>
-        <item quantity="few">Имя должно быть не длиннее %1$d символов</item>
-        <item quantity="many">Имя должно быть не длиннее %1$d символов</item>
-        <item quantity="other">Имя должно быть не длиннее %1$d символа</item>
+        <item quantity="one">Название должно быть не длиннее %1$d символа</item>
+        <item quantity="few">Название должно быть не длиннее %1$d символов</item>
+        <item quantity="many">Название должно быть не длиннее %1$d символов</item>
+        <item quantity="other">Название должно быть не длиннее %1$d символа</item>
     </plurals>
     <string name="ai_use_up_to_characters">Допустимая длина в символах: %1$s</string>
     <string name="ai_too_many_ai_actions_or_presets">Слишком много действий или пресетов ИИ</string>

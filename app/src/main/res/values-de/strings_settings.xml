@@ -49,7 +49,7 @@
     <string name="settings_connected">Verbunden</string>
     <string name="settings_not_connected">Nicht verbunden</string>
     <string name="settings_check_delivery_in_this_settings_screen">Hier in den Einstellungen testen, ob der Kurzbefehl ankommt.</string>
-    <string name="settings_listening">Wartet …</string>
+    <string name="settings_listening">Wartet\u00a0…</string>
     <string name="settings_check_shortcut">Kurzbefehl testen</string>
     <string name="settings_after_checking_here_switch_to_another_app">Wechsle nach dem Test hier zu einer anderen App und drücke deinen Kurzbefehl, um ihn dort zu testen.</string>
     <string name="settings_press_now_waiting_up_to_15_seconds">Drücke jetzt %1$s. Es wird bis zu 15 Sekunden gewartet.</string>
@@ -95,7 +95,7 @@
         <item quantity="one">%1$d Befehl</item>
         <item quantity="other">%1$d Befehle</item>
     </plurals>
-    <string name="settings_reset_shortcuts">Kurzbefehle zurücksetzen …</string>
+    <string name="settings_reset_shortcuts">Kurzbefehle zurücksetzen\u00a0…</string>
     <string name="settings_alias_cleared">Alias entfernt</string>
     <string name="settings_alias_saved">Alias gesichert</string>
     <string name="settings_this_command_is_unavailable_its_saved">Dieser Befehl ist nicht verfügbar. Sein Kurzbefehl und Alias bleiben erhalten. Du kannst sie hier entfernen.</string>
@@ -133,7 +133,7 @@
     <string name="settings_large">Groß</string>
     <string name="settings_larger">Größer</string>
     <string name="settings_record_a_shortcut">Kurzbefehl aufnehmen</string>
-    <string name="settings_press_a_shortcut">Kurzbefehl drücken …</string>
+    <string name="settings_press_a_shortcut">Kurzbefehl drücken\u00a0…</string>
     <string name="settings_use_ctrl_alt_or_meta_with_a_key_f1_f12_or">Verwende Ctrl, Alt oder Meta mit einer Taste, F1–F12, oder tippe zweimal schnell dieselbe Taste Ctrl, Alt, Shift oder Meta. Lass sie dazwischen los; Halten oder eine andere Taste bricht die Folge ab. Tab / Shift+Tab bewegt den Fokus; Esc bricht ab.</string>
     <string name="settings_modifier_side">SEITE DER TASTE</string>
     <string name="settings_either">Beide</string>
@@ -155,7 +155,7 @@
     <string name="settings_select_a_command_open_actions_ctrl_k_then">Wähle einen Befehl, öffne „Aktionen“ (Ctrl + K) und wähle „Tastaturkurzbefehl festlegen“. Nicht verfügbare Befehle bleiben hier aufgeführt, damit du ihre Zuweisung entfernen kannst.</string>
     <string name="settings_no_command_shortcuts_assigned">Keine Kurzbefehle zugewiesen</string>
     <string name="settings_unavailable_command_2">Nicht verfügbarer Befehl · %1$s</string>
-    <string name="settings_reset_all_shortcuts_2">Alle Kurzbefehle zurücksetzen …</string>
+    <string name="settings_reset_all_shortcuts_2">Alle Kurzbefehle zurücksetzen\u00a0…</string>
     <string name="settings_in_palette_keyboard_help">Tastaturhilfe für den Launcher</string>
     <string name="settings_the_service_filters_configured_key_pairs">Der Dienst filtert nur festgelegte Tastenpaare. Er liest keine Bildschirminhalte und speichert keine Tastenanschläge. Kurzbefehle von Android oder dem Hersteller können beeinflussen, welche Kombinationen die App erreichen.</string>
     <string name="settings_double_tap_shortcuts_use_ctrl_alt_shift_or">Doppeltipp-Kurzbefehle verwenden Ctrl, Alt, Shift oder Meta ohne weitere Taste</string>
@@ -189,7 +189,7 @@
     <string name="settings_complete_or_cancel_androids_folder_chooser">Schließe die Ordnerauswahl von Android ab oder brich sie ab, um fortzufahren.</string>
     <string name="settings_no_folders_selected">Keine Ordner ausgewählt</string>
     <string name="settings_reauthorize">Erneut erlauben</string>
-    <string name="settings_indexing">Wird indiziert …</string>
+    <string name="settings_indexing">Wird indiziert\u00a0…</string>
     <string name="settings_recent_documents">Zuletzt verwendete Dokumente</string>
     <string name="settings_file_type">Dateityp</string>
     <plurals name="settings_indexed_items">

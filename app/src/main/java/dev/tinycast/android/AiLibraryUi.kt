@@ -225,7 +225,7 @@ private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (S
         if (embedded) TextButton(onClick = editor::close, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-cancel")) { Text(tr(R.string.cancel)) }
         Button(onClick = editor::save, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-save")) { Text(tr(R.string.save)) }
     }) {
-        if (!instructions && builtIn == null) Field(tr(R.string.name), editor.name, { editor.name = it.filterNot(Char::isISOControl).take(AiLibraryCodec.MAX_NAME); editor.error = null },
+        if (!instructions && builtIn == null) Field(tr(R.string.ai_action_or_preset_name), editor.name, { editor.name = it.filterNot(Char::isISOControl).take(AiLibraryCodec.MAX_NAME); editor.error = null },
             if (editor.preset) tr(R.string.ai_travel_planner) else tr(R.string.ai_make_it_friendlier), "ai-edit-name")
         OutlinedTextField(editor.text, { editor.text = it; editor.error = null }, label = { Text(if (instructions || editor.preset) tr(R.string.ai_instructions) else tr(R.string.ai_prompt), fontSize = 12.sp) },
             placeholder = { Text(if (instructions || editor.preset) tr(R.string.ai_answer_in_plain_language_and_keep_it_short) else tr(R.string.ai_rewrite_the_text_so_it_sounds_friendlier), fontSize = 13.sp) },
