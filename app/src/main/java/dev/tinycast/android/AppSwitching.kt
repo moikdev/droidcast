@@ -37,6 +37,9 @@ internal data class AppTarget(val component: String, val profile: Long?) {
     }
 }
 
+/** Usage times, media sessions and saved commands mean the app of this profile, never a work profile's copy. */
+internal fun List<Command>.ofThisProfile() = filter { AppTarget.parse(it.payload).profile == null }
+
 /** A temporary list shown in place of the ordinary results until the category changes. */
 internal class AppView(val title: String, val commands: List<Command>, val empty: String) {
     fun results(query: String) = if (query.isBlank()) commands else CommandSearch.find(commands, query, emptySet(), emptyMap())
@@ -90,16 +93,16 @@ internal object AppActions {
     fun canPair(sdk: Int, lowRam: Boolean) = sdk >= 32 && !lowRam
 
     /** Every app [first] can open beside, recently used ones first. */
-    fun pairs(first: Command, recent: List<Command>, apps: List<Command>): List<Command> = (recent + apps)
-        .filter { it.payload != first.payload && AppTarget.parse(it.payload).profile == null }.distinctBy { it.id }
-        .map { it.copy(id = "$PAIR${first.payload}|${it.payload}", alias = "") }
+    fun pairs(first: Command, recent: List<Command>, apps: List<Command>): List<Command> = (recent + apps).ofThisProfile()
+        .filter { it.payload != first.payload }.distinctBy { it.id }
+        .map { it.copy(id = "$PAIR${first.payload}|${it.payload}") }
 }
 
 internal object ProfileApps {
     fun user(context: Context, target: AppTarget): UserHandle? = if (target.profile == null) Process.myUserHandle()
         else context.getSystemService(UserManager::class.java).getUserForSerialNumber(target.profile)
 
-    /** Apps in this user's other profiles, such as a work profile. Android hides a locked private space. */
+    /** Apps in this user's other profiles, such as a work profile. Android shows a private space only to the Home app. */
     fun load(context: Context): List<Command> {
         val launcher = context.getSystemService(LauncherApps::class.java)
         val users = context.getSystemService(UserManager::class.java)
@@ -158,7 +161,7 @@ internal object RecentApps {
 
     /** One entry per app, newest first. An app with several launcher entries uses its [main] one. */
     fun order(apps: List<Command>, lastUsed: Map<String, Long>, now: Long, main: (String) -> String?, age: (Long) -> String): List<Command> =
-        apps.filter { AppTarget.parse(it.payload).profile == null }.groupBy { AppTarget.parse(it.payload).packageName }
+        apps.ofThisProfile().groupBy { AppTarget.parse(it.payload).packageName }
             .mapNotNull { (name, entries) ->
                 val time = lastUsed[name]?.takeIf { it in now - PERIOD..now } ?: return@mapNotNull null
                 val component = if (entries.size > 1) main(name) else null
@@ -177,6 +180,8 @@ internal object RecentApps {
         Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
         Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
 }
+
+private const val PROFILE_OFF = "Turn on or unlock this profile first."
 
 private fun MainActivity.unavailable(title: String) {
     store.refreshApps()
@@ -213,12 +218,16 @@ internal fun MainActivity.openApp(command: Command, flags: Int = 0) {
     } else inProfile(command) { launcher, user -> launcher.startMainActivity(ComponentName.unflattenFromString(target.component), user, null, null) }
 }
 
+/** With the aliases the user gave them, so a list finds an app the way search does. */
+private fun MainActivity.namedApps() = store.commands().filter { it.kind == Kind.APP }
+
 private fun MainActivity.choosePair(command: Command) {
     val lowRam = getSystemService(ActivityManager::class.java).isLowRamDevice
     if (!AppActions.canPair(Build.VERSION.SDK_INT, lowRam)) { store.message = "Opening two apps side by side needs Android 12L or later on a device with split screen."; return }
     showList {
-        val recent = if (RecentApps.allowed(this)) withContext(Dispatchers.IO) { RecentApps.load(applicationContext, store.apps) } else emptyList()
-        AppView("Open beside ${command.title}", AppActions.pairs(command, recent, store.apps), "No other apps to choose.")
+        val apps = namedApps()
+        val recent = if (RecentApps.allowed(this)) withContext(Dispatchers.IO) { RecentApps.load(applicationContext, apps) } else emptyList()
+        AppView("Open beside ${command.title}", AppActions.pairs(command, recent, apps), "No other apps to choose.")
     }
 }
 
@@ -251,7 +260,7 @@ private fun MainActivity.inProfile(command: Command, start: (LauncherApps, UserH
     try { start(getSystemService(LauncherApps::class.java), user); finish() }
     catch (_: ActivityNotFoundException) { unavailable(command.title) }
     catch (_: SecurityException) { unavailable(command.title) }
-    catch (_: IllegalStateException) { store.message = "Unlock this profile first." }
+    catch (_: IllegalStateException) { store.message = PROFILE_OFF }
 }
 
 /** Keeps the palette open, so Back returns to it. */
@@ -260,31 +269,35 @@ private fun MainActivity.openAccessSettings(intents: List<Intent>) {
         store.message = "This device can’t open that settings page."
 }
 
-/** Continues to the list when the user comes back having allowed usage access. */
+/** Continues to the list when the user comes back having given the access it needs. */
 internal fun MainActivity.resumeAppAccess() {
     if (store.dialog == "usage-access" && RecentApps.allowed(this)) showRecentApps()
+    if (store.dialog == "shortcut-access" && getSystemService(LauncherApps::class.java).hasShortcutHostPermission()) store.actionCommand?.let(::showAppShortcuts)
 }
 
 private fun MainActivity.showRecentApps() {
     if (!RecentApps.allowed(this)) { store.dialog = "usage-access"; return }
     showList {
-        val recent = withContext(Dispatchers.IO) { RecentApps.load(applicationContext, store.apps) }
+        val apps = namedApps()
+        val recent = withContext(Dispatchers.IO) { RecentApps.load(applicationContext, apps) }
         AppView("Recently used", recent, "Android reports no app use in the last 7 days.")
     }
 }
 
 private fun MainActivity.showAppShortcuts(command: Command) {
     val launcher = getSystemService(LauncherApps::class.java)
-    if (!launcher.hasShortcutHostPermission()) { store.dialog = "shortcut-access"; return }
+    if (!launcher.hasShortcutHostPermission()) { store.actionCommand = command; store.dialog = "shortcut-access"; return }
     val target = AppTarget.parse(command.payload)
     val user = ProfileApps.user(this, target) ?: return unavailable(command.title)
+    // Android does not answer for a stopped profile, which is not the same as no shortcuts.
+    if (!getSystemService(UserManager::class.java).isUserUnlocked(user)) { store.message = PROFILE_OFF; return }
     val query = LauncherApps.ShortcutQuery().setPackage(target.packageName).setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC)
     showList {
-        val found = withContext(Dispatchers.IO) { runCatching { launcher.getShortcuts(query, user) }.getOrNull() }.orEmpty()
-        val rows = found.filter { it.isEnabled }.sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank })).map {
+        val found = withContext(Dispatchers.IO) { runCatching { launcher.getShortcuts(query, user) }.getOrNull() }
+        val rows = found.orEmpty().filter { it.isEnabled }.sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank })).map {
             Command(AppActions.SHORTCUT + it.id, (it.longLabel ?: it.shortLabel ?: it.id).toString(), command.title, icon = "app", payload = command.payload)
         }
-        AppView("${command.title} shortcuts", rows, "${command.title} publishes no shortcuts.")
+        AppView("${command.title} shortcuts", rows, if (found == null) "Android could not list these shortcuts." else "${command.title} publishes no shortcuts.")
     }
 }
 
