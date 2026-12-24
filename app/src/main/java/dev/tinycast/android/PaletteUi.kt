@@ -461,7 +461,7 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
 internal fun spokenCalculation(command:Command):String {
     val (source,target)=command.badges ?: ("Expression" to "Result")
     // `speed of light` has its own name for a label, which would be read twice.
-    val named=source=="Expression" || source.equals(command.subtitle.removePrefix("=").trim(),ignoreCase=true)
+    val named=source=="Expression" || source.equals(command.subtitle.removePrefix("=").trim().replace(Regex("^the ",RegexOption.IGNORE_CASE),""),ignoreCase=true)
     val asked=listOfNotNull(command.subtitle,source.takeIf { !named }).joinToString()
     val answer=listOfNotNull(command.title,target.takeIf { it!="Result" && it!=source }).joinToString()
     return tr(R.string.launcher_result, asked, answer)
