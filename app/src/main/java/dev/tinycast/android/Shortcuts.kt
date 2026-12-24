@@ -192,5 +192,8 @@ class ShortcutInvocationQueue(private val now: () -> Long = { System.nanoTime() 
         return token
     }
     @Synchronized fun consume(token: String?): ShortcutInvocation? = token?.let { requests.remove(it) }?.takeIf { it.expiresAt > now() }
+    /** Uses up a token that only opens the palette. Any other token stays for [consume]. */
+    @Synchronized fun opensPalette(token: String?): Boolean =
+        (requests[token]?.takeIf { it.target == ShortcutRules.PALETTE && isFresh(it) } != null).also { if (it) requests.remove(token) }
     fun isFresh(invocation: ShortcutInvocation) = invocation.expiresAt > now()
 }
