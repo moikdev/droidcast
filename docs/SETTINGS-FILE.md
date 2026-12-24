@@ -4,7 +4,7 @@ Keep Droidcast's settings in one JSON file you can read, edit and carry between 
 
 Open **Settings → Settings file**, then **Create a file…** or **Use an existing file…**. Android's file chooser decides where it lives. Droidcast keeps read and write access to that one file only.
 
-- **First use.** If the file already has content, Droidcast lists what would change and asks: use the file's settings, or replace the file. Cancel changes nothing.
+- **First use.** If the file already has content, Droidcast lists what would change and asks: use the file's settings, or replace the file. Cancel changes nothing. If replacing fails, Droidcast's settings still win at the next check.
 - **Droidcast → file.** A change in Droidcast is written about a third of a second later.
 - **File → Droidcast.** The file is read each time you open or return to Droidcast. It is also read when the app that stores it reports a change. Many do not, including Android's own device storage, so this is not live watching.
 - **Turn off** stops both directions and gives up access to the file. The file and your settings both stay.
@@ -64,6 +64,7 @@ Anyone who can edit the file can change these settings, including which shortcut
 
 ## Not implemented
 
+- Color mode. Tinycast's `appearance.theme` is listed as unknown and kept.
 - Tinycast settings that Droidcast does not have, `showInLauncher`, and shortcuts for extension commands.
 - Folder search options, because they belong to folder access on this device.
 - iCloud-style sync between devices. A file kept in a cloud app can travel, but Droidcast does not merge two devices' files itself.
