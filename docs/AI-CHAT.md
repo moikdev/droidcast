@@ -64,6 +64,7 @@ Pictures in a reply are shown as text. Loading one would contact an address chos
 | Saved chats | 500; the oldest is deleted when a new one is added |
 | No data from the provider | 90 seconds |
 | Whole reply | 15 minutes |
+| Loading the model list | 30 seconds, and you can stop it |
 
 ## Backups
 
