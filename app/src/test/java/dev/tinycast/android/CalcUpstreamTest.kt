@@ -31,7 +31,7 @@ class CalcUpstreamTest {
     @Test fun answersAreTinycastsExceptTheOnesExplained() {
         assertEquals(1700, cases.size)
         val different = cases.filterNot { it.matches(it.answer()) }
-        assertEquals("the total in docs/CALCULATOR-MATH.md", 138, different.size)
+        assertEquals("the total in docs/CALCULATOR-MATH.md", 139, different.size)
         val (echoes, rest) = different.partition { it.kind == "expression" }
         val (withEquals, others) = rest.partition { it.matches(it.answer("= ")) }
         // A lone amount spelled as an answer reads back as itself, so that an answer can be worked on.
@@ -42,7 +42,7 @@ class CalcUpstreamTest {
         assertEquals("matches with =: ${withEquals.map { it.query }}", 84, withEquals.size)
         assertEquals("keeps the amount: ${kept.map { it.query }}", 24, kept.size)
         // Tinycast counts "(tomorrow)" from the day a shift lands on, which can call today tomorrow.
-        assertEquals("constants answer alone, a shifted clock counts days from today, and the Chinese calendar is left out",
-            listOf("pi", "e", "23:30 Pago Pago to Kiritimati + 30 min", "time in tokyo - 2", "chinese new year 2027"), unexplained.map { it.query })
+        assertEquals("constants answer alone, a count of hours to another day names the day, a shifted clock counts days from today, and the Chinese calendar is left out",
+            listOf("pi", "e", "hrs till july", "23:30 Pago Pago to Kiritimati + 30 min", "time in tokyo - 2", "chinese new year 2027"), unexplained.map { it.query })
     }
 }
