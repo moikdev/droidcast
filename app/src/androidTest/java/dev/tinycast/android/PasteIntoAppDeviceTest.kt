@@ -177,7 +177,8 @@ class PasteIntoAppDeviceTest {
         fun open(link: String) {
             openFixture("plain")
             shell("am start -W -a android.intent.action.VIEW -d $link -p ${context.packageName}")
-            until("question") { activity()?.store?.commandLinks?.question != null }
+            // The palette resolves the link in an effect, which only runs while the test drives the Compose clock.
+            compose.waitUntil(15_000) { onMain { activity()?.store?.commandLinks?.question != null } }
             onMain { activity()!!.apply { store.commandLinks.approve(store, ::execute, store.commandLinks.question!!, always = false) } }
             compose.waitForIdle()
         }
