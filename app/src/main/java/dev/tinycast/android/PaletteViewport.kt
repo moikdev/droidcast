@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 
 /** Keep the search origin independent of the IME; only the space below it changes. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -40,22 +39,14 @@ internal fun PaletteViewport(
     }
 }
 
-/** A wide layout puts the on-screen keyboard away. If it was open before, the narrow layout brings it back. */
-@OptIn(ExperimentalLayoutApi::class)
+/** A wide layout puts the on-screen keyboard away. The narrow layout shows it again, as it does when the palette opens. */
 @Composable
 private fun KeyboardAfterTurning(wide: Boolean) {
-    val visible = WindowInsets.isImeVisible
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val keyboard = LocalSoftwareKeyboardController.current
-    var open by remember { mutableStateOf(false) }
     var turned by remember { mutableStateOf(false) }
-    LaunchedEffect(wide, visible, windowFocused) {
-        when {
-            !windowFocused -> Unit
-            wide -> turned = open
-            turned -> { turned = false; if (!visible) keyboard?.show() }
-            // Android can hide the keyboard for a moment before it reports the new size.
-            else -> { if (!visible) delay(1000); open = visible }
-        }
+    LaunchedEffect(wide, windowFocused) {
+        if (wide) turned = true
+        else if (turned && windowFocused) { turned = false; keyboard?.show() }
     }
 }

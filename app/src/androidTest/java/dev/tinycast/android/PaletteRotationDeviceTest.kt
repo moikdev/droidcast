@@ -43,20 +43,15 @@ class PaletteRotationDeviceTest {
         fun wide() = compose.onAllNodesWithTag("search-keyboard").fetchSemanticsNodes().isNotEmpty()
         val search = compose.onNodeWithTag("search")
         search.performClick(); search.performTextReplacement("note")
-        compose.waitUntil(10000) { keyboard() }; Thread.sleep(1500)
+        compose.waitUntil(10000) { keyboard() }
         assertFalse(opensWithoutKeyboard()); assertFalse(wide())
-        turn(); compose.waitUntil(5000) { wide() && !keyboard() }; search.assertTextEquals("note").assertIsDisplayed().assertIsFocused()
-        turnBack(); compose.waitUntil(10000) { !wide() && keyboard() }; search.assertTextEquals("note").assertIsFocused()
+        repeat(2) {
+            turn(); compose.waitUntil(5000) { wide() && !keyboard() }; search.assertTextEquals("note").assertIsDisplayed().assertIsFocused()
+            turnBack(); compose.waitUntil(10000) { !wide() && keyboard() }; search.assertTextEquals("note").assertIsFocused()
+        }
         screen.change { shell("wm size 2560x1600"); shell("wm density 320") }
         compose.waitUntil(10000) { compose.activity.resources.configuration.run { densityDpi == 320 && smallestScreenWidthDp >= 600 } }; compose.waitForIdle()
         assertTrue(opensWithoutKeyboard()); assertTrue(wide())
-    }
-
-    @Test fun aKeyboardThatWasClosedStaysClosed() {
-        compose.onNodeWithTag("search").performClick(); compose.waitUntil(10000) { keyboard() }
-        compose.runOnUiThread { ViewCompat.getWindowInsetsController(compose.activity.window.decorView)!!.hide(WindowInsetsCompat.Type.ime()) }
-        compose.waitUntil(10000) { !keyboard() }; Thread.sleep(2000)
-        turn(); turnBack(); Thread.sleep(2000); assertFalse(keyboard())
     }
 
     @Test fun aQuicklinksFieldKeepsItsTextAndTheTypingWhenItMoves() {
