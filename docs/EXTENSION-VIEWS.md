@@ -6,9 +6,9 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 
 | Surface | Works | Missing or different |
 | --- | --- | --- |
-| `List` | Sections with titles, icons, text/tag/date/icon accessories, search-bar dropdown with stored choice, controlled `searchText` and `selectedItemId`, automatic pagination, item detail, empty view | Tooltips are spoken by TalkBack but not shown. `quickLook` is ignored. Loading rows show a progress bar, not placeholders |
+| `List` | Sections with titles, icons, text/tag/date/icon accessories, search-bar dropdown with stored choice, search in titles, subtitles and keywords, controlled `searchText` and `selectedItemId`, automatic pagination, item detail, empty view | Search finds the typed text as it is and keeps the extension's order: Raycast puts better matches first. Tooltips are spoken by TalkBack but not shown. `quickLook` is ignored. Loading rows show a progress bar, not placeholders |
 | `Grid` | Per-section `columns`, `aspectRatio`, `fit` and `inset`, item accessory icon, dropdown, automatic pagination, empty view | Columns are reduced when a cell would be narrower than 82 dp |
-| `Detail` | CommonMark, tables, images, link titles, math as text, metadata labels, links and tags. HTML comments are left out | Other HTML is shown as code. A formula with no plain-text form (matrices, unusual macros) shows its TeX source and says so |
+| `Detail` | CommonMark, tables, images, link titles, math as text, metadata labels, links and tags. HTML comments are left out. A picture with a line to itself is drawn at its own size, one between words at the height of the text | Other HTML is shown as code. A formula with no plain-text form (matrices, unusual macros) shows its TeX source and says so |
 | `Form` | All eight fields, description title, link accessory, dropdown sections, inline errors, submit blocked while a field has an error | Drafts, `storeValue`, Markdown toolbar, dropdown item icons, and `focus()` from code |
 | `ActionPanel` | Sections, nested submenus with `onOpen`, icons, destructive tint, shortcuts, Ctrl+Enter for the second action or a form's submit, `Action.PickDate` | A submenu's `onSearchTextChange` and `autoFocus` are ignored |
 | `Icon` | Every name in the bundled runtime, drawn with Material Symbols; `Number00`–`Number99` as text | Shapes differ from Raycast's. The two Raycast logos show a neutral apps icon |
@@ -23,6 +23,7 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 - Every action and submenu is also in the **Actions** menu. Back or Escape leaves a submenu first, then the menu.
 - Ctrl+P opens the search-bar dropdown. On a phone, or with large text, the dropdown sits under the search field.
 - The next page loads when the end of the results is close. **Load more** stays for a page that did not arrive. While you filter results on the device, pages load only when you ask.
+- A list of thousands of items with many actions each can be tens of megabytes on Android. Droidcast draws only the newest state of a view, and reads the actions of an item in a large view when you select it.
 - A link's title is shown under its paragraph, because there is no hover on touch.
 
 ## Images

@@ -65,16 +65,21 @@ def scroll_to(screen, selector):
     raise WorkflowError('the row is not in the list')
 
 
+def answer(screen, nodes, *buttons):
+    """Tap what these nodes show. The question may be gone by the next look at the screen."""
+    node = next(filter(None, (screen.find(button, nodes) for button in buttons)), None)
+    if node:
+        screen.shell('input tap {} {}'.format(*screen.center(node)))
+        time.sleep(.7)
+
+
 def address(screen, part, seconds=40):
     """Where the browser went. Its first-run questions are answered without an account."""
     limit = time.monotonic() + seconds
     text = ''
     while time.monotonic() < limit:
         nodes = screen.nodes()
-        for button in ('Use without an account', 'No thanks', 'Got it'):
-            node = screen.find(button, nodes)
-            if node:
-                screen.tap(button)
+        answer(screen, nodes, 'Use without an account', 'No thanks', 'Got it')
         bar = screen.find('url_bar', nodes)
         text = bar.get('text', '') if bar else text
         if part in text:
@@ -129,24 +134,27 @@ def youtube_quick(screen, extension, command, name):
     screen.shot(name)
     clip = copied(screen, 'Copy URL')
     check(urllib.parse.urlsplit(clip).hostname == 'www.youtube.com' and query(clip)['search_query'] == 'tokyo tower', f'unexpected: {clip!r}')
-    start(screen, extension, command)
-    screen.enter('extension-search', 'tokyo tower')
-    screen.wait('extension-row-0')
-    screen.primary()
-    # Android gives the address to the YouTube app when it is installed.
-    limit = time.monotonic() + 60
+    for _ in range(2):  # On its first start the YouTube app can end on its own home page.
+        start(screen, extension, command)
+        screen.enter('extension-search', 'tokyo tower')
+        screen.wait('extension-row-0')
+        screen.primary()
+        if youtube_opened(screen):
+            return {'status': WORKING, 'observed': clip}
+    raise WorkflowError(f'YouTube did not open the search: {screen.texts()[:20]}')
+
+
+def youtube_opened(screen):
+    """Android gives the address to the YouTube app when it is installed."""
+    limit = time.monotonic() + 40
     while time.monotonic() < limit:
         nodes = screen.nodes()
-        refuse = screen.find('Don’t allow', nodes)  # Its question about notifications covers the page.
-        if refuse:
-            screen.tap('Don’t allow')
-        elif any(node.get('package') == 'com.google.android.youtube' and node.get('text') == 'tokyo tower' or
-                 'youtube.com/results?search_query=tokyo' in node.get('text', '') for node in nodes):
-            break
+        answer(screen, nodes, 'Don’t allow')  # Its question about notifications covers the page.
+        if any(node.get('package') == 'com.google.android.youtube' and node.get('text') == 'tokyo tower' or
+               'youtube.com/results?search_query=tokyo' in node.get('text', '') for node in nodes):
+            return True
         time.sleep(1)
-    else:
-        raise WorkflowError(f'YouTube did not open the search: {screen.texts()[:20]}')
-    return {'status': WORKING, 'observed': clip}
+    return False
 
 
 @case('tailwindcss', 'search-classes', 'Search “mt-4”: the class .mt-4 is listed with margin-top: 1rem; find .line-clamp-3 and copy its CSS')
@@ -155,8 +163,8 @@ def tailwind_classes(screen, extension, command, name):
     screen.wait('extension-row-0', 60)
     screen.enter('extension-search', 'mt-4')
     screen.wait('.-mt-4', 30)
-    scroll_to(screen, '.mt-4')  # Negative margins come first.
-    wait_text(screen, 'margin-top: 1rem;')
+    scroll_to(screen, 'margin-top: 1rem;')  # Negative margins come first. On a phone this is the row's second line.
+    check(screen.find('.mt-4'), f'another class has this margin: {screen.texts()}')
     screen.shot(name)
     screen.enter('extension-search', 'line-clamp-3')
     screen.wait('.line-clamp-3', 30)
@@ -202,9 +210,7 @@ def google_maps(screen, extension, command, name):
         if not screen.find('extension-back') and 'Tokyo Tower' in texts.replace('+', ' ').replace('%20', ' '):
             screen.shot(name)
             return {'status': WORKING, 'observed': 'The map opened on Tokyo Tower'}
-        for button in ('Use without an account', 'No thanks', 'SKIP', 'Skip'):
-            if screen.find(button):
-                screen.tap(button)
+        answer(screen, screen.nodes(), 'Use without an account', 'No thanks', 'SKIP', 'Skip')
         time.sleep(1)
     raise WorkflowError(f'no map: {screen.texts()[:20]}')
 
@@ -369,7 +375,7 @@ def google_fonts(screen, extension, command, name):
     url = re.search(r'href="(https://fonts\.googleapis\.com/css2[^"]+)"', clip)
     check(url and "font-family: 'Noto Serif JP'" in public(url[1].replace('&amp;', '&')).decode(), f'unexpected: {clip!r}')
     check(pictures, 'the preview is unavailable')
-    return {'status': WORKING, 'observed': clip}
+    return {'status': WORKING, 'observed': 'The address in the copied tag serves Noto Serif JP'}
 
 
 @case('ip-geolocation', 'query-ip-geolocation', 'Look up 8.8.8.8, a public DNS server: Google in the United States; copy everything as JSON')

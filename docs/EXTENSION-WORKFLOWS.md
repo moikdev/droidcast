@@ -83,7 +83,7 @@ The script needs the debug app and its test app installed. It stops the app and 
 - A real desktop-style paste, AI answers, and the weather itself. Show Weather was not part of this batch.
 - Whether translations are good. Only that “hello” becomes “こんにちは”.
 - Offline use, 200% text for every row, short landscape, TalkBack, physical devices, and Android versions other than 16.
-- Tailwind CSS could not be frozen: one of its files is over the 16 MB limit Droidcast sets for a single file, so installing it should fail too. That was read from the code, not tried.
+- Tailwind CSS could not be frozen or installed at that time: its source map is over the 16 MB limit for a single file. It is part of batch 003.
 
 ### Versions
 

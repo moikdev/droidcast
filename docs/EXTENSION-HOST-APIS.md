@@ -20,7 +20,7 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | `Clipboard` | Partial | Text only. Reading works only while Droidcast is on screen. `paste` offers a copy instead: Android has no paste into another app |
 | `getSelectedText` | Partial | Only [text you select or share and approve](REVIEWED-TEXT-INPUT.md) |
 | `getPreferenceValues`, `environment` | Yes | `environment.canAccess` is always false |
-| `fetch`, `http`, `https` | Partial | HTTPS only, 8 MB replies, no streaming. `XMLHttpRequest` is absent, as in Node, so libraries such as axios use `http` |
+| `fetch`, `http`, `https` | Partial | HTTPS only, 8 MB replies, no streaming. Eight requests run at once and 256 more wait, each for up to 45 seconds. Answers arrive unpacked: Android chooses the compression, whatever `Accept-Encoding` says. `XMLHttpRequest` is absent, as in Node, so libraries such as axios use `http` |
 | `net` | Partial | `isIP`, `isIPv4` and `isIPv6`. No sockets |
 | `fs` | Partial | The extension's own package (read) and data folder. 64 open file descriptors for each command, closed with it. No permissions or `watch` |
 | `SharedArrayBuffer` | Yes | The type and its memory. `Atomics.wait` is untested |
