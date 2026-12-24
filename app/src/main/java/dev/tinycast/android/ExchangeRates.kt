@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -69,6 +70,7 @@ internal enum class RateFeed(val source: String, val url: String, val lifetime: 
 internal class ExchangeRates(private val directory: File, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO) {
     var now: () -> Long = System::currentTimeMillis
     var fetch: suspend (RateFeed) -> String = ::download
+    var timeout = TIMEOUT
 
     private data class Entry(val quotes: Map<String, Quote>? = null, val fetchedAt: Long = 0, val loading: Boolean = false,
                              val failedAt: Long = 0, val retryDelay: Long = 0) {
@@ -124,13 +126,18 @@ internal class ExchangeRates(private val directory: File, private val scope: Cor
     }
 
     private suspend fun load(feed: RateFeed, previous: Entry): Entry = try {
-        withTimeout(TIMEOUT) { withContext(io) {
-            val body = fetch(feed)
-            val time = now()
-            val quotes = feed.parse(body, day(time))
-            write(feed, time, body)
-            Entry(quotes, time)
-        } }
+        withTimeout(timeout) {
+            // Looking up an address or reading headers cannot be interrupted, so a stuck request is left behind.
+            val request = CoroutineScope(io).async {
+                val body = fetch(feed)
+                val time = now()
+                val quotes = feed.parse(body, day(time))
+                ensureActive()
+                write(feed, time, body)
+                Entry(quotes, time)
+            }
+            try { request.await() } finally { request.cancel() }
+        }
     } catch (e: TimeoutCancellationException) { previous.copy(failedAt = now(), retryDelay = OFFLINE_DELAY)
     } catch (e: CancellationException) { throw e
     } catch (e: IOException) { previous.copy(failedAt = now(), retryDelay = OFFLINE_DELAY)
