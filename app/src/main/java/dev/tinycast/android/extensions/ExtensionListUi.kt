@@ -45,7 +45,7 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
     empty: @Composable (Modifier) -> Unit, searchHeader: @Composable () -> Unit, modifier: Modifier = Modifier) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val selected = rows.getOrNull(state.selected.coerceIn(0, rows.lastIndex.coerceAtLeast(0)))
+    val selected = rows.getOrNull(state.selected(rows))
     val enabled = root.props().opt("isShowingDetail") == true
     LaunchedEffect(enabled) { if (!enabled) state.detailRowId = null }
     SideEffect { state.adopt(root, rows) }
@@ -77,7 +77,7 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
             liveRoot()?.takeIf { it.optString("type") == "List" && it.optString("id") == root.optString("id") &&
                 it.props().opt("isShowingDetail") == true } ?: return@current null
             val currentRows = liveRows()
-            val row = currentRows.getOrNull(state.selected.coerceIn(0, currentRows.lastIndex.coerceAtLeast(0))) ?: return@current null
+            val row = currentRows.getOrNull(state.selected(currentRows)) ?: return@current null
             if (row.optString("id") != selected?.optString("id") || (!panes && state.detailRowId != row.optString("id"))) return@current null
             row.props().optJSONObject("detail")
         }

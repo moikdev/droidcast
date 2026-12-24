@@ -52,11 +52,11 @@ class ExtensionVisualsTest {
         try {
             val root = File(parent, "package"); val assets = File(root, "assets").apply { mkdirs() }
             val icon = File(assets, "icon.png").apply { writeText("light") }.canonicalFile
-            assertEquals(icon, darkVariant(root, icon))
+            assertEquals(icon, darkVariant(root, icon, true))
             val dark = File(assets, "icon@dark.png").apply { writeText("dark") }.canonicalFile
-            assertEquals(dark, darkVariant(root, icon)); assertEquals(dark, darkVariant(root, dark))
+            assertEquals("Light mode keeps the plain file", icon, darkVariant(root, icon, false)); assertEquals(dark, darkVariant(root, icon, true)); assertEquals(dark, darkVariant(root, dark, true))
             dark.delete(); Files.createSymbolicLink(dark.toPath(), File(parent, "outside.png").apply { writeText("outside") }.toPath())
-            assertEquals(icon, darkVariant(root, icon))
+            assertEquals(icon, darkVariant(root, icon, true))
         } finally { parent.deleteRecursively() }
     }
 }
