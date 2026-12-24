@@ -10,6 +10,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.security.KeyStore
 import javax.crypto.Cipher
@@ -135,7 +136,10 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
 
     private fun names(text: String?): List<String> = if (text == null) emptyList() else JSONArray(text).run { List(length()) { getString(it) } }
 
-    private fun tools(text: String?): List<AiSavedTool> = if (text == null) emptyList() else JSONArray(text).run { List(length()) { getJSONArray(it).run { AiSavedTool(getString(0), getString(1), getString(2)) } } }
+    /** Rows that can't be read are left out. They must not keep the chat from opening. */
+    private fun tools(text: String?): List<AiSavedTool> = try {
+        if (text == null) emptyList() else JSONArray(text).run { List(length()) { getJSONArray(it).run { AiSavedTool(getString(0), getString(1), getString(2)) } } }
+    } catch (_: JSONException) { emptyList() }
 
     /** Null for a chat saved before chats kept their settings. */
     fun settings(id: String): AiChatSettings? = readableDatabase.rawQuery("SELECT settings FROM chat WHERE id = ?", arrayOf(id)).use {

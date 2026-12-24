@@ -41,7 +41,7 @@ internal class McpSecretStore(private val prefs: SharedPreferences) : McpSecrets
             if (parts.size != 2) return null
             val iv = Base64.decode(parts[0], Base64.NO_WRAP)
             val data = Base64.decode(parts[1], Base64.NO_WRAP)
-            val secret = keyStore().getKey(ALIAS, null) as? SecretKey ?: return null
+            val secret = keyStore().getKey(ALIAS, null) as SecretKey // A key that is gone is a failure too, not "nothing saved".
             Cipher.getInstance(TRANSFORMATION).run {
                 init(Cipher.DECRYPT_MODE, secret, GCMParameterSpec(128, iv))
                 updateAAD(binding(serverId, url))
