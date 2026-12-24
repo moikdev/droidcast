@@ -114,6 +114,28 @@ class CalcFormsTest {
         silent("2026-02-30T00:00:00Z", "2026-07-24T24:00:00Z", "2026-07-24T00:00:00Z junk", "unix 1e30", "unix 999999999999999", "unix 7", "unix v7")
     }
 
+    /** `until`, `before` and `after` look ahead and `since` looks back; elsewhere a day without a year is this year's. */
+    @Test fun aDayWithoutAYear() = check("days until jan 5" to "165 days", "days since jan 5" to "200 days", "days since dec 25" to "211 days", "3 days before jan 5" to "2 January, 2027", "jan 5 - today" to "165 days",
+        "jan 5 - 3 days" to "2 January", "weekday on jan 5" to "Monday", "jan 5 1pm et" to "Monday, 5 January at 6:00 PM", "feb 29 + 1 day" to null)
+    @Test fun aRoundedOneIsSingular() = check(clock("2026-07-24T08:00:00Z"), "hours until 9am" to "1 hour", "minutes until 8:01" to "1 minute", "hours since 7am" to "1 hour", "hours until 8:59" to "0.9833333333 hours")
+
+    @Test fun aSpaceBeforeTheQuestionMarkIsNoTrouble() {
+        check("20% of 50 ?" to "10", "5pm london in tokyo ?" to "1:00 AM (tomorrow)", "how many feet in a mile ??" to "5,280 ft", "time in tokyo\u00a0?" to "9:18 AM", "1 day ago ?" to "23 July")
+        silent("hello ?", "today ?", "bonjour\u00a0?", " ?", "= ?", "? ? ?")
+    }
+    @Test fun theLastWeekdayAtAClockIsNotAWeekEarlier() = check("hours since thursday at noon" to "12.3 hours", "days since thursday at noon" to "1 day", "hours since friday at noon" to "156.3 hours",
+        "hours since friday at 0:10" to "0.1333333333 hours", "hours since wednesday at noon" to "36.3 hours", "hours until friday at 0:10" to "167.8666667 hours")
+    @Test fun daysAcrossADaylightSavingChangeStayWhole() {
+        val vienna = clock("2026-03-20T12:00:00Z", "Europe/Vienna")
+        check(vienna, "2026-03-30 - 2026-03-28 to days" to "2 day", "2026-10-26 - 2026-10-24 to days" to "2 day", "2026-03-30 - 2026-03-28 to hours" to "47 hr", "2026-04-11 - 2026-03-28 to weeks" to "2 week")
+        // The clock that is skipped on 8 March exists on the 9th, when the span ends.
+        check(clock("2026-03-08T12:00:00Z", "America/New_York"), "10pm-2:30am et in london" to "2:00 AM – 6:30 AM (tomorrow)", "2026-03-08 10pm-2:30am et in london" to "Monday, 9 March, 2:00 AM – 6:30 AM", "2026-03-07 10pm-2:30am et in london" to null)
+    }
+    @Test fun aYearHasTwoOrFourDigits() {
+        check("may 1 99" to "1 May, 1999", "may 1 2027" to "1 May, 2027", "1/5/0000" to null)
+        silent("may 1 -5", "may 1 2", "may 1 205", "may 1 -1999", "days in may 5")
+    }
+
     // Time zones, upstream.
 
     @Test fun theTimeInAPlace() {
@@ -137,8 +159,15 @@ class CalcFormsTest {
             "5:30pm SF to London" to "1:30 AM (tomorrow)", "5:30 pm in SF to London" to "1:30 AM (tomorrow)", "5:30 pm at SF to London" to "1:30 AM (tomorrow)", "5:30 pm SF at London" to "1:30 AM (tomorrow)")
     }
     @Test fun aTrailingOffsetShiftsTheClock() {
-        check("5pm london in sf + 2h" to "11:00 AM", "5pm london in sf + 30 min" to "9:30 AM", "5pm london in sf + 3" to "12:00 PM", "time in tokyo - 2" to "7:18 AM (tomorrow)", "time in 4 hours" to "4:18 AM",
+        check("5pm london in sf + 2h" to "11:00 AM", "5pm london in sf + 30 min" to "9:30 AM", "5pm london in sf + 3" to "12:00 PM", "time in tokyo - 2" to "7:18 AM", "time in 4 hours" to "4:18 AM",
             "time in 4 hours in san francisco" to "9:18 PM (yesterday)", "5pm london in sf + 2 kg" to null)
+    }
+    /** Not upstream: Tinycast counts from the shifted day, so `time in tokyo - 2` says "tomorrow" there. */
+    @Test fun aShiftedClockNamesTheDayFromToday() {
+        check(clock("2026-07-24T22:00:00Z"), "time in 4 hours in san francisco" to "7:00 PM", "time in 4 hours" to "2:00 AM (tomorrow)", "time in tokyo - 8" to "11:00 PM", "time in tokyo - 7" to "12:00 AM (tomorrow)", "time in sf - 16h" to "11:00 PM (yesterday)")
+        check("11pm london in tokyo" to "7:00 AM (tomorrow)", "11pm london in tokyo + 2h" to "9:00 AM (tomorrow)", "1am london in tokyo - 2h" to "7:00 AM", "11pm london in sf + 2h" to "5:00 PM", "11pm london in sf + 9h" to "12:00 AM (tomorrow)")
+        check("5pm london in sf + 10h" to "7:00 PM", "time in 24 hours in san francisco" to "5:18 PM", "time in 48 hours" to "12:18 AM (in 2 days)")
+        assertEquals("9:00 AM", ask("11pm london in tokyo + 2h")?.copy)
     }
     @Test fun daysSpansAndListsConvert() {
         check("October 28th at 1PM ET" to "Wednesday, 28 October at 5:00 PM", "nov 2 1pm et" to "Monday, 2 November at 6:00 PM", "2026-10-28 13:00 est" to "Wednesday, 28 October at 5:00 PM",
@@ -146,6 +175,7 @@ class CalcFormsTest {
             "9am-5pm et in cet" to "3:00 PM – 11:00 PM", "9am to 5pm et in tokyo" to "10:00 PM – 6:00 AM", "10pm-2am london in sf" to "2:00 PM – 6:00 PM", "9:30 am to 5:30 pm et in cet" to "3:30 PM – 11:30 PM",
             "oct 28 9am-5pm et in london" to "Wednesday, 28 October, 1:00 PM – 9:00 PM", "dec 31 10pm-2am et in london" to "Friday, 1 January, 2027, 3:00 AM – 7:00 AM",
             "1pm et in london, tokyo, sydney" to "6:00\u00a0PM · 2:00\u00a0AM (tomorrow) · 3:00\u00a0AM (tomorrow)", "time in london, tokyo and sydney" to "1:18\u00a0AM · 9:18\u00a0AM · 10:18\u00a0AM",
+            "oct 28, 2026 1pm et in london" to "Wednesday, 28 October at 5:00 PM", "oct 28, 2026 1pm et in london, tokyo" to "Wednesday,\u00a028 October at 5:00 PM · Thursday,\u00a029 October at 2:00 AM",
             "2026-03-07 11pm-2:30am et in london" to null, "2026-03-08 2:30am et in london" to null, "9am-5pm" to null, "9am-5pm et in new york" to null, "oct 28 et" to null, "1pm et in london, nowhere" to null)
         assertEquals("London 6:00 PM, Tokyo 2:00 AM, Sydney 3:00 AM", ask("1pm et in london, tokyo, sydney")?.copy)
     }
@@ -169,7 +199,7 @@ class CalcFormsTest {
         check(clock(locale = Locale.GERMANY, use24Hour = true), "today + 3 weeks" to "14 August", "days until 25 dec" to "154 days", "hrs till 9am" to "8.7 hours", "20% of 7" to "1.4")
         assertEquals("Freitag", ask("today + 3 weeks", clock(locale = Locale.GERMANY))?.badges?.second)
         val before = Locale.getDefault()
-        try { Locale.setDefault(Locale.forLanguageTag("tr-TR")); check("TIME IN PARIS" to "2:18 AM", "10 MILES TO KM" to "16.09344 km") } finally { Locale.setDefault(before) }
+        try { Locale.setDefault(Locale.forLanguageTag("tr-TR")); check("TIME IN PARIS" to "2:18 AM", "10 MILES TO KM" to "16.09344 km", "minutes until 9am" to "522 minutes", "18 to base 36" to "I"); badges("next monday at 9:30 - next monday at 7:00 to minutes", "Monday, 27 July at 9:30 AM", "Minutes") } finally { Locale.setDefault(before) }
     }
 
     // Percent phrases, number bases and units.
@@ -205,6 +235,8 @@ class CalcFormsTest {
         check("255 to hex" to "0xFF", "256 as hex" to "0x100", "2*128 to hex" to "0x100", "255 to binary" to "0b11111111", "255 to octal" to "0o377", "0xff to decimal" to "255", "0b1010 to decimal" to "10", "0xff to binary" to "0b11111111",
             "255 to base 7" to "513", "35 to base 36" to "Z", "255 to base 16" to "0xFF", "-255 to hex" to "-0xFF", "9007199254740992 to hex" to "0x20000000000000")
         badges("0xff to decimal", "Hexadecimal", "Decimal"); badges("255 to base 7", "Decimal", "Base 7")
+        check("0b11 + 9007199254740988 to decimal" to "9,007,199,254,740,991", "0x20000000000001 to decimal" to "9,007,199,254,740,993", "-9007199254740992 to hex" to "-0x20000000000000")
+        silent("9007199254740993 to hex", "-9007199254740993 to hex", "9007199254740992 + 1 to hex")
         silent("2.5 to hex", "255 to base 1", "255 to base 37", "9007199254740994 to hex", "0xffffffffffffffffffffff to decimal", "0xzz to decimal", "hello to hex")
     }
     @Test fun namedUnits() {
@@ -213,6 +245,9 @@ class CalcFormsTest {
             "55h in workdays" to "6.875 workdays", "3 workdays in hours" to "24 hr", "12 months to years" to "1 yr", "180 degrees to rad" to "3.141592654 rad", "10 gallons to liters" to "37.85411784 L", "1 atm to psi" to "14.69594878 psi",
             "how many feet in a mile" to "5,280 ft", "how many seconds are in a day" to "86,400 s", "seconds in 3 days" to "259,200 s", "cm in 5 inches" to "12.7 cm")
         badges("how many feet in a mile", "Miles", "Feet")
+        check("100 mb/s to MB/s" to "12.5 MB/s", "100 Mb/s to MB/s" to "12.5 MB/s", "1 GB/s to gb/s" to "8 Gbps", "1H 30M + 45M" to "135 min", "20% OFF 10KG" to "8 kg", "20% ON 10KG" to "12 kg", "20% OF 10KG" to "2 kg", "10KG X 20%" to "2 kg", "300K to C" to "26.85 °C",
+            "0.5 as a percent" to "50%", "3/8 as a percent" to "37.5%")
+        check("5K + 10%" to "5,500", "300000000000 yr to timespan" to "15,653,250,000,000 wk")
         silent("10 to mi", "10km to", "2 kg to miles", "xyz in a mile", "5 km", "10 nautical miles", "100 fahrenheit + 5 celsius", "5 miles to go", "1 cup of tea")
     }
     @Test fun sumsAndCompoundAmounts() {
@@ -238,7 +273,7 @@ class CalcFormsTest {
         for (query in listOf("today + 3 weeks", "5pm in tokyo", "days until christmas")) assertNull(query, Calculator.evaluateSearch(query))
     }
     @Test fun hostileInputNeverThrows() {
-        val parts = listOf("now", "today", "+", "-", "to", "in", "at", "5pm", ":", "/", ".", "'", "\"", "%", "0x", "99999999999999999999", "1e999", "unix", "week", "of", "🎄", "٣", "²", "utc+99", "9.9.9999", "9999-12-31", "between", "and", ",", "=", "km", "ms", "base 99", "日本", "ago")
+        val parts = listOf("now", "today", "+", "-", "to", "in", "at", "5pm", ":", "/", ".", "'", "\"", "%", "0x", "99999999999999999999", "1e999", "unix", "week", "of", "🎄", "٣", "²", "utc+99", "9.9.9999", "9999-12-31", "between", "and", ",", "=", "km", "ms", "base 99", "日本", "ago", "?", " ", "monday", "sf", "since", "until", "9:30", "-5", "K", "as a", "percent", "off", "hex", "0000")
         val random = java.util.Random(13)
         repeat(20_000) { ask((0..random.nextInt(6)).joinToString(if (random.nextInt(4) == 0) "" else " ") { parts[random.nextInt(parts.size)] }) }
         ask("today + 1 day ".repeat(18)); ask("1h ".repeat(80)); ask("a".repeat(257)); ask(" - ".repeat(80))
