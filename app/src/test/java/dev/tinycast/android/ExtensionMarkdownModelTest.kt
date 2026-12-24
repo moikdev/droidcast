@@ -59,6 +59,13 @@ class ExtensionMarkdownModelTest {
         assertEquals("asset.png?raycast-width=120&raycast-height=60", image.source)
         assertEquals("https://example.invalid/owned", image.link?.destination)
     }
+    @Test fun aPictureWithALineToItselfIsNotShrunkIntoTheText() {
+        val blocks = ExtensionMarkdown.parse("Tokyo (GMT+9)\n![map](map.png)\nafter  \n[![b](b.png)](https://example.invalid)\n").blocks.map { (it as MarkdownBlock.Paragraph).content }
+        assertEquals(listOf("Tokyo (GMT+9)", "", "after", ""), blocks.map(::text))
+        assertEquals(listOf("map.png", "b.png"), blocks.flatten().filterIsInstance<MarkdownInline.Picture>().map { it.source })
+        assertEquals(1, blocks[1].size); assertEquals(1, blocks[3].size)
+        assertEquals("a flag  in words and more", text(paragraph("a flag ![flag](flag.png) in words\nand more")))
+    }
     @Test fun nestedListsPreserveStartingNumberAndParagraphs() {
         val items = ExtensionMarkdown.parse("3. first\n   - nested\n4. second\n").blocks.single() as MarkdownBlock.Items
         assertTrue(items.ordered); assertEquals(3, items.start); assertEquals(2, items.items.size)

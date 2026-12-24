@@ -57,11 +57,11 @@ class ExtensionWorkflowFixesDeviceTest {
                 const node=url=>new Promise((done,fail)=>https.get(url,r=>{r.resume();r.on('end',()=>done('node '+r.statusCode))}).on('error',e=>fail(e)));
                 module.exports.default=async()=>{const send=typeof XMLHttpRequest!=='undefined'?browser:node;
                   await api.showHUD(await send('https://www.raycast.com/robots.txt').catch(e=>e.message))};""")
-            // What axios asks for. Its answer must arrive unpacked, because the runtime hides Content-Encoding.
+            // Node's fetch unpacks an answer even when the caller chose the compression.
             File(directory, "compressed.js").writeText("""
-                const api=require('@raycast/api'),https=require('https');
-                module.exports.default=async()=>api.showHUD(await new Promise(done=>https.get('https://www.raycast.com/',{headers:{'Accept-Encoding':'gzip, compress, deflate, br'}},r=>{
-                  let text='';r.setEncoding('utf8');r.on('data',part=>text+=part);r.on('end',()=>done(r.statusCode+' '+text.slice(0,15).toLowerCase()))}).on('error',e=>done(e.message))));""")
+                const api=require('@raycast/api');
+                module.exports.default=async()=>api.showHUD(await fetch('https://www.raycast.com/',{headers:{'Accept-Encoding':'gzip, deflate, br'}})
+                  .then(async r=>r.status+' '+(await r.text()).slice(0,15).toLowerCase()).catch(e=>e.message));""")
             File(directory, "address.js").writeText("""
                 const api=require('@raycast/api'),net=require('net');
                 module.exports.default=()=>api.showHUD(['8.8.8.8','256.1.1.1','2001:db8::1','::ffff:1.2.3.4','1:2','example.com','']
@@ -145,7 +145,7 @@ class ExtensionWorkflowFixesDeviceTest {
         assertEquals("node 200", catalog.runtimeStatus)
     }
 
-    @Test fun aCompressedAnswerArrivesUnpackedWhenALibraryAsksForCompression() {
+    @Test fun aCompressedAnswerArrivesUnpackedWhenTheCallerAskedForCompression() {
         target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
         open("compressed")
         compose.waitUntil(30000) { catalog.runtimeReady || catalog.runtimeError != null }

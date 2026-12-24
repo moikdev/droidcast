@@ -102,16 +102,24 @@ internal object ExtensionMarkdown {
             }
         }
     }
-    /** Display math stands on its own line between the words around it. */
+    private val softBreak = MarkdownInline.Words(" ", MarkdownMarks(), null)
+    private fun breaksLine(part: MarkdownInline?) = part == null || part === softBreak || part is MarkdownInline.Words && part.value == "\n"
+    /** Display math, and a picture with a line to itself, stand between the words around them. */
     private fun paragraph(content: List<MarkdownInline>): List<MarkdownBlock> {
-        if (content.none { it is MarkdownInline.Math && it.display }) return listOf(MarkdownBlock.Paragraph(content))
+        val alone = content.indices.filter { content[it] is MarkdownInline.Picture && breaksLine(content.getOrNull(it - 1)) && breaksLine(content.getOrNull(it + 1)) }.toSet()
+        if (alone.isEmpty() && content.none { it is MarkdownInline.Math && it.display }) return listOf(MarkdownBlock.Paragraph(content))
         val words = mutableListOf<MarkdownInline>()
         return buildList {
             fun flush() {
-                if (words.any { it !is MarkdownInline.Words || it.value.isNotBlank() }) add(MarkdownBlock.Paragraph(words.toList()))
+                if (words.any { it !is MarkdownInline.Words || it.value.isNotBlank() })
+                    add(MarkdownBlock.Paragraph(if (alone.isEmpty()) words.toList() else words.dropWhile(::breaksLine).dropLastWhile(::breaksLine)))
                 words.clear()
             }
-            for (part in content) if (part is MarkdownInline.Math && part.display) { flush(); add(MarkdownBlock.Formula(part.source, part.text)) } else words += part
+            content.forEachIndexed { index, part ->
+                if (part is MarkdownInline.Math && part.display) { flush(); add(MarkdownBlock.Formula(part.source, part.text)) }
+                else if (index in alone) { flush(); add(MarkdownBlock.Paragraph(listOf(part))) }
+                else words += part
+            }
             flush()
         }
     }
@@ -123,7 +131,7 @@ internal object ExtensionMarkdown {
                 // Only an explicit CommonMark HardLineBreak creates a hard break.
                 is Text -> add(MarkdownInline.Words(node.literal.replace('\r', ' ').replace('\n', ' '), marks, link))
                 is Code -> add(MarkdownInline.Words(node.literal, marks.copy(code = true), link))
-                is SoftLineBreak -> add(MarkdownInline.Words(" ", marks, link))
+                is SoftLineBreak -> add(if (marks == softBreak.marks && link == null) softBreak else MarkdownInline.Words(" ", marks, link))
                 is HardLineBreak -> add(MarkdownInline.Words("\n", marks, link))
                 is HtmlInline -> if (!onlyComments.matches(node.literal)) add(MarkdownInline.Words(node.literal, marks.copy(code = true), link))
                 is MathNode -> add(MarkdownInline.Math(node.source, TexText.convert(node.source), node.display, link))

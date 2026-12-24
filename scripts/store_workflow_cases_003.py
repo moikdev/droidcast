@@ -432,7 +432,7 @@ def timezones(screen, extension, command, name):
     zones = {'Asia/Tokyo': 'Asia - Tokyo', 'America/New_York': 'America - New York'}
     for title in zones.values():
         screen.tap('extension-actions')
-        screen.tap('Add Timezones')
+        screen.tap('Add Timezones…')
         screen.tap('inline-menu-search')
         screen.type(title.split(' - ')[1])
         screen.tap(lambda node: node.get('text', '').startswith(title + ' ('))
