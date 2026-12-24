@@ -38,6 +38,9 @@ object CommandSearch {
         if (t.startsWith(q)) return 950 - (t.length - q.length).coerceAtMost(200)
         val at = t.indexOf(q)
         if (at >= 0) return 700 - at.coerceAtMost(200)
+        // Spacing differs between people and keyboards: "quick link" and "quicklink".
+        val joined = joinedAt(q, t)
+        if (joined >= 0) return 499 - joined.coerceAtMost(149)
         var cursor = 0
         var gaps = 0
         for (c in q) {
@@ -47,6 +50,65 @@ object CommandSearch {
             cursor = next + 1
         }
         return 300 - gaps.coerceAtMost(250)
+    }
+
+    /**
+     * Where [t] contains [q] when spaces are ignored in both, or -1. It must begin at the start of a word:
+     * "tea" is not in "Create a note". Queries made of single letters are initials, not split words.
+     * Knuth-Morris-Pratt keeps this linear, because notes and saved clips are searched whole.
+     */
+    private fun joinedAt(q: String, t: String): Int {
+        val split = q.any(Char::isWhitespace)
+        if (!split && t.none(Char::isWhitespace)) return -1
+        if (split && onlyInitials(q)) return -1
+        val word = q.filterNot(Char::isWhitespace)
+        if (word.length > t.length) return -1
+        val fallback = IntArray(word.length)
+        var matched = 0
+        for (i in 1 until word.length) {
+            while (matched > 0 && word[i] != word[matched]) matched = fallback[matched - 1]
+            if (word[i] == word[matched]) matched++
+            fallback[i] = matched
+        }
+        // Where each of the last word.length letters stood in t, to know where a match began.
+        val places = IntArray(word.length)
+        var seen = 0
+        matched = 0
+        for (i in t.indices) {
+            if (t[i].isWhitespace()) continue
+            places[seen++ % word.length] = i
+            while (matched > 0 && t[i] != word[matched]) matched = fallback[matched - 1]
+            if (t[i] == word[matched]) matched++
+            if (matched == word.length) {
+                val start = places[seen % word.length]
+                if (startsWord(t, start)) return start
+                matched = fallback[matched - 1]
+            }
+        }
+        return -1
+    }
+
+    private fun startsWord(text: String, at: Int): Boolean {
+        if (at == 0) return true
+        val before = text.codePointBefore(at)
+        return !Character.isLetterOrDigit(before) && !isMark(before)
+    }
+
+    private fun onlyInitials(query: String): Boolean {
+        var letters = 0
+        var at = 0
+        while (at < query.length) {
+            val point = query.codePointAt(at)
+            if (Character.isWhitespace(point) || Character.isSpaceChar(point)) letters = 0
+            else if (!isMark(point) && ++letters > 1) return false
+            at += Character.charCount(point)
+        }
+        return true
+    }
+
+    private fun isMark(point: Int) = when (Character.getType(point).toByte()) {
+        Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK -> true
+        else -> false
     }
 
     fun find(commands: List<Command>, query: String, pins: Set<String>, usage: Map<String, Int>): List<Command> {

@@ -70,6 +70,12 @@ class SettingsRouteDeviceTest {
         checkHeldFind(KeyEvent.META_META_ON, "meta")
     }
 
+    @Test fun settingsSearchIsNotAutocorrected() {
+        key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
+        compose.onNodeWithTag("settings-workspace").assertIsDisplayed()
+        compose.onNodeWithTag("settings-search").assertAutoCorrect("settings-search", false)
+    }
+
     private fun checkHeldFind(modifier: Int, label: String) {
         key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
         compose.onNodeWithTag("settings-workspace").assertIsDisplayed()

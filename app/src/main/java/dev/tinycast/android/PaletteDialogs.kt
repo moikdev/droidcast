@@ -90,7 +90,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
             var alias by remember(selected.id) { mutableStateOf(selected.alias) }
             var error by remember { mutableStateOf<String?>(null) }
             Shell("Set an alias", "${selected.title} · a shorter way to find it", close) {
-                Field("Alias", alias, { alias = it; error = null }, "e.g. calc", "alias-field")
+                Field("Alias", alias, { alias = it; error = null }, "e.g. calc", "alias-field", autoCorrect = false)
                 Text("Use one lowercase word. Leave empty to remove the alias.", color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                 Button(onClick = { runCatching { store.setAlias(selected.id, alias) }.onSuccess { close() }.onFailure { error = it.message } }, modifier = Modifier.fillMaxWidth().padding(top = 18.dp).testTag("save-alias")) { Text("Save alias") }
@@ -112,7 +112,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
             val draft = store.editorDraft("link-query")
             val view = LocalView.current
             Shell(link.title, "What would you like to search for?", close) {
-                Field("Search terms", draft.argument, { draft.argument = it }, "Type your query", "link-query-field")
+                Field("Search terms", draft.argument, { draft.argument = it }, "Type your query", "link-query-field", autoCorrect = false)
                 Button(onClick = {
                     if (view.hasWindowFocus() && store.ownsEditorDraft(draft) && draft.argument.isNotBlank()) {
                         val url = link.body.replace("{query}", android.net.Uri.encode(draft.argument))
@@ -168,12 +168,12 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
         Field("Title", title, { title = it; error = null }, "Give it a name", "editor-title", modifier = Modifier.focusRequester(focus).onGloballyPositioned { fieldReady = true })
         Spacer(Modifier.height(16.dp))
         if (kind == "link") {
-            Field("URL", body, { body = it; error = null }, "https://example.com/search?q={query}", "editor-body")
+            Field("URL", body, { body = it; error = null }, "https://example.com/search?q={query}", "editor-body", autoCorrect = false)
             Text("Add {query} for a search command. Use an alias like g, then type g android tablets in the palette.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
-            Spacer(Modifier.height(16.dp)); Field("Alias (optional)", alias, { alias = it; error = null }, "e.g. g", "editor-alias")
+            Spacer(Modifier.height(16.dp)); Field("Alias (optional)", alias, { alias = it; error = null }, "e.g. g", "editor-alias", autoCorrect = false)
         } else if (kind == "snippet") {
             SnippetBodyField(snippetText) { body = it; error = null }
-            Spacer(Modifier.height(16.dp)); Field("Keyword (optional)", alias, { alias = it; error = null }, "e.g. !sig", "editor-alias")
+            Spacer(Modifier.height(16.dp)); Field("Keyword (optional)", alias, { alias = it; error = null }, "e.g. !sig", "editor-alias", autoCorrect = false)
             Text("Type the keyword in the palette to find this snippet. Droidcast does not watch what you type in other apps.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
         } else {
             OutlinedTextField(body, { body = it }, label = { Text(if (kind == "note") "Note" else "Text") }, placeholder = { Text(if (kind == "note") "Start writing…" else "Your saved text") },
@@ -277,9 +277,10 @@ internal fun Shell(title: String, subtitle: String, close: () -> Unit, modifier:
 }
 
 @Composable
-internal fun Field(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, modifier: Modifier = Modifier) {
+internal fun Field(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, modifier: Modifier = Modifier, autoCorrect: Boolean = true) {
     OutlinedTextField(value, change, label = { Text(label, fontSize = 12.sp) }, placeholder = { Text(placeholder, fontSize = 13.sp) }, singleLine = true,
-        shape = RoundedCornerShape(10.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp), modifier = modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))
+        shape = RoundedCornerShape(10.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = autoCorrect), modifier = modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))
 }
 
 @Composable
