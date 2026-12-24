@@ -31,6 +31,18 @@ class ExtensionDetailImagePolicyTest {
         val request = detailImageRequest("$source?raycast-height=90&raycast-width=120")
         assertEquals(source, request.source); assertEquals(90, request.height); assertEquals(120, request.width)
     }
+    @Test fun inlineImagesAreReadTheWayExtensionsWriteThem() {
+        val svg = "<svg width='50%'>\n\t<path fill='#fff' d='M0+1'/></svg>"
+        for (header in listOf("", ";utf8", ";charset=utf-8", "; charset=UTF-8")) {
+            val source = detailImageRequest("data:image/svg+xml$header,$svg").source
+            assertEquals(header, svg, detailImageData(source, 1000).toString(Charsets.UTF_8))
+        }
+        assertEquals("<svg/>", detailImageData("data:image/svg+xml,%3Csvg/%3E", 6).toString(Charsets.UTF_8))
+        for (header in listOf("svg+xml;base64", "svg+xml;charset=utf-8;base64", "png;base64")) assertEquals("<svg/>", detailImageData("data:image/$header,PHN2\r\nZy8+", 6).toString(Charsets.UTF_8))
+        for (bad in listOf("data:text/html,<p>", "data:image/png,raw", "data:image/svg+xml;charset=utf-16,<svg/>", "data:image/svg+xml;base64;x,PHN2Zy8+",
+            "data:image/svg+xml,", "data:image/svg+xml,<svg />", "data:image/svg+xml")) rejected { detailImageData(bad, 6) }
+        rejected { detailImageRequest("image\n.png") }; rejected { detailImageRequest("https://example.com/a\t.png") }; rejected { detailImageRequest("data:image/svg+xml,\u0000") }
+    }
     @Test fun invalidOrAmbiguousHintsAreRejected() {
         for (query in listOf("raycast-width=0", "raycast-height=2049", "raycast-width=NaN", "raycast-width=-1",
             "raycast-width=12.5", "raycast-width=2&raycast-width=3", "raycast-tintColor=blue&raycast-tint-color=red")) {
