@@ -8,7 +8,8 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -160,21 +161,24 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private var appsJob: Job? = null
+    // Android can report many changes in a row, and a reading cannot be interrupted. One runs at a time, and one more after it if something changed.
+    private val appChanges = Channel<Unit>(Channel.CONFLATED)
 
     init {
         prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
         retryRecentDocumentCleanup()
         viewModelScope.launch { extensions.loadInstalled() }
+        viewModelScope.launch { for (change in appChanges) readApps() }
         refreshApps()
     }
     private val stopObservingApps = ProfileApps.observe(application, ::refreshApps)
 
-    fun refreshApps() {
-        // Android can report many changes in a row. An older, slower reading must not replace a newer one.
-        appsJob?.cancel()
-        appsJob = viewModelScope.launch {
-            apps = withContext(Dispatchers.IO) {
+    fun refreshApps() { appChanges.trySend(Unit) }
+
+    /** A reading can fail while an app or a profile is being added or removed. The earlier list stays until one succeeds. */
+    private suspend fun readApps() {
+        repeat(3) {
+            withContext(Dispatchers.IO) { runCatching {
                 val context = getApplication<Application>()
                 val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 @Suppress("DEPRECATION")
@@ -183,9 +187,10 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                     .distinctBy { "${it.activityInfo.packageName}/${it.activityInfo.name}" }
                     .map { Command("app:${it.activityInfo.packageName}/${it.activityInfo.name}", it.loadLabel(context.packageManager).toString(), AppActions.OPEN, Kind.APP, "app", it.activityInfo.packageName, "${it.activityInfo.packageName}/${it.activityInfo.name}") }
                     .plus(ProfileApps.load(context)).sortedBy { it.title.lowercase() }
-            }
-            loadingApps = false
+            } }.onSuccess { apps = it; loadingApps = false; return }
+            delay(1000)
         }
+        loadingApps = false
     }
 
     private fun catalog(): List<Command> = (listOf(
