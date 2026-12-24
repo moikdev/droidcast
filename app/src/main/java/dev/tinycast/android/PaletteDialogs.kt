@@ -47,12 +47,13 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
                    run: (Command) -> Unit, copy: (String) -> Unit, close: () -> Unit) {
     val dialog = store.dialog ?: return
     val selected = if (dialog in setOf("actions", "alias", "delete")) store.actionCommand ?: provided else provided
-    if (dialog == "text-input") { ReviewedTextScreen(store, close); return }
+    if (dialog == "text-input") { ReviewedTextScreen(store, close, run); return }
     if (dialog.startsWith("custom-")) { CustomCommandDialogs(store, run, close); return }
     if (dialog == "search-folders") { FolderSearchDialog(store, run, close); return }
     if (dialog.startsWith("extension")) { dev.tinycast.android.extensions.ExtensionDialogs(store, close); return }
     if (dialog.startsWith("calendar")) { CalendarDialogs(store, run, close); return }
     if (dialog == "usage-access" || dialog == "shortcut-access") { AppAccessDialog(dialog, run, close); return }
+    if (dialog.startsWith("ai-")) { AiScreens(store, copy, close); return }
     if (dialog.startsWith("backup")) { BackupDialog(store, run, close); return }
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     SystemActions.find(dialog)?.let { SystemActionScreen(it, close); return }
@@ -66,6 +67,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
         "link", "clip", "snippet" -> Editor(store, dialog, close)
         "clip-image" -> store.clipImage?.let { ClipImageScreen(store, it, run) { if (store.clipImage === it) { store.closeClipImage(); close() } } }
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, { text -> if (it.link) run(Command("link-open", it.item.title, "", payload = text)) else { copy(text); close() } }, close) }
+        "link-problem" -> QuicklinkProblemScreen(store, run, close)
         "define" -> DictionaryScreen(store.dictionary, run, copy, close)
         "camera" -> CameraScreen(store.camera, { store.message = it }, close)
         "dictate" -> DictationScreen(store, copy, close)
@@ -84,9 +86,9 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
             TextButton(onClick = { store.dialog = "shortcut-settings" }) { Text("Configure keyboard shortcuts") }
             Button(onClick = enableGlobal, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).testTag("enable-global")) { Text(if (globalEnabled) "Manage keyboard service" else "Open accessibility settings") }
             HorizontalDivider(color = line, modifier = Modifier.padding(vertical = 22.dp))
-            Text("Your data stays on your device", fontWeight = FontWeight.Medium, fontSize = 15.sp)
-            Text("No account, analytics or background clipboard monitoring. Your collections stay local. Store searches and downloads contact Raycast; extensions can make HTTPS requests when you run them. Files are limited to documents you choose and each extension's own data folder.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
-            Text("Raycast Store extensions run with a subset of the Raycast API. OAuth sign-in opens your browser. Desktop automation and native Mac helpers are unavailable. AI commands are not included.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
+            Text("Your data stays on your device unless you send it", fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text("No account, analytics or background clipboard monitoring. Your collections stay local. If you set up AI, your chat messages and the text you run actions on are sent to the provider you chose. Store searches and downloads contact Raycast; extensions can make HTTPS requests when you run them. Files are limited to documents you choose and each extension's own data folder.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
+            Text("Raycast Store extensions run with a subset of the Raycast API. OAuth sign-in opens your browser. Desktop automation and native Mac helpers are unavailable. Extensions cannot use your AI provider.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
             TextButton(onClick = { store.refreshApps(); store.message = "Application list refreshed" }, modifier = Modifier.padding(top = 12.dp)) { Text("Refresh installed apps") }
             TextButton(onClick = { store.dialog = "search-folders" }) { Text("Search folders") }
             TextButton(onClick = { store.beginBackup() }) { Text("Backup and restore") }
@@ -103,7 +105,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
             var alias by remember(selected.id) { mutableStateOf(selected.alias) }
             var error by remember { mutableStateOf<String?>(null) }
             Shell("Set an alias", "${selected.title} · a shorter way to find it", close) {
-                Field("Alias", alias, { alias = it; error = null }, "e.g. calc", "alias-field")
+                Field("Alias", alias, { alias = it; error = null }, "e.g. calc", "alias-field", autoCorrect = false)
                 Text("Use one lowercase word. Leave empty to remove the alias.", color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
                 Button(onClick = { runCatching { store.setAlias(selected.id, alias) }.onSuccess { close() }.onFailure { error = it.message } }, modifier = Modifier.fillMaxWidth().padding(top = 18.dp).testTag("save-alias")) { Text("Save alias") }
@@ -154,7 +156,8 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
                         modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    if(kind == "snippet" || kind == "link") SnippetInsertButton(snippetText, link = kind == "link") { body = it; error = null }
+                    if(draft.quicklink?.file != null) Unit
+                    else if(kind == "snippet" || kind == "link") SnippetInsertButton(snippetText, link = kind == "link") { body = it; error = null }
                     else if(LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f) Text("Ctrl + S", color=muted,fontSize=11.sp)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = close,modifier=Modifier.heightIn(min=48.dp).testTag("cancel-editor")) { Text("Cancel", color = muted) }
@@ -167,12 +170,11 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
         Field("Title", title, { title = it; error = null }, "Give it a name", "editor-title", modifier = Modifier.focusRequester(focus).onGloballyPositioned { fieldReady = true })
         Spacer(Modifier.height(16.dp))
         if (kind == "link") {
-            LinkField(snippetText) { body = it; error = null }
-            Text("Add {query} for a search command, or insert other placeholders. With the alias g, type g android tablets to fill the first one. App links such as mailto:, tel: and geo: work too.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
-            Spacer(Modifier.height(16.dp)); Field("Alias (optional)", alias, { alias = it; error = null }, "e.g. g", "editor-alias")
+            QuicklinkTargetFields(store, draft, snippetText) { error = null }
+            Spacer(Modifier.height(16.dp)); Field("Alias (optional)", alias, { alias = it; error = null }, "e.g. g", "editor-alias", autoCorrect = false)
         } else if (kind == "snippet") {
             SnippetBodyField(snippetText) { body = it; error = null }
-            Spacer(Modifier.height(16.dp)); Field("Keyword (optional)", alias, { alias = it; error = null }, "e.g. !sig", "editor-alias")
+            Spacer(Modifier.height(16.dp)); Field("Keyword (optional)", alias, { alias = it; error = null }, "e.g. !sig", "editor-alias", autoCorrect = false)
             Text("Type the keyword in the palette to find this snippet. Droidcast does not watch what you type in other apps.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
         } else {
             OutlinedTextField(body, { body = it }, label = { Text("Text") }, placeholder = { Text("Your saved text") },
@@ -183,8 +185,10 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
 
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -> Unit, copy: (String) -> Unit, close: () -> Unit,
+internal fun ActionsMenu(store: PaletteStore, row: Command, run: (Command) -> Unit, copy: (String) -> Unit, close: () -> Unit,
                          calculatorAction: (CalculatorActionSnapshot, CalculatorAction) -> Unit) {
+    // A fallback row offers its quicklink's own actions, and still opens with the typed text.
+    val command = remember(row) { row.copy(id = QuicklinkFallbacks.linkId(row.id)) }
     // Keep the opening's exact query/selection even if its shared result ID is reused.
     val calculator = remember(command) { CalculatorActionSnapshot.capture(store.calculatorSelection(command)) }
     val ownerView = LocalView.current
@@ -199,7 +203,8 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
         } else if (command.kind == Kind.CALC && command.icon == LeadCards.COLOR) LeadCards.colorFormats(command).forEachIndexed { index, format ->
             add(Action("Copy $format", if (index == 0) "Enter" else "") { copy(format); close() })
-        } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
+        } else add(Action(primaryActionTitle(command, PasteIntoApp.active(ownerView.context)), "Enter") { close(); run(command) })
+        if (PasteIntoApp.handles(ownerView.context, command)) add(Action(primaryActionTitle(command), "Ctrl Enter") { close(); run(PasteIntoApp.copyCommand(command)) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
         if (command.kind == Kind.APP && !command.isTransient) AppActions.forApp(ownerView.context, command).forEach { add(Action(it.label, "", icon = it.icon) { close(); run(it.command) }) }
         fileActions(store, command).forEach { (label, action) -> add(Action(label, "") { close(); run(action) }) }
@@ -222,13 +227,18 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
                 store.editing = item
                 store.dialog = when (command.kind) { Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.SNIPPET -> "snippet"; else -> "clip" }
             })
-            add(Action(if (command.kind == Kind.SNIPPET) "Copy template" else "Copy content", "") { copy(command.payload); close() })
+            add(Action(if (command.kind == Kind.SNIPPET) "Copy template" else "Copy content", "") { copy(if (command.kind == Kind.LINK) quicklinkText(command.payload) else command.payload); close() })
             if (command.kind == Kind.NOTE) {
                 add(Action("Open in the note window", "") { close(); run(Command("note-window", "Open in the note window", "", payload = command.id)) })
                 add(Action("Export note", "") { close(); run(Command("note-export", "Export note", "", payload = command.id)) })
             }
         }
         linkActions.forEach { (label, act) -> add(Action(label, "") { act(); close() }) }
+        if (command.kind == Kind.COMMAND && store.ai.library.action(command.id) != null) {
+            add(Action("Edit text action", "") { store.editAi(command.id) })
+            if (command.id.startsWith(AiLibraryCodec.ACTION)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
+        }
+        quicklinkActions(store, command, run).forEach { add(Action(it.label, it.key) { close(); it.perform() }) }
         if (command.id.startsWith("files:index:")) add(Action("Manage search folder", "") { close(); run(Command("search-folders", "Search folders", "")) })
         else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET, Kind.FILE, Kind.CUSTOM)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
     }
@@ -241,7 +251,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             else -> null
         }
         PaletteChoice("action-${action.label}", action.label, shortcut=if(action.key.isBlank()) emptyList() else action.key.replace("Enter","↵").split(' '),
-            icon=action.icon ?: when { action.label.startsWith("Copy")->"clipboard"; action.label.startsWith("Delete")->"trash"; action.label.startsWith("Edit")->"note";
+            icon=action.icon ?: when { action.label.startsWith("Copy")||action.label.startsWith("Paste")->"clipboard"; action.label.startsWith("Delete")->"trash"; action.label.startsWith("Edit")->"note";
                 action.label.contains("shortcut")->"keyboard"; action.label.contains("Pin")||action.label.startsWith("Unpin")->"star"; action.label.startsWith("Configure")->"settings"; else->"command" },
             separator=index==1,chord=chord,enabled=action.enabled,activateBeforeDismiss=calculator!=null,
             isCurrent={ calculator == null || (!store.backupBusy && store.textReview == null && ShortcutRuntime.recordingOwner == null && ownerView.hasWindowFocus() &&
@@ -291,9 +301,10 @@ internal fun Shell(title: String, subtitle: String, close: () -> Unit, modifier:
 }
 
 @Composable
-internal fun Field(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, modifier: Modifier = Modifier) {
+internal fun Field(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, modifier: Modifier = Modifier, autoCorrect: Boolean = true) {
     OutlinedTextField(value, change, label = { Text(label, fontSize = 12.sp) }, placeholder = { Text(placeholder, fontSize = 13.sp) }, singleLine = true,
-        shape = RoundedCornerShape(10.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp), modifier = modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))
+        shape = RoundedCornerShape(10.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = autoCorrect), modifier = modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))
 }
 
 @Composable

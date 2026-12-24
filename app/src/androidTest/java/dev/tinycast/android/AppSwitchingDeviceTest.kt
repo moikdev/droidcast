@@ -133,7 +133,7 @@ class AppSwitchingDeviceTest {
             assertEquals("note", store.dialog); assertNull(store.shownAppView)
             compose.onNodeWithTag("editor-title").assertTextContains("Half typed")
         }
-        compose.runOnUiThread { store.noteDrafts.discard(store.noteDrafts.open(null)) }
+        compose.runOnUiThread { clearNoteDrafts(compose.activity) }
         compose.runOnUiThread { store.reset(); compose.activity.execute(store.command(AppActions.RECENT)!!) }
         compose.waitUntil(10_000) { store.shownAppView != null }
     }

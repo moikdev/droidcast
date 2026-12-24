@@ -246,14 +246,14 @@ private fun TargetButton(label: String, choose: () -> Unit) {
 
 @Composable
 private fun IntentFields(draft: CustomDraft) {
-    Field("Action", draft.intentAction, { draft.intentAction = it }, "android.intent.action.VIEW", "custom-intent-action")
+    Field("Action", draft.intentAction, { draft.intentAction = it }, "android.intent.action.VIEW", "custom-intent-action", autoCorrect = false)
     Spacer(Modifier.height(12.dp))
-    TemplateField("Data (optional)", draft.data, { draft.data = it }, "geo:0,0?q={argument name=\"Place\"}", "custom-data")
+    TemplateField("Data (optional)", draft.data, { draft.data = it }, "geo:0,0?q={argument name=\"Place\"}", "custom-data", autoCorrect = false)
     Note("Values you insert here are encoded, so they can't change the rest of the address.")
     Spacer(Modifier.height(12.dp))
-    Field("Package (optional)", draft.packageName, { draft.packageName = it }, "com.example.app", "custom-package")
+    Field("Package (optional)", draft.packageName, { draft.packageName = it }, "com.example.app", "custom-package", autoCorrect = false)
     TextButton(onClick = { draft.picking = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("custom-target")) { Text("Choose from installed apps…") }
-    Field("Activity (optional)", draft.className, { draft.className = it }, ".MainActivity", "custom-activity")
+    Field("Activity (optional)", draft.className, { draft.className = it }, ".MainActivity", "custom-activity", autoCorrect = false)
     Spacer(Modifier.height(16.dp))
     Text("Extras", fontSize = 12.sp, color = PaletteTheme.secondary)
     draft.extras.forEachIndexed { index, extra -> key(extra) { ExtraFields(index, extra) { draft.extras.remove(extra) } } }
@@ -266,7 +266,7 @@ private fun ExtraFields(index: Int, extra: ExtraDraft, remove: () -> Unit) {
     var types by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Field("Extra name", extra.name, { extra.name = it }, "android.intent.extra.SUBJECT", "custom-extra-name-$index", Modifier.weight(1f))
+            Field("Extra name", extra.name, { extra.name = it }, "android.intent.extra.SUBJECT", "custom-extra-name-$index", Modifier.weight(1f), autoCorrect = false)
             IconButton(onClick = remove, modifier = Modifier.size(48.dp).semantics { contentDescription = "Remove extra ${index + 1}" }.testTag("custom-extra-remove-$index")) { Glyph("trash", PaletteTheme.secondary, 20) }
         }
         Box {
@@ -275,7 +275,7 @@ private fun ExtraFields(index: Int, extra: ExtraDraft, remove: () -> Unit) {
                 PaletteChoice("custom-type-${type.name}", type.label, checked = type == extra.type) { extra.type = type; types = false }
             }, title = "Type of value")
         }
-        TemplateField("Value", extra.value, { extra.value = it }, "", "custom-extra-value-$index")
+        TemplateField("Value", extra.value, { extra.value = it }, "", "custom-extra-value-$index", autoCorrect = false)
     }
 }
 
@@ -285,7 +285,7 @@ private val placeholders = listOf(
 )
 
 @Composable
-private fun TemplateField(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, lines: Int = 1) {
+private fun TemplateField(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, lines: Int = 1, autoCorrect: Boolean = true) {
     val state = remember { SnippetText(value) }
     var menu by remember { mutableStateOf(false) }
     OutlinedTextField(state.value, { val edited = it.text != state.value.text; state.value = it; if (edited) change(it.text) },
@@ -298,7 +298,8 @@ private fun TemplateField(label: String, value: String, change: (String) -> Unit
                 }, title = "Insert placeholder")
             }
         },
-        shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp), modifier = Modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))
+        shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp), keyboardOptions = KeyboardOptions(autoCorrectEnabled = autoCorrect),
+        modifier = Modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))
 }
 
 private class Target(val title: String, val detail: String, val choose: (CustomDraft) -> Unit)
@@ -357,7 +358,7 @@ private fun TargetPicker(store: PaletteStore, draft: CustomDraft) {
             var fieldReady by remember { mutableStateOf(false) }
             LaunchedEffect(fieldReady) { if (fieldReady) focus.requestFocus() }
             OutlinedTextField(query, { query = it }, label = { Text("Search", fontSize = 12.sp) }, singleLine = true, shape = RoundedCornerShape(10.dp),
-                textStyle = TextStyle(fontSize = 14.sp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                textStyle = TextStyle(fontSize = 14.sp), keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { if (query.isNotBlank()) found.firstOrNull()?.let(::choose) }),
                 modifier = Modifier.focusRequester(focus).onGloballyPositioned { fieldReady = true }.fillMaxWidth().testTag("custom-target-search"))
             Spacer(Modifier.height(8.dp))

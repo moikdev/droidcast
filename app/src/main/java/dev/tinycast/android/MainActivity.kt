@@ -78,8 +78,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 val type = if (indexed) documentReader.indexedMimeType(uri) else reader.mimeType(uri) ?: "*/*"
                 if (!current()) return@launch
                 if (type == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) {
-                    browseIndexedFolder.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
-                        .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, uri))
+                    browseFolder(uri)
                 } else {
                     open(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_CLEAR_TOP))
@@ -107,7 +106,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         } else if (isTextIntent(intent)) scrubTextIntent(intent)
         if (savedInstanceState?.getBoolean("clip-image-new") == true && store.clipImage == null) store.message = "The image was not saved. Share or copy it again."
         savedInstanceState?.getString("note")?.takeIf { store.dialog == null && store.textReview == null }?.let { id ->
-            store.editing = store.notes.firstOrNull { it.id == id }; store.dialog = "note"
+            store.editing = store.notes.firstOrNull { it.id == id } ?: SavedItem(id, "", ""); store.dialog = "note"
         }
         calendar.start()
         setContent {
@@ -129,8 +128,13 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 if (command != null) execute(command)
                 else store.message = "This shortcut's command is unavailable. Clear or reassign it in Keyboard shortcuts."
             }
-            TinycastApp(store, shortcutEnabled, ::execute, ::copyText, ::enableShortcut, { finish() }, { target, chord -> ShortcutRuntime.dispatch(this, target, chord) })
+            InterfaceScale { TinycastApp(store, shortcutEnabled, ::execute, ::copyText, ::enableShortcut, { finish() }, { target, chord -> ShortcutRuntime.dispatch(this, target, chord) }) }
         }
+    }
+    override fun onStart() {
+        // Still the app behind: the palette has no window on screen yet.
+        if (store.pasteTarget == null) store.pasteTarget = PasteIntoApp.windowInFront(this)
+        super.onStart()
     }
     override fun onResume() {
         super.onResume()
@@ -183,7 +187,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         super.onSaveInstanceState(outState)
     }
     // Not onPause for links: Android 8 and 9 briefly resume and pause a waiting palette when one reaches it.
-    override fun onStop() { if (!isChangingConfigurations) { MenuSearch.paletteStopped(); store.cancelShortcutRecording(); store.commandLinks.request = null }; super.onStop() }
+    override fun onStop() { if (!isChangingConfigurations) { MenuSearch.paletteStopped(); store.pasteTarget = null; store.cancelShortcutRecording(); store.commandLinks.request = null }; super.onStop() }
     fun acceptShortcut(token: String?, toggleExisting: Boolean = false) {
         val request = ShortcutRuntime.requests.consume(token)
         cancelDocumentOpen()
@@ -217,13 +221,15 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (!isTextIntent(intent) && !link) store.reset()
         receive(intent)
     }
-    private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT) && !isImageShare(value)
+    private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT) && !AiFiles.isShare(value) && !isImageShare(value)
     private fun scrubTextIntent(value: Intent) {
         // Keep neither extras nor ClipData on this Activity's retained intent.
         runCatching { value.removeExtra(Intent.EXTRA_TEXT); value.removeExtra(Intent.EXTRA_PROCESS_TEXT); value.clipData = null }
         setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
     }
     private fun receive(intent: Intent) {
+        // Both share targets take images. The one the user picked decides.
+        if (AiFiles.isShare(intent)) { TextReviewOwnership.revoke(); store.receiveAiShare(intent); scrubTextIntent(intent); return }
         if (isImageShare(intent)) { receiveImageShare(intent); return }
         if (!isTextIntent(intent)) TextReviewOwnership.revoke()
         if (isTextIntent(intent) && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
@@ -265,12 +271,12 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (bindings.isNotEmpty()) data?.add(KeyboardShortcutGroup(if (store.shortcutConfiguration.bindings.size > 50) "Configured shortcuts (first 50)" else "Configured shortcuts", bindings))
         super.onProvideKeyboardShortcuts(data, menu, deviceId)
     }
-    /** Copies a snippet that needs no input; otherwise opens its fields and preview. */
-    private fun openSnippet(id: String, preview: Boolean) {
+    /** Uses a snippet that needs no input; otherwise opens its fields and preview. */
+    private fun openSnippet(id: String, preview: Boolean, paste: Boolean = PasteIntoApp.active(this)) {
         val item = store.snippets.firstOrNull { it.id == id } ?: run { store.message = "This snippet was removed"; return }
-        val session = SnippetSession(item, store.snippets, SnippetSession.capture(this, store.clips))
+        val session = SnippetSession(item, store.snippets, SnippetSession.capture(this, store.clips), paste = paste)
         val expansion = session.expansion
-        if (!preview && !session.asksForInput && expansion is SnippetExpansion.Ready) { copyText(expansion.text); return }
+        if (!preview && !session.asksForInput && expansion is SnippetExpansion.Ready) { if (paste) pasteText(expansion.text) else copyText(expansion.text); return }
         fillIn(session)
     }
     private fun fillIn(session: SnippetSession) {
@@ -279,24 +285,78 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.dialog = "snippet-fill"
     }
     /** Opens a quicklink that needs no input; otherwise asks for its values first. */
-    private fun openLink(command: Command) {
-        val item = store.links.firstOrNull { it.id == command.id } ?: run { store.message = "This quicklink was removed"; return }
+    private fun openLink(command: Command, defaultApp: Boolean = false) {
+        val item = store.links.firstOrNull { it.id == QuicklinkFallbacks.linkId(command.id) } ?: run { store.message = "This quicklink was removed"; return }
+        QuicklinkFile.parse(item.body)?.let { openLinkFile(item, it, defaultApp); return }
         val session = SnippetSession(item, emptyList(), SnippetSession.capture(this, store.clips), link = true, typed = command.argument)
-        val expansion = session.expansion
-        if (!session.asksForInput && expansion is SnippetExpansion.Ready) openTarget(item.id, expansion.text) else fillIn(session)
+        session.defaultApp = defaultApp
+        when (store.quicklinkArguments.next(store, session, ArgumentPlacement.of(resources.configuration))) {
+            QuicklinkArguments.Step.OPEN -> openTarget(item, (session.expansion as SnippetExpansion.Ready).text, session.defaultApp)
+            QuicklinkArguments.Step.ASK -> Unit
+            QuicklinkArguments.Step.FILL -> fillIn(session)
+        }
     }
-    private fun openTarget(id: String, link: String) {
-        val target = LinkTarget.parse(link)
-        if (open(target.intent(), target.unavailable)) store.used(id)
+    private fun openTarget(item: SavedItem, link: String, defaultApp: Boolean) {
+        val target = LinkTarget.parse(link).let { if (defaultApp) it.inDefaultApp() else it }
+        if (open(target.intent(), target.unavailable)) store.used(item.id)
+        else if (target.app != null) showProblem(QuicklinkProblem(item, target.app, link))
     }
+    private fun showProblem(problem: QuicklinkProblem) { store.message = null; store.quicklinkProblem = problem; store.dialog = "link-problem" }
+    private fun openLinkFile(item: SavedItem, file: QuicklinkFile, defaultApp: Boolean) {
+        cancelDocumentOpen()
+        fun place() = listOf(store.query, store.category, store.dialog, store.focusEpoch)
+        val asked = place()
+        documentOpenJob = lifecycleScope.launch {
+            val found = store.quicklinkFiles.find(item, file.folder, documentReader)
+            if (place() != asked || isFinishing) return@launch
+            val app = file.app.takeUnless { defaultApp }
+            when (found) {
+                QuicklinkFiles.Found.Busy -> store.message = "Storage provider timed out. Open the quicklink again to retry."
+                QuicklinkFiles.Found.Lost, QuicklinkFiles.Found.NeverChosen ->
+                    showProblem(QuicklinkProblem(item, neverChosen = found is QuicklinkFiles.Found.NeverChosen))
+                is QuicklinkFiles.Found.Ready -> if (file.folder) { store.used(item.id); browseFolder(found.uri) }
+                    else if (open(Intent(Intent.ACTION_VIEW).setDataAndType(found.uri, found.type).setPackage(app)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_CLEAR_TOP), "No app on this device opens this kind of file.")) store.used(item.id)
+                    else if (app != null) showProblem(QuicklinkProblem(item, app))
+            }
+        }
+    }
+    private fun openInDefaultApp(command: Command) {
+        val problem = store.quicklinkProblem
+        when {
+            command.payload.isNotEmpty() -> openLink(command.copy(id = command.payload), defaultApp = true)
+            problem == null || isFinishing -> Unit
+            problem.link != null -> openTarget(problem.item, problem.link, defaultApp = true)
+            else -> QuicklinkFile.parse(problem.item.body)?.let { openLinkFile(problem.item, it, defaultApp = true) }
+        }
+    }
+    private fun browseFolder(uri: Uri) = browseIndexedFolder.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, uri))
     private fun enableShortcut() { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
     fun copyText(text: String) {
         getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Droidcast", text))
         store.message = "Copied to clipboard"
     }
+    /** Copies, closes the palette and pastes into the app behind it. Only copies while pasting is off. */
+    fun pasteText(text: String) {
+        // A second Enter can arrive while the palette is closing.
+        if (isFinishing) return
+        copyText(text)
+        if (!PasteIntoApp.active(this)) return
+        val target = store.pasteTarget
+        if (target == null) { store.message = "Copied. Droidcast could not tell which app is behind it."; return }
+        finish()
+        PasteIntoApp.start(applicationContext, target)
+    }
+    /** The Copy action, for when Enter pastes. */
+    private fun copyItem(id: String) {
+        store.used(id)
+        store.clips.firstOrNull { it.id == id }?.let { copyText(it.body) } ?: openSnippet(id, preview = false, paste = false)
+    }
     internal fun open(intent: Intent, unavailableMessage: String = "No available app can open this item"): Boolean {
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            store.closing = true
             finish()
             return true
         } catch (_: ActivityNotFoundException) {
@@ -311,6 +371,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (store.backupBusy) return
         startActivity(Intent(this, SettingsActivity::class.java).putExtra("page", page).putExtra("command", command)
             .putExtra("editor", editor).putExtra("operation", operation).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        store.closing = true
         finish()
     }
     fun execute(command: Command) {
@@ -324,7 +385,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (noteDocuments.run(command)) return
         if (executeClip(command)) return
         if (runAppCommand(command)) return
-        if (command.kind !in setOf(Kind.LINK, Kind.CUSTOM) && command.id !in setOf("custom-command-run", "backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-fill", "link-open")) store.used(command.id)
+        if (command.kind !in setOf(Kind.LINK, Kind.CUSTOM) && command.id !in setOf("custom-command-run", "backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", PasteIntoApp.COPY, "link-fill", "link-open", "link-default-app")) store.used(command.id)
         if (calendar.run(command)) return
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
@@ -333,7 +394,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.calculatorHistory.record(command)
         when (command.kind) {
             Kind.CALC -> if (command.payload.isEmpty()) LeadCards.retry(store.query, store.rates) else copyText(command.payload)
-            Kind.CLIP -> copyText(command.payload)
+            Kind.CLIP -> pasteText(command.payload)
             Kind.APP -> openApp(command)
             Kind.NOTE -> { store.editing = store.notes.firstOrNull { it.id == command.id }; store.dialog = "note" }
             Kind.LINK -> if (!isFinishing) openLink(command)
@@ -347,7 +408,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 val entry = extension?.commands?.firstOrNull { it.name == parts.getOrNull(1) }
                 if (extension != null && entry != null) openExtension(extension, entry) else store.message = "This extension is no longer installed"
             }
-            Kind.COMMAND -> when (command.id) {
+            Kind.COMMAND -> if (!store.runAiCommand(command.id)) when (command.id) {
                 "check-updates" -> { store.updates.check(); store.dialog = "updates" }
                 "backup", "backup-export" -> openSettings("backup")
                 "backup-import" -> openSettings("backup", operation = "import")
@@ -361,17 +422,20 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "new-note" -> { store.editing = null; store.dialog = "note" }
                 "new-link" -> { store.editing = null; store.dialog = "link" }
                 "new-snippet" -> { store.discardEditorDraft(); store.editing = null; store.dialog = "snippet" }
+                "link-open" -> store.snippetSession?.takeIf { it.link && !isFinishing }?.let { openTarget(it.item, command.payload, it.defaultApp) }
+                "link-default-app" -> openInDefaultApp(command)
+                "search-quicklinks" -> store.filter("Quicklinks")
                 "link-fill" -> store.links.firstOrNull { it.id == command.payload }?.let {
                     fillIn(SnippetSession(it, emptyList(), SnippetSession.capture(this, store.clips), link = true))
                 }
-                "link-open" -> store.snippetSession?.takeIf { it.link && !isFinishing }?.let { openTarget(it.item.id, command.payload) }
                 "open-camera" -> { store.camera.open(); store.focusEpoch++; store.dialog = "camera" }
                 "dictate" -> store.dialog = "dictate"
                 "search-snippets" -> store.filter("Snippets")
-                "snippet-preview" -> openSnippet(command.payload, preview = true)
+                "snippet-preview" -> openSnippet(command.payload, preview = true, paste = command.argument != PasteIntoApp.COPY && PasteIntoApp.active(this))
                 "new-custom-command" -> editCustomCommand(store, null)
                 "search-custom-commands" -> store.filter(CustomCommands.CATEGORY)
                 "custom-command-run" -> customCommands.run()
+                PasteIntoApp.COPY -> copyItem(command.payload)
                 "browse-files" -> openDocument.launch(arrayOf("*/*"))
                 "search-files" -> store.filter("Files")
                 "search-folders" -> openSettings("folders")

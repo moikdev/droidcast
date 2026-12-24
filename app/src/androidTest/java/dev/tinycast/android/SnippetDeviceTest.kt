@@ -241,6 +241,92 @@ class SnippetDeviceTest {
         compose.onNodeWithTag("snippet-option-Tone-").assertIsNotSelected()
     }
 
+    @Test fun choosingNoneAgainIsStillAChoice() {
+        // The second occurrence has no default, so an unanswered field would leave its placeholder behind.
+        val id = add("none", "[{argument name=\"Tone\" default=\"\" options=\"warm, brief\"}|{argument name=\"Tone\"}]")
+        search("$owned none"); open(id); waitUntilStill("snippet-option-Tone-warm")
+        compose.onNodeWithTag("snippet-preview-text").assertTextEquals("[|]")
+        compose.onNodeWithTag("snippet-option-Tone-warm").performClick()
+        compose.onNodeWithTag("snippet-preview-text").assertTextEquals("[warm|warm]")
+        compose.onNodeWithTag("snippet-option-Tone-").performClick().assertIsSelected()
+        compose.onNodeWithTag("snippet-preview-text").assertTextEquals("[|]")
+        compose.onNodeWithTag("snippet-copy").assertIsEnabled()
+    }
+
+    @Test fun aTemplateAskingForTooManyValuesExplainsItself() {
+        val id = add("fields", (0..5999).joinToString("") { "{argument name=a$it}" })
+        search("$owned fields"); open(id)
+        compose.onNodeWithTag("snippet-error").assertIsDisplayed().assertTextContains("too many values", substring = true)
+        compose.onAllNodesWithTag("snippet-argument-a0").assertCountEquals(0)
+        compose.onNodeWithTag("snippet-copy").assertIsNotEnabled()
+    }
+
+    @Test fun onlyTheEmptyClipboardTextIsExplained() {
+        val note = "There is no clipboard text to fill in right now, so that part is empty."
+        compose.runOnUiThread { store.save("clips", "$owned clip", "earlier clip") }
+        val saved = add("saved", "{clipboard offset=1} {argument name=\"Who\"}")
+        val missing = add("missing", "{clipboard} {argument name=\"Who\"}")
+        val earlier = add("earlier", "{clipboard offset=1900} {argument name=\"Who\"}")
+        clipboard("")
+        search("$owned saved"); open(saved)
+        compose.onNodeWithTag("snippet-preview-text").assertTextContains("earlier clip", substring = true)
+        compose.onNodeWithText(note).assertDoesNotExist()
+        for ((name, id) in listOf("missing" to missing, "earlier" to earlier)) {
+            compose.onNodeWithTag("snippet-cancel").performClick(); compose.waitForIdle()
+            search("$owned $name"); open(id); waitUntilStill("snippet-argument-Who")
+            compose.onNodeWithText(note).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test fun keywordsThatStartWithASearchPrefixAreStillFound() {
+        for (prefix in listOf("@", "#", ":", ">")) {
+            val keyword = "${prefix}zq$owned".filterNot(Char::isWhitespace)
+            val id = add("prefix $prefix", "Found by $prefix", keyword)
+            for (category in listOf("All", "Snippets")) {
+                compose.runOnUiThread { store.category = category }
+                search(keyword)
+                assertEquals("$keyword in $category", id, store.results().first().id)
+                search(keyword.dropLast(1))
+                assertTrue("The start of $keyword in $category", store.results().any { it.id == id })
+            }
+        }
+        // The prefix alone still means what it did.
+        compose.runOnUiThread { store.category = "All" }
+        search(":"); assertTrue(store.results().all { it.kind == Kind.LINK })
+    }
+
+    @Test fun aSnippetWithNothingOnTheClipboardSaysSoInsteadOfCopying() {
+        val id = add("quote", "Quote: {clipboard}")
+        clipboard("")
+        search("$owned quote"); open(id)
+        compose.onNodeWithText("There is no clipboard text to fill in right now, so that part is empty.").performScrollTo().assertIsDisplayed()
+        assertEquals("Nothing is copied yet", "", copied())
+        compose.onNodeWithTag("snippet-copy").performClick(); compose.waitForIdle()
+        assertEquals("Quote: ", copied())
+        // With text there, it is copied at once again.
+        clipboard("words")
+        search("$owned quote"); open(id)
+        compose.onNodeWithTag("snippet-copy").assertDoesNotExist()
+        assertEquals("Quote: words", copied())
+    }
+
+    @Test fun searchSnippetsBrowsesOnlySnippetsAndOffersTheFirstOne() {
+        val id = add("template", "Kept {date} as written")
+        compose.runOnUiThread { compose.activity.execute(store.command("search-snippets")!!) }; compose.waitForIdle()
+        assertEquals("Snippets", store.category)
+        assertTrue(store.results().all { it.kind == Kind.SNIPPET })
+        compose.runOnUiThread { store.actionCommand = store.command(id); store.dialog = "actions" }
+        action("Copy template")
+        assertEquals("Kept {date} as written", copied())
+        search("nothing has this name")
+        compose.onNodeWithTag("empty-new-snippet").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned draft")
+        compose.onNodeWithTag("editor-body").performTextReplacement("Draft body")
+        compose.activityRule.scenario.recreate(); compose.waitForIdle()
+        compose.onNodeWithTag("editor-title").assertTextContains("$owned draft")
+        compose.onNodeWithTag("editor-body").assertTextContains("Draft body")
+    }
+
     @Test fun editingFromActionsClearsTheNoticeOfTheLastAction() {
         val id = add("notice", "Some text")
         compose.runOnUiThread { store.message = "Copied to clipboard"; store.actionCommand = store.command(id); store.dialog = "actions" }

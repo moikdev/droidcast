@@ -273,8 +273,13 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
         val line = text.replace('\n', ' ')
         if (command == null) { store.search(line); return }
         // A snippet or quicklink that needs nothing acts at once, so one with text opens its fields instead.
-        val fill = when { values.isEmpty() -> null; command.kind == Kind.SNIPPET -> "snippet-preview"; command.kind == Kind.LINK -> "link-fill"; else -> null }
-        run(if (fill != null) Command(fill, command.title, "", payload = command.id) else command)
+        // The app behind may be the one that sent the link, so a snippet is only ever copied, never pasted into it.
+        run(when {
+            command.kind == Kind.SNIPPET -> if (values.isEmpty()) PasteIntoApp.copyCommand(command)
+                else Command("snippet-preview", command.title, "", payload = command.id, argument = PasteIntoApp.COPY)
+            command.kind == Kind.LINK && values.isNotEmpty() -> Command("link-fill", command.title, "", payload = command.id)
+            else -> command
+        })
         if (values.isEmpty()) return
         when (command.kind) {
             Kind.EXTENSION -> store.extensions.arguments = values
@@ -283,6 +288,7 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
                 "calculator" -> store.search("= $line")
                 "emoji" -> store.emoji.search(line)
                 "search-files", "search-snippets" -> store.search(line)
+                "new-note" -> store.editing = SavedItem(store.noteDrafts.start(text).key, "", "")
                 else -> store.editing = SavedItem("", "", text)
             }
         }
@@ -319,9 +325,11 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
     companion object {
         const val KEY = "allowedLinks"
         private val typed = listOf(LinkField("Text"))
-        private val forms = setOf("note", "link", "clip", "clip-image", "snippet", "snippet-fill", "custom-edit", "custom-run", "dictate")
+        // A note is not here, because it saves itself.
+        private val forms = setOf("link", "clip", "clip-image", "snippet", "snippet-fill", "custom-edit", "custom-run", "ai-setup", "ai-library", "ai-chat", "ai-text", "dictate")
         private val textCommands = setOf("calculator", "emoji", "search-files", "search-snippets", "new-note", "new-link", "new-snippet")
-        fun hasForm(store: PaletteStore) = store.dialog in forms
+        /** A finished quicklink form can wait under the screen that says its app is missing. */
+        fun hasForm(store: PaletteStore) = store.dialog in forms || (store.dialog == "link-problem" && store.snippetSession != null)
         fun isLink(intent: Intent) = intent.action == Intent.ACTION_VIEW || intent.action == PinnedCommands.ACTION
     }
 }

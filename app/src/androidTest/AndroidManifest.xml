@@ -20,6 +20,12 @@
             android:exported="true">
             <intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter>
         </service>
+        <service android:name="dev.tinycast.android.StallingTestIme"
+            android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD"
+            android:process=":stalling_test_ime">
+            <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/native_input_test_ime" />
+        </service>
         <provider android:name="dev.tinycast.android.OwnedFormDocumentsProvider"
             android:authorities="${applicationId}.formdocuments" android:exported="true"
             android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">
@@ -34,6 +40,8 @@
         </provider>
         <provider android:name="dev.tinycast.android.SettingsDocumentsProvider$Control"
             android:authorities="${applicationId}.settingscontrol" android:exported="true" />
+        <provider android:name="dev.tinycast.android.AiFilesFixtureProvider"
+            android:authorities="${applicationId}.aifiles" android:exported="true" />
         <activity android:name="dev.tinycast.android.FormDocumentsFixtureActivity"
             android:exported="true" android:theme="@android:style/Theme.NoDisplay" />
         <activity android:name="dev.tinycast.android.FilePasteActivity"
@@ -65,5 +73,10 @@
             android:exported="true" android:launchMode="singleTask"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:taskAffinity="dev.tinycast.android.test.audio" />
+        <activity android:name="dev.tinycast.android.PasteFixtureActivity" android:label="Paste fixture"
+            android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:taskAffinity="dev.tinycast.android.test.paste"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
     </application>
 </manifest>

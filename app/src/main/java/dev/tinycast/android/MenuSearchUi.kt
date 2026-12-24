@@ -70,6 +70,7 @@ private fun Explanation(approved: Boolean, openAccessibility: () -> Unit, close:
             "The screen is read only when you run this command, and again when you choose an action. Password fields and text fields are skipped. Droidcast presses only what you choose.",
             "What was read is kept in memory until you close the list, for 2 minutes at most. It is not saved, logged, backed up or sent.",
             "Lock screen and Power menu use the same service. They only ask Android to do that one thing and read nothing.",
+            "Pasting into apps uses this service too. It has its own switch in Droidcast settings and stays off until you turn it on.",
             "In Android settings, choose “Droidcast app actions” and turn it on. You can turn it off there at any time. If the switch is blocked, open App info for Droidcast, choose the menu at the top, then “Allow restricted settings”."
         ).forEach { Text(it, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(bottom = 12.dp)) }
     }
@@ -107,7 +108,7 @@ private fun ActionList(ready: MenuSearchState.Ready, activate: (MenuAction) -> U
             BasicTextField(query, { if (it.text != query.text) selected = 0; query = it }, singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).focusRequester(focus).onFocusChanged { searching = it.isFocused }.semantics { contentDescription = "Search actions in ${ready.app}" }.testTag("menu-search-field"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, showKeyboardOnFocus = !wide), keyboardActions = KeyboardActions(onGo = { submit() }),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Go, showKeyboardOnFocus = !wide), keyboardActions = KeyboardActions(onGo = { submit() }),
                 decorationBox = { field ->
                     Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                         if (query.text.isEmpty()) Text("Search ${ready.app}", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

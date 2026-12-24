@@ -3,17 +3,10 @@
 package dev.tinycast.android
 
 import android.os.Bundle
-import android.text.InputType
-import android.util.TypedValue
-import android.view.Gravity
-import android.view.inputmethod.EditorInfo
-import android.widget.EditText
 import android.widget.ScrollView
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -21,21 +14,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -45,15 +38,17 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.tinycast.android.extensions.MarkdownAlignment
 import dev.tinycast.android.extensions.MarkdownInlineText
 import dev.tinycast.android.extensions.MarkdownLink
@@ -61,40 +56,21 @@ import dev.tinycast.android.extensions.openExtensionLink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** One opening of a note. Input that arrives after it was saved or discarded away is dropped, never written to another note. */
-internal class NoteScreen(val store: PaletteStore, val draft: NoteDraft, private val leaves: Boolean, private val saved: (String) -> Unit) {
-    var error by mutableStateOf<String?>(null); private set
-    private var done = false
-    fun edit(change: NoteDraft.() -> Unit) { if (!done) { draft.change(); error = null } }
-    fun save() {
-        if (done) return
-        val id = try { store.saveNote(draft) } catch (e: IllegalArgumentException) { error = e.message; return }
-        done = leaves || draft.noteId == null
-        error = null
-        store.message = "Note saved"
-        saved(id)
-    }
-    fun discard() {
-        if (draft.dirty) store.message = "Changes discarded"
-        done = leaves
-        error = null
-        store.noteDrafts.discard(draft)
-    }
-}
-
 /** The note route inside the palette. */
 @Composable
 internal fun NoteEditor(store: PaletteStore, run: (Command) -> Unit, close: () -> Unit) {
-    val screen = remember(store.editing?.id, store.focusEpoch) { NoteScreen(store, store.noteDrafts.open(store.editing), leaves = true) { close() } }
-    val draft = screen.draft
+    val drafts = store.noteDrafts
+    val draft = remember(store.editing?.id) { drafts.open(store.editing?.id) }
+    // A new note has its identity from the start, so rotation and a restarted process come back to it.
+    SideEffect { if (store.dialog == "note" && store.editing?.id != draft.key) store.editing = SavedItem(draft.key, "", "") }
     fun leave() {
-        if (draft.dirty) store.message = if (draft.noteId == null) "Draft kept. Create a note to continue it." else "Draft kept. Open the note to continue it."
+        drafts.flush()
+        if (draft.problem != null) store.message = "This note is not saved yet. ${draft.problem}"
         close()
     }
-    PaletteFrame(::leave, Modifier.noteKeys(screen, Unit, focusTitle = true, ::leave)) {
-        NoteContent(screen, if (draft.noteId == null) "Create a note" else "Edit note", focusTitle = true, back = ::leave,
-            cancel = { screen.discard(); close() }, options = listOf(
-                PaletteChoice("note-open-window", "Open in the note window", icon = "app") { run(Command("note-window", "", "", payload = draft.key)) }), run = run)
+    PaletteFrame(::leave, Modifier.noteKeys(draft, store, done = ::leave, close = ::leave)) {
+        NoteContent(store, draft, back = ::leave, options = listOf(
+            PaletteChoice("note-open-window", "Open in the note window", icon = "app") { drafts.flush(); run(Command("note-window", "", "", payload = draft.key)) }), run = run)
     }
 }
 
@@ -112,43 +88,33 @@ class NoteActivity : ComponentActivity() {
     }
 }
 
-/** Counts openings, so text fields and their undo history never carry over from one note to the next. */
-private class NoteOpening {
-    var saved: String? = null
-    private var draft: NoteDraft? = null
-    private var count = 0
-    fun show(next: NoteDraft): Int {
-        // Saving a new note gives it an identity. It is still the same opening, so typing continues.
-        if (next !== draft) { if (next.key != saved) count++; draft = next; saved = null }
-        return count
-    }
-}
-
 @Composable
 private fun NoteWindow(store: PaletteStore, run: (Command) -> Unit, close: () -> Unit) {
     val drafts = store.noteDrafts
     // A note deleted elsewhere is gone from here too.
-    val note = store.notes.firstOrNull { it.id == drafts.windowNote }
-    val draft = remember(note?.id) { drafts.open(note) }
-    val openings = remember { NoteOpening() }
-    val opening = openings.show(draft)
-    val screen = remember(draft) { NoteScreen(store, draft, leaves = false) { openings.saved = it; drafts.showInWindow(it) } }
+    val draft = remember(drafts.windowNote, store.notes.any { it.id == drafts.windowNote }) { drafts.open(drafts.windowNote) }
     var switching by remember { mutableStateOf(false) }
+    fun show(key: String) { drafts.flush(); drafts.showInWindow(key) }
     MaterialTheme(colorScheme = PaletteTheme.materialColors()) {
         CompositionLocalProvider(LocalContentColor provides PaletteTheme.ink) {
             PaletteMenuHost(store, feedback = true) {
                 BackHandler(onBack = close)
                 BoxWithConstraints(Modifier.fillMaxSize().background(PaletteTheme.surface).safeDrawingPadding()) {
                     PaletteColumn(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.testTag("note-window").paletteMenuSurface()
-                        .noteKeys(screen, opening, focusTitle = false, close)) {
-                        key(opening) {
-                            NoteContent(screen, note?.title ?: "New note", focusTitle = false, back = close, cancel = if (draft.dirty) screen::discard else null, options = listOf(
-                                PaletteChoice("note-new", "New note", icon = "note", enabled = note != null) { drafts.showInWindow(NoteDrafts.NEW) },
-                                PaletteChoice("note-switch", "Switch note…", icon = "search", enabled = store.notes.isNotEmpty()) { switching = true }), run = run)
-                        }
-                        PaletteChoiceMenu(switching, { switching = false }, store.notes.map { item ->
-                            PaletteChoice("switch-${item.id}", item.title, checked = item.id == note?.id) { drafts.showInWindow(item.id) }
-                        }, title = "Switch note", searchable = true)
+                        .noteKeys(draft, store, done = {}, close = close) { key ->
+                            when (key) {
+                                Key.N -> { show(NoteDrafts.NEW); true }
+                                Key.P -> { switching = store.notes.isNotEmpty(); true }
+                                Key.W -> { close(); true }
+                                else -> false
+                            }
+                        }) {
+                        NoteContent(store, draft, back = close, options = listOf(
+                            PaletteChoice("note-new", "New note", icon = "note", enabled = draft.base != null, shortcut = listOf("Ctrl", "N")) { show(NoteDrafts.NEW) },
+                            PaletteChoice("note-switch", "Switch note…", icon = "search", enabled = store.notes.isNotEmpty(), shortcut = listOf("Ctrl", "P")) { switching = true }), run = run)
+                        PaletteChoiceMenu(switching, { switching = false }, if (!switching) emptyList() else store.notes.map { item ->
+                            PaletteChoice("switch-${item.id}", NoteTitles.display(item), checked = item.id == draft.key) { show(item.id) }
+                        }, title = "Switch note", searchable = true, noun = "notes")
                     }
                 }
             }
@@ -156,135 +122,112 @@ private fun NoteWindow(store: PaletteStore, run: (Command) -> Unit, close: () ->
     }
 }
 
-/** Keeps the note's keys working while the preview, which has no text field, is showing. */
+/** The keys that work in the title, the text and the preview. The preview has no text field, so the frame takes the focus there. */
 @Composable
-private fun Modifier.noteKeys(screen: NoteScreen, opening: Any, focusTitle: Boolean, close: () -> Unit): Modifier {
+private fun Modifier.noteKeys(draft: NoteDraft, store: PaletteStore, done: () -> Unit, close: () -> Unit, extra: (Key) -> Boolean = { false }): Modifier {
     val focus = remember { FocusRequester() }
     var ready by remember { mutableStateOf(false) }
-    // The title takes the first focus of a form that opens for typing.
-    var titleFirst by remember { mutableStateOf(focusTitle) }
-    val draft = screen.draft
-    LaunchedEffect(ready, draft.preview, opening) {
-        if (!ready) return@LaunchedEffect
-        if (titleFirst && !draft.preview) titleFirst = false else focus.requestFocus()
-    }
+    LaunchedEffect(ready, draft, draft.preview) { if (ready && draft.preview) focus.requestFocus() }
     return focusRequester(focus).onGloballyPositioned { ready = true }.onPreviewKeyEvent {
-        val control = (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed
+        val control = it.isCtrlPressed xor it.isMetaPressed
+        val plain = control && !it.isAltPressed && !it.isShiftPressed
         when {
             it.type != KeyEventType.KeyDown -> false
             it.key == Key.Escape -> { close(); true }
-            control && (it.key == Key.S || it.key == Key.Enter) -> { screen.save(); true }
-            control && it.key == Key.E -> { draft.preview = !draft.preview; true }
-            else -> false
+            plain && (it.key == Key.S || it.key == Key.Enter) -> { store.noteDrafts.flush(); done(); true }
+            control && it.isShiftPressed && !it.isAltPressed && it.key == Key.E -> { draft.preview = !draft.preview; true }
+            control && it.isAltPressed && !it.isShiftPressed && it.key == Key.T -> { store.noteDrafts.run { if (formats) formattingBar = !formattingBar }; true }
+            else -> plain && extra(it.key)
         }
     }.focusable()
 }
 
 @Composable
-private fun ColumnScope.NoteContent(screen: NoteScreen, heading: String, focusTitle: Boolean, back: () -> Unit, cancel: (() -> Unit)?,
-                                    options: List<PaletteChoice>, run: (Command) -> Unit) {
-    val draft = screen.draft
+private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back: () -> Unit, options: List<PaletteChoice>, run: (Command) -> Unit) {
+    val drafts = store.noteDrafts
     var menu by remember { mutableStateOf(false) }
-    val restored = rememberSaveable(draft.key) { draft.dirty }
+    // Kept out of the preview, so its buttons do nothing there.
+    var field by remember(draft) { mutableStateOf<NoteField?>(null) }
+    LaunchedEffect(field) { field?.focusForTyping(keyboard = draft.base == null && !draft.dirty) }
+    ReturnToText(menu, field)
+    val lifecycle = LocalLifecycleOwner.current
+    DisposableEffect(lifecycle, draft) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) drafts.flush() }
+        lifecycle.lifecycle.addObserver(observer)
+        onDispose { lifecycle.lifecycle.removeObserver(observer) }
+    }
     Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
-        Text(if (draft.preview) draft.title.ifBlank { "Untitled" } else heading, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 2.dp).semantics { heading() })
+        // As in Tinycast, the interface size changes neither the title nor the text of a note.
+        val name = Modifier.weight(1f)
+        InterfaceScale(1f) {
+            if (draft.preview) Text(draft.displayTitle, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = name.padding(start = 2.dp).semantics { heading() })
+            else key(draft) { NoteTitle(draft, name) { field?.focusForTyping(keyboard = false) } }
+        }
         TextButton(onClick = { draft.preview = !draft.preview }, modifier = Modifier.heightIn(min = 48.dp).testTag("note-preview")) { Text(if (draft.preview) "Edit" else "Preview") }
     }
     HorizontalDivider(color = PaletteTheme.separator)
-    if (draft.preview) key(draft) { NotePreview(screen, Modifier.weight(1f)) } else NoteFields(screen, focusTitle, Modifier.weight(1f))
+    val area = Modifier.weight(1f)
+    if (draft.preview) InterfaceScale(1f) { key(draft) { NotePreview(store, draft, area) } }
+    else key(draft, drafts.formats, Appearance.dark) { NoteBody(draft, drafts.formats, area.paletteFocusBookmark()) { field = it } }
     HorizontalDivider(color = PaletteTheme.separator)
-    Column(Modifier.fillMaxWidth().paletteFooterSurface().testTag("palette-footer").padding(horizontal = 12.dp, vertical = 4.dp)) {
-        val error = screen.error
-        if (error != null) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,
-            modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })
-        else if (restored && draft.dirty) Text("These changes are not saved yet.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp,
-            modifier = Modifier.padding(top = 4.dp).testTag("note-restored"))
+    Column(Modifier.fillMaxWidth().paletteFooterSurface().testTag("palette-footer").padding(horizontal = 8.dp, vertical = 4.dp)) {
+        draft.problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("note-problem")) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.paletteFocusBookmark().size(48.dp).semantics { contentDescription = "Note options" }.testTag("note-menu")) { Glyph("menu", PaletteTheme.ink, 22) }
-                PaletteChoiceMenu(menu, { menu = false }, options + PaletteChoice("note-export", "Export note", icon = "folder", enabled = draft.body.isNotEmpty()) {
-                    run(Command("note-export", "", "", payload = draft.key))
-                }, title = "Note options")
+                PaletteChoiceMenu(menu, { menu = false }, options +
+                    PaletteChoice("note-export", "Export note", icon = "folder", enabled = draft.base != null || draft.dirty) { run(Command("note-export", "", "", payload = draft.key)) } +
+                    PaletteChoice("note-formats", "Format while typing", checked = drafts.formats) { drafts.formats = !drafts.formats }, title = "Note options")
             }
-            Spacer(Modifier.weight(1f))
-            if (cancel != null) TextButton(onClick = cancel, modifier = Modifier.heightIn(min = 48.dp).testTag("cancel-editor")) { Text(if (draft.dirty) "Discard" else "Cancel", color = PaletteTheme.secondary) }
-            Spacer(Modifier.width(8.dp))
-            Button(onClick = screen::save, modifier = Modifier.heightIn(min = 48.dp).testTag("save-editor")) { Text("Save note") }
+            if (!draft.preview) NoteTools(draft, drafts, field)
         }
     }
 }
 
+/** A menu gives the focus back to Compose, which cannot pass it on to the platform field. */
 @Composable
-private fun NoteFields(screen: NoteScreen, focusTitle: Boolean, modifier: Modifier) {
-    val draft = screen.draft
-    val density = LocalDensity.current
-    var titleHeight by remember { mutableIntStateOf(0) }
-    val focus = remember { FocusRequester() }
+internal fun ReturnToText(menuOpen: Boolean, field: NoteField?) {
+    val current by rememberUpdatedState(field)
     var opened by remember { mutableStateOf(false) }
-    LaunchedEffect(opened) { if (opened && focusTitle) focus.requestFocus() }
-    var value by remember { mutableStateOf(TextFieldValue(draft.body)) }
-    var long by remember { mutableStateOf(draft.body.length > LONG_NOTE) }
-    // Crossing the limit while typing or pasting hands the cursor to the other field.
-    var swapped by remember { mutableStateOf(false) }
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        // The text takes what is left. In a short window the form scrolls instead of squeezing it away.
-        val room = with(density) { maxOf(120.sp.toDp(), maxHeight - titleHeight.toDp() - 40.dp) }
-        Column(Modifier.fillMaxSize().testTag("shell-content-scroll").verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Field("Title", draft.title, { screen.edit { title = it } }, "Give it a name", "editor-title",
-                Modifier.focusRequester(focus).onGloballyPositioned { opened = true }.onSizeChanged { titleHeight = it.height })
-            Spacer(Modifier.height(12.dp))
-            val area = Modifier.paletteFocusBookmark().fillMaxWidth().height(room)
-            if (long) LongNoteField(screen, value.selection.end.takeIf { swapped }, area)
-            else OutlinedTextField(if (value.text == draft.body) value else value.copy(draft.body), {
-                value = it
-                if (it.text != draft.body) screen.edit { body = it.text }
-                if (it.text.length > LONG_NOTE) { swapped = true; long = true }
-            }, label = { Text("Note") }, placeholder = { Text("Start writing…") }, modifier = area.testTag("editor-body"), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 22.sp),
-                shape = RoundedCornerShape(10.dp), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+    LaunchedEffect(menuOpen) {
+        if (menuOpen) { opened = true; return@LaunchedEffect }
+        if (!opened) return@LaunchedEffect
+        opened = false
+        // The menu moves the focus one frame after it closes.
+        repeat(2) { withFrameNanos { } }
+        current?.focusForTyping(keyboard = false)
+    }
+}
+
+/** The name, which stays empty until someone gives one. Until then the first line stands in for it. */
+@Composable
+private fun NoteTitle(draft: NoteDraft, modifier: Modifier, next: () -> Unit) {
+    val derived by remember(draft) { derivedStateOf { NoteTitles.firstLine(draft.body) ?: NoteTitles.UNTITLED } }
+    BasicTextField(draft.title, { draft.title = it }, modifier.heightIn(min = 48.dp).paletteFocusBookmark().semantics { contentDescription = "Title" }.testTag("editor-title"),
+        textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp), singleLine = true, cursorBrush = SolidColor(PaletteTheme.ink),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next), keyboardActions = KeyboardActions(onNext = { next() })) { field ->
+        Box(Modifier.padding(horizontal = 2.dp), contentAlignment = Alignment.CenterStart) {
+            if (draft.title.isEmpty()) Text(derived, color = PaletteTheme.secondary, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics {})
+            field()
         }
     }
 }
 
-private const val LONG_NOTE = 16_384
-
-/** Compose lays out the whole text again at every key. The platform field only does the changed lines, so a long note stays quick. */
 @Composable
-private fun LongNoteField(screen: NoteScreen, cursor: Int?, modifier: Modifier) {
-    val draft = screen.draft
-    // Saving a new note continues in the same field with another draft.
-    val current by rememberUpdatedState(screen)
+private fun NoteBody(draft: NoteDraft, formats: Boolean, modifier: Modifier, shown: (NoteField?) -> Unit) {
     AndroidView({ context ->
-        val field = EditText(context).apply {
-            id = R.id.note_text
-            // The draft keeps the text. Android's own copy, with its undo history, can outgrow the saved-state limit and bring back old text.
-            isSaveEnabled = false
-            hint = "Note"
-            background = null
-            gravity = Gravity.TOP
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
-            setTextColor(PaletteTheme.ink.toArgb())
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setLineSpacing(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 5f, resources.displayMetrics), 1f)
-            val edge = (16 * resources.displayMetrics.density).toInt()
-            setPadding(edge, edge, edge, edge)
-            setText(draft.body)
-            doAfterTextChanged { text -> if (!current.draft.body.contentEquals(text)) current.edit { body = text.toString() } }
-            if (cursor != null) post { requestFocus(); setSelection(cursor.coerceAtMost(length())) }
-        }
-        ScrollView(context).apply { isFillViewport = true; addView(field) }
-    }, modifier.border(1.dp, PaletteTheme.border, RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp))) { scroll ->
-        val field = scroll.getChildAt(0) as EditText
-        if (!draft.body.contentEquals(field.text)) field.setText(draft.body)
-    }
+        val field = NoteField(context, draft, formats)
+        shown(field)
+        ScrollView(context).apply { isFillViewport = true; isFocusable = false; addView(field) }
+    // A platform view would draw its hidden lines over the bar below.
+    }, modifier.fillMaxWidth().clipToBounds().testTag("editor-body"), onRelease = { shown(null) })
 }
 
 @Composable
-private fun NotePreview(screen: NoteScreen, modifier: Modifier) {
-    val draft = screen.draft
-    fun say(message: String?) { screen.store.message = message }
+private fun NotePreview(store: PaletteStore, draft: NoteDraft, modifier: Modifier) {
+    fun say(message: String?) { store.message = message }
     val context = LocalContext.current
     // The platform field leaves the keyboard open when it goes away.
     val keyboard = LocalSoftwareKeyboardController.current
@@ -312,7 +255,7 @@ private fun NotePreview(screen: NoteScreen, modifier: Modifier) {
     LazyColumn(modifier.fillMaxWidth().testTag("note-preview-rows"), contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) {
         itemsIndexed(current.rows, contentType = { _, row -> row.block::class }) { index, row ->
             NotePreviewRow(row, current.rows.getOrNull(index - 1), draft.body, open, { table -> tables.getOrPut(table) { ScrollState(0) } }) { task ->
-                NoteMarkdown.toggleTask(draft.body, current, task)?.let { screen.edit { body = it } }
+                NoteMarkdown.toggleTask(draft.body, current, task)?.let { draft.body = it }
             }
         }
     }

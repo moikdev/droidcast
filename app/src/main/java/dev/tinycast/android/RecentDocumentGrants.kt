@@ -36,6 +36,13 @@ internal class RecentDocumentGrants(
         private var referenceRevision = 0L
 
         fun referencesChanged() { referenceRevision++ }
+
+        /** A search folder is being removed while a quicklink still opens it: the quicklink takes over the access. */
+        fun keepForQuicklink(prefs: SharedPreferences, uri: String): Boolean {
+            val used = runCatching { uri in QuicklinkFiles.references(prefs) }.getOrDefault(true)
+            if (used) prefs.edit().putStringSet(OWNED, prefs.getStringSet(OWNED, emptySet()).orEmpty() + uri).apply()
+            return used
+        }
     }
 
     private fun owned() = prefs.getStringSet(OWNED, emptySet()).orEmpty()
@@ -45,7 +52,7 @@ internal class RecentDocumentGrants(
     // Release must fail closed if the saved references cannot all be decoded.
     private fun referenced(): Set<String> {
         val rows = JSONArray(prefs.getString("files", "[]"))
-        return (0 until rows.length()).mapTo(mutableSetOf()) { rows.getJSONObject(it).getString("body") }
+        return (0 until rows.length()).mapTo(mutableSetOf()) { rows.getJSONObject(it).getString("body") } + QuicklinkFiles.references(prefs)
     }
 
     private suspend fun checkpoint() {
@@ -60,8 +67,8 @@ internal class RecentDocumentGrants(
     suspend fun acquire(uri: Uri) = operations.withLock {
         val value = uri.toString()
         if (value !in referenced() || hasRead(uri)) return@withLock
-        // A folder picker returns a bare tree. Never acquire one for a recent.
-        if (DocumentsContract.isTreeUri(uri) && uri.pathSegments.getOrNull(2) != "document") return@withLock
+        // A folder picker returns a bare tree. Never acquire one for a recent, only for a folder quicklink.
+        if (DocumentsContract.isTreeUri(uri) && uri.pathSegments.getOrNull(2) != "document" && value !in QuicklinkFiles.references(prefs)) return@withLock
         record(owned() + value)
         try {
             checkpoint()

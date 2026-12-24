@@ -75,7 +75,7 @@ class InlinePaletteDeviceTest {
         compose.waitUntil(5000) { !imeVisible() }
     }
     private fun editorBounds(): Pair<androidx.compose.ui.geometry.Rect,androidx.compose.ui.geometry.Rect> {
-        val save=compose.onNodeWithTag("save-editor").fetchSemanticsNode()
+        val save=compose.onNodeWithTag("note-menu").fetchSemanticsNode()
         val frame=compose.onNodeWithTag("palette-screen").fetchSemanticsNode()
         // Native inset delivery cannot split these two geometry reads.
         return compose.runOnUiThread { save.boundsInWindow to frame.boundsInWindow }
@@ -280,10 +280,21 @@ class InlinePaletteDeviceTest {
         assertTrue("Launcher IME visibility and geometry must settle before the starting-state assertion", completed && settled)
         compose.waitForIdle()
     }
+    /** A tap can open the keyboard just before a wide palette closes it again. The button toggles, so read it only once that ends. */
+    private fun awaitSteadyKeyboardButton() {
+        fun state() = imeVisible() to compose.onAllNodesWithContentDescription("Show on-screen keyboard").fetchSemanticsNodes().isNotEmpty()
+        var previous = state(); var since = android.os.SystemClock.uptimeMillis()
+        compose.waitUntil(10000) {
+            val now = android.os.SystemClock.uptimeMillis(); val current = state()
+            if(current != previous) { previous = current; since = now }
+            !(current.first && current.second) && now - since >= 500
+        }
+    }
     private fun setLauncherKeyboard(visible: Boolean) {
         compose.onNodeWithTag("search").performScrollTo().performClick()
         device.waitForIdle(2000)
         compose.waitUntil(10000) { launcherInputReady() }
+        awaitSteadyKeyboardButton()
         // A focus tap may enqueue a native show after Compose becomes idle.
         // Establish an observed shown state before requesting the closed fixture;
         // a passing replay does not explain the retained earlier hide timeout.
@@ -539,19 +550,17 @@ class InlinePaletteDeviceTest {
         val editor = compose.onNodeWithTag("palette-screen").fetchSemanticsNode().boundsInWindow
         assertEquals(frame.left, editor.left, 1f); assertEquals(frame.top, editor.top, 1f); assertEquals(frame.width, editor.width, 1f)
         compose.onNodeWithTag("editor-title").performTextReplacement("Inline draft")
-        compose.onNodeWithTag("editor-body").performTextReplacement("This draft stays inside the palette.")
+        compose.runOnUiThread { compose.activity.noteField().setText("This draft stays inside the palette.") }
         captureMenuBoundary("caller-editor-save-before-display-assert", rootTag = "editor-body")
-        revealCallerNode(compose.onNodeWithTag("save-editor"), "editor-body", "palette-content-scroll", "caller-editor-save", 48)
-        compose.onNodeWithTag("save-editor").assertIsDisplayed()
+        compose.onNodeWithTag("note-menu").assertIsDisplayed()
         val (save,typingFrame)=editorBounds()
         val diagnostics=File(context.filesDir,"extension-grid-evidence").apply{mkdirs()}
         File(diagnostics,"editor-current-measurement.json").writeText(org.json.JSONObject().put("save",save.toString()).put("frame",typingFrame.toString()).toString(2))
-        assertTrue("Save stays inside the same measured palette",save.bottom<=typingFrame.bottom)
+        assertTrue("The footer stays inside the same measured palette",save.bottom<=typingFrame.bottom)
         compose.activityRule.scenario.onActivity {
             androidx.core.view.WindowCompat.getInsetsController(it.window, it.window.decorView).hide(androidx.core.view.WindowInsetsCompat.Type.ime())
         }
         compose.waitForIdle(); device.waitForIdle()
-        compose.onNodeWithTag("editor-title").performScrollTo()
         capture("inline-editor", "Inline draft")
         compose.onNodeWithTag("inline-back").performClick()
         compose.onNodeWithTag("search").assertTextContains("Create a note").assertIsFocused()
@@ -621,24 +630,21 @@ class InlinePaletteDeviceTest {
                 else "settings put secure show_ime_with_hard_keyboard $previous")
         }
     }
-    @Test fun editorSaveRemainsReachableAboveTheRealDockedKeyboard() {
+    @Test fun editorFooterStaysAboveTheRealDockedKeyboard() {
         val prior=device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
         try {
             compose.activityRule.scenario.onActivity { it.execute(Command("new-note","Create a note","")) }
             compose.onNodeWithTag("editor-title").performTextReplacement("Keyboard draft")
-            compose.onNodeWithTag("editor-body").performTextReplacement("Save stays above the real keyboard.")
+            compose.runOnUiThread { compose.activity.noteField().setText("Save stays above the real keyboard.") }
             device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")
             hideKeyboard()
             val (hiddenSave,hiddenFrame)=editorBounds()
-            compose.onNodeWithTag("editor-body").performSemanticsAction(SemanticsActions.RequestFocus)
-            compose.onNodeWithTag("editor-body").assertIsFocused()
+            compose.runOnUiThread { assertTrue(compose.activity.noteField().requestFocus()) }
             compose.activityRule.scenario.onActivity {
                 androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
             }
             compose.waitUntil(10000) { imeVisible() }
-            revealCallerNode(compose.onNodeWithTag("save-editor"), "editor-body", "palette-content-scroll", "caller-editor-ime-save", 48)
-            assertTrue("The real IME remains visible during the pointer reveal", imeVisible())
-            compose.onNodeWithTag("save-editor").assertIsDisplayed().assertIsEnabled()
+            compose.onNodeWithTag("note-menu").assertIsDisplayed().assertIsEnabled()
             val (save,frame)=editorBounds()
             val diagnostics=File(context.filesDir,"extension-grid-evidence").apply{mkdirs()}
             val splitReadWouldFail=hiddenSave.bottom>frame.bottom
@@ -650,14 +656,73 @@ class InlinePaletteDeviceTest {
             assertTrue(frame.contains(save.topLeft) && frame.contains(save.bottomRight))
             val keyboard=device.wait(Until.findObject(By.pkg("com.google.android.inputmethod.latin")),5000)
             assertNotNull("Real Gboard is present",keyboard)
-            assertTrue("Save stays above Gboard",save.bottom <= keyboard.visibleBounds.top)
+            assertTrue("The footer stays above Gboard",save.bottom <= keyboard.visibleBounds.top)
             capture("inline-editor-ime","Save stays above the real keyboard.")
-            pointer("save-editor", "palette-content-scroll")
+            key(KeyEvent.KEYCODE_S,KeyEvent.META_CTRL_ON)
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
             assertTrue(compose.activity.store.notes.any{it.title=="Keyboard draft" && it.body=="Save stays above the real keyboard."})
         } finally {
             device.executeShellCommand(if(prior=="null")"settings delete secure show_ime_with_hard_keyboard"else"settings put secure show_ime_with_hard_keyboard $prior")
         }
+    }
+    /**
+     * Android can deliver Back to the activity while the keyboard is still up, depending on which of
+     * their callbacks registered last. Calling the dispatcher reproduces that delivery every time.
+     */
+    @Test fun backDeliveredWithTheKeyboardUpHidesItAndKeepsTheDraft() = withTouchKeyboard("form-back") {
+        for (id in listOf("new-note", "new-link")) {
+            compose.activityRule.scenario.onActivity { it.execute(Command(id, "Create", "")) }
+            compose.onNodeWithTag("editor-title").performTextReplacement("Draft for $id")
+            compose.onNodeWithTag("editor-title").performSemanticsAction(SemanticsActions.RequestFocus)
+            compose.activityRule.scenario.onActivity {
+                androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            compose.waitUntil(10000) { imeVisible() }
+
+            deliverBack()
+            compose.onNodeWithTag("editor-title").assertTextContains("Draft for $id")
+            compose.waitUntil(5000) { !imeVisible() }
+
+            deliverBack()
+            compose.onNodeWithTag("palette-screen").assertDoesNotExist()
+
+            // The form's own Back button always leaves, keyboard or not.
+            compose.activityRule.scenario.onActivity { it.execute(Command(id, "Create", "")) }
+            compose.onNodeWithTag("editor-title").performSemanticsAction(SemanticsActions.RequestFocus)
+            compose.activityRule.scenario.onActivity {
+                androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            compose.waitUntil(10000) { imeVisible() }
+            compose.onNodeWithTag("inline-back").performClick()
+            compose.onNodeWithTag("palette-screen").assertDoesNotExist()
+        }
+    }
+    /** The keyboard of another window, as in split screen, is not this window's to hide. */
+    @Test fun backLeavesTheScreenWhenTheKeyboardBelongsToAnotherWindow() = withTouchKeyboard("foreign-keyboard-back") {
+        compose.activityRule.scenario.onActivity { it.execute(Command("new-note", "Create", "")) }
+        compose.onNodeWithTag("palette-screen").assertIsDisplayed()
+        lateinit var dialog: android.app.Dialog
+        lateinit var field: android.widget.EditText
+        compose.runOnUiThread {
+            field = android.widget.EditText(compose.activity)
+            dialog = android.app.Dialog(compose.activity).apply {
+                setContentView(field)
+                window!!.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+                show()
+            }
+            field.requestFocus()
+        }
+        try {
+            // The editor opened the keyboard first. Wait until it belongs to the dialog.
+            val input = compose.activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            compose.waitUntil(10000) { compose.runOnUiThread { field.hasWindowFocus() && input.isActive(field) } && imeVisible() }
+            deliverBack()
+            compose.onNodeWithTag("palette-screen").assertDoesNotExist()
+            assertTrue("The other window keeps its keyboard", imeVisible())
+        } finally { compose.runOnUiThread { dialog.dismiss() } }
+    }
+    private fun deliverBack() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle()
     }
     @Test fun programmaticCommandDismissesMenuBeforeEditingNewQuery() {
         compose.onNodeWithTag("palette-menu").performClick()
@@ -901,9 +966,8 @@ class InlinePaletteBaselineTest {
             compose.waitUntil(10000) {!compose.activity.store.loading}
             compose.activityRule.scenario.onActivity { it.store.reset(); it.store.filter("Apps"); it.store.editing=null; it.store.dialog="note" }
             compose.onNodeWithTag("editor-title").performTextReplacement("Inline draft")
-            compose.onNodeWithTag("editor-body").performTextReplacement("This draft stays inside the palette.")
+            compose.runOnUiThread { compose.activity.noteField().setText("This draft stays inside the palette.") }
             compose.activityRule.scenario.onActivity { androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).hide(androidx.core.view.WindowInsetsCompat.Type.ime()) }
-            compose.onNodeWithTag("editor-title").performScrollTo()
             capture("before-editor","Inline draft")
             compose.activityRule.scenario.onActivity {
                 it.store.dialog=null; it.store.filter("All")

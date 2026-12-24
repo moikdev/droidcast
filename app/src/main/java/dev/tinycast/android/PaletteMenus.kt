@@ -4,6 +4,7 @@ package dev.tinycast.android
 
 import android.os.Build
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.view.ViewTreeObserver
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
@@ -227,6 +228,7 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
         }
     }
     val changed by rememberUpdatedState(openChanged)
+    val keyboardBack = rememberKeyboardBack()
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     var restore by remember { mutableStateOf(false) }
     DisposableEffect(store, menus) {
@@ -267,8 +269,7 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
                         if (store.dialog == "emoji") store.emoji.query.length else store.query.length)
                     // The platform can deliver Back to the activity while the IME
                     // is still visible after focus transfers between two editors.
-                    if (menus.current?.searchable == true && ownerView.rootImeVisible() == true) {
-                        ViewCompat.getWindowInsetsController(ownerView)?.hide(WindowInsetsCompat.Type.ime())
+                    if (menus.current?.searchable == true && keyboardBack.take()) {
                         PaletteBackTrace.handler("menu-hide-ime", true, null)
                     } else {
                         menus.dismiss()
@@ -338,6 +339,37 @@ internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, 
     }
 }
 
+/**
+ * Back belongs to a visible keyboard first. A route opened while the keyboard is up registers its
+ * callback above the platform's, so it has to give that press back.
+ *
+ * Android accepts a request to hide a keyboard without saying whether it will: in split screen the visible
+ * keyboard can belong to the other app. So one press asks, and if the keyboard is still there the next one leaves.
+ */
+internal class KeyboardBack(private val visible: () -> Boolean, private val hide: () -> Boolean) {
+    private var asked = false
+    /** True when this press was spent on hiding the keyboard. */
+    fun take(): Boolean {
+        if (!visible()) { asked = false; return false }
+        if (asked) return false
+        asked = hide()
+        return asked
+    }
+    fun keyboardHidden() { asked = false }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun rememberKeyboardBack(): KeyboardBack {
+    val view = LocalView.current
+    val back = remember(view) { KeyboardBack({ view.hasWindowFocus() && view.rootImeVisible() == true }) {
+        view.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken, 0)
+    } }
+    val visible = WindowInsets.isImeVisible
+    LaunchedEffect(back, visible) { if (!visible) back.keyboardHidden() }
+    return back
+}
+
 private fun View.rootImeVisible(): Boolean? =
     ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime())
 
@@ -366,7 +398,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
     val focus = remember(request.owner) { FocusRequester() }
     val scroll = rememberLazyListState()
     val density = LocalDensity.current
-    val wide=surface.width/density.density >= 600
+    val wide=(surface.width/density.density).dp >= 600.dp.ofWindow()
     val showHints=wide && density.fontScale <= 1.3f
     val compact = with(density) { surface.height < 180.dp.toPx() }
     val padding = if(compact) 2.dp else 6.dp
@@ -384,7 +416,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
             Column(Modifier.weight(1f)) {
                 Text(heading ?: "Actions",color=PaletteTheme.ink,fontSize=15.sp,lineHeight=20.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.SemiBold,
                     maxLines=if(roomy) 2 else 3,overflow=TextOverflow.Ellipsis,modifier=Modifier.testTag("inline-menu-heading"))
-                if(roomy && heading != null && heading != "Actions") Text(request.noun.replaceFirstChar(Char::uppercase),color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=16.sp,maxLines=1)
+                if(roomy && heading != null && heading != "Actions" && request.noun == "actions") Text("Actions",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=16.sp,maxLines=1)
             }
             IconButton(onClick={ menus.dismiss() },modifier=Modifier.size(48.dp).semantics { contentDescription="Close ${request.noun}" }.testTag("inline-menu-close")) {
                 Glyph("close",PaletteTheme.secondary,20)
@@ -461,7 +493,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                         Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically) {
                         BasicTextField(menus.query,menus::search,singleLine=true,
                             textStyle=TextStyle(color=PaletteTheme.ink,fontSize=if(sheet) 15.sp else 13.sp,lineHeight=if(sheet) 20.sp else 18.sp),cursorBrush=SolidColor(PaletteTheme.accent),
-                            keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search,showKeyboardOnFocus=keyboardRequested),
+                            keyboardOptions=KeyboardOptions(autoCorrectEnabled=false,imeAction=ImeAction.Search,showKeyboardOnFocus=keyboardRequested),
                             keyboardActions=KeyboardActions(onSearch={ menus.activateSelected(request, opening) }),
                             modifier=Modifier.weight(1f).heightIn(min=48.dp).focusRequester(focus).testTag("inline-menu-search"),
                             decorationBox={ inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.CenterStart) {
@@ -478,7 +510,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                                 androidx.core.view.ViewCompat.getWindowInsetsController(view)?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
                             }
                         }, modifier=Modifier.size(48.dp).semantics {
-                            contentDescription=(if(imeVisible) "Hide " else "Show ") + request.noun.removeSuffix("s") + " search keyboard"
+                            contentDescription="${if(imeVisible) "Hide" else "Show"} ${request.noun.removeSuffix("s")} search keyboard"
                         }.testTag("inline-menu-keyboard")) {
                             Glyph(if(imeVisible) "keyboard-hide" else "keyboard",PaletteTheme.secondary,20)
                         }

@@ -13,6 +13,7 @@ import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
 import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.ViewCompat
@@ -171,8 +172,11 @@ class CalendarDeviceTest {
         assertEquals(tomorrow, java.time.Instant.ofEpochMilli(holiday.start).atZone(store.calendar.zone).toLocalDate())
         assertTrue(holiday.allDay)
 
+        compose.onNodeWithTag("calendar-search").assertAutoCorrect("Event search", false)
         compose.onNodeWithTag("calendar-search").performTextReplacement("standup"); compose.waitForIdle()
-        assertEquals(3, compose.onAllNodes(hasTestTagStartingWith("schedule-event:")).fetchSemanticsNodes().size)
+        // With the keyboard open, only the first rows are on screen.
+        for (standup in mine.filter { it.title == "Weekday standup" }) compose.onNodeWithTag("calendar-events").performScrollToNode(hasTestTag("schedule-${standup.id}"))
+        row("Planning").assertDoesNotExist(); row("Public holiday").assertDoesNotExist()
         compose.onNodeWithTag("calendar-search").performTextReplacement("zzz nothing"); compose.waitForIdle()
         compose.onNodeWithText("No matching events").assertIsDisplayed()
         compose.onNodeWithTag("calendar-search-clear").performClick()
@@ -275,6 +279,32 @@ class CalendarDeviceTest {
         compose.onNodeWithText("Turn on calendar").assertIsDisplayed()
     }
 
+    @Test fun b7_theAgendaCardSkipsTheMeetingRowAndOpensAnEvent() {
+        val work = calendar("Work"); val now = System.currentTimeMillis()
+        event(work, "On the meeting row", now + 10 * minute)
+        for (hour in 3L..6L) event(work, "Agenda $hour", now + hour * 60 * minute)
+        event(work, "Next month", now + 30 * 24 * 60 * minute)
+        turnOn(); reload()
+        val layout = store.widgets.layout
+        try {
+            compose.runOnUiThread { store.reset(); store.widgets.edit { WidgetLayout().add("agenda") } }; compose.waitForIdle()
+            assertEquals("On the meeting row", store.calendar.card?.title)
+            val card = compose.onNodeWithTag("widget-agenda")
+            fun spoken() = card.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
+            for (hour in 3..5) assertTrue(spoken(), spoken().contains("Agenda $hour, "))
+            assertTrue(spoken(), spoken().contains("Page 1 of 2"))
+            assertFalse(spoken(), spoken().contains("On the meeting row") || spoken().contains("Next month"))
+            // Actions reach an event on the other page too.
+            card.performTouchInput { longClick() }; compose.waitForIdle()
+            compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("widget-action-Open Agenda 6"))
+            compose.onNodeWithTag("widget-action-Open Agenda 6").performClick(); compose.waitForIdle()
+            assertEquals("calendar-event", store.dialog); assertEquals(find("Agenda 6").id, store.calendar.shown)
+            compose.runOnUiThread { store.reset() }; compose.waitForIdle()
+            card.performClick(); compose.waitForIdle()
+            assertEquals("calendar-event", store.dialog); assertEquals(find("Agenda 3").id, store.calendar.shown)
+        } finally { compose.runOnUiThread { store.reset(); store.widgets.edit { layout } } }
+    }
+
     @Test fun b6_theScheduleClosesTheKeyboardUntilItsFieldIsTapped() {
         fun keyboard() = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)!!.isVisible(WindowInsetsCompat.Type.ime())
         turnOn()
@@ -290,8 +320,4 @@ class CalendarDeviceTest {
         Thread.sleep(1000)
         assertTrue("the keyboard did not stay", keyboard())
     }
-}
-
-private fun hasTestTagStartingWith(prefix: String) = SemanticsMatcher("test tag starts with $prefix") {
-    it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }?.startsWith(prefix) == true
 }

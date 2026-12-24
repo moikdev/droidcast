@@ -450,13 +450,10 @@ class NativeInputCompatibilityDeviceTest {
             }
         }
         compose.onNodeWithTag("editor-title").assert(editableCharactersExactly(rows[1].title))
-        compose.onNodeWithTag("editor-body").assert(editableCharactersExactly(expectedBody))
+        ui { assertEquals(expectedBody, it.noteText()) }
         observe("same-turn-exact-title", "editor-title"); capture("same-turn-current-note")
         record.put("contract_completed", true)
     }
-
-    /** A long note is in the platform text field, which has no Compose text semantics. */
-    private fun longNoteText(activity: MainActivity) = activity.findViewById<android.widget.EditText>(R.id.note_text).text.toString()
 
     @Test fun largeDraftRestoresExactCharactersAfterRecreation() {
         contract("Owned unsaved 540000-unit multilingual draft survives recreation with exact title/body characters")
@@ -466,7 +463,7 @@ class NativeInputCompatibilityDeviceTest {
         compose.waitForIdle(); compose.activityRule.scenario.recreate(); compose.waitForIdle()
         compose.onNodeWithTag("editor-title").assert(editableCharactersExactly(ownedTitle))
         ui {
-            assertEquals(ownedBody, longNoteText(it))
+            assertEquals(ownedBody, it.noteText())
             assertEquals(ownedTitle, it.store.editorDraft("note").title)
             assertEquals(ownedBody, it.store.editorDraft("note").body)
             assertFalse(it.store.notes.any { note -> note.title == ownedTitle })
@@ -484,7 +481,7 @@ class NativeInputCompatibilityDeviceTest {
         ui { hook(it) }
         observe("recreated-title", "editor-title")
         val actualTitle = compose.onNodeWithTag("editor-title").fetchSemanticsNode().config[SemanticsProperties.EditableText]
-        var actualBody = ""; ui { actualBody = longNoteText(it) }
+        var actualBody = ""; ui { actualBody = it.noteText() }
         record.put("title_plain_exact", actualTitle.text == ownedTitle).put("title_annotated_exact", actualTitle == AnnotatedString(ownedTitle))
             .put("body_plain_exact", actualBody == ownedBody)
             .put("expected_body_length", ownedBody.length).put("expected_body_sha256", digest(ownedBody)).put("diagnostic_completed", true)
@@ -499,7 +496,7 @@ class NativeInputCompatibilityDeviceTest {
             ui { current ->
                 hooks.forEach { (activity, original, wrapper) -> if (activity.window.callback === wrapper) activity.window.callback = original }
                 current.store.reset()
-                current.store.noteDrafts.run { discard(open(null)) }
+                clearNoteDrafts(context)
             }
             restorePalettePreferences(context, palette)
             assertEquals(palette, context.getSharedPreferences("palette", Context.MODE_PRIVATE).all)

@@ -89,6 +89,7 @@ private fun LinkQuestion(question: CommandLinks.Question, focused: Boolean, unsa
             if (value.length > SHOWN) Text("Showing the first $SHOWN of ${value.length} characters.", color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         }
         val notes = when {
+            question.link.hasInput && question.command?.id == "new-note" -> listOf("This text goes into a new note, which saves itself. Droidcast asks every time a link brings text.")
             question.link.hasInput -> listOf("Droidcast only fills this text in. You decide what happens next. It asks every time a link brings text.")
             decision.mayAlwaysAllow -> listOf("Always allow lets any app or web page open this without asking. You can undo it in Settings, under General.")
             else -> listOf("Droidcast asks every time for this command.")

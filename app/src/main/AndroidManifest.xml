@@ -18,10 +18,12 @@
         <intent><action android:name="android.speech.RecognitionService"/></intent>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="*"/></intent>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:mimeType="*/*"/></intent>
         <intent><action android:name="android.intent.action.SEND"/><data android:mimeType="text/plain"/></intent>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
     </queries>
-    <application android:usesCleartextTraffic="false" android:theme="@style/AppTheme" android:label="Droidcast" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
+    <application android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security" android:theme="@style/AppTheme" android:label="Droidcast" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
         <meta-data android:name="dev.droidcast.BUILD_COMMIT" android:value="${buildCommit}"/>
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:excludeFromRecents="true" android:taskAffinity="" android:windowSoftInputMode="adjustResize">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -38,6 +40,11 @@
         <!-- Not exported: only Droidcast's own home screen shortcuts can start it. -->
         <activity android:name=".PinnedCommandActivity" android:exported="false" android:noHistory="true"
             android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay"/>
+        <!-- Enabled only while an AI provider is set up. -->
+        <activity-alias android:name=".AiShareActivity" android:targetActivity=".MainActivity" android:label="Ask AI" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.SEND"/><action android:name="android.intent.action.SEND_MULTIPLE"/><category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/><data android:mimeType="text/*"/><data android:mimeType="application/json"/></intent-filter>
+        </activity-alias>
         <activity android:name=".EmojiSelectionActivity" android:label="Replace with emoji" android:exported="true"
             android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/SettingsTheme"
             android:windowSoftInputMode="adjustResize">
@@ -60,6 +67,11 @@
             android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">
             <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER"/></intent-filter>
         </provider>
+        <!-- Enabled only while an AI provider is set up. -->
+        <activity android:name=".TextActionActivity" android:label="Edit with AI" android:enabled="false" android:exported="true"
+            android:excludeFromRecents="true" android:taskAffinity="" android:windowSoftInputMode="adjustResize">
+            <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+        </activity>
         <activity android:name=".SettingsActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="dev.tinycast.android.settings" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".AppPairActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="dev.tinycast.android.pair"
             android:theme="@style/SettingsTheme" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation|uiMode"/>

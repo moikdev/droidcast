@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun ReviewedTextScreen(store: PaletteStore, close: () -> Unit) {
+internal fun ReviewedTextScreen(store: PaletteStore, close: () -> Unit, run: (Command) -> Unit) {
     val flow = store.textReview ?: return
     val preview = store.extensions.reviewedText.preview
     var choosing by remember(flow) { mutableStateOf(false) }
@@ -23,7 +23,7 @@ internal fun ReviewedTextScreen(store: PaletteStore, close: () -> Unit) {
     }
     Shell("Review text", if (flow.origin == TextInputOrigin.SELECTION) "Selected text · choose where it goes." else "Shared text · choose where it goes.", close) {
         if (preview != null) {
-            Text("Nothing runs until you press Run. The chosen extension can use, save, or send this text.",
+            Text("Nothing uses this text until you choose where it goes. An extension or quicklink can use, save, or send it.",
                 color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
             Text("Preview", fontSize = 12.sp,
                 color = PaletteTheme.secondary, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
@@ -48,6 +48,11 @@ internal fun ReviewedTextScreen(store: PaletteStore, close: () -> Unit) {
             Button(onClick = { store.runTextCommand(flow, preview) }, enabled = flow.choice != null && store.extensions.busy == null && !store.backupBusy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp).testTag("text-input-run")) {
                 Text("Run with this text", fontSize = 14.sp, lineHeight = 21.sp)
+            }
+            QuicklinkTextButton(store, flow, preview, run)
+            if (store.ai.config != null) TextButton(onClick = { store.actOnReviewedText(flow, preview) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("text-input-ai")) {
+                Text("Fix, rewrite, translate or summarize…", fontSize = 14.sp, lineHeight = 21.sp)
             }
             TextButton(onClick = { store.saveReviewedClip(flow, preview) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("text-input-save-clip")) {

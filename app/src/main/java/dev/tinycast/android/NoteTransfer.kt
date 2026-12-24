@@ -79,7 +79,7 @@ internal object NoteFiles {
     /** Files that are already here are left out. A different note with the same name keeps its name and the new one gets a number. */
     fun plan(notes: List<SavedItem>, entries: List<Pair<String, Entry>>, problems: List<Problem>): Plan {
         val rejected = problems.toMutableList()
-        val known = notes.mapTo(HashSet()) { Entry(it.title, it.body) }
+        val known = notes.mapTo(HashSet()) { Entry(NoteTitles.display(it), it.body) }
         val names = notes.mapTo(HashSet()) { it.title.lowercase() }
         val added = ArrayList<SavedItem>()
         var duplicates = 0
@@ -157,13 +157,12 @@ internal class NoteTransfer(private val store: PaletteStore) {
     }.joinToString(" · ")
 
     fun exportNote(id: String?, uri: Uri?) {
-        val note = if (id == NoteDrafts.NEW) store.noteDrafts.open(null).let { SavedItem("", it.title, it.body) }
-            else store.notes.firstOrNull { it.id == id }?.let(store.noteDrafts::latest)
+        val note = id?.let(store.noteDrafts::latest)
         if (note == null) store.message = "This note was removed"
         else write(uri, "Note exported") { it.write(note.body.toByteArray(Charsets.UTF_8)) }
     }
     fun exportAll(uri: Uri?) {
-        val notes = store.notes.map(store.noteDrafts::latest)
+        val notes = store.notes.mapNotNull { store.noteDrafts.latest(it.id) }
         write(uri, if (notes.size == 1) "1 note exported" else "${notes.size} notes exported") { NoteFiles.zip(notes, it) }
     }
     private fun write(uri: Uri?, done: String, content: (OutputStream) -> Unit) {
@@ -198,14 +197,13 @@ internal class NoteDocuments(private val activity: ComponentActivity, private va
         val store = store()
         when (command.id) {
             // Many providers report Markdown as a generic file, so the name decides what is accepted.
+            "search-notes" -> store.filter("Notes")
             "import-notes" -> pick { importFiles.launch(arrayOf("text/*", "application/octet-stream")) }
             "export-notes" -> if (store.notes.isEmpty()) store.message = "There are no notes to export."
                 else pick { exportAll.launch("Droidcast notes ${LocalDate.now()}.zip") }
             "note-export" -> {
                 exporting = command.payload
-                val title = if (command.payload == NoteDrafts.NEW) store.noteDrafts.open(null).title
-                    else store.notes.firstOrNull { it.id == command.payload }?.let(store.noteDrafts::latest)?.title.orEmpty()
-                pick { exportNote.launch(NoteFiles.fileName(title) + ".md") }
+                pick { exportNote.launch(NoteFiles.fileName(store.noteDrafts.latest(command.payload)?.title.orEmpty()) + ".md") }
                 return true
             }
             "note-window" -> {
