@@ -72,7 +72,7 @@ private fun Choices(cancel: () -> Unit, label: String, tag: String, destructive:
     FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
         TextButton(cancel, Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
         Button(confirm, Modifier.heightIn(min = 48.dp).testTag(tag),
-            colors = if (destructive) ButtonDefaults.buttonColors(containerColor = Color(0xFFEBABAA)) else ButtonDefaults.buttonColors()) { Text(label) }
+            colors = if (destructive) ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive) else ButtonDefaults.buttonColors()) { Text(label) }
     }
 }
 
@@ -167,12 +167,12 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); keyboardRequested = true } }
                 .semantics { contentDescription = "Search calculator history" }.testTag("calc-history-search"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = keyboardRequested), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = keyboardRequested), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                     if (input.text.isEmpty()) Text("Search history…", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner()
                 } })
             SearchClearButton(input.text.isNotEmpty(), store, "calc-history-search-clear", { true }) { type(TextFieldValue("")) }
-            if (wide) SearchKeyboardButton(imeVisible, store to windowFocused, "calc-history-keyboard", focus, current = { menus.current == null }) { keyboardRequested = it }
+            if (wide) SearchKeyboardButton(imeVisible, store to windowFocused, "calc-history-keyboard", focus, searching, current = { menus.current == null }) { keyboardRequested = it }
         }
         HorizontalDivider(color = PaletteTheme.separator)
         if (results.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),

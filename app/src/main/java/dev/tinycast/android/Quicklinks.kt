@@ -94,6 +94,6 @@ internal fun LinkField(state: SnippetText, change: (String) -> Unit) {
     OutlinedTextField(state.value, { val edited = it.text != state.value.text; state.value = it; if (edited) change(it.text) },
         label = { Text("Link", fontSize = 12.sp) }, placeholder = { Text("https://example.com/search?q={query}", fontSize = 13.sp) },
         singleLine = true, shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
         modifier = Modifier.paletteFocusBookmark().fillMaxWidth().testTag("editor-body"))
 }

@@ -345,15 +345,15 @@ class TouchReadabilityDeviceTest {
         assertEquals("Only edit the owned audit note",noteId,compose.activity.store.editing?.id)
         touch("editor-title")
         compose.waitUntil(10000){imeVisible()}
-        inputFits("editor-title");target("inline-back");target("cancel-editor");target("save-editor")
-        assertFalse("Editor actions must not overlap",fullBounds("cancel-editor").overlaps(fullBounds("save-editor")))
+        inputFits("editor-title");target("inline-back");target("note-preview");target("note-menu")
+        assertFalse("Editor actions must not overlap",fullBounds("editor-title").overlaps(fullBounds("note-preview")))
         touch("editor-title");compose.onNodeWithTag("editor-title").assertIsFocused()
         compose.onNodeWithTag("editor-title").performTextReplacement("Touch audit saved note")
         if(context.resources.configuration.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
             context.resources.configuration.smallestScreenWidthDp<600)compose.waitUntil(10000){imeVisible()}
         inputFits("editor-title")
         capture("editor")
-        touch("save-editor")
+        touch("inline-back")
         compose.waitUntil(5000){compose.activity.store.notes.any { it.id==noteId && it.title=="Touch audit saved note" }}
         compose.onNodeWithTag("search").assertIsDisplayed()
     }

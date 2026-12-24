@@ -57,6 +57,8 @@ class ReadinessRegressionDeviceTest {
             if (hostClipboardRecovery) manager.resetClipboardForTest()
             else clipboard?.let(manager::setPrimaryClip) ?: manager.resetClipboardForTest()
         }
+        // A new note's draft now outlives its Activity, so it would reach the next test.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { clearNoteDrafts(context) }
         restorePalettePreferences(context, original)
         fixture?.deleteRecursively(); support?.deleteRecursively()
     }
@@ -142,15 +144,14 @@ class ReadinessRegressionDeviceTest {
             assertFalse("The previous selection must stay unpinned", rows[0].id in compose.activity.store.pins)
         }
     }
-    @Test fun unsavedNewNoteSurvivesActivityRecreation() {
+    @Test fun newNoteSurvivesActivityRecreation() {
         compose.activityRule.scenario.onActivity { it.execute(Command("new-note","New note","")) }
         compose.onNodeWithTag("editor-title").performTextReplacement("Audit unsaved note")
-        compose.onNodeWithTag("editor-body").performTextReplacement("Unsaved draft body 314159")
+        compose.runOnUiThread { compose.activity.noteField().setText("Unsaved draft body 314159") }
         compose.activityRule.scenario.recreate()
         checkWithCapture("new-note-recreated") {
             editable("editor-title","Audit unsaved note")
-            editable("editor-body","Unsaved draft body 314159")
-            assertFalse(compose.activity.store.notes.any { it.title=="Audit unsaved note" })
+            compose.runOnUiThread { assertEquals("Unsaved draft body 314159",compose.activity.noteText()) }
         }
         compose.activityRule.scenario.onActivity { key(it,KeyEvent.KEYCODE_S,KeyEvent.META_CTRL_ON) }
         compose.waitUntil(5000) { compose.activity.store.dialog==null }
@@ -408,24 +409,23 @@ class ReadinessRegressionDeviceTest {
         compose.waitForIdle()
         compose.activityRule.scenario.recreate()
         editable("editor-title", "Audit large draft")
-        val shown=compose.onNodeWithTag("editor-body").fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        val shown=compose.runOnUiThread { compose.activity.noteText() }
         assertEquals(text.length,shown.length); assertTrue("Exact large draft text", text==shown)
         assertFalse(compose.activity.store.notes.any { it.title=="Audit large draft" })
         capture("large-draft-recreated")
     }
-    @Test fun cancellingADraftDoesNotRestoreItInANewEditor() {
+    @Test fun leavingANoteSavesItAndTheNextNewNoteIsEmpty() {
         compose.activityRule.scenario.onActivity { it.execute(Command("new-note","New note","")) }
-        compose.onNodeWithTag("editor-title").performTextReplacement("Discard this audit draft")
+        compose.onNodeWithTag("editor-title").performTextReplacement("Left audit note")
         val back=compose.onNodeWithTag("inline-back").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
-        val abandoned=compose.activity.store.editorDraft("note")
         compose.activityRule.scenario.onActivity {
             assertTrue(back())
             it.execute(Command("new-note","New note",""))
-            assertNotSame("Same-turn reopening owns a fresh draft",abandoned,it.store.editorDraft("note"))
+            assertEquals("Same-turn reopening starts empty","",it.store.editorDraft("note").title)
         }
         editable("editor-title", "")
-        editable("editor-body", "")
-        assertFalse(compose.activity.store.notes.any { it.title=="Discard this audit draft" })
+        compose.runOnUiThread { assertEquals("",compose.activity.noteText()) }
+        assertEquals(1,compose.activity.store.notes.count { it.title=="Left audit note" })
     }
     @Test fun rapidExtensionListDownThenEnterRunsTheCurrentAction() {
         val id="audit-list-"+UUID.randomUUID()

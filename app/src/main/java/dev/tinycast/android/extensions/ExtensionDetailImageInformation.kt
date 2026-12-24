@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.PopupPositionProvider
+import dev.tinycast.android.InterfaceScale
 
 /** A persistent touch/keyboard tooltip, owned by one image in one document. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,7 +70,7 @@ internal fun DetailImageInformation(information: String, active: Boolean, modifi
     TooltipBox(position, state = state, enableUserInput = active, modifier = modifier, tooltip = {
         // A Popup has a different layout owner from the document. Its text
         // must not register with the document's SelectionContainer.
-        DisableSelection {
+        DisableSelection { InterfaceScale {
         RichTooltip(Modifier.widthIn(max = width).heightIn(max = height)
             .verticalScroll(rememberScrollState()).testTag("extension-image-information")) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -78,6 +79,6 @@ internal fun DetailImageInformation(information: String, active: Boolean, modifi
                     modifier = Modifier.heightIn(min = 48.dp).testTag("extension-image-information-close")) { Text("Close") }
             }
         }
-        }
+        } }
     }, content = content)
 }

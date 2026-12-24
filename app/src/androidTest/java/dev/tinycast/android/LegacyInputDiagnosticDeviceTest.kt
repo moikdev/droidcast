@@ -23,7 +23,7 @@ class LegacyInputDiagnosticDeviceTest {
     private val trace=JSONArray()
     private var callback:Window.Callback?=null
     @After fun cleanup() {
-        compose.activityRule.scenario.onActivity { callback?.let { original->it.window.callback=original };it.store.dialog=null }
+        compose.activityRule.scenario.onActivity { callback?.let { original->it.window.callback=original };it.store.dialog=null;clearNoteDrafts(it) }
     }
     private fun observe(label:String) {
         compose.waitForIdle()

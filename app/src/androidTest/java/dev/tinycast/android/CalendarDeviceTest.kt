@@ -1,0 +1,323 @@
+package dev.tinycast.android
+
+import android.Manifest
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.ClipboardManager
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Intent
+import android.net.Uri
+import android.provider.CalendarContract
+import android.provider.CalendarContract.Attendees
+import android.provider.CalendarContract.Calendars
+import android.provider.CalendarContract.Events
+import android.view.KeyEvent
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import java.util.TimeZone
+import java.util.regex.Pattern
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Assume.assumeFalse
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** Uses a local calendar of its own, written with the shell's identity because Droidcast itself can only read. */
+@OptIn(ExperimentalTestApi::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+@RunWith(AndroidJUnit4::class)
+class CalendarDeviceTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private val context = instrumentation.targetContext
+    private val resolver = context.contentResolver
+    private val account = "Droidcast test"
+    private val store get() = compose.activity.store
+    private val minute = 60_000L
+    private val granted get() = context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    @Before fun reset() { removeCalendars(); compose.runOnUiThread { store.reset() }; compose.waitForIdle() }
+    @After fun removeFixtures() = removeCalendars()
+
+    private fun <T> asShell(block: () -> T): T {
+        val automation = testAutomation()
+        automation.adoptShellPermissionIdentity(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
+        try { return block() } finally { automation.dropShellPermissionIdentity() }
+    }
+    private fun sync(uri: Uri) = uri.buildUpon().appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
+        .appendQueryParameter(Calendars.ACCOUNT_NAME, account).appendQueryParameter(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL).build()
+    private fun removeCalendars() { asShell { resolver.delete(sync(Calendars.CONTENT_URI), "${Calendars.ACCOUNT_NAME} = ?", arrayOf(account)) } }
+    private fun calendar(name: String): Long = asShell {
+        ContentUris.parseId(resolver.insert(sync(Calendars.CONTENT_URI), ContentValues().apply {
+            put(Calendars.ACCOUNT_NAME, account); put(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL); put(Calendars.NAME, name)
+            put(Calendars.CALENDAR_DISPLAY_NAME, name); put(Calendars.CALENDAR_COLOR, 0xFF4E8F5C.toInt()); put(Calendars.VISIBLE, 1); put(Calendars.SYNC_EVENTS, 1)
+            put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER); put(Calendars.OWNER_ACCOUNT, "me@example.com")
+        })!!)
+    }
+    private fun event(calendar: Long, title: String, start: Long, minutes: Long = 30, extra: ContentValues.() -> Unit = {}): Long = asShell {
+        ContentUris.parseId(resolver.insert(sync(Events.CONTENT_URI), ContentValues().apply {
+            put(Events.CALENDAR_ID, calendar); put(Events.TITLE, title); put(Events.DTSTART, start); put(Events.DTEND, start + minutes * minute)
+            put(Events.EVENT_TIMEZONE, TimeZone.getDefault().id); extra()
+        })!!)
+    }
+    private fun guest(event: Long, name: String, email: String, status: Int, relationship: Int = Attendees.RELATIONSHIP_ATTENDEE) = asShell {
+        resolver.insert(Attendees.CONTENT_URI, ContentValues().apply {
+            put(Attendees.EVENT_ID, event); put(Attendees.ATTENDEE_NAME, name); put(Attendees.ATTENDEE_EMAIL, email)
+            put(Attendees.ATTENDEE_STATUS, status); put(Attendees.ATTENDEE_RELATIONSHIP, relationship); put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
+        })
+    }
+
+    private fun search(text: String) { compose.onNodeWithTag("search").performTextReplacement(text); compose.waitForIdle() }
+    private fun openSchedule() { search("My schedule"); compose.onNodeWithTag("result-calendar-schedule").performClick(); compose.waitForIdle() }
+    /** Granting is the platform's part; turning the feature on still goes through Droidcast's own page. */
+    private fun turnOn() {
+        if (!granted) testAutomation().grantRuntimePermission(context.packageName, Manifest.permission.READ_CALENDAR)
+        openSchedule()
+        if (store.calendar.access != CalendarAccess.GRANTED) compose.onNodeWithTag("calendar-allow").performClick()
+        compose.waitUntil(10_000) { store.calendar.loaded }
+        compose.waitForIdle()
+        assertEquals(CalendarAccess.GRANTED, store.calendar.access)
+    }
+    private fun reload() {
+        val before = store.calendar.now
+        compose.runOnUiThread { store.calendar.refresh(false) }
+        compose.waitUntil(10_000) { store.calendar.now > before }
+        compose.waitForIdle()
+    }
+    private fun find(title: String) = store.calendar.events.first { it.title == title }
+    private fun row(title: String) = compose.onNodeWithTag("schedule-${find(title).id}")
+
+    /** Runs [block] with matching launches captured instead of opened. */
+    private fun launched(action: String, block: () -> Unit): Intent {
+        val intents = ArrayList<Intent>()
+        val monitor = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent) = if (intent.action == action) { intents += intent; Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null) } else null
+        }
+        instrumentation.addMonitor(monitor)
+        try { block(); compose.waitUntil(5000) { intents.isNotEmpty() } } finally { instrumentation.removeMonitor(monitor) }
+        return intents.single()
+    }
+
+    @Test fun a1_accessIsAskedOnlyFromTheCalendarPageAndRefusalsAreExplained() {
+        assumeFalse("Needs a fresh install", granted)
+        assertNull(store.calendar.card)
+        openSchedule()
+        compose.onNodeWithText("Event details stay in memory.", substring = true).assertIsDisplayed()
+        assertFalse(device.hasObject(By.pkg(Pattern.compile(".*permissioncontroller"))))
+        fun refuse() {
+            compose.onNodeWithTag("calendar-allow").performClick()
+            val button = device.wait(Until.findObject(By.res(Pattern.compile(".*:id/permission_deny(_and_dont_ask_again)?_button"))), 10_000)
+            assertNotNull("Android's request did not open", button)
+            button.click()
+            compose.waitUntil(10_000) { compose.activity.hasWindowFocus() }
+            compose.waitForIdle()
+        }
+        refuse()
+        assertEquals(CalendarAccess.DENIED, store.calendar.access)
+        compose.onNodeWithText("Ask again").assertIsDisplayed()
+        refuse()
+        assertEquals(CalendarAccess.BLOCKED, store.calendar.access)
+        compose.onNodeWithText("Android won’t ask again.", substring = true).assertIsDisplayed()
+        compose.onNodeWithTag("calendar-allow").assertDoesNotExist()
+        assertEquals(Uri.parse("package:${context.packageName}"),
+            launched(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS) { compose.onNodeWithTag("calendar-app-settings").performClick() }.data)
+        // The other calendar commands lead to the same page, and creating an event never needs the permission.
+        compose.runOnUiThread { store.reset() }
+        search("Join next meeting"); compose.onNodeWithTag("result-calendar-join").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("calendar-status").assertIsDisplayed()
+        compose.runOnUiThread { store.reset() }
+        search("Create event")
+        assertEquals(Events.CONTENT_URI, launched(Intent.ACTION_INSERT) { compose.onNodeWithTag("result-calendar-create").performClick() }.data)
+    }
+
+    @Test fun b1_theScheduleShowsWhatIsHappeningAndNothingCancelledOrDeclined() {
+        val work = calendar("Work"); val other = calendar("Family")
+        val soon = System.currentTimeMillis() + 30 * minute
+        event(work, "Planning", soon) { put(Events.EVENT_LOCATION, "Room 4") }
+        event(work, "Called off", soon) { put(Events.STATUS, Events.STATUS_CANCELED) }
+        val declined = event(work, "Not going", soon)
+        guest(declined, "Me", "me@example.com", Attendees.ATTENDEE_STATUS_DECLINED)
+        event(other, "Dentist", soon + 60 * minute)
+        event(work, "Finished", System.currentTimeMillis() - 90 * minute)
+        event(work, "Travel", System.currentTimeMillis() - 26 * 60 * minute, 60 * 48)
+        val tomorrow = java.time.LocalDate.now().plusDays(1)
+        val utc = tomorrow.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        event(work, "Public holiday", utc, 24 * 60) { put(Events.ALL_DAY, 1); put(Events.EVENT_TIMEZONE, "UTC") }
+        val series = event(work, "Weekday standup", soon) { remove(Events.DTEND); put(Events.DURATION, "PT15M"); put(Events.RRULE, "FREQ=DAILY;COUNT=4")
+            // The provider only matches exceptions to a series that has been synced.
+            put(Events._SYNC_ID, "series") }
+        asShell { resolver.insert(ContentUris.withAppendedId(Events.CONTENT_EXCEPTION_URI, series), ContentValues().apply {
+            put(Events.ORIGINAL_INSTANCE_TIME, soon + 24 * 60 * minute); put(Events.STATUS, Events.STATUS_CANCELED)
+        }) }
+        turnOn(); reload()
+        val mine = store.calendar.events.filter { it.calendarName in setOf("Work", "Family") }
+        assertEquals(setOf("Planning", "Dentist", "Travel", "Public holiday", "Weekday standup"), mine.map { it.title }.toSet())
+        assertEquals("one of four occurrences was cancelled", 3, mine.count { it.title == "Weekday standup" })
+        val holiday = find("Public holiday")
+        assertEquals(tomorrow, java.time.Instant.ofEpochMilli(holiday.start).atZone(store.calendar.zone).toLocalDate())
+        assertTrue(holiday.allDay)
+
+        compose.onNodeWithTag("calendar-search").assertAutoCorrect("Event search", false)
+        compose.onNodeWithTag("calendar-search").performTextReplacement("standup"); compose.waitForIdle()
+        // With the keyboard open, only the first rows are on screen.
+        for (standup in mine.filter { it.title == "Weekday standup" }) compose.onNodeWithTag("calendar-events").performScrollToNode(hasTestTag("schedule-${standup.id}"))
+        row("Planning").assertDoesNotExist(); row("Public holiday").assertDoesNotExist()
+        compose.onNodeWithTag("calendar-search").performTextReplacement("zzz nothing"); compose.waitForIdle()
+        compose.onNodeWithText("No matching events").assertIsDisplayed()
+        compose.onNodeWithTag("calendar-search-clear").performClick()
+
+        // Turning a calendar off removes its events here and in search, without another read.
+        val family = store.calendar.calendars.first { it.name == "Family" }
+        compose.onNodeWithTag("calendar-choose").performClick()
+        compose.onNodeWithTag("calendar-switch-${family.id}").performScrollTo().assertIsOn().performClick().assertIsOff()
+        compose.onNodeWithTag("inline-back").performClick(); compose.waitForIdle()
+        assertTrue(store.calendar.events.none { it.title == "Dentist" })
+        compose.runOnUiThread { store.reset() }; search("dentist")
+        assertTrue(store.results().none { it.kind == Kind.EVENT })
+        search("planning")
+        assertEquals("Planning", store.results().first().title)
+    }
+
+    @Test fun b2_detailsShowOneOccurrenceAndCopyIt() {
+        val work = calendar("Work")
+        val start = System.currentTimeMillis() + 90 * minute
+        val id = event(work, "Budget review", start) {
+            put(Events.EVENT_LOCATION, "Room 4, https://acme.webex.com/acme/j.php?MTID=m1")
+            put(Events.DESCRIPTION, "<p>Bring <b>numbers</b></p><ul><li>One</li></ul>")
+        }
+        guest(id, "Budi", "budi@example.com", Attendees.ATTENDEE_STATUS_TENTATIVE)
+        guest(id, "Sari", "sari@example.com", Attendees.ATTENDEE_STATUS_ACCEPTED, Attendees.RELATIONSHIP_ORGANIZER)
+        turnOn(); reload()
+        compose.onNodeWithTag("calendar-search").performTextReplacement("budget"); compose.waitForIdle()
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        compose.waitUntil(5000) { store.dialog == "calendar-event" }
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("event-notes").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("event-notes").assertTextEquals("Bring numbers\n• One")
+        compose.onNodeWithText("Sari · Organizer · Accepted").assertExists()
+        compose.onNodeWithText("Budi · Maybe").assertExists()
+        compose.onNodeWithTag("event-copy").performClick()
+        compose.waitUntil(5000) { store.message == "Copied to clipboard" }
+        var copied = ""
+        compose.runOnUiThread { copied = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString() }
+        assertEquals(listOf("Budget review", store.calendar.text().full(find("Budget review")), "Room 4, https://acme.webex.com/acme/j.php?MTID=m1", "https://acme.webex.com/acme/j.php?MTID=m1"), copied.lines())
+        // Deleting it elsewhere is noticed on the next read.
+        asShell { resolver.delete(ContentUris.withAppendedId(Events.CONTENT_URI, id), null, null) }
+        reload()
+        compose.onNodeWithTag("event-missing").assertTextEquals("This event is no longer available.")
+        compose.onNodeWithTag("event-copy").assertDoesNotExist()
+        compose.onNodeWithTag("inline-back").performClick()
+        assertEquals("calendar", store.dialog)
+    }
+
+    @Test fun b3_aMeetingAboutToStartLeadsThePaletteAndJoins() {
+        val work = calendar("Work")
+        event(work, "Untrusted", System.currentTimeMillis() + minute) { put(Events.DESCRIPTION, "https://zoom.us.evil.example/j/42 http://zoom.us/j/42") }
+        event(work, "Design sync", System.currentTimeMillis() + 3 * minute) { put(Events.DESCRIPTION, "Join Zoom Meeting\nhttps://us02web.zoom.us/j/8901234567?pwd=abc") }
+        turnOn(); reload()
+        assertNull(find("Untrusted").link)
+        compose.runOnUiThread { store.reset() }; compose.waitForIdle()
+        val card = store.results().first()
+        assertEquals("Design sync", card.title); assertEquals(find("Design sync").id, card.id)
+        compose.onNodeWithTag("result-${card.id}").assertIsDisplayed()
+        compose.runOnUiThread { store.togglePin(card.id); store.used(card.id) }
+        assertFalse(card.id in store.pins); assertFalse(card.id in store.usage)
+        // The highlight stays on the same command when the row goes away.
+        val held = store.results()[2].id
+        compose.runOnUiThread { store.selected = 2 }; compose.waitForIdle()
+        compose.runOnUiThread { store.calendar.setOn(store.calendar.calendars.first { it.id == work }, false) }
+        assertEquals(held, store.results()[store.selected].id)
+        compose.runOnUiThread { store.calendar.setOn(store.calendar.calendars.first { it.id == work }, true); store.selected = 0 }
+        compose.waitForIdle()
+        compose.onNodeWithTag("primary-action", useUnmergedTree = true).assertExists()
+        val intent = launched(Intent.ACTION_VIEW) { compose.onNodeWithTag("result-${card.id}").performClick() }
+        assertEquals("https://us02web.zoom.us/j/8901234567?pwd=abc", intent.dataString)
+    }
+
+    @Test fun b4_joinNextMeetingOpensTheRunningCall() {
+        val work = calendar("Work")
+        event(work, "Workshop", System.currentTimeMillis() - 40 * minute, 120) { put(Events.EVENT_LOCATION, "https://meet.google.com/abc-defg-hij") }
+        turnOn()
+        compose.runOnUiThread { store.reset() }
+        search("Join next meeting")
+        val intent = launched(Intent.ACTION_VIEW) { compose.onNodeWithTag("result-calendar-join").performClick() }
+        assertEquals("https://meet.google.com/abc-defg-hij", intent.dataString)
+    }
+
+    @Test fun b5_eventContentStaysOutOfStorageAndTurningOffForgetsIt() {
+        val work = calendar("Work")
+        event(work, "Secret plan 8831", System.currentTimeMillis() + 30 * minute) { put(Events.EVENT_LOCATION, "Hidden place 8831 https://zoom.us/j/8831") }
+        turnOn(); reload()
+        row("Secret plan 8831").performClick(); compose.waitForIdle()
+        compose.runOnUiThread { store.reset() }; search("secret plan")
+        assertEquals("Secret plan 8831", store.results().first().title)
+        compose.runOnUiThread { compose.activity.execute(store.results().first()) }
+        val files = context.dataDir.walkTopDown().filter { it.isFile && it.length() < 5_000_000 }.filter { "8831" in it.readText(Charsets.ISO_8859_1) }.toList()
+        assertEquals(emptyList<java.io.File>(), files)
+        assertFalse("8831" in BackupCodec.encode(store.backupSnapshot(), BackupCategory.entries.toSet()))
+
+        compose.runOnUiThread { store.reset() }
+        openSchedule()
+        compose.onNodeWithTag("calendar-choose").performClick()
+        compose.onNodeWithTag("calendar-off").performScrollTo().performClick(); compose.waitForIdle()
+        assertTrue(store.calendar.events.isEmpty()); assertNull(store.calendar.card)
+        openSchedule()
+        compose.onNodeWithText("Turn on calendar").assertIsDisplayed()
+    }
+
+    @Test fun b7_theAgendaCardSkipsTheMeetingRowAndOpensAnEvent() {
+        val work = calendar("Work"); val now = System.currentTimeMillis()
+        event(work, "On the meeting row", now + 10 * minute)
+        for (hour in 3L..6L) event(work, "Agenda $hour", now + hour * 60 * minute)
+        event(work, "Next month", now + 30 * 24 * 60 * minute)
+        turnOn(); reload()
+        val layout = store.widgets.layout
+        try {
+            compose.runOnUiThread { store.reset(); store.widgets.edit { WidgetLayout().add("agenda") } }; compose.waitForIdle()
+            assertEquals("On the meeting row", store.calendar.card?.title)
+            val card = compose.onNodeWithTag("widget-agenda")
+            fun spoken() = card.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
+            for (hour in 3..5) assertTrue(spoken(), spoken().contains("Agenda $hour, "))
+            assertTrue(spoken(), spoken().contains("Page 1 of 2"))
+            assertFalse(spoken(), spoken().contains("On the meeting row") || spoken().contains("Next month"))
+            // Actions reach an event on the other page too.
+            card.performTouchInput { longClick() }; compose.waitForIdle()
+            compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("widget-action-Open Agenda 6"))
+            compose.onNodeWithTag("widget-action-Open Agenda 6").performClick(); compose.waitForIdle()
+            assertEquals("calendar-event", store.dialog); assertEquals(find("Agenda 6").id, store.calendar.shown)
+            compose.runOnUiThread { store.reset() }; compose.waitForIdle()
+            card.performClick(); compose.waitForIdle()
+            assertEquals("calendar-event", store.dialog); assertEquals(find("Agenda 3").id, store.calendar.shown)
+        } finally { compose.runOnUiThread { store.reset(); store.widgets.edit { layout } } }
+    }
+
+    @Test fun b6_theScheduleClosesTheKeyboardUntilItsFieldIsTapped() {
+        fun keyboard() = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)!!.isVisible(WindowInsetsCompat.Type.ime())
+        turnOn()
+        compose.runOnUiThread { store.reset() }; compose.waitForIdle()
+        compose.runOnUiThread { WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).show(WindowInsetsCompat.Type.ime()) }
+        compose.waitUntil(10_000) { keyboard() }
+        openSchedule()
+        compose.waitUntil(5000) { !keyboard() }
+        Thread.sleep(1000)
+        assertFalse("the keyboard came back", keyboard())
+        compose.onNodeWithTag("calendar-search").performClick()
+        compose.waitUntil(5000) { keyboard() }
+        Thread.sleep(1000)
+        assertTrue("the keyboard did not stay", keyboard())
+    }
+}

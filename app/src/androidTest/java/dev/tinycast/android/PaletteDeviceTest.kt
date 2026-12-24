@@ -41,6 +41,36 @@ class PaletteDeviceTest {
     private fun search(text: String) { compose.onNodeWithTag("search").performTextReplacement(text); compose.waitForIdle() }
     private fun key(code: Int, ctrl: Boolean = false) { device.pressKeyCode(code, if (ctrl) KeyEvent.META_CTRL_ON else 0); compose.waitForIdle() }
 
+    // Command names, aliases and links are not prose, so the keyboard must not rewrite them.
+    @Test fun searchesAliasesAndLinksAreNotAutocorrected() {
+        fun check(tag: String, scroll: Boolean = false, autoCorrect: Boolean = false) {
+            val field = compose.onNodeWithTag(tag)
+            if (scroll) field.performScrollTo()
+            field.assertAutoCorrect(tag, autoCorrect)
+        }
+        fun open(id: String, title: String) { compose.activityRule.scenario.onActivity { it.execute(Command(id, title, "")) }; compose.waitForIdle() }
+        check("search")
+        open("new-link", "Create a quicklink")
+        check("editor-title", scroll = true, autoCorrect = true)
+        check("editor-body", scroll = true); check("editor-alias", scroll = true)
+        // Notes are prose and keep it.
+        open("new-note", "Create a note")
+        check("editor-title", scroll = true, autoCorrect = true); check("editor-body", scroll = true, autoCorrect = true)
+        compose.activityRule.scenario.onActivity { it.store.editing = SavedItem("links:probe", "Docs", "https://example.com/?q={query}"); it.store.dialog = "link-query" }
+        check("link-query-field")
+        compose.activityRule.scenario.onActivity { it.store.editing = null; it.store.actionCommand = it.store.command("calculator"); it.store.dialog = "alias" }
+        check("alias-field")
+        open("emoji", "Search emoji"); check("emoji-search")
+        open("extensions", "Raycast Store"); check("store-search")
+        compose.activityRule.scenario.onActivity { it.store.dialog = null }
+        search("Calculator")
+        key(KeyEvent.KEYCODE_K, true)
+        check("inline-menu-search")
+    }
+    @Test fun splitWordStillFindsTheCommand() {
+        search("Create a quick link")
+        assertEquals("new-link", compose.activity.store.results().first().id)
+    }
     @Test fun discoversRealInstalledApps() {
         compose.waitUntil(15000) { compose.activity.store.apps.isNotEmpty() }
         search("@settings")
@@ -58,13 +88,13 @@ class PaletteDeviceTest {
     @Test fun keyboardCreatesAndSavesNote() {
         key(KeyEvent.KEYCODE_N, true)
         compose.onNodeWithTag("editor-title").performTextReplacement("Device test note")
-        compose.onNodeWithTag("editor-body").performTextReplacement("Written on the Android tablet.")
+        compose.runOnUiThread { compose.activity.noteField().setText("Written on the Android tablet.") }
         key(KeyEvent.KEYCODE_S, true)
         compose.onNodeWithTag("editor-title").assertDoesNotExist()
         search("#Device test note")
         compose.onAllNodesWithText("Device test note", useUnmergedTree = true)[0].assertIsDisplayed()
-        compose.onNodeWithTag("result-${compose.activity.store.notes.first { it.title == "Device test note" }.id}").performClick()
-        compose.onNodeWithTag("editor-body").assertTextContains("Written on the Android tablet.")
+        compose.onNodeWithTag("result-${compose.activity.store.notes.first { it.title == "Device test note" }.id}").performClick(); compose.waitForIdle()
+        compose.runOnUiThread { assertEquals("Written on the Android tablet.", compose.activity.noteText()) }
         key(KeyEvent.KEYCODE_ESCAPE)
     }
     @Test fun quicklinkCreationAndArgumentEncoding() {

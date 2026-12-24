@@ -15,6 +15,9 @@ import java.util.Locale
 internal object TemplateEngine {
     const val DEFAULT_ARGUMENT = "Argument"
     const val MAX_OUTPUT = 262_144
+    /** Every field and choice is drawn at once, so an imported template cannot ask for thousands. */
+    const val MAX_ARGUMENTS = 40
+    const val MAX_CHOICES = 200
     private const val MAX_SEGMENTS = 20_000
     private const val MAX_TOKEN = 1024
     private const val MAX_DEPTH = 5
@@ -32,7 +35,9 @@ internal object TemplateEngine {
         val makeUuid: () -> String,
         /** Patterns honoring the device's 12/24-hour setting; null uses the locale's own style. */
         val timePattern: String? = null,
-        val dateTimePattern: String? = null
+        val dateTimePattern: String? = null,
+        /** For templates that are a URI: no inserted value can add or end one of its parts. */
+        val percentEncodeValues: Boolean = false
     )
 
     /** One field to fill in. It is optional only when every occurrence carries a default. */
@@ -43,7 +48,9 @@ internal object TemplateEngine {
         val readsSelection: Boolean, val readsClipboard: Boolean
     )
 
-    class TooLarge : IllegalArgumentException("It expands to more text than Droidcast can copy. Shorten it or the snippets it includes.")
+    open class TooLarge(message: String = "It expands to more text than Droidcast can copy. Shorten it or the snippets it includes.") :
+        IllegalArgumentException(message)
+    class TooManyFields : TooLarge("It asks for too many values. Use up to $MAX_ARGUMENTS arguments and $MAX_CHOICES choices, including the snippets it includes.")
 
     /** Expands a saved snippet, resolving `{snippet:…}` against the other saved snippets. */
     fun expand(item: SavedItem, snippets: List<SavedItem>, context: Context, values: Map<String, String> = emptyMap()): Result =
@@ -106,6 +113,7 @@ internal object TemplateEngine {
         private val missing = LinkedHashSet<String>()
         private var readsSelection = false
         private var readsClipboard = false
+        private var choices = 0
         private var segments = 0
 
         fun run(text: String, id: String?): Result {
@@ -113,11 +121,15 @@ internal object TemplateEngine {
             return Result(output.toString(), cursor, arguments.values.toList(), missing.toList(), readsSelection, readsClipboard)
         }
         /** Encoding comes last, so `uppercase` cannot rewrite the escapes. */
-        private fun modify(value: String, modifiers: List<Modifier>) = applyModifiers(value,
+        private fun modify(value: String, modifiers: List<Modifier>) = applyModifiers(value, context.locale,
             if (encode && Modifier.RAW !in modifiers && Modifier.PERCENT_ENCODE !in modifiers) modifiers + Modifier.PERCENT_ENCODE else modifiers)
         private fun append(value: String) {
             if (output.length + value.length > MAX_OUTPUT) throw TooLarge()
             output.append(value)
+        }
+        private fun insert(value: String, modifiers: List<Modifier>) {
+            val text = modify(value, modifiers)
+            append(if (context.percentEncodeValues && Modifier.PERCENT_ENCODE !in modifiers) percentEncode(text) else text)
         }
         private fun expand(items: List<Segment>, visited: Set<String>, depth: Int) {
             for (segment in items) {
@@ -125,16 +137,19 @@ internal object TemplateEngine {
                 if (++segments > MAX_SEGMENTS) throw TooLarge()
                 when (segment) {
                     is Segment.Literal -> append(segment.text)
-                    is Segment.Clipboard -> { readsClipboard = true; append(modify(context.clipboard(segment.offset), segment.modifiers)) }
-                    is Segment.Selection -> { readsSelection = true; append(modify(context.selection, segment.modifiers)) }
-                    is Segment.Moment -> append(format(segment.token)?.let { modify(it, segment.modifiers) } ?: segment.source)
-                    is Segment.Uuid -> append(modify(context.makeUuid(), segment.modifiers))
+                    is Segment.Clipboard -> { readsClipboard = true; insert(context.clipboard(segment.offset), segment.modifiers) }
+                    is Segment.Selection -> { readsSelection = true; insert(context.selection, segment.modifiers) }
+                    is Segment.Moment -> format(segment.token)?.let { insert(it, segment.modifiers) } ?: append(segment.source)
+                    is Segment.Uuid -> insert(context.makeUuid(), segment.modifiers)
                     is Segment.Field -> {
                         val known = arguments[segment.name]
+                        if (known == null && arguments.size == MAX_ARGUMENTS) throw TooManyFields()
+                        if (known?.options.isNullOrEmpty()) choices += segment.options.size
+                        if (choices > MAX_CHOICES) throw TooManyFields()
                         arguments[segment.name] = Argument(segment.name, known?.options?.ifEmpty { null } ?: segment.options,
                             known?.default ?: segment.default, (known?.required ?: false) || segment.default == null)
                         val value = values[segment.name] ?: segment.default
-                        if (value != null) append(modify(value, segment.modifiers))
+                        if (value != null) insert(value, segment.modifiers)
                         else { missing += segment.name; append(segment.source) }
                     }
                     Segment.Cursor -> if (cursor == null) cursor = output.length
@@ -171,12 +186,12 @@ internal object TemplateEngine {
         }.getOrNull()
     }
 
-    private fun applyModifiers(value: String, modifiers: List<Modifier>): String = modifiers.fold(value) { text, modifier ->
+    private fun applyModifiers(value: String, locale: Locale, modifiers: List<Modifier>): String = modifiers.fold(value) { text, modifier ->
         // Escaping can grow text sixfold per step, so a chain is bounded before each one.
         if (text.length > MAX_OUTPUT) throw TooLarge()
         when (modifier) {
-            Modifier.UPPERCASE -> text.uppercase()
-            Modifier.LOWERCASE -> text.lowercase()
+            Modifier.UPPERCASE -> text.uppercase(locale)
+            Modifier.LOWERCASE -> text.lowercase(locale)
             Modifier.TRIM -> text.trim()
             Modifier.PERCENT_ENCODE -> percentEncode(text)
             Modifier.JSON_STRINGIFY -> jsonEscape(text)

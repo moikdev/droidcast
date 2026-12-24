@@ -24,7 +24,9 @@ internal class RecentDocumentGrants(
         }
     },
     private val releaseRead: (Uri) -> Unit = {
-        resolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Only the settings file takes write access. It still needs to read the same document.
+        if (resolver.persistedUriPermissions.none { grant -> grant.uri == it && grant.isWritePermission })
+            resolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 ) {
     companion object {

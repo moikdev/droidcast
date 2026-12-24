@@ -4,6 +4,7 @@ package dev.tinycast.android
 
 import android.os.Build
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.view.ViewTreeObserver
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
@@ -56,13 +57,13 @@ internal data class PaletteChoice(val id: String, val label: String, val checked
                                   val shortcut: List<String> = emptyList(), val icon: String? = null,
                                   val separator: Boolean = false, val chord: KeyChord? = null,
                                   val labelLines: Int = 3, val activateBeforeDismiss: Boolean = false,
-                                  val isCurrent: () -> Boolean = { true },
+                                  val isCurrent: () -> Boolean = { true }, val iconContent: (@Composable () -> Unit)? = null,
                                   val activate: () -> Unit)
 
 /** One menu owned by this activity's existing palette surface, never a new window. */
-internal class PaletteMenus {
+internal class PaletteMenus(private val view: View? = null) {
     class Request(val owner: Any, val choices: State<List<PaletteChoice>>, val anchor: State<Rect?>,
-                  val title: State<String?>, val dismiss: State<() -> Unit>, val returnFocus: State<FocusRequester?>, val searchable: Boolean)
+                  val title: State<String?>, val dismiss: State<() -> Unit>, val returnFocus: State<FocusRequester?>, val searchable: Boolean, val noun: String = "actions")
     var current by mutableStateOf<Request?>(null); private set
     var activation by mutableStateOf<Any?>(null); private set
     var surface by mutableStateOf<Rect?>(null)
@@ -82,6 +83,7 @@ internal class PaletteMenus {
     }
     var selectedId by mutableStateOf<String?>(null); private set
     var query by mutableStateOf(TextFieldValue("")); private set
+    private fun converting() = view?.let { query.isConverting(it) } ?: (query.composition != null)
     fun choices(): List<PaletteChoice> {
         val words=query.text.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }
         return current?.choices?.value.orEmpty().filter { choice -> words.all { choice.label.contains(it,true) } }
@@ -138,7 +140,7 @@ internal class PaletteMenus {
         }
     }
     fun activateSelected(request: Request, opening: Any? = activation) {
-        if (current !== request || opening == null || activation !== opening || query.composition != null) return
+        if (current !== request || opening == null || activation !== opening || converting()) return
         val enabled = choices().filter { it.enabled }
         (enabled.firstOrNull { it.id == selectedId } ?: enabled.firstOrNull())?.let { choose(request, opening, it) }
     }
@@ -172,7 +174,7 @@ internal class PaletteMenus {
         // A disabled accelerator still owns its chord. Falling through to Enter
         // would activate a different selected row (for example Copy Answer).
         val shortcut=request.choices.value.firstOrNull { it.chord!=null && it.chord==chord }
-        if(shortcut!=null && event.action==KeyEvent.ACTION_DOWN && query.composition==null) {
+        if(shortcut!=null && event.action==KeyEvent.ACTION_DOWN && !converting()) {
             claimPress(event)
             if(shortcut.enabled && event.repeatCount==0) choose(shortcut.id)
             return true
@@ -182,7 +184,7 @@ internal class PaletteMenus {
                 KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_NUMPAD_ENTER,KeyEvent.KEYCODE_DPAD_CENTER,KeyEvent.KEYCODE_ESCAPE)
             val toggle=(event.isCtrlPressed xor event.isMetaPressed) && !event.isAltPressed && !event.isShiftPressed && event.keyCode==KeyEvent.KEYCODE_K
             if(!navigation && !toggle) return false
-            if(query.composition!=null && event.keyCode != KeyEvent.KEYCODE_ESCAPE) return false
+            if(event.keyCode != KeyEvent.KEYCODE_ESCAPE && converting()) return false
             if(toggle && event.action==KeyEvent.ACTION_DOWN) { claimPress(event); if(event.repeatCount==0) dismiss(); return true }
         }
         if (event.action != KeyEvent.ACTION_DOWN) return !request.searchable
@@ -215,7 +217,8 @@ internal val LocalPaletteMenus = staticCompositionLocalOf<PaletteMenus> { error(
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier, openChanged: (Boolean) -> Unit = {}, contextEpoch: Any? = null, feedback: Boolean = false, content: @Composable () -> Unit) {
-    val menus = remember { PaletteMenus() }
+    val ownerView = LocalView.current
+    val menus = remember { PaletteMenus(ownerView) }
     val snackbar = remember { SnackbarHostState() }
     val message = if(feedback) store.message else null
     LaunchedEffect(message) {
@@ -225,7 +228,7 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
         }
     }
     val changed by rememberUpdatedState(openChanged)
-    val ownerView = LocalView.current
+    val keyboardBack = rememberKeyboardBack()
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     var restore by remember { mutableStateOf(false) }
     DisposableEffect(store, menus) {
@@ -266,8 +269,7 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
                         if (store.dialog == "emoji") store.emoji.query.length else store.query.length)
                     // The platform can deliver Back to the activity while the IME
                     // is still visible after focus transfers between two editors.
-                    if (menus.current?.searchable == true && ownerView.rootImeVisible() == true) {
-                        ViewCompat.getWindowInsetsController(ownerView)?.hide(WindowInsetsCompat.Type.ime())
+                    if (menus.current?.searchable == true && keyboardBack.take()) {
                         PaletteBackTrace.handler("menu-hide-ime", true, null)
                     } else {
                         menus.dismiss()
@@ -312,7 +314,7 @@ internal fun Modifier.paletteFocusBookmark(requester: FocusRequester = remember 
 }
 
 @Composable
-internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, choices: List<PaletteChoice>, title: String? = null, returnFocus: FocusRequester? = null, searchable: Boolean = false) {
+internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, choices: List<PaletteChoice>, title: String? = null, returnFocus: FocusRequester? = null, searchable: Boolean = false, noun: String = "actions") {
     val menus = LocalPaletteMenus.current
     val owner = remember { Any() }
     val occurrences = mutableMapOf<String, Int>()
@@ -329,9 +331,40 @@ internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, 
     // Measure the actual anchor Box while leaving its layout unchanged.
     Box(Modifier.size(0.dp).onGloballyPositioned { anchor.value = it.parentLayoutCoordinates?.boundsInRoot() ?: it.boundsInRoot() })
     DisposableEffect(expanded, menus, searchable) {
-        if (expanded) menus.open(PaletteMenus.Request(owner, options, anchor, heading, dismiss, returnTarget, searchable))
+        if (expanded) menus.open(PaletteMenus.Request(owner, options, anchor, heading, dismiss, returnTarget, searchable, noun))
         onDispose { menus.remove(owner) }
     }
+}
+
+/**
+ * Back belongs to a visible keyboard first. A route opened while the keyboard is up registers its
+ * callback above the platform's, so it has to give that press back.
+ *
+ * Android accepts a request to hide a keyboard without saying whether it will: in split screen the visible
+ * keyboard can belong to the other app. So one press asks, and if the keyboard is still there the next one leaves.
+ */
+internal class KeyboardBack(private val visible: () -> Boolean, private val hide: () -> Boolean) {
+    private var asked = false
+    /** True when this press was spent on hiding the keyboard. */
+    fun take(): Boolean {
+        if (!visible()) { asked = false; return false }
+        if (asked) return false
+        asked = hide()
+        return asked
+    }
+    fun keyboardHidden() { asked = false }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun rememberKeyboardBack(): KeyboardBack {
+    val view = LocalView.current
+    val back = remember(view) { KeyboardBack({ view.hasWindowFocus() && view.rootImeVisible() == true }) {
+        view.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken, 0)
+    } }
+    val visible = WindowInsets.isImeVisible
+    LaunchedEffect(back, visible) { if (!visible) back.keyboardHidden() }
+    return back
 }
 
 private fun View.rootImeVisible(): Boolean? =
@@ -362,7 +395,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
     val focus = remember(request.owner) { FocusRequester() }
     val scroll = rememberLazyListState()
     val density = LocalDensity.current
-    val wide=surface.width/density.density >= 600
+    val wide=(surface.width/density.density).dp >= 600.dp.ofWindow()
     val showHints=wide && density.fontScale <= 1.3f
     val compact = with(density) { surface.height < 180.dp.toPx() }
     val padding = if(compact) 2.dp else 6.dp
@@ -380,9 +413,9 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
             Column(Modifier.weight(1f)) {
                 Text(heading ?: "Actions",color=PaletteTheme.ink,fontSize=15.sp,lineHeight=20.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.SemiBold,
                     maxLines=if(roomy) 2 else 3,overflow=TextOverflow.Ellipsis,modifier=Modifier.testTag("inline-menu-heading"))
-                if(roomy && heading != null && heading != "Actions") Text("Actions",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=16.sp,maxLines=1)
+                if(roomy && heading != null && heading != "Actions" && request.noun == "actions") Text("Actions",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=16.sp,maxLines=1)
             }
-            IconButton(onClick={ menus.dismiss() },modifier=Modifier.size(48.dp).semantics { contentDescription="Close actions" }.testTag("inline-menu-close")) {
+            IconButton(onClick={ menus.dismiss() },modifier=Modifier.size(48.dp).semantics { contentDescription="Close ${request.noun}" }.testTag("inline-menu-close")) {
                 Glyph("close",PaletteTheme.secondary,20)
             }
         }
@@ -412,13 +445,13 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
     val opening = menus.activation
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().then(if(sheet) Modifier.background(androidx.compose.ui.graphics.Color.Black.copy(alpha=.5f)) else Modifier)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menus.dismiss() })
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menus.dismiss() }.semantics { role = Role.Button; contentDescription = "Close menu" })
         Layout(modifier = Modifier.fillMaxSize(), content = {
             Surface(color = PaletteTheme.surface, shape = if(sheet) RoundedCornerShape(20.dp,20.dp,PaletteTheme.radius,PaletteTheme.radius) else RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, PaletteTheme.border),
                 shadowElevation = 12.dp, modifier = (if(request.searchable) Modifier else Modifier.focusRequester(focus).focusable())
                     .pointerInput(Unit) { detectTapGestures {} }
-                    .semantics { testTagsAsResourceId = true }.testTag("inline-menu")) {
+                    .semantics { testTagsAsResourceId = true; paneTitle = heading ?: "Menu" }.testTag("inline-menu")) {
                 Column(Modifier.fillMaxWidth().padding(padding)) {
                     if(sheet && roomy) {
                         Box(Modifier.fillMaxWidth().height(16.dp),contentAlignment=Alignment.Center) {
@@ -436,16 +469,16 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.fillMaxWidth().heightIn(min=32.dp).padding(8.dp).testTag("inline-menu-heading"))
                         } }
-                        if(choices.isEmpty()) item { Text("No matching actions",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=18.sp,
+                        if(choices.isEmpty()) item { Text("No matching ${request.noun}",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=18.sp,
                             modifier=Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=4.dp).testTag("inline-menu-empty")) }
                         items(choices, key = { it.id }) { choice ->
                             if(choice.separator && menus.query.text.isBlank()) HorizontalDivider(color=PaletteTheme.separator,modifier=Modifier.padding(vertical=5.dp))
                             Row(Modifier.fillMaxWidth().heightIn(min=if(sheet) 52.dp else 48.dp).background(if (choice.id == menus.selectedId) PaletteTheme.selection else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(8.dp))
                                 .focusProperties { canFocus = false }.clickable(enabled = choice.enabled,role=Role.Button) { menus.choose(request, opening, choice) }
                                 .semantics { selected = choice.id == menus.selectedId; contentDescription=choice.label+
-                                    if(choice.shortcut.isEmpty())"" else ". Shortcut ${choice.shortcut.joinToString(" ")}"; if (!choice.enabled) disabled() }
+                                    if(choice.shortcut.isEmpty())"" else ". Shortcut ${choice.shortcut.joinToString(" ") { if(it=="↵") "Enter" else it }}"; if (choice.checked) stateDescription = "Checked"; if (!choice.enabled) disabled() }
                                 .testTag(choice.tag).padding(horizontal = 10.dp,vertical=8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                choice.icon?.let { Glyph(it,PaletteTheme.secondary,if(sheet) 20 else 17); Spacer(Modifier.width(if(sheet) 14.dp else 10.dp)) }
+                                choice.icon?.let { choice.iconContent?.invoke() ?: Glyph(it,PaletteTheme.secondary,if(sheet) 20 else 17); Spacer(Modifier.width(if(sheet) 14.dp else 10.dp)) }
                                 Text(choice.label, fontSize = if(sheet) 16.sp else 13.sp, lineHeight=if(sheet) 22.sp else 18.sp, maxLines = choice.labelLines.coerceAtLeast(1), overflow = TextOverflow.Ellipsis, color = if (choice.enabled) PaletteTheme.ink else PaletteTheme.tertiary, modifier = Modifier.weight(1f))
                                 if(showHints && choice.shortcut.isNotEmpty()) { Spacer(Modifier.width(8.dp)); choice.shortcut.forEach { KeyCap(it); Spacer(Modifier.width(2.dp)) } }
                                 if (choice.checked) Text("✓", fontSize = 12.sp, color = PaletteTheme.secondary)
@@ -457,11 +490,11 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                         Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically) {
                         BasicTextField(menus.query,menus::search,singleLine=true,
                             textStyle=TextStyle(color=PaletteTheme.ink,fontSize=if(sheet) 15.sp else 13.sp,lineHeight=if(sheet) 20.sp else 18.sp),cursorBrush=SolidColor(PaletteTheme.accent),
-                            keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search,showKeyboardOnFocus=keyboardRequested),
+                            keyboardOptions=KeyboardOptions(autoCorrectEnabled=false,imeAction=ImeAction.Search,showKeyboardOnFocus=keyboardRequested),
                             keyboardActions=KeyboardActions(onSearch={ menus.activateSelected(request, opening) }),
                             modifier=Modifier.weight(1f).heightIn(min=48.dp).focusRequester(focus).testTag("inline-menu-search"),
                             decorationBox={ inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.CenterStart) {
-                                if(menus.query.text.isEmpty()) Text("Search for actions…",color=PaletteTheme.secondary,fontSize=if(sheet) 15.sp else 13.sp,maxLines=1,overflow=TextOverflow.Ellipsis); inner()
+                                if(menus.query.text.isEmpty()) Text("Search for ${request.noun}…",color=PaletteTheme.secondary,fontSize=if(sheet) 15.sp else 13.sp,maxLines=1,overflow=TextOverflow.Ellipsis); inner()
                             } })
                         IconButton(onClick={
                             val currentlyVisible = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
@@ -474,7 +507,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                                 androidx.core.view.ViewCompat.getWindowInsetsController(view)?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
                             }
                         }, modifier=Modifier.size(48.dp).semantics {
-                            contentDescription=if(imeVisible) "Hide action search keyboard" else "Show action search keyboard"
+                            contentDescription="${if(imeVisible) "Hide" else "Show"} ${request.noun.removeSuffix("s")} search keyboard"
                         }.testTag("inline-menu-keyboard")) {
                             Glyph(if(imeVisible) "keyboard-hide" else "keyboard",PaletteTheme.secondary,20)
                         }

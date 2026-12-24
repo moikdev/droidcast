@@ -99,8 +99,6 @@ class QuicklinkTargetsDeviceTest {
     }
     private fun placement() = ArgumentPlacement.of(compose.activity.resources.configuration)
 
-    // The API 26 emulator's keyboard app keeps hardware Enter in the search to itself, for every command.
-    @SdkSuppress(minSdkVersion = 28)
     @Test fun fieldsWorkFromTheKeyboardWithoutMovingTheSearch() {
         val id = add("Quicklink keys", "https://example.invalid/{argument name=\"One\"}/{argument name=\"Two\"}/{argument name=\"Three\" default=\"3\"}")
         val before = compose.onNodeWithTag("search").fetchSemanticsNode().positionInWindow
@@ -155,6 +153,52 @@ class QuicklinkTargetsDeviceTest {
         focusedField("Sort").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "new"))
         press(KeyEvent.KEYCODE_ENTER)
         assertEquals("https://example.invalid/x/new/1", awaitOpened().dataString)
+    }
+
+    @Test fun anEmptyChoiceCountsAsAnAnswer() {
+        val id = add("Quicklink none", "https://example.invalid/{argument name=\"Sort\" options=\"new, old\"}/{argument name=\"Sort\" default=\"\" options=\"new, old\"}/end")
+        search("Quicklink none"); click("result-$id")
+        focusedField("Sort").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Nothing chosen"))
+        assertTrue(opened.isEmpty())
+        field("Sort").performClick()
+        compose.onNodeWithTag("quicklink-option-").assertTextEquals("None")
+        click("quicklink-option-")
+        focusedField("Sort").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "None"))
+        press(KeyEvent.KEYCODE_ENTER)
+        assertEquals("https://example.invalid///end", awaitOpened().dataString)
+    }
+
+    @Test fun fieldsFitAtEveryInterfaceSizeAndDoNotCorrectWords() {
+        val before = InterfaceSize.current
+        try {
+            val id = add("Quicklink size", "https://example.invalid/{argument name=\"Words\"}/{argument name=\"Sort\" options=\"new, old\"}")
+            for (size in InterfaceSize.entries) {
+                compose.runOnUiThread { store.reset(); InterfaceSize.current = size }; compose.waitForIdle()
+                search("Quicklink size"); click("result-$id")
+                val placement = placement()
+                if (placement == ArgumentPlacement.NONE) { compose.onNodeWithTag("snippet-argument-Words").assertExists(); continue }
+                focusedField("Words").assertAutoCorrect("Words", false)
+                val palette = compose.onNodeWithTag("palette").fetchSemanticsNode().boundsInWindow
+                val fields = compose.onNodeWithTag("quicklink-arguments").fetchSemanticsNode().boundsInWindow
+                assertTrue("$size $fields in $palette", fields.left >= palette.left && fields.right <= palette.right)
+                val search = compose.onNodeWithTag("search").fetchSemanticsNode().boundsInWindow
+                assertTrue("$size leaves room to type", search.width >= 180 * context.resources.displayMetrics.density)
+                assertTrue("$size", if (placement == ArgumentPlacement.HEADER) fields.left >= search.right else fields.top >= search.bottom)
+            }
+        } finally { compose.runOnUiThread { InterfaceSize.current = before } }
+    }
+
+    @Test fun sharedTextReplacesAFormAndItsProblem() {
+        val id = add("Quicklink replaced", QuicklinkApps.join("https://example.com/{selection}", gone))
+        search("Quicklink replaced"); click("result-$id")
+        compose.onNodeWithTag("snippet-selection").performTextInput("typed"); click("snippet-copy")
+        compose.onNodeWithTag("quicklink-problem").assertIsDisplayed()
+        // The filled-in form is still underneath, so a link from outside waits for an answer first.
+        assertTrue(CommandLinks.hasForm(store))
+        compose.runOnUiThread { store.receiveTextReview(TextInputOrigin.SHARE) { TextIntentPayload("shared", true) } }
+        compose.waitForIdle()
+        assertNull(store.quicklinkProblem); assertNull(store.snippetSession)
+        compose.onNodeWithTag("text-input-quicklink").assertExists()
     }
 
     @Test fun typingAnotherSearchPutsTheFieldsAway() {

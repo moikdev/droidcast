@@ -1,0 +1,8 @@
+Material Symbols Rounded, 24px optical size
+https://github.com/google/material-design-icons
+Commit: 10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7
+Copyright Google LLC. Licensed under the Apache License, Version 2.0; see LICENSE.
+
+raycast-icon-map.tsv maps Raycast's public icon names to Material Symbols names.
+scripts/generate-extension-icons.py reads it and writes app/src/main/assets/extension-icons.tsv,
+which keeps each symbol's path data unchanged. No Raycast artwork is included.

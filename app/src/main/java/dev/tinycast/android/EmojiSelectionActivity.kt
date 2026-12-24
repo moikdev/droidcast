@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 
 /** A standard-mode activity retains the editor's start-for-result relationship. */
 class EmojiSelectionActivity : ComponentActivity() {
@@ -39,16 +42,18 @@ class EmojiSelectionActivity : ComponentActivity() {
         }
         // The selected text is never needed to search the catalog or send the result.
         setIntent(Intent(this, EmojiSelectionActivity::class.java))
+        Appearance.follow(this, R.style.SettingsTheme, R.style.SettingsTheme_Light, edgeToEdge = false)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = PaletteTheme.accent, surface = PaletteTheme.surface)) {
-                SelectionScreen(request, ::finish) { confirmation ->
+            MaterialTheme(colorScheme = if (Appearance.dark) darkColorScheme(primary = PaletteTheme.accent, surface = PaletteTheme.surface)
+                else lightColorScheme(primary = PaletteTheme.accent, surface = PaletteTheme.surface)) {
+                InterfaceScale { SelectionScreen(request, ::finish) { confirmation ->
                     if (!isFinishing && hasWindowFocus() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                         request.problem == null && request.choice === confirmation) {
                         request.choice = null
                         setResult(RESULT_OK, Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, confirmation.entry.glyph))
                         finish()
                     }
-                }
+                } }
             }
         }
     }
@@ -118,7 +123,9 @@ private fun SelectionScreen(request: EmojiSelectionRequest, cancel: () -> Unit, 
                     LaunchedEffect(languages) { store.loadLanguages(languages) }
                     val results by remember(store) { derivedStateOf { store.results() } }
                     OutlinedTextField(value = store.query, onValueChange = store::search, singleLine = true,
-                        label = { Text("Search emoji or symbols") }, modifier = Modifier.fillMaxWidth())
+                        label = { Text("Search emoji or symbols") }, modifier = Modifier.fillMaxWidth(),
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }))
                     if (results.isEmpty()) Text(store.error ?: if (store.loading) "Loading emoji…" else "No matching emoji")
                     LazyColumn(Modifier.weight(1f)) {
                         items(results, key = { it.id }) { entry ->

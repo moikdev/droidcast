@@ -15,6 +15,8 @@ internal data class MarkdownMarks(val bold: Boolean = false, val italic: Boolean
 internal data class MarkdownLink(val destination: String, val title: String?)
 internal sealed interface MarkdownInline {
     data class Words(val value: String, val marks: MarkdownMarks, val link: MarkdownLink?) : MarkdownInline
+    /** [text] is the readable form, or null when only the TeX source can be shown honestly. */
+    data class Math(val source: String, val text: String?, val display: Boolean, val link: MarkdownLink?) : MarkdownInline
     data class Picture(val source: String, val alternative: String, val title: String?, val link: MarkdownLink?) : MarkdownInline
 }
 internal enum class MarkdownAlignment { START, CENTER, END }
@@ -26,6 +28,7 @@ internal sealed interface MarkdownBlock {
     data class Quote(val content: List<MarkdownBlock>) : MarkdownBlock
     data class Items(val ordered: Boolean, val start: Int, val items: List<List<MarkdownBlock>>) : MarkdownBlock
     data class Table(val header: List<MarkdownCell>, val rows: List<List<MarkdownCell>>) : MarkdownBlock
+    data class Formula(val source: String, val text: String?) : MarkdownBlock
     data object Divider : MarkdownBlock
 }
 internal enum class MarkdownProblem { SOURCE_LIMIT, NODE_LIMIT, PARSER_LIMIT }
@@ -38,7 +41,7 @@ internal object ExtensionMarkdown {
     const val MAX_NODES = 16 * 1024
     const val MAX_TABLE_CELLS = 4 * 1024
     private val parser = Parser.builder().extensions(listOf(TablesExtension.builder().maxCells(MAX_TABLE_CELLS).build(), StrikethroughExtension.create()))
-        .maxOpenBlockParsers(64).maxInlineNesting(64).build()
+        .customInlineContentParserFactory(MathParserFactory).maxOpenBlockParsers(64).maxInlineNesting(64).build()
 
     fun parse(source: String, cancellationCheck: () -> Unit = {}): MarkdownDocument {
         cancellationCheck()
@@ -72,7 +75,7 @@ internal object ExtensionMarkdown {
         for (node in children(parent)) {
             check()
             when (node) {
-                is Paragraph -> add(MarkdownBlock.Paragraph(inlines(node, check)))
+                is Paragraph -> addAll(paragraph(inlines(node, check)))
                 is Heading -> add(MarkdownBlock.Title(node.level, inlines(node, check)))
                 is FencedCodeBlock -> add(MarkdownBlock.Code(node.literal, node.info.orEmpty().trim().substringBefore(' ')))
                 is IndentedCodeBlock -> add(MarkdownBlock.Code(node.literal, ""))
@@ -98,7 +101,20 @@ internal object ExtensionMarkdown {
             }
         }
     }
-    private fun inlines(parent: Node, check: () -> Unit, marks: MarkdownMarks = MarkdownMarks(), link: MarkdownLink? = null): List<MarkdownInline> = buildList {
+    /** Display math stands on its own line between the words around it. */
+    private fun paragraph(content: List<MarkdownInline>): List<MarkdownBlock> {
+        if (content.none { it is MarkdownInline.Math && it.display }) return listOf(MarkdownBlock.Paragraph(content))
+        val words = mutableListOf<MarkdownInline>()
+        return buildList {
+            fun flush() {
+                if (words.any { it !is MarkdownInline.Words || it.value.isNotBlank() }) add(MarkdownBlock.Paragraph(words.toList()))
+                words.clear()
+            }
+            for (part in content) if (part is MarkdownInline.Math && part.display) { flush(); add(MarkdownBlock.Formula(part.source, part.text)) } else words += part
+            flush()
+        }
+    }
+    internal fun inlines(parent: Node, check: () -> Unit, marks: MarkdownMarks = MarkdownMarks(), link: MarkdownLink? = null): List<MarkdownInline> = buildList {
         for (node in children(parent)) {
             check()
             when (node) {
@@ -109,13 +125,14 @@ internal object ExtensionMarkdown {
                 is SoftLineBreak -> add(MarkdownInline.Words(" ", marks, link))
                 is HardLineBreak -> add(MarkdownInline.Words("\n", marks, link))
                 is HtmlInline -> add(MarkdownInline.Words(node.literal, marks.copy(code = true), link))
+                is MathNode -> add(MarkdownInline.Math(node.source, TexText.convert(node.source), node.display, link))
                 is Emphasis -> addAll(inlines(node, check, marks.copy(italic = true), link))
                 is StrongEmphasis -> addAll(inlines(node, check, marks.copy(bold = true), link))
                 is Strikethrough -> addAll(inlines(node, check, marks.copy(strike = true), link))
                 is Link -> addAll(inlines(node, check, marks, MarkdownLink(node.destination, node.title)))
                 is Image -> {
                     val alternative = inlines(node, check).joinToString("") {
-                        when (it) { is MarkdownInline.Words -> it.value; is MarkdownInline.Picture -> it.alternative }
+                        when (it) { is MarkdownInline.Words -> it.value; is MarkdownInline.Math -> it.text ?: it.source; is MarkdownInline.Picture -> it.alternative }
                     }
                     add(MarkdownInline.Picture(node.destination, alternative, node.title, link))
                 }

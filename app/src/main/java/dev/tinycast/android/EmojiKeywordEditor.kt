@@ -7,11 +7,14 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: () -> Boolean, saved: (Boolean) -> Unit, close: () -> Unit) {
     var original by rememberSaveable { mutableStateOf(store.customKeywordText(entry.id)) }
@@ -21,10 +24,11 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
         runCatching { EmojiCatalog.cleanCustomKeywords(draft.text) }.exceptionOrNull()?.message
     }
     val menus = LocalPaletteMenus.current
+    val view = LocalView.current
     val focus = remember { FocusRequester() }
     fun save() {
         val input = draft
-        if (!current() || input.composition != null || conflict) return
+        if (!current() || input.isConverting(view) || conflict) return
         // A key event can follow an edit before Compose updates the displayed error.
         val written = try {
             store.saveCustomKeywords(entry.id, original, input.text)
@@ -35,7 +39,9 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
     }
 
     Shell("Custom keywords", "${entry.glyph}  ${entry.name}", close,
-        Modifier.onPreviewKeyEvent {
+        Modifier.onPreInterceptKeyBeforeSoftKeyboard {
+            draft.takesEscapeFromKeyboard(it.nativeKeyEvent, view).also { taken -> if (taken) { menus.claimPress(it.nativeKeyEvent); close() } }
+        }.onPreviewKeyEvent {
             val e = it.nativeKeyEvent
             val cancel = e.keyCode == KeyEvent.KEYCODE_ESCAPE
             val saveChord = e.keyCode == KeyEvent.KEYCODE_S && (e.isCtrlPressed xor e.isMetaPressed) && !e.isAltPressed && !e.isShiftPressed
@@ -49,7 +55,7 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
         }, backLabel = "Back to emoji picker", footer = {
             Spacer(Modifier.weight(1f))
             TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-cancel")) { Text("Cancel") }
-            Button(onClick = ::save, enabled = error == null && !conflict && draft.composition == null,
+            Button(onClick = ::save, enabled = error == null && !conflict && !draft.isConverting(view),
                 modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-save")) { Text("Save") }
         }) {
         LaunchedEffect(Unit) { focus.requestFocus() }

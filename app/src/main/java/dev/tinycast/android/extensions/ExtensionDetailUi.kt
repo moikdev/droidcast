@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.tinycast.android.BoxWithConstraints
 import dev.tinycast.android.Glyph
 import dev.tinycast.android.PaletteTheme
 import org.json.JSONArray
@@ -49,15 +50,6 @@ internal fun extensionLabelText(value: Any?): String = when (value) {
     is String -> value
     is JSONObject -> (value.opt("value") as? String).orEmpty()
     else -> ""
-}
-internal fun metadataTint(value: Any?, fallback: Color = PaletteTheme.ink): Color {
-    val name = metadataColorName(value)
-    return when (name) {
-        "raycast-blue" -> Color(0xff3b82f6); "raycast-green" -> Color(0xff22c55e); "raycast-red" -> Color(0xffef4444)
-        "raycast-yellow" -> Color(0xffeab308); "raycast-orange" -> Color(0xfff97316); "raycast-purple" -> Color(0xffa855f7)
-        "raycast-magenta" -> Color(0xffd946ef); "raycast-secondary-text" -> PaletteTheme.secondary
-        else -> runCatching { Color(android.graphics.Color.parseColor(name)) }.getOrDefault(fallback)
-    }
 }
 
 /** The provider must resolve the current root/row/session and visible detail slot, without fallback. */

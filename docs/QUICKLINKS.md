@@ -20,6 +20,8 @@ Links that use `{query}` keep their saved text, alias, pin and shortcut. Nothing
 | Other screens at least 600 dp tall, including phones at 200% text | In a row under the search, after you run the quicklink |
 | Shorter screens, such as a phone on its side | On the fill-in screen |
 
+A larger [interface size](INTERFACE-SIZE.md) counts as a smaller screen: at **Larger**, the fields need 840 dp to fit in the search row.
+
 - Enter runs the quicklink. If a required field is empty, Enter moves to it instead.
 - Tab moves through the fields and then on to the other controls. Shift+Tab, or Backspace in an empty field, goes back. Escape returns to the search. Up and Down return to the search and move the selection.
 - A choice opens a menu with Enter, Space or a tap. It starts empty, so nothing is chosen for you.
@@ -87,7 +89,8 @@ Quicklinks are included in [backups](BACKUP.md). The format is unchanged and old
 - Fields beside the search for links with `{selection}`, which need more room to review.
 - Icons per link, hiding a quicklink from the main search, a switch for the whole feature, and choosing which quicklinks appear under typed text.
 - Typing a file path. Android gives access through its picker, not by path.
-- `tinycast://` links, copying a deeplink, separate import and export, and Raycast import are separate changes.
+- Incoming `tinycast://` links. Droidcast has [its own links](COMMAND-LINKS.md), with **Copy link** in Actions.
+- Importing or exporting quicklinks as a separate file. [Tinycast and Raycast imports](FOREIGN-IMPORT.md) include web quicklinks, but not the app each one opened in.
 - Apps that accept a link only from other apps, not from browsers, are not found.
 
 ## Verified on Android

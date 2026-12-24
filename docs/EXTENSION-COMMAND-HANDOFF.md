@@ -18,7 +18,8 @@ Raycast's [Command API](https://developers.raycast.com/api-reference/command) re
 | Launch data | One JSON options object; raw request ≤64 Ki UTF-16 units and 128 KiB UTF-8; nesting checked before parsing; copied context ≤16 levels /2,048 values /256-unit keys |
 | Arguments/fallback | At most 64 declared string arguments with bounded names; fallback ≤16 Ki units; combined serialized properties also bounded |
 | Ownership | Single-use reservation and owner/epoch/manifest/preference checks; maximum 16 handoffs in a chain; stale/duplicate/cancelled parents cannot control the child |
-| Unsupported | Background/cross-extension/menu-bar handoff; arbitrary options; implicit raw selected-text inheritance; prototype revival for Dates/Buffers |
+| Other extensions | Added later, with a question first: see [Launching another extension](EXTENSION-HOST-APIS.md#launching-another-extension) |
+| Unsupported | Background/menu-bar handoff; arbitrary options; implicit raw selected-text inheritance; prototype revival for Dates/Buffers |
 
 JSON-serialized Date strings and Buffer-shaped plain objects remain plain JSON. Prototype/reviver compatibility is not implemented. The fallback is delivered as launch properties, not inserted into another app or invented as selected text. Generated upstream assets and existing notices remain unchanged.
 

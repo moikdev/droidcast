@@ -50,6 +50,10 @@ internal fun ReviewedTextScreen(store: PaletteStore, close: () -> Unit, run: (Co
                 Text("Run with this text", fontSize = 14.sp, lineHeight = 21.sp)
             }
             QuicklinkTextButton(store, flow, preview, run)
+            if (store.ai.config != null) TextButton(onClick = { store.actOnReviewedText(flow, preview) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("text-input-ai")) {
+                Text("Fix, rewrite, translate or summarize…", fontSize = 14.sp, lineHeight = 21.sp)
+            }
             TextButton(onClick = { store.saveReviewedClip(flow, preview) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("text-input-save-clip")) {
                 Text("Save as a clip…", fontSize = 14.sp, lineHeight = 21.sp)

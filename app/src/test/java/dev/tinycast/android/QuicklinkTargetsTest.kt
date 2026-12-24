@@ -78,6 +78,14 @@ class QuicklinkTargetsTest {
         assertEquals("Phone on its side", ArgumentPlacement.NONE, ArgumentPlacement.of(680, 360, 1f))
     }
 
+    @Test fun aLargerInterfaceLeavesLessRoomForFields() {
+        fun at(width: Int, height: Int, size: InterfaceSize) = ArgumentPlacement.of(width, height, 1f, size)
+        assertEquals(ArgumentPlacement.HEADER, at(800, 1280, InterfaceSize.STANDARD))
+        assertEquals("667 dp are left", ArgumentPlacement.BELOW, at(800, 1280, InterfaceSize.LARGER))
+        assertEquals(ArgumentPlacement.BELOW, at(411, 700, InterfaceSize.STANDARD))
+        assertEquals("583 dp are left", ArgumentPlacement.NONE, at(411, 700, InterfaceSize.LARGER))
+    }
+
     @Test fun onlyLinksThatTakeTypedTextAreFallbacks() {
         val links = listOf(link("b", "beta", "https://b.com/?q={query}"), link("a", "Alpha", QuicklinkApps.join("https://a.com/?q={argument name=Q}", app)),
             link("s", "Selected", "https://s.com/{selection}"), link("plain", "Plain", "https://p.com"), link("clip", "Clip", "https://c.com/{clipboard}"),

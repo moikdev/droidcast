@@ -70,6 +70,9 @@ private object FolderProviderQueries {
     }
 }
 
+/** 2 added the ignore rules an index was built under. */
+private const val INDEX_VERSION = 2
+
 class FolderSearch internal constructor(
     private val app: Application,
     private val scope: CoroutineScope,
@@ -81,6 +84,19 @@ class FolderSearch internal constructor(
     private val configFile = atomicFile(File(directory, "config.json"))
     private val indexFile = atomicFile(File(directory, "index.json"))
     private val disk = FolderStorageCoordinator.disk
+    private val texts = FileTextIndex(app)
+    private val prefs = app.getSharedPreferences("palette", android.content.Context.MODE_PRIVATE)
+    var rules by mutableStateOf(FileSearchRules.read(prefs)); private set
+    private var rulesJob: Job? = null
+    // Settings, the palette and a restored backup all change the rules through the same preference.
+    private val rulesListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        val next = if (key == null || key == FileSearchRules.KEY) FileSearchRules.read(prefs) else rules
+        if (next != rules) {
+            rules = next
+            rulesJob?.cancel()
+            rulesJob = scope.launch { delay(1000); refresh() }
+        }
+    }
     private val scanRevision = AtomicLong()
     private val searchRevision = AtomicLong()
     private var scanJob: Job? = null
@@ -97,6 +113,10 @@ class FolderSearch internal constructor(
     var folders by mutableStateOf<List<SearchFolder>>(emptyList()); private set
     var enabled by mutableStateOf(false); private set
     var includeInLauncher by mutableStateOf(false); private set
+    /** Off until the user asks for it: this is the only setting that reads what files contain. */
+    var searchText by mutableStateOf(false); private set
+    /** The tail of [matches] that was found by contents, not by name. */
+    var textMatches by mutableStateOf<Set<String>>(emptySet()); private set
     var loading by mutableStateOf(true); private set
     var busy by mutableStateOf(false); private set
     var changing by mutableStateOf(false); private set
@@ -111,7 +131,11 @@ class FolderSearch internal constructor(
     val count get() = entries.size
     val countLabel get() = app.resources.getQuantityString(R.plurals.folder_index_count, count, count)
 
-    init { scope.launch {
+    init {
+        prefs.registerOnSharedPreferenceChangeListener(rulesListener)
+        scope.coroutineContext.job.invokeOnCompletion { prefs.unregisterOnSharedPreferenceChangeListener(rulesListener) }
+        scope.launch {
+        var outdated = false
         try {
             val loaded = withContext(initialReadDispatcher) { disk.withLock {
                 val config = read(configFile, 65536)
@@ -123,9 +147,11 @@ class FolderSearch internal constructor(
                 val on = config?.getBoolean("enabled") ?: false
                 val launcher = config?.getBoolean("launcher") ?: false
                 val grants = configuredGrants(roots)
+                val text = config?.optBoolean("text") ?: false
                 var cacheFailed = false
                 val cached = try { if (on) {
-                    val index = read(indexFile, FolderIndexRules.MAX_CACHE_BYTES)
+                    val index = readIndex()
+                    outdated = indexExists() && index?.optString("rules") != rules.fingerprint
                     val rows = decodeIndex(index, roots, grants)
                     try { pruneIndex(index, roots.map { it.uri }.toSet() - grants) }
                     catch (_: Exception) { cacheFailed = true }
@@ -133,18 +159,20 @@ class FolderSearch internal constructor(
                 } else {
                     deleteIndex(); emptyList()
                 } } catch (_: Exception) { cacheFailed = true; emptyList() }
-                Loaded(roots, on, launcher, grants, cached, cacheFailed)
+                Loaded(roots, on, launcher, text, grants, cached, cacheFailed)
             } }
-            folders = loaded.folders; enabled = loaded.enabled; includeInLauncher = loaded.launcher; readable = loaded.grants
+            folders = loaded.folders; enabled = loaded.enabled; includeInLauncher = loaded.launcher; searchText = loaded.text; readable = loaded.grants
             publish(loaded.entries)
             if (loaded.cacheFailed) error = "The local index could not be loaded or cleared. Refresh folders to rebuild it."
             errors = folders.filter { it.uri !in readable }.associate { it.uri to "Folder access expired. Reauthorize this folder." }
             status = if (enabled) "$countLabel · Refresh to check for changes." else "Folder search is off."
         } catch (_: Exception) { error = "Folder settings or index could not be loaded. Remove the local index and choose folders again." }
         finally { loading = false; scheduleSearch() }
+        // An index from an earlier version or other rules is rebuilt, never shown as current.
+        if (outdated) refresh()
     } }
 
-    private data class Loaded(val folders: List<SearchFolder>, val enabled: Boolean, val launcher: Boolean, val grants: Set<String>, val entries: List<IndexedDocument>, val cacheFailed: Boolean)
+    private data class Loaded(val folders: List<SearchFolder>, val enabled: Boolean, val launcher: Boolean, val text: Boolean, val grants: Set<String>, val entries: List<IndexedDocument>, val cacheFailed: Boolean)
     private fun grants() = app.contentResolver.persistedUriPermissions.filter { it.isReadPermission }.map { it.uri.toString() }.toSet()
     private fun configuredGrants(roots: List<SearchFolder>) = roots.map { it.uri }.toSet().intersect(grants())
     private suspend fun readGrants(roots: List<SearchFolder>) =
@@ -161,8 +189,11 @@ class FolderSearch internal constructor(
     }.getOrDefault(false)
     private fun read(file: AtomicFile, limit: Int): JSONObject? {
         if (!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()) return null
-        return JSONObject(readBytes(file, limit).toString(Charsets.UTF_8)).also { require(it.getInt("version") == 1) }
+        return JSONObject(readBytes(file, limit).toString(Charsets.UTF_8)).also { if (file === configFile) require(it.getInt("version") == 1) }
     }
+    private fun indexExists() = indexFile.baseFile.exists() || File(indexFile.baseFile.path + ".bak").exists()
+    /** Null for an index another version wrote. The next refresh replaces it. */
+    private fun readIndex() = read(indexFile, FolderIndexRules.MAX_CACHE_BYTES)?.takeIf { it.getInt("version") == INDEX_VERSION }
     private fun readBytes(file: AtomicFile, limit: Int): ByteArray = file.openRead().use { input ->
             val output = ByteArrayOutputStream(); val buffer = ByteArray(8192)
             while (true) {
@@ -174,6 +205,7 @@ class FolderSearch internal constructor(
             output.toByteArray()
     }
     private fun deleteIndex() {
+        texts.delete()
         indexFile.delete()
         check(!indexFile.baseFile.exists() && !File(indexFile.baseFile.path + ".bak").exists() && !File(indexFile.baseFile.path + ".new").exists()) { "Cannot remove index" }
     }
@@ -197,12 +229,12 @@ class FolderSearch internal constructor(
             return true
         } catch (error: Exception) { if (!finished) file.failWrite(stream); throw error }
     }
-    private fun config(roots: List<SearchFolder>, on: Boolean, launcher: Boolean) = JSONObject().put("version", 1).put("enabled", on).put("launcher", launcher)
+    private fun config(roots: List<SearchFolder>, on: Boolean, launcher: Boolean, text: Boolean) = JSONObject().put("version", 1).put("enabled", on).put("launcher", launcher).put("text", text)
         .put("folders", JSONArray().also { a -> roots.forEach { a.put(JSONObject().put("uri", it.uri).put("title", it.title).put("ownsGrant", it.ownsGrant)) } })
     private fun encode(entry: IndexedDocument) = JSONObject().put("id", entry.id).put("folder", entry.folder).put("uri", entry.uri)
         .put("title", entry.title).put("path", entry.path).put("mime", entry.mime).put("modified", entry.modified)
     private fun encodedSize(entry: IndexedDocument) = encode(entry).toString().toByteArray(Charsets.UTF_8).size + 1
-    private fun indexJson(items: List<IndexedDocument>, roots: List<SearchFolder>) = JSONObject().put("version", 1)
+    private fun indexJson(items: List<IndexedDocument>, roots: List<SearchFolder>, rules: FileSearchRules) = JSONObject().put("version", INDEX_VERSION).put("rules", rules.fingerprint)
         .put("folders", JSONArray(roots.map { it.uri }.sorted())).put("entries", JSONArray().also { a -> items.forEach { a.put(encode(it)) } })
     private fun decodeIndex(json: JSONObject?, roots: List<SearchFolder>, permissions: Set<String>): List<IndexedDocument> {
         if (json == null) return emptyList()
@@ -222,7 +254,9 @@ class FolderSearch internal constructor(
     // Work on the persisted index under the shared disk lock. Another controller may
     // already have refreshed the surviving roots since this controller loaded them.
     private fun pruneIndex(index: JSONObject?, revoked: Set<String>) {
-        if (index == null || revoked.isEmpty()) return
+        if (revoked.isEmpty()) return
+        texts.removeFolders(revoked)
+        if (index == null) return
         val rows = index.getJSONArray("entries")
         val kept = JSONArray()
         for (i in 0 until rows.length()) {
@@ -237,6 +271,8 @@ class FolderSearch internal constructor(
     private fun publish(items: List<IndexedDocument>) { entries = items; scheduleSearch() }
     fun configurationCommands() = if (enabled) entries.map { it.command() } else emptyList()
     fun command(id: String) = if (enabled) byId[id]?.command() else null
+    internal fun document(id: String) = if (enabled) byId[id] else null
+    internal fun folderAt(root: String, path: String) = entries.firstOrNull { it.directory && it.folder == root && it.path == path }
     fun retainedCommands(ids: Set<String>) = if (enabled) ids.mapNotNull { byId[it]?.command() } else emptyList()
     fun filterType(value: FileSearchType) {
         if (type == value) return
@@ -252,7 +288,7 @@ class FolderSearch internal constructor(
         scheduleSearch()
     }
     private fun scheduleSearch() {
-        val revision = searchRevision.incrementAndGet(); searchJob?.cancel(); matches = emptyList()
+        val revision = searchRevision.incrementAndGet(); searchJob?.cancel(); matches = emptyList(); textMatches = emptySet()
         if (!enabled || !searchActive || loading) { searching = false; return }
         val snapshot = entries; val query = currentQuery.take(256); val filter = type
         searching = true
@@ -260,7 +296,10 @@ class FolderSearch internal constructor(
             try {
                 delay(75)
                 val result = withContext(Dispatchers.Default) { val context = currentCoroutineContext(); FolderIndexRules.search(snapshot, query, filter) { context.ensureActive() } }
-                if (searchRevision.get() == revision) matches = result
+                val named = result.mapTo(HashSet()) { it.id }
+                val inText = if (!searchText || result.size == FolderIndexRules.MAX_RESULTS) emptyList() else texts.search(query, FolderIndexRules.MAX_RESULTS)
+                    .filter { it !in named }.mapNotNull(byId::get).filter(filter::accepts).take(FolderIndexRules.MAX_RESULTS - result.size)
+                if (searchRevision.get() == revision) { textMatches = inText.mapTo(HashSet()) { it.id }; matches = result + inText }
             } finally { if (searchRevision.get() == revision) searching = false }
         }
     }
@@ -296,7 +335,7 @@ class FolderSearch internal constructor(
                     val existing = folders.firstOrNull { it.uri == value }
                     val added = SearchFolder(value, root.title, existing?.ownsGrant == true || ownership.newlyAcquired)
                     next = folders.filterNot { it.uri == value } + added
-                    ownership.commit(disk) { check(write(configFile, config(next, true, includeInLauncher), 65536)) }
+                    ownership.commit(disk) { check(write(configFile, config(next, true, includeInLauncher, searchText), 65536)) }
                 } finally { ownership.releaseIfUncommitted() }
                 folders = next; enabled = true; readable = readGrants(next); errors = errors - value; error = null
                 refresh()
@@ -306,29 +345,35 @@ class FolderSearch internal constructor(
             finally { changing = false }
         }
     }
+    fun changeRules(next: FileSearchRules) {
+        if (next != rules) PalettePreferences.write(prefs, FileSearchRules.KEY, next.encode().toString())
+    }
+    fun changeSearchText(value: Boolean) = changeSettings(folders, enabled, includeInLauncher, text = value)
     fun changeEnabled(value: Boolean) = changeSettings(folders, value, includeInLauncher)
     fun changeIncludeInLauncher(value: Boolean) = changeSettings(folders, enabled, value)
-    private fun changeSettings(next: List<SearchFolder>, on: Boolean, launcher: Boolean, removed: SearchFolder? = null) {
+    private fun changeSettings(next: List<SearchFolder>, on: Boolean, launcher: Boolean, removed: SearchFolder? = null, text: Boolean = searchText) {
         if (loading || changing) return
         stopScan(); changing = true
         scope.launch {
             try {
                 val cacheCleared = commitFolderConfiguration(disk,
                     writeConfiguration = {
-                        check(write(configFile, config(next, on, launcher), 65536))
-                        if (!on || removed != null) runCatching { deleteIndex() }.isSuccess else true
+                        check(write(configFile, config(next, on, launcher, text), 65536))
+                        if (!on || removed != null) runCatching { deleteIndex() }.isSuccess
+                        else text || runCatching { texts.delete() }.isSuccess
                     },
                     onCommitted = {
                         if (removed?.ownsGrant == true && !RecentDocumentGrants.keepForQuicklink(app.getSharedPreferences("palette", android.content.Context.MODE_PRIVATE), removed.uri)) runCatching {
                             app.contentResolver.releasePersistableUriPermission(Uri.parse(removed.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
                     })
-                folders = next; enabled = on; includeInLauncher = launcher
+                val readText = text && !searchText
+                folders = next; enabled = on; includeInLauncher = launcher; searchText = text
                 readable = readGrants(next)
                 publish(if (on) entries.filter { it.folder in next.map(SearchFolder::uri) && it.folder in readable } else emptyList())
                 errors = errors.filterKeys { key -> next.any { it.uri == key } }; error = if (cacheCleared) null else "Settings saved, but the old private index could not be cleared. Try disabling again."
                 status = if (on) "$countLabel · Refresh to check for changes." else "Folder search is off; cached index removed."
-                if (on && (removed != null || entries.isEmpty())) refresh()
+                if (on && (removed != null || readText || entries.isEmpty())) refresh()
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { error = "Folder settings could not be saved. Try again." }
             finally { changing = false }
@@ -353,7 +398,7 @@ class FolderSearch internal constructor(
                     val pruned = withContext(Dispatchers.IO) { disk.withLock {
                         runCatching {
                             val stillRevoked = revoked - grants()
-                            if (stillRevoked.isNotEmpty()) pruneIndex(read(indexFile, FolderIndexRules.MAX_CACHE_BYTES), stillRevoked)
+                            if (stillRevoked.isNotEmpty()) pruneIndex(readIndex(), stillRevoked)
                         }.isSuccess
                     } }
                     if (!pruned && scanRevision.get() == revision) error = "Expired folder entries could not be removed from the local index. Refresh to rebuild it."
@@ -363,7 +408,7 @@ class FolderSearch internal constructor(
     }
     fun refresh() {
         if (!enabled || loading) return
-        stopScan(); val revision = scanRevision.get(); val roots = folders.toList()
+        stopScan(); val revision = scanRevision.get(); val roots = folders.toList(); val rules = rules
         busy = true; error = null; status = "Indexing selected folders…"
         scanJob = scope.launch {
             try {
@@ -377,7 +422,7 @@ class FolderSearch internal constructor(
                         if (result.size >= FolderIndexRules.MAX_ENTRIES) { limited = true; break }
                         try {
                             val built = withTimeout(15000) { withContext(Dispatchers.Default) {
-                                crawl(root, FolderIndexRules.MAX_ENTRIES - result.size, remainingBytes)
+                                crawl(root, FolderIndexRules.MAX_ENTRIES - result.size, remainingBytes, rules.Filter())
                             } }
                             result.addAll(built.items); remainingBytes -= built.bytes; limited = limited || built.limited
                         } catch (_: TimeoutCancellationException) {
@@ -396,7 +441,7 @@ class FolderSearch internal constructor(
                         }
                     }
                 }
-                val snapshot = saveRefresh(roots, result, retryFolders, remainingBytes, revision)
+                val snapshot = saveRefresh(roots, result, retryFolders, remainingBytes, revision, rules)
                 if (scanRevision.get() != revision) return@launch
                 if (snapshot == null) {
                     status = "Search folder settings changed. Reopen Search folders to refresh."
@@ -405,17 +450,32 @@ class FolderSearch internal constructor(
                     limited = limited || retainedLimited
                     for (root in roots) if (root.uri !in authorized) problems[root.uri] = "Folder access expired. Reauthorize this folder."
                     readable = authorized; publish(items); errors = problems
-                    status = countLabel + if (limited) " · Some items omitted by metadata or safety limits." else if (problems.isNotEmpty()) " · Some folders need attention." else " · Metadata only."
+                    val textFiles = if (searchText) {
+                        status = "Reading text files…"
+                        readTexts(items, roots, revision).also { scheduleSearch() }
+                    } else null
+                    status = countLabel + (textFiles?.let { " · Text from $it" }).orEmpty() + if (limited) " · Some items omitted by metadata or safety limits." else if (problems.isNotEmpty()) " · Some folders need attention." else if (textFiles == null) " · Metadata only." else "."
                 }
             } catch (cancelled: CancellationException) { if (scanRevision.get() == revision) status = "Refresh cancelled or timed out. Previous results kept."; throw cancelled }
             catch (_: Exception) { if (scanRevision.get() == revision) error = "The index could not be saved. Previous results kept." }
             finally { if (scanRevision.get() == revision) busy = false }
         }
     }
+    /** Every batch is saved only while the settings that asked for it still stand. */
+    private suspend fun readTexts(items: List<IndexedDocument>, roots: List<SearchFolder>, revision: Long): Int = texts.update(items) { write ->
+        withContext(Dispatchers.IO) { disk.withLock {
+            val stored = read(configFile, 65536)
+            val folders = stored?.getJSONArray("folders")
+            val current = folders != null && scanRevision.get() == revision && stored.getBoolean("enabled") && stored.optBoolean("text") &&
+                (0 until folders.length()).map { folders.getJSONObject(it).getString("uri") } == roots.map { it.uri }
+            if (current) write(configuredGrants(roots))
+            current
+        } }
+    }
     private data class SavedRefresh(val authorized: Set<String>, val items: List<IndexedDocument>, val limited: Boolean)
 
     private suspend fun saveRefresh(roots: List<SearchFolder>, scanned: List<IndexedDocument>, retry: Set<String>,
-                                    byteBudget: Int, revision: Long): SavedRefresh? = withContext(Dispatchers.IO) {
+                                    byteBudget: Int, revision: Long, rules: FileSearchRules): SavedRefresh? = withContext(Dispatchers.IO) {
         disk.withLock {
             // Check configuration and grants again after waiting for remote providers.
             val stored = read(configFile, 65536) ?: return@withLock null
@@ -432,9 +492,10 @@ class FolderSearch internal constructor(
             var limited = false
             if (retry.any { it in authorized }) {
                 // A peer refresh may have updated the cache since this scan started.
-                val cached = decodeIndex(read(indexFile, FolderIndexRules.MAX_CACHE_BYTES), roots, authorized)
+                val cached = decodeIndex(readIndex(), roots, authorized)
+                val filter = rules.Filter()
                 for (entry in cached) {
-                    if (entry.folder !in retry || entry.id in merged) continue
+                    if (entry.folder !in retry || entry.id in merged || filter.skipsTree(entry.path)) continue
                     val bytes = encodedSize(entry)
                     if (merged.size >= FolderIndexRules.MAX_ENTRIES || bytes > bytesLeft) {
                         limited = true
@@ -445,12 +506,12 @@ class FolderSearch internal constructor(
                 }
             }
             val items = merged.values.toList()
-            if (write(indexFile, indexJson(items, roots), FolderIndexRules.MAX_CACHE_BYTES) { scanRevision.get() == revision })
+            if (write(indexFile, indexJson(items, roots, rules), FolderIndexRules.MAX_CACHE_BYTES) { scanRevision.get() == revision })
                 SavedRefresh(authorized, items, limited) else null
         }
     }
     private data class Built(val items: List<IndexedDocument>, val bytes: Int, val limited: Boolean)
-    private suspend fun crawl(folder: SearchFolder, maximum: Int, byteBudget: Int): Built {
+    private suspend fun crawl(folder: SearchFolder, maximum: Int, byteBudget: Int, filter: FileSearchRules.Filter): Built {
         data class Pending(val id: String, val path: String, val depth: Int)
         val tree = Uri.parse(folder.uri); val queue = ArrayDeque<Pending>(); val seen = HashSet<String>(); val items = ArrayList<IndexedDocument>()
         queue.add(Pending(DocumentsContract.getTreeDocumentId(tree), folder.title, 0))
@@ -465,6 +526,7 @@ class FolderSearch internal constructor(
             for (child in children.documents) {
                 currentCoroutineContext().ensureActive()
                 val path = parent.path + "/" + child.title
+                if (filter.skips(child.title, path)) continue
                 val uri = DocumentsContract.buildDocumentUriUsingTree(tree, child.id)
                 if (path.length > 4096 || uri.toString().length > 8192) { limited = true; continue }
                 val entry = IndexedDocument(FolderIndexRules.id(requireNotNull(tree.authority), child.id), folder.uri, uri.toString(), child.title, path, child.mime, child.modified)

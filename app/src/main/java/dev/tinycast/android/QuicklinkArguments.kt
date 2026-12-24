@@ -2,6 +2,7 @@ package dev.tinycast.android
 
 import android.content.res.Configuration
 import android.view.KeyEvent
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,10 +43,11 @@ internal enum class ArgumentPlacement {
     HEADER, BELOW, NONE;
 
     companion object {
-        fun of(configuration: Configuration) = of(configuration.screenWidthDp, configuration.screenHeightDp, configuration.fontScale)
-        fun of(width: Int, height: Int, fontScale: Float) = when {
-            width >= 700 && fontScale <= 1.3f -> HEADER
-            height >= 600 -> BELOW
+        fun of(configuration: Configuration) = of(configuration.screenWidthDp, configuration.screenHeightDp, configuration.fontScale, InterfaceSize.current)
+        /** A larger interface leaves less room, as a smaller screen does. */
+        fun of(width: Int, height: Int, fontScale: Float, size: InterfaceSize = InterfaceSize.STANDARD) = when {
+            width / size.scale >= 700 && fontScale <= 1.3f -> HEADER
+            height / size.scale >= 600 -> BELOW
             else -> NONE
         }
     }
@@ -76,10 +78,15 @@ internal class QuicklinkArguments {
 
     fun value(id: String, name: String) = values[id to name] ?: TextFieldValue("")
     fun set(id: String, name: String, value: TextFieldValue) { values[id to name] = value }
+    /** A choice may be empty text, which is an answer and not an empty field. */
+    fun choose(id: String, name: String, option: String) = set(id, name, TextFieldValue(option))
+    fun clear(id: String, name: String) { values -= id to name }
+    fun answered(id: String, field: TemplateEngine.Argument) =
+        if (field.options.isEmpty()) value(id, field.name).text.isNotEmpty() else (id to field.name) in values
     fun requester(id: String, name: String) = requesters.getOrPut(id to name) { FocusRequester() }
     fun leave(id: String, name: String) { left[id to name] = Unit }
     /** A field says it is missing only after it was visited and left empty. */
-    fun missing(id: String, field: TemplateEngine.Argument) = field.required && value(id, field.name).text.isEmpty() &&
+    fun missing(id: String, field: TemplateEngine.Argument) = field.required && !answered(id, field) &&
         (id to field.name) in left && focused != field.name && choosing != field.name
 
     fun clear() { asked = null; values.clear(); left.clear(); requesters.clear(); focused = null; wanted = null; choosing = null }
@@ -99,14 +106,14 @@ internal class QuicklinkArguments {
         val inline = placement != ArgumentPlacement.NONE && fields.isNotEmpty() && !session.readsSelection
         if (inline && shown(store, store.results().getOrNull(store.selected), placement)?.id == id) {
             if (askedNow(store)?.defaultApp == true) session.defaultApp = true
-            val owed = fields.filter { it.required && value(id, it.name).text.isEmpty() }
+            val owed = fields.filter { it.required && !answered(id, it) }
             if (owed.isNotEmpty()) {
                 owed.forEach { leave(id, it.name) }
                 ask(store, session, owed.first().name)
                 return Step.ASK
             }
             session.values.clear()
-            fields.forEach { session.set(it.name, value(id, it.name).text) }
+            fields.filter { answered(id, it) }.forEach { session.choose(it.name, value(id, it.name).text) }
             return if (session.opensNow) Step.OPEN else Step.FILL
         }
         if (!session.asksForInput) return Step.OPEN
@@ -136,6 +143,8 @@ internal class QuicklinkArguments {
 internal class QuicklinkStrip(val state: QuicklinkArguments, val placement: ArgumentPlacement, val item: SavedItem?,
                               val fields: List<TemplateEngine.Argument>, private val search: FocusRequester, val submit: () -> Unit) {
     val focus: FocusRequester? get() = item?.let { state.focused?.let { name -> state.requester(it.id, name) } }
+    /** The text of the focused field. */
+    val typing: TextFieldValue? get() = item?.let { state.focused?.let { name -> state.value(it.id, name) } }
 
     fun move(by: Int): Boolean {
         val id = item?.id ?: return false
@@ -144,7 +153,7 @@ internal class QuicklinkStrip(val state: QuicklinkArguments, val placement: Argu
         return true
     }
 
-    fun key(event: KeyEvent, searchFocused: Boolean): Boolean {
+    fun key(event: KeyEvent, searchFocused: Boolean, view: View): Boolean {
         val id = item?.id ?: return false
         if (event.action != KeyEvent.ACTION_DOWN || fields.isEmpty() || event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) return false
         val field = fields.firstOrNull { it.name == state.focused }
@@ -156,11 +165,11 @@ internal class QuicklinkStrip(val state: QuicklinkArguments, val placement: Argu
         val choice = field.options.isNotEmpty()
         when (event.keyCode) {
             KeyEvent.KEYCODE_ESCAPE -> search.requestFocus()
-            KeyEvent.KEYCODE_DEL -> if (value.text.isEmpty()) { if (event.repeatCount == 0) move(-1) }
-                else if (choice) state.set(id, field.name, TextFieldValue("")) else return false
+            KeyEvent.KEYCODE_DEL -> if (!state.answered(id, field)) { if (event.repeatCount == 0) move(-1) }
+                else if (choice) state.clear(id, field.name) else return false
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> when {
-                value.composition != null -> return false
-                choice && value.text.isEmpty() -> state.choosing = field.name
+                value.isConverting(view) -> Unit
+                choice && !state.answered(id, field) -> state.choosing = field.name
                 event.repeatCount == 0 -> submit()
             }
             KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_CENTER -> if (choice) state.choosing = field.name else return false
@@ -175,7 +184,8 @@ internal class QuicklinkStrip(val state: QuicklinkArguments, val placement: Argu
 @Composable
 internal fun rememberQuicklinkStrip(store: PaletteStore, selected: Command?, search: FocusRequester, submit: () -> Unit): QuicklinkStrip {
     val placement = ArgumentPlacement.of(LocalConfiguration.current)
-    val item = store.quicklinkArguments.shown(store, selected, placement)
+    // A selected widget owns the keys and the footer, so no quicklink is about to run.
+    val item = if (store.widgets.selected != null) null else store.quicklinkArguments.shown(store, selected, placement)
     val fields = remember(item?.body) { item?.let { QuicklinkTemplate.of(it.body) }?.takeUnless { it.readsSelection }?.arguments.orEmpty() }
     return QuicklinkStrip(store.quicklinkArguments, placement, item?.takeIf { fields.isNotEmpty() }, fields, search, submit)
 }
@@ -244,7 +254,7 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
     if (field.options.isEmpty()) {
         val last = field == strip.fields.last()
         BasicTextField(value, { state.set(item.id, field.name, it) }, singleLine = true, textStyle = style, cursorBrush = SolidColor(PaletteTheme.accent),
-            keyboardOptions = KeyboardOptions(imeAction = if (last) ImeAction.Go else ImeAction.Next, showKeyboardOnFocus = showKeyboard),
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = if (last) ImeAction.Go else ImeAction.Next, showKeyboardOnFocus = showKeyboard),
             keyboardActions = KeyboardActions(onNext = { strip.move(1) }, onGo = { strip.submit() }),
             modifier = shared.semantics(properties = facts).testTag("quicklink-argument-${field.name}"),
             decorationBox = { inner ->
@@ -255,11 +265,14 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
                     inner()
                 }
             })
-    } else Box(shared.focusable().focusProperties { canFocus = false }
+        return
+    }
+    val chosen = if (state.answered(item.id, field)) value.text.ifEmpty { "None" } else null
+    Box(shared.focusable().focusProperties { canFocus = false }
         .clickable(role = Role.DropdownList, onClickLabel = "Choose") { requester.requestFocus(); state.choosing = field.name }
-        .semantics { facts(); stateDescription = value.text.ifEmpty { "Nothing chosen" } }.testTag("quicklink-argument-${field.name}")) {
+        .semantics { facts(); stateDescription = chosen ?: "Nothing chosen" }.testTag("quicklink-argument-${field.name}")) {
         Row(box, verticalAlignment = Alignment.CenterVertically) {
-            Text(value.text.ifEmpty { label }, color = if (value.text.isEmpty()) PaletteTheme.secondary else PaletteTheme.ink, fontSize = 14.sp, lineHeight = 20.sp,
+            Text(chosen ?: label, color = if (chosen == null) PaletteTheme.secondary else PaletteTheme.ink, fontSize = 14.sp, lineHeight = 20.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).clearAndSetSemantics { })
             // Its font has taller lines, which would make a choice taller than a typed field at large text sizes.
             Text("▾", color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp).height(20.dp)
@@ -267,7 +280,7 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
         }
         // Before Android 9 a closing menu gives focus to the first field on screen, so ask for this one again.
         PaletteChoiceMenu(state.choosing == field.name, { state.choosing = null; state.wanted = field.name }, (listOfNotNull(field.default) + field.options).distinct().map { option ->
-            PaletteChoice("quicklink-option-$option", option, checked = value.text == option) { state.set(item.id, field.name, TextFieldValue(option)) }
-        }, title = label, returnFocus = requester)
+            PaletteChoice("quicklink-option-$option", option.ifEmpty { "None" }, checked = chosen != null && value.text == option) { state.choose(item.id, field.name, option) }
+        }, title = label, returnFocus = requester, noun = "choices")
     }
 }

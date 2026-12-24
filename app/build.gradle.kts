@@ -37,6 +37,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions { unitTests.isReturnDefaultValues = true }
+    // Already deflated in blocks; stored as is so DictionaryFile can read a block in place.
+    androidResources { noCompress += "dict" }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         resources.merges += "META-INF/LICENSE.txt"
@@ -53,6 +55,10 @@ dependencies {
     implementation("org.commonmark:commonmark-ext-gfm-tables:0.32.0")
     implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.32.0")
     implementation("com.caverock:androidsvg-aar:1.4")
+    implementation("androidx.camera:camera-camera2:1.5.3")
+    implementation("androidx.camera:camera-lifecycle:1.5.3")
+    implementation("androidx.camera:camera-compose:1.5.3")
+    implementation("org.brotli:dec:0.1.2")
     debugImplementation("androidx.compose.ui:ui-tooling:1.7.6")
     testImplementation("junit:junit:4.13.2")
     // Host tests need real JSON values; the mockable Android jar returns defaults.
