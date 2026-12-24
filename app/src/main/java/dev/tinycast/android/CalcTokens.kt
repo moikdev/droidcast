@@ -24,12 +24,20 @@ internal sealed interface CalcToken {
 
 internal typealias CalcTokens = List<CalcToken>
 
-/** `_ % off _`: a word or sign stands for itself, `_` for one or more tokens. */
-internal class CalcPattern(text: String) {
+/**
+ * `_ % off _`: a word or sign stands for itself, `_` for one or more tokens. [scales] marks a phrase whose answer grows with its last amount,
+ * so that `20% off 50 * 2` is the same however it is read.
+ */
+internal class CalcPattern(text: String, private val scales: Boolean = false) {
     private val parts = text.split(' ').map { part -> if (part == "_") null else calcTokens(part).single() }
 
-    /** What each `_` holds, or null unless all of [tokens] match. */
-    fun match(tokens: CalcTokens): List<CalcTokens>? {
+    /**
+     * What each `_` holds, or null unless all of [tokens] match.
+     *
+     * `5 choose 2 + 1` could be 11 or 10, and `5 + 20% off 50` could take 20 or 25 percent off, so a sum beside the phrase does not match without
+     * brackets. [begins] is false when words before the first `_` were already read.
+     */
+    fun match(tokens: CalcTokens, begins: Boolean = true): List<CalcTokens>? {
         val found = mutableListOf<CalcTokens>()
         var at = 0
         for ((index, part) in parts.withIndex()) {
@@ -43,13 +51,37 @@ internal class CalcPattern(text: String) {
             if (end <= at || end > tokens.size) return null
             found += tokens.subList(at, end)
             at = end
+            val amount = found.last()
+            if (if (next == sign(CalcOp.PERCENT)) amount.isSum() && !amount.isFraction()
+                else (begins && index == 0 && next.name !in wide && amount.isSum()) || (index > 0 && index == parts.lastIndex && amount.isSum(scales))) return null
         }
         return found.takeIf { at == tokens.size }
     }
 }
 
-internal fun patterns(vararg text: String) = text.map(::CalcPattern)
+internal fun patterns(vararg text: String, scales: Boolean = false) = text.map { CalcPattern(it, scales) }
 internal fun List<CalcPattern>.match(tokens: CalcTokens) = firstNotNullOfOrNull { it.match(tokens) }
+
+/** Words that take all before them: `5 + 10 as % of 50`. */
+private val wide = setOf("is", "as", "to", "in")
+/** Whether an operator outside brackets joins two amounts. With [scaling], one that only scales does not count, nor does a percentage added at the end. */
+internal fun CalcTokens.isSum(scaling: Boolean = false): Boolean {
+    var open = 0
+    for ((index, token) in withIndex()) {
+        if (token == sign(CalcOp.OPEN)) open++
+        if (token == sign(CalcOp.CLOSE)) open--
+        val op = (token as? CalcToken.Sign)?.op
+        if (open != 0 || index == 0 || index == lastIndex || !(op?.power != null || token.name == "of" || token.name == "mod" || token.name == "xor")) continue
+        // The minus of `2^-1`, a power, and the `/` of `km/h` belong to one amount.
+        if (op == CalcOp.POWER || (this[index - 1] as? CalcToken.Sign)?.op?.power != null || CalcUnits.byName.containsKey(this[index + 1].name)) continue
+        if (scaling && (op == CalcOp.MULTIPLY || op == CalcOp.DIVIDE || token.name == "of")) continue
+        if (scaling && index == size - 3 && (op == CalcOp.ADD || op == CalcOp.SUBTRACT) && last() == sign(CalcOp.PERCENT)) continue
+        return true
+    }
+    return false
+}
+/** `1/2`, written as one amount. */
+internal fun CalcTokens.isFraction() = size == 3 && this[1] == sign(CalcOp.DIVIDE) && this[0] is CalcToken.Number && (this[0].amount ?: 0.0) < (this[2].amount ?: 0.0)
 
 /** Tokens spelled out in code: `( max *` is an opening bracket, a word and a multiplication. */
 internal fun calcTokens(text: String): CalcTokens = text.split(' ').map { part -> CalcOp.entries.find { it.text == part }?.let(CalcToken::Sign) ?: CalcToken.Word(part) }
@@ -131,7 +163,12 @@ internal class CalcTokenizer(private val text: String) {
     }
 
     private fun number(grouped: Boolean): Boolean {
-        unitFraction()?.let { (value, end) -> tokens += CalcToken.Number(value); at = end; return true }
+        // `5-1/2 in` is five and a half inches to a carpenter, and `20/4/2 m` divides twice.
+        val fraction = unitFraction()
+        val follows = at > 0 && (text[at - 1] in "/^" || (text[at - 1] == '-' && at > 1 && digit(text[at - 2])))
+        // The `as` of `31/2/8 as percent` is no ampere second.
+        if (follows && fraction != null && !text.startsWith("as ", skipBlanks(fraction.second), ignoreCase = true)) return false
+        fraction?.takeUnless { follows }?.let { (value, end) -> tokens += CalcToken.Number(value); at = end; return true }
         val digits = StringBuilder()
         // `1,5` is a list or a decimal in another language, never fifteen.
         // `log(1,000)` holds one number, because nobody writes a second one as 000.
@@ -153,6 +190,7 @@ internal class CalcTokenizer(private val text: String) {
         var value = digits.toString().toDouble()
         // `1e-999` is not zero.
         if (value == 0.0 && digits.takeWhile { it != 'e' && it != 'E' }.any { it in '1'..'9' }) return false
+        if (isMillions()) return false
         if ((peek(0) == 'k' || peek(0) == 'K') && isThousands()) { value *= 1000; compact = true; at++ } else {
             val start = skipBlanks(at)
             val end = lettersFrom(start)
@@ -168,6 +206,9 @@ internal class CalcTokenizer(private val text: String) {
         if (temperatureTarget.containsMatchIn(text.substring(at + 1))) return false
         return !peek(1).isLetter()
     }
+
+    /** `1.5M * 2` and `1.5m + 500k` are far more often millions than meters, `B` billions and `T` trillions. Converting them, or hours beside them, says which. */
+    private fun isMillions(): Boolean = millions.matchesAt(text, at) && (peek(0).isUpperCase() || thousandth.containsMatchIn(text)) && !converts.containsMatchIn(text)
 
     /** `1/2 cup` and `5 3/4 in`, but only before a unit, so `5/2 - 1/2` keeps dividing. */
     private fun unitFraction(): Pair<Double, Int>? {
@@ -287,6 +328,9 @@ internal class CalcTokenizer(private val text: String) {
         private val thousands = Regex("[1-9](?:\\d{0,2}(?:,\\d{3})+|\\d?(?:,\\d{2})+,\\d{3})(?![\\d]|,\\d)")
         private val opening = setOf("to", "in", "of", "mod", "power", "and")
         private val magnitudes = mapOf("thousand" to 1e3, "million" to 1e6, "billion" to 1e9, "trillion" to 1e12, "quadrillion" to 1e15)
+        private val millions = Regex("[mbt](?![\\p{L}\\p{N}²³^]|\\s*/\\s*\\p{L})", RegexOption.IGNORE_CASE)
+        private val thousandth = Regex("\\d[kK](?!\\p{L})")
+        private val converts = Regex("\\bhow (?:many|much)\\b|(?:\\b(?:to|in|as)|->|→)\\s*\\p{L}|\\d ?h(?:rs?|ours?)?(?![a-z])", RegexOption.IGNORE_CASE)
         private val temperatureTarget = Regex("^\\s*(?:to|in|->|→)\\s*(?:[°º]?[cf]|k|kelvins?|celsius|centigrade|fahrenheit)\\s*$", RegexOption.IGNORE_CASE)
         private val constantTimes = Regex("(?:pi|e)x(?=\\.?\\d|\\(|pi(?:x|\\P{L}|$))", RegexOption.IGNORE_CASE)
         private val pairs = mapOf("**" to sign(CalcOp.POWER), "->" to CalcToken.Arrow, "<<" to sign(CalcOp.SHIFT_LEFT), ">>" to sign(CalcOp.SHIFT_RIGHT),
@@ -314,6 +358,10 @@ internal object CalcQuestion {
 
     /** `feet in a mile`, `cm in 5 inches`: the amount comes after the unit asked about. */
     private fun unitIn(tokens: CalcTokens): CalcTokens? {
+        // `feet in mile` asks for 5,280, as `feet in a mile` does.
+        val units = tokens.mapNotNull { CalcUnits.byName[it.name] }
+        if (tokens.size == 3 && tokens[1].name == "in" && units.size == 3 && units[0].kind == units[2].kind && units[0].kind != UnitKind.TEMPERATURE && units[0].factor < units[2].factor)
+            return listOf(CalcToken.Number(1.0), tokens[2], word("to"), tokens[0])
         if (tokens.size < 4 || tokens[1].name != "in" || CalcUnits.byName[tokens[0].name] == null) return null
         val first = tokens[2]
         val source = when {

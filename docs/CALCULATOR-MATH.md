@@ -30,6 +30,17 @@ The calculator answers the same offline questions as Tinycast's: sums with units
 
 Text that only looks like a sum is still a search: a number, one amount (`5ft`), a lone moment (`today`), `10k`, `10 +`, `2 of 3`, `round 2`, `pi e`. Begin with `=` to work it out. App, command and product names such as `Prime Video`, `Pixel 9 Pro`, `Tax return` and `Split screen` are covered by a test.
 
+So are phone numbers with hyphens, such as `555-123-4567`, `1-800-555-0199` and `+62-812-3456-7890`. `555 - 123 - 4567` is a sum.
+
+## What has no answer because it could mean two things
+
+| Question | Instead |
+| --- | --- |
+| `5 choose 2 + 1`, `5 + 20% off 50`, `17 to nearest 5 + 1`, `average of 3, 4 and 8 + 1`: a sum beside a phrase | Brackets: `(5 choose 2) + 1`. `20% off 50 * 2` needs none, because it is 80 either way |
+| `20% discount on 50`, `5% commission on 1000` | `20% off 50`, `5% of 1000`. A tax or a markup `on` an amount is added to it |
+| `1.5M * 2`, `2B + 3B`: millions or meters, billions or bytes | `1.5 million * 2`. `1.5m to cm` and `1h 30m + 45m` are clear |
+| `5-1/2 in`: five and a half inches, or a subtraction | `5 1/2 in` or `5 - 1/2 in` |
+
 ## Compared with Tinycast
 
 `CalcUpstreamTest` runs Tinycast's own test inputs and expected answers. Of its 2,085 cases, 260 need money or exchange rates, 85 are about other decimal separators and 40 are repeats. The other 1,700 are in [upstream-cases.tsv](../app/src/test/resources/calculator/upstream-cases.tsv).
@@ -37,10 +48,10 @@ Text that only looks like a sum is still a search: a number, one amount (`5ft`),
 | | Cases |
 | --- | --- |
 | Same before this change | 839 |
-| **Same now** | **1,561** |
-| Different now | 139 |
+| **Same now** | **1,559** |
+| Different now | 141 |
 
-The test fails if any of these 139 changes:
+The test fails if any of these 141 changes:
 
 | Cases | Difference | Why |
 | --- | --- | --- |
@@ -49,6 +60,8 @@ The test fails if any of these 139 changes:
 | 24 | `= 24px` stays `24px`; Tinycast converts it to `1.5 rem` | An answer put back in the search bar must not change |
 | 2 | `pi` and `e` answer by themselves | Droidcast already did this |
 | 2 | `time in tokyo - 2` has no `(tomorrow)` when it is still today there | Droidcast counts from today, Tinycast from the day the shift lands on |
+| 1 | `10kg + -20%` is `8 kg`; Tinycast says `9.8 kg` | A percentage with a minus is still a share of the 10 kg |
+| 1 | `feet in mile` is `5,280 ft`, as `feet in a mile` is; Tinycast converts one foot | The question asks for feet |
 | 1 | `hrs till july` shows the day beside both times | Two clock times do not say that the count ends on another day |
 | 1 | `chinese new year 2027` has no answer | Needs an astronomical calendar |
 
@@ -62,6 +75,11 @@ Also different, outside those counts:
 - `0.1 + 0.2 - 0.3` is `0` and `1.005 to 2 dp` is `1.01`. Tinycast shows what binary arithmetic leaves.
 - `compounded daily` after a loan changes its payment. Tinycast ignores it.
 - `5pm + 20%` has no answer. Tinycast reads picometers.
+- `100 Mb` are megabits, as in `Mb/s`, so `100 Mb to MB` is `12.5 MB`. `100 mb` and `100 kb` are bytes.
+- Without brackets a function takes the power and constant after it: `log 10^3` is 3 and `sin pi/2` is 1. `sqrt 16 / 2` is still 2.
+- `-7 mod 3` is -1, with the sign of the first number. This is the same in Tinycast.
+- `90 min to days and hours` is `1.5 hr`. Tinycast rounds to whole hours.
+- `average of 10 km and 20 km in miles` converts the average. Tinycast ignores `in miles`.
 
 ## Not implemented
 
