@@ -20,7 +20,7 @@ The rest of the palette also stays open and fits itself to the new size. In a wi
 
 Leaving it, starting another one, uninstalling its extension, or opening **Backup and restore** in the palette. A restore in the separate Settings window leaves a command in the palette alone, as before.
 
-Android can also end Droidcast while it is in the background. The palette then opens on its search page. No command starts again by itself, and what was open in it is gone.
+Android can also end Droidcast while it is in the background. The palette then opens on its search page, or on the note that was open. No command starts again by itself, and what was open in one is gone.
 
 ## How it works
 
