@@ -88,7 +88,7 @@ class NoteActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Appearance.follow(this, R.style.SettingsTheme, R.style.SettingsTheme_Light)
-        setContent { NoteWindow(store, { documents.run(it) }, ::finish) }
+        setContent { InterfaceScale { NoteWindow(store, { documents.run(it) }, ::finish) } }
     }
 }
 
