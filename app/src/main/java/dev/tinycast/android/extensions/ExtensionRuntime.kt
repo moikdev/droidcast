@@ -60,8 +60,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private val ai = ExtensionAi(Ai.get(context.applicationContext as Application), catalog, extension, scope)
     private val cleanupHandler = Handler(Looper.getMainLooper())
     private var pendingLaunchAcknowledgement: Any? = null
-    internal val forms = ExtensionFormMemory(command.name, { storage.getString(it, null) }) { key, value ->
-        storage.edit().putString(key, value).apply(); catalog.access.refresh(extension.listing.id)
+    internal val forms = ExtensionFormMemory(command.name, JSONObject(textContext.launchProperties).has("draftValues"), { storage.getString(it, null) }) { key, value ->
+        if (key.startsWith(DRAFT_KEY)) catalog.access.setDraft(extension.listing.id, command.name, value) else storage.edit().putString(key, value).apply()
     }
     /** Where the extension asked to put the focus, until that field takes it. */
     internal var fieldFocus by mutableStateOf<FormFieldOwner?>(null)
@@ -208,7 +208,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                     .put("assetsPath", File(extension.directory, "assets").path).put("supportPath", support.path).put("raycastVersion", "2.0.3").put("ownerOrAuthorName", extension.listing.handle).put("launchType", "userInitiated").put("appearance", if (Appearance.dark) "dark" else "light").put("theme", if (Appearance.dark) "dark" else "light").put("textSize", "medium").put("isDevelopment", false)
                 val configuration = JSONObject().put("node", node).put("environment", env).put("preferences", catalog.preferences(extension, command))
                     .put("caches", JSONObject(storage.getString("caches", "{}")!!)).put("launchProps", JSONObject(textContext.launchProperties))
-                evaluate("try { __androidFormStored(${quote(storage.getString(STORED_KEY + command.name, null)?.let { withoutLostFiles(JSONObject(it), support).toString() } ?: "{}")}); __tinycast.boot(${quote(configuration.toString())}); if(globalThis.process) process.platform='android'; __androidStart(${quote(session)},${quote(bundle)},${quote(File(extension.directory,"${command.name}.js").path)},${quote(extension.directory.path)},${quote(command.mode)},${quote(configuration.toString())}); } catch(e) { AndroidHost.failed(String(e.stack || e)); }")
+                evaluate("try { __androidFormStored(${quote(savedForm(storage.getString(STORED_KEY + command.name, null))?.let { withoutLostFiles(it, support).toString() } ?: "{}")}); __tinycast.boot(${quote(configuration.toString())}); if(globalThis.process) process.platform='android'; __androidStart(${quote(session)},${quote(bundle)},${quote(File(extension.directory,"${command.name}.js").path)},${quote(extension.directory.path)},${quote(command.mode)},${quote(configuration.toString())}); } catch(e) { AndroidHost.failed(String(e.stack || e)); }")
             } }
         }
     }
