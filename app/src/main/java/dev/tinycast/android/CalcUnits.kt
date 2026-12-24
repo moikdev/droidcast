@@ -62,10 +62,10 @@ internal object CalcUnits {
         tib|Tebibytes|1099511627776|tebibyte tebibytes
         data rate
         kbps|Kilobits per second|1e3|
-        Mbps|Megabits per second|1e6|mbps Mb/s
-        Gbps|Gigabits per second|1e9|gbps Gb/s
-        MB/s|Megabytes per second|8e6|MBps mb/s
-        GB/s|Gigabytes per second|8e9|GBps gb/s
+        Mbps|Megabits per second|1e6|mbps Mb/s mb/s
+        Gbps|Gigabits per second|1e9|gbps Gb/s gb/s
+        MB/s|Megabytes per second|8e6|MBps
+        GB/s|Gigabytes per second|8e9|GBps
         area
         mm²|Square millimeters|1e-6|mm2
         cm²|Square centimeters|1e-4|cm2

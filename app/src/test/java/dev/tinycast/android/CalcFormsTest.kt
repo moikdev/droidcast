@@ -245,7 +245,7 @@ class CalcFormsTest {
             "55h in workdays" to "6.875 workday", "3 workdays in hours" to "24 h", "12 months to years" to "1 yr", "180 degrees to rad" to "3.1415926536 rad", "10 gallons to liters" to "37.85411784 L", "1 atm to psi" to "14.6959487755 psi",
             "how many feet in a mile" to "5280 ft", "how many seconds are in a day" to "86400 s", "seconds in 3 days" to "259200 s", "cm in 5 inches" to "12.7 cm")
         badges("how many feet in a mile", "Miles", "Feet")
-        check("100 mb/s to mbps" to "800 Mbps", "100 Mb/s to MB/s" to "12.5 MB/s", "1 gb/s to gbps" to "8 Gbps", "1H 30M + 45M" to "135 min", "20% OFF 10KG" to "8 kg", "20% ON 10KG" to "12 kg", "20% OF 10KG" to "2 kg", "10KG X 20%" to "2 kg", "300K to C" to "26.85 c",
+        check("100 mb/s to MB/s" to "12.5 MB/s", "100 Mb/s to MB/s" to "12.5 MB/s", "1 GB/s to gb/s" to "8 Gbps", "1H 30M + 45M" to "135 min", "20% OFF 10KG" to "8 kg", "20% ON 10KG" to "12 kg", "20% OF 10KG" to "2 kg", "10KG X 20%" to "2 kg", "300K to C" to "26.85 c",
             "0.5 as a percent" to "50%", "3/8 to a percent" to "37.5%")
         silent("5K + 10%", "300000000000 yr to timespan")
         silent("10 to mi", "10km to", "2 kg to miles", "xyz in a mile", "5 km", "10 nautical miles", "100 fahrenheit + 5 celsius", "5 miles to go", "1 cup of tea")
