@@ -115,8 +115,12 @@ class CalcFormsTest {
     }
 
     /** `until`, `before` and `after` look ahead and `since` looks back; elsewhere a day without a year is this year's. */
-    @Test fun aDayWithoutAYear() = check("days until jan 5" to "165 days", "days since jan 5" to "200 days", "days since dec 25" to "211 days", "3 days before jan 5" to "2 January, 2027", "jan 5 - today" to "165 days",
+    @Test fun aDayWithoutAYear() = check("days until jan 5" to "165 days", "days since jan 5" to "200 days", "days since dec 25" to "211 days", "3 days before jan 5" to "2 January, 2027", "3 days from jan 5" to "8 January, 2027", "3 days after jan 5" to "8 January, 2027", "jan 5 - today" to "165 days",
         "jan 5 - 3 days" to "2 January", "weekday on jan 5" to "Monday", "jan 5 1pm et" to "Monday, 5 January at 6:00 PM", "feb 29 + 1 day" to null)
+    @Test fun aHolidayThatComesTwiceInAYearIsTheNearerOne() {
+        check(clock("2030-07-01T10:00:00Z"), "days until ramadan" to "178 days (±1 day)", "days since ramadan" to "177 days (±1 day)", "ramadan 2030" to "5 January (±1 day)")
+        check(clock("2031-01-10T10:00:00Z"), "days since ramadan" to "15 days (±1 day)", "days until ramadan" to "340 days (±1 day)")
+    }
     @Test fun aRoundedOneIsSingular() = check(clock("2026-07-24T08:00:00Z"), "hours until 9am" to "1 hour", "minutes until 8:01" to "1 minute", "hours since 7am" to "1 hour", "hours until 8:59" to "0.9833333333 hours")
 
     @Test fun aSpaceBeforeTheQuestionMarkIsNoTrouble() {
