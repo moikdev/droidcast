@@ -27,7 +27,7 @@ abstract class CalculatorDeviceFixture {
 
     @Before fun setup() {
         Assume.assumeTrue("Dedicated emulator only", device.executeShellCommand("getprop ro.kernel.qemu").trim() == "1" &&
-            device.executeShellCommand("getprop ro.boot.qemu.avd_name").trim().ifEmpty { device.executeShellCommand("getprop ro.kernel.qemu.avd_name").trim() } == InstrumentationRegistry.getArguments().getString("dedicatedAvd", "Tinycast_Tablet_API_36"))
+            emulatorName(device) == InstrumentationRegistry.getArguments().getString("dedicatedAvd", "Tinycast_Tablet_API_36"))
         assertTrue(device.executeShellCommand("id").startsWith("uid=2000"))
         original = context.getSharedPreferences("palette", Context.MODE_PRIVATE).all.toMap()
         compose.activityRule.scenario.onActivity { originalClip = it.getSystemService(ClipboardManager::class.java).primaryClip }
@@ -129,13 +129,13 @@ class CalculatorIntentDeviceTest : CalculatorDeviceFixture() {
             normalSearch("pix2")
             capture("constant-before", "result-web", "pix2", "Search the web")
         }
-        result("pix2", "6.2831853072", "pi × 2")
-        result("ex2", "5.4365636569", "e × 2")
-        result("= 2xpix3", "18.8495559215", "= 2 × pi × 3")
-        capture("constant-multiplication", "result-result", "= 2xpix3", "= 2 × pi × 3", "18.8495559215")
+        result("pix2", "6.283185307", "pi × 2")
+        result("ex2", "5.436563657", "e × 2")
+        result("= 2xpix3", "18.84955592", "= 2 × pi × 3")
+        capture("constant-multiplication", "result-result", "= 2xpix3", "= 2 × pi × 3", "18.84955592")
         key(KeyEvent.KEYCODE_ENTER)
-        assertClipboard("18.8495559215")
-        for (query in listOf("pixel2", "extra12", "example2", "pie2", "ex", "pix", "exp(2)")) normalSearch(query, scrollToWeb = true)
+        assertClipboard("18.84955592")
+        for (query in listOf("pixel2", "extra12", "example2", "pie2", "ex", "pix")) normalSearch(query, scrollToWeb = true)
     }
     @Test fun bareNumbersRemainSearchableAndCanFindSavedItems() {
         var id = ""
@@ -194,8 +194,8 @@ class CalculatorIntentDeviceTest : CalculatorDeviceFixture() {
     }
     @Test fun functionsUnitsAndCategoryFiltersKeepWorking() {
         result("sqrt(81)", "9")
-        result("10 km to mi", "6.2137119224 mi")
-        capture("unit-conversion", "result-result", "10 km", "6.2137119224 mi")
+        result("10 km to mi", "6.213711922 mi")
+        capture("unit-conversion", "result-result", "10 km", "6.213711922 mi")
         search("@12x3")
         compose.onNodeWithTag("result-result").assertDoesNotExist()
         assertTrue(store.results().all { it.kind == Kind.APP })

@@ -2,7 +2,7 @@
 
 Search **Backup and restore**, **Export Droidcast backup** or **Import Droidcast backup**. These open the Backup pane in the separate settings workspace. Preview, inspection and confirmation stay inline; Android still owns the storage chooser. Available in development builds after the original 0.4.0-preview release.
 
-Select notes, quicklinks, saved clips, snippets, pins and aliases, usage ranking, keyboard bindings, and emoji favorites and grid size independently. Export opens Android's document picker. The output is readable JSON: notes and saved clips may contain private text, so choose its destination accordingly. Cancelling a picker does not change your collections.
+Select notes, quicklinks, saved clips, snippets, custom commands, pins and aliases, usage ranking, keyboard bindings, and emoji favorites and grid size independently. Export opens Android's document picker. The output is readable JSON: notes and saved clips may contain private text, so choose its destination accordingly. Cancelling a picker does not change your collections.
 
 Import first reads and validates the selected file. Select available categories, inspect their contents, choose a policy, review the confirmation, then apply. Previewing, cancelling and invalid input do not change stored data. Import does not open imported links or execute commands.
 
@@ -15,9 +15,9 @@ Apply publishes all selected values in one preferences edit on the main thread. 
 
 ## Format and limits
 
-Droidcast reads versions **1** to **3** of `dev.droidcast.backup`. Exporting snippets uses version 3 and emoji settings version 2. Excluding both categories produces version 1 for older readers. Root fields are exactly `format`, `version`, `categories`. Categories are `NOTES`, `LINKS`, `CLIPS`, `PREFERENCES`, `LEARNING`, `SHORTCUTS`, from version 2 `EMOJI`, and from version 3 `SNIPPETS`. Unchecked categories are absent. Items carry `id`, `title`, `body`, `alias`. Preferences carry `pins` and `aliases`; learning is a command-ID-to-count map. Shortcuts contain `version: 1` and a `bindings` map from command ID to `keyCode`/`modifiers`. Up to 2,048 bindings are accepted using the same rules as the recorder.
+Droidcast reads versions **1** to **7** of `dev.droidcast.backup`. Exporting file search rules uses version 7, [calculator history](#calculator-history) version 5, custom commands version 4, snippets version 3 and emoji settings version 2. Excluding all five categories produces version 1 for older readers. Root fields are exactly `format`, `version`, `categories`. Categories are `NOTES`, `LINKS`, `CLIPS`, `PREFERENCES`, `LEARNING`, `SHORTCUTS`, from version 2 `EMOJI`, from version 3 `SNIPPETS`, from version 4 `CUSTOM`, and from version 7 `FILE_RULES`, which holds `added`, `removedDefaults` and `includeHidden` (0 or 1). Unchecked categories are absent. Items carry `id`, `title`, `body`, `alias`; a custom command carries `id`, `title` and a `command` object. Whether a command is on is never exported, so [restored commands arrive off](CUSTOM-COMMANDS.md#safety). Preferences carry `pins` and `aliases`; learning is a command-ID-to-count map. Shortcuts contain `version: 1` and a `bindings` map from command ID to `keyCode`/`modifiers`. Up to 2,048 bindings are accepted using the same rules as the recorder.
 
-The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown fields, trailing data, excessive nesting, invalid identities and unsupported values. Limits: 2,000 notes, quicklinks or snippets per category, 100 saved clips, 5,000 pins/aliases/ranking entries, 512-character titles and 131,072-character bodies. Links use the same HTTP/HTTPS host validation as the Android editor, preserving accepted internationalized URLs and raw values. Aliases follow the palette's existing syntax. A snippet stores its keyword in `alias`: one word of up to 64 characters, which other items may share. Export validates against the same schema and limits.
+The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown fields, trailing data, excessive nesting, invalid identities and unsupported values. Limits: 2,000 notes, quicklinks, snippets or custom commands per category, 100 saved clips, 5,000 pins/aliases/ranking entries, 512-character titles and 131,072-character bodies. Links use the same [checks](QUICKLINKS.md#which-links-open) as the Android editor, preserving accepted internationalized URLs and raw values. Aliases follow the palette's existing syntax. A snippet stores its keyword in `alias`: one word of up to 64 characters, which other items may share. Export validates against the same schema and limits.
 
 ## Coverage and exclusions
 
@@ -26,23 +26,40 @@ The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown
 | `notes`, `links`, `clips`, `snippets` | Selected content categories |
 | `pins`, `aliases` | Selected command preferences; document references excluded |
 | `usage` | Selected launcher learning; document references excluded |
+| `fileSearchRules` | Selected ignore rules and the hidden files setting |
 | `shortcuts` | Selected keyboard bindings; recent and indexed-document bindings excluded and preserved locally |
+| `custom` | Selected content category |
+| `customEnabled` | Excluded: which commands are on is decided on each device |
 | `files` | Excluded: recent/indexed-document URIs, folder scopes/indexes and grants are device-specific |
+| Saved images and their pins, aliases, ranking and shortcuts | Excluded: they do not fit the 5 MiB limit. Merge and Replace keep the images on the device. See [Saved clips](CLIPBOARD.md#backup) |
 | Extension preferences, credentials, code and storage | Separate store, never read by backup |
+| [Settings file](SETTINGS-FILE.md) switch, chosen file and earlier settings | Separate private storage, never read or turned on by backup |
 | Accessibility consent and other Android permissions | Android-owned state, never read or written by import |
 
-This is an Android-native format. It does **not** read Tinycast's AppleArchive/LZFSE `.tinycast` files or Raycast export containers. That compatibility remains tracked in [#24](https://github.com/moikdev/droidcast/issues/24). A JSON backup is not encrypted. It contains no filesystem archive entries to extract and cannot grant file access or enable a service.
+This is an Android-native format. The same preview also reads Tinycast `.tinycast` and Raycast 2 `.rayconfig` files, with the limits listed in [Import from Tinycast or Raycast](FOREIGN-IMPORT.md). Droidcast writes only its own format. A JSON backup is not encrypted. It contains no filesystem archive entries to extract and cannot grant file access or enable a service.
 
 ## Keyboard binding compatibility
 
 The optional `SHORTCUTS` category is additive within version 1. Older backups without it preserve current bindings. Pre-shortcut Droidcast readers reject the unknown category; uncheck keyboard shortcuts when exporting for those versions. Merge keeps current bindings for existing targets and remaps bindings when identical imported content maps to a local item. Replacement changes selected portable bindings while retaining local document bindings. Conflicting chords, including preserved document bindings, block the plan. The confirmation warns that imported bindings become active if the user already enabled the service. Consent itself is never imported.
 
 
+## Launcher widgets
+
+`PREFERENCES` may contain an optional `widgets` object with exactly `cards`, `hidden` and `zones`. Each card has an `id` and a `span` of twelve tracks, `hidden` is 0 or 1, and `zones` lists one to twelve clock time zones. It is additive within every version and is left out while the row has its original, empty settings. Droidcast versions without widgets reject a `PREFERENCES` section that contains it; uncheck **Pins and aliases** when exporting for those versions.
+
+Merge keeps a layout already saved on the device. Replace uses the backup's layout, or leaves the current one when the backup has none. Cards and time zones this build does not know are dropped, and any other malformed layout rejects the file. The weather city, saved forecast and notification access are never exported.
+
 ## Emoji favorites and grid size
 
 Select **Emoji favorites and grid** to carry the ordered favorites and saved column count to another installation. Merge keeps the current order and appends missing favorites in backup order. A saved local column count takes precedence. An automatic local grid adopts the imported size. Replace uses the exact imported order and size. An empty list with an automatic grid clears both portable preferences on replacement. The confirmation shows the resulting count and grid setting.
 
 The `EMOJI` section contains exactly `favorites` and `gridColumns`. Favorites is an ordered array of unique IDs. A value of 0 for grid columns means automatic, and 1 through 10 specify a saved preference. The picker still adapts that preference to its available width. Unknown IDs retain their positions for future catalog versions. Copy history and consent stay on the device.
+
+## Calculator history
+
+Exporting **Calculator history** uses version **5** and the category `CALCULATIONS`. Other categories keep their versions. The section is a list, newest first. Each entry contains exactly `question`, `answer`, `copy` (the exact text Copy answer uses), `savedAt` (ISO 8601 date and time) and `pinned` (0 or 1). Droidcast rejects the file if an entry is blank, repeated or malformed, if a question is over 512 characters or an answer over 2,048, or if there are more than 300 entries or 100 pinned ones.
+
+Merge keeps existing entries, with their date and pin, and skips entries with the same question and answer. It keeps the newest 200 unpinned entries, and the review counts any existing ones that would be dropped. **Inspect backup contents** shows each answer, and the text it copies where that differs. Whether history is on is not part of the backup.
 
 ## Initial portable emoji verification
 

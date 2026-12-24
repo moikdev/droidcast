@@ -40,7 +40,7 @@
   const httpStatusCodes = {"100":"Continue","101":"Switching Protocols","102":"Processing","103":"Early Hints","200":"OK","201":"Created","202":"Accepted","203":"Non-Authoritative Information","204":"No Content","205":"Reset Content","206":"Partial Content","207":"Multi-Status","208":"Already Reported","226":"IM Used","300":"Multiple Choices","301":"Moved Permanently","302":"Found","303":"See Other","304":"Not Modified","305":"Use Proxy","307":"Temporary Redirect","308":"Permanent Redirect","400":"Bad Request","401":"Unauthorized","402":"Payment Required","403":"Forbidden","404":"Not Found","405":"Method Not Allowed","406":"Not Acceptable","407":"Proxy Authentication Required","408":"Request Timeout","409":"Conflict","410":"Gone","411":"Length Required","412":"Precondition Failed","413":"Payload Too Large","414":"URI Too Long","415":"Unsupported Media Type","416":"Range Not Satisfiable","417":"Expectation Failed","418":"I'm a Teapot","421":"Misdirected Request","422":"Unprocessable Entity","423":"Locked","424":"Failed Dependency","425":"Too Early","426":"Upgrade Required","428":"Precondition Required","429":"Too Many Requests","431":"Request Header Fields Too Large","451":"Unavailable For Legal Reasons","500":"Internal Server Error","501":"Not Implemented","502":"Bad Gateway","503":"Service Unavailable","504":"Gateway Timeout","505":"HTTP Version Not Supported","506":"Variant Also Negotiates","507":"Insufficient Storage","508":"Loop Detected","509":"Bandwidth Limit Exceeded","510":"Not Extended","511":"Network Authentication Required"};
   const hydratedHttp = new WeakSet();
   const nativeApis = new WeakMap(), nativeForms = new WeakMap(), nativeFields = new WeakMap();
-  const nativeActions = new WeakMap(), nativeSubmits = new WeakMap();
+  const nativeActions = new WeakMap(), nativeSubmits = new WeakMap(), nativeSearches = new WeakMap();
   const inputFields = new Set(["TextField", "PasswordField", "TextArea", "Checkbox", "Dropdown", "DatePicker", "TagPicker", "FilePicker"]);
   let focusEvent = null;
   // The generated wrapper captures a React value. Android's native editor may
@@ -56,26 +56,47 @@
       },
       apply(target, receiver, args) {
         const props = args[0];
-        const [, publish] = react.useReducer(version => version + 1, 0);
+        const [, publish] = react.useReducer(version => version + 1, 0), edits = react.useRef(0);
         if (!props || typeof props !== "object") return Reflect.apply(target, receiver, args);
         // A controlled onChange can intentionally retain its previous value.
         // Publish that decision even without an application state update, so
         // the native optimistic editor can restore the authoritative value.
-        const change = props.value === undefined ? props.onChange : function (value) {
+        // The count goes up only after the callback: a tree published halfway
+        // through it, or for an earlier edit, says it is not the answer yet.
+        const change = function (value) {
           try { return typeof props.onChange === "function" ? Reflect.apply(props.onChange, this, [value]) : undefined; }
-          finally { publish(); }
+          finally { edits.current++; publish(); }
         };
         const callback = (kind, original) => typeof original !== "function" ? original : function (event) {
           const current = focusEvent;
           if (!current || current.id !== props.id || current.kind !== kind) return Reflect.apply(original, this, [event]);
           return Reflect.apply(original, this, [{...event, target: {...event?.target, value: current.value}}]);
         };
-        return Reflect.apply(target, receiver, [{...props,
+        return Reflect.apply(target, receiver, [{...props, __androidEdits: edits.current,
           onChange: change,
           onFocus: callback("focus", props.onFocus), onBlur: callback("blur", props.onBlur)}, ...args.slice(1)]);
       }
     }));
     return nativeFields.get(field);
+  }
+  // Lists and grids repeat a controlled searchText. Saying which text the
+  // extension last received lets the native field tell a late answer from a new one.
+  function nativeSearch(view, react) {
+    if (!nativeSearches.has(view)) nativeSearches.set(view, new Proxy(view, {
+      apply(target, receiver, args) {
+        const props = args[0], received = react.useRef(undefined), [, publish] = react.useReducer(version => version + 1, 0);
+        if (typeof props?.onSearchTextChange !== "function") return Reflect.apply(target, receiver, args);
+        // Giving two searches the same answer changes no state. The native field
+        // still has to learn that the answer covers the newer one.
+        return Reflect.apply(target, receiver, [{...props, __androidSearchReceived: received.current,
+          onSearchTextChange(text) {
+            received.current = text;
+            try { return Reflect.apply(props.onSearchTextChange, this, [text]); }
+            finally { if (props.searchText !== undefined) publish(); }
+          }}, ...args.slice(1)]);
+      }
+    }));
+    return nativeSearches.get(view);
   }
   // SubmitForm loses its type in the generated generic Action projection.
   // Keep an Android-owned identity and validate after a fresh committed tree.
@@ -208,6 +229,7 @@
         if (name === "default" && value === target) return nativeApis.get(target);
         if (name === "environment" && value) return nativeEnvironment(value, target);
         if (name === "Action" && typeof value === "function") return nativeAction(value, react);
+        if ((name === "List" || name === "Grid") && typeof value === "function") return nativeSearch(value, react);
         if (name === "SubmitFormAction" && typeof value === "function") return nativeSubmit(value, react);
         if (typeof name === "string" && name.startsWith("Form") && inputFields.has(name.slice(4)) && typeof value === "function")
           return nativeField(value, react, name.slice(4));

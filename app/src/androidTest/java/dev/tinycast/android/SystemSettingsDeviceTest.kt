@@ -57,6 +57,7 @@ class SystemSettingsDeviceTest {
                 "system:wifi" -> listOf(By.desc("Internet"), By.text("Wi-Fi"))
                 "system:bluetooth" -> listOf(By.desc("Connected devices"), By.text("Pair new device"))
                 "system:display" -> listOf(By.text("Brightness level"), By.text("Dark theme"))
+                "system:screen-saver" -> listOf(By.desc("Screen saver"), By.text("Use screen saver"))
                 "system:sound" -> listOf(By.text("Media volume"), By.text("Alarm volume"))
                 "system:notifications" -> listOf(By.text("All Droidcast notifications"))
                 "system:apps" -> listOf(By.text("Android System WebView"), By.text("Calendar"))
@@ -131,6 +132,7 @@ class SystemSettingsDeviceTest {
         compose.waitForIdle()
         launches("Droidcast app info", "system:app-info", Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
     }
+    @Test fun screenSaverOpensScreenSaverPage() = launches("show screen saver", "system:screen-saver", Settings.ACTION_DREAM_SETTINGS)
     @Test fun soundOpensSoundPage() = launches("Sound settings", "system:sound", Settings.ACTION_SOUND_SETTINGS)
     @Test fun notificationsOpenDroidcastNotificationPage() = launches("Droidcast notifications", "system:notifications", Settings.ACTION_APP_NOTIFICATION_SETTINGS)
     @Test fun appsOpenApplicationManagement() = launches("Apps settings", "system:apps", Settings.ACTION_APPLICATION_SETTINGS)

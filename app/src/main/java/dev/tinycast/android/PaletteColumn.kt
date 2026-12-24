@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 
 /** Keep content bounded, with a scrollable route when its chrome cannot fit. */
 @Composable
-internal fun PaletteColumn(modifier:Modifier,content:@Composable ColumnScope.()->Unit) {
+internal fun PaletteColumn(modifier:Modifier,scaleBody:Boolean=true,content:@Composable ColumnScope.()->Unit) {
     val menus=LocalPaletteMenus.current
     val density=LocalDensity.current
     val scroll=rememberScrollState()
@@ -28,7 +28,7 @@ internal fun PaletteColumn(modifier:Modifier,content:@Composable ColumnScope.()-
     Box(modifier.onSizeChanged { viewportHeight=it.height }) {
         val viewport=with(density) { viewportHeight.toDp() }
         val chrome=with(density) { (menus.headerHeight+menus.footerHeight).toDp() }
-        val minimumBody=96.dp*density.fontScale.coerceAtLeast(1f)
+        val minimumBody=if(scaleBody)96.dp*density.fontScale.coerceAtLeast(1f) else 96.dp
         val contentHeight=maxOf(viewport,chrome+minimumBody)
         // A finite inner height lets nested lazy lists and scrolling forms keep
         // their own viewports. Extra chrome stays reachable by scrolling this

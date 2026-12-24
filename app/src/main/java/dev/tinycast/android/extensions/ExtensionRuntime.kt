@@ -18,6 +18,7 @@ import java.io.File
 import java.io.ByteArrayInputStream
 import java.util.UUID
 import kotlin.coroutines.resume
+import dev.tinycast.android.Appearance
 import dev.tinycast.android.TextInputProblem
 import dev.tinycast.android.TextInputRejected
 
@@ -181,7 +182,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             evaluate(adapter) { evaluate(runtime) {
                 val node = JSONObject().put("platform", "android").put("arch", "arm64").put("cwd", support.path).put("homedir", support.path).put("tmpdir", support.path).put("env", JSONObject())
                 val env = JSONObject().put("extensionName", extension.listing.name).put("commandName", command.name).put("commandMode", command.mode)
-                    .put("assetsPath", File(extension.directory, "assets").path).put("supportPath", support.path).put("raycastVersion", "2.0.3").put("ownerOrAuthorName", extension.listing.handle).put("launchType", "userInitiated").put("appearance", "dark").put("theme", "dark").put("textSize", "medium").put("isDevelopment", false)
+                    .put("assetsPath", File(extension.directory, "assets").path).put("supportPath", support.path).put("raycastVersion", "2.0.3").put("ownerOrAuthorName", extension.listing.handle).put("launchType", "userInitiated").put("appearance", if (Appearance.dark) "dark" else "light").put("theme", if (Appearance.dark) "dark" else "light").put("textSize", "medium").put("isDevelopment", false)
                 val configuration = JSONObject().put("node", node).put("environment", env).put("preferences", catalog.preferences(extension, command))
                     .put("caches", JSONObject(storage.getString("caches", "{}")!!)).put("launchProps", JSONObject(textContext.launchProperties))
                 evaluate("try { __tinycast.boot(${quote(configuration.toString())}); if(globalThis.process) process.platform='android'; __tinycast.start(${quote(session)},${quote(bundle)},${quote(File(extension.directory,"${command.name}.js").path)},${quote(extension.directory.path)},${quote(command.mode)},${quote(configuration.toString())}); } catch(e) { AndroidHost.failed(String(e.stack || e)); }")

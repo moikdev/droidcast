@@ -132,16 +132,25 @@ class BackupDeviceTest {
         assertEquals(setOf(BackupCategory.NOTES), partial.categories)
         assertEquals(data.notes, partial.data.notes); assertTrue(partial.data.links.isEmpty()); assertTrue(partial.data.aliases.isEmpty())
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("accessibilityEnabled", true).toString()) }
-        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 4).toString()) }
+        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 900).toString()) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded + " trailing") }
-        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded.replace("\"version\": 3", "\"version\": 3, \"version\": 3")) }
+        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded.replace("\"version\": 7", "\"version\": 7, \"version\": 7")) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("[".repeat(20) + "0" + "]".repeat(20)) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("not a backup") }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.read(ByteArrayInputStream(ByteArray(BackupCodec.MAX_BYTES + 1))) }
         assertThrows(Exception::class.java) { BackupCodec.read(ByteArrayInputStream(byteArrayOf(0xc3.toByte(), 0x28))) }
-        assertEquals(3, JSONObject(encoded).getInt("version"))
-        assertEquals(2, JSONObject(BackupCodec.encode(data, all - BackupCategory.SNIPPETS)).getInt("version"))
-        assertEquals(1, JSONObject(BackupCodec.encode(data, all - BackupCategory.SNIPPETS - BackupCategory.EMOJI)).getInt("version"))
+        assertEquals(7, JSONObject(encoded).getInt("version"))
+        val beforeRules = all - BackupCategory.FILE_RULES
+        assertEquals(5, JSONObject(BackupCodec.encode(data, beforeRules)).getInt("version"))
+        val beforeHistory = beforeRules - BackupCategory.CALCULATIONS
+        assertEquals(4, JSONObject(BackupCodec.encode(data, beforeHistory)).getInt("version"))
+        assertEquals(3, JSONObject(BackupCodec.encode(data, beforeHistory - BackupCategory.CUSTOM)).getInt("version"))
+        assertEquals(2, JSONObject(BackupCodec.encode(data, beforeHistory - BackupCategory.CUSTOM - BackupCategory.SNIPPETS)).getInt("version"))
+        assertEquals(1, JSONObject(BackupCodec.encode(data, beforeHistory - BackupCategory.CUSTOM - BackupCategory.SNIPPETS - BackupCategory.EMOJI)).getInt("version"))
+        val rules = FileSearchRules(listOf("*.bak"), listOf("dist"), true)
+        val portable = BackupCodec.encode(BackupData(fileRules = rules), setOf(BackupCategory.FILE_RULES))
+        assertEquals(rules, BackupCodec.decode(portable).data.fileRules)
+        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(portable).put("version", 3).toString()) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 1).toString()) }
         fun invalidEmoji(edit: (JSONObject) -> Unit) {
             val root = JSONObject(encoded)
@@ -908,7 +917,8 @@ class BackupDeviceTest {
         compose.activityRule.scenario.onActivity { it.store.dialog = null; it.store.search("International backup link") }
         ids.forEach { id -> compose.onNodeWithTag("result-$id").assertIsDisplayed() }
         compose.onNodeWithTag("result-${ids.first()}").performTouchInput { longClick() }
-        compose.onNodeWithTag("action-Edit quicklink").performScrollTo().performClick()
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-Edit quicklink"))
+        compose.onNodeWithTag("action-Edit quicklink").performClick()
         compose.onNodeWithTag("editor-body").assertTextContains(urls.first())
         evidence("international-links")
     }
@@ -917,7 +927,8 @@ class BackupDeviceTest {
         load(BackupDocument(BackupData(notes = listOf(SavedItem("notes:keyboard", "Keyboard preview fixture", "Do not apply"))), setOf(BackupCategory.NOTES)))
         compose.onNodeWithText("Preview backup").assertIsDisplayed()
         device.pressKeyCode(android.view.KeyEvent.KEYCODE_ESCAPE)
-        compose.waitUntil(5000) { compose.activity.store.dialog == null }
+        // Escape goes back one step, to the backup page.
+        compose.waitUntil(5000) { compose.activity.store.dialog == "backup" }
         assertNull(compose.activity.store.backupDocument)
         assertEquals(before, compose.activity.store.backupSnapshot())
     }

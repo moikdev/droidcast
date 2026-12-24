@@ -2,7 +2,6 @@
 
 package dev.tinycast.android
 
-import android.content.ComponentName
 import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
@@ -29,6 +28,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.*
@@ -49,15 +49,13 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
-private val categories = listOf("All", "Pinned", "Apps", "Notes", "Quicklinks", "Clips", "Files", "Extensions", "Snippets")
+private val categories = listOf("All", "Pinned", "Apps", "Notes", "Quicklinks", "Clips", "Files", "Extensions", "Snippets", CustomCommands.CATEGORY)
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> Unit, copy: (String) -> Unit,
                 enableGlobal: () -> Unit, dismiss: () -> Unit, shortcut: (String, KeyChord) -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(primary = PaletteTheme.ink, onPrimary = PaletteTheme.background,
-        surface = PaletteTheme.surface, background = PaletteTheme.background, onSurface = PaletteTheme.ink,
-        onBackground = PaletteTheme.ink, outline = PaletteTheme.border, secondary = PaletteTheme.secondary,
-        surfaceContainer = PaletteTheme.surface)) {
+    MaterialTheme(colorScheme = PaletteTheme.materialColors()) {
       CompositionLocalProvider(LocalContentColor provides PaletteTheme.ink) {
        PaletteMenuHost(store, contextEpoch = store.focusEpoch, feedback = true) {
         // These survive a route being replaced, including caret and scroll position.
@@ -72,7 +70,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         fun closeRoute() {
             // Queued Back/Cancel callbacks from an older surface cannot dismiss
             // a newer incoming review or a replacement command.
-            if (store.dialog != route || (route in setOf("link-query", "snippet-fill") && store.focusEpoch != routeEpoch)) return
+            if (store.dialog != route || ((route == "snippet-fill" || route?.startsWith("custom-") == true) && store.focusEpoch != routeEpoch)) return
             if (route in setOf("extension-run", "extension-setup") && store.extensions.launchEpoch != extensionEpoch) return
             if (reviewOwner != null) {
                 if (store.textReview !== reviewOwner) return
@@ -81,7 +79,8 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             }
             if (store.textReview != null) return
             if (store.dialog == "snippet-fill") store.snippetSession = null
-            if (store.dialog in setOf("note", "link", "clip", "snippet", "link-query")) { store.discardEditorDraft(); store.editing = null }
+            if (store.dialog?.startsWith("custom-") == true) store.custom.close()
+            if (store.dialog in setOf("note", "link", "clip", "snippet")) { store.discardEditorDraft(); store.editing = null }
             if (store.recordingTarget != null) { store.cancelShortcutRecording(); return }
             if (store.dialog?.startsWith("backup") == true) {
                 if (store.backupBusy) return
@@ -94,6 +93,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             }
             store.dialog = null; store.actionCommand = null; store.focusEpoch++
         }
+        if (commandLinkHost(store, run, dismiss)) return@PaletteMenuHost
         if (store.dialog != null && store.dialog !in setOf("emoji", "actions")) {
             val selected = store.actionCommand ?: store.results().getOrNull(store.selected)
             PaletteDialogs(store, selected, globalEnabled, enableGlobal, run, copy, ::closeRoute)
@@ -140,11 +140,13 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         fun currentSelection(): Command? {
             // Reading the derived State here observes invalidations immediately,
             // while selection-only events reuse its cached command search.
+            if (store.widgets.selected != null) return null
             val current = results
             return current.getOrNull(store.selected.coerceIn(0, current.lastIndex.coerceAtLeast(0)))
         }
         fun activateCurrent() {
-            if (searchValue.text == store.query && searchValue.composition == null) currentSelection()?.let(run)
+            store.widgets.selected?.let { store.widgets.runPrimary(it); return }
+            if (searchValue.text == store.query && !searchValue.isConverting(view)) currentSelection()?.let(run)
         }
         fun activateExplicitly() {
             // A pointer/accessibility click is an explicit choice, unlike Enter
@@ -156,10 +158,11 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             if (!view.hasWindowFocus() || store.backupBusy || store.textReview != null || ShortcutRuntime.recordingOwner != null) return
             if (!expected.isCurrent(store.calculatorSelection(currentSelection()))) return
             if (store.dialog !in listOf(null, "actions") || (store.dialog == "actions" && store.actionCommand != expected.selection.command)) return
-            if (!explicit && (searchValue.text != store.query || searchValue.composition != null)) return
+            if (!explicit && (searchValue.text != store.query || searchValue.isConverting(view))) return
             if (action == CalculatorAction.PUT_ANSWER && expected.chainQuery == null) return
             if (store.dialog == "actions") close()
             store.used("result")
+            store.calculatorHistory.record(expected.selection.command!!)
             when (action) {
                 CalculatorAction.COPY_ANSWER -> copy(expected.answer)
                 CalculatorAction.COPY_CALCULATION -> copy(expected.calculation)
@@ -189,6 +192,8 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             }
             if (calculatorTypingRequest === request) calculatorTypingRequest = null
         }
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        LaunchedEffect(store.widgets.selected) { if (store.widgets.selected != null) list.requestScrollToItem(0) }
         val handleKey: (KeyEvent) -> Boolean = { event ->
             val currentResults = results
             val currentSelected = currentSelection()
@@ -203,7 +208,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             val ctrl = (event.isCtrlPressed xor event.isMetaPressed) && !event.isShiftPressed && !event.isAltPressed
             val preferencesKey = event.keyCode == KeyEvent.KEYCODE_COMMA && (event.isCtrlPressed xor event.isMetaPressed) && !event.isAltPressed && store.dialog == null
             if (event.action == KeyEvent.ACTION_DOWN && preferencesKey) {
-                val target = currentSelected?.takeIf { ShortcutRules.targetAllowed(it.id) }
+                val target = currentSelected?.takeIf { !it.isTransient && ShortcutRules.targetAllowed(it.id) }
                 run(if (event.isShiftPressed && target != null) Command("configure-command", "Configure command", "", payload = target.id) else Command("app-settings", "Settings", "")); true
             }
             else if (configured.consumed) true
@@ -218,11 +223,12 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             else if (event.action != KeyEvent.ACTION_DOWN) false
             else if (event.keyCode == KeyEvent.KEYCODE_ESCAPE) { escape(); true }
             else if (store.dialog != null) false
+            else if (store.widgets.key(event, store, rtl)) true
             else when {
                 ctrl && event.keyCode == KeyEvent.KEYCODE_L -> { keyboardRequested = true; focus.requestFocus(); keyboard?.show(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_K -> { if(currentSelected != null) { store.actionCommand = currentSelected; store.dialog = "actions" }; true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_N -> { store.editing = null; store.dialog = "note"; true }
-                ctrl && event.keyCode == KeyEvent.KEYCODE_D -> { currentSelected?.takeUnless { it.id in listOf("result", "web") }?.let { store.togglePin(it.id) }; true }
+                ctrl && event.keyCode == KeyEvent.KEYCODE_D -> { currentSelected?.takeUnless { it.isTransient }?.let { store.togglePin(it.id) }; true }
                 ctrl && event.keyCode in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_8 -> { store.filter(categories[event.keyCode-KeyEvent.KEYCODE_1]); true }
                 event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> { store.selected=(store.selected+1).coerceAtMost((currentResults.size-1).coerceAtLeast(0)); true }
                 event.keyCode == KeyEvent.KEYCODE_DPAD_UP -> { store.selected=(store.selected-1).coerceAtLeast(0); true }
@@ -258,7 +264,10 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 if (scrollHistory.viewportMeasured(height, visible)) list.requestScrollToItem(index)
             }
         }
-        PaletteViewport(Modifier.onPreviewKeyEvent { handleKey(it.nativeKeyEvent) }, emptyFeedback=results.isEmpty()) { wide, top, paletteHeight ->
+        PaletteViewport(Modifier.onPreInterceptKeyBeforeSoftKeyboard {
+            val event = it.nativeKeyEvent
+            (store.dialog == null && searchValue.takesEscapeFromKeyboard(event, view)).also { taken -> if (taken) { paletteMenus.claimPress(event); escape() } }
+        }.onPreviewKeyEvent { handleKey(it.nativeKeyEvent) }, emptyFeedback=results.isEmpty()) { wide, top, paletteHeight ->
             val compactEmpty = paletteHeight < 180.dp
             LaunchedEffect(store.focusEpoch) { focus.requestFocus() }
             val imeVisible = WindowInsets.isImeVisible
@@ -269,11 +278,11 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     androidx.core.view.ViewCompat.getWindowInsetsController(view)?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
                 }
             }
-            Box(Modifier.fillMaxSize().clickable(indication=null, interactionSource=remember { MutableInteractionSource() }) { if(store.dialog==null) dismiss() }.testTag("palette-backdrop"))
+            Box(Modifier.fillMaxSize().clickable(indication=null, interactionSource=remember { MutableInteractionSource() }) { if(store.dialog==null) dismiss() }.semantics { role=Role.Button;contentDescription="Dismiss Droidcast" }.testTag("palette-backdrop"))
             PaletteColumn(Modifier.padding(top=top).padding(horizontal=12.dp).widthIn(max=PaletteTheme.width).fillMaxWidth().height(paletteHeight).align(Alignment.TopCenter)
                 .shadow(24.dp,RoundedCornerShape(PaletteTheme.radius))
                 .clip(RoundedCornerShape(PaletteTheme.radius))
-                .background(Brush.linearGradient(listOf(Color(0xFF292929),Color(0xFF141414),Color(0xFF242424))))
+                .background(Brush.linearGradient(PaletteTheme.panel))
                 .border(1.dp,PaletteTheme.border,RoundedCornerShape(PaletteTheme.radius))
                 .pointerInput(Unit) { detectTapGestures {} }.testTag("palette").paletteMenuSurface()) {
                 Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(horizontal=16.dp,vertical=4.dp).testTag("palette-header"),verticalAlignment=Alignment.CenterVertically) {
@@ -303,6 +312,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         requested = { keyboardRequested = it })
                 }
                 if (store.category == "Files") FileSearchToolbar(store, run)
+                if (store.category == "Clips") ClipToolbar(store, run)
                 LaunchedEffect(store.folderSearch.includeInLauncher) { store.syncFileSearch() }
                 if(results.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                     .padding(horizontal=24.dp,vertical=if(compactEmpty)0.dp else 24.dp),
@@ -313,21 +323,28 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     // text and full-size footer controls.
                     if(!compactEmpty) { Glyph("search",PaletteTheme.tertiary,28);Spacer(Modifier.height(12.dp)) }
                     val loadingExtensions = store.category in setOf("Extensions", "Pinned", "All") && !store.extensions.inventoryReady
-                    Text(if (loadingExtensions) "Loading installed extensions…" else "No matching commands",fontSize=14.sp,lineHeight=if(compactEmpty)18.sp else TextUnit.Unspecified)
-                    if(!compactEmpty && !loadingExtensions) Text("Try another name or category.",fontSize=12.sp,color=PaletteTheme.secondary)
+                    Text(if (loadingExtensions) "Loading installed extensions…" else if (store.category == "Clips" && store.query.isBlank()) store.clipType.emptyLabel else if (store.shownAppView != null) "Nothing to show" else "No matching commands",fontSize=14.sp,lineHeight=if(compactEmpty)18.sp else TextUnit.Unspecified)
+                    if(!compactEmpty && !loadingExtensions) Text(if(store.category=="Clips" && store.query.isBlank()) "Copy text or an image, then choose Save clipboard. You can also share it to Droidcast." else store.shownAppView?.empty?.takeIf { store.query.isBlank() } ?: "Try another name or category.",fontSize=12.sp,color=PaletteTheme.secondary)
                     if(store.category=="Files") TextButton(onClick={run(Command("search-folders","Search folders",""))}){Text("Choose search folders")}
                     if(store.category=="Snippets") TextButton(onClick={run(Command("new-snippet","Create a snippet",""))},modifier=Modifier.testTag("empty-new-snippet")){Text("Create a snippet")}
+                    if(store.category==CustomCommands.CATEGORY) TextButton(onClick={run(Command("new-custom-command","Create a custom command",""))},modifier=Modifier.testTag("empty-new-custom")){Text("Create a custom command")}
                     if(store.category=="Extensions") TextButton(onClick={store.dialog="extensions"}){Text("Browse Raycast Store")}
-                } else LazyColumn(state=list,modifier=Modifier.fillMaxWidth().weight(1f).testTag("results"),contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)) {
+                } else FileResults(store,selected,wide) { area -> LazyColumn(state=list,modifier=area.testTag("results"),contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)) {
                     itemsIndexed(results,key={_,c->c.id}){i,c->
+                        // Inside the first item, so the row scrolls away with it and no list index moves.
+                        if(i==0) WidgetRow(store,run,copy)
                         val section=sectionTitle(c,store)
                         val previous=results.getOrNull(i-1)?.let { sectionTitle(it,store) }
                         if(i==0 || section!=previous) Text(section,color=PaletteTheme.secondary,fontSize=12.sp,fontWeight=FontWeight.Medium,
-                            modifier=Modifier.fillMaxWidth().padding(start=8.dp,end=8.dp,top=if(i==0)4.dp else 12.dp,bottom=4.dp))
-                        if(c.kind==Kind.CALC) CalculatorCard(c,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
-                        else CommandRow(c,i==store.selected,store.shortcutConfiguration.bindings[c.id]?.label(),{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                            modifier=Modifier.fillMaxWidth().padding(start=8.dp,end=8.dp,top=if(i==0)4.dp else 12.dp,bottom=4.dp).semantics { heading() })
+                        // Choosing a result by touch leaves the cards, or the footer would keep showing a card's actions.
+                        fun choose() { store.selected=i;store.widgets.selected=null }
+                        if(c.kind==Kind.CALC) LeadCard(c,store.query,store.rates,i==store.selected,{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"}) {
+                            CalculatorCard(c,i==store.selected,{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                        }
+                        else CommandRow(c,i==store.selected && store.widgets.selected==null,store.shortcutConfiguration.bindings[c.id]?.label(),{if(showsFilePane(store,wide) && i!=store.selected)choose() else {choose();run(c)}},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
                     }
-                }
+                } }
                 PaletteFooter(leading={
                     Box {
                         Box(Modifier.paletteFocusBookmark().size(48.dp).clip(CircleShape).background(PaletteTheme.control).border(1.dp,PaletteTheme.border,CircleShape)
@@ -341,7 +358,8 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         ), title = "Droidcast", returnFocus = focus)
                     }
                 },showActions=selected!=null) {
-                    if(selected!=null) Box {
+                    if(store.widgets.selected!=null) WidgetFooterActions(store,compact=!wide)
+                    else if(selected!=null) Box {
                         PaletteActionCapsule(primaryActionTitle(selected), {activateExplicitly()}, {currentSelection()?.let { store.actionCommand=it;store.dialog="actions" }},
                             "primary-action", "actions-button", compact=!wide)
                         if(store.dialog=="actions") ActionsMenu(store,store.actionCommand ?: selected,run,copy,::close) { owner, action ->
@@ -356,8 +374,9 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
     }
 }
 
-private fun sectionTitle(command:Command,store:PaletteStore):String = when {
-    command.kind==Kind.CALC -> "Calculator"
+private fun sectionTitle(command:Command,store:PaletteStore):String = fileSection(command,store) ?: when {
+    command.kind==Kind.CALC -> listOf("Calculator",command.note).filter(String::isNotEmpty).joinToString(" · ")
+    store.shownAppView!=null -> store.shownAppView!!.title
     store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))"Selected folders" else "Recent documents"
     store.query.isBlank() && command.id in store.pins -> "Favorites"
     store.query.isNotBlank() -> "Results"
@@ -365,15 +384,17 @@ private fun sectionTitle(command:Command,store:PaletteStore):String = when {
 }
 
 internal fun primaryActionTitle(command:Command):String = when(command.kind) {
-    Kind.APP -> "Open Application"
-    Kind.CALC -> "Copy Answer"
+    Kind.APP -> if(command.id.startsWith(AppActions.PAIR))"Open Side by Side" else "Open Application"
+    Kind.CALC -> LeadCards.actionTitle(command)
     Kind.CLIP -> "Copy to Clipboard"
     Kind.SNIPPET -> "Copy Snippet"
     Kind.NOTE -> "Open Note"
     Kind.FILE -> if(command.mimeType == "vnd.android.document/directory")"Browse Folder" else "Open File"
     Kind.LINK -> "Open Link"
     Kind.EXTENSION -> "Run Command"
-    Kind.COMMAND -> if(command.id=="web")"Search Web" else "Open Command"
+    Kind.CUSTOM -> if(command.payload==CustomCommands.OFF)"Review Command" else "Run Command"
+    Kind.EVENT -> if(command.payload==CalendarCommands.JOIN)"Join Meeting" else "Show Details"
+    Kind.COMMAND -> when(command.id) { "web" -> "Search Web"; "define" -> "Define Word"; else -> if(command.id.startsWith(SystemActions.PREFIX))"Run Command" else "Open Command" }
 }
 
 @Composable
@@ -383,7 +404,7 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val shortcutHint=LocalDensity.current.fontScale<=1.3f &&
         (!compact || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=360)
-    val kind=when(command.kind){Kind.APP->"Application";Kind.COMMAND->"Command";Kind.EXTENSION->command.subtitle;else->command.kind.label.removeSuffix("s")}
+    val kind=command.rowNote ?: when(command.kind){Kind.APP->"Application";Kind.COMMAND->"Command";Kind.EXTENSION,Kind.CUSTOM,Kind.EVENT->command.subtitle;Kind.CLIP->remember(command) { ClipType.of(command).rowLabel };else->command.kind.label.removeSuffix("s")}
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else if(hovered)PaletteTheme.hover else Color.Transparent)
         .hoverable(interaction).combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button).padding(horizontal=8.dp,vertical=6.dp)
@@ -408,45 +429,46 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
         Spacer(Modifier.width(8.dp))
         if (shortcut != null) { Box(Modifier.widthIn(max=120.dp)) { KeyCap(shortcut) }; Spacer(Modifier.width(8.dp)) }
         Text(kind,
-            color=PaletteTheme.secondary,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.widthIn(max=130.dp))
+            color=PaletteTheme.secondary,fontSize=12.sp,maxLines=1,overflow=TextOverflow.Ellipsis,modifier=Modifier.widthIn(max=if(command.kind==Kind.EVENT)240.dp else 130.dp))
         }
     }
 }
 
 @Composable
 private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:()->Unit,compact:Boolean){
-    val conversion=Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
+    val conversion=if(command.badges!=null)null else Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val expression=conversion?.groupValues?.get(1) ?: command.subtitle
-    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: "Expression"
-    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: "Result"
+    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: command.badges?.first ?: "Expression"
+    val lines=if(command.badges!=null)8 else 2
+    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: command.badges?.second ?: "Result"
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))
         .combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button)
         .semantics{selected=active;contentDescription="${command.subtitle}. Result ${command.title}"}.testTag("result-${command.id}")
     if(reflow) Column(card.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true)
+        CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
         HorizontalDivider(color=PaletteTheme.separator)
-        CalculatorColumn(command.title,outputUnit,true,Modifier.fillMaxWidth(),alignedStart=true)
+        CalculatorColumn(command.title,outputUnit,true,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
     } else Row(card.padding(horizontal=12.dp,vertical=28.dp),verticalAlignment=Alignment.CenterVertically){
-        CalculatorColumn(expression,inputUnit,false,Modifier.weight(1f))
+        CalculatorColumn(expression,inputUnit,false,Modifier.weight(1f),lines=lines)
         Glyph("arrow",PaletteTheme.tertiary,20)
-        CalculatorColumn(command.title,outputUnit,true,Modifier.weight(1f))
+        CalculatorColumn(command.title,outputUnit,true,Modifier.weight(1f),lines=lines)
     }
 }
 
 private fun unitBadge(unit:String):String = when(unit.lowercase()) {
     "mm"->"Millimeters";"cm"->"Centimeters";"m"->"Meters";"km"->"Kilometers";"in"->"Inches";"ft"->"Feet";"mi"->"Miles"
     "g"->"Grams";"kg"->"Kilograms";"lb"->"Pounds";"oz"->"Ounces";"ms"->"Milliseconds";"s"->"Seconds";"min"->"Minutes";"h"->"Hours";"day"->"Days"
-    "c","°c"->"Celsius";"f","°f"->"Fahrenheit";"k"->"Kelvin";else->unit.uppercase()
+    "c","°c"->"Celsius";"f","°f"->"Fahrenheit";"k"->"Kelvin";else->Currencies.find(unit)?.name ?: unit.uppercase()
 }
 
 @Composable
-private fun CalculatorColumn(value:String,badge:String,strong:Boolean,modifier:Modifier,alignedStart:Boolean=false){
+private fun CalculatorColumn(value:String,badge:String,strong:Boolean,modifier:Modifier,alignedStart:Boolean=false,lines:Int=2){
     BoxWithConstraints(modifier){
       val valueSize=if(maxWidth<220.dp)18.sp else 24.sp
       Column(Modifier.fillMaxWidth(),horizontalAlignment=if(alignedStart)Alignment.Start else Alignment.CenterHorizontally){
-        Text(value,fontSize=valueSize,fontWeight=if(strong)FontWeight.SemiBold else FontWeight.Normal,maxLines=2,overflow=TextOverflow.Ellipsis,lineHeight=30.sp)
+        Text(value,fontSize=valueSize,fontWeight=if(strong)FontWeight.SemiBold else FontWeight.Normal,maxLines=lines,overflow=TextOverflow.Ellipsis,lineHeight=30.sp)
         Text(badge,fontSize=10.sp,color=PaletteTheme.secondary,modifier=Modifier.padding(top=8.dp).clip(RoundedCornerShape(6.dp)).background(PaletteTheme.control).padding(horizontal=6.dp,vertical=2.dp))
       }
     }
@@ -454,9 +476,10 @@ private fun CalculatorColumn(value:String,badge:String,strong:Boolean,modifier:M
 
 @Composable
 private fun CommandIcon(command:Command){
+    if(command.kind==Kind.CLIP) { ClipIcon(command); return }
     val context=LocalContext.current
     val appIcon=remember(command.id){if(command.kind==Kind.APP) runCatching {
-        val icon=context.packageManager.getActivityIcon(ComponentName.unflattenFromString(command.payload)!!)
+        val icon=ProfileApps.icon(context,command.payload)!!
         val bitmap=Bitmap.createBitmap(80,80,Bitmap.Config.ARGB_8888)
         icon.setBounds(0,0,80,80);icon.draw(android.graphics.Canvas(bitmap));bitmap.asImageBitmap()
     }.getOrNull() else null}
@@ -485,17 +508,31 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "terminal", "command" -> { line(5f, 5f, 12f, 11f); line(12f, 11f, 5f, 17f); line(13f, 19f, 21f, 19f) }
             "note" -> { rect(5f, 3f, 14f, 18f); line(9f, 8f, 15f, 8f); line(9f, 12f, 15f, 12f); line(9f, 16f, 13f, 16f) }
             "snippet" -> { line(8f,4f,5f,4f); line(5f,4f,5f,20f); line(5f,20f,8f,20f); line(16f,4f,19f,4f); line(19f,4f,19f,20f); line(19f,20f,16f,20f); line(9f,9f,15f,9f); line(9f,12f,15f,12f); line(9f,15f,13f,15f) }
+            "book" -> { rect(5f,3f,14f,18f); line(9f,3f,9f,21f); line(12f,8f,16f,8f); line(12f,12f,16f,12f) }
+            "camera" -> { rect(3f,7f,18f,13f); line(8f,7f,10f,4f); line(10f,4f,14f,4f); line(14f,4f,16f,7f); drawCircle(tint,3.6f*scale,androidx.compose.ui.geometry.Offset(12f*scale,13.5f*scale),style=Stroke(1.6f*scale)) }
+            "switch-camera" -> { line(4f,9f,20f,9f); line(16f,5f,20f,9f); line(20f,15f,4f,15f); line(4f,15f,8f,19f) }
+            "mirror" -> { line(12f,3f,12f,21f); line(9f,6f,3f,18f); line(3f,18f,9f,18f); line(9f,18f,9f,6f); line(15f,6f,21f,18f); line(21f,18f,15f,18f); line(15f,18f,15f,6f) }
+            "share" -> { line(12f,15f,12f,3f); line(8f,7f,12f,3f); line(12f,3f,16f,7f); line(5f,12f,5f,21f); line(5f,21f,19f,21f); line(19f,21f,19f,12f) }
+            "microphone" -> { rect(9f, 2f, 6f, 12f, 3f); drawArc(tint, 0f, 180f, false, androidx.compose.ui.geometry.Offset(5f * scale, 5f * scale), androidx.compose.ui.geometry.Size(14f * scale, 13f * scale), style = Stroke(1.6f * scale, cap = StrokeCap.Round)); line(12f, 18f, 12f, 22f); line(8f, 22f, 16f, 22f) }
             "calculator" -> { rect(5f, 2f, 14f, 20f); rect(8f, 5f, 8f, 4f, .5f); listOf(12f, 16f, 19f).forEach { y -> line(8f, y, 10f, y); line(14f, y, 16f, y) } }
             "folder" -> { val p = Path().apply { moveTo(3f*scale,7f*scale); lineTo(3f*scale,5f*scale); lineTo(10f*scale,5f*scale); lineTo(12f*scale,8f*scale); lineTo(21f*scale,8f*scale); lineTo(21f*scale,20f*scale); lineTo(3f*scale,20f*scale); close() }; drawPath(p,tint,style=Stroke(1.6f*scale)) }
             "clipboard" -> { rect(5f, 5f, 14f, 17f); rect(9f, 2f, 6f, 5f, 1f); line(9f,12f,15f,12f); line(9f,16f,14f,16f) }
+            "image" -> { rect(3f,4f,18f,16f); drawCircle(tint,1.6f*scale,androidx.compose.ui.geometry.Offset(8f*scale,9f*scale),style=Stroke(1.5f*scale)); line(4f,18f,10f,13f); line(10f,13f,13f,15.5f); line(13f,15.5f,16f,12f); line(16f,12f,20f,16f) }
             "trash" -> { line(5f,6f,19f,6f); line(9f,3f,15f,3f); line(7f,6f,8f,21f); line(8f,21f,16f,21f); line(16f,21f,17f,6f); line(10f,10f,10f,17f); line(14f,10f,14f,17f) }
             "star", "star-filled" -> { val p=Path(); for(i in 0 until 10) { val angle=-Math.PI/2+i*Math.PI/5; val radius=if(i%2==0)9f else 4f; val x=(12f+kotlin.math.cos(angle)*radius).toFloat()*scale; val y=(12f+kotlin.math.sin(angle)*radius).toFloat()*scale; if(i==0)p.moveTo(x,y)else p.lineTo(x,y) }; p.close(); drawPath(p,tint,style=if(name=="star-filled")androidx.compose.ui.graphics.drawscope.Fill else Stroke(1.6f*scale)) }
             "keyboard" -> { rect(2f, 5f, 20f, 14f); for (y in listOf(9f,12f)) for (x in listOf(6f,10f,14f,18f)) line(x,y,x+.4f,y); line(7f,16f,17f,16f) }
             "keyboard-hide" -> { rect(2f, 2f, 20f, 13f); for (y in listOf(6f,9f)) for (x in listOf(6f,10f,14f,18f)) line(x,y,x+.4f,y); line(7f,12f,17f,12f); line(8f,19f,12f,22f); line(12f,22f,16f,19f) }
+            "calendar" -> { rect(4f,5f,16f,16f); line(4f,10f,20f,10f); line(8f,3f,8f,7f); line(16f,3f,16f,7f) }
+            "video" -> { rect(3f,7f,12f,10f); line(15f,11f,21f,8f); line(21f,8f,21f,16f); line(21f,16f,15f,13f) }
             "app" -> { for (y in listOf(3f,14f)) for (x in listOf(3f,14f)) rect(x,y,7f,7f,1f) }
+            "play" -> { line(8f,5f,19f,12f); line(19f,12f,8f,19f); line(8f,19f,8f,5f) }
+            "pause" -> { line(9f,5f,9f,19f); line(15f,5f,15f,19f) }
+            "sound" -> { line(4f,10f,4f,14f); line(8f,7f,8f,17f); line(12f,4f,12f,20f); line(16f,8f,16f,16f); line(20f,10f,20f,14f) }
             "pin" -> { line(8f,3f,16f,3f); line(9f,3f,9f,10f); line(15f,3f,15f,10f); line(9f,10f,6f,14f); line(15f,10f,18f,14f); line(6f,14f,18f,14f); line(12f,14f,12f,22f) }
             "link" -> { line(8f,16f,16f,8f); val p=Path().apply { moveTo(7f*scale,12f*scale); cubicTo(-1f*scale,16f*scale,8f*scale,25f*scale,13f*scale,17f*scale); moveTo(11f*scale,7f*scale); cubicTo(16f*scale,-1f*scale,25f*scale,8f*scale,17f*scale,12f*scale) }; drawPath(p,tint,style=Stroke(1.7f*scale,cap=StrokeCap.Round)) }
+            "split" -> { rect(3f,5f,18f,14f); line(12f,5f,12f,19f) }
             "settings" -> { drawCircle(tint,7.5f*scale,style=Stroke(1.6f*scale)); drawCircle(tint,2.5f*scale,style=Stroke(1.6f*scale)); for(i in 0..7) { val a=i*Math.PI/4; line((12+8*kotlin.math.cos(a)).toFloat(),(12+8*kotlin.math.sin(a)).toFloat(),(12+10*kotlin.math.cos(a)).toFloat(),(12+10*kotlin.math.sin(a)).toFloat()) } }
+            in systemGlyphs -> systemGlyph(name, tint)
             else -> { line(5f,12f,19f,12f); line(12f,5f,12f,19f) }
         }
     }

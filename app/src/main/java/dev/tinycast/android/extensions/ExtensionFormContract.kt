@@ -1,5 +1,7 @@
 package dev.tinycast.android.extensions
 
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import org.json.JSONObject
 
 internal data class FormFieldOwner(val rootId: String, val nativeId: String, val logicalId: String, val type: String)
@@ -81,19 +83,33 @@ internal fun liveFormChoice(owner: FormFieldOwner, expected: FormChoice, root: J
     return field to choice
 }
 
+/** How many of this field's edits the extension had handled when it published the field. */
+internal fun formEditsAnswered(field: JSONObject): Int? = (formProps(field).opt("__androidEdits") as? Number)?.toInt()
+
 /** Native edits precede asynchronous React publication. Preserve their event
- * value through recomposition of the same tree; a fresh publication becomes
- * the authoritative controlled/uncontrolled value again. */
+ * value through recomposition of the same tree and through answers to earlier
+ * edits. The answer to the newest edit is authoritative again, whether it
+ * accepts, transforms or rejects the text. */
 internal class FormEditorValues {
-    private data class Entry(val render: Any, var value: Any)
+    private class Entry(var render: Any, var value: Any, var edits: Int)
     private val entries = mutableMapOf<FormFieldOwner, Entry>()
-    fun observe(owner: FormFieldOwner, render: Any, value: Any) {
-        if (entries[owner]?.render !== render) entries[owner] = Entry(render, value)
+    fun observe(owner: FormFieldOwner, render: Any, value: Any, answered: Int? = null) {
+        val entry = entries.getOrPut(owner) { Entry(render, value, answered ?: 0) }
+        if (entry.render === render) return
+        entry.render = render
+        if (answered == null || answered >= entry.edits) { entry.value = value; entry.edits = answered ?: 0 }
     }
-    fun edit(owner: FormFieldOwner, value: Any) { entries[owner]?.value = value }
+    fun edit(owner: FormFieldOwner, value: Any) { entries[owner]?.let { it.value = value; it.edits++ } }
     fun value(owner: FormFieldOwner): Any? = entries[owner]?.value
     fun remove(owner: FormFieldOwner) { entries.remove(owner) }
     fun clear() { entries.clear() }
+}
+
+/** Shows the extension's own text and keeps the caret as far from the end as it was. */
+internal fun adoptFieldText(shown: TextFieldValue, text: String): TextFieldValue {
+    var caret = (text.length - (shown.text.length - shown.selection.end)).coerceIn(0, text.length)
+    if (caret in 1 until text.length && text[caret].isLowSurrogate() && text[caret - 1].isHighSurrogate()) caret++
+    return TextFieldValue(text, TextRange(caret))
 }
 
 /** One logical field focus across native text input and pointer-only controls. */

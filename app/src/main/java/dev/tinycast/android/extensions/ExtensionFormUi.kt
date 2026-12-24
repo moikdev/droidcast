@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
@@ -85,7 +87,21 @@ internal fun NativeExtensionForm(root: JSONObject, liveRoot: () -> JSONObject?, 
     }
     Column(modifier.fillMaxWidth().verticalScroll(scroll).padding(20.dp).testTag("extension-form"),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (root.props().optBoolean("isLoading")) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("extension-form-loading"))
+        root.props().optJSONObject("searchBarAccessory")?.nodes("Form.LinkAccessory")?.firstOrNull()?.let { FormLink(it.props()) }
         root.children().forEach { node -> key(node.optString("id")) { NativeFormNode(root, node, liveRoot, dispatch, focus, values, fileStorage) } }
+    }
+}
+
+@Composable
+private fun FormLink(props: JSONObject) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var problem by remember(props.optString("target")) { mutableStateOf("") }
+    Column {
+        TextButton(onClick = { problem = try { openExtensionLink(context, props.optString("target")); "" }
+            catch (failure: RuntimeException) { failure.message ?: "This link is unavailable on Android" } },
+            modifier = Modifier.heightIn(min = 48.dp).testTag("extension-form-link")) { Text(props.optString("text").ifBlank { "Open link" }, fontSize = 14.sp, lineHeight = 20.sp) }
+        ExtensionFieldFeedback(problem, "", "link")
     }
 }
 
@@ -99,7 +115,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
     val owner = formFieldOwner(root, node)
     val errorText = (p.opt("error") as? String).orEmpty()
     val info = (p.opt("info") as? String).orEmpty()
-    owner?.let { values.observe(it, root, formFieldValue(node)) }
+    owner?.let { values.observe(it, root, formFieldValue(node), formEditsAnswered(node)) }
     DisposableEffect(owner, values) { onDispose { owner?.let(values::remove) } }
     var nativeFocused by remember(owner) { mutableStateOf(false) }
     val focusModifier = Modifier.onFocusChanged {
@@ -130,18 +146,20 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
         val fieldOwner = owner ?: return null
         val latest = liveRoot() ?: return null
         val current = liveFormField(fieldOwner, latest) ?: return null
-        values.observe(fieldOwner, latest, formFieldValue(current))
+        values.observe(fieldOwner, latest, formFieldValue(current), formEditsAnswered(current))
         return values.value(fieldOwner)
     }
     when (type) {
         "Form.TextField", "Form.PasswordField", "Form.TextArea" -> {
-            val supplied = (p.opt("value") as? String).orEmpty()
-            // A new publication is authoritative even when a controlled field
-            // rejects an edit and repeats its previous prop value.
-            var text by remember(owner, root) { mutableStateOf(supplied) }
+            // Typing runs ahead of the extension. Only its answer to the newest edit
+            // may change the text, so an older value cannot undo or reorder typing.
+            val current = owner?.let(values::value) as? String ?: (p.opt("value") as? String).orEmpty()
+            var field by remember(owner) { mutableStateOf(TextFieldValue(current, TextRange(current.length))) }
+            val shown = if (field.text == current) field else adoptFieldText(field, current)
+            SideEffect { if (field.text != current) field = shown }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 ExtensionFieldLabel(title, "extension-field-title-$id")
-                OutlinedTextField(text, { next -> if (change(next)) text = next },
+                OutlinedTextField(shown, { next -> if (next.text == field.text || change(next.text)) field = next },
                     placeholder = { Text(p.optString("placeholder")) }, singleLine = type != "Form.TextArea",
                     minLines = 1, maxLines = if (type == "Form.TextArea") 8 else 1,
                     isError = errorText.isNotBlank(),
@@ -202,6 +220,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
         }
         "Form.Dropdown" -> {
             val choices = formChoices(node)
+            val sectionStarts = node.nodes("Form.Dropdown.Section").mapNotNull { it.nodes("Form.Dropdown.Item").firstOrNull()?.optString("id") }
             val value = (p.opt("value") as? String).orEmpty()
             val label = formChoiceTitle(value, choices, p.optString("placeholder", "Choose…"))
             var menuOwner by remember(owner) { mutableStateOf<Any?>(null) }
@@ -220,7 +239,8 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
                     PaletteChoiceMenu(menu != null, { if (menuOwner === menu) menuOwner = null },
                         choices.map { choice ->
                             PaletteChoice("form-option-${node.optString("id")}-${choice.nativeId}-${choice.value}", choice.title,
-                                checked = value == choice.value, labelLines = Int.MAX_VALUE, activateBeforeDismiss = true) choose@{
+                                checked = value == choice.value, separator = choice.nativeId in sectionStarts && choice != choices.first(),
+                                labelLines = Int.MAX_VALUE, activateBeforeDismiss = true) choose@{
                                 if (menu == null || menuOwner !== menu || owner == null) return@choose
                                 val current = liveFormChoice(owner, choice, liveRoot())
                                 menuOwner = null
@@ -231,11 +251,14 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
                             }
                         }, title = title, searchable = choices.size > LONG_CHOICE_LIST, noun = "options")
                 }
-                if (choices.isEmpty()) Text("No choices available", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
+                if (choices.isEmpty()) Text(if (p.optBoolean("isLoading")) "Loading choices…" else "No choices available", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
                 ExtensionFieldFeedback(errorText, info, id)
             }
         }
-        "Form.Description" -> Text(p.optString("text"), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
+        "Form.Description" -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (title.isNotBlank()) Text(title, color = PaletteTheme.ink, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(p.optString("text"), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
+        }
         "Form.Separator" -> HorizontalDivider(color = PaletteTheme.separator)
         else -> if (node.children().isNotEmpty()) node.children().forEach { child ->
             key(child.optString("id")) { NativeFormNode(root, child, liveRoot, dispatch, focus, values, fileStorage) }

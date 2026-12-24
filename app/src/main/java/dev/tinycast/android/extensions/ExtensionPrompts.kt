@@ -8,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -83,7 +82,7 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
                         .then(if (prompt.cautious) Modifier.focusRequester(focus) else Modifier).testTag("extension-prompt-dismiss")) { Text(prompt.dismiss, fontSize = 14.sp) }
                     Button({ prompt.answer.complete(true) }, Modifier.heightIn(min = 48.dp)
                         .then(if (prompt.cautious) Modifier else Modifier.focusRequester(focus)).testTag("extension-prompt-confirm"),
-                        colors = if (prompt.destructive) ButtonDefaults.buttonColors(containerColor = Color(0xFFEBABAA)) else ButtonDefaults.buttonColors()) {
+                        colors = if (prompt.destructive) ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive) else ButtonDefaults.buttonColors()) {
                         Text(prompt.confirm, fontSize = 14.sp)
                     }
                 }

@@ -13,12 +13,12 @@ internal data class CalculatorSelection(
 internal data class CalculatorActionSnapshot private constructor(val selection: CalculatorSelection) {
     val answer: String get() = selection.command!!.payload
     val calculation: String get() = selection.command!!.subtitle.trim().removePrefix("=").trimStart() + " = " + answer
-    val chainQuery: String? = ("= " + answer).takeIf { Calculator.evaluateSearch(it)?.result == answer }
+    val chainQuery: String? = ("= " + answer).takeIf { Calculator.evaluateSearch(it)?.copy == answer }
     fun isCurrent(current: CalculatorSelection): Boolean = selection == current
 
     companion object {
         fun capture(selection: CalculatorSelection): CalculatorActionSnapshot? =
-            selection.takeIf { it.command?.let { c -> c.kind == Kind.CALC && c.id == "result" && c.payload.isNotEmpty() } == true }
+            selection.takeIf { it.command?.let { c -> c.kind == Kind.CALC && c.icon != LeadCards.COLOR && c.id == "result" && c.payload.isNotEmpty() } == true }
                 ?.let(::CalculatorActionSnapshot)
     }
 }

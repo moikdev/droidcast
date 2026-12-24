@@ -17,7 +17,8 @@ class EmojiStore(private val context: Context, private val scope: CoroutineScope
         const val GRID_KEY = "emojiGridColumns"
     }
     private val portable = context.getSharedPreferences("palette", Context.MODE_PRIVATE)
-    private val catalogIdsWhileLoading by lazy {
+    // Includes emoji this device cannot draw, so saved favorites keep their place.
+    private val catalogIds by lazy {
         context.assets.open("emoji-catalog.tsv").bufferedReader().useLines { lines ->
             lines.filter { it.isNotBlank() && !it.startsWith('#') }.map { it.substringBefore('\t') }.toList()
         }
@@ -125,9 +126,13 @@ class EmojiStore(private val context: Context, private val scope: CoroutineScope
                     val entries = context.assets.open("emoji-catalog.tsv").bufferedReader().use {
                         EmojiCatalog.parse(it.lineSequence(), annotations)
                     }
-                    entries to context.assets.open("emoji-tone-families.tsv").bufferedReader().use {
+                    val families = context.assets.open("emoji-tone-families.tsv").bufferedReader().use {
                         EmojiCatalog.toneFamilies(it.lineSequence(), entries)
                     }
+                    val paint = android.graphics.Paint()
+                    // Tone labels depend on a family's full size, so offer only complete families.
+                    entries.filter { paint.hasGlyph(it.glyph) } to
+                        families.filterValues { family -> family.all { paint.hasGlyph(it.glyph) } }
                 }
                 val previous = results().getOrNull(selected)?.id
                 toneFamilies = families
@@ -174,8 +179,7 @@ class EmojiStore(private val context: Context, private val scope: CoroutineScope
     private fun orderedMembers(saved: SavedFavorites): List<String> = buildSet {
         addAll(saved.order)
         if (size < saved.members.size) {
-            val ids = if (entries.isEmpty()) catalogIdsWhileLoading.asSequence() else entries.asSequence().map { it.id }
-            ids.filterTo(this) { it in saved.members }
+            catalogIds.filterTo(this) { it in saved.members }
         }
         addAll((saved.members - this).sorted())
     }.toList()

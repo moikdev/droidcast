@@ -34,13 +34,14 @@ object SystemSettings {
 
     val destinations = listOf(
         SettingsDestination("system:wifi", "Wi-Fi settings", "Open Android Wi-Fi controls", Settings.ACTION_WIFI_SETTINGS, "wifi wi fi wireless internet network"),
-        SettingsDestination("system:bluetooth", "Bluetooth settings", "Open Android Bluetooth controls", Settings.ACTION_BLUETOOTH_SETTINGS, "bluetooth bt pairing connected devices"),
-        SettingsDestination("system:display", "Display settings", "Open brightness and display controls", Settings.ACTION_DISPLAY_SETTINGS, "display screen brightness dark theme"),
+        SettingsDestination("system:bluetooth", "Bluetooth settings", "Open Android Bluetooth controls", Settings.ACTION_BLUETOOTH_SETTINGS, "bluetooth bt pairing connected devices toggle bluetooth on off"),
+        SettingsDestination("system:display", "Display settings", "Open brightness and display controls", Settings.ACTION_DISPLAY_SETTINGS, "display screen brightness dark theme mode toggle system appearance light"),
+        SettingsDestination("system:screen-saver", "Screen saver settings", "Choose or start Android’s screen saver", Settings.ACTION_DREAM_SETTINGS, "show screen saver screensaver dream daydream"),
         SettingsDestination("system:sound", "Sound settings", "Open sound and volume controls", Settings.ACTION_SOUND_SETTINGS, "sound volume audio ringtone vibration"),
         SettingsDestination("system:notifications", "Droidcast notifications", "Manage notifications for Droidcast", Settings.ACTION_APP_NOTIFICATION_SETTINGS, "notifications alerts permissions", SettingsPackageArgument.EXTRA),
         SettingsDestination("system:apps", "Apps settings", "Manage installed Android apps", Settings.ACTION_APPLICATION_SETTINGS, "apps applications installed manage"),
         SettingsDestination("system:app-info", "Droidcast app info", "Open permissions and storage for Droidcast", Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "app info permissions storage defaults droidcast", SettingsPackageArgument.DATA),
-        SettingsDestination("system:storage", "Storage settings", "Open device storage management", Settings.ACTION_INTERNAL_STORAGE_SETTINGS, "storage disk space memory files"),
+        SettingsDestination("system:storage", "Storage settings", "Open device storage management", Settings.ACTION_INTERNAL_STORAGE_SETTINGS, "storage disk space memory files eject all disks sd card usb drive"),
         SettingsDestination("system:accessibility", "Accessibility settings", "Open Android accessibility controls", Settings.ACTION_ACCESSIBILITY_SETTINGS, "accessibility keyboard service talkback"),
         SettingsDestination("system:date", "Date & time settings", "Open date, time and time-zone controls", Settings.ACTION_DATE_SETTINGS, "date time clock timezone zone"),
         SettingsDestination("system:battery", "Battery settings", "View battery usage and power controls", Intent.ACTION_POWER_USAGE_SUMMARY, "battery power charge usage saver"),

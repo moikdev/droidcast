@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import android.view.Choreographer
 import android.view.KeyEvent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.*
@@ -34,7 +35,11 @@ class PaletteStabilityDeviceTest {
     @After fun hideKeyboard() { keyboard(false) }
     private fun bounds(tag: String): Rect = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow
     private fun keyboard(show: Boolean) {
-        if (show && compose.activity.resources.configuration.screenWidthDp >= 700) compose.onNodeWithContentDescription("Show on-screen keyboard").performClick()
+        if (show && compose.activity.resources.configuration.screenWidthDp >= 700) {
+            // The button says Hide until the last keyboard animation has reached composition.
+            compose.waitUntil(5000) { compose.onAllNodesWithContentDescription("Show on-screen keyboard").fetchSemanticsNodes().size == 1 }
+            compose.onNodeWithContentDescription("Show on-screen keyboard").performClick()
+        }
         compose.activityRule.scenario.onActivity {
             val controller = WindowCompat.getInsetsController(it.window, it.window.decorView)
             if (show) controller.show(WindowInsetsCompat.Type.ime()) else controller.hide(WindowInsetsCompat.Type.ime())
@@ -79,11 +84,27 @@ class PaletteStabilityDeviceTest {
         File(compose.activity.filesDir, "rigid-palette-evidence").apply { mkdirs() }
             .resolve("origins.tsv").appendText("$tag\t${actual.left}\t${actual.top}\t${actual.width}\t${actual.height}\n")
     }
+    /** Reads the field in every frame, so a jump during the keyboard animation counts too. */
+    private fun fixedDuring(tag: String, steps: () -> Unit) {
+        val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
+        val seen = LinkedHashSet<Rect>(); var frames = 0; var watching = true
+        compose.runOnUiThread {
+            Choreographer.getInstance().postFrameCallback(object : Choreographer.FrameCallback {
+                override fun doFrame(time: Long) {
+                    if (!watching) return
+                    if (node.layoutInfo.isAttached) { seen += node.boundsInWindow; frames++ }
+                    Choreographer.getInstance().postFrameCallback(this)
+                }
+            })
+        }
+        try { steps() } finally { compose.runOnUiThread { watching = false } }
+        assertTrue("$tag must stay attached while the keyboard moves", node.layoutInfo.isAttached && frames > 1)
+        assertEquals("$tag positions in $frames frames: $seen", 1, seen.size)
+    }
     @Test fun searchOriginStaysFixedAcrossKeyboardAndTyping() {
         val origin = bounds("search")
         capture("search-keyboard-hidden")
-        if (compose.activity.resources.configuration.screenWidthDp >= 700) compose.onNodeWithContentDescription("Show on-screen keyboard").performClick()
-        keyboard(true)
+        fixedDuring("search") { keyboard(true) }
         capture("search-keyboard-shown")
         assertOrigin(origin, "search")
         for (text in listOf("s", "se", "set", "settings", "setting", "set", "xzz-no-command", "", "12*7", "")) {
@@ -112,7 +133,7 @@ class PaletteStabilityDeviceTest {
         assertTrue("Copy feedback requires a docked IME, not a zero-inset toolbar", imeBottom > device.displayHeight / 4)
         assertTrue("Copy feedback must remain above the IME", feedback.bottom <= device.displayHeight - imeBottom)
         capture("copy-feedback", settle = false)
-        keyboard(false)
+        fixedDuring("search") { keyboard(false) }
         assertOrigin(origin, "search")
     }
     @Test fun emojiDoesNotRequestTabletKeyboardOnEntry() {
@@ -133,11 +154,9 @@ class PaletteStabilityDeviceTest {
         keyboard(false)
         val origin = bounds("emoji-search")
         capture("emoji-keyboard-hidden")
-        // Exercise the actual explicit tablet control rather than only an insets request.
-        if (compose.activity.resources.configuration.screenWidthDp >= 700) {
-            compose.onNodeWithContentDescription("Show on-screen keyboard").performClick()
-        } else compose.onNodeWithTag("emoji-search").performClick()
-        keyboard(true)
+        // On a tablet keyboard(true) uses the actual explicit control, not only an insets request.
+        if (compose.activity.resources.configuration.screenWidthDp < 700) compose.onNodeWithTag("emoji-search").performClick()
+        fixedDuring("emoji-search") { keyboard(true) }
         capture("emoji-keyboard-shown")
         assertOrigin(origin, "emoji-search")
         for (text in listOf("f", "fa", "face", "zzz-no-emoji", "", "thumb")) {
@@ -145,7 +164,8 @@ class PaletteStabilityDeviceTest {
             assertOrigin(origin, "emoji-search")
         }
         capture("emoji-typing-settled")
-        keyboard(false); assertOrigin(origin, "emoji-search")
+        fixedDuring("emoji-search") { keyboard(false) }
+        assertOrigin(origin, "emoji-search")
     }
     @Test fun selectedEmojiRemainsVisibleWhenKeyboardShrinksGrid() {
         org.junit.Assume.assumeTrue("Tablet-only shrink fixture", compose.activity.resources.configuration.screenWidthDp >= 700)
@@ -183,7 +203,8 @@ class PaletteStabilityDeviceTest {
         compose.onNodeWithTag("result-${results[0].id}").assertIsDisplayed()
         assertTrue("Fixture starts below the first row, not scrolled to the selection", bounds(tag).top > bounds("result-${results[0].id}").top)
         val fullHeight = bounds(tag).height
-        assertEquals(PaletteTheme.row.value * compose.activity.resources.displayMetrics.density, fullHeight, 1f)
+        // Rows are at least one 48dp touch target tall.
+        assertEquals(48f * compose.activity.resources.displayMetrics.density, fullHeight, 1f)
         val viewportHeight = compose.onNodeWithTag("results", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow.height
         capture("command-selection-before-keyboard")
         keyboard(true)

@@ -9,7 +9,7 @@ data class IndexedDocument(
     val path: String, val mime: String, val modified: Long
 ) {
     val directory get() = mime.equals("vnd.android.document/directory", ignoreCase = true)
-    fun command() = Command(id, title, path, Kind.FILE, "folder", path, uri, mimeType = mime)
+    fun command() = Command(id, title, path, Kind.FILE, if (directory) "folder" else "note", path, uri, mimeType = mime)
 }
 
 enum class FileSearchType(val label: String) {
@@ -40,18 +40,13 @@ object FolderIndexRules {
         .digest("$authority\u0000$documentId".toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 
     fun search(entries: List<IndexedDocument>, query: String, type: FileSearchType, checkCancelled: () -> Unit = {}): List<IndexedDocument> {
-        val q = query.trim().take(256)
-        val scored = ArrayList<Pair<IndexedDocument, Int>>()
         val seen = HashSet<String>()
-        entries.forEachIndexed { index, entry ->
+        val admitted = entries.filterIndexed { index, entry ->
             if (index % 32 == 0) checkCancelled()
-            if (seen.add(entry.id) && type.accepts(entry)) {
-                val score = if (q.isEmpty()) 0 else maxOf(CommandSearch.score(q, entry.title), CommandSearch.score(q, entry.path).let { if (it < 0) -1 else it / 2 })
-                if (score >= 0) scored.add(entry to score)
-            }
+            type.accepts(entry) && seen.add(entry.id)
         }
-        return scored.sortedWith(compareByDescending<Pair<IndexedDocument, Int>> { it.second }
-            .thenBy { it.first.title.startsWith('.') }.thenByDescending { it.first.modified }
-            .thenBy { it.first.title.lowercase(Locale.ROOT) }.thenBy { it.first.id }).take(MAX_RESULTS).map { it.first }
+        if (FileMatching.terms(query).isNotEmpty()) return FileMatching.search(admitted, query, MAX_RESULTS, checkCancelled)
+        return admitted.sortedWith(compareBy<IndexedDocument> { it.title.startsWith('.') }.thenByDescending { it.modified }
+            .thenBy { it.title.lowercase(Locale.ROOT) }.thenBy { it.id }).take(MAX_RESULTS)
     }
 }

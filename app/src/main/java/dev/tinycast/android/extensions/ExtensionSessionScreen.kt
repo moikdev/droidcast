@@ -17,8 +17,8 @@ internal class ExtensionSessionScreen(private val store: PaletteStore, private v
     }
     override fun clearSearch(root: JSONObject?): String? {
         if (!current() || root == null) return null
-        lists[root.optString("id")]?.apply { search = TextFieldValue(""); selected = 0; detailRowId = null }
-        grids[root.optString("id")]?.apply { search = TextFieldValue("") }
+        lists[root.optString("id")]?.apply { search = TextFieldValue(""); echo.sent(""); selected = 0; detailRowId = null }
+        grids[root.optString("id")]?.apply { search = TextFieldValue(""); echo.sent("") }
         return root.handle("onSearchTextChange")
     }
     override fun popToRoot(clearSearch: Boolean, message: String?) {

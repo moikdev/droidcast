@@ -141,4 +141,46 @@ class TemplateEngineTest {
         val open = "{".repeat(130_000)
         assertEquals(open, expand(open).text)
     }
+
+    @Test(timeout = 5_000) fun aFullLibraryOfNearIdenticalNamesResolvesQuickly() {
+        val names = (0 until 1_997).map { snippet("n%04d".format(it), "{cursor}", "a".repeat(500) + "%04d".format(it)) }
+        val mid = snippet("y", "{snippet:${"A".repeat(500)}1996}".repeat(99), "Mid")
+        val root = snippet("x", "{snippet:Mid}".repeat(100), "Root")
+        val all = names + mid + root
+        val library = TemplateEngine.Library(all)
+        repeat(20) { assertEquals("", TemplateEngine.expand(root, library, context()).text) }
+        val missing = snippet("w", "{snippet:${"a".repeat(500)}9999}".repeat(200), "Missing")
+        repeat(20) { assertEquals(missing.body, TemplateEngine.expand(missing, library, context()).text) }
+    }
+
+    @Test(timeout = 5_000) fun nestedOpeningBracesDoNotMultiplyTheWork() {
+        val body = ("{".repeat(1_023) + "}").repeat(128).take(131_072)
+        val floods = listOf(snippet("c", body, "C1"), snippet("d", body.dropLast(1) + " ", "C2"))
+        val root = snippet("r", "{snippet:C1}{snippet:C2}")
+        val library = TemplateEngine.Library(floods + root)
+        repeat(50) { assertEquals(floods[0].body + floods[1].body, TemplateEngine.expand(root, library, context()).text) }
+        // Real command names that never form a token cost a scan each, so they are limited instead.
+        for (opening in listOf("{day ", "{date a=", "{snippet:|", "{day \"")) {
+            val hostile = snippet("h", (opening.repeat(1_000 / opening.length) + "|}").repeat(128).take(131_072))
+            repeat(5) {
+                assertThrows(TemplateEngine.TooLarge::class.java) { TemplateEngine.expand(hostile, listOf(hostile), context()) }
+            }
+        }
+    }
+
+    @Test fun skippingUnknownCommandsKeepsTheGrammar() {
+        val child = snippet("c", "ok", "a{b")
+        val root = snippet("r", "{{{snippet:a{b}|{ SELECTION }|{nope {uuid}|{date{uuid}|{Cursor}|{snippet :x}|{day|uppercase}|{argument default=\"{x\"}")
+        assertEquals("{{ok|picked|{nope id|{dateid|{Cursor}|{snippet :x}|FRIDAY|{x",
+            TemplateEngine.expand(root, listOf(root, child), context(selection = "picked", uuid = { "id" })).text)
+    }
+
+    @Test fun namesMatchExactlyAsCaseInsensitiveEqualityDoes() {
+        for ((name, key) in listOf("Straße" to "STRAßE", "İx" to "ix", "ıx" to "IX", "ΣΑΣ" to "σας", "K" to "\u212A", "ǅ" to "ǆ", "Strasse" to "Straße")) {
+            val child = snippet("c", "found", name)
+            val root = snippet("r", "{snippet:$key}")
+            assertEquals("$name / $key", if (name.equals(key, ignoreCase = true)) "found" else root.body,
+                TemplateEngine.expand(root, listOf(root, child), context()).text)
+        }
+    }
 }

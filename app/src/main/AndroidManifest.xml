@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.READ_CALENDAR"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
+    <!-- The permission implies this one, and stores would then hide Droidcast on devices without a back camera. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Asked for only when the user starts dictation. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
     <queries>
+        <intent><action android:name="android.speech.RecognitionService"/></intent>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
+        <intent><action android:name="android.intent.action.SEND"/><data android:mimeType="text/plain"/></intent>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
     </queries>
     <application android:usesCleartextTraffic="false" android:theme="@style/AppTheme" android:label="Droidcast" android:icon="@drawable/ic_launcher" android:allowBackup="false" android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
         <meta-data android:name="dev.droidcast.BUILD_COMMIT" android:value="${buildCommit}"/>
@@ -13,8 +27,17 @@
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.ASSIST"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+            <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="image/*"/></intent-filter>
             <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="droidcast"/>
+            </intent-filter>
         </activity>
+        <!-- Not exported: only Droidcast's own home screen shortcuts can start it. -->
+        <activity android:name=".PinnedCommandActivity" android:exported="false" android:noHistory="true"
+            android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay"/>
         <activity android:name=".EmojiSelectionActivity" android:label="Replace with emoji" android:exported="true"
             android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/SettingsTheme"
             android:windowSoftInputMode="adjustResize">
@@ -38,6 +61,17 @@
             <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER"/></intent-filter>
         </provider>
         <activity android:name=".SettingsActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="dev.tinycast.android.settings" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".AppPairActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="dev.tinycast.android.pair"
+            android:theme="@style/SettingsTheme" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation|uiMode"/>
+        <activity android:name=".NoteActivity" android:label="Droidcast note" android:exported="false" android:launchMode="singleTask" android:resizeableActivity="true" android:taskAffinity="dev.tinycast.android.note" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize">
+            <layout android:defaultWidth="420dp" android:defaultHeight="520dp" android:gravity="top|end" android:minWidth="280dp" android:minHeight="240dp"/>
+        </activity>
+        <provider android:name=".ClipImageProvider" android:authorities="${applicationId}.clips" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/clip_images"/>
+        </provider>
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.photos" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/photo_paths"/>
+        </provider>
         <receiver android:name=".updates.UpdateInstallReceiver" android:exported="false"/>
         <service android:name=".DroidcastInteractionService" android:exported="true" android:permission="android.permission.BIND_VOICE_INTERACTION">
             <intent-filter><action android:name="android.service.voice.VoiceInteractionService"/></intent-filter>
@@ -47,6 +81,20 @@
         <service android:name=".PaletteShortcutService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="Droidcast keyboard shortcuts">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/keyboard_service"/>
+        </service>
+        <!-- Gives the Now Playing widget media session access once the user allows it. It disconnects from notifications at once. -->
+        <service android:name=".MediaAccessService" android:label="Droidcast Now Playing" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+            <meta-data android:name="android.service.notification.disabled_filter_types" android:value="conversations|alerting|ongoing|silent"/>
+        </service>
+        <!-- Reads another app's screen when the user runs Search app actions. Never merge it with the keyboard service above. -->
+        <service android:name=".MenuSearchService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="Droidcast app actions">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/menu_search_service"/>
+        </service>
+        <!-- Connected only while Dismiss notifications runs. -->
+        <service android:name=".NotificationDismissService" android:label="Droidcast dismiss notifications" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
         </service>
         <service android:name=".PaletteTileService" android:label="Droidcast search" android:icon="@drawable/ic_palette_tile" android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>

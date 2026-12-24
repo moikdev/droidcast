@@ -111,7 +111,7 @@ class SettingsRouteDeviceTest {
         key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
         compose.onNodeWithTag("settings-workspace").assertIsDisplayed()
         assertEquals(androidx.lifecycle.Lifecycle.State.DESTROYED, main!!.state)
-        compose.onNodeWithTag("settings-edit-global").performClick()
+        compose.onNodeWithTag("settings-edit-global").performScrollTo().performClick()
         key(KeyEvent.KEYCODE_G, KeyEvent.META_CTRL_ON or KeyEvent.META_ALT_ON)
         compose.onNodeWithTag("shortcut-save").performScrollTo().performClick()
         val activity = settings()

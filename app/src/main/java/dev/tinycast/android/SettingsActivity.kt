@@ -10,8 +10,6 @@ import android.provider.Settings
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.SystemBarStyle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -48,7 +46,7 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
         getSystemService(android.hardware.input.InputManager::class.java).registerInputDeviceListener(this, null)
         ShortcutRuntime.settingsCreated(this)
         if (resources.configuration.smallestScreenWidthDp >= 600) window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN or android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        Appearance.follow(this, R.style.SettingsTheme, R.style.SettingsTheme_Light)
         if (savedInstanceState == null) receive(intent) else {
             page = savedInstanceState.getString("page", "general")
             requestedCommand = savedInstanceState.getString("command")
@@ -67,6 +65,7 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
         ShortcutRuntime.settingsResumed(this)
         assistantSelected = AssistantActivation.isSelected(this)
         store.folderSearch.revalidate()
+        SettingsFile.get(this).resumed(store)
         if (page == "updates") store.updates.refresh()
         refreshServiceConsent()
         if (pendingOperation == "import") { pendingOperation = null; store.beginBackup(); importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
@@ -129,7 +128,7 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
         cancelShortcutProbe(); store.cancelShortcutRecording(toManager = false); receive(intent)
     }
     private fun receive(intent: Intent) {
-        page = intent.getStringExtra("page")?.takeIf { it in setOf("general", "shortcuts", "folders", "backup", "updates", "about") } ?: "general"
+        page = intent.getStringExtra("page")?.takeIf { it in setOf("general", "shortcuts", "widgets", "folders", "backup", "settings-file", "updates", "about") } ?: "general"
         requestedCommand = intent.getStringExtra("command")?.takeIf(ShortcutRules::targetAllowed)
         requestedEditor = intent.getStringExtra("editor")?.takeIf { it in setOf("alias", "hotkey") }.orEmpty()
         pendingOperation = intent.getStringExtra("operation")?.takeIf { it == "import" }
@@ -150,11 +149,11 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
     fun consumeEditorRequest() { requestedEditor = "" }
     fun back() {
         when {
-            store.backupBusy -> Unit
+            store.backupBusy -> store.cancelImport()
             store.recordingTarget != null -> store.cancelShortcutRecording(toManager = false)
             store.dialog == "shortcut-reset" -> store.dialog = null
             page == "backup" && store.dialog == "backup-confirm" -> store.dialog = "backup-preview"
-            page == "backup" && store.backupDocument != null -> store.discardImport()
+            page == "backup" && (store.backupDocument != null || store.lockedImport != null) -> store.discardImport()
             else -> finish()
         }
     }

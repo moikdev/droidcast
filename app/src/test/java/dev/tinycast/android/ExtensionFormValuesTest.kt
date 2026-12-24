@@ -2,6 +2,9 @@ package dev.tinycast.android
 
 import dev.tinycast.android.extensions.FormEditorValues
 import dev.tinycast.android.extensions.FormFieldOwner
+import dev.tinycast.android.extensions.adoptFieldText
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -19,6 +22,27 @@ class ExtensionFormValuesTest {
         assertEquals("NATIVE", values.value(field))
         values.edit(field, "rejected"); values.observe(field, Any(), "NATIVE")
         assertEquals("NATIVE", values.value(field))
+    }
+    @Test fun answersToEarlierEditsNeverReplaceNewerTyping() {
+        val values = FormEditorValues(); values.observe(field, Any(), "", 0)
+        for (text in listOf("D", "De", "Dem", "Demo")) values.edit(field, text)
+        for ((answered, value) in listOf(0 to "", 1 to "D", 2 to "De", 3 to "Dem")) {
+            values.observe(field, Any(), value, answered); assertEquals("Demo", values.value(field))
+        }
+        values.observe(field, Any(), "DEMO", 4); assertEquals("The newest answer may transform", "DEMO", values.value(field))
+        values.observe(field, Any(), "", 4); assertEquals("and a later change without typing applies", "", values.value(field))
+        values.edit(field, "x"); values.observe(field, Any(), "", 5); assertEquals("and a rejection restores", "", values.value(field))
+    }
+    @Test fun aReturnedFormContinuesFromTheCountItAlreadyHas() {
+        val values = FormEditorValues(); values.observe(field, Any(), "saved", 7)
+        values.edit(field, "saved!"); values.observe(field, Any(), "saved", 7); assertEquals("saved!", values.value(field))
+        values.observe(field, Any(), "saved!", 8); assertEquals("saved!", values.value(field))
+    }
+    @Test fun changedTextKeepsTheCaretWhereItWas() {
+        fun caret(before: String, at: Int, after: String) = adoptFieldText(TextFieldValue(before, TextRange(at)), after).selection
+        assertEquals(TextRange(2), caret("demo", 2, "DEMO")); assertEquals(TextRange(0), caret("demo", 4, ""))
+        assertEquals(TextRange(5), caret("demo", 4, "demo!")); assertEquals(TextRange(0), caret("demo", 1, "x"))
+        assertEquals("A caret never splits a character", TextRange(2), caret("ab", 1, "🌱"))
     }
     @Test fun booleanFalseIsAnEventValueRatherThanMissingData() {
         val values = FormEditorValues(); values.observe(field, Any(), true); values.edit(field, false)

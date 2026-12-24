@@ -3,19 +3,15 @@ package dev.tinycast.android.extensions
 import android.graphics.Bitmap
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
@@ -31,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import dev.tinycast.android.Glyph
 import dev.tinycast.android.BuildConfig
 import dev.tinycast.android.PaletteTheme
 import kotlinx.coroutines.CancellationException
@@ -99,7 +94,8 @@ private val imageLoadSnapshotKey = SemanticsPropertyKey<() -> String>("DetailIma
 /** Offscreen/stopped views retain their aspect ratio, not decoded bitmap references or jobs. */
 @Composable
 internal fun NativeDetailImage(source: String, alternative: String, images: ExtensionDetailImages,
-    modifier: Modifier = Modifier, inline: Boolean = false, tint: Color? = null, information: String? = null) {
+    modifier: Modifier = Modifier, inline: Boolean = false, tint: Color? = null, information: String? = null,
+    edge: Int = if (inline) 128 else ExtensionDetailImages.MAX_EDGE, crop: Boolean = false, unavailable: (@Composable () -> Unit)? = null) {
     val request = remember(source) { try { detailImageRequest(source) } catch (_: Exception) { null } }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var started by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
@@ -143,7 +139,7 @@ internal fun NativeDetailImage(source: String, alternative: String, images: Exte
         }
         else if (visible && started) try {
             phase("loading")
-            val bitmap = images.load(request.source, if (inline) 128 else ExtensionDetailImages.MAX_EDGE)
+            val bitmap = images.load(request.source, edge)
             aspect = bitmap.width.toFloat() / bitmap.height
             phase("ready")
             value = DetailImageResult(source, bitmap)
@@ -197,8 +193,8 @@ internal fun NativeDetailImage(source: String, alternative: String, images: Exte
         val bitmap = result.bitmap
         if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = null,
             modifier = (if (inline) Modifier.fillMaxSize() else Modifier.width(width).height(height)).testTag("extension-detail-image-content"),
-            contentScale = ContentScale.Fit, colorFilter = color?.let { ColorFilter.tint(it) })
-        else if (inline) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Glyph("extension", PaletteTheme.secondary, 20) }
+            contentScale = if (crop) ContentScale.Crop else ContentScale.Fit, colorFilter = color?.let { ColorFilter.tint(it) })
+        else if (inline) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { if (result.failed) unavailable?.invoke() }
         else if (result.failed) Column(Modifier.fillMaxWidth().heightIn(min = 60.dp).background(PaletteTheme.ink.copy(alpha = .05f), RoundedCornerShape(8.dp)).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, color = PaletteTheme.ink, fontSize = 14.sp, lineHeight = 22.sp)
@@ -216,33 +212,6 @@ internal fun NativeDetailImage(source: String, alternative: String, images: Exte
             val bounds = if (inline) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
             DetailImageInformation(information, visible && started, bounds) { content(bounds) }
             if (!inline) Text(information, color = PaletteTheme.secondary, fontSize = 14.sp, lineHeight = 22.sp)
-        }
-    }
-}
-
-@Composable
-internal fun NativeDetailIcon(value: Any?, images: ExtensionDetailImages, modifier: Modifier = Modifier) {
-    val source = if (value is JSONObject && value.has("value")) value.opt("value") else value
-    val tint = (value as? JSONObject)?.opt("tintColor")?.takeIf { it != JSONObject.NULL }?.let(::metadataTint)
-    if (source in listOf("circle-16", "circle-filled-16", "circle-ellipsis-16")) {
-        Canvas(modifier.size(24.dp).semantics { contentDescription = "Category icon" }) {
-            val color = tint ?: PaletteTheme.ink
-            if (source == "circle-filled-16") drawCircle(color, radius = size.minDimension * .4f)
-            else {
-                drawCircle(color, radius = size.minDimension * .4f, style = Stroke(1.5.dp.toPx()))
-                if (source == "circle-ellipsis-16") for (x in listOf(.32f, .5f, .68f))
-                    drawCircle(color, radius = size.minDimension * .045f, center = Offset(size.width * x, size.height / 2))
-            }
-        }
-    } else when (val visual = gridVisual(value)) {
-        is GridVisual.Image -> NativeDetailImage(visual.source, "Metadata icon", images,
-            modifier.size(24.dp).then(if (visual.mask == "circle") Modifier.clip(CircleShape) else Modifier), inline = true, tint = tint)
-        is GridVisual.Symbol -> Text(visual.value, modifier, color = tint ?: PaletteTheme.ink, fontSize = 20.sp)
-        is GridVisual.Swatch -> Canvas(modifier.size(24.dp).semantics { contentDescription = "Color icon" }) {
-            drawCircle(metadataTint(visual.value), size.minDimension * .4f)
-        }
-        GridVisual.Unsupported -> Box(modifier.size(24.dp).semantics { contentDescription = "Icon unavailable" }, contentAlignment = Alignment.Center) {
-            Glyph("extension", PaletteTheme.secondary, 20)
         }
     }
 }

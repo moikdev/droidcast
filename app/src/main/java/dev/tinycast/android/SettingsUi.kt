@@ -36,6 +36,11 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -46,14 +51,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val LocalSettingsCompact = compositionLocalOf { false }
-private val settingsBackground = Color(0xFF18181B)
-private val settingsSidebar = Color(0xFF222225)
 private data class SettingsPage(val id: String, val title: String, val icon: String, val keywords: String)
 private val settingsPages = listOf(
-    SettingsPage("general", "General", "settings", "global hotkey keyboard service accessibility privacy activation"),
+    SettingsPage("general", "General", "settings", "appearance color mode theme light dark system global hotkey keyboard service accessibility privacy activation links always allow"),
     SettingsPage("shortcuts", "Shortcuts", "keyboard", "commands apps hotkeys aliases bindings reset"),
+    SettingsPage("widgets", "Widgets", "app", "cards row launcher clock time zone weather city memory network now playing"),
     SettingsPage("folders", "Folders", "folder", "search files directory index scope permission refresh"),
     SettingsPage("backup", "Backup", "clipboard", "import export restore notes links clips preferences"),
+    SettingsPage("settings-file", "Settings file", "note", "sync json edit mirror history restore earlier"),
     SettingsPage("updates", "Updates", "command", "ota nightly version download install upgrade"),
     SettingsPage("about", "About", "command", "version source license tinycast raycast")
 )
@@ -76,9 +81,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
     fun leaveSearch() { query = ""; focusManager.clearFocus(); keyboard?.hide() }
     LaunchedEffect(placed) { if (placed && focusBackground && !hasFocus) { initialFocus.requestFocus(); keyboard?.hide() } }
     BackHandler { activity.back() }
-    MaterialTheme(colorScheme = darkColorScheme(primary = PaletteTheme.ink, onPrimary = PaletteTheme.background,
-        background = settingsBackground, surface = PaletteTheme.surface, onSurface = PaletteTheme.ink,
-        secondary = PaletteTheme.secondary, outline = PaletteTheme.border, surfaceContainer = PaletteTheme.surface),
+    MaterialTheme(colorScheme = PaletteTheme.materialColors(PaletteTheme.settingsBackground),
         shapes = Shapes(extraSmall = RoundedCornerShape(6.dp), small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(10.dp), large = RoundedCornerShape(10.dp), extraLarge = RoundedCornerShape(10.dp)),
         typography = Typography(bodyLarge = TextStyle(fontSize = 13.sp, lineHeight = 18.sp), bodyMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
             bodySmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp), labelLarge = TextStyle(fontSize = 12.sp, lineHeight = 16.sp))) {
@@ -86,7 +89,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
         CompositionLocalProvider(LocalContentColor provides PaletteTheme.ink) {
         PaletteMenuHost(store, modifier = Modifier.onPreInterceptKeyBeforeSoftKeyboard { activity.handleNavigationKey(it.nativeKeyEvent) },
             openChanged = { if(it) activity.cancelShortcutProbe() }) {
-        BoxWithConstraints(Modifier.fillMaxSize().focusRequester(initialFocus).onFocusChanged { hasFocus = it.hasFocus }.onGloballyPositioned { placed = true }.background(settingsBackground).safeDrawingPadding().semantics { testTagsAsResourceId = true }
+        BoxWithConstraints(Modifier.fillMaxSize().focusRequester(initialFocus).onFocusChanged { hasFocus = it.hasFocus }.onGloballyPositioned { placed = true }.background(PaletteTheme.settingsBackground).safeDrawingPadding().semantics { testTagsAsResourceId = true }
             .testTag("settings-workspace").onPreviewKeyEvent { event ->
                 activity.handleNavigationKey(event.nativeKeyEvent)
             }.onKeyEvent { if (it.nativeKeyEvent.action == KeyEvent.ACTION_DOWN && it.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_ESCAPE && it.nativeKeyEvent.asChord().modifiers == 0) { activity.onBackPressedDispatcher.onBackPressed(); true } else false }.focusable()) {
@@ -94,8 +97,8 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
             val compactHeight = maxHeight < 540.dp
             CompositionLocalProvider(LocalSettingsCompact provides compactHeight) {
             Box(Modifier.fillMaxSize().testTag("settings-viewport")) {
-            Row(Modifier.fillMaxSize().background(settingsBackground).testTag("settings-frame").paletteMenuSurface()) {
-                if (wide) Column(Modifier.width(204.dp).fillMaxHeight().background(settingsSidebar).padding(12.dp)) {
+            Row(Modifier.fillMaxSize().background(PaletteTheme.settingsBackground).testTag("settings-frame").paletteMenuSurface()) {
+                if (wide) Column(Modifier.width(204.dp).fillMaxHeight().background(PaletteTheme.settingsSidebar).padding(12.dp)) {
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     Row(Modifier.padding(10.dp, 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(32.dp).background(Color(0xFFEF5B50), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { Glyph("command", Color.White, 21) }
@@ -120,17 +123,19 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                         Box(Modifier.padding(horizontal = 14.dp)) { SettingsSearchField(query, ::changeSearch, searchFocus) }
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp, 6.dp)) {
                             settingsPages.forEach { page ->
-                                TextButton(onClick = { leaveSearch(); activity.selectPage(page.id) }, modifier = Modifier.background(if (page.id == activity.page && query.isEmpty()) PaletteTheme.selection else Color.Transparent, RoundedCornerShape(8.dp)).testTag("settings-nav-${page.id}")) { Text(page.title, fontSize = 12.sp) }
+                                TextButton(onClick = { leaveSearch(); activity.selectPage(page.id) }, modifier = Modifier.background(if (page.id == activity.page && query.isEmpty()) PaletteTheme.selection else Color.Transparent, RoundedCornerShape(8.dp)).semantics { role = Role.Tab; selected = page.id == activity.page && query.isEmpty() }.testTag("settings-nav-${page.id}")) { Text(page.title, fontSize = 12.sp) }
                             }
                         }
                     }
                     if (query.isNotEmpty()) SettingsSearchResults(activity, query, ::leaveSearch)
                     else when (activity.page) {
                         "shortcuts" -> SettingsShortcuts(activity)
+                        "widgets" -> SettingsScrollPane("Widgets", "Up to four live cards above the results while search is empty.") { WidgetSettings(store) }
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
                         "backup" -> SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
                             BackupDialog(store, activity::command, activity::back, embedded = true)
                         }
+                        "settings-file" -> SettingsScrollPane("Settings file", "Keep your settings in a file you can read and edit.") { SettingsFilePage(store) }
                         "updates" -> SettingsScrollPane("Updates", "Keep Droidcast up to date, without leaving the app to download an APK.") { UpdateContent(updates) }
                         "about" -> SettingsAbout(activity)
                         else -> SettingsGeneral(activity)
@@ -159,7 +164,7 @@ private fun SettingsInput(value: String, change: (String) -> Unit, placeholder: 
         keyboardActions = KeyboardActions(onDone = { done?.invoke() }), cursorBrush = SolidColor(PaletteTheme.ink),
         modifier = modifier.fillMaxWidth().heightIn(min = 40.dp).testTag(tag), decorationBox = { inner ->
             Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(RoundedCornerShape(8.dp))
-                .background(Color.White.copy(alpha = .035f)).border(1.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(8.dp))
+                .background(PaletteTheme.ink.copy(alpha = .035f)).border(1.dp, PaletteTheme.fieldOutline, RoundedCornerShape(8.dp))
                 .padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (leading) { Glyph("search", PaletteTheme.tertiary, 15); Spacer(Modifier.width(9.dp)) }
                 Box(Modifier.weight(1f)) { if (value.isEmpty()) Text(placeholder, fontSize = 12.sp, color = PaletteTheme.tertiary, maxLines = 1); inner() }
@@ -169,9 +174,9 @@ private fun SettingsInput(value: String, change: (String) -> Unit, placeholder: 
 @Composable
 private fun SettingsNav(page: SettingsPage, selected: Boolean, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(8.dp))
-        .background(if (selected) Color.White.copy(alpha = .085f) else Color.Transparent)
-        .clickable(onClick = click).heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 7.dp).testTag("settings-nav-${page.id}"), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(26.dp).background(Color.White.copy(alpha = if (selected) .10f else .045f), RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
+        .background(if (selected) PaletteTheme.ink.copy(alpha = .085f) else Color.Transparent)
+        .clickable(role = Role.Tab, onClick = click).semantics { this.selected = selected }.heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 7.dp).testTag("settings-nav-${page.id}"), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(26.dp).background(PaletteTheme.ink.copy(alpha = if (selected) .10f else .045f), RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
             Glyph(page.icon, if (selected) PaletteTheme.ink else PaletteTheme.secondary, 16)
         }
         Text(page.title, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal, modifier = Modifier.padding(start = 10.dp))
@@ -180,7 +185,7 @@ private fun SettingsNav(page: SettingsPage, selected: Boolean, click: () -> Unit
 @Composable
 private fun SettingsHeading(title: String, subtitle: String) {
     val compact = LocalSettingsCompact.current
-    Text(title, fontSize = if (compact) 18.sp else 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp)
+    Text(title, fontSize = if (compact) 18.sp else 21.sp, lineHeight = 27.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp, modifier = Modifier.semantics { heading() })
     if (compact) Spacer(Modifier.height(12.dp))
     else Text(subtitle, fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 5.dp, bottom = 20.dp))
 }
@@ -191,25 +196,22 @@ private fun SettingsScrollPane(title: String, subtitle: String, content: @Compos
     }
 }
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
-    Surface(color = Color.White.copy(alpha = .025f), shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = .08f)), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(color = PaletteTheme.ink.copy(alpha = .025f), shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, PaletteTheme.ink.copy(alpha = .08f)), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Column(Modifier.padding(16.dp), content = content)
     }
 }
 @Composable
-private fun SettingsSectionLabel(title: String) {
+internal fun SettingsSectionLabel(title: String) {
     Text(title.uppercase(), fontSize = 10.sp, letterSpacing = .9.sp, fontWeight = FontWeight.Medium,
-        color = PaletteTheme.tertiary, modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 10.dp))
+        color = PaletteTheme.tertiary, modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 10.dp).semantics { heading() })
 }
 @Composable
-private fun SettingsPreferenceRow(title: String, detail: String, controls: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text(detail, fontSize = 11.sp, color = PaletteTheme.secondary, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
-        }
-        controls()
-    }
+private fun SettingsPreferenceRow(title: String, detail: String, controls: @Composable () -> Unit) {
+    SettingsRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), gap = 16.dp, text = {
+        Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(detail, fontSize = 11.sp, color = PaletteTheme.secondary, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
+    }, controls = controls)
 }
 @Composable
 private fun SettingsGeneral(activity: SettingsActivity) {
@@ -228,10 +230,12 @@ private fun SettingsGeneral(activity: SettingsActivity) {
         if (probe.status == ShortcutProbeStatus.LISTENING && (!readiness.ready || probe.expected != chord || !probe.usesConnection(connectionEpoch))) activity.cancelShortcutProbe()
     }
     SettingsScrollPane("General", "Make Droidcast fit the way you work.") {
+        SettingsSectionLabel("Appearance")
+        SettingsCard { AppearanceChoice() }
         SettingsSectionLabel("Activation")
         SettingsCard {
             SettingsPreferenceRow("Android assistant", if (activity.assistantSelected) "Droidcast is selected · use your system assistant gesture or key." else "Open with Android’s assistant gesture or key. No keyboard service needed.") {
-                TextButton(onClick = activity::chooseAssistant, modifier = Modifier.testTag("settings-choose-assistant")) { Text(if (activity.assistantSelected) "Manage" else "Choose Droidcast", fontSize = 12.sp) }
+                TextButton(onClick = activity::chooseAssistant, modifier = Modifier.semantics { if (activity.assistantSelected) contentDescription = "Manage Android assistant" }.testTag("settings-choose-assistant")) { Text(if (activity.assistantSelected) "Manage" else "Choose Droidcast", fontSize = 12.sp) }
             }
             HorizontalDivider(color = PaletteTheme.separator)
             Column(Modifier.fillMaxWidth().padding(16.dp).testTag("settings-assistant-touch")) {
@@ -255,7 +259,7 @@ private fun SettingsGeneral(activity: SettingsActivity) {
             SettingsPreferenceRow("Global shortcut", "Show or hide the palette from another app.") {
                 Text(store.shortcutConfiguration.bindings[ShortcutRules.PALETTE]?.label() ?: "Not assigned", fontSize = 12.sp, color = PaletteTheme.ink,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(PaletteTheme.control).padding(8.dp, 6.dp).testTag("settings-global-value"))
-                OutlinedButton(onClick = { activity.configure(ShortcutRules.PALETTE, "hotkey") }, contentPadding = PaddingValues(12.dp, 4.dp), modifier = Modifier.heightIn(min = 36.dp).testTag("settings-edit-global")) { Text("Change", fontSize = 12.sp) }
+                OutlinedButton(onClick = { activity.configure(ShortcutRules.PALETTE, "hotkey") }, contentPadding = PaddingValues(12.dp, 4.dp), modifier = Modifier.heightIn(min = 36.dp).semantics { contentDescription = "Change global shortcut" }.testTag("settings-edit-global")) { Text("Change", fontSize = 12.sp) }
             }
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 8.dp))
             SettingsPreferenceRow("Android approval", when (activity.serviceConsent) {
@@ -271,8 +275,7 @@ private fun SettingsGeneral(activity: SettingsActivity) {
             }
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 8.dp))
             Text(readiness.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("settings-shortcut-readiness"))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Check delivery in this Settings screen.", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.weight(1f))
+            SettingsRow(Modifier.fillMaxWidth(), text = { Text("Check delivery in this Settings screen.", fontSize = 11.sp, color = PaletteTheme.secondary) }) {
                 OutlinedButton(onClick = activity::beginShortcutProbe, enabled = readiness.ready && probe.status != ShortcutProbeStatus.LISTENING,
                     modifier = Modifier.testTag("settings-shortcut-test")) { Text(if (probe.status == ShortcutProbeStatus.LISTENING) "Listening…" else "Check shortcut", fontSize = 12.sp) }
             }
@@ -300,17 +303,17 @@ private fun SettingsGeneral(activity: SettingsActivity) {
         SettingsCard {
             listOf("Open settings" to "Ctrl / Meta + ,", "Configure selected command" to "Ctrl / Meta + Shift + ,", "Search settings" to "Ctrl / Meta + F").forEachIndexed { index, (title, chord) ->
                 if (index > 0) HorizontalDivider(color = PaletteTheme.separator)
-                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, fontSize = 12.sp, modifier = Modifier.weight(1f)); KeyCap(chord)
-                }
+                SettingsRow(Modifier.fillMaxWidth().heightIn(min = 44.dp), text = { Text(title, fontSize = 12.sp) }) { KeyCap(chord) }
             }
         }
         Text("These keys take precedence inside Droidcast. Existing global assignments still work in other apps.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
+        SettingsSectionLabel("Links")
+        SettingsCard { AllowedLinks(store) }
         SettingsSectionLabel("Your workspace")
         SettingsCard {
-            SettingsPreferenceRow("Search folders", "Choose which folders Droidcast can index.") { TextButton(onClick = { activity.selectPage("folders") }) { Text("Manage", fontSize = 12.sp) } }
+            SettingsPreferenceRow("Search folders", "Choose which folders Droidcast can index.") { TextButton(onClick = { activity.selectPage("folders") }, modifier = Modifier.semantics { contentDescription = "Manage search folders" }) { Text("Manage", fontSize = 12.sp) } }
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 6.dp))
-            SettingsPreferenceRow("Backup and restore", "Export collections or inspect an import.") { TextButton(onClick = { activity.selectPage("backup") }) { Text("Open", fontSize = 12.sp) } }
+            SettingsPreferenceRow("Backup and restore", "Export collections or inspect an import.") { TextButton(onClick = { activity.selectPage("backup") }, modifier = Modifier.semantics { contentDescription = "Open backup and restore" }) { Text("Open", fontSize = 12.sp) } }
         }
         Text("Collections and folder indexes stay on this device. Store requests contact Raycast; running extensions can make HTTPS requests. No account or analytics.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, top = 4.dp))
         store.shortcutError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
@@ -381,9 +384,9 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
                     ShortcutInspector(activity, selected)
                 }
             } else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Surface(Modifier.weight(1f).fillMaxHeight(), color = Color.White.copy(alpha = .018f), shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, PaletteTheme.separator)) {
+                Surface(Modifier.weight(1f).fillMaxHeight(), color = PaletteTheme.ink.copy(alpha = .018f), shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, PaletteTheme.separator)) {
                     Column {
-                        Row(Modifier.fillMaxWidth().height(36.dp).background(Color.White.copy(alpha = .025f)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().height(36.dp).background(PaletteTheme.ink.copy(alpha = .025f)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("COMMAND", fontSize = 9.sp, letterSpacing = .7.sp, color = PaletteTheme.tertiary, modifier = Modifier.weight(1f))
                             if (split) { Text("ALIAS", fontSize = 9.sp, color = PaletteTheme.tertiary, modifier = Modifier.width(70.dp)); Text("HOTKEY", fontSize = 9.sp, color = PaletteTheme.tertiary, modifier = Modifier.width(112.dp)) }
                         }
@@ -391,12 +394,13 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
                         LazyColumn(Modifier.fillMaxSize().testTag("settings-command-list")) {
                             val grouped = visible.groupBy { if (it.id == ShortcutRules.PALETTE) "Activation" else it.kind?.label ?: "Unavailable" }
                             grouped.forEach { (group, commands) ->
-                                item(key = "section:$group") { Text(group, color = PaletteTheme.tertiary, fontSize = 10.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(14.dp, 10.dp)) }
+                                item(key = "section:$group") { Text(group, color = PaletteTheme.tertiary, fontSize = 10.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(14.dp, 10.dp).semantics { heading() }) }
                                 items(commands, key = { it.id }) { row ->
-                                    Row(Modifier.fillMaxWidth().background(if (row.id == selectedId) Color.White.copy(alpha = .08f) else Color.Transparent)
-                                        .clickable { focusManager.clearFocus(); keyboard?.hide(); activity.configure(row.id); mobileDetail = true }
+                                    Row(Modifier.fillMaxWidth().background(if (row.id == selectedId) PaletteTheme.ink.copy(alpha = .08f) else Color.Transparent)
+                                        .clickable(role = Role.Button) { focusManager.clearFocus(); keyboard?.hide(); activity.configure(row.id); mobileDetail = true }
+                                        .semantics { this.selected = row.id == selectedId }
                                         .heightIn(min = 46.dp).padding(horizontal = 14.dp, vertical = 8.dp).testTag("settings-command-${row.id}"), verticalAlignment = Alignment.CenterVertically) {
-                                        Box(Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)).background(Color.White.copy(alpha = .06f)), contentAlignment = Alignment.Center) { Glyph(shortcutIcon(row), shortcutTint(row), 16) }
+                                        Box(Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)).background(PaletteTheme.ink.copy(alpha = .06f)), contentAlignment = Alignment.Center) { Glyph(shortcutIcon(row), shortcutTint(row), 16) }
                                         Spacer(Modifier.width(10.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(row.title, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -491,10 +495,12 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
 }
 
 private fun shortcutIcon(row: ShortcutSettingsRow) = when (row.kind) {
-    Kind.APP -> "app"; Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.FILE -> "folder"; Kind.CLIP -> "clipboard"; Kind.SNIPPET -> "snippet"; Kind.EXTENSION -> "extension"; else -> if (row.id == ShortcutRules.PALETTE) "keyboard" else "command"
+    Kind.APP -> "app"; Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.FILE -> "folder"; Kind.CLIP -> "clipboard"; Kind.SNIPPET -> "snippet"; Kind.EXTENSION -> "extension"; Kind.CUSTOM -> "terminal"; else -> if (row.id == ShortcutRules.PALETTE) "keyboard" else "command"
 }
-private fun shortcutTint(row: ShortcutSettingsRow) = when (row.kind) {
-    Kind.APP -> Color(0xFF88ADDB); Kind.NOTE -> Color(0xFFDDC68C); Kind.LINK -> Color(0xFFB6A1E5); Kind.FILE -> Color(0xFF8EBCCD); Kind.EXTENSION -> Color(0xFFE5A193); else -> PaletteTheme.secondary
+private fun shortcutTint(row: ShortcutSettingsRow) = kindTint(row.kind)
+internal fun kindTint(kind: Kind?) = when (kind) {
+    Kind.APP -> PaletteTheme.tint(0xFF88ADDB, 0xFF2F6DB5); Kind.NOTE -> PaletteTheme.tint(0xFFDDC68C, 0xFF7A5C0A); Kind.LINK -> PaletteTheme.tint(0xFFB6A1E5, 0xFF6B4FC0)
+    Kind.FILE -> PaletteTheme.tint(0xFF8EBCCD, 0xFF23687F); Kind.EXTENSION -> PaletteTheme.tint(0xFFE5A193, 0xFFA8452F); else -> PaletteTheme.secondary
 }
 
 @Composable
@@ -505,10 +511,10 @@ private fun SettingsSearchResults(activity: SettingsActivity, query: String, sel
         SettingsHeading("Search settings", "Jump to a page or configure a command.")
         LazyColumn {
             items(pages, key = { "page:${it.id}" }) { page ->
-                ListItem(headlineContent = { Text(page.title) }, supportingContent = { Text("Settings page") }, modifier = Modifier.clickable { activity.selectPage(page.id); selected() })
+                ListItem(headlineContent = { Text(page.title) }, supportingContent = { Text("Settings page") }, modifier = Modifier.clickable(role = Role.Button) { activity.selectPage(page.id); selected() })
             }
             items(commands, key = { "command:${it.id}" }) { command ->
-                ListItem(headlineContent = { Text(command.title) }, supportingContent = { Text("Command shortcuts and alias") }, modifier = Modifier.clickable { activity.configure(command.id); selected() })
+                ListItem(headlineContent = { Text(command.title) }, supportingContent = { Text("Command shortcuts and alias") }, modifier = Modifier.clickable(role = Role.Button) { activity.configure(command.id); selected() })
             }
             if (pages.isEmpty() && commands.isEmpty()) item {
                 val message = if (activity.store.extensions.inventoryReady) "No matching settings or commands."
@@ -524,7 +530,7 @@ private fun SettingsAbout(activity: SettingsActivity) {
         SettingsCard {
             Text("${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}", fontWeight = FontWeight.Medium, fontSize = 16.sp)
             Text("An unofficial Android adaptation of Tinycast. Preferences take inspiration from Raycast; the launcher keeps its compact transparent palette.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 12.dp))
-            Text("AGPL-3.0-or-later. Tinycast © 2026 Abue Ammar. Android modifications © Droidcast contributors. React and the GitHub gemoji dataset are distributed under their MIT licenses. Full notices are bundled with the source and app. No warranty.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 12.dp))
+            Text("AGPL-3.0-or-later. Tinycast © 2026 Abue Ammar. Android modifications © Droidcast contributors. React and the GitHub gemoji dataset are distributed under their MIT licenses. Dictionary data: $DICTIONARY_CREDIT, reformatted for Droidcast. Full notices are bundled with the source and app. No warranty.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 12.dp))
             TextButton(onClick = { activity.command(Command("web", "Source", "", payload = "https://github.com/moikdev/droidcast")) }) { Text("Source and notices") }
         }
         SettingsCard { Text("Compatibility remains partial", fontSize = 14.sp, fontWeight = FontWeight.Medium); Text("Android equivalents, extension APIs and advanced hotkeys are still being developed. See the repository's parity tracker for the tested scope.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp)) }

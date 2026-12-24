@@ -5,6 +5,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import com.caverock.androidsvg.SVG
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.io.Closeable
 import java.io.File
 import java.net.HttpURLConnection
@@ -22,21 +24,25 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
 
-/** Command-owned static images; parsing, network and rasterization never run on Main. */
+/** Command-owned static images for every extension view; parsing, network and rasterization never run on Main. */
 internal class ExtensionDetailImages(private val directory: File) : Closeable {
     companion object {
         const val MAX_BYTES = 2 * 1024 * 1024
         const val MAX_EDGE = 1024
-        const val MAX_CACHE_BYTES = 8 * 1024 * 1024
+        const val MAX_CACHE_BYTES = 16 * 1024 * 1024
+        private const val WORKERS = 4
         init { SVG.setInternalEntitiesEnabled(false); SVG.deregisterExternalFileResolver() }
     }
-    private val executor = ThreadPoolExecutor(2, 2, 10, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(24))
+    private val executor = ThreadPoolExecutor(WORKERS, WORKERS, 10, TimeUnit.SECONDS, LinkedBlockingQueue<Runnable>(24))
     private val connections = ConcurrentHashMap.newKeySet<HttpURLConnection>()
     private val cache = LinkedHashMap<String, Bitmap>(16, .75f, true)
     private var cacheBytes = 0
     @Volatile private var closed = false
+    // A full grid asks for more pictures than there are workers. The rest wait
+    // here, still cancellable, and their time limit starts with their turn.
+    private val turns = Semaphore(WORKERS)
 
-    suspend fun load(source: String, edge: Int): Bitmap = withDetailImageTimeout {
+    suspend fun load(source: String, edge: Int): Bitmap = turns.withPermit { withDetailImageTimeout {
         suspendCancellableCoroutine<Bitmap> { continuation ->
             val work = AtomicReference<Future<*>?>()
             val requests = ConcurrentHashMap.newKeySet<HttpURLConnection>()
@@ -59,31 +65,32 @@ internal class ExtensionDetailImages(private val directory: File) : Closeable {
                             source.startsWith("data:", true) -> data(source)
                             source.startsWith("https:", true) -> download(source, requests, ::active)
                             else -> {
-                                val file = detailImageAsset(directory, source)
+                                val file = darkVariant(directory, detailImageAsset(directory, source))
                                 require(file.isFile && file.length() in 1L..MAX_BYTES.toLong())
                                 file.inputStream().use { boundedRead(it, ::active) }
                             }
                         }
                         active()
-                        val isSvg = bytes.firstOrNull { it.toInt().toChar() !in listOf(' ', '\t', '\r', '\n') } == '<'.code.toByte()
+                        val isSvg = bytes.firstOrNull { it.toInt() and 0xff !in listOf(0x20, 0x09, 0x0d, 0x0a, 0xef, 0xbb, 0xbf) } == '<'.code.toByte()
                         val bitmap = if (isSvg) svg(bytes, edge, ::active) else raster(bytes, edge)
                         active()
                         synchronized(cache) {
                             if (!closed && continuation.isActive) {
                                 cache.put(key, bitmap)?.let { cacheBytes -= it.allocationByteCount }
                                 cacheBytes += bitmap.allocationByteCount
-                                while ((cacheBytes > MAX_CACHE_BYTES || cache.size > 32) && cache.isNotEmpty()) {
+                                while ((cacheBytes > MAX_CACHE_BYTES || cache.size > 256) && cache.isNotEmpty()) {
                                     val iterator = cache.entries.iterator(); cacheBytes -= iterator.next().value.allocationByteCount; iterator.remove()
                                 }
                             }
                         }
                         active(); continuation.resumeWith(Result.success(bitmap))
                     } catch (error: Exception) { if (continuation.isActive) continuation.resumeWith(Result.failure(error)) }
+                    catch (_: VirtualMachineError) { if (continuation.isActive) continuation.resumeWith(Result.failure(IllegalStateException("Image is too complex"))) }
                 })
                 if (!continuation.isActive) cancel()
             } catch (error: Exception) { if (continuation.isActive) continuation.resumeWith(Result.failure(error)) }
         }
-    }
+    } }
 
     private fun data(source: String): ByteArray {
         val comma = source.indexOf(','); require(comma in 1..128)
@@ -120,9 +127,9 @@ internal class ExtensionDetailImages(private val directory: File) : Closeable {
 
     private fun svg(bytes: ByteArray, edge: Int, active: () -> Unit): Bitmap {
         require(bytes.size <= 256 * 1024)
-        val text = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
+        val source = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
             .decode(ByteBuffer.wrap(bytes)).toString()
-        ExtensionSvgPolicy.inspect(text, active); active()
+        val text = ExtensionSvgPolicy.inspect(source, active); active()
         val document = SVG.getFromString(text); active()
         val aspect = document.documentAspectRatio.takeIf { it.isFinite() && it > 0f } ?: 1f
         require(aspect in (1f / MAX_EDGE)..MAX_EDGE.toFloat())

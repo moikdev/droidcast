@@ -70,7 +70,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
     fun currentEntry(): EmojiEntry? = store.results().let { it.getOrNull(store.selected.coerceIn(0, it.lastIndex.coerceAtLeast(0))) }
     fun entryActionCurrent() = selected != null && currentEntry()?.id == selected.id && store.query == anchorQuery &&
         store.filter == anchorFilter && actionCurrent() && view.hasWindowFocus()
-    fun isComposing() = searchValue.text == store.query && searchValue.composition != null
+    fun isComposing() = searchValue.text == store.query && searchValue.isConverting(view)
     fun copyEntry(entry: EmojiEntry) {
         copy(entry.glyph); store.copied(entry); copiedName = "Copied ${entry.name}"
         store.selected = store.results().indexOfFirst { it.id == entry.id }.coerceAtLeast(0)
@@ -225,7 +225,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
             }
             return event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP
         }
-        Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }.testTag("emoji-backdrop"))
+        Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }.semantics { role = Role.Button; contentDescription = "Close" }.testTag("emoji-backdrop"))
         PaletteColumn(Modifier.padding(top = top).padding(horizontal = 12.dp).widthIn(max = PaletteTheme.width).fillMaxWidth().height(height).align(Alignment.TopCenter)
             .shadow(24.dp, RoundedCornerShape(PaletteTheme.radius)).clip(RoundedCornerShape(PaletteTheme.radius))
             .background(PaletteTheme.surface).border(1.dp, PaletteTheme.border, RoundedCornerShape(PaletteTheme.radius))
@@ -239,8 +239,9 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                 // even when the IME handles the event before Compose receives it.
                 if (e.action == KeyEvent.ACTION_DOWN && searchFocused && (e.isShiftPressed || e.isCtrlPressed || e.isMetaPressed || e.isAltPressed) &&
                     e.keyCode in setOf(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MOVE_HOME, KeyEvent.KEYCODE_MOVE_END)) queryEditing = true
+                if (searchValue.takesEscapeFromKeyboard(e, view)) { paletteMenus.claimPress(e); back(); true }
                 // Once claimed, repeats must not become IME text when Ctrl/Meta is released first.
-                if (handleZoomChord(e) || handleFavoriteChord(e)) true
+                else if (handleZoomChord(e) || handleFavoriteChord(e)) true
                 else if (navigate(e)) true
                 else if (searchFocused && !isComposing() && e.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER &&
                     !e.isAltPressed && !e.isShiftPressed && !(e.isCtrlPressed && e.isMetaPressed)) {
@@ -263,7 +264,9 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                     (plain || ctrl) && (searchFocused || gridFocused) && !isComposing() && e.keyCode in setOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_CENTER) -> { currentEntry()?.let(::copyEntry); true }
                     else -> false
                 }
-            }.semantics { testTagsAsResourceId = true }.testTag("emoji-palette")) {
+            }.semantics { testTagsAsResourceId = true }.testTag("emoji-palette"),
+            // One row of symbols is enough to scroll; a taller reserve pushes Copy and Actions out at large text.
+            scaleBody = results.isEmpty()) {
             Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("emoji-back")) { Glyph("back",PaletteTheme.ink,24) }
                 Spacer(Modifier.width(2.dp))

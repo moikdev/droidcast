@@ -7,7 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -53,7 +52,7 @@ internal fun ExtensionToastBar(toast: ExtensionToast?, act: (ExtensionToast, Ext
             Row(modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (toast.style == "animated") CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                 else if (toast.style == "failure") Box(Modifier.semantics { contentDescription = "Failed" }) { Glyph("close", MaterialTheme.colorScheme.error, 14) }
-                else Box(Modifier.size(8.dp).background(Color(0xFF6BCB8B), CircleShape).semantics { contentDescription = "Done" })
+                else Box(Modifier.size(8.dp).background(PaletteTheme.tint(0xFF6BCB8B, 0xFF166534), CircleShape).semantics { contentDescription = "Done" })
                 Column(Modifier.weight(1f)) {
                     Text(toast.title, fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (toast.message.isNotEmpty()) Text(toast.message, fontSize = 12.sp, lineHeight = 16.sp, color = PaletteTheme.secondary, maxLines = 3, overflow = TextOverflow.Ellipsis)

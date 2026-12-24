@@ -1,6 +1,7 @@
 package dev.tinycast.android.extensions
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -46,12 +47,30 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
     val selected = rows.getOrNull(state.selected.coerceIn(0, rows.lastIndex.coerceAtLeast(0)))
     val enabled = root.props().opt("isShowingDetail") == true
     LaunchedEffect(enabled) { if (!enabled) state.detailRowId = null }
+    SideEffect { state.adopt(root, rows) }
+    val sections = remember(root) { listRowSections(root) }
+    val loadMore = { liveRoot()?.props()?.optJSONObject("pagination")?.optJSONObject("onLoadMore")?.optString("\$fn")?.takeIf(String::isNotBlank)?.let { dispatch(it, JSONArray()) }; Unit }
+    ExtensionNextPage(root, root.nodes("List.Item").size, state.search.text, {
+        val layout = state.scroll.layoutInfo
+        rows.isEmpty() || (layout.totalItemsCount > 0 && (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= rows.size - 4)
+    }, loadMore)
+    // Keys can move the selection past the edge of the list; touch scrolling on its own never snaps back.
+    LaunchedEffect(selected?.optString("id")) {
+        withFrameNanos { }
+        val index = rows.indexOf(selected); val layout = state.scroll.layoutInfo
+        if (index < 0 || layout.totalItemsCount == 0) return@LaunchedEffect
+        val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
+        if (item == null) state.scroll.scrollToItem(index)
+        else if (item.offset < 0) state.scroll.scrollBy(item.offset.toFloat())
+        else if (item.offset + item.size > layout.viewportEndOffset) state.scroll.scrollBy((item.offset + item.size - layout.viewportEndOffset).toFloat())
+    }
     DisposableEffect(state) { onDispose { state.detailOnly = false } }
     BoxWithConstraints(modifier) {
         // At larger text sizes prefer a full-width destination to cramped columns.
         val panes = enabled && maxWidth >= maxOf(640.dp, 560.dp * LocalDensity.current.fontScale)
         val detailOnly = enabled && !panes && selected != null && state.detailRowId == selected.optString("id")
         SideEffect { state.detailOnly = detailOnly }
+        val rowWidth = maxWidth
         val source = selected?.props()?.optJSONObject("detail")
         val currentDetail: () -> JSONObject? = current@{
             liveRoot()?.takeIf { it.optString("type") == "List" && it.optString("id") == root.optString("id") &&
@@ -89,32 +108,25 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
                 if (rows.isEmpty()) empty(listModifier) else LazyColumn(state = state.scroll, modifier = listModifier,
                     contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     itemsIndexed(rows, key = { _, row -> row.optString("id") }) { index, row ->
-                        val rowSelected = row === selected
+                        val section = sections[row.optString("id")]
+                        val starts = section !== rows.getOrNull(index - 1)?.let { sections[it.optString("id")] }
                         val hasDetail = enabled && row.props().optJSONObject("detail") != null
                         key(ownerKey, root.optString("id"), row.props().opt("title")) {
-                            Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(9.dp))
-                                .background(if (rowSelected) PaletteTheme.ink.copy(alpha = .12f) else PaletteTheme.control)
-                                .semantics { this.selected = rowSelected }
-                                .clickable {
+                            Column(Modifier.fillMaxWidth()) {
+                                if (starts && section != null) ListSectionHeader(section)
+                                ListRow(row, row === selected, hasDetail && !panes, images, if (panes) 0.dp else rowWidth,
+                                    Modifier.testTag("extension-row-$index")) {
                                     if (select(row) && hasDetail && !panes) {
                                         state.detailRowId = row.optString("id")
                                         focus.clearFocus(); keyboard?.hide()
                                     }
-                                }.padding(14.dp).testTag("extension-row-$index")) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(extensionLabelText(row.props().opt("title")), fontSize = 14.sp, lineHeight = 21.sp,
-                                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    if (hasDetail && !panes) Glyph("arrow", PaletteTheme.secondary, 16)
-                                }
-                                val subtitle = extensionLabelText(row.props().opt("subtitle"))
-                                if (subtitle.isNotBlank()) Text(subtitle, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
-                                row.props().optJSONArray("accessories").objects().forEach { accessory ->
-                                    val label = accessory.opt("text")
-                                    val text = extensionLabelText(label)
-                                    val tint = (label as? JSONObject)?.opt("color")
-                                    if (text.isNotEmpty()) Text(text, color = metadataTint(tint, PaletteTheme.secondary), fontSize = 11.sp, lineHeight = 17.sp)
                                 }
                             }
+                        }
+                    }
+                    if (root.props().optJSONObject("pagination")?.optBoolean("hasMore") == true) item(key = "extension-list-more") {
+                        TextButton(onClick = loadMore, enabled = !root.props().optBoolean("isLoading"), modifier = Modifier.heightIn(min = 48.dp).testTag("extension-list-more")) {
+                            Text("Load more", fontSize = 13.sp)
                         }
                     }
                 }
@@ -124,5 +136,39 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ListSectionHeader(section: JSONObject) {
+    val title = extensionLabelText(section.props().opt("title")); val subtitle = extensionLabelText(section.props().opt("subtitle"))
+    if (title.isBlank() && subtitle.isBlank()) Spacer(Modifier.height(8.dp))
+    else Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 10.dp, bottom = 6.dp).semantics(mergeDescendants = true) { heading() },
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        if (subtitle.isNotBlank()) Text(subtitle, color = PaletteTheme.tertiary, fontSize = 12.sp, lineHeight = 17.sp)
+    }
+}
+
+@Composable
+private fun ListRow(row: JSONObject, chosen: Boolean, opensDetail: Boolean, images: ExtensionDetailImages, width: androidx.compose.ui.unit.Dp,
+                    modifier: Modifier, select: () -> Unit) {
+    val props = row.props()
+    val accessories = rowAccessories(row)
+    // Beside the title only while both keep a readable width.
+    val beside = accessories.isNotEmpty() && width >= 520.dp * LocalDensity.current.fontScale
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(9.dp))
+        .background(if (chosen) PaletteTheme.ink.copy(alpha = .12f) else PaletteTheme.control)
+        .semantics { selected = chosen }.clickable(onClick = select).padding(horizontal = 14.dp, vertical = 12.dp).then(modifier),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        props.opt("icon")?.takeIf { it != JSONObject.NULL }?.let { NativeDetailIcon(it, images, Modifier.clearAndSetSemantics { }) }
+        Column(Modifier.weight(1f)) {
+            Text(extensionLabelText(props.opt("title")), fontSize = 14.sp, lineHeight = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val subtitle = extensionLabelText(props.opt("subtitle"))
+            if (subtitle.isNotBlank()) Text(subtitle, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+            if (accessories.isNotEmpty() && !beside) RowAccessories(accessories, images, Modifier.padding(top = 4.dp))
+        }
+        if (beside) RowAccessories(accessories, images, Modifier.widthIn(max = width * .45f))
+        if (opensDetail) Glyph("arrow", PaletteTheme.secondary, 16)
     }
 }

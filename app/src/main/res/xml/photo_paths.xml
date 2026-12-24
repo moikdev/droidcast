@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the photos Droidcast took itself, on Android 8 and 9. -->
+<paths>
+    <external-media-path name="photos" path="." />
+</paths>

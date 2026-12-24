@@ -6,7 +6,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 /**
- * Placeholder templates for snippets. A Kotlin port of the token grammar in Tinycast's
+ * Placeholder templates for snippets and quicklinks. A Kotlin port of the token grammar in Tinycast's
  * SnippetTemplateEngine (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar), with explicit
  * bounds on token length, reference depth and total work for untrusted imported templates.
  *
@@ -18,6 +18,10 @@ internal object TemplateEngine {
     private const val MAX_SEGMENTS = 20_000
     private const val MAX_TOKEN = 1024
     private const val MAX_DEPTH = 5
+    /** Characters scanned for tokens that turn out malformed. Real templates stay far below it. */
+    private const val MAX_WASTED_SCAN = 500_000
+    private val commands = listOf("clipboard", "selection", "selectedtext", "cursor", "uuid", "date", "time", "datetime", "day",
+        "argument", "query", "snippet")
 
     class Context(
         /** Most recent first: `{clipboard}` reads offset 0. Called only for templates that use it. */
@@ -28,7 +32,9 @@ internal object TemplateEngine {
         val makeUuid: () -> String,
         /** Patterns honoring the device's 12/24-hour setting; null uses the locale's own style. */
         val timePattern: String? = null,
-        val dateTimePattern: String? = null
+        val dateTimePattern: String? = null,
+        /** For templates that are a URI: no inserted value can add or end one of its parts. */
+        val percentEncodeValues: Boolean = false
     )
 
     /** One field to fill in. It is optional only when every occurrence carries a default. */
@@ -43,13 +49,43 @@ internal object TemplateEngine {
 
     /** Expands a saved snippet, resolving `{snippet:…}` against the other saved snippets. */
     fun expand(item: SavedItem, snippets: List<SavedItem>, context: Context, values: Map<String, String> = emptyMap()): Result =
-        Expansion(context, values, snippets.sortedBy { it.id }).run(item.body, item.id)
+        expand(item, Library(snippets), context, values)
 
-    /** Expands text with no snippet identity, so references have nothing to resolve. */
-    fun expand(text: String, context: Context, values: Map<String, String> = emptyMap()): Result =
-        Expansion(context, values, emptyList()).run(text, null)
+    /** Reuses what [library] has already looked up and parsed, so a preview can expand on every keystroke. */
+    fun expand(item: SavedItem, library: Library, context: Context, values: Map<String, String> = emptyMap()): Result =
+        Expansion(context, values, library).run(item.body, item.id)
 
-    private sealed interface Segment {
+    /**
+     * Expands text with no snippet identity, so references have nothing to resolve. With [encode],
+     * as for a quicklink, values are percent-encoded unless the template says `raw` or encodes them itself.
+     */
+    fun expand(text: String, context: Context, values: Map<String, String> = emptyMap(), encode: Boolean = false): Result =
+        Expansion(context, values, Library(emptyList()), encode).run(text, null)
+
+    /** An unchanging set of snippets with its name lookup and parsed templates. Not thread-safe. */
+    class Library(snippets: List<SavedItem>) {
+        private val titles = HashMap<String, SavedItem>()
+        private val aliases = HashMap<String, SavedItem>()
+        private val parsed = HashMap<String, List<Segment>>()
+        private var wasted = 0
+
+        init {
+            for (item in snippets.sortedBy { it.id }) {
+                if (item.title.isNotEmpty()) titles.getOrPut(fold(item.title)) { item }
+                if (item.alias.isNotEmpty()) aliases.getOrPut(fold(item.alias)) { item }
+            }
+        }
+        /** [folded] names win over keywords, and the lowest id wins among equals. */
+        internal fun find(folded: String): SavedItem? = titles[folded] ?: aliases[folded]
+        internal fun segments(body: String): List<Segment> = parsed.getOrPut(body) {
+            parse(body) { length -> wasted += length; if (wasted > MAX_WASTED_SCAN) throw TooLarge() }
+        }
+    }
+
+    /** Equal exactly when `equals(ignoreCase = true)` is, so it can key a map. */
+    private fun fold(value: String): String = String(CharArray(value.length) { value[it].uppercaseChar().lowercaseChar() })
+
+    internal sealed interface Segment {
         class Literal(val text: String) : Segment
         class Clipboard(val offset: Int, val modifiers: List<Modifier>) : Segment
         class Selection(val modifiers: List<Modifier>) : Segment
@@ -57,15 +93,15 @@ internal object TemplateEngine {
         class Uuid(val modifiers: List<Modifier>) : Segment
         class Field(val name: String, val options: List<String>, val default: String?, val source: String, val modifiers: List<Modifier>) : Segment
         data object Cursor : Segment
-        class Reference(val key: String, val source: String) : Segment
+        class Reference(val foldedKey: String, val source: String) : Segment
     }
-    private class DateToken(val kind: String, val offsets: List<Pair<Long, Char>>, val format: String?, val locale: String?)
-    private enum class Modifier(val key: String) {
+    internal class DateToken(val kind: String, val offsets: List<Pair<Long, Char>>, val format: String?, val locale: String?)
+    internal enum class Modifier(val key: String) {
         UPPERCASE("uppercase"), LOWERCASE("lowercase"), TRIM("trim"), PERCENT_ENCODE("percent-encode"),
         JSON_STRINGIFY("json-stringify"), RAW("raw")
     }
 
-    private class Expansion(val context: Context, val values: Map<String, String>, val snippets: List<SavedItem>) {
+    private class Expansion(val context: Context, val values: Map<String, String>, val library: Library, val encode: Boolean = false) {
         private val output = StringBuilder()
         private var cursor: Int? = null
         private val arguments = LinkedHashMap<String, Argument>()
@@ -73,16 +109,21 @@ internal object TemplateEngine {
         private var readsSelection = false
         private var readsClipboard = false
         private var segments = 0
-        // A snippet can reference the same child many times; parse each body once.
-        private val parsed = HashMap<String, List<Segment>>()
 
         fun run(text: String, id: String?): Result {
-            expand(parse(text), setOfNotNull(id), 0)
+            expand(library.segments(text), setOfNotNull(id), 0)
             return Result(output.toString(), cursor, arguments.values.toList(), missing.toList(), readsSelection, readsClipboard)
         }
+        /** Encoding comes last, so `uppercase` cannot rewrite the escapes. */
+        private fun modify(value: String, modifiers: List<Modifier>) = applyModifiers(value,
+            if (encode && Modifier.RAW !in modifiers && Modifier.PERCENT_ENCODE !in modifiers) modifiers + Modifier.PERCENT_ENCODE else modifiers)
         private fun append(value: String) {
             if (output.length + value.length > MAX_OUTPUT) throw TooLarge()
             output.append(value)
+        }
+        private fun insert(value: String, modifiers: List<Modifier>) {
+            val text = modify(value, modifiers)
+            append(if (context.percentEncodeValues && Modifier.PERCENT_ENCODE !in modifiers) percentEncode(text) else text)
         }
         private fun expand(items: List<Segment>, visited: Set<String>, depth: Int) {
             for (segment in items) {
@@ -90,30 +131,26 @@ internal object TemplateEngine {
                 if (++segments > MAX_SEGMENTS) throw TooLarge()
                 when (segment) {
                     is Segment.Literal -> append(segment.text)
-                    is Segment.Clipboard -> { readsClipboard = true; append(modify(context.clipboard(segment.offset), segment.modifiers)) }
-                    is Segment.Selection -> { readsSelection = true; append(modify(context.selection, segment.modifiers)) }
-                    is Segment.Moment -> append(format(segment.token)?.let { modify(it, segment.modifiers) } ?: segment.source)
-                    is Segment.Uuid -> append(modify(context.makeUuid(), segment.modifiers))
+                    is Segment.Clipboard -> { readsClipboard = true; insert(context.clipboard(segment.offset), segment.modifiers) }
+                    is Segment.Selection -> { readsSelection = true; insert(context.selection, segment.modifiers) }
+                    is Segment.Moment -> format(segment.token)?.let { insert(it, segment.modifiers) } ?: append(segment.source)
+                    is Segment.Uuid -> insert(context.makeUuid(), segment.modifiers)
                     is Segment.Field -> {
                         val known = arguments[segment.name]
                         arguments[segment.name] = Argument(segment.name, known?.options?.ifEmpty { null } ?: segment.options,
                             known?.default ?: segment.default, (known?.required ?: false) || segment.default == null)
                         val value = values[segment.name] ?: segment.default
-                        if (value != null) append(modify(value, segment.modifiers))
+                        if (value != null) insert(value, segment.modifiers)
                         else { missing += segment.name; append(segment.source) }
                     }
                     Segment.Cursor -> if (cursor == null) cursor = output.length
                     is Segment.Reference -> {
-                        val target = if (depth < MAX_DEPTH) resolve(segment.key) else null
+                        val target = if (depth < MAX_DEPTH) library.find(segment.foldedKey) else null
                         if (target == null || target.id in visited) append(segment.source)
-                        else expand(parsed.getOrPut(target.id) { parse(target.body) }, visited + target.id, depth + 1)
+                        else expand(library.segments(target.body), visited + target.id, depth + 1)
                     }
                 }
             }
-        }
-        private fun resolve(key: String): SavedItem? {
-            fun same(value: String) = value.isNotEmpty() && value.equals(key, ignoreCase = true)
-            return snippets.firstOrNull { same(it.title) } ?: snippets.firstOrNull { same(it.alias) }
         }
         private fun format(token: DateToken): String? = runCatching {
             val moment = token.offsets.fold(context.now) { date, (amount, unit) ->
@@ -140,7 +177,7 @@ internal object TemplateEngine {
         }.getOrNull()
     }
 
-    private fun modify(value: String, modifiers: List<Modifier>): String = modifiers.fold(value) { text, modifier ->
+    private fun applyModifiers(value: String, modifiers: List<Modifier>): String = modifiers.fold(value) { text, modifier ->
         // Escaping can grow text sixfold per step, so a chain is bounded before each one.
         if (text.length > MAX_OUTPUT) throw TooLarge()
         when (modifier) {
@@ -171,7 +208,7 @@ internal object TemplateEngine {
         }
     }
 
-    private fun parse(source: String): List<Segment> {
+    private fun parse(source: String, onWaste: (Int) -> Unit): List<Segment> {
         val result = ArrayList<Segment>()
         val literal = StringBuilder()
         var position = 0
@@ -182,9 +219,11 @@ internal object TemplateEngine {
             literal.append(source, position, opening)
             if (closing <= opening) closing = source.indexOf('}', opening + 1)
             if (closing < 0) { position = opening; break }
-            // An overlong body cannot be a token. Skipping it keeps brace-heavy text linear.
-            val token = if (closing - opening > MAX_TOKEN) null
+            // Many openings can share one closing brace. An overlong body or an unknown command cannot be a
+            // token, and skipping those without scanning ahead keeps brace-heavy text linear.
+            val token = if (closing - opening > MAX_TOKEN || !startsCommand(source, opening + 1, closing)) null
                 else segment(source.substring(opening + 1, closing), source.substring(opening, closing + 1))
+                    ?: run { onWaste(closing - opening); null }
             if (token == null) { literal.append('{'); position = opening + 1 }
             else {
                 if (literal.isNotEmpty()) { result += Segment.Literal(literal.toString()); literal.clear() }
@@ -196,6 +235,16 @@ internal object TemplateEngine {
         return result
     }
 
+    private fun startsCommand(source: String, from: Int, to: Int): Boolean {
+        var start = from
+        while (start < to && source[start].isWhitespace()) start++
+        return commands.any { command ->
+            val end = start + command.length
+            end <= to && source.regionMatches(start, command, 0, command.length, ignoreCase = true) &&
+                (end == to || source[end] == '=' || source[end] == '|' || source[end].isWhitespace() || source[end] == ':')
+        }
+    }
+
     private fun segment(body: String, source: String): Segment? {
         val parts = splitPipes(body) ?: return null
         val head = parts.first()
@@ -204,7 +253,7 @@ internal object TemplateEngine {
         if (head == "cursor") return if (modifiers.isEmpty()) Segment.Cursor else null
         if (head.startsWith("snippet:")) {
             val key = head.removePrefix("snippet:").trim()
-            return if (key.isEmpty() || modifiers.isNotEmpty()) null else Segment.Reference(key, source)
+            return if (key.isEmpty() || modifiers.isNotEmpty()) null else Segment.Reference(fold(key), source)
         }
         val (command, parameters) = parseToken(head) ?: return null
         fun only(vararg names: String) = parameters.keys.all { it in names }
@@ -230,7 +279,7 @@ internal object TemplateEngine {
             }
             "snippet" -> {
                 val name = parameters["name"]?.trim().orEmpty()
-                if (name.isEmpty() || !only("name") || modifiers.isNotEmpty()) null else Segment.Reference(name, source)
+                if (name.isEmpty() || !only("name") || modifiers.isNotEmpty()) null else Segment.Reference(fold(name), source)
             }
             else -> null
         }

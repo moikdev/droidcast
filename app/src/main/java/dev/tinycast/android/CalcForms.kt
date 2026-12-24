@@ -1,0 +1,80 @@
+package dev.tinycast.android
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.WeekFields
+import java.util.Locale
+
+/** When, where and in which style an answer is read and written. Nothing else in the calculator reads the clock. */
+data class CalcClock(val now: ZonedDateTime, val locale: Locale, val use24Hour: Boolean) {
+    val weekFields: WeekFields get() = WeekFields.of(locale)
+    fun format(at: ZonedDateTime, pattern: String): String =
+        DateTimeFormatter.ofPattern(pattern, locale).format(at).replace('\u202f', ' ').replace('\u00a0', ' ')
+    fun time(at: ZonedDateTime, seconds: Boolean = false): String {
+        val tail = if (seconds && at.second != 0) ":ss" else ""
+        return format(at, if (use24Hour) "HH:mm$tail" else "h:mm$tail a")
+    }
+    /** The year is written only when it is not the current one. */
+    fun date(at: ZonedDateTime, weekday: Boolean): String {
+        val year = if (at.year == now.withZoneSameInstant(at.zone).year) "" else ", yyyy"
+        return format(at, (if (weekday) "EEEE, " else "") + "d MMMM" + year)
+    }
+}
+
+/** One query read as arithmetic, units and worded sums, and with a clock as dates and time zones. Adapted from Tinycast's CalculatorEngine (AGPL-3.0). */
+internal object CalcForms {
+    private val spaces = Regex("[\\s\\p{Z}]+")
+    private val question = Regex("^(?:what is|what's|whats|how much is|calculate|compute|evaluate) ", RegexOption.IGNORE_CASE)
+    /** `5pm + 20%` is an unfinished time and not a sum of picometers, which `5 pm to nm` still converts. */
+    private val afternoon = Regex("(?<![\\d.])(?:1[0-2]|[1-9]) ?pm(?! +(?:to|in|as) )\\b", RegexOption.IGNORE_CASE)
+    private val times = Regex("\\s*×\\s*")
+    /** `8207.7 hours`, but not a date. */
+    private val counted = Regex("(-?\\d+(?:\\.\\d+)?)((?: [a-z]+)?)")
+    // `2026-08-01 - 2026-07-24` is two dates, not five subtractions, and `3pm` is no length in picometers.
+    private val dated = Regex("\\d{4}-\\d{2}-\\d{2}|\\p{L}|\\d:\\d")
+
+    fun evaluate(input: String, clock: CalcClock?, explicit: Boolean): Calculation? {
+        val source = input.trim()
+        if (source.length > 256) return null
+        val typed = source.removePrefix("=").replace('’', '\'').trim().split(spaces).joinToString(" ").removeSuffix("?").trimEnd()
+        val asked = typed.replace(question, "")
+        if (asked.isEmpty()) return null
+        // A lone word is a search, even when it names a moment.
+        val moment = { text: String -> if (clock == null || (!explicit && ' ' !in text)) null else moment(text.lowercase(Locale.ROOT), clock, explicit) }
+        val engine = CalcEngine(explicit, source, moment)
+        val sum = { attempt { engine.evaluate(asked) } }
+        val sums = clock == null || explicit || !afternoon.containsMatchIn(asked)
+        val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: if (sums) sum() else null else sum() ?: moment(typed)) ?: return null
+        val shown = StringBuilder(typed)
+        for (at in engine.multiplications) shown[typed.length - asked.length + at] = '×'
+        return Calculation((if (source.startsWith('=')) "= " else "") + shown.replace(times, " × ").trimEnd(), answer.result, "Computed on device", answer.copy, answer.source to answer.target)
+    }
+
+    private fun moment(typed: String, clock: CalcClock, explicit: Boolean): CalcAnswer? {
+        val asked = typed.replace(question, "").removePrefix("convert ")
+        val answer = attempt { CalcDates(clock, explicit).evaluate(asked) } ?: attempt { CalcZones(clock).evaluate(typed) ?: CalcZones(clock).evaluate(asked) } ?: return null
+        val result = counted.matchEntire(answer.result)?.let { CalcFormat.grouped(it.groupValues[1]) + it.groupValues[2] } ?: answer.result
+        return answer.copy(result = if (CalcHolidays.mayMove(asked)) "$result (±1 day)" else result)
+    }
+
+    /** Dates and numbers out of range throw from java.time and BigDecimal; they are simply not answers. */
+    private fun attempt(read: () -> CalcAnswer?): CalcAnswer? =
+        try { read() } catch (_: java.time.DateTimeException) { null } catch (_: ArithmeticException) { null } catch (_: NumberFormatException) { null }
+}
+
+/** Keeps one query's answer, so the clock cannot change it between the card, its Actions menu and the copy. */
+internal class CalculatorMemo(private val clock: () -> CalcClock) {
+    private var epoch by mutableIntStateOf(0)
+    private var key: Pair<String, Int>? = null
+    private var answer: Calculation? = null
+    fun answer(query: String): Calculation? {
+        val next = query to epoch
+        if (key != next) { answer = Calculator.evaluateSearch(query, clock()); key = next }
+        return answer
+    }
+    /** Reads the clock again, for a query still on screen when the palette returns. */
+    fun refresh() { epoch++ }
+}

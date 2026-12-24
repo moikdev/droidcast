@@ -56,11 +56,11 @@ internal data class PaletteChoice(val id: String, val label: String, val checked
                                   val shortcut: List<String> = emptyList(), val icon: String? = null,
                                   val separator: Boolean = false, val chord: KeyChord? = null,
                                   val labelLines: Int = 3, val activateBeforeDismiss: Boolean = false,
-                                  val isCurrent: () -> Boolean = { true },
+                                  val isCurrent: () -> Boolean = { true }, val iconContent: (@Composable () -> Unit)? = null,
                                   val activate: () -> Unit)
 
 /** One menu owned by this activity's existing palette surface, never a new window. */
-internal class PaletteMenus {
+internal class PaletteMenus(private val view: View? = null) {
     class Request(val owner: Any, val choices: State<List<PaletteChoice>>, val anchor: State<Rect?>,
                   val title: State<String?>, val dismiss: State<() -> Unit>, val returnFocus: State<FocusRequester?>, val searchable: Boolean, val noun: String = "actions")
     var current by mutableStateOf<Request?>(null); private set
@@ -82,6 +82,7 @@ internal class PaletteMenus {
     }
     var selectedId by mutableStateOf<String?>(null); private set
     var query by mutableStateOf(TextFieldValue("")); private set
+    private fun converting() = view?.let { query.isConverting(it) } ?: (query.composition != null)
     fun choices(): List<PaletteChoice> {
         val words=query.text.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }
         return current?.choices?.value.orEmpty().filter { choice -> words.all { choice.label.contains(it,true) } }
@@ -138,7 +139,7 @@ internal class PaletteMenus {
         }
     }
     fun activateSelected(request: Request, opening: Any? = activation) {
-        if (current !== request || opening == null || activation !== opening || query.composition != null) return
+        if (current !== request || opening == null || activation !== opening || converting()) return
         val enabled = choices().filter { it.enabled }
         (enabled.firstOrNull { it.id == selectedId } ?: enabled.firstOrNull())?.let { choose(request, opening, it) }
     }
@@ -172,7 +173,7 @@ internal class PaletteMenus {
         // A disabled accelerator still owns its chord. Falling through to Enter
         // would activate a different selected row (for example Copy Answer).
         val shortcut=request.choices.value.firstOrNull { it.chord!=null && it.chord==chord }
-        if(shortcut!=null && event.action==KeyEvent.ACTION_DOWN && query.composition==null) {
+        if(shortcut!=null && event.action==KeyEvent.ACTION_DOWN && !converting()) {
             claimPress(event)
             if(shortcut.enabled && event.repeatCount==0) choose(shortcut.id)
             return true
@@ -182,7 +183,7 @@ internal class PaletteMenus {
                 KeyEvent.KEYCODE_ENTER,KeyEvent.KEYCODE_NUMPAD_ENTER,KeyEvent.KEYCODE_DPAD_CENTER,KeyEvent.KEYCODE_ESCAPE)
             val toggle=(event.isCtrlPressed xor event.isMetaPressed) && !event.isAltPressed && !event.isShiftPressed && event.keyCode==KeyEvent.KEYCODE_K
             if(!navigation && !toggle) return false
-            if(query.composition!=null && event.keyCode != KeyEvent.KEYCODE_ESCAPE) return false
+            if(event.keyCode != KeyEvent.KEYCODE_ESCAPE && converting()) return false
             if(toggle && event.action==KeyEvent.ACTION_DOWN) { claimPress(event); if(event.repeatCount==0) dismiss(); return true }
         }
         if (event.action != KeyEvent.ACTION_DOWN) return !request.searchable
@@ -215,7 +216,8 @@ internal val LocalPaletteMenus = staticCompositionLocalOf<PaletteMenus> { error(
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier, openChanged: (Boolean) -> Unit = {}, contextEpoch: Any? = null, feedback: Boolean = false, content: @Composable () -> Unit) {
-    val menus = remember { PaletteMenus() }
+    val ownerView = LocalView.current
+    val menus = remember { PaletteMenus(ownerView) }
     val snackbar = remember { SnackbarHostState() }
     val message = if(feedback) store.message else null
     LaunchedEffect(message) {
@@ -225,7 +227,6 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
         }
     }
     val changed by rememberUpdatedState(openChanged)
-    val ownerView = LocalView.current
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     var restore by remember { mutableStateOf(false) }
     DisposableEffect(store, menus) {
@@ -415,13 +416,13 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
     val opening = menus.activation
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().then(if(sheet) Modifier.background(androidx.compose.ui.graphics.Color.Black.copy(alpha=.5f)) else Modifier)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menus.dismiss() })
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menus.dismiss() }.semantics { role = Role.Button; contentDescription = "Close menu" })
         Layout(modifier = Modifier.fillMaxSize(), content = {
             Surface(color = PaletteTheme.surface, shape = if(sheet) RoundedCornerShape(20.dp,20.dp,PaletteTheme.radius,PaletteTheme.radius) else RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, PaletteTheme.border),
                 shadowElevation = 12.dp, modifier = (if(request.searchable) Modifier else Modifier.focusRequester(focus).focusable())
                     .pointerInput(Unit) { detectTapGestures {} }
-                    .semantics { testTagsAsResourceId = true }.testTag("inline-menu")) {
+                    .semantics { testTagsAsResourceId = true; paneTitle = heading ?: "Menu" }.testTag("inline-menu")) {
                 Column(Modifier.fillMaxWidth().padding(padding)) {
                     if(sheet && roomy) {
                         Box(Modifier.fillMaxWidth().height(16.dp),contentAlignment=Alignment.Center) {
@@ -446,9 +447,9 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                             Row(Modifier.fillMaxWidth().heightIn(min=if(sheet) 52.dp else 48.dp).background(if (choice.id == menus.selectedId) PaletteTheme.selection else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(8.dp))
                                 .focusProperties { canFocus = false }.clickable(enabled = choice.enabled,role=Role.Button) { menus.choose(request, opening, choice) }
                                 .semantics { selected = choice.id == menus.selectedId; contentDescription=choice.label+
-                                    if(choice.shortcut.isEmpty())"" else ". Shortcut ${choice.shortcut.joinToString(" ")}"; if (!choice.enabled) disabled() }
+                                    if(choice.shortcut.isEmpty())"" else ". Shortcut ${choice.shortcut.joinToString(" ") { if(it=="↵") "Enter" else it }}"; if (choice.checked) stateDescription = "Checked"; if (!choice.enabled) disabled() }
                                 .testTag(choice.tag).padding(horizontal = 10.dp,vertical=8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                choice.icon?.let { Glyph(it,PaletteTheme.secondary,if(sheet) 20 else 17); Spacer(Modifier.width(if(sheet) 14.dp else 10.dp)) }
+                                choice.icon?.let { choice.iconContent?.invoke() ?: Glyph(it,PaletteTheme.secondary,if(sheet) 20 else 17); Spacer(Modifier.width(if(sheet) 14.dp else 10.dp)) }
                                 Text(choice.label, fontSize = if(sheet) 16.sp else 13.sp, lineHeight=if(sheet) 22.sp else 18.sp, maxLines = choice.labelLines.coerceAtLeast(1), overflow = TextOverflow.Ellipsis, color = if (choice.enabled) PaletteTheme.ink else PaletteTheme.tertiary, modifier = Modifier.weight(1f))
                                 if(showHints && choice.shortcut.isNotEmpty()) { Spacer(Modifier.width(8.dp)); choice.shortcut.forEach { KeyCap(it); Spacer(Modifier.width(2.dp)) } }
                                 if (choice.checked) Text("✓", fontSize = 12.sp, color = PaletteTheme.secondary)
