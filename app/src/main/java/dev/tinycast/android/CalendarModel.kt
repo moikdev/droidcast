@@ -48,7 +48,9 @@ internal data class MeetingLink(val provider: Provider, val url: String) {
     companion object {
         private const val MAX_FIELD = 32_768
         private const val MAX_URL = 2048
-        private val candidate = Regex("https://[^\\s\"'<>«»]+", RegexOption.IGNORE_CASE)
+        /** Curly quotes and full-width punctuation end a link too. URI would accept them as part of its path. */
+        private val candidate = Regex("https://[^\\s\"'<>«»“”„‘’、。，；：！？（）［］「」『』【】〈〉《》]+", RegexOption.IGNORE_CASE)
+        private val dots = setOf(".", "..", "%2e", ".%2e", "%2e.", "%2e%2e")
 
         /** The first link to a known meeting service. Any other link is ignored, never offered as a call. */
         fun detect(vararg fields: String?): MeetingLink? = fields.asSequence().filterNotNull()
@@ -59,7 +61,7 @@ internal data class MeetingLink(val provider: Provider, val url: String) {
             }
             // Descriptions stored as HTML escape the characters that would otherwise end a link.
             .map { it.value.split("&lt;", "&gt;", "&quot;", "&nbsp;", limit = 2)[0].replace("&amp;", "&") }
-            .firstNotNullOfOrNull { classify(it.trimEnd('.', ',', ';', ':', ')', ']', '}', '!', '?')) }
+            .firstNotNullOfOrNull { classify(it.trimEnd { c -> c in ".,;:)]}!?" || c.category == CharCategory.FORMAT }) }
 
         fun classify(url: String): MeetingLink? {
             if (url.length > MAX_URL) return null
@@ -69,6 +71,8 @@ internal data class MeetingLink(val provider: Provider, val url: String) {
             if (!uri.scheme.equals("https", true) || uri.rawUserInfo != null || uri.port !in setOf(-1, 443)) return null
             val provider = Provider.entries.firstOrNull { it.hosts.any { known -> host == known || host.endsWith(".$known") } } ?: return null
             val segments = uri.rawPath.orEmpty().split('/').filter(String::isNotEmpty).map { it.lowercase(Locale.ROOT) }
+            // A browser resolves these first, so the page it opens is not the one checked here.
+            if (segments.any(dots::contains)) return null
             return if (provider.admits(host, segments)) MeetingLink(provider, url) else null
         }
     }
@@ -170,10 +174,12 @@ internal object Agenda {
 
 /** Patterns come from the device's language and 12/24-hour setting. */
 internal class MeetingText(private val zone: ZoneId, locale: Locale, time: String, day: String, longDay: String) {
-    private val time = DateTimeFormatter.ofPattern(time, locale)
-    private val day = DateTimeFormatter.ofPattern(day, locale)
-    private val longDay = DateTimeFormatter.ofPattern(longDay, locale)
+    private val time = formatter(time, locale)
+    private val day = formatter(day, locale)
+    private val longDay = formatter(longDay, locale)
 
+    /** Toki Pona's times start with a plain "#", which java.time refuses unless it is quoted. */
+    private fun formatter(pattern: String, locale: Locale) = DateTimeFormatter.ofPattern(pattern.replace("#", "'#'"), locale)
     private fun at(value: Long) = Instant.ofEpochMilli(value).atZone(zone)
     private fun time(value: Long): String = at(value).format(time)
 

@@ -59,9 +59,10 @@ internal object SettingsFileSchema {
     val FAVORITES = listOf("emoji", "favorites")
     const val AUTOMATIC = "automatic"
     /** Record maps and the command ID prefix each one leaves out. */
-    val records = linkedMapOf(listOf("commands", "builtIn") to "", listOf("systemSettings", "panes") to "system:", listOf("applications", "apps") to "app:")
+    val records = linkedMapOf(listOf("commands", "builtIn") to "", listOf("systemSettings", "panes") to "system:",
+        listOf("systemActions", "actions") to SystemActions.PREFIX, listOf("applications", "apps") to "app:")
     private val fixed = listOf(LAUNCHER_SHORTCUT, PINS, GRID, FAVORITES)
-    private val sections = listOf("general", "launcher", "commands", "systemSettings", "applications", "emoji")
+    private val sections = listOf("general", "launcher", "commands", "systemSettings", "systemActions", "applications", "emoji")
     private const val MAX_ENTRIES = 5000
     private val builtIn = Regex("[a-z0-9][a-z0-9-]{0,127}")
     private val alias = Regex("[a-z][a-z0-9_-]{0,23}")
