@@ -22,6 +22,7 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | `getPreferenceValues`, `environment` | Yes | `environment.canAccess` is always false |
 | `fetch`, `http`, `https` | Partial | HTTPS only, 8 MB replies, no streaming |
 | `fs` | Partial | The extension's own package (read) and data folder. 64 open file descriptors for each command, closed with it. No permissions or `watch` |
+| `SharedArrayBuffer` | Yes | The type and its memory. `Atomics.wait` is untested |
 | `crypto` | Partial | Hashes, HMAC, PBKDF2, AES-CBC/ECB, random values. No GCM or public keys |
 | `os` | Partial | `cpus` and fixed values |
 | Views, forms and actions | Partial | Tracked in [#6](https://github.com/moikdev/droidcast/issues/6) |
@@ -54,7 +55,7 @@ A call Droidcast does not support fails with a message naming that API. It does 
 | Damaged or oversized `zlib` data | Throws with `code` set to `Z_DATA_ERROR`, `Z_BUF_ERROR` or `ERR_BUFFER_TOO_LARGE` |
 | `getSelectedFinderItems`, `child_process` and the other rows Android receives | `getSelectedFinderItems is not supported on Android`, and a short reason |
 | `dns.lookup` and other modules the upstream runtime leaves out | `dns.lookup is not supported in Tinycast extensions (no Node runtime).` |
-| `AI.ask` | Rejected by the upstream runtime. It waits for [#178](https://github.com/moikdev/droidcast/pull/178) |
+| `AI.ask` | Rejected by the upstream runtime. It waits for [#178](https://github.com/moikdev/droidcast/pull/178). A no-view command that asks `environment.canAccess(AI)` first also shows `Droidcast does not offer AI to extensions yet.` |
 
 `open` also shows its message in the command's footer, because extensions rarely wait for it.
 
