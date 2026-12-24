@@ -31,6 +31,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.net.IDN
 
 /** One search a provider ran for a reply. [query] is empty until the provider names it. */
 internal data class AiSearchUse(val query: String = "", val state: State = State.RUNNING) {
@@ -40,8 +41,9 @@ internal data class AiSearchUse(val query: String = "", val state: State = State
     companion object {
         private const val MAX_SAVED = 100
         fun encode(uses: List<AiSearchUse>): String = JSONArray(uses.take(MAX_SAVED).map { JSONArray(listOf(it.query, it.state.name)) }).toString()
-        /** A search still marked as running belongs to a process that ended. */
-        fun decode(text: String): List<AiSearchUse> = JSONArray(text).run { List(length()) { getJSONArray(it).run { AiSearchUse(getString(0), State.valueOf(getString(1))).ended() } } }
+        /** A search still marked as running belongs to a process that ended. Searches that can't be read are left out, so the chat still opens. */
+        fun decode(text: String): List<AiSearchUse> = try { JSONArray(text).run { List(length()) { getJSONArray(it).run { AiSearchUse(getString(0), State.valueOf(getString(1))).ended() } } } }
+            catch (_: JSONException) { emptyList() } catch (_: IllegalArgumentException) { emptyList() }
     }
 }
 
@@ -50,7 +52,7 @@ internal data class AiSource(val title: String, val url: String) { val host get(
 
 /** Web search that the provider runs itself. Droidcast never contacts a search engine. Ported from upstream's provider rules, citation links and source list. */
 internal object AiSearch {
-    /** Upstream's limit for one request. OpenAI has no such setting for its search tool. */
+    /** Upstream's limit for one request. OpenAI's only limit also counts the pages a model opens, so it gets none. */
     const val MAX_USES = 5
     private const val MAX_SOURCES = 8
     private const val MAX_QUERY = 300
@@ -67,10 +69,15 @@ internal object AiSearch {
     fun anthropicTool(): JSONObject = JSONObject().put("type", "web_search_20250305").put("name", "web_search").put("max_uses", MAX_USES)
 
     private val address = Regex("https?://([^/?#\\s<>\"\\\\\\p{Cntrl}]+)[^\\s<>\"\\\\\\p{Cntrl}]*", RegexOption.IGNORE_CASE)
+    private val hostName = Regex("[a-z0-9._-]{1,253}")
     /** The host a browser would open, or null for anything but a web address. What comes before an @ is not the host. */
-    fun host(url: String): String? = if (url.length > 2048) null else address.matchEntire(url)?.groupValues?.get(1)?.substringAfterLast('@')?.substringBefore(':')?.lowercase()?.removePrefix("www.")?.takeIf(String::isNotEmpty)
+    fun host(url: String): String? {
+        val name = (if (url.length > 2048) null else address.matchEntire(url)?.groupValues?.get(1)?.substringAfterLast('@')?.substringBefore(':')) ?: return null
+        // Other alphabets are shown in the coded form that is looked up, so letters that look alike can't pass for another site.
+        return try { IDN.toASCII(name, IDN.ALLOW_UNASSIGNED).lowercase().removePrefix("www.").takeIf(hostName::matches) } catch (_: IllegalArgumentException) { null }
+    }
 
-    fun query(value: Any?): String = (value as? String).orEmpty().map { if (it.isISOControl()) ' ' else it }.joinToString("").trim().take(MAX_QUERY)
+    fun query(value: Any?): String = AiFiles.plain((value as? String).orEmpty()).take(MAX_QUERY)
 
     private val fence = Regex("```[\\s\\S]*?(```|$)")
     private val code = Regex("`[^`\\n]*`")
@@ -87,7 +94,7 @@ internal object AiSearch {
         val rest = prose.replace(link) { " ".repeat(it.value.length) }
         val loose = bare.findAll(rest).map { found -> found.value.trimEnd('.', ',', ';', ':', '!', '?', '*', '_').let { found.range.first to AiSource(it, it) } }
         return (linked + loose).sortedBy { it.first }.map { it.second }.filter { it.host.isNotEmpty() }
-            .map { if (it.title.startsWith("http")) it.copy(title = it.host) else it }
+            .map { source -> AiFiles.plain(source.title).let { source.copy(title = if (it.isEmpty() || it.startsWith("http")) source.host else it) } }
             .distinctBy { key(it.url) }.take(MAX_SOURCES)
     }
 }
@@ -182,8 +189,9 @@ internal fun AiSources(text: String, searched: Boolean) {
                     role = Role.Button; onClick(tr(R.string.ai_open_in_browser)) { open(); true }
                 }) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalArrangement = Arrangement.Center) {
-                    Text(source.title, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (source.title != source.host) Text(source.host, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = PaletteTheme.secondary)
+                    // A long host ends with the part that says whose site it is, so it is never cut.
+                    if (source.title != source.host) Text(source.title, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(source.host, fontSize = if (source.title == source.host) 13.sp else 12.sp, color = if (source.title == source.host) PaletteTheme.ink else PaletteTheme.secondary)
                 }
             }
         }

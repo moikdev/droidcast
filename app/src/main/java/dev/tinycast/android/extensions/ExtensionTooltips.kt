@@ -1,5 +1,6 @@
 package dev.tinycast.android.extensions
 
+import android.view.WindowManager.LayoutParams
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -71,7 +72,9 @@ internal fun ExtensionTooltipHost(content: @Composable () -> Unit) {
             val above = shown.anchor.top.toInt() - gap - popupContentSize.height
             return IntOffset(x, if (above >= 0) above else shown.anchor.bottom.toInt() + gap)
         }
-    } }, properties = PopupProperties(focusable = false)) {
+    } }, onDismissRequest = tooltips::clear,
+        // The bubble covers other rows. Touches go through to them, and the next one anywhere closes it.
+        properties = PopupProperties(LayoutParams.FLAG_NOT_FOCUSABLE or LayoutParams.FLAG_NOT_TOUCHABLE or LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)) {
         InterfaceScale {
             Surface(shape = RoundedCornerShape(8.dp), color = PaletteTheme.surface, border = BorderStroke(1.dp, PaletteTheme.separator), shadowElevation = 6.dp,
                 modifier = Modifier.padding(horizontal = 8.dp).widthIn(max = 320.dp).clearAndSetSemantics { testTag = "extension-tooltip" }) {

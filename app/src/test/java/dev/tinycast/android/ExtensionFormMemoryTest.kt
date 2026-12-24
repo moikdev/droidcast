@@ -9,7 +9,7 @@ import org.junit.Test
 
 class ExtensionFormMemoryTest {
     private val saved = mutableMapOf<String, String>()
-    private fun memory() = ExtensionFormMemory("trip", saved::get) { key, value -> if (value == null) saved.remove(key) else saved[key] = value }
+    private fun memory(resumed: Boolean = false) = ExtensionFormMemory("trip", resumed, saved::get) { key, value -> if (value == null) saved.remove(key) else saved[key] = value }
     private fun field(kind: String, id: String, value: Any?, extra: String = "{}") = JSONObject().put("type", "Form.$kind").put("id", "native-$id")
         .put("props", JSONObject(extra).put("id", id).put("value", value ?: JSONObject.NULL)).put("children", JSONArray())
     private fun form(id: String, vararg fields: JSONObject, drafts: Boolean = true) = JSONObject().put("type", "Form").put("id", id)
@@ -58,6 +58,21 @@ class ExtensionFormMemoryTest {
         val memory = memory(); memory.published(trip()); memory.edited(owner("TextField", "place"), "Kyoto"); memory.leave(false); assertNotNull(draft())
         assertNull(memory.submitted(trip("Kyoto"))); assertNull(draft()); memory.leave(false); assertNull(draft())
         memory.published(trip("Kyoto")); memory.edited(owner("TextField", "place"), "Nara"); memory.leave(true); assertEquals("Nara", draft()!!.getString("summary"))
+    }
+    @Test fun submittingANewFormLeavesAnOlderDraftAndSubmittingTheDraftUsesItUp() {
+        val older = "{\"values\":{\"place\":\"Older\"},\"summary\":\"Older\"}"; saved["form-draft-trip"] = older
+        memory().apply { published(trip()); submitted(trip()) }; assertEquals(older, saved["form-draft-trip"])
+        // Hiding the app saved the new form over the older draft.
+        memory().apply { published(trip()); edited(owner("TextField", "place"), "Kyoto"); leave(false); assertEquals("Kyoto", draft()!!.getString("summary"))
+            submitted(trip("Kyoto")); leave(true) }
+        assertEquals(older, saved["form-draft-trip"])
+        memory(resumed = true).apply { published(trip("Older")); edited(owner("TextField", "place"), "Nara"); leave(false); submitted(trip("Nara")); leave(true) }
+        assertNull(draft())
+    }
+    @Test fun aSavedFormThatCannotBeReadCountsAsNone() {
+        assertNull(savedForm(null)); assertNull(savedForm("{\"values\":")); assertNull(savedForm("")); assertNotNull(savedForm("{}"))
+        saved["form-values-trip"] = "{\"bike\":"
+        assertEquals("{\"bike\":\"Tourer\"}", memory().submitted(tree(form("f", field("TextField", "bike", "Tourer", "{\"storeValue\":true}")))))
     }
     @Test fun nothingIsWrittenAfterTheLastSave() {
         val memory = memory(); memory.published(trip()); memory.edited(owner("TextField", "place"), "Kyoto"); memory.leave(true)

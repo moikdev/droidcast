@@ -149,9 +149,11 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
             buildList { while (it.moveToNext()) add(AiSavedMessage(it.getInt(0) != 0, it.getString(1), AiMessageState.valueOf(it.getString(2)), it.getString(3)?.let { note -> KeptText.decode(note, resources) }, names(it.getString(4)), tools(it.getString(5)), it.getString(6)?.let(AiSearchUse::decode))) }
         }
 
-    private fun names(text: String?): List<String> = if (text == null) emptyList() else JSONArray(text).run { List(length()) { getString(it) } }
+    /** Like [tools] and the searches, names that can't be read are left out. They must not keep the chat from opening. */
+    private fun names(text: String?): List<String> = try {
+        if (text == null) emptyList() else JSONArray(text).run { List(length()) { getString(it) } }
+    } catch (_: JSONException) { emptyList() }
 
-    /** Rows that can't be read are left out. They must not keep the chat from opening. */
     private fun tools(text: String?): List<AiSavedTool> = try {
         if (text == null) emptyList() else JSONArray(text).run { List(length()) { getJSONArray(it).run { AiSavedTool(getString(0), getString(1), getString(2)) } } }
     } catch (_: JSONException) { emptyList() }
