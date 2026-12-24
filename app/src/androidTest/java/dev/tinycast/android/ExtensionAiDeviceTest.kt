@@ -167,6 +167,34 @@ class ExtensionAiDeviceTest {
         assertTrue(failure().contains("not to let this extension")); assertEquals(0, requests.size); assertNull(catalog.access[ID].ai)
     }
 
+    /** A person who fills in a form types Tab and Enter. The question can appear between any two keys. */
+    @Test fun typingOverTheQuestionPutsOffAYes() {
+        setUp(); instrumentation.setInTouchMode(false)
+        run("return [await api.AI.ask('x')]"); awaitPrompt(); compose.waitForIdle()
+        val asked = catalog.prompts.current!!
+        fun focused(button: String) = compose.onNodeWithTag("extension-prompt-$button").fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false }
+        compose.waitUntil(10000) { focused("dismiss") }
+        compose.runOnUiThread { asked.shownAt = 0 }
+        val typed = android.os.SystemClock.uptimeMillis()
+        compose.waitUntil(30000) { focused("confirm") || run { instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_TAB); compose.waitForIdle(); focused("confirm") } }
+        assertTrue("${asked.shownAt}", asked.shownAt!! >= typed)
+        // Enter half a second later is a choice.
+        Thread.sleep(600); instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER)
+        assertEquals("""["Hello 🌱"]""", values().toString())
+    }
+
+    @Test fun aNoAlsoHoldsWhenTheCommandStartsItselfAgain() {
+        setUp()
+        val again = "return [api.environment.canAccess(api.AI),await api.AI.ask('two').catch(e=>e.message)]"
+        run("await api.AI.ask('one').catch(()=>{});await new Promise(r=>setTimeout(r,1500));await api.launchCommand({name:'probe',type:api.LaunchType.UserInitiated,arguments:{script:${JSONObject.quote(again)}}})")
+        val launched = catalog.launchEpoch; prompt("dismiss")
+        compose.waitUntil(30000) { catalog.launchEpoch > launched || catalog.runtimeError != null }
+        assertEquals("""[false,"You chose not to let this extension use AI"]""", values().toString())
+        assertNull(catalog.prompts.current); assertEquals(0, requests.size)
+        // Started by the person, it may ask again.
+        run(again); prompt("confirm"); assertEquals("""[true,"Hello 🌱"]""", values().toString())
+    }
+
     @Test fun oneQuestionServesManyRequestsAndOutlivesACancelledOne() {
         setUp()
         run("""const stop=new AbortController(),names=[];const first=api.AI.ask('first',{signal:stop.signal}).catch(e=>names.push(e.name));

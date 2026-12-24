@@ -104,6 +104,10 @@ class ExtensionCatalog(private val context: Context) {
     var runtimeStatus by mutableStateOf("")
     /** The running command wanted AI, and no provider is set up. */
     internal var needsAi by mutableStateOf(false)
+    /** Extensions whose paste the person refused since they last started a command or chose an action. They must not repeat the question. */
+    @Volatile internal var pasteRefused = emptySet<String>()
+    /** Extensions refused AI since the person last started a command. One that starts itself again must not ask again. */
+    @Volatile internal var aiRefused = emptySet<String>()
     var runtimeReady by mutableStateOf(false)
     var navigationDepth by mutableIntStateOf(1)
     var launchEpoch by mutableIntStateOf(0)
@@ -228,6 +232,8 @@ class ExtensionCatalog(private val context: Context) {
         commandText?.let(reviewedText::release)
         commandText = input
         invocationLaunchProperties = launchProperties; commandHandoffDepth = handoffDepth
+        if (handoffDepth == 0) pasteRefused = emptySet()
+        if (handoffDepth == 0) aiRefused = emptySet()
         running = extension to command; arguments = args.toMap(); runtimeTree = null; runtimeError = null; runtimeToast = null; needsAi = false; runtimeStatus = "Starting extension…"; runtimeReady = false; navigationDepth = 1; launchEpoch++
     }
     internal fun launchReviewed(extension: InstalledExtension, command: ExtensionCommand, preview: TextInputPreview, needsSetup: Boolean) {
