@@ -225,7 +225,7 @@ private fun NoteBody(draft: NoteDraft, formats: Boolean, modifier: Modifier, sho
         shown(field)
         ScrollView(context).apply { isFillViewport = true; isFocusable = false; addView(field) }
     // A platform view would draw its hidden lines over the bar below.
-    }, modifier.fillMaxWidth().clipToBounds().testTag("editor-body"), onRelease = { shown(null) })
+    }, modifier.fillMaxWidth().clipToBounds().testTag("editor-body"), onRelease = { shown(null) }) { scroll -> (scroll.getChildAt(0) as NoteField).recolor() }
 }
 
 @Composable
