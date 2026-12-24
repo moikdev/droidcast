@@ -33,6 +33,7 @@ A form with `enableDrafts` keeps what you typed when you leave it without submit
 - The draft is also written when Droidcast goes to the background, because Android may end the app there.
 - The command receives the values as `draftValues`. Raycast leaves it to the extension to put them back into its fields. Some extensions ask for drafts and never read them, so Droidcast also uses the draft as the starting value of fields with the same `id`. A field whose `value` the extension controls shows what the extension gives it.
 - A field with `storeValue` opens with the value of the last submission. A controlled `value` wins, then a draft, then the remembered value, then `defaultValue`. `onChange` is not called for a value that was only put back.
+- `focus()` scrolls to a field and focuses it, including [a dropdown](screenshots/extension-view-gaps/after-tablet-focused-dropdown.png) on touch.
 - `reset()` returns to the value the field opened with. It does nothing for a field whose `value` the extension controls.
 - If a remembered dropdown choice is no longer offered, the field says “Selection unavailable” until you choose another.
 
@@ -72,6 +73,27 @@ The captures compare the base `c39adfc7` with this branch on `Tinycast_Tablet_AP
 | `vimtor/wikipedia` | Search Page | Titles only, with the same icon on every action | Thumbnails, language dropdown, grouped actions with icons and keys |
 
 These runs show that those views draw. They do not certify every action in those extensions.
+
+### Drafts, remembered values, tooltips and Quick Look
+
+These captures compare the base `3c2438ed` with this work on Android 16 (API 36) tablet emulators, at the same three sizes. Mood Tracker was installed through the Store screen and used by touch and keyboard. The other captures use an owned fixture bundle that was placed in the app's extension folder.
+
+| `vyacheslav/mood`, Record Mood | Before | Now |
+| --- | --- | --- |
+| Choose Happy, type a note, go back | [No trace of it](screenshots/extension-view-gaps/before-mood-launcher.png) | [A row under Drafts](screenshots/extension-view-gaps/after-mood-launcher.png) |
+| Open it again | [Neutral, no note](screenshots/extension-view-gaps/before-mood-reopened.png) | [Happy and the note](screenshots/extension-view-gaps/after-mood-reopened.png) |
+| Submit, then open the command | [Neutral](screenshots/extension-view-gaps/before-mood-next-time.png) | [Happy is remembered, the note is not, and the draft is gone](screenshots/extension-view-gaps/after-mood-next-time.png) |
+| Open the Mood dropdown | [Names only](screenshots/extension-view-gaps/before-mood-options.png) | [Each option with its emoji](screenshots/extension-view-gaps/after-mood-options.png) |
+
+Record Mood asks for drafts but never reads `draftValues`, so its values come back only because Droidcast fills the fields itself.
+
+| Fixture | Before | Now |
+| --- | --- | --- |
+| Dropdown icons | [Tablet](screenshots/extension-view-gaps/before-tablet-dropdown.png) | [Tablet](screenshots/extension-view-gaps/after-tablet-dropdown.png), [phone](screenshots/extension-view-gaps/after-phone-dropdown.png), [200% text](screenshots/extension-view-gaps/after-phone200-dropdown.png) |
+| Holding a row | [Tablet](screenshots/extension-view-gaps/before-tablet-tooltip.png) | [Tablet](screenshots/extension-view-gaps/after-tablet-tooltip.png), [phone](screenshots/extension-view-gaps/after-phone-tooltip.png), [200% text](screenshots/extension-view-gaps/after-phone200-tooltip.png), [grid](screenshots/extension-view-gaps/after-tablet-tooltip-grid.png), [mouse](screenshots/extension-view-gaps/after-tablet-tooltip-hover.png) |
+| Ctrl+Y | [Nothing](screenshots/extension-view-gaps/before-tablet-quick-look.png) | [Tablet](screenshots/extension-view-gaps/after-tablet-quick-look.png), [phone](screenshots/extension-view-gaps/after-phone-quick-look.png), [200% text](screenshots/extension-view-gaps/after-phone200-quick-look.png), [a file it may not read](screenshots/extension-view-gaps/after-phone200-quick-look-refused.png) |
+
+The mouse was simulated by the test, and TalkBack text was checked in the semantics, not by listening. Extensions still do not start on a device whose WebView is too old for the bundled runtime, such as Android 8 with WebView 58, so none of this could run there.
 
 ## Icon artwork
 
