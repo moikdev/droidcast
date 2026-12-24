@@ -54,6 +54,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     when (dialog) {
         "updates" -> UpdatesPalette(store.updates, close)
+        "calculator-history" -> CalculatorHistoryScreen(store, copy, close)
         "note", "link", "clip", "snippet" -> Editor(store, dialog, close)
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, copy, close) }
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
@@ -198,7 +199,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             })
             add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
         } else if (command.kind == Kind.CALC && command.icon == LeadCards.COLOR) LeadCards.colorFormats(command).forEachIndexed { index, format ->
-            add(Action("Copy $format", if (index == 0) "Enter" else "") { copy(format); close() })
+            add(Action("Copy $format", if (index == 0) "Enter" else "") { if (index == 0) { close(); run(command) } else { copy(format); close() } })
         } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
         if (command.id !in listOf("result", "web")) {

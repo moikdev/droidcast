@@ -81,6 +81,23 @@ class LeadCardsDeviceTest {
         assertEquals(listOf(RateFeed.FIAT), requests)
     }
 
+    /** Also run at phone size with a 200% font. */
+    @Test fun aVeryLargeAmountIsWrittenOut() {
+        search("10^39 usd in eur"); compose.waitUntil(5000) { store.results().first().payload.endsWith(" EUR") }; answerIsWrittenOut()
+        // The same coin needs no rate, so this card has no note.
+        search("10^31 btc to sats"); assertEquals("", store.results().first().note); answerIsWrittenOut()
+    }
+    private fun answerIsWrittenOut() {
+        compose.waitForIdle()
+        val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag("result-result")) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
+        assertTrue(texts.size >= 4)
+        for (node in texts) {
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+            assertFalse(layouts.single().layoutInput.text.text, layouts.single().let { it.didOverflowHeight || it.isLineEllipsized(it.lineCount - 1) })
+        }
+    }
+
     @Test fun offlineSaysSoAndTryAgainRecovers() {
         respond = { throw IOException("offline") }
         search("100 usd in eur")

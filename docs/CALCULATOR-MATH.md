@@ -91,7 +91,7 @@ Also different, outside those counts:
 ## Not implemented
 
 - Money in a longer sum. [Currency and crypto](CALCULATOR-COLORS-RATES.md) convert one amount, and loans and tips take plain numbers, not `$`.
-- Chinese holidays, calculator history, and decimal commas. A comma groups thousands, as in `1,234,567` and `12,34,567`, or separates a list. `1,5 + 2` has no answer. `1,234` means one thousand two hundred thirty-four. Only in the brackets of a list function without spaces, as in `max(5,100)` but not in `log(1,234)`, does the comma part two numbers. With spaces, `sum(1,000, 2,000)` is 3,000.
+- Chinese holidays and decimal commas. A comma groups thousands, as in `1,234,567` and `12,34,567`, or separates a list. `1,5 + 2` has no answer. `1,234` means one thousand two hundred thirty-four. Only in the brackets of a list function without spaces, as in `max(5,100)` but not in `log(1,234)`, does the comma part two numbers. With spaces, `sum(1,000, 2,000)` is 3,000.
 - Questions in languages other than English.
 
 ## Limits
