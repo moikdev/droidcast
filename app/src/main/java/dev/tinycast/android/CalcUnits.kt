@@ -4,7 +4,7 @@ import java.math.BigDecimal
 import java.math.MathContext
 import java.util.Locale
 
-/** Unit names and sums the short conversion table lacks. Factors and names adapted from Tinycast's CalcUnitCatalog. */
+/** Unit names and sums the short conversion table lacks. Factors and names adapted from Tinycast's CalcUnitCatalog (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar). */
 internal object CalcUnits {
     private class Named(val symbol: String, val label: String, val dimension: String, val factor: BigDecimal, val origin: BigDecimal)
     private class Term(val amount: BigDecimal, val unit: Named, val leads: Boolean = true)
@@ -62,10 +62,10 @@ internal object CalcUnits {
         tib|Tebibytes|1099511627776|tebibyte tebibytes
         data rate
         kbps|Kilobits per second|1e3|
-        Mbps|Megabits per second|1e6|mbps
-        Gbps|Gigabits per second|1e9|gbps
-        MB/s|Megabytes per second|8e6|MBps
-        GB/s|Gigabytes per second|8e9|GBps
+        Mbps|Megabits per second|1e6|mbps Mb/s
+        Gbps|Gigabits per second|1e9|gbps Gb/s
+        MB/s|Megabytes per second|8e6|MBps mb/s
+        GB/s|Gigabytes per second|8e9|GBps gb/s
         area
         mm²|Square millimeters|1e-6|mm2
         cm²|Square centimeters|1e-4|cm2
@@ -132,7 +132,7 @@ internal object CalcUnits {
                 if (fields.size == 1) { dimension = line; continue }
                 val origin = when (fields[0]) { "f" -> "32"; "k" -> "273.15"; else -> "0" }
                 val unit = Named(fields[0], fields[1], dimension, BigDecimal(fields[2]), BigDecimal(origin))
-                for (name in fields[3].split(' ') + fields[0]) put(name, unit)
+                for (name in fields[3].split(' ') + fields[0]) if (name.isNotEmpty()) put(name, unit)
             }
         }
     }
@@ -150,9 +150,9 @@ internal object CalcUnits {
     private val feetAndInches = Regex("(\\d+)['′] ?(\\d+(?:\\.\\d+)?)[\"″]")
     private val conversion = Regex("(.+) (?:to|in|into|as) ($NAME)", RegexOption.IGNORE_CASE)
     private val counted = Regex("(?:how many )?($NAME) (?:are )?in (an?|$NUMBER) ?($NAME)", RegexOption.IGNORE_CASE)
-    private val term = Regex("\\s*([+-])?\\s*(?:($NUMBER) ?% ?(?:[*x×]|of) ?)?($NUMBER) ?($NAME)")
-    private val percentage = Regex("\\s*([-+*x×/])\\s*($NUMBER) ?%")
-    private val marked = Regex("^($NUMBER) ?% (off of|off|on) (.+)")
+    private val term = Regex("\\s*([+-])?\\s*(?:($NUMBER) ?% ?(?:[*x×]|of) ?)?($NUMBER) ?($NAME)", RegexOption.IGNORE_CASE)
+    private val percentage = Regex("\\s*([-+*x×/])\\s*($NUMBER) ?%", RegexOption.IGNORE_CASE)
+    private val marked = Regex("^($NUMBER) ?% (off of|off|on) (.+)", RegexOption.IGNORE_CASE)
 
     fun evaluate(raw: String): CalcAnswer? {
         val text = spelled.fold(raw.replace(feetAndInches, "$1 ft $2 in")) { value, (words, name) -> value.replace(words, name) }
@@ -161,7 +161,7 @@ internal object CalcUnits {
             if (target != null && source != null) return convert(listOf(Term(amount.toBigDecimalOrNull() ?: BigDecimal.ONE, source)), target)
         }
         val match = conversion.matchEntire(text)
-        val terms = terms(match?.groupValues?.get(1) ?: text) ?: return null
+        val terms = terms(match?.groupValues?.get(1) ?: text, converts = match != null) ?: return null
         if (match == null) {
             // A lone quantity such as `5 km` is a search. The last amount written after `+` or `-` names the answer's unit.
             return if (terms.size > 1 || '%' in text) convert(terms, terms.last { it.leads }.unit) else null
@@ -169,14 +169,16 @@ internal object CalcUnits {
         val name = match.groupValues[2]
         if (name.lowercase(Locale.ROOT) in setOf("timespan", "duration")) {
             if (terms[0].unit.dimension != "time") return null
-            return CalcAnswer(CalcDates.timespan(terms.sumOf { it.amount * it.unit.factor }.toDouble()), terms[0].unit.label, "Duration")
+            val seconds = terms.sumOf { it.amount * it.unit.factor }
+            if (seconds.abs() >= BigDecimal(1L shl 53)) return null
+            return CalcAnswer(CalcDates.timespan(seconds.toDouble()), terms[0].unit.label, "Duration")
         }
         return convert(terms, unit(name) ?: return null)
     }
 
     /** `5 ft 3 in + 2 m - 10%`: amounts of one kind, or null. */
-    private fun terms(raw: String): List<Term>? {
-        val text = marked.replace(raw) { "${it.groupValues[3]} ${if (it.groupValues[2] == "on") "+" else "-"} ${it.groupValues[1]}%" }
+    private fun terms(raw: String, converts: Boolean): List<Term>? {
+        val text = marked.replace(raw) { "${it.groupValues[3]} ${if (it.groupValues[2].equals("on", ignoreCase = true)) "+" else "-"} ${it.groupValues[1]}%" }
         // Beside another time unit, `m` is minutes rather than meters.
         val timed = term.findAll(text).any { unit(it.groupValues[4])?.dimension == "time" }
         val terms = mutableListOf<Term>()
@@ -200,9 +202,9 @@ internal object CalcUnits {
             }
             val next = term.matchAt(text, at) ?: return null
             val (sign, part, amount, name) = next.destructured
-            // `5k` is five thousand to a reader; `5 k` can be kelvin.
-            if (name == "k" && next.value.endsWith(amount + name)) return null
-            val unit = unit(if (timed && name == "m") "min" else name) ?: return null
+            // `5k` is five thousand to a reader; `5 k` and `300K to C` can be kelvin.
+            if ((name == "k" || (name == "K" && !converts)) && next.value.endsWith(amount + name)) return null
+            val unit = unit(if (timed && name.equals("m", ignoreCase = true)) "min" else name) ?: return null
             val leads = sign.isNotEmpty() || terms.isEmpty()
             if (leads) { negative = sign == "-"; share = if (part.isEmpty()) BigDecimal.ONE else BigDecimal(part).movePointLeft(2) }
             // `5 ft 3 in` is one amount, written largest unit first. In `3 in 5 cm` the `in` is a word.

@@ -7,7 +7,7 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
-/** Clocks in other places. Adapted from Tinycast's CalcTimeZone and CalcZoneSchedule. */
+/** Clocks in other places. Adapted from Tinycast's CalcTimeZone and CalcZoneSchedule (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar). */
 internal class CalcZones(private val clock: CalcClock) {
     private val now = clock.now
     private val home = now.zone
@@ -21,7 +21,7 @@ internal class CalcZones(private val clock: CalcClock) {
             return zone?.let { CalcAnswer(clock.format(now.withZoneSameInstant(it), "EEEE, d MMMM"), "Date", label(it)) }
         }
         differencePattern.matchEntire(text)?.let { return difference(it.groupValues[1]) }
-        return if (',' in text) list(text) else convert(text)
+        return (if (',' in text) list(text) else null) ?: convert(text)
     }
 
     /** `1pm et in london, tokyo`: one card, with the places in the same order as the times. */
@@ -52,18 +52,19 @@ internal class CalcZones(private val clock: CalcClock) {
 
     private fun convert(query: String): CalcAnswer? {
         // A trailing `+ 2h` shifts the answer, so `5pm london in sf + 2h` stays one query.
-        val shift = shiftPattern.matchEntire(query)
-        val text = shift?.groupValues?.get(1) ?: query
+        val plain = query.replace(", ", " ")
+        val shift = shiftPattern.matchEntire(plain)
+        val text = shift?.groupValues?.get(1) ?: plain
         val shifted = shift?.destructured?.let { (_, sign, count, unit) -> duration(count, unit).multipliedBy(if (sign == "-") -1 else 1) } ?: Duration.ZERO
         aheadPattern.matchEntire(text)?.destructured?.let { (count, unit, place) ->
             val target = if (place.isEmpty()) home else zone(place) ?: return null
-            return atPlace(now + duration(count, unit) + shifted, home, target)
+            return atPlace(duration(count, unit) + shifted, home, target)
         }
-        nowPattern.matchEntire(text)?.let { return atPlace(now + shifted, home, zone(it.groupValues[1]) ?: return null) }
+        nowPattern.matchEntire(text)?.let { return atPlace(shifted, home, zone(it.groupValues[1]) ?: return null) }
         for (pattern in listOf(sourcePattern, placePattern)) pattern.matchEntire(text)?.destructured?.let { (from, to) ->
-            return atPlace(now + shifted, zone(from) ?: return null, zone(to) ?: return null)
+            return atPlace(shifted, zone(from) ?: return null, zone(to) ?: return null)
         }
-        barePattern.matchEntire(text)?.let { match -> return bareZone(match.groupValues.drop(1).first(String::isNotEmpty))?.let { atPlace(now + shifted, home, it) } }
+        barePattern.matchEntire(text)?.let { match -> return bareZone(match.groupValues.drop(1).first(String::isNotEmpty))?.let { atPlace(shifted, home, it) } }
         return written(text, shifted)
     }
 
@@ -87,21 +88,20 @@ internal class CalcZones(private val clock: CalcClock) {
         val destination = target ?: home
         val wall = CalcDates(clock.copy(now = now.withZoneSameInstant(source)))
         val phrase = day.ifEmpty { "today" }
-        val begin = (wall.wallMoment("$phrase at $opening") ?: return null) + shift
+        val asked = wall.wallMoment("$phrase at $opening") ?: return null
+        val begin = asked + shift
         val lead = { at: ZonedDateTime -> if (day.isEmpty()) "" else clock.date(at, weekday = true) }
         val local = begin.withZoneSameInstant(destination)
-        val note = if (day.isEmpty()) dayNote(begin, local) else ""
+        val note = if (day.isEmpty()) dayNote(asked, local) else ""
         if (closing == null) {
             val answer = (if (day.isEmpty()) "" else lead(local) + " at ") + clock.time(local)
             return CalcAnswer(answer + note, label(source), label(destination), answer)
         }
         if (source == destination) return null
-        var end = (wall.wallMoment("$phrase at $closing") ?: return null) + shift
-        if (!end.isAfter(begin)) {
-            val next = end.plusDays(1)
-            if (next.toLocalTime() != end.toLocalTime()) return null
-            end = next
-        }
+        // On the next day when it is not later on this one. A clock that daylight saving skips on that day is no answer.
+        val closes = clockWord(closing) ?: return null
+        val wanted = asked.toLocalDate().plusDays(if (closes > asked.toLocalTime()) 0 else 1).atTime(closes)
+        val end = (wanted.atZone(source).takeIf { it.toLocalDateTime() == wanted } ?: return null) + shift
         val answer = (if (day.isEmpty()) "" else lead(local) + ", ") + clock.time(local) + " – " + clock.time(end.withZoneSameInstant(destination))
         return CalcAnswer(answer + note, label(source), label(destination), answer)
     }
@@ -117,14 +117,15 @@ internal class CalcZones(private val clock: CalcClock) {
         return if (named) home to words.joinToString(" ") else null
     }
 
-    private fun clockWord(word: String) = if (word.first().isDigit()) CalcDates.clockTime(word) else null
+    private fun clockWord(word: String) = if (word.firstOrNull()?.isDigit() == true) CalcDates.clockTime(word) else null
 
-    private fun atPlace(at: ZonedDateTime, from: ZoneId, to: ZoneId): CalcAnswer {
-        val local = at.withZoneSameInstant(to)
+    private fun atPlace(shift: Duration, from: ZoneId, to: ZoneId): CalcAnswer {
+        val local = (now + shift).withZoneSameInstant(to)
         val time = clock.time(local)
-        return CalcAnswer(time + dayNote(at.withZoneSameInstant(from), local), label(from), label(to), time)
+        return CalcAnswer(time + dayNote(now.withZoneSameInstant(from), local), label(from), label(to), time)
     }
 
+    /** Counts from the day of the question, so a shift such as `+ 2h` can itself reach tomorrow. Tinycast counts from the shifted day. */
     private fun dayNote(from: ZonedDateTime, to: ZonedDateTime): String = when (val days = ChronoUnit.DAYS.between(from.toLocalDate(), to.toLocalDate())) {
         0L -> ""; 1L -> " (tomorrow)"; -1L -> " (yesterday)"
         else -> if (days > 0) " (in $days days)" else " (${-days} days ago)"

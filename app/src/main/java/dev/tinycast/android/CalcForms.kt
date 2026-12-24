@@ -29,7 +29,7 @@ internal data class CalcAnswer(val result: String, val source: String, val targe
 
 /**
  * Dates, time zones, percent phrases, number bases and named units.
- * Adapted from Tinycast's CalculatorEngine (AGPL-3.0-or-later).
+ * Adapted from Tinycast's CalculatorEngine (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar).
  */
 internal object CalcForms {
     private val isoDate = Regex("\\d{4}-\\d{2}-\\d{2}")
@@ -43,7 +43,7 @@ internal object CalcForms {
         val source = input.trim()
         if (source.length > 256) return null
         val explicit = source.startsWith('=')
-        val typed = source.removePrefix("=").replace('’', '\'').trim().split(Regex("[\\s\\p{Z}]+")).joinToString(" ").removeSuffix("?")
+        val typed = source.removePrefix("=").replace('’', '\'').trim().split(Regex("[\\s\\p{Z}]+")).joinToString(" ").trimEnd('?', ' ')
         val text = typed.lowercase(Locale.ROOT)
         val asked = text.replace(question, "")
         // A lone word is a search, even when it names a moment.

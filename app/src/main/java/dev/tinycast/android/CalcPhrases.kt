@@ -2,7 +2,7 @@ package dev.tinycast.android
 
 import java.math.BigInteger
 
-/** Percentages in words and number bases. Adapted from Tinycast's CalcPercent and CalcNumberBase. */
+/** Percentages in words and number bases. Adapted from Tinycast's CalcPercent and CalcNumberBase (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar). */
 internal object CalcPhrases {
     private const val PERCENT = "(.+?) ?%"
     private val percentWord = Regex(" ?\\b(?:percent|per cent)\\b")
@@ -15,10 +15,10 @@ internal object CalcPhrases {
     private val radix = Regex("(.+) (?:to|in|as) (hex|hexadecimal|binary|octal|decimal|base (\\d{1,2}))")
     private val literal = Regex("\\b0(?:x([0-9a-f]+)|b([01]+)|o([0-7]+))\\b")
 
-    /** The largest range in which every whole number is exact. */
-    private const val EXACT = 9007199254740992.0
+    /** Tinycast's limit for a written number, 2^53. A computed one has to stay below it, where every whole number is exact. */
+    private const val EXACT = 9007199254740992L
 
-    fun evaluate(raw: String): CalcAnswer? = base(raw) ?: percent(raw.replace(percentWord, "%").replace("a% of", "a % of").replace(Regex("\\b(as|to|what)%"), "$1 %"))
+    fun evaluate(raw: String): CalcAnswer? = base(raw) ?: percent(raw.replace(percentWord, "%").replace("a% of", "a % of").replace(Regex("\\b(as|to|what)( a)?%"), "$1$2 %"))
 
     private fun percent(text: String): CalcAnswer? {
         if (text.any { it in "+-*/" } && '%' in text) Calculator.value(text)?.let { return number(it, "Result") }
@@ -49,13 +49,14 @@ internal object CalcPhrases {
             from = if (hex.isNotEmpty()) "Hexadecimal" else if (binary.isNotEmpty()) "Binary" else "Octal"
             BigInteger(hex + binary + octal, if (hex.isNotEmpty()) 16 else if (binary.isNotEmpty()) 2 else 8).toString()
         }
+        val written = expression.toLongOrNull()?.also { if (it !in -EXACT..EXACT) return null }
         val value = value(expression)
-        if (value != Math.rint(value) || value !in -EXACT..EXACT) return null
+        if (written == null && (value != Math.rint(value) || kotlin.math.abs(value) >= EXACT)) return null
         val base = when (target.first()) { 'h' -> 16; 'o' -> 8; 'd' -> 10; else -> if (target == "binary") 2 else digits.toInt() }
         if (base !in Character.MIN_RADIX..Character.MAX_RADIX) return null
         val prefix = when (base) { 16 -> "0x"; 8 -> "0o"; 2 -> "0b"; else -> "" }
         val name = when (base) { 16 -> "Hexadecimal"; 8 -> "Octal"; 2 -> "Binary"; 10 -> "Decimal"; else -> "Base $base" }
-        val number = value.toLong()
+        val number = written ?: value.toLong()
         return CalcAnswer((if (number < 0) "-" else "") + prefix + kotlin.math.abs(number).toString(base).uppercase(), from, name)
     }
 
