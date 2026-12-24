@@ -1,10 +1,15 @@
 package dev.tinycast.android
 
+import android.os.Build
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -18,8 +23,15 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private class SearchKeyboardLifetime { var active = true }
+private class KeyboardRetry { var job: Job? = null; var withdrawing = false }
+
+private const val STALL_MS = 1500L
+private const val WITHDRAW_MS = 100L
 
 /** Set an explicit visibility state without replacing the editor's text or focus. */
 @Composable
@@ -28,6 +40,7 @@ internal fun SearchKeyboardButton(
     owner: Any,
     tag: String,
     focus: FocusRequester,
+    focused: Boolean,
     current: () -> Boolean,
     requested: (Boolean) -> Unit
 ) {
@@ -36,7 +49,19 @@ internal fun SearchKeyboardButton(
     // A callback from an earlier mode stays obsolete even after visible/hidden
     // returns to its former value within the same search owner.
     val lifetime = remember(owner, imeVisible) { SearchKeyboardLifetime() }
-    DisposableEffect(lifetime) { onDispose { lifetime.active = false } }
+    val scope = rememberCoroutineScope()
+    val retry = remember { KeyboardRetry() }
+    val editing by rememberUpdatedState(focused && current())
+    DisposableEffect(lifetime) { onDispose {
+        lifetime.active = false
+        // A keyboard that arrives just as it is withdrawn still has to be asked back.
+        if (!retry.withdrawing) retry.job?.cancel()
+    } }
+    DisposableEffect(owner) { onDispose { retry.job?.cancel() } }
+    LaunchedEffect(editing) { if (!editing) retry.job?.cancel() }
+    // A menu can open after the last frame, so the owner is asked again and not only the composed state.
+    fun hidden() = editing && current() && view.hasWindowFocus() &&
+        ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == false
     val activate: () -> Boolean = {
         val insets = ViewCompat.getRootWindowInsets(view)
         if (lifetime.active && view.hasWindowFocus() && current() &&
@@ -44,11 +69,30 @@ internal fun SearchKeyboardButton(
             val show = !imeVisible
             requested(show)
             val controller = ViewCompat.getWindowInsetsController(view)
-            if (show) {
+            if (show && retry.job?.isActive == true) {
+                // Asking again now would only disturb the request that is already running.
+            } else if (show) {
                 focus.requestFocus()
                 keyboard?.show()
                 controller?.show(WindowInsetsCompat.Type.ime())
+                // Android can accept this request and never show the keyboard, and it ignores repeats
+                // while the first is pending. Withdraw it once and ask again. Before Android 11 a floating
+                // keyboard is reported as hidden, so a retry there could close one that is in use.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) retry.job = scope.launch {
+                    delay(STALL_MS)
+                    if (!lifetime.active || !hidden()) return@launch
+                    retry.withdrawing = true
+                    try {
+                        controller?.hide(WindowInsetsCompat.Type.ime())
+                        delay(WITHDRAW_MS)
+                        if (!hidden()) return@launch
+                        keyboard?.show()
+                        controller?.show(WindowInsetsCompat.Type.ime())
+                    } finally { retry.withdrawing = false }
+                    delay(STALL_MS)
+                }
             } else {
+                retry.job?.cancel()
                 keyboard?.hide()
                 controller?.hide(WindowInsetsCompat.Type.ime())
             }

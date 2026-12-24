@@ -28,7 +28,8 @@ internal val LocalPaletteWide = staticCompositionLocalOf { false }
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 internal fun PaletteFrame(back: () -> Unit, modifier: Modifier = Modifier, tag: String = "palette-screen",
                           content: @Composable ColumnScope.() -> Unit) {
-    BackHandler(onBack = back)
+    val keyboard = rememberKeyboardBack()
+    BackHandler { if (!keyboard.take()) back() }
     PaletteViewport { wide, top, height ->
       CompositionLocalProvider(LocalPaletteWide provides wide) {
         // The backdrop is for touch. With focus, an Enter released after a form submits would click it.

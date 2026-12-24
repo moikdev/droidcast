@@ -161,7 +161,7 @@ internal fun TextActionScreen(session: TextActionSession, copy: (String) -> Unit
     val config = session.ai.config
     Shell("Text actions", "Your text is sent to ${config?.let { "${it.endpoint.host} (${it.use(session.action.choice).model.id})" } ?: "your provider"} when you run an action.", { session.stop(); close() },
         Modifier.onPreviewKeyEvent {
-            if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed) { session.run(); true } else false
+            if (it.type == KeyEventType.KeyDown && (it.key == Key.Enter || it.key == Key.NumPadEnter) && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed) { session.run(); true } else false
         }, footer = {
             FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 val button = Modifier.heightIn(min = 48.dp)
