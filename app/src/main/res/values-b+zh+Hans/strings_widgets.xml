@@ -264,7 +264,7 @@
     <string name="widgets_in_android_settings_choose_droidcast_dismiss">在 Android 设置中，选择“Droidcast 清除通知”并允许。你可以随时在该处关闭它。如果开关被锁定，请打开 Droidcast 应用信息，选择顶部的菜单，然后选择“允许受限制的设置”。</string>
     <string name="widgets_android_lets_an_app_lock_the_screen_only">Android 仅允许应用通过无障碍服务锁定屏幕。</string>
     <string name="widgets_android_lets_an_app_open_the_power_menu_only">Android 仅允许应用通过无障碍服务打开电源菜单。重新启动和关机是该菜单中的选项。在你选择之前，不会执行任何操作。</string>
-    <string name="widgets_droidcast_uses_droidcast_app_actions_the">Droidcast 使用“Droidcast App 操作”，“搜索 App 操作”也使用此服务。它可以读取屏幕，但仅在你运行“搜索 App 操作”时才会读取。此命令不会读取任何内容。</string>
+    <string name="widgets_droidcast_uses_droidcast_app_actions_the">Droidcast 使用“Droidcast App 操作”，“搜索 App 操作”也使用此服务。它可以读取屏幕，但仅在你运行“搜索 App 操作”时，或在你开启粘贴后为你粘贴时才会读取。此命令不会读取任何内容。</string>
     <string name="widgets_in_android_settings_choose_droidcast_app">在 Android 设置中选择“Droidcast App 操作”并将其开启。你可以随时在那里关闭它。如果开关被阻止，请打开 Droidcast 的应用信息，选择顶部的菜单，然后选择“允许受限制的设置”。</string>
     <string name="widgets_set_volume">设定音量</string>
     <string name="widgets_media_volume_is_now">媒体音量目前为 %1$s%%。</string>
