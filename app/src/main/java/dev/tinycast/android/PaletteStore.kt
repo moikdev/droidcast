@@ -442,7 +442,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             .filter { it.kind == Kind.SNIPPET && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
         if (filter == null && category != "Pinned") {
             val calculation = calculations.answer(q)
-            calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
+            // One answer only: the list needs every id once, and the calculator goes before a color or a currency.
+            calculation?.let { result.removeAll { c -> c.id == "result" }; result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
             all.firstOrNull { it.id == "define" }?.let { define ->
                 val typed = q.trim()
                 val term = wordToDefine(q, define.alias)?.takeUnless { typed.equals(define.title, true) } ?: return@let
