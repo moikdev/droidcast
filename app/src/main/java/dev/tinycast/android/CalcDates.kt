@@ -165,13 +165,15 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         val adds = durations(shifts.first().second) != null || shifts.first().second.toBigDecimalOrNull() != null
         // A clock is today's; a day without a year is the next one.
         val nearest = moment(left, Bias.NEAREST)
-        val base = (if (adds || nearest?.hasTime == true) nearest else moment(left, Bias.FUTURE)?.takeUnless { it.hasTime }) ?: return null
+        val next = (if (adds || nearest?.hasTime == true) nearest else moment(left, Bias.FUTURE)?.takeUnless { it.hasTime }) ?: return null
+        // The year in `mar 1 2025 - jan 5` is for both.
+        val base = if (!adds && yearless(left) && dated(shifts.first().second)) moment(shifts.first().second, Bias.NEAREST)?.let { beside(left, it, Bias.FUTURE) } ?: return null else next
         if (target == null) shifted(base, shifts)?.let { return answer(it, base) }
 
         val (operator, right) = shifts.first()
         if (operator != "-" || !anchored(text) || !(target != null || base.hasTime || readsAsDate(left) || readsAsDate(right))) return null
         // Not Tinycast's FUTURE: there `today - 9am` means tomorrow's 9 AM once today's has passed.
-        val other = moment(right, if (base.hasTime) Bias.NEAREST else Bias.COMING) ?: return null
+        val other = (if (yearless(right) && dated(left)) beside(right, base, Bias.PAST) else moment(right, if (base.hasTime) Bias.NEAREST else Bias.COMING)) ?: return null
         val end = if (shifts.size == 1) base else shifted(base, shifts.drop(1)) ?: return null
         val result = if (target == null) difference(other, end) else {
             // Days and weeks are read off the calendar, so a daylight-saving change does not make one 23 hours long.
@@ -179,6 +181,15 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
             "${CalcFormat.copy(seconds / target.seconds)} ${CalcUnits.named(target.name)!!.symbol}"
         }
         return CalcAnswer(result, label(base), target?.let { it.name.lowercase().replaceFirstChar(Char::uppercase) + "s" } ?: label(other))
+    }
+
+    /** The occurrence of a day without a year that is nearest after or before [other]. */
+    private fun beside(phrase: String, other: Moment, bias: Bias) = CalcDates(clock.copy(now = other.at)).moment(phrase, bias)
+    private fun dated(phrase: String) = fourDigits.containsMatchIn(phrase)
+    private fun yearless(phrase: String): Boolean {
+        val day = phrase.substringBefore(" at ")
+        val atoms = atoms(day)
+        return !dated(day) && !anchorWords.containsMatchIn(day) && (holiday(day, today.year) != null || shortSlash.matches(day) || (atoms.size in 1..2 && atoms.any { it in months }))
     }
 
     /** A day begins at midnight here even where daylight saving skips midnight and [start] is 1 AM. */
@@ -222,11 +233,16 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         val (first, joiner, last) = if (led != null) led.groupValues[2].let { body ->
             (if (body.startsWith("between ")) betweenEnds else fromEnds).matchEntire(body)?.destructured ?: return null
         } else plainSpan.matchEntire(phrase)?.destructured ?: return null
-        val start = moment(first, Bias.NEAREST) ?: return null
+        var start = moment(first, Bias.NEAREST) ?: return null
         // Two bare clocks run forward, so `10pm to 2am` is four hours.
         val opens = clockTime(first)
         val closes = clockTime(last)
-        val end = (if (opens == null || closes == null) moment(last, Bias.NEAREST) else at(today.plusDays(if (closes > opens) 0 else 1), closes)) ?: return null
+        var end = (if (opens == null || closes == null) moment(last, Bias.NEAREST) else at(today.plusDays(if (closes > opens) 0 else 1), closes)) ?: return null
+        // `dec 25 to jan 5` runs into the next year, `jan 5 to mar 1 2025` lies in one year, and `monday to friday` in one week.
+        val backwards = end.at < start.at
+        if (yearless(first) && (dated(last) || (backwards && anchorWords.containsMatchIn(last)))) start = beside(first, end, Bias.PAST) ?: return null
+        else if (yearless(last) && (dated(first) || (backwards && (anchorWords.containsMatchIn(first) || ChronoUnit.DAYS.between(end.at, start.at) > 182)))) end = beside(last, start, Bias.FUTURE) ?: return null
+        else if (backwards && first in weekdays && last in weekdays) end = Moment(start(end.at.toLocalDate().plusWeeks(1)), false)
         if (!anchored(text) && step == null) return null
         if (step == null && !start.hasTime && !end.hasTime && !readsAsDate(first) && !readsAsDate(last)) return null
         if (middle) {
@@ -441,7 +457,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
 
     /** `monday to friday` may be a title; a digit or a word such as `today` makes it a question. */
     private fun anchored(text: String) = explicit || text.any(Char::isDigit) || anchorWords.containsMatchIn(text)
-    private fun readsAsDate(text: String) = text.any(Char::isLetter) || isoDay.matches(text) || dotted.matches(text)
+    private fun readsAsDate(text: String) = text.any(Char::isLetter) || isoDay.matches(text) || dotted.matches(text) || (slashed.matches(text) && dated(text))
 
     companion object {
         private val steps = Step.entries.flatMap { step -> step.names.split(' ').map { it to step } }.toMap()
@@ -460,6 +476,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         private val weekPattern = Regex("week (\\d{1,2})(?: (\\d{4}))?")
         private val periodPattern = Regex("($UNIT|weekdays|(?:business|working|work) days) (?:(left|remaining) )?in (.+)")
         private val writtenYear = Regex("[1-9]\\d{3}")
+        private val fourDigits = Regex("(?<!\\d)[1-9]\\d{3}(?!\\d)")
         private val shortYear = Regex("\\d{2}")
         private val toStamp = Regex("(.+) to (unix(?: timestamp| s| seconds| ms| milliseconds)?|timestamp(?: ms| milliseconds)?|iso(?:8601)?)")
         private val isoInstant = Regex("\\d{4}-\\d{2}-\\d{2}t\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:z|[+-]\\d{2}:\\d{2})")

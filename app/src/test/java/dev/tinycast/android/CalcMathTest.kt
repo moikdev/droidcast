@@ -171,4 +171,38 @@ class CalcMathTest {
         assertEquals("1 hour at 2x speed", Calculator.evaluateSearch("1 hour at 2x speed", clock)?.expression)
         check("1 hour at 2x speed" to "0.5 hr", "0x12" to "18", "0b1010" to "10", "0o17" to "15")
     }
+    /** Each of these had a wrong number, unit or date, or was a phone number, except where the line above says it stays. */
+    @Test fun answersTheSecondAuditFoundWrong() {
+        fun check(vararg answers: Pair<String, String?>) = answers.forEach { (query, expected) -> assertEquals(query, expected, Calculator.evaluateSearch(query, clock)?.result) }
+        // A sum beside a phrase can be read two ways. Brackets say which, and scaling is the same both ways.
+        check("5 choose 2 + 1" to null, "5 + 20% off 50" to null, "20% off 50 + 10" to null, "20-3% tip on 85 split 3" to null, "17 to nearest 5 + 1" to null, "1000 at 5% for 10 years + 500" to null,
+            "average of 3, 4 and 8 + 1" to null, "5 + 120 / 4 people" to null, "download 10 GB at 100 Mbps + 5 Mbps" to null)
+        check("(5 choose 2) + 1" to "11", "(5 + 20)% off 50" to "37.5", "20% off (50 + 10)" to "48", "20% off 50 * 2" to "80", "20% off 50 + 10%" to "44", "5 + 10 as % of 50" to "30%", "average of 3, 4 and (8 + 1)" to "5.333333333",
+            "sum of 2*3, 4*5" to "26", "(5 + 120) / 4 people" to "31.25", "120 / 4 people" to "30", "download 5 GB + 5 GB at 100 Mbps" to "13 min 20 s")
+        // Only a tax or a markup adds to the amount.
+        check("20% discount on 50" to null, "5% commission on 1000" to null, "15% intip on 42" to null, "15% markup on 50" to "57.5", "10% tax on 50" to "55")
+        check("average of 10 km and 20 km in miles" to "9.320567884 mi", "sum of 10 km and 20 km in miles" to "18.64113577 mi", "average of 3, 4 and 8" to "5")
+        // `5-1/2 in` is often five and a half inches.
+        check("5-1/2 in" to null, "20/4/2 m" to null, "1m /1/20s" to null, "31/2/8 as percent" to "193.75%", "1/2 in to mm" to "12.7 mm", "5 1/2 in to mm" to "139.7 mm", "3/8 as percent" to "37.5%")
+        // Millions, or meters?
+        check("1.5M * 2" to null, "1.5M + 500k" to null, "2B + 3B" to null, "1.5m + 500k" to null, "1.5 m * 2" to "3 m", "1.5m to cm" to "150 cm", "1H 30M + 45M" to "135 min")
+        // Bits and bytes, mega and milli.
+        check("100 Mb to MB" to "12.5 MB", "100 Mb / 10 Mbps" to "10 s", "1 Gb to MB" to "125 MB", "100 MB/S to MB/s" to "100 MB/s", "5 MWH to kWh" to "5,000 kWh", "5 Mwh to kWh" to "5,000 kWh", "5 Mw to kW" to "5,000 kW", "100 kb to MB" to "0.1 MB")
+        check("21683200 square yards >= 7 square miles" to "true", "21683200 square yards == 7 square miles" to "true", "7 fathoms - 12801600 micrometer" to "0 µm")
+        // A workday is eight hours and no part of a calendar day.
+        check("10 days / 1 workday" to null, "2 workdays in weeks and days" to null, "16 hours / 1 workday" to "2")
+        check("90 min to days and hours" to "1.5 hr", "100000 min to days and hours" to "69 day 10.66666667 hr", "200 s in minutes and seconds" to "3 min 20 s", "59.9999 min to min and s" to "60 min", "1500 ms in seconds and ms" to "1 s 500 ms")
+        check("450 + -20%" to "360", "450 - -20%" to "540", "-3 km/h + -3 %" to "-2.91 km/h", "0.5 W + -3 % + 0" to "0.485 W")
+        // Without brackets a function takes the power and the constant after it.
+        check("log 10^3" to "3", "ln e^2" to "2", "round 2.5^2" to "6", "cos 2pi" to "1", "sin pi/2" to "1", "sqrt 16 / 2" to "2", "sqrt 9 + 1" to "4", "sin(pi)/2" to "0")
+        check("feet in mile" to "5,280 ft", "days in month" to "30.436875 day", "cm in inches" to "2.54 cm", "Mbps in MBps" to "8 Mbps", "5 cm in inches" to "1.968503937 in")
+        check("555-123-4567" to null, "1-800-555-0199" to null, "+62-812-3456-7890" to null, "0812-3456-7890" to null, "030/1234567" to null, "= 555-123-4567" to "-4,135", "555 - 123 - 4567" to "-4,135")
+    }
+    @Test fun aSpanTakesItsYearFromItsOtherSide() {
+        fun check(vararg answers: Pair<String, String?>) = answers.forEach { (query, expected) -> assertEquals(query, expected, Calculator.evaluateSearch(query, clock)?.result) }
+        check("jan 5 to mar 1 2025" to "55 days", "jan 5 2025 to mar 1" to "55 days", "mar 1 2025 - jan 5" to "55 days", "dec 25 2025 to jan 5" to "11 days", "dec 25 to jan 5 2025" to "11 days")
+        check("dec 25 to jan 5" to "11 days", "days between dec 25 and jan 5" to "11 days", "today to jan 5" to "165 days", "dec 1 to today" to "235 days", "may 1 to may 31" to "30 days")
+        check("days between monday and friday" to "4 days", "days between friday and monday" to "3 days")
+        check("12/25/2026 - 7/24/2026" to "154 days", "12/25/2026 - 7/24/2026 in weeks" to "22 week", "12/25/2026 + 3" to "28 December", "25/12/2026 - 24/7/2026" to null, "12/25/26 - 7/24/26" to null, "12/25/26 - 1/2" to "-0.4815384615")
+    }
 }
