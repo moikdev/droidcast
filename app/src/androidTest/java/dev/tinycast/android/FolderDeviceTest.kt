@@ -154,9 +154,10 @@ class FolderDeviceTest {
     private fun authorize() {
         compose.onNodeWithTag("folder-add").performScrollTo().performClick()
         assertTrue(device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 7000))
-        // Picker may retain a previous initial directory; choose Downloads explicitly.
+        // Picker may retain a previous directory, or one of its subfolders; choose Downloads explicitly.
         device.waitForIdle()
-        if (!device.hasObject(By.res("com.google.android.documentsui:id/breadcrumb_text").text(rootName))) {
+        val shown = device.findObjects(By.res("com.google.android.documentsui:id/breadcrumb_text")).lastOrNull()?.text
+        if (shown != rootName) {
             device.findObject(By.desc("Show roots"))?.click()
             if (device.hasObject(By.text("Downloads"))) clickText("Downloads") else clickText("Download")
             clickText(rootName)
@@ -715,6 +716,12 @@ class FolderDeviceTest {
         if (persistent) assertTrue(outgoing.error!!.contains("Permission was retained")) else assertNull(outgoing.error)
         val replacement = reopened()
         assertEquals(listOf(folder), replacement.folders)
+        // Losing the grant removed the saved rows, and a save that could not be verified does not scan again.
+        if (persistent) {
+            assertEquals(0, replacement.count)
+            compose.runOnUiThread { replacement.refresh() }
+            compose.waitUntil(10000) { !replacement.busy }
+        }
         assertEquals(4, replacement.count)
     }
     @Test fun transientPostRenameReadFailureReconcilesTheSavedFoldersGrant() = reauthorizationReadFailure(false)

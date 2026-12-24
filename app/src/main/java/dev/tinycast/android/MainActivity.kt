@@ -130,6 +130,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         ShortcutRuntime.resumed(this)
         store.folderSearch.revalidate()
         if (store.dialog == "updates") store.updates.refresh()
+        if (store.dialog == null) store.calculations.refresh()
+        if (store.dialog == null) store.rates.recheck()
         shortcutEnabled = KeyboardServiceConsent.read(this) == KeyboardConsent.APPROVED
     }
     override fun onPause() {
@@ -334,8 +336,10 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
+        store.calculatorHistory.record(command)
         when (command.kind) {
-            Kind.CALC, Kind.CLIP -> copyText(command.payload)
+            Kind.CALC -> if (command.payload.isEmpty()) LeadCards.retry(store.query, store.rates) else copyText(command.payload)
+            Kind.CLIP -> copyText(command.payload)
             Kind.APP -> open(Intent.makeMainActivity(ComponentName.unflattenFromString(command.payload)))
             Kind.NOTE -> { store.editing = store.notes.firstOrNull { it.id == command.id }; store.dialog = "note" }
             Kind.LINK -> if (!isFinishing) openLink(command)
@@ -355,6 +359,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "backup-read" -> importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                 "extensions" -> store.dialog = "extensions"
                 "calculator" -> { store.category = "All"; store.search("= "); store.focusEpoch++ }
+                "calculator-history" -> { store.calculatorHistory.open(); store.dialog = "calculator-history" }
                 "emoji" -> { store.emoji.search(""); store.emoji.chooseFilter("All"); store.dialog = "emoji" }
                 "new-note" -> { store.editing = null; store.dialog = "note" }
                 "new-link" -> { store.editing = null; store.dialog = "link" }

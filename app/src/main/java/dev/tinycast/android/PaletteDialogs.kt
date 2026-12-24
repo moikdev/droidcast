@@ -54,6 +54,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     when (dialog) {
         "updates" -> UpdatesPalette(store.updates, close)
+        "calculator-history" -> CalculatorHistoryScreen(store, copy, close)
         "note", "link", "clip", "snippet" -> Editor(store, dialog, close)
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, { text -> if (it.link) run(Command("link-open", it.item.title, "", payload = text)) else { copy(text); close() } }, close) }
         "link-problem" -> QuicklinkProblemScreen(store, run, close)
@@ -186,6 +187,8 @@ internal fun ActionsMenu(store: PaletteStore, row: Command, run: (Command) -> Un
                 calculatorAction(calculator, CalculatorAction.PUT_ANSWER)
             })
             add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
+        } else if (command.kind == Kind.CALC && command.icon == LeadCards.COLOR) LeadCards.colorFormats(command).forEachIndexed { index, format ->
+            add(Action("Copy $format", if (index == 0) "Enter" else "") { copy(format); close() })
         } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
         if (command.id !in listOf("result", "web")) {
@@ -196,7 +199,10 @@ internal fun ActionsMenu(store: PaletteStore, row: Command, run: (Command) -> Un
         }
         if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET)) {
             add(Action("Edit ${command.kind.label.lowercase().removeSuffix("s")}", "") {
-                store.editing = (store.notes + store.links + store.clips + store.snippets).first { it.id == command.id }
+                // The item can be removed while its actions are open, for example by an import.
+                val item = (store.notes + store.links + store.clips + store.snippets).firstOrNull { it.id == command.id }
+                if (item == null) { close(); store.message = "This item was removed"; return@Action }
+                store.editing = item
                 store.dialog = when (command.kind) { Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.SNIPPET -> "snippet"; else -> "clip" }
             })
             add(Action(if (command.kind == Kind.SNIPPET) "Copy template" else "Copy content", "") { copy(if (command.kind == Kind.LINK) quicklinkText(command.payload) else command.payload); close() })
@@ -218,7 +224,7 @@ internal fun ActionsMenu(store: PaletteStore, row: Command, run: (Command) -> Un
                 action.label.contains("shortcut")->"keyboard"; action.label.contains("Pin")||action.label.startsWith("Unpin")->"star"; action.label.startsWith("Configure")->"settings"; else->"command" },
             separator=index==1,chord=chord,enabled=action.enabled,activateBeforeDismiss=calculator!=null,
             isCurrent={ calculator == null || (!store.backupBusy && store.textReview == null && ShortcutRuntime.recordingOwner == null && ownerView.hasWindowFocus() &&
-                calculator.isCurrent(store.currentCalculatorSelection()) && store.actionCommand == calculator.selection.command) }) { action.perform() }
+                calculator.isCurrent(store.currentCalculatorSelection()) && store.actionCommand == calculator.selection.command) }) { store.message = null; action.perform() }
     }, title = command.title, searchable = true)
 }
 

@@ -1,0 +1,64 @@
+package dev.tinycast.android
+
+import java.time.LocalDate
+import org.junit.Assert.*
+import org.junit.Test
+
+/** The rate table and most expectations are Tinycast's own CalcFixtures.swift and CurrencyTests.swift. */
+class CurrencyConversionTest {
+    private val day = LocalDate.of(2026, 7, 25)
+    private val fiat = mapOf("EUR" to .92, "GBP" to .79, "JPY" to 157.0, "IDR" to 18053.0, "CHF" to .81, "INR" to 83.5, "XOF" to 603.48, "SGD" to 1.35)
+        .mapValues { Quote(it.value, day) }
+    private val crypto = mapOf("XRP" to 2.0, "BTC" to 1 / 60_000.0, "ETH" to 1 / 2_000.0, "SOL" to .01).mapValues { Quote(it.value, day.minusDays(1)) }
+    private fun tables(feed: RateFeed) = if (feed == RateFeed.FIAT) fiat else crypto
+    private fun answer(query: String): String? = CurrencyConversion.parse(query)?.let { c -> c.convert(::tables)?.let { CurrencyConversion.format(it.value, c.to, true) } }
+
+    @Test fun convertsTheWaysPeopleWriteIt() {
+        mapOf("100 usd in eur" to "92.00 EUR", "€20 to idr" to "392,456.52 IDR", "1 euro to dollars" to "1.09 USD", "50 GBP in euros" to "58.23 EUR",
+            "100 dollars to yen" to "15,700.00 JPY", "100 usd -> eur" to "92.00 EUR", "100 usd → eur" to "92.00 EUR", "100 usd as eur" to "92.00 EUR", "eur to usd" to "1.09 USD", "100 usd eur" to "92.00 EUR",
+            "€20 gbp" to "17.17 GBP", "20€ to GBP" to "17.17 GBP", "£50 in dollars" to "63.29 USD", "USD1K eur" to "920.00 EUR", "1kUSD to EUR" to "920.00 EUR",
+            "400Kxof to eur" to "609.80 EUR", "xof 400K to €" to "609.80 EUR", "400K xof in €" to "609.80 EUR", "-5 pounds to euros" to "-5.82 EUR", "0 usd to eur" to "0.00 EUR",
+            "13 million idr to usd" to "720.10 USD", "\$2M to eur" to "1,840,000.00 EUR", "€1.5bn to usd" to "1,630,434,782.61 USD", "1,000.50 usd to eur" to "920.46 EUR", ".5 usd to eur" to "0.46 EUR",
+            "2*50 usd to eur" to "92.00 EUR", "1000*2000 usd to eur" to "1,840,000.00 EUR", "100/4 usd to eur" to "23.00 EUR", "(2+3) usd to eur" to "4.60 EUR", "= 100 usd to eur" to "92.00 EUR", "10 usd to usd" to "10.00 USD",
+            "1 idr to usd" to "0.00005539 USD", "1 jpy to usd" to "0.006369 USD", "10krw to krw" to "10.00 KRW"
+        ).forEach { (query, expected) -> assertEquals(query, expected, answer(query)) }
+    }
+    @Test fun convertsCoins() {
+        mapOf("1 btc to usd" to "60,000.00 USD", "1 bitcoin to usd" to "60,000.00 USD", "0.5 sol to eur" to "46.00 EUR", "2 eth to gbp" to "3,160.00 GBP", "100XRP to usd" to "50.00 USD",
+            "1 usd to btc" to "0.00001667 BTC", "100000 usd to btc" to "1.66666667 BTC", "1 btc to sats" to "100,000,000.00 SATS", "10000 sats to usd" to "6.00 USD",
+            "10000 sats to btc" to "0.0001 BTC", "1 eth to sats" to "3,333,333.33 SATS").forEach { (query, expected) -> assertEquals(query, expected, answer(query)) }
+    }
+    @Test fun asksOnlyForTheTablesItNeeds() {
+        fun feeds(query: String) = CurrencyConversion.parse(query)!!.feeds
+        assertEquals(setOf(RateFeed.FIAT), feeds("1 usd to eur"))
+        assertEquals(setOf(RateFeed.CRYPTO), feeds("1 btc to usd"))
+        assertEquals(setOf(RateFeed.CRYPTO), feeds("1 eth to sats"))
+        assertEquals(setOf(RateFeed.CRYPTO, RateFeed.FIAT), feeds("1 btc to eur"))
+        listOf("10 usd to usd", "1 btc to sats").forEach { assertEquals(it, emptySet<RateFeed>(), feeds(it)) }
+    }
+    @Test fun anAnswerCarriesTheOldestDateItUsedAndAnUnpricedCodeHasNone() {
+        assertEquals(day.minusDays(1), CurrencyConversion.parse("1 btc to eur")!!.convert(::tables)!!.date)
+        assertEquals(day, CurrencyConversion.parse("1 usd to eur")!!.convert(::tables)!!.date)
+        assertNull(CurrencyConversion.parse("1 usd to npr")!!.convert(::tables))
+        assertNull(CurrencyConversion.parse("1 doge to usd")!!.convert(::tables))
+    }
+    @Test fun ordinarySearchesUnitsAndBrokenInputAreNotConversions() {
+        listOf("", "usd", "btc", "100", "100 usd", "$10", "usd eur", "try all", "top gear", "photos to pdf", "100 photos to eur", "10 usd to kg", "10 pounds to kg", "1 cup to ml",
+            "10 km to mi", "32 f to c", "10 usd to", "to eur", "10 usd to nonsense", "1 krona to usd", "50 quid to usd", "100 usd to eur to gbp", "1,00 usd to eur", "1.2.3 usd to eur",
+            "\$5mb to eur", "hello 5 usd to eur", "1/0 usd to eur", "9".repeat(400) + " usd to eur", "1+".repeat(40) + " usd to eur", "5+ usd to eur", "5 * usd to eur", "=", "= to eur", "- usd to eur"
+        ).forEach { assertNull(it, CurrencyConversion.parse(it)) }
+    }
+    @Test fun copiedAmountsHaveNoGroupingAndExtremesStayHonest() {
+        val yen = Currencies.find("jpy")!!
+        assertEquals("15700.00 JPY", CurrencyConversion.format(15_700.0, yen, false))
+        assertEquals("-0.0000000001234 JPY", CurrencyConversion.format(-1.2341e-10, yen, false))
+        assertNull(CurrencyConversion.parse("9e307 usd to idr"))
+        assertNull(CurrencyConversion(1e308, Currencies.find("usd")!!, Currencies.find("idr")!!).convert(::tables))
+    }
+    @Test fun theTableResolvesSharedWordsLikeTinycast() {
+        mapOf("sol" to "SOL", "soles" to "PEN", "pounds" to "GBP", "rmb" to "CNY", "ntd" to "TWD", "krónur" to "ISK", "₹" to "INR", "$" to "USD", "polygon" to "POL").forEach { (word, code) ->
+            assertEquals(word, code, Currencies.find(word)?.code)
+        }
+        assertEquals(20, Currencies.coins.size)
+    }
+}

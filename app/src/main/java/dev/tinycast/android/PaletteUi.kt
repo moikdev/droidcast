@@ -161,6 +161,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             if (action == CalculatorAction.PUT_ANSWER && expected.chainQuery == null) return
             if (store.dialog == "actions") close()
             store.used("result")
+            store.calculatorHistory.record(expected.selection.command!!)
             when (action) {
                 CalculatorAction.COPY_ANSWER -> copy(expected.answer)
                 CalculatorAction.COPY_CALCULATION -> copy(expected.calculation)
@@ -329,7 +330,9 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         val previous=results.getOrNull(i-1)?.let { sectionTitle(it,store) }
                         if(i==0 || section!=previous) Text(section,color=PaletteTheme.secondary,fontSize=12.sp,fontWeight=FontWeight.Medium,
                             modifier=Modifier.fillMaxWidth().padding(start=8.dp,end=8.dp,top=if(i==0)4.dp else 12.dp,bottom=4.dp))
-                        if(c.kind==Kind.CALC) CalculatorCard(c,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                        if(c.kind==Kind.CALC) LeadCard(c,store.query,store.rates,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"}) {
+                            CalculatorCard(c,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                        }
                         else CommandRow(c,i==store.selected,store.shortcutConfiguration.bindings[c.id]?.label(),{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
                     }
                 }
@@ -362,7 +365,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
 }
 
 private fun sectionTitle(command:Command,store:PaletteStore):String = when {
-    command.kind==Kind.CALC -> "Calculator"
+    command.kind==Kind.CALC -> listOf("Calculator",command.note).filter(String::isNotEmpty).joinToString(" · ")
     QuicklinkFallbacks.isRow(command.id) -> QuicklinkFallbacks.title(store.query)
     store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))"Selected folders" else "Recent documents"
     store.query.isBlank() && command.id in store.pins -> "Favorites"
@@ -372,7 +375,7 @@ private fun sectionTitle(command:Command,store:PaletteStore):String = when {
 
 internal fun primaryActionTitle(command:Command):String = when(command.kind) {
     Kind.APP -> "Open Application"
-    Kind.CALC -> "Copy Answer"
+    Kind.CALC -> LeadCards.actionTitle(command)
     Kind.CLIP -> "Copy to Clipboard"
     Kind.SNIPPET -> "Copy Snippet"
     Kind.NOTE -> "Open Note"
@@ -421,38 +424,39 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
 
 @Composable
 private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:()->Unit,compact:Boolean){
-    val conversion=Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
+    val conversion=if(command.badges!=null)null else Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val expression=conversion?.groupValues?.get(1) ?: command.subtitle
-    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: "Expression"
-    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: "Result"
+    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: command.badges?.first ?: "Expression"
+    val lines=if(command.badges!=null)8 else 2
+    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: command.badges?.second ?: "Result"
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))
         .combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button)
         .semantics{selected=active;contentDescription="${command.subtitle}. Result ${command.title}"}.testTag("result-${command.id}")
     if(reflow) Column(card.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true)
+        CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
         HorizontalDivider(color=PaletteTheme.separator)
-        CalculatorColumn(command.title,outputUnit,true,Modifier.fillMaxWidth(),alignedStart=true)
+        CalculatorColumn(command.title,outputUnit,true,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
     } else Row(card.padding(horizontal=12.dp,vertical=28.dp),verticalAlignment=Alignment.CenterVertically){
-        CalculatorColumn(expression,inputUnit,false,Modifier.weight(1f))
+        CalculatorColumn(expression,inputUnit,false,Modifier.weight(1f),lines=lines)
         Glyph("arrow",PaletteTheme.tertiary,20)
-        CalculatorColumn(command.title,outputUnit,true,Modifier.weight(1f))
+        CalculatorColumn(command.title,outputUnit,true,Modifier.weight(1f),lines=lines)
     }
 }
 
 private fun unitBadge(unit:String):String = when(unit.lowercase()) {
     "mm"->"Millimeters";"cm"->"Centimeters";"m"->"Meters";"km"->"Kilometers";"in"->"Inches";"ft"->"Feet";"mi"->"Miles"
     "g"->"Grams";"kg"->"Kilograms";"lb"->"Pounds";"oz"->"Ounces";"ms"->"Milliseconds";"s"->"Seconds";"min"->"Minutes";"h"->"Hours";"day"->"Days"
-    "c","°c"->"Celsius";"f","°f"->"Fahrenheit";"k"->"Kelvin";else->unit.uppercase()
+    "c","°c"->"Celsius";"f","°f"->"Fahrenheit";"k"->"Kelvin";else->Currencies.find(unit)?.name ?: unit.uppercase()
 }
 
 @Composable
-private fun CalculatorColumn(value:String,badge:String,strong:Boolean,modifier:Modifier,alignedStart:Boolean=false){
+private fun CalculatorColumn(value:String,badge:String,strong:Boolean,modifier:Modifier,alignedStart:Boolean=false,lines:Int=2){
     BoxWithConstraints(modifier){
       val valueSize=if(maxWidth<220.dp)18.sp else 24.sp
       Column(Modifier.fillMaxWidth(),horizontalAlignment=if(alignedStart)Alignment.Start else Alignment.CenterHorizontally){
-        Text(value,fontSize=valueSize,fontWeight=if(strong)FontWeight.SemiBold else FontWeight.Normal,maxLines=2,overflow=TextOverflow.Ellipsis,lineHeight=30.sp)
+        Text(value,fontSize=valueSize,fontWeight=if(strong)FontWeight.SemiBold else FontWeight.Normal,maxLines=lines,overflow=TextOverflow.Ellipsis,lineHeight=30.sp)
         Text(badge,fontSize=10.sp,color=PaletteTheme.secondary,modifier=Modifier.padding(top=8.dp).clip(RoundedCornerShape(6.dp)).background(PaletteTheme.control).padding(horizontal=6.dp,vertical=2.dp))
       }
     }

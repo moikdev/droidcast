@@ -54,7 +54,7 @@ class PaletteDeviceTest {
             assertEquals("240", it.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text.toString())
         }
     }
-    @Test fun conversionShowsAccurateResult() { search("10 km to mi"); compose.onNodeWithTag("result-result").assertTextContains("6.2137119224 mi") }
+    @Test fun conversionShowsAccurateResult() { search("10 km to mi"); compose.onNodeWithTag("result-result").assertTextContains("6.213711922 mi") }
     @Test fun keyboardCreatesAndSavesNote() {
         key(KeyEvent.KEYCODE_N, true)
         compose.onNodeWithTag("editor-title").performTextReplacement("Device test note")
@@ -131,6 +131,10 @@ class PaletteDeviceTest {
         compose.activityRule.scenario.onActivity {
             it.onNewIntent(Intent(it, MainActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Useful shared tablet text"))
         }
+        // Shared text is reviewed before it can be saved.
+        compose.waitUntil(5000) { compose.activity.store.dialog == "text-input" }
+        compose.onNodeWithTag("text-input-content").assertTextContains("Useful shared tablet text")
+        compose.onNodeWithTag("text-input-save-clip").performScrollTo().performClick()
         compose.waitUntil(5000) { compose.activity.store.dialog == "clip" }
         compose.onNodeWithTag("editor-title").performTextReplacement("Shared clip test")
         compose.onNodeWithTag("save-editor").performClick()
@@ -163,7 +167,9 @@ class PaletteDeviceTest {
         search("testmemo")
         assertEquals(id, compose.activity.store.results().first().id)
         key(KeyEvent.KEYCODE_K, true)
-        repeat(7) { key(KeyEvent.KEYCODE_DPAD_DOWN) }
+        // Walk to the row by keyboard, however many actions come before it.
+        fun deleteSelected() = compose.onAllNodes(hasTestTag("action-Delete from Droidcast") and isSelected()).fetchSemanticsNodes().isNotEmpty()
+        for (step in 0 until 30) { if (deleteSelected()) break; key(KeyEvent.KEYCODE_DPAD_DOWN) }
         compose.onNodeWithTag("action-Delete from Droidcast").assertIsSelected().assertIsDisplayed()
         key(KeyEvent.KEYCODE_ENTER)
         compose.onNodeWithTag("confirm-delete").performClick()
@@ -199,9 +205,8 @@ class PaletteDeviceTest {
             throw error
         }
         val saved = compose.activity.store.files.first { it.title == "tinycast-test-image.png" }
-        compose.activityRule.scenario.onActivity {
-            assertTrue(it.contentResolver.persistedUriPermissions.any { grant -> grant.uri.toString() == saved.body && grant.isReadPermission })
-        }
+        // The row appears first; lasting access follows once the reference is safely on disk.
+        compose.waitUntil(5000) { compose.activity.contentResolver.persistedUriPermissions.any { grant -> grant.uri.toString() == saved.body && grant.isReadPermission } }
         search("tinycast-test-image")
         compose.onNodeWithTag("result-${saved.id}").performClick()
         assertTrue(device.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.pkg("com.google.android.apps.photos")), 5000))

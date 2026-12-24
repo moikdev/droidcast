@@ -225,7 +225,9 @@ class ReadinessRegressionDeviceTest {
     private fun editLink(id: String, title: String) {
         compose.onNodeWithTag("search").performTextReplacement(title)
         compose.onNodeWithTag("result-$id").performTouchInput { longClick() }
-        compose.onNodeWithTag("action-Edit quicklink").performScrollTo().performClick()
+        // With the keyboard open, only the rows that fit in the menu exist.
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-Edit quicklink"))
+        compose.onNodeWithTag("action-Edit quicklink").performClick()
         compose.onNodeWithTag("editor-alias").performScrollTo()
     }
 

@@ -1,0 +1,116 @@
+package dev.tinycast.android
+
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
+import java.util.Random
+import org.junit.Assert.*
+import org.junit.Test
+
+/** What Tinycast's own cases, in CalcUpstreamTest, do not say: which text stays a search, and that no text can stall or crash. */
+class CalcMathTest {
+    private val clock = CalcClock(Instant.parse("2026-07-24T00:18:00Z").atZone(ZoneId.of("UTC")), Locale.US, false)
+    private fun ask(query: String) = Calculator.evaluateSearch(query, clock)
+    private fun silent(vararg queries: String) = assertEquals(emptyList<String>(), queries.mapNotNull { q -> ask(q)?.let { "$q → ${it.result}" } })
+
+    @Test fun appsAndCommandsStaySearches() = silent(
+        "Calculator", "Calendar", "Camera", "Chrome", "Clock", "Contacts", "Drive", "Files", "Gmail", "Google", "Maps", "Messages", "Phone", "Photos", "Play Store", "Settings", "YouTube", "YouTube Music", "Google Pay", "Meet",
+        "WhatsApp", "Telegram", "Signal", "Slack", "Discord", "Spotify", "Netflix", "TikTok", "X", "Threads", "Reddit", "Uber", "Shazam", "Tinder", "Duolingo", "1Password", "1Weather", "2GIS", "9GAG", "7-Zip", "8 Ball Pool", "2048", "4K Wallpapers",
+        "Microsoft 365", "Office 365", "Authenticator", "To Do", "Google One", "Android Auto", "Digital Wellbeing", "Tip Calculator", "Mortgage Calculator", "Unit Converter", "Mean Girls", "Prime Video", "Amazon Prime", "Prime Gaming", "Split", "Splitwise", "Sum Up", "SumUp",
+        "Create note", "New note", "Open settings", "Lock screen", "Empty trash", "Search the web", "Start timer", "Pin", "Rename", "Export", "Import", "Clear history", "Toggle dark mode", "Volume up", "Mute", "Share", "Copy", "Paste", "Set an alarm")
+
+    @Test fun singleWordsStaySearches() = silent(
+        "mean", "median", "average", "sum", "max", "min", "mode", "range", "prime", "factorial", "square", "root", "sin", "cos", "tan", "log", "ln", "abs", "round", "floor", "ceil", "sign", "sec", "exp", "mod", "gcd", "lcm", "tax", "tip", "vat", "split", "loan", "interest",
+        "meter", "meters", "inch", "in", "foot", "feet", "mile", "cup", "cups", "pound", "stone", "ton", "bar", "day", "days", "week", "month", "year", "hour", "minute", "second", "point", "pixel", "byte", "bit", "watt", "volt", "farad", "henry", "tesla", "mole", "gas", "light",
+        "pitch", "note", "length", "reverse", "uppercase", "count", "water", "butter", "sugar", "flour", "gold", "density", "speed", "planck", "avogadro", "gravity", "percent", "dozen", "half", "quarter", "million", "k", "m", "g", "c", "f", "x", "am", "pm", "ph", "C4", "A4", "H2O", "CO2", "NaCl")
+
+    @Test fun productsTitlesAndPhrasesStaySearches() = silent(
+        "iPhone 15", "iPhone 15 Pro", "Pixel 9", "Pixel 9 Pro XL", "Galaxy S24", "Galaxy S24 Ultra", "PS5", "Xbox 360", "Windows 11", "Android 16", "macOS 26", "USB 3.0", "USB C", "HDMI 2.1", "Wi-Fi 6", "802.11ax", "5G", "4G LTE", "MP3", "MP4", "H.264", "x86", "x64", "arm64", "A4 paper", "B2B", "F1", "F1 24", "C++", "C#",
+        "3M", "7 Up", "Boeing 747", "Airbus A320", "Tesla Model 3", "Model S", "BMW M3", "Mazda 3", "Porsche 911", "Formula 1", "24/7 gym near me", "Fahrenheit 451", "1984", "2001 a space odyssey", "300", "21 Jump Street", "8 Mile", "10 Things I Hate About You", "Ocean's 11", "Apollo 13", "The 100",
+        "50 Cent", "Maroon 5", "Blink 182", "U2", "Sum 41", "Level 42", "Catch 22", "Channel 4", "BBC 1", "Room 101", "Area 51", "Route 66", "gate 5", "chapter 3", "version 2", "part 2", "season 2", "top 10", "player 2", "round 2", "floor 3", "level 1", "log 100", "max 5", "min 3", "tan 5",
+        "2 of 3", "3 of 5", "1 of 2", "1 on 1", "2 in 1", "3 in 1", "two of us", "one piece", "one two three", "one", "seven", "one plus", "one plus 12", "one plus nord", "zero to one", "one million", "nine to five", "forty two", "seven days", "seventy six trombones", "fifty shades", "one on one", "two by four", "three of five", "one hundred years of solitude", "two and a half men", "three musketeers", "eight ball", "ten to one", "five guys", "six feet under", "a million little pieces", "half life", "half life 2", "quarter pounder",
+        "day by day", "day to day", "week to week", "year in review", "pi day", "pie", "pi e", "raspberry pi 5", "e book", "e mail", "g suite", "k pop", "c major", "v for vendetta", "a to z", "in my feet", "foot locker", "cup of tea", "pound cake", "stone age", "bar and grill", "light bar", "minute maid",
+        "average joe", "average rating", "mean time", "median income", "sum of all fears", "difference between http and https", "product of italy", "prime rib", "prime numbers", "square one", "square enix", "root beer", "root access", "power of now", "to the power of", "split screen", "split pdf", "split between friends",
+        "tax return", "tax 2025", "income tax", "tip jar", "vat number", "interest rates", "loan calculator", "mortgage rates", "growth mindset", "double shot", "triple a", "dozen eggs", "per diem", "percent sign", "100 percent juice", "20% off shoes", "0% apr cards", "50% sale",
+        "speed test", "speed dating", "mass effect", "mass effect 3", "earth", "mass of the earth in stars", "density of population", "water bottle", "butter chicken", "sugar free", "cups of coffee", "gold price", "length of stay", "length of day", "reverse image search", "reverse osmosis", "uppercase letters", "word count", "count dracula", "number of days", "number of people",
+        "how many", "how many people", "how many calories in an egg", "how long is the great wall", "what is love", "what is a mole", "what is c", "convert", "convert pdf to word", "convert mp4 to mp3", "png to jpg", "jpg to pdf", "word to pdf", "text to speech", "usd", "hex", "hex to rgb", "binary", "binary tree", "decimal", "base 10",
+        "note 20", "note 10 plus", "a4", "c4", "middle c", "ab 5", "b5 paper", "440", "12:30", "1:1", "16:9", "4:3 video", "4x4 trucks", "2x", "10x engineer", "1080p", "1920x1080p", "720p video", "24 mm lens", "50 mm", "5 star hotels", "100 days of code", "30 day challenge", "10 mile run", "5 km run", "26.2 miles",
+        "+44 20 7946 0000", "555-0100 ext 5", "192.168.0.1", "10.0.0.1/24", "v1.2.3", "1.2.3", "2026-W30", "#42", "@home", "user@host", "a/b test", "and/or", "km/h", "n/a", "w/o", "50/50 chance", "9/11 memorial")
+
+    @Test fun workedOutTextIsAnAnswer() {
+        // Each of these is close to a search above, and stops being one when it says what to work out.
+        for ((query, answer) in listOf("two plus three" to "5", "average of 3, 4 and 8" to "5", "is 7 prime" to "true", "85 + 20% split 3" to "34", "20% tip on 42" to "8.4", "10 million / 4" to "2,500,000", "C4 to hz" to "261.6255653 Hz",
+            "2 cups butter to g" to "454 g", "molar mass of H2O" to "18.015 g/mol", "speed of light" to "299,792,458 m/s", "length of \"a b c\"" to "5", "1h 30m + 45m" to "135 min", "1h30min to minutes" to "90 min")) assertEquals(query, answer, ask(query)?.result)
+    }
+
+    @Test fun numbersInWordsWork() {
+        for ((query, answer) in listOf("two plus three" to "5", "Twenty five times four" to "100", "twenty-five minus seven" to "18", "one hundred and five plus two thousand three hundred" to "2,405", "two million divided by eight" to "250,000",
+            "fifteen hundred plus one" to "1,501", "half of eighty" to "40", "average of two and four" to "3", "three squared" to "9", "ten percent of fifty" to "5", "five km to miles" to "3.106855961 mi", "two hours in minutes" to "120 min",
+            "zero plus one" to "1", "= forty two" to "42", "one two plus three" to null, "twenty eleven plus one" to null, "one plus one plus" to "2")) assertEquals(query, answer, ask(query)?.result)
+        assertEquals("two times three", ask("two times three")?.expression)
+    }
+
+    @Test fun anAnswerPutBackInTheSearchBarStaysTheSame() {
+        for (query in listOf("12x3", "10 km to mi", "100 c to f", "1/3", "2^70", "1/1000000000000", "-5 kg + 2 kg", "24px to rem", "60 mph * 2 h", "100 km / 2 h", "5 kpa to pa", "50% of 10 gb", "2 tb to gb", "5 ft * 3 ft", "30 mpg to l/100km", "0xff to decimal")) {
+            val copy = ask(query)!!.copy
+            assertEquals("$query = $copy", copy, ask("= $copy")?.copy)
+        }
+    }
+
+    @Test fun aCommaGroupsThousandsAndNothingElse() {
+        for ((query, answer) in listOf("1,000 + 234" to "1,234", "1,234,567.5 * 2" to "2,469,135", "12,34,567 + 1" to "1,234,568", "1,00,000 / 2" to "50,000", "average of 3,4 and 8" to "5", "average of 1,000 and 3,000" to "2,000",
+            // Decimals as written in other languages: no answer is better than 17 or 628.
+            "1,5 + 2" to null, "3,14 * 2" to null, "0,125 * 2" to null, "1.234,5 + 1" to null, "1,000 + 2,5" to null, "12,34 + 1" to null, "1,2345 + 1" to null, "1,234,56 + 1" to null)) assertEquals(query, answer, ask(query)?.result)
+    }
+
+    @Test fun copiesHaveNoThousandsSeparators() {
+        for ((query, shown, copy) in listOf(Triple("1000000000 s to timespan", "1,653 wk 3 day 1 hr 46 min 40 s", "1653 wk 3 day 1 hr 46 min 40 s"), Triple("ratio of 30000 to 21", "10,000 : 7", "10000 : 7"),
+            Triple("1234.5 to dms", "1,234° 30′ 0″", "1234° 30′ 0″"), Triple("5000000 s to hms", "1,388h 53m 20s", "1388h 53m 20s"), Triple("5 km to ft and in", "16,404 ft 2.393700787 in", "16404 ft 2.393700787 in"))) {
+            assertEquals(query, shown, ask(query)?.result)
+            assertEquals(query, copy, ask(query)?.copy)
+        }
+        for (query in listOf("= 5000m", "download 5000000 gb at 1 mbps")) { assertTrue(query, "," in ask(query)!!.result); assertFalse(query, "," in ask(query)!!.copy) }
+    }
+
+    @Test fun quotedTextIsReadAsItWasTyped() {
+        for ((query, answer) in listOf("length of \"a  b\"" to "4", "uppercase \"it’s\"" to "IT’S", "reverse \"a\u00a0 b\"" to "b \u00a0a", "\"a  b\"  to  uppercase?" to "A  B", "= length of \"a  b\"" to "4")) assertEquals(query, answer, ask(query)?.result)
+    }
+
+    @Test fun numbersTooLargeToWriteHaveNoAnswer() = silent("1e305 to dms", "-1e305 to dms", "1e308 s to hms")
+
+    /** The search field asks on every key, so the worst text allowed must still answer or give up at once. */
+    @Test(timeout = 20_000) fun hostileTextIsBounded() {
+        val texts = listOf("(".repeat(256), "(".repeat(127) + "1" + ")".repeat(127), "((((1+2".repeat(36), "-".repeat(255) + "1", "~".repeat(250) + "1", "2" + "^9".repeat(120), "9^9^9^9^9^9", "1" + "!".repeat(250), "170!!", "171!", "100000000!", "3" + "%".repeat(250),
+            "1e15 choose 5e14", "1000000 choose 500000", "1e308 * 1e308", "1e308^1e308", "1e-308^2", "0^0", "1/0", "0/0", "5 mod 0", "1 << 63", "1 << 1e18", "1 << 64", "-1 >> 70", "9".repeat(256), "0x" + "f".repeat(250), "0b" + "1".repeat(250), "1e" + "9".repeat(250), "1e-" + "9".repeat(250), "." + "0".repeat(250) + "1",
+            "sqrt(".repeat(50) + "1" + ")".repeat(50), "sin ".repeat(60) + "1", "sqrt ".repeat(50) + "4", "max(" + "1,".repeat(120) + "1)", "average of " + "1,".repeat(120) + "1", "gcd(1e15, 7)", "lcm(999999999999989, 999999999999947)", "is 999999999999989 prime", "is 9007199254740991 prime", "ratio of 1e15 to 7",
+            "1 km ".repeat(50), "1 km * ".repeat(35) + "1 km", "1 m/s/".repeat(40) + "s", "km/".repeat(80) + "h", "5 ft 3 in ".repeat(25), "20% off ".repeat(30) + "50", "(20% off 50) + ".repeat(17) + "1", "((20% off 50) + (10% on 7)) ".repeat(9), "half of ".repeat(30) + "8", "square root of ".repeat(17) + "4",
+            "to ".repeat(85), "in ".repeat(85), "of ".repeat(85), "and ".repeat(64), "plus ".repeat(51), "one hundred ".repeat(21), "one billion ".repeat(21), "million ".repeat(32), "a".repeat(256), "molar mass of " + "C".repeat(240), "molar mass of " + "(H".repeat(100), "mass of C999999999999999999999", "H".repeat(200) + " molar mass", "C99999999 to hz", "a4 to hz ".repeat(20),
+            "\"${"a ".repeat(120)}\" words", "words in \"" + "a".repeat(240), "reverse \"${"👨‍👩‍👧".repeat(28)}\"", "\"".repeat(255), "10000 at 5% for 1e300 years", "1e300 at 1e300% for 30 years", "loan 1e300 at 5% for 1e9 years", "1 dollar at 0% for 0 years", "split 1 between 0", "split 1 between 1e300", "1 rounded to 1e300", "1.5 to 99999999999 dp", "0.123456789 as fraction", "1e-300 as fraction", "1e300 as fraction",
+            "1:1".repeat(80), "5:30 min/km to km/h", "99:59 min/km to mph", "\u0000", "\uFFFF", "\uD83D", "٣ + ٤", "½ + ¼", "²", "2²²", "∞", "√9", "1\u202E+2", "é".repeat(200), "\t \n".repeat(80), "=", "= ", "==", "= =", "=" + "(".repeat(255))
+        for (text in texts) for (query in listOf(text, "= $text")) {
+            val start = System.nanoTime()
+            val answer = ask(query)
+            val millis = (System.nanoTime() - start) / 1_000_000
+            assertTrue("${query.take(40)} took $millis ms", millis < 1_000)
+            if (answer != null) { assertFalse(query.take(40), "NaN" in answer.result || "Infinity" in answer.result); assertTrue(query.take(40), answer.result.length <= 512) }
+        }
+    }
+
+    @Test(timeout = 60_000) fun randomTextNeverThrows() {
+        val parts = "0 1 2 3.5 1,000 1e3 0xff 10k ½ million two hundred half dozen + - * / ^ x × ÷ % ! ( ) , = == < >= & | << ~ mod xor choose plus minus times over squared cubed to in as of on off for at per every and between split people tip tax vat what is how many average median sum max( sqrt sin log ln round abs gcd( pi e tau km m cm ft ' \" kg g lb s min h day month year c f k mph km/h j n w v a pa bar hz deg rad px rem ppi mb gib mbps mpg l/100km m2 acre l cup butter water mol H2O C4 Ab5 speed light molar mass fraction hex binary base dp timespan nearest prime ratio today 5pm 7:30 london tokyo unix easter 🎄 ٣ ² ° µ".split(' ')
+        val random = Random(7)
+        repeat(40_000) {
+            val query = (0..random.nextInt(8)).joinToString(if (random.nextInt(4) == 0) "" else " ") { parts[random.nextInt(parts.size)] }
+            for (text in listOf(query, "= $query")) try { ask(text) } catch (error: Throwable) { throw AssertionError("“$text” threw", error) }
+        }
+    }
+
+    @Test fun everyPrefixOfAQuestionIsQuickAndSafe() {
+        val questions = listOf("monthly payment on 300000 at 6.5% for 30 years", "how many cups in 2.5 liters of water", "(20% off 50) + 5 rounded to 2 dp", "average of 10 km, 5 mi and 300 m in km", "molar mass of Ca(OH)2", "5 ft 10 in + 20% to cm")
+        questions.forEach { ask(it) }
+        val start = System.nanoTime()
+        repeat(20) { for (question in questions) for (end in 1..question.length) ask(question.take(end)) }
+        val each = (System.nanoTime() - start) / 1e6 / (20 * questions.sumOf { it.length })
+        assertTrue("$each ms for each key", each < 20)
+    }
+}
