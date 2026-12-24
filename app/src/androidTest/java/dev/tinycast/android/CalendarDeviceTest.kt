@@ -295,8 +295,8 @@ class CalendarDeviceTest {
             assertFalse(spoken(), spoken().contains("On the meeting row") || spoken().contains("Next month"))
             // Actions reach an event on the other page too.
             card.performTouchInput { longClick() }; compose.waitForIdle()
-            compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("widget-Open Agenda 6"))
-            compose.onNodeWithTag("widget-Open Agenda 6").performClick(); compose.waitForIdle()
+            compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("widget-action-Open Agenda 6"))
+            compose.onNodeWithTag("widget-action-Open Agenda 6").performClick(); compose.waitForIdle()
             assertEquals("calendar-event", store.dialog); assertEquals(find("Agenda 6").id, store.calendar.shown)
             compose.runOnUiThread { store.reset() }; compose.waitForIdle()
             card.performClick(); compose.waitForIdle()
