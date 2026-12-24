@@ -136,12 +136,12 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                         "shortcuts" -> SettingsShortcuts(activity)
                         "widgets" -> SettingsScrollPane("Widgets", "Up to four live cards above the results while search is empty.") { WidgetSettings(store) }
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
-                        "ai" -> SettingsScrollPane("AI", "Optional chat, text actions and MCP servers.") {
-                            AiSetupForm(store.ai, { activity.page == "ai" }) { store.message = it }
-                            McpSettingsSection(store.ai.mcp, store.ai.config != null)
-                        }
-                        "backup" -> SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
-                            BackupDialog(store, activity::command, activity::back, embedded = true)
+                        "ai" -> SettingsScrollPane("AI", "Optional chat and text actions with a provider you choose.") { AiSetupForm(store.ai, { activity.page == "ai" }) { store.message = it } }
+                        // Each step of an import starts at its top.
+                        "backup" -> key(store.backupDocument != null, store.dialog == "backup-confirm") {
+                            SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
+                                BackupDialog(store, activity::command, activity::back, embedded = true)
+                            }
                         }
                         "settings-file" -> SettingsScrollPane("Settings file", "Keep your settings in a file you can read and edit.") { SettingsFilePage(store) }
                         "updates" -> SettingsScrollPane("Updates", "Keep Droidcast up to date, without leaving the app to download an APK.") { UpdateContent(updates) }
