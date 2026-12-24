@@ -150,6 +150,91 @@ class SettingsFileDeviceTest {
         assertEquals("The former file is released", 1, context.contentResolver.persistedUriPermissions.count { it.uri.authority!!.endsWith("settingsdocuments") })
     }
 
+    @Test fun aReplacementThatCouldNotBeWrittenNeverBringsTheFilesSettingsBack() {
+        pick("one", "{ \"emoji\": { \"gridColumns\": 2 }, \"mine\": 1 }")
+        call("refuseWrites") { putBoolean("on", true) }
+        click("settings-file-replace-first")
+        compose.waitUntil(10_000) { !file.busy && file.status is SettingsFileStatus.Unavailable }
+        assertTrue(text("one").contains("\"gridColumns\": 2"))
+        returnToApp()
+        assertEquals("The person chose to keep Droidcast's settings", 6, store.emoji.defaultGridColumns)
+        call("refuseWrites") { putBoolean("on", false) }
+        click("settings-file-check"); upToDate()
+        assertEquals(6, store.emoji.defaultGridColumns); assertTrue(text("one").contains("\"gridColumns\": 6"))
+    }
+
+    @Test fun aNewFileThatCannotBeWrittenIsOnAndSaysWhy() {
+        call("refuseWrites") { putBoolean("on", true) }
+        pick("one", "")
+        assertTrue("${file.status}", file.status is SettingsFileStatus.Unavailable); assertNull(file.pickError)
+        compose.onNodeWithTag("settings-file-off").assertDoesNotExist()
+        call("refuseWrites") { putBoolean("on", false) }
+        click("settings-file-check"); upToDate()
+        assertTrue(text("one").contains("\"gridColumns\": 6"))
+    }
+
+    /** A second engine, as after a restart, or with a history of its own when [directory] is given. */
+    private fun withEngine(directory: File?, block: (SettingsFile) -> Unit) {
+        lateinit var engine: SettingsFile
+        compose.runOnUiThread { engine = if (directory == null) SettingsFile(context.applicationContext) else SettingsFile(context.applicationContext, directory) }
+        try { block(engine) } finally {
+            compose.runOnUiThread { engine.turnOff() }
+            compose.waitUntil(15_000) { !engine.busy && engine.status == SettingsFileStatus.Off }
+            directory?.deleteRecursively()
+        }
+    }
+
+    @Test fun afterARestartTheFileIsNotCalledOffWhileItIsBeingChecked() {
+        enable()
+        call("slow") { putLong("millis", 1500) }
+        withEngine(null) { engine ->
+            val shown = mutableListOf<SettingsFileStatus>()
+            compose.runOnUiThread { engine.resumed(store) }
+            compose.waitUntil(15_000) { compose.runOnUiThread { if (engine.loaded) shown += engine.status }; engine.loaded && !engine.busy }
+            call("slow") { putLong("millis", 0) }
+            assertTrue("$shown", shown.isNotEmpty() && shown.none { it == SettingsFileStatus.Off })
+        }
+    }
+
+    @Test fun everyWayAnAppChangeIsSyncedKeepsTheVersionBeforeIt() {
+        fun settled(engine: SettingsFile) = compose.waitUntil(10_000) { !engine.busy && engine.status is SettingsFileStatus.UpToDate }
+        fun start(engine: SettingsFile): String {
+            put("one", ""); call("name", "one") { putString("text", "one.json") }
+            call("grant", "one") { putString("package", context.packageName); putBoolean("lasting", true) }
+            compose.runOnUiThread { engine.picked(store, DocumentsContract.buildDocumentUri("dev.tinycast.android.test.settingsdocuments", "one")) }
+            settled(engine); return text("one")
+        }
+        fun columns(entry: EarlierSettings) = SettingsFileSchema.show(entry.values[SettingsFileSchema.GRID])
+        val directory = File(context.cacheDir, "settings-file-history")
+        withEngine(directory) { engine ->
+            put("one", start(engine).replace("\"calculator\",", "")); grid(5)
+            compose.waitUntil(10_000) { !pins("calculator") && text("one").contains("\"gridColumns\": 5") }; settled(engine)
+            assertEquals("Changes on both sides in one check", listOf("5", "6"), engine.history.map(::columns))
+        }
+        grid(6)
+        withEngine(directory) { engine ->
+            start(engine); put("one", "{ broken"); grid(7)
+            compose.waitUntil(10_000) { !engine.busy && engine.status is SettingsFileStatus.Unusable }
+            compose.runOnUiThread { engine.replaceUnusable() }
+            compose.waitUntil(10_000) { text("one").contains("\"gridColumns\": 7") }; settled(engine)
+            assertEquals("Changes made while the file was broken", listOf("6"), engine.history.map(::columns))
+        }
+    }
+
+    @Test fun turningOffLeavesARecentDocumentReadableOnlyWhileItIsListed() {
+        enable()
+        val uri = DocumentsContract.buildDocumentUri("dev.tinycast.android.test.settingsdocuments", "one")
+        fun grant() = context.contentResolver.persistedUriPermissions.singleOrNull { it.uri == uri }
+        lateinit var recent: String
+        compose.runOnUiThread { recent = store.save("files", "one.json", uri.toString()); store.acquireRecentDocumentGrant(uri) }
+        compose.waitForIdle()
+        compose.runOnUiThread { file.turnOff() }
+        compose.waitUntil(10_000) { !file.busy && file.status == SettingsFileStatus.Off }
+        assertTrue(grant()!!.isReadPermission); assertFalse(grant()!!.isWritePermission)
+        compose.runOnUiThread { store.delete(recent) }
+        compose.waitUntil(5000) { grant() == null }
+    }
+
     @Test fun aFileThatChangedWhileAskingIsShownAgainInsteadOfReplaced() {
         pick("one", "{ \"emoji\": { \"gridColumns\": 2 } }")
         put("one", "{ \"emoji\": { \"gridColumns\": 3 } }")
