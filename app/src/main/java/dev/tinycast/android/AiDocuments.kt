@@ -20,15 +20,18 @@ internal object AiDocuments {
     fun isPdf(name: String, type: String?) = name.endsWith(".pdf", true) || AiFiles.isImage(name, null) == null && type == TYPE
 
     /** Why this model can't be sent a PDF, or null. An OpenAI-format server that never implemented the part may bill the upload before refusing it. */
-    fun problem(provider: AiProvider, model: AiModel): KeptText? = when (provider) {
-        AiProvider.OPENAI, AiProvider.ANTHROPIC -> if (model.documents == false) KeptText(R.string.ai_doesnt_accept_pdf_files_choose_another_model, model.id) else null
+    fun problem(provider: AiProvider, model: AiModel, started: Boolean = false): KeptText? = when (provider) {
+        AiProvider.OPENAI, AiProvider.ANTHROPIC -> if (model.documents == false) refused(model, started) else null
         AiProvider.OPENROUTER -> when (model.documents) {
             true -> null
-            false -> KeptText(R.string.ai_doesnt_accept_pdf_files_choose_another_model, model.id)
-            null -> KeptText(R.string.ai_droidcast_doesnt_know_whether_accepts_pdf, model.id)
+            false -> refused(model, started)
+            null -> KeptText(if (started) R.string.ai_droidcast_doesnt_know_whether_accepts_pdf_in_this_chat else R.string.ai_droidcast_doesnt_know_whether_accepts_pdf, model.id)
         }
         AiProvider.GEMINI, AiProvider.CUSTOM -> KeptText(R.string.ai_droidcast_can_send_pdf_files_only_to_openai)
     }
+
+    /** A chat that has [started] keeps its model. */
+    private fun refused(model: AiModel, started: Boolean) = KeptText(if (started) R.string.ai_doesnt_accept_pdf_files_in_this_chat else R.string.ai_doesnt_accept_pdf_files_choose_another_model, model.id)
 
     /** Refuses a PDF that would take the message over a limit, counting the ones already attached. */
     fun admit(file: AiFile, attached: List<AiFile>) {

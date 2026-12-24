@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tinycast.android.BoxWithConstraints
+import dev.tinycast.android.InterfaceSize
 import dev.tinycast.android.Glyph
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.paletteHeaderSurface
@@ -56,7 +57,7 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
         rows.isEmpty() || (layout.totalItemsCount > 0 && (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= rows.size - 4)
     }, loadMore)
     // Keys can move the selection past the edge of the list; touch scrolling on its own never snaps back.
-    LaunchedEffect(selected?.optString("id")) {
+    LaunchedEffect(selected?.optString("id"), InterfaceSize.current) {
         withFrameNanos { }
         val index = rows.indexOf(selected); val layout = state.scroll.layoutInfo
         if (index < 0 || layout.totalItemsCount == 0) return@LaunchedEffect

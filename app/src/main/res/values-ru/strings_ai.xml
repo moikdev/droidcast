@@ -210,12 +210,16 @@
     </plurals>
     <string name="ai_a_file_took_too_long_to_read_choose_it_again">Чтение файла заняло слишком много времени. Выберите его снова.</string>
     <string name="ai_doesnt_accept_images_choose_another_model_in">Модель %1$s не принимает изображения. Выберите другую модель в настройках ИИ или в пресете.</string>
+    <string name="ai_doesnt_accept_images_in_this_chat">Модель %1$s не принимает изображения, а этот чат сохраняет свою модель. Начните новый чат с другой моделью.</string>
     <string name="ai_this_message_is_too_long_use_up_to">Сообщение слишком длинное. Допустимая длина в символах: %1$s.</string>
     <string name="ai_this_chat_is_full_start_a_new_chat">Этот чат заполнен. Начните новый.</string>
     <string name="ai_attached_files_arent_kept_once_a_chat_closes">Прикреплённые файлы не хранятся после закрытия чата. Прикрепите их снова и отправьте новое сообщение.</string>
     <string name="ai_the_provider_refused_this_message_this_model">Провайдер отклонил это сообщение. Возможно, модель не принимает изображения или файлы PDF. Выберите другую модель или отправьте сообщение без них.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_new_chat">Провайдер отклонил это сообщение. Возможно, модель не принимает изображения или файлы PDF. Начните новый чат с другой моделью или отправьте сообщение без них.</string>
     <string name="ai_the_provider_refused_this_message_this_model_2">Провайдер отклонил это сообщение. Возможно, модель не принимает изображения. Выберите другую модель или отправьте сообщение без них.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_2_new_chat">Провайдер отклонил это сообщение. Возможно, модель не принимает изображения. Начните новый чат с другой моделью или отправьте сообщение без них.</string>
     <string name="ai_the_provider_refused_this_message_this_model_3">Провайдер отклонил это сообщение. Возможно, модель не принимает файлы PDF. Выберите другую модель или отправьте сообщение без них.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_3_new_chat">Провайдер отклонил это сообщение. Возможно, модель не принимает файлы PDF. Начните новый чат с другой моделью или отправьте сообщение без них.</string>
     <string name="ai_the_provider_refused_this_message_this_model_4">Провайдер отклонил это сообщение. Возможно, модель или учётная запись не допускает поиск в интернете. Выключите его, чтобы отправить сообщение без поиска.</string>
     <string name="ai_this_model_or_account_may_not_allow_web">Возможно, модель или учётная запись не допускает поиск в интернете. Выключите его, чтобы отправить сообщение без поиска.</string>
     <string name="ai_this_chat_couldnt_be_opened">Не удалось открыть этот чат.</string>
@@ -310,7 +314,9 @@
     <string name="ai_open_in_browser">Открыть в браузере</string>
     <string name="ai_starts_chats_with_web_search_on_so_can_send">Чаты начинаются с включённым поиском в интернете, и %1$s может отправлять в него слова из них. Не входит в резервные копии.</string>
     <string name="ai_doesnt_accept_pdf_files_choose_another_model">Модель %1$s не принимает файлы PDF. Выберите другую модель в настройках ИИ или в пресете.</string>
+    <string name="ai_doesnt_accept_pdf_files_in_this_chat">Модель %1$s не принимает файлы PDF, а этот чат сохраняет свою модель. Начните новый чат с другой моделью.</string>
     <string name="ai_droidcast_doesnt_know_whether_accepts_pdf">Droidcast не знает, принимает ли модель %1$s файлы PDF. Выберите её снова из списка провайдера.</string>
+    <string name="ai_droidcast_doesnt_know_whether_accepts_pdf_in_this_chat">Droidcast не знает, принимает ли модель %1$s файлы PDF. Выберите её снова из списка провайдера и начните новый чат.</string>
     <string name="ai_droidcast_can_send_pdf_files_only_to_openai">Droidcast может отправлять файлы PDF только в OpenAI, Anthropic и OpenRouter. Вместо этого прикрепите текст или изображения страниц.</string>
     <string name="ai_wasnt_added_the_pdf_files_in_one_message_can">Файл «%1$s» не добавлен. Файлы PDF в одном сообщении могут занимать вместе до %2$s МБ.</string>
     <plurals name="ai_has_pages_and_wasnt_added_the_pdf_files_in">

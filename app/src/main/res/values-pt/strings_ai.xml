@@ -206,12 +206,16 @@
     </plurals>
     <string name="ai_a_file_took_too_long_to_read_choose_it_again">Um arquivo demorou demais para ser lido. Escolha-o novamente.</string>
     <string name="ai_doesnt_accept_images_choose_another_model_in">%1$s não aceita imagens. Escolha outro modelo nos Ajustes de IA ou em uma predefinição.</string>
+    <string name="ai_doesnt_accept_images_in_this_chat">%1$s não aceita imagens, e este chat mantém seu modelo. Comece um novo chat com outro.</string>
     <string name="ai_this_message_is_too_long_use_up_to">Esta mensagem é longa demais. Use até %1$s caracteres.</string>
     <string name="ai_this_chat_is_full_start_a_new_chat">Este chat está cheio. Comece um novo chat.</string>
     <string name="ai_attached_files_arent_kept_once_a_chat_closes">Os arquivos anexados não são mantidos depois que um chat é fechado. Anexe-os novamente e envie uma nova mensagem.</string>
     <string name="ai_the_provider_refused_this_message_this_model">O provedor recusou esta mensagem. Este modelo pode não aceitar imagens ou arquivos PDF. Escolha outro modelo ou envie a mensagem sem eles.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_new_chat">O provedor recusou esta mensagem. Este modelo pode não aceitar imagens ou arquivos PDF. Comece um novo chat com outro modelo ou envie a mensagem sem eles.</string>
     <string name="ai_the_provider_refused_this_message_this_model_2">O provedor recusou esta mensagem. Este modelo pode não aceitar imagens. Escolha outro modelo ou envie a mensagem sem elas.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_2_new_chat">O provedor recusou esta mensagem. Este modelo pode não aceitar imagens. Comece um novo chat com outro modelo ou envie a mensagem sem elas.</string>
     <string name="ai_the_provider_refused_this_message_this_model_3">O provedor recusou esta mensagem. Este modelo pode não aceitar arquivos PDF. Escolha outro modelo ou envie a mensagem sem eles.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_3_new_chat">O provedor recusou esta mensagem. Este modelo pode não aceitar arquivos PDF. Comece um novo chat com outro modelo ou envie a mensagem sem eles.</string>
     <string name="ai_the_provider_refused_this_message_this_model_4">O provedor recusou esta mensagem. Este modelo ou esta conta pode não permitir busca na web. Desative-a para enviar sem ela.</string>
     <string name="ai_this_model_or_account_may_not_allow_web">Este modelo ou esta conta pode não permitir busca na web. Desative-a para enviar sem ela.</string>
     <string name="ai_this_chat_couldnt_be_opened">Não foi possível abrir este chat.</string>
@@ -302,7 +306,9 @@
     <string name="ai_open_in_browser">Abrir no navegador</string>
     <string name="ai_starts_chats_with_web_search_on_so_can_send">Começa os chats com a busca na web ativada, então %1$s pode enviar palavras deles para uma busca na web. Não é incluído nos backups.</string>
     <string name="ai_doesnt_accept_pdf_files_choose_another_model">%1$s não aceita arquivos PDF. Escolha outro modelo nos Ajustes de IA ou em uma predefinição.</string>
+    <string name="ai_doesnt_accept_pdf_files_in_this_chat">%1$s não aceita arquivos PDF, e este chat mantém seu modelo. Comece um novo chat com outro.</string>
     <string name="ai_droidcast_doesnt_know_whether_accepts_pdf">O Droidcast não sabe se %1$s aceita arquivos PDF. Escolha-o novamente na lista do provedor.</string>
+    <string name="ai_droidcast_doesnt_know_whether_accepts_pdf_in_this_chat">O Droidcast não sabe se %1$s aceita arquivos PDF. Escolha-o novamente na lista do provedor e comece um novo chat.</string>
     <string name="ai_droidcast_can_send_pdf_files_only_to_openai">O Droidcast só pode enviar arquivos PDF para OpenAI, Anthropic e OpenRouter. Em vez disso, anexe o texto ou imagens das páginas.</string>
     <string name="ai_wasnt_added_the_pdf_files_in_one_message_can">%1$s não foi adicionado. Os arquivos PDF de uma mensagem podem ter até %2$s MB no total.</string>
     <plurals name="ai_has_pages_and_wasnt_added_the_pdf_files_in">
