@@ -134,7 +134,7 @@ fun ExtensionDialogs(store: PaletteStore, close: () -> Unit) {
     val browser = remember { StoreBrowserState() }
     if(store.dialog == "extensions") StoreBrowser(store, browser, close)
     else store.extensions.running?.let { (extension, command) ->
-        key(store.extensions.launchEpoch) { ExtensionSession(store, extension, command, close) }
+        key(store.extensions.launchEpoch) { ExtensionTooltipHost { ExtensionSession(store, extension, command, close) } }
     }
 }
 
@@ -155,6 +155,8 @@ private fun ExtensionSession(store: PaletteStore, extension: InstalledExtension,
         { store.dialog == "extension-run" && !store.backupBusy && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }, ExtensionSessionScreen(store, lists, grids) { currentClose() }) }
     var started by remember { mutableStateOf(false) }
     DisposableEffect(runtime) { onDispose { runtime.close(); detailImages.close() } }
+    // Android may end the process once the app is hidden.
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { runtime.keepDraft(last = false) }
     LaunchedEffect(store.dialog) {
         if(store.dialog == "extension-run" && !started) { started = true; runtime.start() }
     }
@@ -336,6 +338,7 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
                             TextButton(onClick={if(extensionCurrent(ext))pending=ext.listing},enabled=extensionCurrent(ext),modifier=Modifier.heightIn(min=48.dp)){Text("Update from Store",fontSize=14.sp,lineHeight=20.sp)}
                             TextButton(onClick={if(extensionCurrent(ext))removing=ext},enabled=extensionCurrent(ext),modifier=Modifier.heightIn(min=48.dp).testTag("uninstall-${ext.listing.name}")){Text("Uninstall",color=muted,fontSize=14.sp,lineHeight=20.sp)}
                             ExtensionAccessButton(store,ext){extensionCurrent(ext)}
+                            ExtensionAiAccessButton(store,ext){extensionCurrent(ext)}
                             OutlinedButton(onClick={if(extensionCurrent(ext)){storeSearch=storeSearch.copy(composition=null);recorded=ext}},enabled=extensionCurrent(ext),
                                 shape=RoundedCornerShape(10.dp),modifier=Modifier.heightIn(min=48.dp).testTag("recorded-tests-${ext.listing.name}")){Text("Recorded tests",fontSize=14.sp,lineHeight=20.sp)}
                         }
@@ -742,8 +745,6 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
                     val unsupported=if(catalog.runtimeReady && command.mode == "view")unsupportedView(catalog.runtimeTree) else null
                     if(!catalog.runtimeReady)CircularProgressIndicator(Modifier.size(30.dp))else if(unsupported==null)Glyph("extension",ink,36)
                     Text(catalog.runtimeStatus,fontSize=16.sp,color=ink,textAlign=TextAlign.Center,modifier=Modifier.padding(top=20.dp).testTag("extension-status"))
-                    if(catalog.runtimeReady && catalog.runtimeNote.isNotEmpty())
-                        Text(catalog.runtimeNote,color=muted,fontSize=13.sp,lineHeight=20.sp,textAlign=TextAlign.Center,modifier=Modifier.padding(top=8.dp).testTag("extension-note"))
                     unsupported?.let {
                         Text("Droidcast cannot show this command’s $it view.",color=muted,fontSize=13.sp,lineHeight=20.sp,textAlign=TextAlign.Center,modifier=Modifier.padding(top=10.dp).testTag("extension-unsupported-view"))
                     }
@@ -793,9 +794,10 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
             "Form"->NativeExtensionForm(root, { liveRoot()?.takeIf { it.optString("type") == "Form" } },
                 { handle, args -> runtime.dispatch(handle, args) },
                 { handle, id, focused, value -> runtime.dispatchFormFocus(handle, id, focused, value) }, formSubmission,
-                { runtime.formFileStorage() }, Modifier.weight(1f))
+                { runtime.formFileStorage() }, detailImages, runtime.forms::edited, runtime.fieldFocus, { if (runtime.fieldFocus == it) runtime.fieldFocus = null }, Modifier.weight(1f))
             else->Text("Unsupported extension view",modifier=Modifier.weight(1f).padding(20.dp))
         }
+        if (pasteCopy==null) ExtensionAiSetupBar(store)
         if (pasteCopy==null && !failed) ExtensionToastBar(catalog.runtimeToast, runtime::runToastAction)
         if (pasteCopy==null && !failed && root?.optString("type") != "Grid") {
         HorizontalDivider(color=line)

@@ -39,7 +39,7 @@ internal object CalcForms {
     fun evaluate(input: String, clock: CalcClock?, explicit: Boolean): Calculation? {
         val source = input.trim()
         if (source.length > 256) return null
-        val typed = source.removePrefix("=").replace('’', '\'').trim().split(spaces).joinToString(" ").removeSuffix("?").trimEnd()
+        val typed = source.removePrefix("=").replace('’', '\'').trim().split(spaces).joinToString(" ").trimEnd('?', ' ')
         val asked = typed.replace(question, "")
         if (asked.isEmpty()) return null
         // A lone word is a search, even when it names a moment.
@@ -50,10 +50,12 @@ internal object CalcForms {
         val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: if (sums) sum() else null else sum() ?: moment(typed)) ?: return null
         val shown = StringBuilder(typed)
         for (at in engine.multiplications) shown[typed.length - asked.length + at] = '×'
-        return Calculation((if (source.startsWith('=')) "= " else "") + shown.replace(times, " × ").trimEnd(), answer.result, "Computed on device", answer.copy, answer.source to answer.target)
+        val question = if (engine.readsText) source.removePrefix("=").trim().trimEnd('?', ' ') else shown.replace(times, " × ").trimEnd()
+        return Calculation((if (source.startsWith('=')) "= " else "") + question, answer.result, "Computed on device", answer.copy, answer.source to answer.target)
     }
 
-    private fun moment(typed: String, clock: CalcClock, explicit: Boolean): CalcAnswer? {
+    private fun moment(written: String, clock: CalcClock, explicit: Boolean): CalcAnswer? {
+        val typed = written.replace('−', '-')
         val asked = typed.replace(question, "").removePrefix("convert ")
         val answer = attempt { CalcDates(clock, explicit).evaluate(asked) } ?: attempt { CalcZones(clock).evaluate(typed) ?: CalcZones(clock).evaluate(asked) } ?: return null
         val result = counted.matchEntire(answer.result)?.let { CalcFormat.grouped(it.groupValues[1]) + it.groupValues[2] } ?: answer.result

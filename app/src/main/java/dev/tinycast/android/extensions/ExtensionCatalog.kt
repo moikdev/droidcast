@@ -102,8 +102,8 @@ class ExtensionCatalog(private val context: Context) {
             runtimeErrorState = value
         }
     var runtimeStatus by mutableStateOf("")
-    /** Droidcast's own words under the status of a finished no-view command. */
-    internal var runtimeNote by mutableStateOf("")
+    /** The running command wanted AI, and no provider is set up. */
+    internal var needsAi by mutableStateOf(false)
     var runtimeReady by mutableStateOf(false)
     var navigationDepth by mutableIntStateOf(1)
     var launchEpoch by mutableIntStateOf(0)
@@ -213,12 +213,13 @@ class ExtensionCatalog(private val context: Context) {
         values.keys().forEach { merged.put(it, values.get(it)) }
         prefs.edit().putString("preferences", merged.toString()).apply(); preferencesEpoch++
     }
-    fun launch(extension: InstalledExtension, command: ExtensionCommand, args: Map<String, String> = emptyMap()) {
+    fun launch(extension: InstalledExtension, command: ExtensionCommand, args: Map<String, String> = emptyMap(), draft: Boolean = false) {
         stopRuntime(Any())
         reviewedText.invalidate(); preparedText = null
-        begin(extension,command,args,Any(),null)
+        begin(extension,command,args,Any(),null,ordinaryLaunchProperties(args, if (draft) access.draftValues(extension.listing.id, command.name) else null))
     }
-    private fun ordinaryLaunchProperties(args: Map<String, String>) = JSONObject().put("arguments", JSONObject(args)).put("launchType", "userInitiated").toString()
+    private fun ordinaryLaunchProperties(args: Map<String, String>, draft: JSONObject? = null) =
+        JSONObject().put("arguments", JSONObject(args)).put("launchType", "userInitiated").put("draftValues", draft).toString()
     private fun begin(extension: InstalledExtension, command: ExtensionCommand, args: Map<String,String>, owner: Any, input: CommandTextInput?,
                       launchProperties: String = ordinaryLaunchProperties(args), handoffDepth: Int = 0) {
         clearPasteCopy()
@@ -227,7 +228,7 @@ class ExtensionCatalog(private val context: Context) {
         commandText?.let(reviewedText::release)
         commandText = input
         invocationLaunchProperties = launchProperties; commandHandoffDepth = handoffDepth
-        running = extension to command; arguments = args.toMap(); runtimeTree = null; runtimeError = null; runtimeToast = null; runtimeNote = ""; runtimeStatus = "Starting extension…"; runtimeReady = false; navigationDepth = 1; launchEpoch++
+        running = extension to command; arguments = args.toMap(); runtimeTree = null; runtimeError = null; runtimeToast = null; needsAi = false; runtimeStatus = "Starting extension…"; runtimeReady = false; navigationDepth = 1; launchEpoch++
     }
     internal fun launchReviewed(extension: InstalledExtension, command: ExtensionCommand, preview: TextInputPreview, needsSetup: Boolean) {
         val target = TextInputTarget(extension.listing.id,command.name)
@@ -262,7 +263,7 @@ class ExtensionCatalog(private val context: Context) {
             }
         } else {
             savePreferences(extension,preferences)
-            launch(extension,command,args)
+            launch(extension,command,args,draft = JSONObject(invocationLaunchProperties).has("draftValues"))
         }
         return true
     }
@@ -387,5 +388,5 @@ class ExtensionCatalog(private val context: Context) {
         runtimeEngineProblem = problem
         return true
     }
-    fun close() { revokeReviewedText(); running = null; runtimeTree = null; runtimeError = null; runtimeToast = null; runtimeNote = ""; runtimeStatus = ""; runtimeReady = false }
+    fun close() { revokeReviewedText(); running = null; runtimeTree = null; runtimeError = null; runtimeToast = null; needsAi = false; runtimeStatus = ""; runtimeReady = false }
 }

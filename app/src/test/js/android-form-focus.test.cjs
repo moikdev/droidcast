@@ -175,17 +175,6 @@ test('throwing and nested dispatch restore their caller context', () => {
   first.onBlur({target: {value: 'outside'}});
   assert.deepEqual(values, ['native first', 'native first', 'outside']);
 });
-test('only a refused AI check is reported, and the environment is otherwise untouched', () => {
-  const f = fixture(), told = [];
-  f.context.AndroidHost.aiRefused = () => told.push('ai');
-  Object.assign(f.api, {AI: {}, BrowserExtension: {}, environment: {commandName: 'owned', canAccess: () => false}});
-  const api = f.load()[0];
-  assert.equal(api.environment, f.load()[0].environment); assert.equal(api.environment.commandName, 'owned');
-  assert.equal(api.environment.canAccess(api.BrowserExtension), false); assert.deepEqual(told, []);
-  assert.equal(api.environment.canAccess(api.AI), false); assert.deepEqual(told, ['ai']);
-  f.api.environment.canAccess = () => true;
-  assert.equal(api.environment.canAccess(api.AI), true); assert.deepEqual(told, ['ai']);
-});
 test('malformed payload cannot retain a previous event value', () => {
   const f = fixture(), api = f.load()[0]; let value;
   const props = api.Form.TextField({id: 'owned', onBlur: event => { value = event.target.value; }});

@@ -18,6 +18,7 @@ A link is the command's ID with its first `:` written as `/`. Commands whose ID 
 | `droidcast://system/wifi` | An Android settings page |
 | `droidcast://app/<package>/<activity>` | An app |
 | `droidcast://links/<id>`, `droidcast://snippets/<id>`, `droidcast://notes/<id>` | A saved item |
+| `droidcast://custom/<id>` | A [custom command](CUSTOM-COMMANDS.md). One that is off opens its review |
 | `droidcast://ext/<extension>/<command>` | An installed extension's command |
 
 The ID stays the same when you rename an item. Saved clips and files have no link: a clip is private text, and a file is granted to Droidcast alone.
@@ -33,7 +34,7 @@ A link may be 32,768 characters long, with 8,192 characters per value and 64 nam
 
 ## Permission
 
-Any app or web page can open a link, so Droidcast asks before it runs a command and shows what will open, with any text. For a snippet it shows the text that would replace your clipboard. For a custom command it shows what the command does, and always asks. Characters that hide or reorder text are spelled out, for example `[U+202E]`.
+Any app or web page can open a link, so Droidcast asks before it runs a command and shows what will open, with any text. For a snippet it shows the text that would replace your clipboard. For a custom command it shows what the command does, and always asks. A line break inside one of its values shows as `↵`, so it cannot pass for another row. Each text is shown up to 2,000 characters. Characters that hide or reorder text are spelled out, for example `[U+202E]`.
 
 - **Always allow** covers one command as it is now, for every app and web page. Android does not reliably say who opened a link, so there is no permission per sender.
 - It ends when the command changes: a snippet's text, a quicklink's address, or an extension's version or definition. It does not notice a change in another snippet that the allowed one refers to.

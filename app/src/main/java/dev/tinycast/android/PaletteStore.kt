@@ -420,12 +420,12 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
 
     fun results(): List<Command> {
         shownAppView?.let { return it.results(query) }
-        // Inside Snippets a first @, #, : or > belongs to the keyword.
-        val prefixKind = if (category == "Snippets") null else when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
+        // Inside Snippets a first @, #, : or > belongs to the keyword, and inside Clips to the text, such as #FF5733.
+        val prefixKind = if (category == "Snippets" || category == "Clips") null else when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
         val q = if (prefixKind != null) query.drop(1).trimStart() else query
         val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Snippets" -> Kind.SNIPPET; CustomCommands.CATEGORY -> Kind.CUSTOM; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }
         fun row(event: MeetingEvent) = CalendarCommands.command(event, calendar.now, calendar.text())
-        val all = (commands() + Agenda.matches(calendar.events, q, calendar.now).map(::row)).filter { filter == null || it.kind == filter }.filter { category != "Pinned" || it.id in pins }
+        val all = (commands() + ExtensionDrafts.rows(extensions) + Agenda.matches(calendar.events, q, calendar.now).map(::row)).filter { filter == null || it.kind == filter }.filter { category != "Pinned" || it.id in pins }
             .filter { it.kind != Kind.CUSTOM || category == CustomCommands.CATEGORY || custom.isEnabled(it.id) }
             .filter { category != "Files" || folderSearch.type == FileSearchType.ALL || it.mimeType?.let(folderSearch.type::acceptsMime) == true }
             .filter { category != "Clips" || clipType.accepts(it) }
@@ -451,7 +451,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.add(Command("web", "Search the web", q, icon = "search", payload = "https://www.google.com/search?q=${android.net.Uri.encode(q)}"))
             if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.addAll(QuicklinkFallbacks.rows(textQuicklinks, q, pins))
         }
-        return if(q.isBlank()) listOfNotNull(calendar.card.takeIf { filter == null && category == "All" }?.let(::row)) + result.sortedWith(compareBy<Command> { if(it.id in pins) 0 else 1 }.thenBy { if(it.id in pins) -1 else it.kind.ordinal }) else result
+        return if(q.isBlank()) listOfNotNull(calendar.card.takeIf { filter == null && category == "All" }?.let(::row)) + result.sortedWith(compareBy<Command> { if(it.id in pins) 0 else if(ExtensionDrafts.isRow(it.id)) 1 else 2 }.thenBy { if(it.id in pins) -1 else it.kind.ordinal }) else result
     }
 
     fun search(value: String) { query = value; selected = 0; widgets.selected = null; syncFileSearch() }
@@ -462,12 +462,12 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         return calculatorSelection(current.getOrNull(selected.coerceIn(0, current.lastIndex.coerceAtLeast(0))))
     }
     fun syncFileSearch() { folderSearch.search(query, category == "Files" || (folderSearch.includeInLauncher && query.isNotBlank() && category in setOf("All", "Pinned"))) }
-    fun openExtension(extension: InstalledExtension, command: ExtensionCommand) {
+    fun openExtension(extension: InstalledExtension, command: ExtensionCommand, draft: Boolean = false) {
         TextReviewOwnership.revoke()
         clearTextReview()
         extensionReturnTo = when (dialog) { "extensions" -> "extensions"; "extension-run", "extension-setup" -> extensionReturnTo; else -> null }
         extensionSetupFromRun = false
-        extensions.launch(extension, command)
+        extensions.launch(extension, command, draft = draft)
         val prefs = extensions.preferences(extension, command)
         val needsSetup = command.definition.optJSONArray("arguments").objects().isNotEmpty() || extension.fields(command).any { it.optBoolean("required") && (!prefs.has(it.getString("name")) || prefs.optString(it.getString("name")).isBlank()) }
         dialog = if (needsSetup) "extension-setup" else "extension-run"
@@ -489,7 +489,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     } }
     fun filter(value: String) { category = value; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
     fun reset() { noteFind.close(); clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; quicklinkArguments.clear(); quicklinkProblem = null; textAction?.stop(); textAction = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
-    fun used(id: String) { if (id.startsWith(MeetingEvent.PREFIX)) return; usage = usage + (id to ((usage[id] ?: 0).coerceAtMost(Int.MAX_VALUE - 1) + 1)); PalettePreferences.write(prefs, "usage", JSONObject(usage).toString()) }
+    fun used(id: String) { if (id.startsWith(MeetingEvent.PREFIX) || ExtensionDrafts.isRow(id)) return; usage = usage + (id to ((usage[id] ?: 0).coerceAtMost(Int.MAX_VALUE - 1) + 1)); PalettePreferences.write(prefs, "usage", JSONObject(usage).toString()) }
     fun togglePin(row: String) { val id = QuicklinkFallbacks.linkId(row); if (id.startsWith(MeetingEvent.PREFIX)) return; pins = if (id in pins) pins - id else pins + id; PalettePreferences.write(prefs, "pins", pins) }
     private fun aliasInUse(id: String?, alias: String, commands: List<Command>, overrides: Map<String, String>): Boolean =
         overrides.any { it.key != id && it.value == alias } ||

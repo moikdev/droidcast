@@ -64,7 +64,7 @@ internal data class ColorValue(val red: Double, val green: Double, val blue: Dou
             val alpha = if (parts.size == 4) channel(parts[3], 1.0) ?: return null else 1.0
             return when (name) {
                 "rgb", "rgba" -> srgb(channel(parts[0], 255.0) ?: return null, channel(parts[1], 255.0) ?: return null, channel(parts[2], 255.0) ?: return null, alpha)
-                "oklch" -> oklch(channel(parts[0], 1.0) ?: return null, (channel(parts[1], 1.0) ?: return null) * if (parts[1].endsWith('%')) .4 else 1.0, angle(parts[2]) ?: return null, alpha)
+                "oklch" -> oklch(channel(parts[0], 1.0) ?: return null, (channel(parts[1], 1.0) ?: return null).coerceAtLeast(0.0) * if (parts[1].endsWith('%')) .4 else 1.0, angle(parts[2]) ?: return null, alpha)
                 else -> hsl(angle(parts[0]) ?: return null, percent(parts[1]) ?: return null, percent(parts[2]) ?: return null, alpha)
             }
         }
