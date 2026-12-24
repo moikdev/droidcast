@@ -17,6 +17,7 @@ import dev.tinycast.android.AiFailure
 import dev.tinycast.android.AiFormat
 import dev.tinycast.android.AiTurn
 import dev.tinycast.android.KeptText
+import dev.tinycast.android.Languages
 import dev.tinycast.android.PaletteFooter
 import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
@@ -47,7 +48,7 @@ internal class ExtensionAiRequest(val id: String, val prompt: String, val creati
         fun parse(a: JSONArray): ExtensionAiRequest {
             val prompt = a.opt(1) as? String
             require(!prompt.isNullOrBlank()) { "AI.ask needs a prompt" }
-            requireSaid(prompt.length <= MAX_PROMPT) { KeptText(R.string.extensions_this_prompt_is_too_long_ai_ask_takes_up_to, "%,d".format(MAX_PROMPT)) }
+            requireSaid(prompt.length <= MAX_PROMPT) { KeptText(R.string.extensions_this_prompt_is_too_long_ai_ask_takes_up_to, Languages.number(MAX_PROMPT)) }
             return ExtensionAiRequest(a.getString(0), prompt, when (val value = a.opt(2)) {
                 is Number -> value.toDouble().takeIf(Double::isFinite)?.coerceIn(0.0, 2.0)
                 is String -> names.indexOf(value).takeIf { it >= 0 }?.div(2.0)
