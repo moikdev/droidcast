@@ -11,7 +11,7 @@ What Droidcast can do with other Android apps and their windows, and what Androi
 - **Show app shortcuts** lists the shortcuts an app publishes and runs the one you choose. Android shares these only with the Home app and the selected digital assistant, so Droidcast must be your assistant. Otherwise it explains this and links to the setting.
 - **Recently used apps** lists apps used in the last 7 days, newest first. It needs Android's usage access, which is off until you turn it on. With access on, recently used apps also come first in the list of apps to open beside. The times are read only when you open one of these two lists, and are not saved or sent.
 - **Show Home screen** leaves every app open and goes to Home.
-- Apps in a work profile appear with Android's own label, such as "Work Contacts", and open in that profile. Their notification settings and uninstall are on their app info page.
+- Apps in a work profile appear with Android's own label, such as "Work Contacts", and open in that profile. Their notification settings and uninstall are on their app info page. They are not in **Recently used apps**, because Android reports use only for Droidcast's own profile. **Restart from first screen** and **Open beside another app…** are not offered for them.
 
 An app that is uninstalled or disabled leaves the list at once. If it disappears between searching and opening, Droidcast says it is no longer available and keeps the palette open.
 
@@ -48,7 +48,9 @@ All 39 commands in Tinycast's `WindowCommand.swift` were checked.
 - Opening two apps together needs Android 12L or later on a device with split screen. On older versions Droidcast says so.
 - On a phone, an app that does not allow resizing cannot be in split screen. Droidcast then opens that app alone. Large screens put it in split screen anyway.
 - Split screen usually opens in a few seconds. If a very busy device has not managed it after a minute, each app opens on its own, the second one in front, and a message says so.
-- Android hides apps in a locked private space, so they are not listed.
+- Apps in a private space are never listed, locked or not. Android shows them only to the Home app.
+- Shortcuts of a work-profile app can be listed only while the profile is turned on and unlocked. Otherwise Droidcast says so.
+- Custom commands can open only apps of your own profile.
 - Device makers can change split screen. Only the emulators below were tested.
 
 ## Evidence
@@ -79,4 +81,4 @@ Captured on Android 16 (API 36) tablet emulators from commit `52991c01`. The pho
 | --- | --- |
 | ![Usage access explained](screenshots/app-switching/tablet-usage-off.png) | ![Work Contacts](screenshots/app-switching/tablet-work-app.png) |
 
-`AppSwitchingDeviceTest` covers returning to an open app, restarting it, missing and disabled apps, usage access given and taken away, the system screens, shortcuts with and without the assistant role, and split screen from Home and over an existing split. Its two split-screen tests also pass at phone size.
+`AppSwitchingDeviceTest` covers returning to an open app, restarting it, missing and disabled apps, usage access given and taken away, the system screens, shortcuts with and without the assistant role, a work-profile copy of an app, and split screen from Home and over an existing split. Its two split-screen tests also pass at phone size.

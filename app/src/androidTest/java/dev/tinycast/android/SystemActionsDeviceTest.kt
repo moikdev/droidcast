@@ -67,11 +67,12 @@ class SystemActionsDeviceTest {
         if (Build.VERSION.SDK_INT < 28) setting("enabled_notification_policy_access_packages", if (on) context.packageName else "null")
         else shell("cmd notification ${if (on) "allow" else "disallow"}_dnd ${context.packageName}")
     }
-    private fun notificationAccess(on: Boolean) {
+    private fun notificationAccess(on: Boolean, listener: String = this.listener) {
         // Android's own list is empty, not missing, once an app is turned off. AndroidX keeps its last answer when the setting is missing.
         if (Build.VERSION.SDK_INT < 28) setting("enabled_notification_listeners", if (on) listener else ":")
         else shell("cmd notification ${if (on) "allow" else "disallow"}_listener $listener")
     }
+    private val nowPlaying get() = MediaAccessService.component(context).flattenToString()
     /** Android 8's shell cannot post, but there an app may post its own without asking. */
     private fun postTwo() {
         if (Build.VERSION.SDK_INT >= 28) { shell("cmd notification post droidcast-one Hello"); shell("cmd notification post droidcast-two Hello"); return }
@@ -104,6 +105,7 @@ class SystemActionsDeviceTest {
             shell("cmd notification set_dnd off")
             doNotDisturbAccess(false)
             notificationAccess(false)
+            notificationAccess(false, nowPlaying)
             if (Build.VERSION.SDK_INT < 28) setting("enabled_notification_listeners", "null")
             setting("enabled_accessibility_services", originalServices)
             setting("accessibility_enabled", originalEnabled)
@@ -166,7 +168,7 @@ class SystemActionsDeviceTest {
 
     @Test fun mediaKeysReachARealPlayerAndSilenceIsNotCalledSuccess() {
         until("nothing else is playing") { !audio.isMusicActive }
-        run(SystemAction.PLAY_PAUSE); says("Nothing started playing. Open a media app first.")
+        run(SystemAction.PLAY_PAUSE); says("No sound on this device yet. If nothing plays, open a media app first.")
         shell("am start -W -n $fixture/dev.tinycast.android.AudioFixtureActivity"); fixtureIs(1, true)
         until("sound") { audio.isMusicActive }
         openPalette()
@@ -252,6 +254,38 @@ class SystemActionsDeviceTest {
         notificationAccess(false); until("removed") { !ActionAccess.NOTIFICATIONS.granted(context) }
         run(SystemAction.DISMISS_NOTIFICATIONS); compose.waitForIdle()
         compose.onNodeWithTag("system-action-enable").assertIsDisplayed()
+    }
+
+    @Test fun nowPlayingsAccessAndThisOneAreAskedForSeparately() {
+        notificationAccess(true, nowPlaying); until("Now Playing access") { MediaAccessService.granted(context) }
+        run(SystemAction.DISMISS_NOTIFICATIONS); compose.waitForIdle()
+        compose.onNodeWithTag("system-action-enable").assertIsDisplayed()
+        notificationAccess(false, nowPlaying); until("removed") { !MediaAccessService.granted(context) }
+        notificationAccess(true); until("access") { ActionAccess.NOTIFICATIONS.granted(context) }
+        assertFalse("Now Playing stays off", MediaAccessService.granted(context))
+    }
+
+    @Test fun aLateResultDoesNotCoverWhatWasOpenedMeanwhile() {
+        until("nothing is playing") { !audio.isMusicActive }
+        run(SystemAction.PLAY_PAUSE)
+        compose.runOnUiThread { store.editing = null; store.dialog = "note" }
+        Thread.sleep(3000); compose.waitForIdle()
+        assertNull(store.message)
+    }
+
+    @Test fun aRecordedShortcutKeepsTheFormThatIsOpen() {
+        val id = SystemAction.VOLUME_UP.id
+        val before = store.shortcutConfiguration.bindings[id]
+        try {
+            level = 3
+            compose.runOnUiThread { store.setShortcut(id, chord); store.discardEditorDraft(); store.editing = null; store.dialog = "snippet" }
+            compose.onNodeWithTag("editor-title").performTextReplacement("Half typed")
+            // As the keyboard service hands it over, which also works while a form is open.
+            instrumentation.runOnMainSync { ShortcutRuntime.dispatch(context, id, chord) }
+            compose.waitUntil(10_000) { level > 3 }
+            compose.waitForIdle()
+            compose.onNodeWithTag("editor-title").assertTextContains("Half typed")
+        } finally { compose.runOnUiThread { store.setShortcut(id, before); store.reset() } }
     }
 
     private val chord = KeyChord(KeyEvent.KEYCODE_U, ShortcutRules.CTRL or ShortcutRules.ALT)
