@@ -104,12 +104,13 @@ private fun LinkCard(content: @Composable ColumnScope.() -> Unit) = Surface(colo
     shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.clipToBounds().padding(12.dp), content = content) }
 
 /** Names what will really open, since a title can say anything. */
-private fun Command.linkDetail(details: String?) = when (kind) {
+private fun Command.linkDetail(details: List<Pair<String, String>>?) = when (kind) {
     Kind.APP -> "Application · ${payload.substringBefore('/')}"
     Kind.LINK -> "Quicklink · ${start(payload)}"
     Kind.SNIPPET -> "Snippet · Copies this text to your clipboard:\n${start(payload)}"
     Kind.EXTENSION -> "Extension · $subtitle"
-    Kind.CUSTOM -> listOfNotNull("Custom command" + if (payload == CustomCommands.OFF) " · Off, so it opens for review" else "", details).joinToString("\n")
+    Kind.CUSTOM -> listOfNotNull("Custom command" + if (payload == CustomCommands.OFF) " · Off, so it opens for review" else "",
+        details?.joinToString("\n") { (label, value) -> "$label: ${start(value)}" }).joinToString("\n")
     else -> kind.label.removeSuffix("s")
 }
 
