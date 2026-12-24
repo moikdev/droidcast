@@ -55,7 +55,8 @@ class PaletteDeviceTest {
         check("editor-body", scroll = true); check("editor-alias", scroll = true)
         // Notes are prose and keep it.
         open("new-note", "Create a note")
-        check("editor-title", scroll = true, autoCorrect = true); check("editor-body", scroll = true, autoCorrect = true)
+        assertFocusedAutoCorrect("the text of a note", true)
+        check("editor-title", autoCorrect = true)
         compose.activityRule.scenario.onActivity { it.store.editing = SavedItem("links:probe", "Docs", "https://example.com/?q={query}"); it.store.dialog = "link-query" }
         check("link-query-field")
         compose.activityRule.scenario.onActivity { it.store.editing = null; it.store.actionCommand = it.store.command("calculator"); it.store.dialog = "alias" }
