@@ -9,12 +9,15 @@ internal object CalcNumberWords {
     private val scales = mapOf("thousand" to 1_000L, "million" to 1_000_000L, "billion" to 1_000_000_000L)
     private val names = (small + tens + "hundred" + scales.keys).joinToString("|", "(?:", ")")
     private val run = Regex("\\b$names(?:(?:[ -]|(?<=hundred|thousand|million|billion) and )$names)*\\b")
+    private val compound = Regex("\\b$names(?:-(?!$names\\b)\\p{L}| gravity\\b)")
 
     /** [query] with its numbers in digits. A digit already there makes it a name more often than a sum, as in `one plus 12`. */
     fun digits(query: String): String? {
         if (query.any(Char::isDigit)) return null
         var valid = true
         val lower = query.lowercase(Locale.ROOT)
+        // `two-half` and `zero gravity` are no sums.
+        if (compound.containsMatchIn(lower)) return null
         return run.replace(lower) { match -> number(match.value.split(' ', '-'))?.toString() ?: "".also { valid = false } }.takeIf { valid && it != lower }
     }
 
