@@ -36,7 +36,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.window.SecureFlagPolicy
@@ -222,7 +221,7 @@ private fun McpServerEditorDialog(mcp: McpManager, form: McpForm, signIn: (McpSe
     }
 
     // The dialog has its own window, which doesn't follow the flag set above.
-    Dialog(onDismissRequest = close, properties = DialogProperties(securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    ScaledDialog(onDismissRequest = close, properties = DialogProperties(securePolicy = if (secure) SecureFlagPolicy.SecureOn else SecureFlagPolicy.Inherit, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val keyboard = LocalSoftwareKeyboardController.current // This window's, not the one behind it.
         val view = LocalView.current
         // Android would move this full-height window below the status bar, and its buttons behind the keyboard.

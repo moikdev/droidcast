@@ -20,15 +20,19 @@ internal object AiDocuments {
     fun isPdf(name: String, type: String?) = name.endsWith(".pdf", true) || AiFiles.isImage(name, null) == null && type == TYPE
 
     /** Why this model can't be sent a PDF, or null. An OpenAI-format server that never implemented the part may bill the upload before refusing it. */
-    fun problem(provider: AiProvider, model: AiModel): String? = when (provider) {
-        AiProvider.OPENAI, AiProvider.ANTHROPIC -> if (model.documents == false) "${model.id} doesn't accept PDF files. Choose another model in AI settings or a preset." else null
+    fun problem(provider: AiProvider, model: AiModel, started: Boolean = false): String? = when (provider) {
+        AiProvider.OPENAI, AiProvider.ANTHROPIC -> if (model.documents == false) refused(model, started) else null
         AiProvider.OPENROUTER -> when (model.documents) {
             true -> null
-            false -> "${model.id} doesn't accept PDF files. Choose another model in AI settings or a preset."
-            null -> "Droidcast doesn't know whether ${model.id} accepts PDF files. Choose it again from the provider's list."
+            false -> refused(model, started)
+            null -> "Droidcast doesn't know whether ${model.id} accepts PDF files. Choose it again from the provider's list" + if (started) ", then start a new chat." else "."
         }
         AiProvider.GEMINI, AiProvider.CUSTOM -> "Droidcast can send PDF files only to OpenAI, Anthropic and OpenRouter. Attach the text or pictures of the pages instead."
     }
+
+    /** A chat that has [started] keeps its model. */
+    private fun refused(model: AiModel, started: Boolean) = if (started) "${model.id} doesn't accept PDF files, and this chat keeps its model. Start a new chat with another one."
+        else "${model.id} doesn't accept PDF files. Choose another model in AI settings or a preset."
 
     /** Refuses a PDF that would take the message over a limit, counting the ones already attached. */
     fun admit(file: AiFile, attached: List<AiFile>) {
