@@ -238,7 +238,8 @@ class Screen:
         self.tap('extension-actions')
         self.tap('inline-menu-search')
         self.type(title)
-        self.tap(lambda node: node.get('text') == title)
+        # The search field shows the typed title too.
+        self.tap(lambda node: node.get('text') == title and not node.get('resource-id', '').endswith('inline-menu-search'))
 
     def install(self, extension):
         self.open()

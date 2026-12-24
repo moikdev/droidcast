@@ -8,7 +8,7 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 | --- | --- | --- |
 | `List` | Sections with titles, icons, text/tag/date/icon accessories, search-bar dropdown with stored choice, controlled `searchText` and `selectedItemId`, automatic pagination, item detail, empty view | Tooltips are spoken by TalkBack but not shown. `quickLook` is ignored. Loading rows show a progress bar, not placeholders |
 | `Grid` | Per-section `columns`, `aspectRatio`, `fit` and `inset`, item accessory icon, dropdown, automatic pagination, empty view | Columns are reduced when a cell would be narrower than 82 dp |
-| `Detail` | CommonMark, tables, images, link titles, math as text, metadata labels, links and tags | A formula with no plain-text form (matrices, unusual macros) shows its TeX source and says so |
+| `Detail` | CommonMark, tables, images, link titles, math as text, metadata labels, links and tags. HTML comments are left out | Other HTML is shown as code. A formula with no plain-text form (matrices, unusual macros) shows its TeX source and says so |
 | `Form` | All eight fields, description title, link accessory, dropdown sections, inline errors, submit blocked while a field has an error | Drafts, `storeValue`, Markdown toolbar, dropdown item icons, and `focus()` from code |
 | `ActionPanel` | Sections, nested submenus with `onOpen`, icons, destructive tint, shortcuts, Ctrl+Enter for the second action or a form's submit, `Action.PickDate` | A submenu's `onSearchTextChange` and `autoFocus` are ignored |
 | `Icon` | Every name in the bundled runtime, drawn with Material Symbols; `Number00`–`Number99` as text | Shapes differ from Raycast's. The two Raycast logos show a neutral apps icon |

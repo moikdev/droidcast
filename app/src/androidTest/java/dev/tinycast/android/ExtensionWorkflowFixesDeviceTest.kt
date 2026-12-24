@@ -61,10 +61,19 @@ class ExtensionWorkflowFixesDeviceTest {
                 const api=require('@raycast/api'),net=require('net');
                 module.exports.default=()=>api.showHUD(['8.8.8.8','256.1.1.1','2001:db8::1','::ffff:1.2.3.4','1:2','example.com','']
                   .map(value=>net.isIP(value)+(net.isIPv4(value)?'a':'')+(net.isIPv6(value)?'b':'')).join(' '));""")
+            // A catalog of 1,900 pictures with ten actions each: one tree is about 6 million characters.
+            File(directory, "large.js").writeText("""
+                const React=require('react'),api=require('@raycast/api'),h=React.createElement;
+                const items=Array.from({length:1900},(_,i)=>i);
+                module.exports.default=()=>{const [n,set]=React.useState(0);
+                  React.useEffect(()=>{if(n<40){const t=setTimeout(()=>set(n+1),50);return()=>clearTimeout(t)}},[n]);
+                  return h(api.Grid,{columns:5},items.map(i=>h(api.Grid.Item,{key:i,id:'item-'+i,title:i?'Family '+i:'Change '+n,content:api.Icon.Star,
+                    actions:h(api.ActionPanel,null,Array.from({length:10},(_,a)=>h(api.Action.CopyToClipboard,{key:a,title:'Copy version '+a+'…',shortcut:{modifiers:['cmd','shift'],key:'abcdefghij'[a]},
+                      content:'https://example.com/'+i+'/'+a+'?'+'text='.repeat(24)})))})))};""")
             File(directory, "package.json").writeText("""{"name":"$ID","preferences":[
                 {"name":"language","type":"dropdown","title":"Language","required":true,"data":[${options(30)}]},
                 {"name":"size","type":"dropdown","title":"Size","required":false,"default":"value-1","data":[${options(3)}]}],
-                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"},{"name":"request","title":"Request","mode":"no-view"},{"name":"address","title":"Address","mode":"no-view"}]}""")
+                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"},{"name":"request","title":"Request","mode":"no-view"},{"name":"address","title":"Address","mode":"no-view"},{"name":"large","title":"Large","mode":"view"}]}""")
             File(directory, ".tinycast-store.json").writeText(StoreExtension(ID, ID, "Workflow fixes", "", "Test", "test", "https://example.com", "", "", 6).json().toString())
         }
         @AfterClass @JvmStatic fun remove() {
@@ -137,6 +146,15 @@ class ExtensionWorkflowFixesDeviceTest {
         compose.waitUntil(30000) { catalog.runtimeReady || catalog.runtimeError != null }
         assertNull(catalog.runtimeError, catalog.runtimeError)
         assertEquals("4a 0 6b 6b 0 0 0", catalog.runtimeStatus)
+    }
+
+    @Test fun aLargeViewThatChangesOftenShowsItsNewestState() {
+        target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
+        open("large")
+        compose.waitUntil(120000) { catalog.runtimeError != null || activeRoot(catalog.runtimeTree)?.nodes("Grid.Item")?.firstOrNull()?.props()?.optString("title") == "Change 40" }
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        android.util.Log.i("LargeView", "tree ${catalog.runtimeTree.toString().length}, heap ${Runtime.getRuntime().run { totalMemory() - freeMemory() } / 1_000_000} of ${Runtime.getRuntime().maxMemory() / 1_000_000}")
+        compose.onNodeWithText("Change 40", useUnmergedTree = true).assertExists()
     }
 
     @Test fun aCommandThatWantsAiSaysWhyItCannotHaveIt() {

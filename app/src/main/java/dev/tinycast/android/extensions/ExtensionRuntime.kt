@@ -17,6 +17,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.ByteArrayInputStream
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 import dev.tinycast.android.Appearance
 import dev.tinycast.android.TextInputProblem
@@ -46,6 +47,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private var popToRoot: Boolean? = null // Whether to also clear the search, once requested.
     private var lastFeedback: String? = null
     private var nextToast = 1
+    // A large view takes megabytes, so trees that a newer one replaced must not wait in a queue.
+    private val newestTree = AtomicReference<String?>()
     private val webSockets = ExtensionWebSockets()
     private val openFiles = ExtensionOpenFiles()
     private val cleanupHandler = Handler(Looper.getMainLooper())
@@ -268,7 +271,10 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private fun quote(s: String) = JSONObject.quote(s)
     private fun post(block: () -> Unit) { if (authorized()) scope.launch { if (authorized()) block() } }
     inner class Bridge {
-        @JavascriptInterface fun render(tree: String) = post { ready(); catalog.runtimeTree = JSONObject(tree); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
+        @JavascriptInterface fun render(tree: String) {
+            if (newestTree.getAndSet(tree) != null) return
+            post { ready(); catalog.runtimeTree = JSONObject(newestTree.getAndSet(null)!!); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
+        }
         @JavascriptInterface fun failed(message: String) = post { fail(message.take(3000)) }
         @JavascriptInterface fun finished() = post { ready(); if(command.mode=="no-view")catalog.releaseText(textContext.owner); catalog.runtimeStatus = if (catalog.runtimeStatus.isBlank() || catalog.runtimeStatus == "Starting extension…") "Command completed" else catalog.runtimeStatus
             if (popToRoot != null) scope.launch {

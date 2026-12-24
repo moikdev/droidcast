@@ -14,7 +14,7 @@ import zoneinfo
 from xml.etree import ElementTree
 
 from store_workflow_cases import SENTINEL, case, device_ms, wait_text
-from store_workflows import WORKING, WorkflowError, check
+from store_workflows import FAILED, WORKING, WorkflowError, check
 
 
 def public(url):
@@ -47,6 +47,20 @@ def copied(screen, title):
     clip = screen.clipboard()
     check(clip != SENTINEL, f'“{title}” did not change the clipboard')
     return clip
+
+
+def scroll(screen, tag):
+    left, top, right, bottom = map(int, re.findall(r'\d+', screen.wait(tag)['bounds']))
+    screen.shell(f'input swipe {(left + right) // 2} {bottom - 60} {(left + right) // 2} {top + 60} 500')
+    time.sleep(.7)
+
+
+def scroll_to(screen, selector):
+    for _ in range(20):
+        if screen.find(selector):
+            return
+        scroll(screen, 'extension-list')
+    raise WorkflowError('the row is not in the list')
 
 
 def address(screen, part, seconds=40):
@@ -138,7 +152,8 @@ def tailwind_classes(screen, extension, command, name):
     start(screen, extension, command)
     screen.wait('extension-row-0', 60)
     screen.enter('extension-search', 'mt-4')
-    screen.wait('.mt-4', 30)
+    screen.wait('.-mt-4', 30)
+    scroll_to(screen, '.mt-4')  # Negative margins come first.
     wait_text(screen, 'margin-top: 1rem;')
     screen.shot(name)
     screen.enter('extension-search', 'line-clamp-3')
@@ -192,9 +207,10 @@ def google_maps(screen, extension, command, name):
     raise WorkflowError(f'no map: {screen.texts()[:20]}')
 
 
-@case('easydict', 'easydict', 'Type “hello” with the default languages: a Chinese translation is listed; copy it')
+@case('easydict', 'easydict', 'Refuse to share the app list. Type “hello” with the default languages: a Chinese translation is listed; copy it')
 def easydict(screen, extension, command, name):
     start(screen, extension, command)
+    screen.tap('Don’t share', 40)  # Droidcast's own question about the list of apps on the device.
     screen.enter('extension-search', 'hello')
     screen.wait(lambda node: '你好' in node.get('text', ''), 60)
     screen.shot(name)
@@ -218,7 +234,7 @@ def explore_snippets(screen, extension, command, name):
     screen.enter('extension-search', 'Shrug')
     screen.wait('Shrug')
     screen.shot(name)
-    clip = copied(screen, 'Copy Text to Clipboard')
+    clip = copied(screen, 'Copy Snippet Text')
     check(clip == expected, f'expected {expected!r}, got {clip!r}')
     return {'status': WORKING, 'observed': clip}
 
@@ -228,7 +244,7 @@ def my_ip(screen, extension, command, name):
     expected = public('https://api.ipify.org').decode().strip()
     start(screen, extension, command)
     screen.wait(lambda node: expected in node.get('text', ''), 40)
-    clip = copied(screen, 'Copy External IP')
+    clip = copied(screen, 'Copy Public IP')
     check(expected in clip, 'the copied address is another one')
     return {'status': WORKING, 'observed': 'The shown and copied address match'}
 
@@ -305,8 +321,10 @@ def cheatsheets(screen, extension, command, name):
     start(screen, extension, command)
     screen.wait('extension-row-0', 40)
     screen.enter('extension-search', 'bash')
-    # Sheets such as bash-array-loop come first.
-    screen.tap(lambda node: node.get('text') == 'bash' and not node.get('resource-id'))
+    sheet = lambda node: node.get('text') == 'bash' and not node.get('resource-id')
+    screen.wait('bash-arrays', 20)
+    scroll_to(screen, sheet)  # Sheets such as bash-array-loop come first.
+    screen.tap(sheet)
     if not screen.find('extension-detail'):
         screen.primary()
     screen.wait('extension-detail', 40)
@@ -318,14 +336,8 @@ def cheatsheets(screen, extension, command, name):
     for _ in range(6):
         if any(line in text for text in screen.texts()):
             return {'status': WORKING, 'observed': 'Headings and code of the bash sheet'}
-        detail(screen)
+        scroll(screen, 'extension-detail')
     raise WorkflowError(f'the example is not shown: {screen.texts()}')
-
-
-def detail(screen):
-    left, top, right, bottom = map(int, re.findall(r'\d+', screen.wait('extension-detail')['bounds']))
-    screen.shell(f'input swipe {(left + right) // 2} {bottom - 60} {(left + right) // 2} {top + 60} 500')
-    time.sleep(.7)
 
 
 @case('curl', 'index', 'Request a public JSON address: status 200 and the same JSON as a separate request; copy the response')
@@ -361,8 +373,10 @@ def google_fonts(screen, extension, command, name):
 @case('ip-geolocation', 'query-ip-geolocation', 'Look up 8.8.8.8, a public DNS server: Google in the United States; copy everything as JSON')
 def ip_geolocation(screen, extension, command, name):
     start(screen, extension, command, {'ipAddress': '8.8.8.8'})
-    wait_text(screen, 'Google', 40)
+    screen.wait(lambda node: 'Google' in node.get('text', '') or node.get('text') == 'Geolocation Service Unavailable', 40)
     screen.shot(name)
+    if screen.find('Geolocation Service Unavailable'):
+        return {'status': FAILED, 'observed': 'The command says “Geolocation Service Unavailable”: its service is http://ip-api.com without encryption, and Droidcast allows only HTTPS'}
     clip = copied(screen, 'Copy All Info')
     data = json.loads(clip)
     check(data['IP'] == '8.8.8.8' and data['Location'].startswith('United States') and data['AS'] == 'AS15169', f'unexpected: {clip!r}')
@@ -396,7 +410,7 @@ def reddit(screen, extension, command, name):
     screen.primary()
     screen.wait('extension-row-1', 60)
     screen.shot(name)
-    clip = copied(screen, 'Copy Link')
+    clip = copied(screen, 'Copy Post URL')
     check(re.match(r'https://(www\.)?reddit\.com/r/\w+/comments/', clip), f'unexpected: {clip!r}')
     return {'status': WORKING, 'observed': 'The copied address is a Reddit post'}
 

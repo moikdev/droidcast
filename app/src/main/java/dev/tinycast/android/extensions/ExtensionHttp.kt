@@ -9,6 +9,7 @@ import java.net.URI
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.FutureTask
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.ThreadPoolExecutor
@@ -27,10 +28,11 @@ internal class ExtensionHttpClient(
     private val deadlineMillis: Long = 45_000,
     private val connect: (URI) -> HttpURLConnection = { it.toURL().openConnection() as HttpURLConnection }
 ) : Closeable {
-    private val workers = pool("extension-http", 4, 32)
+    // Node sends any number of requests at once, and commands ask for one per item of a list.
+    private val workers = pool("extension-http", 8, 256)
     // disconnect() can itself block in a platform implementation. Never call it on
     // the UI thread or deadline scheduler; those threads must remain responsive.
-    private val closers = pool("extension-http-close", 4, 64)
+    private val closers = pool("extension-http-close", 4, 320)
     private val timer = ScheduledThreadPoolExecutor(1) { task -> Thread(task, "extension-http-deadline").apply { isDaemon = true } }
         .apply { removeOnCancelPolicy = true }
     private val cancellations = ConcurrentHashMap.newKeySet<() -> Unit>()
@@ -141,7 +143,9 @@ internal class ExtensionHttpClient(
                         continuation.resumeWith(Result.failure(IOException("Extension request timed out. Try again.")))
                     }
                 }, deadlineMillis, TimeUnit.MILLISECONDS))
-                if (!terminal.get()) workers.execute(task) else stop()
+                if (!terminal.get()) {
+                    try { workers.execute(task) } catch (_: RejectedExecutionException) { throw IOException("Too many requests at once. Try again.") }
+                } else stop()
             } catch (failure: Throwable) {
                 if (terminal.compareAndSet(false, true)) { stop(); continuation.resumeWith(Result.failure(failure)) }
                 cancellations.remove(cancel)
