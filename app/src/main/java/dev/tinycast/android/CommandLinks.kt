@@ -46,7 +46,7 @@ internal data class CommandLink(val target: String? = null, val text: String? = 
         private const val BUILT_IN = "command"
         private val kind = Regex("[a-z][a-z0-9-]*")
         // Files are granted to Droidcast alone, and saved clips are private text rather than commands.
-        private val unlinked = listOf("files:", "clips:", "global:")
+        private val unlinked = listOf("files:", "clips:", "global:", dev.tinycast.android.extensions.ExtensionDrafts.PREFIX)
 
         fun canLink(id: String) = ShortcutRules.targetAllowed(id) && unlinked.none(id::startsWith)
 

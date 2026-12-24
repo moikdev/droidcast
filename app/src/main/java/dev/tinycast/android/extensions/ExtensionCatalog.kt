@@ -207,12 +207,13 @@ class ExtensionCatalog(private val context: Context) {
         values.keys().forEach { merged.put(it, values.get(it)) }
         prefs.edit().putString("preferences", merged.toString()).apply(); preferencesEpoch++
     }
-    fun launch(extension: InstalledExtension, command: ExtensionCommand, args: Map<String, String> = emptyMap()) {
+    fun launch(extension: InstalledExtension, command: ExtensionCommand, args: Map<String, String> = emptyMap(), draft: Boolean = false) {
         stopRuntime(Any())
         reviewedText.invalidate(); preparedText = null
-        begin(extension,command,args,Any(),null)
+        begin(extension,command,args,Any(),null,ordinaryLaunchProperties(args, if (draft) access.draftValues(extension.listing.id, command.name) else null))
     }
-    private fun ordinaryLaunchProperties(args: Map<String, String>) = JSONObject().put("arguments", JSONObject(args)).put("launchType", "userInitiated").toString()
+    private fun ordinaryLaunchProperties(args: Map<String, String>, draft: JSONObject? = null) =
+        JSONObject().put("arguments", JSONObject(args)).put("launchType", "userInitiated").put("draftValues", draft).toString()
     private fun begin(extension: InstalledExtension, command: ExtensionCommand, args: Map<String,String>, owner: Any, input: CommandTextInput?,
                       launchProperties: String = ordinaryLaunchProperties(args), handoffDepth: Int = 0) {
         clearPasteCopy()
@@ -256,7 +257,7 @@ class ExtensionCatalog(private val context: Context) {
             }
         } else {
             savePreferences(extension,preferences)
-            launch(extension,command,args)
+            launch(extension,command,args,draft = JSONObject(invocationLaunchProperties).has("draftValues"))
         }
         return true
     }

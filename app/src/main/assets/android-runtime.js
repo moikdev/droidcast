@@ -47,6 +47,26 @@
   // have received another edit before that asynchronous render is published.
   // Supply only the matching field callback's event-time target.value; retain
   // the original API functions, props, static members and other event data.
+  // Values that fields with storeValue asked to keep, and the draft this run was opened from.
+  let storedValues = {}, draftValues = {};
+  function reviveDate(key, value) {
+    if (value && typeof value === "object" && !Array.isArray(value) &&
+        Object.keys(value).length === 1 && typeof value.$date === "string") {
+      const date = new Date(value.$date);
+      if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid Form date value");
+      return date;
+    }
+    return value;
+  }
+  globalThis.__androidFormStored = encoded => { storedValues = JSON.parse(encoded, reviveDate); };
+  // The generated start() reads its launch props with JSON.parse, which leaves a draft's dates as
+  // text wrappers. Revive that one call; the extension itself never sees the replaced function.
+  globalThis.__androidStart = (...args) => {
+    const parse = JSON.parse;
+    draftValues = parse(args[args.length - 1]).launchProps?.draftValues ?? {};
+    JSON.parse = text => { JSON.parse = parse; return parse(text, reviveDate); };
+    try { return globalThis.__tinycast.start(...args); } finally { JSON.parse = parse; }
+  };
   const fullDayDate = date => !!date && date.getMilliseconds() === 1;
   function nativeField(field, react, kind) {
     if (!nativeFields.has(field)) nativeFields.set(field, new Proxy(field, {
@@ -56,8 +76,13 @@
       },
       apply(target, receiver, args) {
         const props = args[0];
-        const [, publish] = react.useReducer(version => version + 1, 0), edits = react.useRef(0);
+        const [, publish] = react.useReducer(version => version + 1, 0), field = react.useRef(null);
         if (!props || typeof props !== "object") return Reflect.apply(target, receiver, args);
+        // The remembered value replaces only defaultValue, and stays the value reset() returns to.
+        // A draft is newer than the last submission, and a value the extension controls always wins.
+        const kept = () => props.storeValue === true && kind !== "PasswordField" && props.value === undefined &&
+          !Object.hasOwn(draftValues, props.id) && Object.hasOwn(storedValues, props.id);
+        const state = field.current ??= {edits: 0, initial: kept() ? {defaultValue: storedValues[props.id]} : {}};
         // A controlled onChange can intentionally retain its previous value.
         // Publish that decision even without an application state update, so
         // the native optimistic editor can restore the authoritative value.
@@ -65,14 +90,14 @@
         // through it, or for an earlier edit, says it is not the answer yet.
         const change = function (value) {
           try { return typeof props.onChange === "function" ? Reflect.apply(props.onChange, this, [value]) : undefined; }
-          finally { edits.current++; publish(); }
+          finally { state.edits++; publish(); }
         };
         const callback = (kind, original) => typeof original !== "function" ? original : function (event) {
           const current = focusEvent;
           if (!current || current.id !== props.id || current.kind !== kind) return Reflect.apply(original, this, [event]);
           return Reflect.apply(original, this, [{...event, target: {...event?.target, value: current.value}}]);
         };
-        return Reflect.apply(target, receiver, [{...props, __androidEdits: edits.current,
+        return Reflect.apply(target, receiver, [{...props, ...state.initial, __androidEdits: state.edits,
           onChange: change,
           onFocus: callback("focus", props.onFocus), onBlur: callback("blur", props.onBlur)}, ...args.slice(1)]);
       }
@@ -160,6 +185,7 @@
             owner.signature !== ticket.signature || view.errors || typeof owner.action !== "function") {
           ticket.resolve(undefined); continue;
         }
+        if (view.type === "Form") AndroidHost.formSubmitted?.();
         try { ticket.resolve(Reflect.apply(owner.action, undefined, [])); }
         catch (error) { ticket.reject(error); }
       }
@@ -249,15 +275,7 @@
     const previous = focusEvent;
     // Native trees encode Date values; callbacks still receive JavaScript Date.
     // Arrays of tag values/file paths retain their ordered string values.
-    const values = JSON.parse(encodedValue, (key, value) => {
-      if (value && typeof value === "object" && !Array.isArray(value) &&
-          Object.keys(value).length === 1 && typeof value.$date === "string") {
-        const date = new Date(value.$date);
-        if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid Form date value");
-        return date;
-      }
-      return value;
-    });
+    const values = JSON.parse(encodedValue, reviveDate);
     focusEvent = {id, kind, value: values[0]};
     try { return globalThis.__tinycast.dispatch(session, handle, "[]"); }
     finally { focusEvent = previous; }
@@ -340,7 +358,7 @@
     },
     finished: () => AndroidHost.finished(),
     navigationDepthChanged: (id, depth) => AndroidHost.depth(depth),
-    fieldCommand: () => {},
+    fieldCommand: (command, id) => { if (command === "focus") AndroidHost.focusField?.(id); },
     log: (level, message) => { if (level === "error") AndroidHost.log(message); },
     startTimer: (id, delay, repeats) => {
       const tick = () => { if (!repeats) timers.delete(id); globalThis.__tinycast?.fireTimer(id); };

@@ -397,6 +397,7 @@ private fun sectionTitle(command:Command,store:PaletteStore):String = fileSectio
     QuicklinkFallbacks.isRow(command.id) -> QuicklinkFallbacks.title(store.query)
     store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))"Selected folders" else "Recent documents"
     store.query.isBlank() && command.id in store.pins -> "Favorites"
+    store.query.isBlank() && dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id) -> "Drafts"
     store.query.isNotBlank() -> "Results"
     else -> command.kind.label
 }
