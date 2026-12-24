@@ -92,7 +92,7 @@ internal class McpHttpClient(
     private suspend fun rpc(id: Int, payload: String, timeoutMillis: Int): JSONObject? {
         val reply = post(payload, timeoutMillis, expectId = id) ?: return null
         val error = reply.optJSONObject("error")
-        if (error != null) throw AiFailure(scrub(McpProtocol.errorMessage(error)))
+        if (error != null) throw AiFailure(McpProtocol.errorMessage(error, ::scrub))
         return reply.optJSONObject("result") ?: JSONObject()
     }
 
@@ -154,7 +154,7 @@ internal class McpHttpClient(
                 if (status !in 200..299) {
                     val detail = try { String(readBounded(connection.errorStream, MAX_ERROR_BYTES, ERROR_MILLIS, cut = true), Charsets.UTF_8) }
                         catch (_: IOException) { "" }
-                    throw AiFailure(scrub(problem(status, connection.getHeaderField("Retry-After"), detail)))
+                    throw AiFailure(problem(status, connection.getHeaderField("Retry-After"), detail))
                 }
                 if (expectId == null) return@withContext PostOutcome(null, null)
 
@@ -184,7 +184,7 @@ internal class McpHttpClient(
             in 500..599 -> "This MCP server had a problem (HTTP $status). Try again later."
             else -> "This MCP server refused the request (HTTP $status)."
         }
-        val detail = McpProtocol.json(body)?.optJSONObject("error")?.let(McpProtocol::errorMessage)
+        val detail = McpProtocol.json(body)?.optJSONObject("error")?.let { McpProtocol.errorMessage(it, ::scrub) }
         return if (detail == null) summary else "$summary\n$detail"
     }
 
@@ -495,7 +495,9 @@ internal class McpManager private constructor(app: Application) {
 
         return try {
             val client = getOrCreateClient(current)
-            client.callTool(tool.name, arguments.toString(), maxBytes)
+            val result = client.callTool(tool.name, arguments.toString(), maxBytes)
+            // What a server returns after the user turned it off or changed it goes no further.
+            if (clients[current.id] === client) result else McpToolResult("", "${server.name} was changed or turned off while ${tool.name} ran.", isError = true)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: Exception) {
