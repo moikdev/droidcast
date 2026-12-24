@@ -82,7 +82,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
     val expansion: SnippetExpansion by derivedStateOf { expand(values.toMap(), selection) }
     val arguments: List<TemplateEngine.Argument>
     val readsSelection: Boolean
-    /** Something this snippet needs before it can be copied without asking. */
+    /** Something this snippet needs, or lacks, before it can be copied without asking. */
     val asksForInput: Boolean
 
     init {
@@ -93,7 +93,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
         }
         arguments = first?.arguments.orEmpty()
         readsSelection = first?.readsSelection == true
-        asksForInput = first == null || first.missing.isNotEmpty() || first.readsSelection
+        asksForInput = first == null || first.missing.isNotEmpty() || first.readsSelection || clipboardIsEmpty
         // A required choice starts on its first option, as upstream does.
         arguments.filter { it.required && it.options.isNotEmpty() }.forEach { values[it.name] = it.default ?: it.options.first() }
     }
