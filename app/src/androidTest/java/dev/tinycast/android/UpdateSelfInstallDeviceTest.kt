@@ -7,8 +7,6 @@ import android.provider.DocumentsContract
 import android.view.KeyEvent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.text.AnnotatedString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
@@ -270,7 +268,9 @@ class UpdateSelfInstallDeviceTest {
         updateEvidence("self-after-extension", "Extension data survives update")
         compose.onNodeWithTag("extension-back").performClick()
         InstrumentationRegistry.getInstrumentation().runOnMainSync { main.execute(requireNotNull(main.store.command(saved.getString("note")))) }
-        compose.onNodeWithTag("editor-body").performScrollTo().assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(noteBody)))
+        // A saved note opens as formatted text, not as an edit field.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(noteBody, substring = true).fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithText(noteBody, substring = true).assertIsDisplayed()
         updateEvidence("self-after-note", noteBody)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { main.finish() }
     }
