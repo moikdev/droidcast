@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -172,6 +173,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         deletedNotes.purge()
         viewModelScope.launch { extensions.loadInstalled() }
         refreshApps()
+        viewModelScope.launch { snapshotFlow { Languages.shown }.drop(1).collect { refreshApps() } }
     }
     private val stopObservingApps = ProfileApps.observe(application, ::refreshApps)
 
@@ -186,56 +188,56 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 context.packageManager.queryIntentActivities(intent, 0)
                     .filter { it.activityInfo.packageName != context.packageName }
                     .distinctBy { "${it.activityInfo.packageName}/${it.activityInfo.name}" }
-                    .map { Command("app:${it.activityInfo.packageName}/${it.activityInfo.name}", it.loadLabel(context.packageManager).toString(), AppActions.OPEN, Kind.APP, "app", it.activityInfo.packageName, "${it.activityInfo.packageName}/${it.activityInfo.name}") }
-                    .plus(ProfileApps.load(context)).sortedBy { it.title.lowercase() }
+                    .map { Command("app:${it.activityInfo.packageName}/${it.activityInfo.name}", Languages.appName(context, it.activityInfo) { it.loadLabel(context.packageManager) }, AppActions.OPEN, Kind.APP, "app", it.activityInfo.packageName, "${it.activityInfo.packageName}/${it.activityInfo.name}") }
+                    .plus(ProfileApps.load(context)).sortedWith(compareBy(Languages.byName()) { it.title })
             }
             loadingApps = false
         }
     }
 
     private fun catalog(): List<Command> = (listOf(
-        Command("calculator", "Calculator", "Math, units, dates & time zones", icon = "calculator", keywords = "math convert units temperature length weight percentages date time zone", alias = "calc"),
-        Command("emoji", "Search Emoji & Symbols", "Offline emoji, flags and common text symbols", icon = "keyboard", keywords = "emoji smiley face unicode characters picker symbols"),
-        Command("calculator-history", "Calculator history", "Find and copy answers you used before", icon = "calculator", keywords = "math previous results past saved calculations"),
-        Command("define", "Define word", "Look up a word offline, or type define and the word", icon = "book", keywords = "dictionary definition meaning synonym thesaurus lookup"),
-        Command("new-note", "Create a note", "Capture a thought without breaking your flow", icon = "note", keywords = "write markdown new memo", alias = "note"),
-        Command("note-window", "Open the note window", "Write in a separate window beside your other apps", icon = "note", keywords = "floating scratchpad split screen resize companion"),
-        Command("search-notes", "Search notes", "Find a note by its name or text", icon = "note", keywords = "browse list markdown memo"),
-        Command("deleted-notes", "Recently deleted notes", "Restore a note, or erase it now", icon = "trash", keywords = "trash bin recover undelete removed markdown"),
-        Command("import-notes", "Import notes", "Add Markdown and text files to your notes", icon = "folder", keywords = "md markdown txt file open add"),
-        Command("export-notes", "Export all notes", "Save every note as a Markdown file in one ZIP", icon = "folder", keywords = "md markdown zip file share save"),
-        Command("browse-files", "Open a document", "Browse device & connected storage", icon = "folder", keywords = "file document storage picker", alias = "files"),
-        Command("search-files", "Search files", "Search names and paths in folders you choose", icon = "folder", keywords = "file folder filename index find"),
-        Command("search-folders", "Search folders", "Choose, refresh and manage searchable folders", icon = "folder", keywords = "directory scope grant index"),
-        Command(MenuSearch.COMMAND, "Search app actions", "Find and press a control in the app behind Droidcast", icon = "app", keywords = "menu bar items buttons controls frontmost screen"),
-        Command("folder-add", "Add search folder", "Choose a folder with Android's system picker", icon = "folder", keywords = "directory scope choose grant"),
-        Command("new-link", "Create a quicklink", "Turn a website, search or app link into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
-        Command("search-quicklinks", "Search quicklinks", "Find and open your saved links, files and folders", icon = "link", keywords = "url bookmark library browse"),
-        Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),
-        Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
-        Command("open-camera", "Open camera", "See yourself live and take a photo", icon = "camera", keywords = "photo picture selfie webcam mirror capture"),
-        Command("new-custom-command", "Create a custom command", "Open an app, send text or start an Android intent", icon = "terminal", keywords = "automation intent shortcut action new"),
-        Command("search-custom-commands", "Search custom commands", "Run, edit or turn on your saved commands", icon = "terminal", keywords = "automation library browse intent"),
-        Command("save-clip", "Save clipboard", "Keep the text or image you just copied", icon = "clipboard", keywords = "copy paste history save text image picture", alias = "clip"),
-        Command("search-clips", "Search saved clips", "Find text, links, images and colors you saved", icon = "clipboard", keywords = "clipboard history paste image link color browse"),
-        Command("dictate", "Dictate", "Turn speech into text you can edit, copy or save", icon = "microphone", keywords = "dictation voice speech microphone transcribe talk speak"),
-        Command("shortcuts", "Keyboard shortcuts", "Record global and per-command shortcuts", icon = "keyboard", keywords = "help hotkey keys ctrl space global configure bindings", alias = "keys"),
-        Command("widgets", "Manage widgets", "Choose the cards shown above the results", icon = "app", keywords = "cards clock weather memory network now playing row"),
-        Command("settings", "Android settings", "Open device settings", icon = "settings", keywords = "android system device configuration preferences", alias = "settings"),
-        Command("app-settings", "Droidcast preferences", "Global shortcut, privacy & app information", icon = "settings", keywords = "accessibility global keyboard permission setup", alias = "prefs"),
-        Command("check-updates", "Check for Updates", "Find, verify and install a newer Droidcast nightly", icon = "command", keywords = "ota upgrade download version nightly"),
-        Command("backup", "Backup and restore", "Export your collections or preview an import", icon = "folder", keywords = "export import restore json data transfer"),
-        Command("backup-export", "Export Droidcast backup", "Choose categories and save a JSON backup", icon = "folder", keywords = "backup save collections"),
-        Command("backup-import", "Import Droidcast backup", "Preview a backup before applying changes", icon = "folder", keywords = "backup restore collections tinycast raycast rayconfig")
-    ) + aiCommands(ai) + CalendarCommands.catalog() + AppActions.commands() + SystemSettings.commands() + SystemActions.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
+        builtIn("calculator", R.string.calculator, R.string.commands_math_units_dates_time_zones, icon = "calculator", keywords = "math convert units temperature length weight percentages date time zone", alias = "calc"),
+        builtIn("emoji", R.string.commands_search_emoji_symbols, R.string.commands_offline_emoji_flags_and_common_text_symbols, icon = "keyboard", keywords = "emoji smiley face unicode characters picker symbols"),
+        builtIn("calculator-history", R.string.commands_calculator_history, R.string.commands_find_and_copy_answers_you_used_before, icon = "calculator", keywords = "math previous results past saved calculations"),
+        builtIn("define", R.string.commands_define_word, R.string.commands_look_up_a_word_offline_or_type_define_and, icon = "book", keywords = "dictionary definition meaning synonym thesaurus lookup"),
+        builtIn("new-note", R.string.create_a_note, R.string.commands_capture_a_thought_without_breaking_your_flow, icon = "note", keywords = "write markdown new memo", alias = "note"),
+        builtIn("note-window", R.string.commands_open_the_note_window, R.string.commands_write_in_a_separate_window_beside_your_other, icon = "note", keywords = "floating scratchpad split screen resize companion"),
+        builtIn("search-notes", R.string.commands_search_notes, R.string.commands_find_a_note_by_its_name_or_text, icon = "note", keywords = "browse list markdown memo"),
+        builtIn("deleted-notes", R.string.commands_recently_deleted_notes, R.string.commands_restore_a_note_or_erase_it_now, icon = "trash", keywords = "trash bin recover undelete removed markdown"),
+        builtIn("import-notes", R.string.commands_import_notes, R.string.commands_add_markdown_and_text_files_to_your_notes, icon = "folder", keywords = "md markdown txt file open add"),
+        builtIn("export-notes", R.string.commands_export_all_notes, R.string.commands_save_every_note_as_a_markdown_file_in_one, icon = "folder", keywords = "md markdown zip file share save"),
+        builtIn("browse-files", R.string.commands_open_a_document, R.string.commands_browse_device_connected_storage, icon = "folder", keywords = "file document storage picker", alias = "files"),
+        builtIn("search-files", R.string.search_files, R.string.commands_search_names_and_paths_in_folders_you_choose, icon = "folder", keywords = "file folder filename index find"),
+        builtIn("search-folders", R.string.search_folders, R.string.commands_choose_refresh_and_manage_searchable_folders, icon = "folder", keywords = "directory scope grant index"),
+        builtIn(MenuSearch.COMMAND, R.string.commands_search_app_actions, R.string.commands_find_and_press_a_control_in_the_app_behind, icon = "app", keywords = "menu bar items buttons controls frontmost screen"),
+        builtIn("folder-add", R.string.commands_add_search_folder, R.string.commands_choose_a_folder_with_androids_system_picker, icon = "folder", keywords = "directory scope choose grant"),
+        builtIn("new-link", R.string.create_a_quicklink, R.string.commands_turn_a_website_search_or_app_link_into_a, icon = "link", keywords = "url custom bookmark new", alias = "link"),
+        builtIn("search-quicklinks", R.string.commands_search_quicklinks, R.string.commands_find_and_open_your_saved_links_files_and, icon = "link", keywords = "url bookmark library browse"),
+        builtIn("new-snippet", R.string.create_a_snippet, R.string.commands_reusable_text_with_dates_arguments_and_other, icon = "snippet", keywords = "template text expand placeholder new variable"),
+        builtIn("search-snippets", R.string.commands_search_snippets, R.string.commands_find_fill_in_and_copy_your_saved_templates, icon = "snippet", keywords = "template text library browse"),
+        builtIn("open-camera", R.string.commands_open_camera, R.string.commands_see_yourself_live_and_take_a_photo, icon = "camera", keywords = "photo picture selfie webcam mirror capture"),
+        builtIn("new-custom-command", R.string.create_a_custom_command, R.string.commands_open_an_app_send_text_or_start_an_android, icon = "terminal", keywords = "automation intent shortcut action new"),
+        builtIn("search-custom-commands", R.string.commands_search_custom_commands, R.string.commands_run_edit_or_turn_on_your_saved_commands, icon = "terminal", keywords = "automation library browse intent"),
+        builtIn("save-clip", R.string.commands_save_clipboard, R.string.commands_keep_the_text_or_image_you_just_copied, icon = "clipboard", keywords = "copy paste history save text image picture", alias = "clip"),
+        builtIn("search-clips", R.string.commands_search_saved_clips, R.string.commands_find_text_links_images_and_colors_you_saved, icon = "clipboard", keywords = "clipboard history paste image link color browse"),
+        builtIn("dictate", R.string.commands_dictate, R.string.commands_turn_speech_into_text_you_can_edit_copy_or, icon = "microphone", keywords = "dictation voice speech microphone transcribe talk speak"),
+        builtIn("shortcuts", R.string.keyboard_shortcuts, R.string.commands_record_global_and_per_command_shortcuts, icon = "keyboard", keywords = "help hotkey keys ctrl space global configure bindings", alias = "keys"),
+        builtIn("widgets", R.string.commands_manage_widgets, R.string.commands_choose_the_cards_shown_above_the_results, icon = "app", keywords = "cards clock weather memory network now playing row"),
+        builtIn("settings", R.string.commands_android_settings, R.string.commands_open_device_settings, icon = "settings", keywords = "android system device configuration preferences", alias = "settings"),
+        builtIn("app-settings", R.string.commands_droidcast_preferences, R.string.commands_global_shortcut_privacy_app_information, icon = "settings", keywords = "accessibility global keyboard permission setup", alias = "prefs"),
+        builtIn("check-updates", R.string.commands_check_for_updates, R.string.commands_find_verify_and_install_a_newer_droidcast, icon = "command", keywords = "ota upgrade download version nightly"),
+        builtIn("backup", R.string.backup_and_restore, R.string.commands_export_your_collections_or_preview_an_import, icon = "folder", keywords = "export import restore json data transfer"),
+        builtIn("backup-export", R.string.commands_export_droidcast_backup, R.string.commands_choose_categories_and_save_a_json_backup, icon = "folder", keywords = "backup save collections"),
+        builtIn("backup-import", R.string.commands_import_droidcast_backup, R.string.commands_preview_a_backup_before_applying_changes, icon = "folder", keywords = "backup restore collections tinycast raycast rayconfig")
+    ) + aiCommands(ai) + CalendarCommands.catalog() + AppActions.commands() + SystemSettings.commands() + SystemActions.commands() + listOf(builtIn("extensions", R.string.commands_raycast_store, R.string.commands_find_install_manage_extensions, icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extensions.access[extension.listing.id].subtitles[cmd.name] ?: extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
-        notes.map { Command(it.id, NoteTitles.display(it), it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
+        notes.map { Command(it.id, NoteTitles.display(it), it.body.lineSequence().firstOrNull().orEmpty().ifBlank { tr(R.string.commands_empty_note) }, Kind.NOTE, "note", it.body, it.body) } +
         links.map(::quicklinkCommand) +
-        clips.map { Command(it.id, it.title, "${ClipText.type(it.body).rowLabel} · Enter to ${if (PasteIntoApp.active(getApplication())) "paste" else "copy"}", Kind.CLIP, "clipboard", it.body, it.body) } +
+        clips.map { Command(it.id, it.title, "${ClipText.type(it.body).rowLabel} · ${if (PasteIntoApp.active(getApplication())) tr(R.string.commands_enter_to_paste) else tr(R.string.commands_enter_to_copy)}", Kind.CLIP, "clipboard", it.body, it.body) } +
         clipImages.items.map { it.command() } +
-        snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", "${it.alias} ${it.body}".trim(), it.body, keyword = it.alias) } +
+        snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { tr(R.string.commands_empty_snippet) }, Kind.SNIPPET, "snippet", "${it.alias} ${it.body}".trim(), it.body, keyword = it.alias) } +
         custom.commands() +
-        files.map { Command(it.id, it.title, "Recent document · permission granted by you", Kind.FILE, "note", it.title, it.body) } +
+        files.map { Command(it.id, it.title, tr(R.string.commands_recent_document_permission_granted_by_you), Kind.FILE, "note", it.title, it.body) } +
         folderSearch.matches.map { it.command() } + folderSearch.retainedCommands(pins + aliases.keys)
     ).distinctBy { it.id }
     fun commands(): List<Command> = catalog().map { it.copy(alias = aliases[it.id] ?: it.alias) }
@@ -243,25 +245,25 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     fun configurationCommands(): List<Command> = (commands() + folderSearch.configurationCommands().map { it.copy(alias = aliases[it.id] ?: it.alias) }).distinctBy { it.id }
     fun command(id: String): Command? = commands().firstOrNull { it.id == id } ?: folderSearch.command(id)?.let { it.copy(alias = aliases[id].orEmpty()) }
 
-    fun shortcutTitle(id: String): String = if (id == ShortcutRules.PALETTE) "Show or hide Droidcast" else command(id)?.title ?: "Unavailable command · $id"
+    fun shortcutTitle(id: String): String = if (id == ShortcutRules.PALETTE) tr(R.string.commands_show_or_hide_droidcast) else command(id)?.title ?: tr(R.string.commands_unavailable_command, id)
     private fun saveShortcuts(configuration: ShortcutConfiguration) {
         ShortcutRules.validate(configuration)
         PalettePreferences.write(prefs, "shortcuts", ShortcutCodec.encode(configuration).toString())
         shortcutConfiguration = configuration; shortcutError = null
     }
     fun setShortcut(target: String, chord: KeyChord?) {
-        require(!backupBusy) { "Wait for backup to finish" }
-        require(target == ShortcutRules.PALETTE || target in shortcutConfiguration.bindings || command(target) != null) { "Command is unavailable" }
+        require(!backupBusy) { tr(R.string.commands_wait_for_backup_to_finish) }
+        require(target == ShortcutRules.PALETTE || target in shortcutConfiguration.bindings || command(target) != null) { tr(R.string.commands_command_is_unavailable) }
         if (chord != null) {
             require(ShortcutRules.error(chord) == null) { ShortcutRules.error(chord)!! }
             val owner = shortcutConfiguration.bindings.entries.firstOrNull { it.key != target && ShortcutRules.overlaps(it.value, chord) }?.key
-            require(owner == null) { "Already assigned to ${shortcutTitle(owner!!)}" }
+            require(owner == null) { tr(R.string.commands_already_assigned_to, shortcutTitle(owner!!)) }
         }
         saveShortcuts(ShortcutConfiguration(if (chord == null) shortcutConfiguration.bindings - target else shortcutConfiguration.bindings + (target to chord)))
     }
     fun resetShortcuts() { require(!backupBusy); saveShortcuts(ShortcutConfiguration()) }
     fun beginShortcutRecording(target: String) {
-        require(target == ShortcutRules.PALETTE || target in shortcutConfiguration.bindings || command(target) != null) { "Command is unavailable" }
+        require(target == ShortcutRules.PALETTE || target in shortcutConfiguration.bindings || command(target) != null) { tr(R.string.commands_command_is_unavailable) }
         modifierRecorder.clear()
         recordingTarget = target; recordingCandidate = shortcutConfiguration.bindings[target]
         recordingTap = recordingCandidate?.takeIf { it.trigger == ShortcutTrigger.DOUBLE_TAP }; recordingError = null
@@ -279,7 +281,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         recordingTap = chord.takeIf { it.trigger == ShortcutTrigger.DOUBLE_TAP }
         val error = ShortcutRules.error(chord)
         val owner = shortcutConfiguration.bindings.entries.firstOrNull { it.key != target && ShortcutRules.overlaps(it.value, chord) }?.key
-        recordingError = error ?: owner?.let { "Already assigned to ${shortcutTitle(it)}" }
+        recordingError = error ?: owner?.let { tr(R.string.commands_already_assigned_to, shortcutTitle(it)) }
         recordingCandidate = if (recordingError == null) chord else null
     }
     fun observeRecordingKey(input: ShortcutEngine.Input) {
@@ -314,7 +316,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     fun discardImport() { if (!backupBusy) { backupDocument = null; backupError = null; lockedImport = null; dialog = "backup" } }
     fun cancelImport() {
         val job = importJob ?: return
-        job.cancel(); lockedImport = null; dialog = "backup"; message = "Import cancelled"
+        job.cancel(); lockedImport = null; dialog = "backup"; message = tr(R.string.commands_import_cancelled)
     }
     fun prepareExport(ready: () -> Unit) {
         if (backupBusy) return
@@ -324,28 +326,28 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try { pendingExport = withContext(Dispatchers.IO) { BackupCodec.encode(snapshot, selected) }; ready() }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { backupError = e.message ?: "Could not prepare backup" }
+            catch (e: Exception) { backupError = e.message ?: tr(R.string.commands_could_not_prepare_backup) }
             finally { backupBusy = false }
         }
     }
     fun writeExport(uri: android.net.Uri?) {
         val text = pendingExport; pendingExport = null
-        if (uri == null) { message = "Export cancelled"; return }
-        if (text == null) { backupError = "Export expired. Please try again."; return }
+        if (uri == null) { message = tr(R.string.commands_export_cancelled); return }
+        if (text == null) { backupError = tr(R.string.commands_export_expired_please_try_again); return }
         backupBusy = true; backupError = null
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    requireNotNull(getApplication<Application>().contentResolver.openOutputStream(uri, "wt")) { "Cannot write this document" }.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                    requireNotNull(getApplication<Application>().contentResolver.openOutputStream(uri, "wt")) { tr(R.string.commands_cannot_write_this_document) }.use { it.write(text.toByteArray(Charsets.UTF_8)) }
                 }
-                message = "Backup exported"
+                message = tr(R.string.commands_backup_exported)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { backupError = e.message ?: "Could not export backup" }
+            catch (e: Exception) { backupError = e.message ?: tr(R.string.commands_could_not_export_backup) }
             finally { backupBusy = false }
         }
     }
     fun readBackup(uri: android.net.Uri?, password: String? = null) {
-        if (uri == null) { message = "Import cancelled"; return }
+        if (uri == null) { message = tr(R.string.commands_import_cancelled); return }
         if (backupBusy) return
         // The new operation replaces prior feedback, which could cover preview controls.
         message = null
@@ -354,20 +356,20 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         importJob = viewModelScope.launch {
             try {
                 val document = kotlinx.coroutines.runInterruptible(Dispatchers.IO) {
-                    requireNotNull(getApplication<Application>().contentResolver.openInputStream(uri)) { "Cannot read this document" }
+                    requireNotNull(getApplication<Application>().contentResolver.openInputStream(uri)) { tr(R.string.commands_cannot_read_this_document) }
                         .use { ForeignImport(ForeignImport::validateForBackup, aliasOwners::get).read(it, password, BackupCodec::read) }
                 }
                 lockedImport = null; backupDocument = document; restoreCategories = document.categories; restorePolicy = RestorePolicy.MERGE; dialog = "backup-preview"
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: PasswordNeeded) { lockedImport = uri; backupError = e.message; dialog = "backup-password" }
-            catch (e: Exception) { lockedImport = null; backupError = e.message ?: "Could not read backup"; dialog = "backup" }
+            catch (e: Exception) { lockedImport = null; backupError = e.message ?: tr(R.string.commands_could_not_read_backup); dialog = "backup" }
             finally { backupBusy = false; importJob = null }
         }
     }
     fun applyBackup() {
         if (backupBusy) return
         if (PalettePreferences.restoring) {
-            backupError = "A backup is being applied in another window. Try again when it finishes."
+            backupError = tr(R.string.commands_a_backup_is_being_applied_in_another_window)
             return
         }
         noteDrafts.flush()
@@ -402,7 +404,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 if (!PalettePreferences.restore(prefs, changes)) {
-                    backupError = "Could not save the backup. Check available storage and try again."
+                    backupError = tr(R.string.commands_could_not_save_the_backup_check_available)
                     return@launch
                 }
                 backupDocument = null; dialog = "backup"; selected = 0
@@ -415,7 +417,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    internal val calculations = CalculatorMemo { CalcClock(java.time.ZonedDateTime.now(), java.util.Locale.getDefault(), android.text.format.DateFormat.is24HourFormat(getApplication())) }
+    internal val calculations = CalculatorMemo { CalcClock(java.time.ZonedDateTime.now(), Languages.device.first(), android.text.format.DateFormat.is24HourFormat(getApplication())) }
     internal var appView by mutableStateOf<AppView?>(null); private set
     internal fun showAppView(view: AppView) { appView = view; dialog = null; actionCommand = null; filter(view.title) }
     internal val shownAppView get() = appView?.takeIf { it.title == category }
@@ -443,14 +445,14 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             all.firstOrNull { it.id == "define" }?.let { define ->
                 val term = wordToDefine(q, define.alias) ?: return@let
                 result.removeAll { it.id == define.id }
-                result.add(0, define.copy(title = "Define “$term”", payload = term))
+                result.add(0, define.copy(title = tr(R.string.commands_define, term), payload = term))
             }
             val word = q.substringBefore(' ')
             all.firstOrNull { it.kind == Kind.LINK && it.alias.isNotBlank() && it.alias.equals(word, true) && q.contains(' ') }?.let {
                 result.removeAll { c -> c.id == it.id }
-                result.add(0, it.copy(subtitle = "Search for ${q.substringAfter(' ')}", payload = it.payload.replace("{query}", android.net.Uri.encode(q.substringAfter(' '))), argument = q.substringAfter(' ')))
+                result.add(0, it.copy(subtitle = tr(R.string.commands_search_for, q.substringAfter(' ')), payload = it.payload.replace("{query}", android.net.Uri.encode(q.substringAfter(' '))), argument = q.substringAfter(' ')))
             }
-            if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.add(Command("web", "Search the web", q, icon = "search", payload = "https://www.google.com/search?q=${android.net.Uri.encode(q)}"))
+            if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.add(Command("web", tr(R.string.commands_search_the_web), q, icon = "search", payload = "https://www.google.com/search?q=${android.net.Uri.encode(q)}"))
             if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.addAll(QuicklinkFallbacks.rows(textQuicklinks, q, pins))
         }
         return if(q.isBlank()) listOfNotNull(calendar.card.takeIf { filter == null && category == "All" }?.let(::row)) + result.sortedWith(compareBy<Command> { if(it.id in pins) 0 else if(ExtensionDrafts.isRow(it.id)) 1 else 2 }.thenBy { if(it.id in pins) -1 else it.kind.ordinal }) else result
@@ -475,19 +477,19 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         dialog = if (needsSetup) "extension-setup" else "extension-run"
     }
     fun installExtension(listing: StoreExtension) { viewModelScope.launch {
-        try { extensions.install(listing); message = "${listing.title} installed" }
+        try { extensions.install(listing); message = tr(R.string.commands_installed, listing.title) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Throwable) { extensions.error = e.message ?: "Installation failed" }
+        catch (e: Throwable) { extensions.error = e.message ?: tr(R.string.commands_installation_failed) }
     } }
     fun uninstallExtension(extension: InstalledExtension) { viewModelScope.launch {
         try { extensions.uninstall(extension) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Throwable) { extensions.error = e.message ?: "Uninstallation failed" }
+        catch (e: Throwable) { extensions.error = e.message ?: tr(R.string.commands_uninstallation_failed) }
     } }
     internal fun resetExtensionAccess(extension: InstalledExtension) { viewModelScope.launch {
-        try { extensions.access.reset(extension.listing.id); message = "${extension.listing.title} is signed out and must ask again" }
+        try { extensions.access.reset(extension.listing.id); message = tr(R.string.commands_is_signed_out_and_must_ask_again, extension.listing.title) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { extensions.error = "Could not sign out of ${extension.listing.title}. Try again." }
+        catch (_: Exception) { extensions.error = tr(R.string.commands_could_not_sign_out_of_try_again, extension.listing.title) }
     } }
     fun filter(value: String) { category = value; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
     fun reset() { noteFind.close(); clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; quicklinkArguments.clear(); quicklinkProblem = null; textAction?.stop(); textAction = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
@@ -499,23 +501,23 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
 
     fun setAlias(id: String, value: String) {
         val alias = value.trim().lowercase()
-        require(alias.isEmpty() || Regex("[a-z][a-z0-9_-]{0,23}").matches(alias)) { "Use one word: letters, numbers, _ or -" }
-        require(alias.isEmpty() || !aliasInUse(id, alias, catalog(), aliases)) { "That alias is already in use" }
+        require(alias.isEmpty() || Regex("[a-z][a-z0-9_-]{0,23}").matches(alias)) { tr(R.string.commands_use_one_word_letters_numbers_or) }
+        require(alias.isEmpty() || !aliasInUse(id, alias, catalog(), aliases)) { tr(R.string.commands_that_alias_is_already_in_use) }
         aliases = aliases + (id to alias)
         PalettePreferences.write(prefs, "aliases", JSONObject(aliases).toString())
     }
 
     internal fun saveEditor(draft: PaletteEditorDraft) {
-        require(ownsEditorDraft(draft)) { "Reopen this editor to save your changes" }
+        require(ownsEditorDraft(draft)) { tr(R.string.commands_reopen_this_editor_to_save_your_changes) }
         val kind = when (draft.identity.kind) { "note" -> "notes"; "link" -> "links"; "snippet" -> "snippets"; else -> "clips" }
         val id = draft.identity.item?.takeIf { it.isNotEmpty() }
         var alias: String? = draft.alias
         if (kind == "links" && id != null) {
-            val link = requireNotNull(links.find { it.id == id }) { "This quicklink was removed" }
+            val link = requireNotNull(links.find { it.id == id }) { tr(R.string.commands_this_quicklink_was_removed) }
             val currentAlias = aliases[id] ?: link.alias
             if (draft.alias == draft.initialAlias) alias = null
             else require(currentAlias == draft.initialAlias || currentAlias == draft.alias) {
-                "The alias changed in Settings. Reopen the quicklink to edit it."
+                tr(R.string.commands_the_alias_changed_in_settings_reopen_the)
             }
         }
         val saved = saveItem(kind, draft.title, draft.quicklink?.body(draft.body) ?: draft.body, alias, id)
@@ -525,7 +527,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     private fun quicklinkFileSaved(id: String, uri: String?) {
         if (uri != null) {
             quicklinkFiles.put(links.first { it.id == id }, uri)
-            acquireRecentDocumentGrant(android.net.Uri.parse(uri), "Access to this item could not be saved. Edit the quicklink and choose it again.")
+            acquireRecentDocumentGrant(android.net.Uri.parse(uri), tr(R.string.commands_access_to_this_item_could_not_be_saved_edit))
         }
         RecentDocumentGrants.referencesChanged()
         retryRecentDocumentCleanup()
@@ -537,7 +539,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         val item = links.firstOrNull { it.id == id } ?: return
         val copy = save("links", "${item.title} copy", item.body)
         quicklinkFiles.address(item)?.let { quicklinkFiles.put(links.first { it.id == copy }, it) }
-        message = "Quicklink duplicated"
+        message = tr(R.string.commands_quicklink_duplicated)
     }
 
     fun save(kind: String, title: String, body: String, alias: String = "", id: String? = null): String =
@@ -547,15 +549,15 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         // An untouched alias in an existing link editor preserves both portable fields.
         val embeddedAlias = alias?.trim() ?: links.first { it.id == id }.alias
         val item = SavedItem(id ?: "$kind:${UUID.randomUUID()}", title.trim(), body, embeddedAlias)
-        require(item.title.isNotEmpty()) { "Give it a name first" }
+        require(item.title.isNotEmpty()) { tr(R.string.commands_give_it_a_name_first) }
         if (kind == "links") {
             LinkTarget.parse(body)
             if (alias != null && alias.isNotBlank()) {
-                require(Regex("[a-z][a-z0-9_-]{0,23}").matches(alias)) { "Alias must be one lowercase word" }
+                require(Regex("[a-z][a-z0-9_-]{0,23}").matches(alias)) { tr(R.string.commands_alias_must_be_one_lowercase_word) }
                 val commands = catalog()
-                require(!aliasInUse(id, alias, commands, aliases)) { "That alias is already in use" }
+                require(!aliasInUse(id, alias, commands, aliases)) { tr(R.string.commands_that_alias_is_already_in_use) }
                 PalettePreferences.rollbackAliases?.let { rollback ->
-                    require(!aliasInUse(id, alias, commands, rollback)) { "That alias is in use until the backup finishes" }
+                    require(!aliasInUse(id, alias, commands, rollback)) { tr(R.string.commands_that_alias_is_in_use_until_the_backup) }
                 }
             }
         }
@@ -564,8 +566,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (kind == "notes") NoteRules.validate(item, notes)
         val old = when (kind) { "notes" -> notes; "links" -> links; "clips" -> clips; "snippets" -> snippets; else -> read("files") }
         val next = listOf(item) + old.filter { it.id != item.id }
-        if (kind == "clips") require(next.size <= ClipText.MAX_COUNT) { "Delete a saved clip first. Droidcast keeps up to ${ClipText.MAX_COUNT}." }
-        if (kind == "snippets") require(next.size <= SnippetRules.MAX_COUNT) { "Delete a snippet first. Droidcast keeps up to ${SnippetRules.MAX_COUNT}." }
+        if (kind == "clips") require(next.size <= ClipText.MAX_COUNT) { tr(R.string.commands_delete_a_saved_clip_first_droidcast_keeps_up, ClipText.MAX_COUNT) }
+        if (kind == "snippets") require(next.size <= SnippetRules.MAX_COUNT) { tr(R.string.commands_delete_a_snippet_first_droidcast_keeps_up_to, SnippetRules.MAX_COUNT) }
         if (kind == "links" && alias != null) {
             PalettePreferences.writeLinkAlias(prefs, encodeItems(next), aliases, item.id)
         } else write(kind, next)
@@ -582,7 +584,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             if (next.size == old.size) return@forEach
             write(key, next)
             if (key == "files") {
-                message = "Removed from recent files. Your original file was kept."
+                message = tr(R.string.commands_removed_from_recent_files_your_original_file)
                 retryRecentDocumentCleanup()
             }
             if (key == "links") { RecentDocumentGrants.referencesChanged(); retryRecentDocumentCleanup() }
@@ -594,7 +596,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (id in shortcutConfiguration.bindings) saveShortcuts(ShortcutConfiguration(shortcutConfiguration.bindings - id))
         selected = 0
     }
-    internal fun acquireRecentDocumentGrant(uri: android.net.Uri, failure: String = "Document access could not be saved. Choose the document again to retry.") {
+    internal fun acquireRecentDocumentGrant(uri: android.net.Uri, failure: String = tr(R.string.commands_document_access_could_not_be_saved_choose)) {
         viewModelScope.launch {
             try { recentDocumentGrants.acquire(uri) }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
@@ -605,7 +607,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try { recentDocumentGrants.releaseUnused() }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { message = "Document permission cleanup is pending. Reopen Droidcast to retry." }
+            catch (_: Exception) { message = tr(R.string.commands_document_permission_cleanup_is_pending) }
         }
     }
     private fun read(key: String): List<SavedItem> = if (key == NoteStorage.KEY) NoteStorage.readOrNull(prefs).orEmpty() else runCatching {

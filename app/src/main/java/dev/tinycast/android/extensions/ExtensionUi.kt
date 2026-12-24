@@ -450,7 +450,7 @@ private fun CommandSetup(store:PaletteStore,extension:InstalledExtension,command
                                         menuOwner = null
                                         if (current) change(option.value)
                                     }
-                                }, title = label, searchable = options.size > LONG_CHOICE_LIST, noun = "options")
+                                }, title = label, searchable = options.size > LONG_CHOICE_LIST, list = MenuList.OPTIONS)
                             }
                             if (options.isEmpty()) Text("No choices available", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
                         }

@@ -24,7 +24,7 @@ internal object QuicklinkFallbacks {
     fun title(query: String): String {
         val text = query.trim()
         val shown = if (text.length <= TITLE_LIMIT) text else "${text.take(TITLE_LIMIT / 2)}…${text.takeLast(TITLE_LIMIT / 2 - 1)}"
-        return "Use “$shown” with…"
+        return tr(R.string.launcher_use_with, shown)
     }
 }
 

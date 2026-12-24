@@ -57,8 +57,8 @@ internal fun editCustomCommand(store: PaletteStore, item: SavedItem?) {
 internal fun customCommandActions(store: PaletteStore, command: Command): List<Pair<String, () -> Unit>> {
     val item = store.custom.items.firstOrNull { it.id == command.id } ?: return emptyList()
     return buildList {
-        add("Edit custom command" to { editCustomCommand(store, item) })
-        if (store.custom.isEnabled(item.id)) add("Turn off command" to { store.custom.disable(item.id); store.message = "Turned off. Find it in Search custom commands." })
+        add(tr(R.string.launcher_edit_custom_command) to { editCustomCommand(store, item) })
+        if (store.custom.isEnabled(item.id)) add(tr(R.string.launcher_turn_off_command) to { store.custom.disable(item.id); store.message = tr(R.string.launcher_turned_off_find_it_in_search_custom_commands) })
     }
 }
 

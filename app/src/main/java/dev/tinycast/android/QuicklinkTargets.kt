@@ -125,8 +125,8 @@ internal fun quicklinkActions(store: PaletteStore, command: Command, run: (Comma
     if (command.kind != Kind.LINK) return emptyList()
     val app = QuicklinkFile.parse(command.payload).let { if (it != null) it.app else QuicklinkApps.split(command.payload).second }
     return listOfNotNull(
-        if (app == null) null else QuicklinkAction("Open with default app", "Ctrl Enter") {
+        if (app == null) null else QuicklinkAction(tr(R.string.launcher_open_with_default_app), "Ctrl Enter") {
             run(Command("link-default-app", command.title, "", payload = command.id, argument = command.argument))
         },
-        QuicklinkAction("Duplicate quicklink", "") { store.duplicateQuicklink(command.id) })
+        QuicklinkAction(tr(R.string.launcher_duplicate_quicklink), "") { store.duplicateQuicklink(command.id) })
 }

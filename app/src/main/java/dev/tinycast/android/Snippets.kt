@@ -140,7 +140,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
 
     companion object {
         fun capture(context: Context, clips: List<SavedItem>): Capture {
-            val locale = context.resources.configuration.locales[0]
+            val locale = Languages.device.first()
             // The clipboard is read later, and the session must not keep the activity alive until then.
             val application = context.applicationContext
             val hours = if (DateFormat.is24HourFormat(context)) "Hm" else "hma"

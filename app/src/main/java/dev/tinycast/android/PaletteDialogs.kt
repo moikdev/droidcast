@@ -72,55 +72,58 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
         "define" -> DictionaryScreen(store.dictionary, run, copy, close)
         "camera" -> CameraScreen(store.camera, { store.message = it }, close)
         "dictate" -> DictationScreen(store, copy, close)
-        "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
-            Text("IN DROIDCAST", color = ink, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 8.dp))
-            listOf("Focus search" to "Ctrl + L", "Open actions" to "Ctrl + K", "Navigate results" to "↑ / ↓", "Run selected command" to "Enter", "Pin / unpin selected" to "Ctrl + D", "Create a note" to "Ctrl + N", "Switch category" to "Ctrl + 1…8", "Save an editor" to "Ctrl + S / Ctrl + Enter", "Clear, go back, dismiss" to "Esc").forEach { ShortcutRow(it.first, it.second) }
+        "shortcut-help" -> Shell(tr(R.string.launcher_keyboard_shortcut_help), tr(R.string.launcher_less_reaching_more_doing), close) {
+            Text(tr(R.string.launcher_in_droidcast), color = ink, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 8.dp))
+            listOf(tr(R.string.launcher_focus_search) to "Ctrl + L", tr(R.string.open_actions) to "Ctrl + K", tr(R.string.launcher_navigate_results) to "↑ / ↓", tr(R.string.launcher_run_selected_command) to "Enter", tr(R.string.launcher_pin_unpin_selected) to "Ctrl + D", tr(R.string.create_a_note) to "Ctrl + N", tr(R.string.launcher_switch_category) to "Ctrl + 1…8", tr(R.string.launcher_save_an_editor) to "Ctrl + S / Ctrl + Enter", tr(R.string.launcher_clear_go_back_dismiss) to "Esc").forEach { ShortcutRow(it.first, it.second) }
             HorizontalDivider(color = line, modifier = Modifier.padding(vertical = 14.dp))
-            ShortcutRow("Show or hide from another app", store.shortcutConfiguration.bindings[ShortcutRules.PALETTE]?.label() ?: "Not assigned")
-            Text(if (globalEnabled) "Android approval is enabled. Check service connection in Settings → General." else "Enable the optional keyboard service in Preferences for the global shortcut.", color = muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 10.dp))
-            Spacer(Modifier.height(16.dp)); Button(onClick = close, modifier = Modifier.fillMaxWidth()) { Text("Got it") }
+            ShortcutRow(tr(R.string.launcher_show_or_hide_from_another_app), store.shortcutConfiguration.bindings[ShortcutRules.PALETTE]?.label() ?: tr(R.string.not_assigned))
+            Text(if (globalEnabled) tr(R.string.launcher_android_approval_is_enabled_check_service) else tr(R.string.launcher_enable_the_optional_keyboard_service_in), color = muted, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 10.dp))
+            Spacer(Modifier.height(16.dp)); Button(onClick = close, modifier = Modifier.fillMaxWidth()) { Text(tr(R.string.launcher_got_it)) }
         }
-        "preferences" -> Shell("Preferences", "Droidcast · ${BuildConfig.VERSION_NAME}", close) {
-            Row(verticalAlignment = Alignment.CenterVertically) { Glyph("keyboard", ink, 26); Spacer(Modifier.width(12.dp)); Column { Text("Global keyboard shortcuts", fontSize = 16.sp, fontWeight = FontWeight.Medium); Text(if (globalEnabled) "Android approval enabled" else "Optional keyboard service", color = ink, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) } }
-            Text("Open the palette and run assigned commands from another app with your hardware keyboard. Android requires you to enable the Droidcast keyboard shortcut accessibility service.", color = muted, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 18.dp))
-            Text("The service filters your configured key combinations. It does not retrieve screen content or save keystrokes. You can turn it off in Android settings at any time.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
-            TextButton(onClick = { store.dialog = "shortcut-settings" }) { Text("Configure keyboard shortcuts") }
-            Button(onClick = enableGlobal, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).testTag("enable-global")) { Text(if (globalEnabled) "Manage keyboard service" else "Open accessibility settings") }
+        "preferences" -> Shell(tr(R.string.preferences), "Droidcast · ${BuildConfig.VERSION_NAME}", close) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Glyph("keyboard", ink, 26); Spacer(Modifier.width(12.dp)); Column { Text(tr(R.string.launcher_global_keyboard_shortcuts), fontSize = 16.sp, fontWeight = FontWeight.Medium); Text(if (globalEnabled) tr(R.string.launcher_android_approval_enabled) else tr(R.string.launcher_optional_keyboard_service), color = ink, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) } }
+            Text(tr(R.string.launcher_open_the_palette_and_run_assigned_commands), color = muted, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 18.dp))
+            Text(tr(R.string.launcher_the_service_filters_your_configured_key), color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
+            TextButton(onClick = { store.dialog = "shortcut-settings" }) { Text(tr(R.string.launcher_configure_keyboard_shortcuts)) }
+            Button(onClick = enableGlobal, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).testTag("enable-global")) { Text(if (globalEnabled) tr(R.string.launcher_manage_keyboard_service) else tr(R.string.open_accessibility_settings)) }
             HorizontalDivider(color = line, modifier = Modifier.padding(vertical = 22.dp))
-            Text("Your data stays on your device unless you send it", fontWeight = FontWeight.Medium, fontSize = 15.sp)
-            Text("No account, analytics or background clipboard monitoring. Your collections stay local. If you set up AI, your chat messages and the text you run actions on are sent to the provider you chose. Store searches and downloads contact Raycast; extensions can make HTTPS requests when you run them. Files are limited to documents you choose and each extension's own data folder.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
-            Text("Raycast Store extensions run with a subset of the Raycast API. OAuth sign-in opens your browser. Desktop automation and native Mac helpers are unavailable. Extensions cannot use your AI provider.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
-            TextButton(onClick = { store.refreshApps(); store.message = "Application list refreshed" }, modifier = Modifier.padding(top = 12.dp)) { Text("Refresh installed apps") }
-            TextButton(onClick = { store.dialog = "search-folders" }) { Text("Search folders") }
-            TextButton(onClick = { store.beginBackup() }) { Text("Backup and restore") }
-            TextButton(onClick = { run(Command("web", "Source code", "", payload = "https://github.com/moikdev/droidcast")) }) { Text("Source code") }
-            TextButton(onClick = { store.dialog = "licenses" }) { Text("License and attribution") }
+            Text(tr(R.string.launcher_your_data_stays_on_your_device_unless_you), fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text(tr(R.string.launcher_no_account_analytics_or_background_clipboard), color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
+            Text(tr(R.string.launcher_raycast_store_extensions_run_with_a_subset), color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
+            TextButton(onClick = { store.refreshApps(); store.message = tr(R.string.launcher_application_list_refreshed) }, modifier = Modifier.padding(top = 12.dp)) { Text(tr(R.string.launcher_refresh_installed_apps)) }
+            TextButton(onClick = { store.dialog = "search-folders" }) { Text(tr(R.string.search_folders)) }
+            TextButton(onClick = { store.beginBackup() }) { Text(tr(R.string.backup_and_restore)) }
+            TextButton(onClick = { run(Command("web", "Source code", "", payload = "https://github.com/moikdev/droidcast")) }) { Text(tr(R.string.launcher_source_code)) }
+            TextButton(onClick = { store.dialog = "licenses" }) { Text(tr(R.string.launcher_license_and_attribution)) }
         }
-        "licenses" -> Shell("License and attribution", "Droidcast · Android adaptation of Tinycast", close) {
-            Text("Tinycast Copyright (C) 2026 Abue Ammar. Android implementation and modifications: Droidcast contributors, 2026.", fontSize = 13.sp, lineHeight = 20.sp)
-            Text("Licensed under the GNU Affero General Public License, version 3 or later. Distributed without warranty. React and the GitHub gemoji dataset are distributed under their MIT licenses. Dictionary data: $DICTIONARY_CREDIT, reformatted for Droidcast. Full notices and corresponding source are included in the source repository and app assets.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
-            TextButton(onClick = { run(Command("web", "License", "", payload = "https://github.com/moikdev/droidcast/blob/main/LICENSE")) }) { Text("View full license") }
-            TextButton(onClick = { run(Command("web", "Source code", "", payload = "https://github.com/moikdev/droidcast")) }) { Text("Get source code") }
+        "licenses" -> Shell(tr(R.string.launcher_license_and_attribution), tr(R.string.launcher_droidcast_android_adaptation_of_tinycast), close) {
+            Text(tr(R.string.launcher_tinycast_copyright_c_2026_abue_ammar_android), fontSize = 13.sp, lineHeight = 20.sp)
+            Text(tr(R.string.launcher_licensed_under_the_gnu_affero_general_public, DICTIONARY_CREDIT), color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
+            TextButton(onClick = { run(Command("web", "License", "", payload = "https://github.com/moikdev/droidcast/blob/main/LICENSE")) }) { Text(tr(R.string.launcher_view_full_license)) }
+            TextButton(onClick = { run(Command("web", "Source code", "", payload = "https://github.com/moikdev/droidcast")) }) { Text(tr(R.string.launcher_get_source_code)) }
         }
         "alias" -> if (selected != null) {
             var alias by remember(selected.id) { mutableStateOf(selected.alias) }
             var error by remember { mutableStateOf<String?>(null) }
-            Shell("Set an alias", "${selected.title} · a shorter way to find it", close) {
-                Field("Alias", alias, { alias = it; error = null }, "e.g. calc", "alias-field", autoCorrect = false)
-                Text("Use one lowercase word. Leave empty to remove the alias.", color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+            Shell(tr(R.string.launcher_set_an_alias), tr(R.string.launcher_a_shorter_way_to_find_it, selected.title), close) {
+                Field(tr(R.string.alias), alias, { alias = it; error = null }, tr(R.string.launcher_e_g_calc), "alias-field", autoCorrect = false)
+                Text(tr(R.string.launcher_use_one_lowercase_word_leave_empty_to_remove), color = muted, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                Button(onClick = { runCatching { store.setAlias(selected.id, alias) }.onSuccess { close() }.onFailure { error = it.message } }, modifier = Modifier.fillMaxWidth().padding(top = 18.dp).testTag("save-alias")) { Text("Save alias") }
+                Button(onClick = { runCatching { store.setAlias(selected.id, alias) }.onSuccess { close() }.onFailure { error = it.message } }, modifier = Modifier.fillMaxWidth().padding(top = 18.dp).testTag("save-alias")) { Text(tr(R.string.launcher_save_alias)) }
             }
         }
         "delete" -> if (selected != null) Shell(
-            if (selected.kind == Kind.FILE) "Remove recent document?" else "Delete ${selected.kind.label.lowercase().removeSuffix("s")}?",
+            if (selected.kind == Kind.FILE) tr(R.string.launcher_remove_recent_document) else when (selected.kind) {
+                Kind.NOTE -> tr(R.string.launcher_delete_note); Kind.LINK -> tr(R.string.launcher_delete_quicklink); Kind.SNIPPET -> tr(R.string.launcher_delete_snippet); Kind.CLIP -> tr(R.string.launcher_delete_saved_clip)
+                Kind.CUSTOM -> tr(R.string.launcher_delete_custom_command); else -> tr(R.string.launcher_delete_command)
+            },
             selected.title, close
         ) {
-            Text(if (selected.kind == Kind.NOTE) NoteTrash.EXPLAINED else if (selected.kind == Kind.FILE) "Your file stays on your device. Removing its last recent entry lets Droidcast release the read access it acquired."
-                else "This removes the item from Droidcast. Original documents are kept on your device.", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
+            Text(if (selected.kind == Kind.NOTE) NoteTrash.EXPLAINED else if (selected.kind == Kind.FILE) tr(R.string.launcher_your_file_stays_on_your_device_removing_its)
+                else tr(R.string.launcher_this_removes_the_item_from_droidcast), color = muted, fontSize = 13.sp, lineHeight = 20.sp)
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = close) { Text("Cancel") }; Spacer(Modifier.width(10.dp))
-                Button(onClick = { if (selected.kind == Kind.NOTE) store.deletedNotes.delete(selected.id) else store.delete(selected.id); close() }, colors = ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive), modifier = Modifier.testTag("confirm-delete")) { Text(if (selected.kind == Kind.FILE) "Remove" else "Delete") }
+                TextButton(onClick = close) { Text(tr(R.string.cancel)) }; Spacer(Modifier.width(10.dp))
+                Button(onClick = { if (selected.kind == Kind.NOTE) store.deletedNotes.delete(selected.id) else store.delete(selected.id); close() }, colors = ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive), modifier = Modifier.testTag("confirm-delete")) { Text(if (selected.kind == Kind.FILE) tr(R.string.remove) else tr(R.string.delete)) }
             }
         }
     }
@@ -137,17 +140,21 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
     var error by remember(draft) { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     var fieldReady by remember { mutableStateOf(false) }
-    val type = when (kind) { "link" -> "quicklink"; "snippet" -> "snippet"; else -> "clip" }
-    val savedMessage = "${type.replaceFirstChar { it.uppercase() }} saved"
+    val savedMessage = when (kind) { "link" -> tr(R.string.launcher_quicklink_saved); "snippet" -> tr(R.string.launcher_snippet_saved); else -> tr(R.string.launcher_clip_saved) }
     fun save() {
         runCatching { store.saveEditor(draft) }
             .onSuccess { store.message = savedMessage; close() }
             .onFailure {
                 if (store.message == savedMessage) store.message = null
-                error = it.message ?: "Could not save"
+                error = it.message ?: tr(R.string.could_not_save)
             }
     }
-    Shell(if (old?.id.isNullOrEmpty()) "Create a $type" else "Edit $type", when (kind) { "link" -> "Your favorite destination, one command away."; "snippet" -> "Text you reuse, with the parts that change filled in for you."; else -> "Keep useful text close. Stored only on this device." }, close,
+    val new = old?.id.isNullOrEmpty()
+    Shell(when (kind) {
+        "link" -> if (new) tr(R.string.create_a_quicklink) else tr(R.string.launcher_edit_quicklink)
+        "snippet" -> if (new) tr(R.string.create_a_snippet) else tr(R.string.launcher_edit_snippet)
+        else -> if (new) tr(R.string.launcher_create_a_clip) else tr(R.string.launcher_edit_clip)
+    }, when (kind) { "link" -> tr(R.string.launcher_your_favorite_destination_one_command_away); "snippet" -> tr(R.string.launcher_text_you_reuse_with_the_parts_that_change); else -> tr(R.string.launcher_keep_useful_text_close_stored_only_on_this) }, close,
         Modifier.onPreviewKeyEvent {
             if (it.type == KeyEventType.KeyDown && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed && (it.key == Key.S || it.key == Key.Enter)) { save(); true } else false
         }, footer = {
@@ -161,24 +168,24 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
                     else if(kind == "snippet" || kind == "link") SnippetInsertButton(snippetText, link = kind == "link") { body = it; error = null }
                     else if(LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f) Text("Ctrl + S", color=muted,fontSize=11.sp)
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = close,modifier=Modifier.heightIn(min=48.dp).testTag("cancel-editor")) { Text("Cancel", color = muted) }
+                    TextButton(onClick = close,modifier=Modifier.heightIn(min=48.dp).testTag("cancel-editor")) { Text(tr(R.string.cancel), color = muted) }
                     Spacer(Modifier.width(8.dp))
-                    Button(onClick = ::save, modifier = Modifier.heightIn(min=48.dp).testTag("save-editor")) { Text("Save $type") }
+                    Button(onClick = ::save, modifier = Modifier.heightIn(min=48.dp).testTag("save-editor")) { Text(when (kind) { "link" -> tr(R.string.launcher_save_quicklink); "snippet" -> tr(R.string.launcher_save_snippet); else -> tr(R.string.launcher_save_clip) }) }
                 }
             }
         }) {
         LaunchedEffect(fieldReady) { if (fieldReady) focus.requestFocus() }
-        Field("Title", title, { title = it; error = null }, "Give it a name", "editor-title", modifier = Modifier.focusRequester(focus).onGloballyPositioned { fieldReady = true })
+        Field(tr(R.string.title), title, { title = it; error = null }, tr(R.string.launcher_give_it_a_name), "editor-title", modifier = Modifier.focusRequester(focus).onGloballyPositioned { fieldReady = true })
         Spacer(Modifier.height(16.dp))
         if (kind == "link") {
             QuicklinkTargetFields(store, draft, snippetText) { error = null }
-            Spacer(Modifier.height(16.dp)); Field("Alias (optional)", alias, { alias = it; error = null }, "e.g. g", "editor-alias", autoCorrect = false)
+            Spacer(Modifier.height(16.dp)); Field(tr(R.string.launcher_alias_optional), alias, { alias = it; error = null }, tr(R.string.launcher_e_g_g), "editor-alias", autoCorrect = false)
         } else if (kind == "snippet") {
             SnippetBodyField(snippetText) { body = it; error = null }
-            Spacer(Modifier.height(16.dp)); Field("Keyword (optional)", alias, { alias = it; error = null }, "e.g. !sig", "editor-alias", autoCorrect = false)
-            Text("Type the keyword in the palette to find this snippet. Droidcast does not watch what you type in other apps.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
+            Spacer(Modifier.height(16.dp)); Field(tr(R.string.launcher_keyword_optional), alias, { alias = it; error = null }, tr(R.string.launcher_e_g_sig), "editor-alias", autoCorrect = false)
+            Text(tr(R.string.launcher_type_the_keyword_in_the_palette_to_find_this), color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
         } else {
-            OutlinedTextField(body, { body = it }, label = { Text("Text") }, placeholder = { Text("Your saved text") },
+            OutlinedTextField(body, { body = it }, label = { Text(tr(R.string.text)) }, placeholder = { Text(tr(R.string.launcher_your_saved_text)) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 260.dp).testTag("editor-body"), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, lineHeight = 22.sp), shape = RoundedCornerShape(10.dp), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
         }
     }
@@ -194,55 +201,58 @@ internal fun ActionsMenu(store: PaletteStore, row: Command, run: (Command) -> Un
     val calculator = remember(command) { CalculatorActionSnapshot.capture(store.calculatorSelection(command)) }
     val ownerView = LocalView.current
     val linkActions = commandLinkActions(store, command, copy)
-    data class Action(val label: String, val key: String, val enabled: Boolean = true, val icon: String? = null, val perform: () -> Unit)
+    data class Action(val label: String, val key: String, val enabled: Boolean = true, val icon: String = "command", val perform: () -> Unit)
+    val copies = command.kind == Kind.CLIP || command.kind == Kind.SNIPPET || (command.kind == Kind.CALC && command.payload.isNotEmpty())
     val actions = buildList {
         if (calculator != null) {
-            add(Action("Copy Answer", "Enter") { calculatorAction(calculator, CalculatorAction.COPY_ANSWER) })
-            add(Action("Put Answer in Search Bar", "Ctrl Enter", calculator.chainQuery != null) {
+            add(Action(tr(R.string.launcher_copy_answer), "Enter", icon = "clipboard") { calculatorAction(calculator, CalculatorAction.COPY_ANSWER) })
+            add(Action(tr(R.string.launcher_put_answer_in_search_bar), "Ctrl Enter", calculator.chainQuery != null) {
                 calculatorAction(calculator, CalculatorAction.PUT_ANSWER)
             })
-            add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
+            add(Action(tr(R.string.launcher_copy_calculation), "Ctrl Shift Enter", icon = "clipboard") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
         } else if (command.kind == Kind.CALC && command.icon == LeadCards.COLOR) LeadCards.colorFormats(command).forEachIndexed { index, format ->
-            add(Action("Copy $format", if (index == 0) "Enter" else "") { copy(format); close() })
-        } else add(Action(primaryActionTitle(command, PasteIntoApp.active(ownerView.context)), "Enter") { close(); run(command) })
-        if (PasteIntoApp.handles(ownerView.context, command)) add(Action(primaryActionTitle(command), "Ctrl Enter") { close(); run(PasteIntoApp.copyCommand(command)) })
-        if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
+            add(Action(tr(R.string.launcher_copy, format), if (index == 0) "Enter" else "", icon = "clipboard") { copy(format); close() })
+        } else add(Action(primaryActionTitle(command, PasteIntoApp.active(ownerView.context)), "Enter", icon = if (copies) "clipboard" else "command") { close(); run(command) })
+        if (PasteIntoApp.handles(ownerView.context, command)) add(Action(primaryActionTitle(command), "Ctrl Enter", icon = "clipboard") { close(); run(PasteIntoApp.copyCommand(command)) })
+        if (command.kind == Kind.SNIPPET) add(Action(tr(R.string.launcher_preview_snippet), "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
         if (command.kind == Kind.APP && !command.isTransient) AppActions.forApp(ownerView.context, command).forEach { add(Action(it.label, "", icon = it.icon) { close(); run(it.command) }) }
-        fileActions(store, command).forEach { (label, action) -> add(Action(label, "") { close(); run(action) }) }
+        fileActions(store, command).forEach { (label, action) -> add(Action(label, "", icon = if ("copy" in action.id) "clipboard" else "command") { close(); run(action) }) }
         clipActions(command).forEach { (label, action) -> add(Action(label, "") { close(); run(action) }) }
-        if (command.kind == Kind.CUSTOM) customCommandActions(store, command).forEach { (label, perform) -> add(Action(label, "", perform = perform)) }
+        if (command.kind == Kind.CUSTOM) customCommandActions(store, command).forEachIndexed { index, (label, perform) -> add(Action(label, "", icon = if (index == 0) "note" else "command", perform = perform)) }
         if (command.kind == Kind.EVENT) store.calendar.event(command.id)?.let { event ->
-            CalendarCommands.actions(event, command.payload).forEach { (label, id) -> add(Action(label, "") { close(); run(Command(id, label, "", payload = command.id)) }) }
+            CalendarCommands.actions(event, command.payload).forEach { (label, id) -> add(Action(label, "", icon = if (id == CalendarCommands.COPY || id == CalendarCommands.COPY_LINK) "clipboard" else "command") { close(); run(Command(id, label, "", payload = command.id)) }) }
         }
         else if (!command.isTransient) {
-            add(Action(if (command.id in store.pins) "Unpin command" else "Pin command", "Ctrl D") { store.togglePin(command.id); close() })
-            add(Action("Configure command", "Ctrl Shift ,") { close(); run(Command("configure-command", "Configure command", "", payload = command.id)) })
-            add(Action("Set alias", "") { close(); run(Command("configure-alias", "Set alias", "", payload = command.id)) })
-            if (ShortcutRules.targetAllowed(command.id)) add(Action("Set keyboard shortcut", "") { close(); run(Command("configure-shortcut", "Set keyboard shortcut", "", payload = command.id)) })
+            add(Action(if (command.id in store.pins) tr(R.string.launcher_unpin_command) else tr(R.string.launcher_pin_command), "Ctrl D", icon = "star") { store.togglePin(command.id); close() })
+            add(Action(tr(R.string.launcher_configure_command), "Ctrl Shift ,", icon = "settings") { close(); run(Command("configure-command", "Configure command", "", payload = command.id)) })
+            add(Action(tr(R.string.launcher_set_alias), "") { close(); run(Command("configure-alias", "Set alias", "", payload = command.id)) })
+            if (ShortcutRules.targetAllowed(command.id)) add(Action(tr(R.string.launcher_set_keyboard_shortcut), "", icon = "keyboard") { close(); run(Command("configure-shortcut", "Set keyboard shortcut", "", payload = command.id)) })
         }
         if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET) && command.mimeType == null) {
-            add(Action("Edit ${command.kind.label.lowercase().removeSuffix("s")}", "") {
+            add(Action(when (command.kind) {
+                Kind.NOTE -> tr(R.string.launcher_edit_note); Kind.LINK -> tr(R.string.launcher_edit_quicklink); Kind.SNIPPET -> tr(R.string.launcher_edit_snippet); else -> tr(R.string.launcher_edit_saved_clip)
+            }, "", icon = "note") {
                 // The item can be removed while its actions are open, for example by an import.
                 val item = (store.notes + store.links + store.clips + store.snippets).firstOrNull { it.id == command.id }
-                if (item == null) { close(); store.message = "This item was removed"; return@Action }
+                if (item == null) { close(); store.message = tr(R.string.launcher_this_item_was_removed); return@Action }
                 store.editing = item
                 store.dialog = when (command.kind) { Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.SNIPPET -> "snippet"; else -> "clip" }
             })
-            add(Action(if (command.kind == Kind.SNIPPET) "Copy template" else "Copy content", "") { copy(if (command.kind == Kind.LINK) quicklinkText(command.payload) else command.payload); close() })
+            add(Action(if (command.kind == Kind.SNIPPET) tr(R.string.launcher_copy_template) else tr(R.string.launcher_copy_content), "", icon = "clipboard") { copy(if (command.kind == Kind.LINK) quicklinkText(command.payload) else command.payload); close() })
             if (command.kind == Kind.NOTE) {
-                add(Action("Open in the note window", "") { close(); run(Command("note-window", "Open in the note window", "", payload = command.id)) })
-                add(Action("Export note", "") { close(); run(Command("note-export", "Export note", "", payload = command.id)) })
+                add(Action(tr(R.string.launcher_open_in_the_note_window), "") { close(); run(Command("note-window", "Open in the note window", "", payload = command.id)) })
+                add(Action(tr(R.string.launcher_export_note), "") { close(); run(Command("note-export", "Export note", "", payload = command.id)) })
             }
         }
-        linkActions.forEach { (label, act) -> add(Action(label, "") { act(); close() }) }
-        if (dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id)) add(Action("Delete draft", "") { dev.tinycast.android.extensions.ExtensionDrafts.delete(store.extensions, command); close(); store.message = "Draft deleted" })
+        linkActions.forEachIndexed { index, (label, act) -> add(Action(label, "", icon = if (index == 0) "clipboard" else "command") { act(); close() }) }
+        if (dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id)) add(Action(tr(R.string.launcher_delete_draft), "", icon = "trash") { dev.tinycast.android.extensions.ExtensionDrafts.delete(store.extensions, command); close(); store.message = tr(R.string.launcher_draft_deleted) })
         if (command.kind == Kind.COMMAND && store.ai.library.action(command.id) != null) {
-            add(Action("Edit text action", "") { store.editAi(command.id) })
-            if (command.id.startsWith(AiLibraryCodec.ACTION)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
+            add(Action(tr(R.string.launcher_edit_text_action), "", icon = "note") { store.editAi(command.id) })
+            if (command.id.startsWith(AiLibraryCodec.ACTION)) add(Action(tr(R.string.launcher_delete_from_droidcast), "", icon = "trash") { store.actionCommand = command; store.dialog = "delete" })
         }
         quicklinkActions(store, command, run).forEach { add(Action(it.label, it.key) { close(); it.perform() }) }
-        if (command.id.startsWith("files:index:")) add(Action("Manage search folder", "") { close(); run(Command("search-folders", "Search folders", "")) })
-        else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET, Kind.FILE, Kind.CUSTOM)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
+        if (command.id.startsWith("files:index:")) add(Action(tr(R.string.launcher_manage_search_folder), "") { close(); run(Command("search-folders", "Search folders", "")) })
+        else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET, Kind.FILE, Kind.CUSTOM)) add(Action(tr(R.string.launcher_delete_from_droidcast), "", icon = "trash") { store.actionCommand = command; store.dialog = "delete" })
     }
     PaletteChoiceMenu(true, close, actions.mapIndexed { index, action ->
         val chord=when(action.key) {
@@ -252,9 +262,7 @@ internal fun ActionsMenu(store: PaletteStore, row: Command, run: (Command) -> Un
             "Ctrl Shift Enter" -> KeyChord(android.view.KeyEvent.KEYCODE_ENTER,ShortcutRules.CTRL or ShortcutRules.SHIFT)
             else -> null
         }
-        PaletteChoice("action-${action.label}", action.label, shortcut=if(action.key.isBlank()) emptyList() else action.key.replace("Enter","↵").split(' '),
-            icon=action.icon ?: when { action.label.startsWith("Copy")||action.label.startsWith("Paste")->"clipboard"; action.label.startsWith("Delete")->"trash"; action.label.startsWith("Edit")->"note";
-                action.label.contains("shortcut")->"keyboard"; action.label.contains("Pin")||action.label.startsWith("Unpin")->"star"; action.label.startsWith("Configure")->"settings"; else->"command" },
+        PaletteChoice("action-${action.label}", action.label, shortcut=if(action.key.isBlank()) emptyList() else action.key.replace("Enter","↵").split(' '),icon=action.icon,
             separator=index==1,chord=chord,enabled=action.enabled,activateBeforeDismiss=calculator!=null,
             isCurrent={ calculator == null || (!store.backupBusy && store.textReview == null && ShortcutRuntime.recordingOwner == null && ownerView.hasWindowFocus() &&
                 calculator.isCurrent(store.currentCalculatorSelection()) && store.actionCommand == calculator.selection.command) }) { store.message = null; action.perform() }
@@ -262,7 +270,7 @@ internal fun ActionsMenu(store: PaletteStore, row: Command, run: (Command) -> Un
 }
 
 @Composable
-internal fun Shell(title: String, subtitle: String, close: () -> Unit, modifier: Modifier = Modifier, embedded: Boolean = false, backLabel: String = "Back to commands", footer: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Shell(title: String, subtitle: String, close: () -> Unit, modifier: Modifier = Modifier, embedded: Boolean = false, backLabel: String = tr(R.string.back_to_commands), footer: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     if (embedded) {
         val focus = remember { FocusRequester() }; var ready by remember { mutableStateOf(false) }; var hasFocus by remember { mutableStateOf(false) }
         LaunchedEffect(ready) { if (ready && !hasFocus) focus.requestFocus() }

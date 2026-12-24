@@ -29,9 +29,9 @@ internal object CalendarCommands {
     const val COPY_LINK = "event:copy-link"
 
     fun catalog() = listOf(
-        Command(SCHEDULE, "My schedule", "Upcoming events and meetings from your calendar", icon = "calendar", keywords = "calendar events meetings agenda upcoming today tomorrow search"),
-        Command(JOIN_NEXT, "Join next meeting", "Open the link of your current or next meeting", icon = "video", keywords = "call meet zoom teams webex video calendar"),
-        Command(CREATE, "Create event", "Start a new event in your calendar app", icon = "calendar", keywords = "new meeting appointment add schedule calendar")
+        builtIn(SCHEDULE, R.string.commands_my_schedule, R.string.commands_upcoming_events_and_meetings_from_your, icon = "calendar", keywords = "calendar events meetings agenda upcoming today tomorrow search"),
+        builtIn(JOIN_NEXT, R.string.commands_join_next_meeting, R.string.commands_open_the_link_of_your_current_or_next, icon = "video", keywords = "call meet zoom teams webex video calendar"),
+        builtIn(CREATE, R.string.commands_create_event, R.string.commands_start_a_new_event_in_your_calendar_app, icon = "calendar", keywords = "new meeting appointment add schedule calendar")
     )
 
     fun command(event: MeetingEvent, now: Long, text: MeetingText) = Command(event.id, event.title, text.summary(event, now), Kind.EVENT,
@@ -39,11 +39,11 @@ internal object CalendarCommands {
 
     /** Everything an event offers besides [primary], which already leads its menu. */
     fun actions(event: MeetingEvent, primary: String) = buildList {
-        if (event.link != null) add("Join Meeting" to JOIN)
-        add("Show Details" to DETAILS)
-        add("Open in calendar" to OPEN)
-        add("Copy details" to COPY)
-        if (event.link != null) add("Copy meeting link" to COPY_LINK)
+        if (event.link != null) add(tr(R.string.commands_join_meeting) to JOIN)
+        add(tr(R.string.commands_show_details) to DETAILS)
+        add(tr(R.string.commands_open_in_calendar) to OPEN)
+        add(tr(R.string.commands_copy_details) to COPY)
+        if (event.link != null) add(tr(R.string.commands_copy_meeting_link) to COPY_LINK)
     }.filter { it.second != primary }
 }
 
@@ -65,13 +65,13 @@ internal class CalendarActions(private val activity: MainActivity) {
     fun run(command: Command): Boolean {
         when (command.id) {
             CalendarCommands.SCHEDULE -> { calendar.refresh(rationale); show("calendar") }
-            CalendarCommands.CREATE -> activity.open(Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI), "Install a calendar app to create events")
+            CalendarCommands.CREATE -> activity.open(Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI), tr(R.string.commands_install_a_calendar_app_to_create_events))
             CalendarCommands.JOIN_NEXT -> joinNext()
             CalendarCommands.ALLOW -> if (calendar.granted) calendar.requestFinished(true, rationale) else request.launch(Manifest.permission.READ_CALENDAR)
             // Stay in this task, so Back returns here and the new choice is picked up.
             CalendarCommands.APP_SETTINGS -> runCatching {
                 activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null)))
-            }.onFailure { activity.store.message = "Open Android settings and allow Calendar for Droidcast" }
+            }.onFailure { activity.store.message = tr(R.string.commands_open_android_settings_and_allow_calendar_for) }
             else -> return if (command.kind == Kind.EVENT) { perform(command.payload, command.id); true }
                 else if (command.id.startsWith(MeetingEvent.PREFIX)) { perform(command.id, command.payload); true } else false
         }
@@ -81,13 +81,13 @@ internal class CalendarActions(private val activity: MainActivity) {
     private fun show(dialog: String) { activity.store.focusEpoch++; activity.store.dialog = dialog }
 
     private fun perform(action: String, id: String) {
-        val event = calendar.event(id) ?: run { activity.store.message = "This event is no longer available"; return }
+        val event = calendar.event(id) ?: run { activity.store.message = tr(R.string.commands_this_event_is_no_longer_available); return }
         when (action) {
             CalendarCommands.JOIN -> join(event)
             CalendarCommands.DETAILS -> { calendar.fromSchedule = activity.store.dialog == "calendar"; calendar.shown = id; show("calendar-event") }
             CalendarCommands.OPEN -> activity.open(Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId))
                 .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.instanceBegin)
-                .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.instanceEnd), "No calendar app can open this event")
+                .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.instanceEnd), tr(R.string.commands_no_calendar_app_can_open_this_event))
             CalendarCommands.COPY -> copy(event)
             CalendarCommands.COPY_LINK -> event.link?.let { activity.copyText(it.url) }
         }
@@ -95,7 +95,7 @@ internal class CalendarActions(private val activity: MainActivity) {
 
     private fun join(event: MeetingEvent) {
         val link = event.link ?: return
-        activity.open(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).addCategory(Intent.CATEGORY_BROWSABLE), "No app can open this meeting link")
+        activity.open(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).addCategory(Intent.CATEGORY_BROWSABLE), tr(R.string.commands_no_app_can_open_this_meeting_link))
     }
 
     private fun joinNext() {
@@ -103,10 +103,10 @@ internal class CalendarActions(private val activity: MainActivity) {
         val read = calendar.refresh(rationale) ?: run { show("calendar"); return }
         activity.lifecycleScope.launch {
             val done = withTimeoutOrNull(5_000) { read.join() } != null
-            if (!done || calendar.failed) { activity.store.message = "Couldn’t read your calendar. Try again."; return@launch }
+            if (!done || calendar.failed) { activity.store.message = tr(R.string.commands_couldnt_read_your_calendar_try_again); return@launch }
             if (activity.isFinishing || !activity.window.decorView.hasWindowFocus()) return@launch
             Agenda.joinable(calendar.events, System.currentTimeMillis(), calendar.zone)?.let(::join)
-                ?: run { activity.store.message = "No meetings to join today or tomorrow" }
+                ?: run { activity.store.message = tr(R.string.commands_no_meetings_to_join_today_or_tomorrow) }
         }
     }
 
@@ -114,8 +114,8 @@ internal class CalendarActions(private val activity: MainActivity) {
         activity.lifecycleScope.launch {
             val details = try { calendar.details(event) }
                 catch (e: CancellationException) { throw e }
-                catch (_: Exception) { activity.store.message = "Couldn’t read this event. Try again."; return@launch }
-            if (details == null) { activity.store.message = "This event is no longer available"; return@launch }
+                catch (_: Exception) { activity.store.message = tr(R.string.commands_couldnt_read_this_event_try_again); return@launch }
+            if (details == null) { activity.store.message = tr(R.string.commands_this_event_is_no_longer_available); return@launch }
             activity.copyText(listOfNotNull(event.title, calendar.text().full(event), details.location, event.link?.url).distinct().joinToString("\n"))
         }
     }

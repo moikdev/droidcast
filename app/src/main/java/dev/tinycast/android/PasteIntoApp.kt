@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import android.content.Context
 import android.content.SharedPreferences
 import android.graphics.Color
@@ -23,14 +24,16 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.*
 
 /** How a paste ended. Every ending except [PASTED] leaves the text on the clipboard and says so. */
-internal enum class PasteResult(val notice: String?) {
+internal enum class PasteResult(@StringRes private val id: Int?) {
     PASTED(null),
-    OTHER_WINDOW("Copied. The app behind Droidcast changed, so nothing was pasted."),
-    NO_FIELD("Copied. No text field was selected in the app."),
-    PASSWORD("Copied. Droidcast does not paste into password fields."),
-    REFUSED("Copied. This field did not accept the paste."),
-    NO_ANSWER("Copied. The app did not answer, so check it before you paste."),
-    SERVICE_OFF("Copied. “Droidcast app actions” was turned off.")
+    OTHER_WINDOW(R.string.commands_copied_the_app_behind_droidcast_changed_so),
+    NO_FIELD(R.string.commands_copied_no_text_field_was_selected_in_the_app),
+    PASSWORD(R.string.commands_copied_droidcast_does_not_paste_into),
+    REFUSED(R.string.commands_copied_this_field_did_not_accept_the_paste),
+    NO_ANSWER(R.string.commands_copied_the_app_did_not_answer_so_check_it),
+    SERVICE_OFF(R.string.commands_copied_droidcast_app_actions_was_turned_off);
+
+    val notice get() = id?.let { tr(it) }
 }
 
 /** The window the palette opened over, and the name of its app for a question about it. Droidcast's own windows have none. */
@@ -154,7 +157,7 @@ internal object PasteIntoApp {
         // The bottom of the screen belongs to the keyboard and to Android's own preview of the copied text.
         place.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
         place.y = dp(72)
-        place.title = "Droidcast notice"
+        place.title = tr(R.string.commands_droidcast_notice)
         val windows = service.getSystemService(WindowManager::class.java)
         val accessibility = service.getSystemService(AccessibilityManager::class.java)
         try {

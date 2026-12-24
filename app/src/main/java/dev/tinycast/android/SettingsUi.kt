@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import dev.tinycast.android.updates.UpdateContent
 import dev.tinycast.android.updates.AppUpdates
 
@@ -55,17 +56,19 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private val LocalSettingsCompact = compositionLocalOf { false }
-private data class SettingsPage(val id: String, val title: String, val icon: String, val keywords: String)
+private data class SettingsPage(val id: String, @StringRes val name: Int, val icon: String, val keywords: String) {
+    val title get() = tr(name)
+}
 private val settingsPages = listOf(
-    SettingsPage("general", "General", "settings", "appearance color mode theme light dark system interface size large larger scale global hotkey keyboard service accessibility privacy activation links always allow paste into app insert"),
-    SettingsPage("shortcuts", "Shortcuts", "keyboard", "commands apps hotkeys aliases bindings reset"),
-    SettingsPage("widgets", "Widgets", "app", "cards row launcher clock time zone weather city memory network now playing"),
-    SettingsPage("folders", "Folders", "folder", "search files directory index scope permission refresh"),
-    SettingsPage("ai", "AI", "command", "provider model api key chat text actions prompts presets instructions openai anthropic privacy"),
-    SettingsPage("backup", "Backup", "clipboard", "import export restore notes links clips preferences"),
-    SettingsPage("settings-file", "Settings file", "note", "sync json edit mirror history restore earlier"),
-    SettingsPage("updates", "Updates", "command", "ota nightly version download install upgrade"),
-    SettingsPage("about", "About", "command", "version source license tinycast raycast")
+    SettingsPage("general", R.string.settings_general, "settings", "appearance color mode theme light dark system language translation interface size large larger scale global hotkey keyboard service accessibility privacy activation links always allow paste into app insert"),
+    SettingsPage("shortcuts", R.string.shortcuts, "keyboard", "commands apps hotkeys aliases bindings reset"),
+    SettingsPage("widgets", R.string.settings_widgets, "app", "cards row launcher clock time zone weather city memory network now playing"),
+    SettingsPage("folders", R.string.folders, "folder", "search files directory index scope permission refresh"),
+    SettingsPage("ai", R.string.settings_ai, "command", "provider model api key chat text actions prompts presets instructions openai anthropic privacy"),
+    SettingsPage("backup", R.string.settings_backup, "clipboard", "import export restore notes links clips preferences"),
+    SettingsPage("settings-file", R.string.settings_settings_file, "note", "sync json edit mirror history restore earlier"),
+    SettingsPage("updates", R.string.settings_updates, "command", "ota nightly version download install upgrade"),
+    SettingsPage("about", R.string.settings_about, "command", "version source license tinycast raycast")
 )
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -112,22 +115,22 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                     Row(Modifier.padding(10.dp, 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(32.dp).background(Color(0xFFEF5B50), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { Glyph("command", Color.White, 21) }
                         Spacer(Modifier.width(10.dp))
-                        Column { Text("Droidcast", fontSize = 14.sp, fontWeight = FontWeight.SemiBold); Text("Settings", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp)) }
+                        Column { Text("Droidcast", fontSize = 14.sp, fontWeight = FontWeight.SemiBold); Text(tr(R.string.settings), fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp)) }
                     }
                     Spacer(Modifier.height(8.dp))
                     SettingsSearchField(query, ::changeSearch, searchFocus)
                     Spacer(Modifier.height(20.dp))
-                    Text("PREFERENCES", fontSize = 10.sp, color = PaletteTheme.tertiary, modifier = Modifier.padding(10.dp, 8.dp))
+                    Text(tr(R.string.settings_preferences), fontSize = 10.sp, color = PaletteTheme.tertiary, modifier = Modifier.padding(10.dp, 8.dp))
                     settingsPages.forEach { page -> SettingsNav(page, activity.page == page.id && query.isEmpty()) { leaveSearch(); activity.selectPage(page.id) } }
                     }
-                    TextButton(onClick = activity::returnToPalette, modifier = Modifier.testTag("settings-return-palette")) { Text("Open palette", fontSize = 12.sp) }
-                    Text("Development build", color = PaletteTheme.tertiary, fontSize = 10.sp, modifier = Modifier.padding(10.dp, 6.dp))
+                    TextButton(onClick = activity::returnToPalette, modifier = Modifier.testTag("settings-return-palette")) { Text(tr(R.string.open_palette), fontSize = 12.sp) }
+                    Text(tr(R.string.settings_development_build), color = PaletteTheme.tertiary, fontSize = 10.sp, modifier = Modifier.padding(10.dp, 6.dp))
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     if (!wide) {
                         Row(Modifier.fillMaxWidth().padding(12.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Droidcast Settings", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            TextButton(onClick = activity::returnToPalette, modifier = Modifier.testTag("settings-return-palette")) { Text("Palette", fontSize = 12.sp) }
+                            Text(tr(R.string.settings_droidcast_settings), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            TextButton(onClick = activity::returnToPalette, modifier = Modifier.testTag("settings-return-palette")) { Text(tr(R.string.settings_palette), fontSize = 12.sp) }
                         }
                         Box(Modifier.padding(horizontal = 14.dp)) { SettingsSearchField(query, ::changeSearch, searchFocus) }
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp, 6.dp)) {
@@ -139,21 +142,21 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                     if (query.isNotEmpty()) SettingsSearchResults(activity, query, ::leaveSearch)
                     else if (firstFrameDone) when (activity.page) {
                         "shortcuts" -> SettingsShortcuts(activity)
-                        "widgets" -> SettingsScrollPane("Widgets", "Up to four live cards above the results while search is empty.") { WidgetSettings(store) }
-                        "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
-                        "ai" -> SettingsScrollPane("AI", "Optional chat, text actions and MCP servers.") {
+                        "widgets" -> SettingsScrollPane(tr(R.string.settings_widgets), tr(R.string.settings_up_to_four_live_cards_above_the_results)) { WidgetSettings(store) }
+                        "folders" -> SettingsScrollPane(tr(R.string.folders), tr(R.string.settings_choose_where_file_search_can_look)) { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
+                        "ai" -> SettingsScrollPane(tr(R.string.settings_ai), tr(R.string.settings_optional_chat_text_actions_and_mcp_servers)) {
                             AiSetupForm(store.ai, { activity.page == "ai" }) { store.message = it }
                             AiLibrarySection(store, embedded = true) {}
                             McpSettingsSection(store.ai.mcp, store.ai.config != null)
                         }
                         // Each step of an import starts at its top.
                         "backup" -> key(store.backupDocument != null, store.dialog == "backup-confirm") {
-                            SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
+                            SettingsScrollPane(tr(R.string.settings_backup), tr(R.string.settings_export_your_data_or_inspect_an_import_before)) {
                                 BackupDialog(store, activity::command, activity::back, embedded = true)
                             }
                         }
-                        "settings-file" -> SettingsScrollPane("Settings file", "Keep your settings in a file you can read and edit.") { SettingsFilePage(store) }
-                        "updates" -> SettingsScrollPane("Updates", "Keep Droidcast up to date, without leaving the app to download an APK.") { UpdateContent(updates) }
+                        "settings-file" -> SettingsScrollPane(tr(R.string.settings_settings_file), tr(R.string.settings_keep_your_settings_in_a_file_you_can_read)) { SettingsFilePage(store) }
+                        "updates" -> SettingsScrollPane(tr(R.string.settings_updates), tr(R.string.settings_keep_droidcast_up_to_date_without_leaving)) { UpdateContent(updates) }
                         "about" -> SettingsAbout(activity)
                         else -> SettingsGeneral(activity)
                     }
@@ -170,7 +173,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
 
 @Composable
 private fun SettingsSearchField(value: String, change: (String) -> Unit, focus: FocusRequester) {
-    SettingsInput(value, change, "Search settings", "settings-search", Modifier.focusRequester(focus), leading = true)
+    SettingsInput(value, change, tr(R.string.settings_search_settings), "settings-search", Modifier.focusRequester(focus), leading = true)
 }
 @Composable
 private fun SettingsInput(value: String, change: (String) -> Unit, placeholder: String, tag: String,
@@ -246,94 +249,94 @@ private fun SettingsGeneral(activity: SettingsActivity) {
     LaunchedEffect(chord, activity.serviceConsent, connection, connectionEpoch) {
         if (probe.status == ShortcutProbeStatus.LISTENING && (!readiness.ready || probe.expected != chord || !probe.usesConnection(connectionEpoch))) activity.cancelShortcutProbe()
     }
-    SettingsScrollPane("General", "Make Droidcast fit the way you work.") {
-        SettingsSectionLabel("Appearance")
+    SettingsScrollPane(tr(R.string.settings_general), tr(R.string.settings_make_droidcast_fit_the_way_you_work)) {
+        SettingsSectionLabel(tr(R.string.settings_appearance))
         SettingsCard { AppearanceChoice() }
-        SettingsSectionLabel("Activation")
+        SettingsSectionLabel(tr(R.string.settings_activation))
         SettingsCard {
-            SettingsPreferenceRow("Android assistant", if (activity.assistantSelected) "Droidcast is selected · use your system assistant gesture or key." else "Open with Android’s assistant gesture or key. No keyboard service needed.") {
-                TextButton(onClick = activity::chooseAssistant, modifier = Modifier.semantics { if (activity.assistantSelected) contentDescription = "Manage Android assistant" }.testTag("settings-choose-assistant")) { Text(if (activity.assistantSelected) "Manage" else "Choose Droidcast", fontSize = 12.sp) }
+            SettingsPreferenceRow(tr(R.string.settings_android_assistant), if (activity.assistantSelected) tr(R.string.settings_droidcast_is_selected_use_your_system) else tr(R.string.settings_open_with_androids_assistant_gesture_or_key)) {
+                TextButton(onClick = activity::chooseAssistant, modifier = Modifier.semantics { if (activity.assistantSelected) contentDescription = tr(R.string.settings_manage_android_assistant) }.testTag("settings-choose-assistant")) { Text(if (activity.assistantSelected) tr(R.string.settings_manage) else tr(R.string.settings_choose_droidcast), fontSize = 12.sp) }
             }
             HorizontalDivider(color = PaletteTheme.separator)
             Column(Modifier.fillMaxWidth().padding(16.dp).testTag("settings-assistant-touch")) {
-                Text("Swipe from a bottom corner", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Text("With gesture navigation, swipe diagonally inward from either bottom corner. Enable ‘Swipe to invoke assistant’ in Android navigation settings if offered.",
+                Text(tr(R.string.settings_swipe_from_a_bottom_corner), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(tr(R.string.settings_with_gesture_navigation_swipe_diagonally),
                     color = PaletteTheme.secondary, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp).testTag("settings-assistant-swipe"))
                 Spacer(Modifier.height(12.dp))
-                Text("Press and hold Home", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Text("With button navigation, hold the on-screen Home button. Enable ‘Hold Home for assistant’ if offered.",
+                Text(tr(R.string.settings_press_and_hold_home), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(tr(R.string.settings_with_button_navigation_hold_the_on_screen),
                     color = PaletteTheme.secondary, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp).testTag("settings-assistant-home"))
-                Text("Choose Droidcast as your digital assistant first. Android controls these gestures; some devices assign Home to Circle to Search or another system action. Adjust that mapping in Android settings. Names and availability vary by device.",
+                Text(tr(R.string.settings_choose_droidcast_as_your_digital_assistant),
                     color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 12.dp).testTag("settings-assistant-limitations"))
-                TextButton(onClick = activity::openNavigationSettings, modifier = Modifier.testTag("settings-assistant-navigation")) { Text("Navigation settings", fontSize = 12.sp) }
-                Text("Manual path: Android Settings → System → Gestures or Navigation mode.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 16.sp)
+                TextButton(onClick = activity::openNavigationSettings, modifier = Modifier.testTag("settings-assistant-navigation")) { Text(tr(R.string.settings_navigation_settings), fontSize = 12.sp) }
+                Text(tr(R.string.settings_manual_path_android_settings_system_gestures), color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 16.sp)
             }
             HorizontalDivider(color = PaletteTheme.separator)
-            Text("Choosing Droidcast replaces your current digital assistant. It does not request microphone access, screen contents or screenshots. Use the app icon or Quick Settings tile to keep your existing assistant.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(16.dp))
+            Text(tr(R.string.settings_choosing_droidcast_replaces_your_current), color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(16.dp))
         }
         Spacer(Modifier.height(16.dp))
         SettingsCard {
-            SettingsPreferenceRow("Global shortcut", "Show or hide the palette from another app.") {
-                Text(store.shortcutConfiguration.bindings[ShortcutRules.PALETTE]?.label() ?: "Not assigned", fontSize = 12.sp, color = PaletteTheme.ink,
+            SettingsPreferenceRow(tr(R.string.settings_global_shortcut), tr(R.string.settings_show_or_hide_the_palette_from_another_app)) {
+                Text(store.shortcutConfiguration.bindings[ShortcutRules.PALETTE]?.label() ?: tr(R.string.not_assigned), fontSize = 12.sp, color = PaletteTheme.ink,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(PaletteTheme.control).padding(8.dp, 6.dp).testTag("settings-global-value"))
-                OutlinedButton(onClick = { activity.configure(ShortcutRules.PALETTE, "hotkey") }, contentPadding = PaddingValues(12.dp, 4.dp), modifier = Modifier.heightIn(min = 36.dp).semantics { contentDescription = "Change global shortcut" }.testTag("settings-edit-global")) { Text("Change", fontSize = 12.sp) }
+                OutlinedButton(onClick = { activity.configure(ShortcutRules.PALETTE, "hotkey") }, contentPadding = PaddingValues(12.dp, 4.dp), modifier = Modifier.heightIn(min = 36.dp).semantics { contentDescription = tr(R.string.settings_change_global_shortcut) }.testTag("settings-edit-global")) { Text(tr(R.string.change), fontSize = 12.sp) }
             }
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 8.dp))
-            SettingsPreferenceRow("Android approval", when (activity.serviceConsent) {
-                KeyboardConsent.APPROVED -> "Approved in Android Accessibility settings."
-                KeyboardConsent.OFF -> "Not enabled · required for custom hotkeys in other apps."
-                KeyboardConsent.UNKNOWN -> "Could not read approval. Reopen Android Accessibility settings."
+            SettingsPreferenceRow(tr(R.string.settings_android_approval), when (activity.serviceConsent) {
+                KeyboardConsent.APPROVED -> tr(R.string.settings_approved_in_android_accessibility_settings)
+                KeyboardConsent.OFF -> tr(R.string.settings_not_enabled_required_for_custom_hotkeys_in)
+                KeyboardConsent.UNKNOWN -> tr(R.string.settings_could_not_read_approval_reopen_android)
             }) {
-                TextButton(onClick = activity::enableService, contentPadding = PaddingValues(8.dp), modifier = Modifier.testTag("settings-service")) { Text(if (activity.serviceEnabled) "Manage service" else "Enable service", fontSize = 12.sp) }
+                TextButton(onClick = activity::enableService, contentPadding = PaddingValues(8.dp), modifier = Modifier.testTag("settings-service")) { Text(if (activity.serviceEnabled) tr(R.string.settings_manage_service) else tr(R.string.settings_enable_service), fontSize = 12.sp) }
             }
-            SettingsPreferenceRow("Service connection", "Live connection reported by the keyboard service.") {
-                Text(if (connection) "Connected" else "Not connected", fontSize = 12.sp,
+            SettingsPreferenceRow(tr(R.string.settings_service_connection), tr(R.string.settings_live_connection_reported_by_the_keyboard)) {
+                Text(if (connection) tr(R.string.settings_connected) else tr(R.string.settings_not_connected), fontSize = 12.sp,
                     color = if (connection) PaletteTheme.accent else PaletteTheme.secondary, modifier = Modifier.testTag("settings-service-connection"))
             }
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 8.dp))
             Text(readiness.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("settings-shortcut-readiness"))
-            SettingsRow(Modifier.fillMaxWidth(), text = { Text("Check delivery in this Settings screen.", fontSize = 11.sp, color = PaletteTheme.secondary) }) {
+            SettingsRow(Modifier.fillMaxWidth(), text = { Text(tr(R.string.settings_check_delivery_in_this_settings_screen), fontSize = 11.sp, color = PaletteTheme.secondary) }) {
                 OutlinedButton(onClick = activity::beginShortcutProbe, enabled = readiness.ready && probe.status != ShortcutProbeStatus.LISTENING,
-                    modifier = Modifier.testTag("settings-shortcut-test")) { Text(if (probe.status == ShortcutProbeStatus.LISTENING) "Listening…" else "Check shortcut", fontSize = 12.sp) }
+                    modifier = Modifier.testTag("settings-shortcut-test")) { Text(if (probe.status == ShortcutProbeStatus.LISTENING) tr(R.string.settings_listening) else tr(R.string.settings_check_shortcut), fontSize = 12.sp) }
             }
             Text(when (probe.status) {
-                ShortcutProbeStatus.IDLE -> "After checking here, switch to another app and press your saved shortcut to test global activation."
-                ShortcutProbeStatus.LISTENING -> "Press ${probe.expected?.label()} now. Waiting up to 15 seconds."
-                ShortcutProbeStatus.RECEIVED -> "Received ${probe.expected?.label()} in Settings. Now try it from another app."
-                ShortcutProbeStatus.EXPIRED -> "Nothing received. Check the service connection and your tablet’s keyboard mappings."
+                ShortcutProbeStatus.IDLE -> tr(R.string.settings_after_checking_here_switch_to_another_app)
+                ShortcutProbeStatus.LISTENING -> tr(R.string.settings_press_now_waiting_up_to_15_seconds, probe.expected?.label())
+                ShortcutProbeStatus.RECEIVED -> tr(R.string.settings_received_in_settings_now_try_it_from_another, probe.expected?.label())
+                ShortcutProbeStatus.EXPIRED -> tr(R.string.settings_nothing_received_check_the_service)
             }, fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary,
                 modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }.testTag("settings-shortcut-test-result"))
-            if (readiness.ready) TextButton(onClick = { showSetup = !showSetup }, modifier = Modifier.testTag("settings-shortcut-help")) { Text(if (showSetup) "Hide setup steps" else "Setup steps", fontSize = 12.sp) }
+            if (readiness.ready) TextButton(onClick = { showSetup = !showSetup }, modifier = Modifier.testTag("settings-shortcut-help")) { Text(if (showSetup) tr(R.string.settings_hide_setup_steps) else tr(R.string.settings_setup_steps), fontSize = 12.sp) }
             if (!readiness.ready || showSetup) {
                 Text("1. Save a global shortcut with Change above (for example Alt + Q).\n\n2. If Android blocks access, open App info → ⋮ → Allow restricted settings, when available. Only approve an APK you trust. If that menu is missing, use Android Settings → Apps → Droidcast; tablet labels may differ.\n\n3. Open Accessibility, choose Droidcast keyboard shortcuts under Installed / Downloaded apps and enable it.\n\n4. Check delivery here, then try the shortcut from another app.",
                     color = PaletteTheme.secondary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.testTag("settings-shortcut-steps"))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = activity::openAppInfo, modifier = Modifier.testTag("settings-shortcut-app-info")) { Text("App info", fontSize = 12.sp) }
-                    TextButton(onClick = { activity.command(Command("web", "Android help", "", payload = "https://support.google.com/android/answer/12623953?hl=en")) }) { Text("Android’s instructions", fontSize = 12.sp) }
+                    TextButton(onClick = activity::openAppInfo, modifier = Modifier.testTag("settings-shortcut-app-info")) { Text(tr(R.string.settings_app_info), fontSize = 12.sp) }
+                    TextButton(onClick = { activity.command(Command("web", "Android help", "", payload = "https://support.google.com/android/answer/12623953?hl=en")) }) { Text(tr(R.string.settings_androids_instructions), fontSize = 12.sp) }
                 }
             }
         }
-        Text("The keyboard service filters matching key pairs. The inline check observes only your configured palette shortcut. It does not retrieve screen content or save keystrokes. Android controls approval.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 12.dp))
-        Text("Without keyboard approval, open the app icon or choose Droidcast as your Android assistant above. You can also add Droidcast search from Quick Settings → Edit tiles.", color = PaletteTheme.secondary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(bottom = 6.dp).testTag("settings-shortcut-alternatives"))
-        TextButton(onClick = activity::returnToPalette, modifier = Modifier.testTag("settings-shortcut-open-palette")) { Text("Open palette", fontSize = 12.sp) }
+        Text(tr(R.string.settings_the_keyboard_service_filters_matching_key), color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 12.dp))
+        Text(tr(R.string.settings_without_keyboard_approval_open_the_app_icon), color = PaletteTheme.secondary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(bottom = 6.dp).testTag("settings-shortcut-alternatives"))
+        TextButton(onClick = activity::returnToPalette, modifier = Modifier.testTag("settings-shortcut-open-palette")) { Text(tr(R.string.open_palette), fontSize = 12.sp) }
         SettingsPaste(activity)
-        SettingsSectionLabel("Settings navigation")
+        SettingsSectionLabel(tr(R.string.settings_settings_navigation))
         SettingsCard {
-            listOf("Open settings" to "Ctrl / Meta + ,", "Configure selected command" to "Ctrl / Meta + Shift + ,", "Search settings" to "Ctrl / Meta + F").forEachIndexed { index, (title, chord) ->
+            listOf(tr(R.string.settings_open_settings) to "Ctrl / Meta + ,", tr(R.string.settings_configure_selected_command) to "Ctrl / Meta + Shift + ,", tr(R.string.settings_search_settings) to "Ctrl / Meta + F").forEachIndexed { index, (title, chord) ->
                 if (index > 0) HorizontalDivider(color = PaletteTheme.separator)
                 SettingsRow(Modifier.fillMaxWidth().heightIn(min = 44.dp), text = { Text(title, fontSize = 12.sp) }) { KeyCap(chord) }
             }
         }
-        Text("These keys take precedence inside Droidcast. Existing global assignments still work in other apps.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
-        SettingsSectionLabel("Links")
+        Text(tr(R.string.settings_these_keys_take_precedence_inside_droidcast), color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
+        SettingsSectionLabel(tr(R.string.links))
         SettingsCard { AllowedLinks(store) }
-        SettingsSectionLabel("Your workspace")
+        SettingsSectionLabel(tr(R.string.settings_your_workspace))
         SettingsCard {
-            SettingsPreferenceRow("Search folders", "Choose which folders Droidcast can index.") { TextButton(onClick = { activity.selectPage("folders") }, modifier = Modifier.semantics { contentDescription = "Manage search folders" }) { Text("Manage", fontSize = 12.sp) } }
+            SettingsPreferenceRow(tr(R.string.search_folders), tr(R.string.settings_choose_which_folders_droidcast_can_index)) { TextButton(onClick = { activity.selectPage("folders") }, modifier = Modifier.semantics { contentDescription = tr(R.string.settings_manage_search_folders) }) { Text(tr(R.string.settings_manage), fontSize = 12.sp) } }
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 6.dp))
-            SettingsPreferenceRow("Backup and restore", "Export collections or inspect an import.") { TextButton(onClick = { activity.selectPage("backup") }, modifier = Modifier.semantics { contentDescription = "Open backup and restore" }) { Text("Open", fontSize = 12.sp) } }
+            SettingsPreferenceRow(tr(R.string.backup_and_restore), tr(R.string.settings_export_collections_or_inspect_an_import)) { TextButton(onClick = { activity.selectPage("backup") }, modifier = Modifier.semantics { contentDescription = tr(R.string.settings_open_backup_and_restore) }) { Text(tr(R.string.open), fontSize = 12.sp) } }
         }
-        Text("Collections and folder indexes stay on this device. AI, if you set it up, sends your messages to your provider. Store requests contact Raycast; running extensions can make HTTPS requests. No account or analytics.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, top = 4.dp))
+        Text(tr(R.string.settings_collections_and_folder_indexes_stay_on_this), color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, top = 4.dp))
         store.shortcutError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
     }
 }
@@ -342,30 +345,30 @@ private fun SettingsGeneral(activity: SettingsActivity) {
 private fun SettingsPaste(activity: SettingsActivity) {
     val on = PasteIntoApp.enabled(activity)
     val connected = MenuSearch.service != null
-    SettingsSectionLabel("Paste into apps")
+    SettingsSectionLabel(tr(R.string.settings_paste_into_apps))
     SettingsCard {
-        SettingsPreferenceRow("Paste into the app behind Droidcast", "Enter or a tap on a snippet, clip or emoji closes Droidcast, finds the selected text field in the app behind it and pastes there. The text also stays on the clipboard. To copy without pasting, press Ctrl + Enter in the list. An extension can paste when you choose one of its actions. Otherwise it has to ask.") {
-            Switch(on, { PasteIntoApp.enable(activity, it) }, modifier = Modifier.testTag("settings-paste").semantics { contentDescription = "Paste into the app behind Droidcast" })
+        SettingsPreferenceRow(tr(R.string.settings_paste_into_the_app_behind_droidcast), tr(R.string.settings_enter_or_a_tap_on_a_snippet_clip_or_emoji)) {
+            Switch(on, { PasteIntoApp.enable(activity, it) }, modifier = Modifier.testTag("settings-paste").semantics { contentDescription = tr(R.string.settings_paste_into_the_app_behind_droidcast) })
         }
         if (on) {
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 8.dp))
-            SettingsPreferenceRow("Droidcast app actions", if (connected) "On in Android Accessibility settings. Search app actions uses this service too."
-                else "Off. Until you turn this service on in Android Accessibility settings, Droidcast only copies.") {
-                TextButton(onClick = activity::enableService, contentPadding = PaddingValues(8.dp), modifier = Modifier.testTag("settings-paste-service")) { Text(if (connected) "Manage service" else "Enable service", fontSize = 12.sp) }
+            SettingsPreferenceRow(tr(R.string.settings_droidcast_app_actions), if (connected) tr(R.string.settings_on_in_android_accessibility_settings_search)
+                else tr(R.string.settings_off_until_you_turn_this_service_on_in)) {
+                TextButton(onClick = activity::enableService, contentPadding = PaddingValues(8.dp), modifier = Modifier.testTag("settings-paste-service")) { Text(if (connected) tr(R.string.settings_manage_service) else tr(R.string.settings_enable_service), fontSize = 12.sp) }
             }
         }
     }
-    Text("While this is on, Droidcast notes which window and app are in front when it opens. After you choose something, it checks that window’s selected field once Droidcast has closed. It never pastes into password fields. It does not save, log or send anything from the app.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
+    Text(tr(R.string.settings_while_this_is_on_droidcast_notes_which), color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
 }
 
-private data class ShortcutSettingsRow(val id: String, val title: String, val detail: String, val alias: String, val kind: Kind?, val available: Boolean)
+private data class ShortcutSettingsRow(val id: String, val title: String, val detail: String, val alias: String, val kind: Kind?, val available: Boolean, val englishName: String = "")
 private fun shortcutRows(store: PaletteStore): List<ShortcutSettingsRow> {
     val commands = store.configurationCommands()
-    val rows = commands.filter { ShortcutRules.targetAllowed(it.id) }.map { ShortcutSettingsRow(it.id, it.title, it.subtitle, it.alias, it.kind, true) }
+    val rows = commands.filter { ShortcutRules.targetAllowed(it.id) }.map { ShortcutSettingsRow(it.id, it.title, it.subtitle, it.alias, it.kind, true, it.englishName) }
     val known = rows.map { it.id }.toSet() + ShortcutRules.PALETTE
     val unavailableIds = store.shortcutConfiguration.bindings.keys + store.aliases.filterValues { it.isNotBlank() }.keys
-    val unavailable = unavailableIds.filterNot { it in known || (it.startsWith("ext:") && !store.extensions.inventoryReady) }.map { ShortcutSettingsRow(it, "Unavailable command", it, store.aliases[it].orEmpty(), if (it.startsWith("files:")) Kind.FILE else null, false) }
-    return listOf(ShortcutSettingsRow(ShortcutRules.PALETTE, "Show or hide Droidcast", "Global palette shortcut", "", null, true)) + rows.sortedBy { it.title.lowercase() } + unavailable
+    val unavailable = unavailableIds.filterNot { it in known || (it.startsWith("ext:") && !store.extensions.inventoryReady) }.map { ShortcutSettingsRow(it, tr(R.string.settings_unavailable_command), it, store.aliases[it].orEmpty(), if (it.startsWith("files:")) Kind.FILE else null, false) }
+    return listOf(ShortcutSettingsRow(ShortcutRules.PALETTE, tr(R.string.settings_show_or_hide_droidcast), tr(R.string.settings_global_palette_shortcut), "", null, true)) + rows.sortedWith(compareBy(Languages.byName()) { it.title }) + unavailable
 }
 @Composable
 private fun SettingsShortcuts(activity: SettingsActivity) {
@@ -379,7 +382,7 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
     var mobileDetail by rememberSaveable { mutableStateOf(false) }
     val rows by remember(store) { derivedStateOf { shortcutRows(store) } }
     val selectedId = activity.requestedCommand ?: ShortcutRules.PALETTE
-    val selected = rows.firstOrNull { it.id == selectedId } ?: ShortcutSettingsRow(selectedId, "Unavailable command", selectedId, "", null, false)
+    val selected = rows.firstOrNull { it.id == selectedId } ?: ShortcutSettingsRow(selectedId, tr(R.string.settings_unavailable_command), selectedId, "", null, false)
     LaunchedEffect(activity.requestedCommand) { if (activity.requestedCommand != null) mobileDetail = true }
     LaunchedEffect(activity.requestedCommand, activity.requestedEditor, store.loading, store.folderSearch.loading) {
         if (!store.loading && !store.folderSearch.loading && activity.requestedEditor == "hotkey" && (selected.available || selected.id in store.shortcutConfiguration.bindings)) {
@@ -389,24 +392,24 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
     val visible = rows.filter { row ->
         (category == "all" || row.kind?.name == category || (category == "global" && row.id == ShortcutRules.PALETTE)) &&
             (!assigned || row.id in store.shortcutConfiguration.bindings || row.alias.isNotBlank()) &&
-            (query.isBlank() || "${row.title} ${row.detail} ${row.alias} ${store.shortcutConfiguration.bindings[row.id]?.label().orEmpty()}".contains(query, true))
+            (query.isBlank() || "${row.title} ${row.englishName} ${row.detail} ${row.alias} ${store.shortcutConfiguration.bindings[row.id]?.label().orEmpty()}".contains(query, true))
     }
     Column(Modifier.fillMaxSize().padding(if (LocalSettingsCompact.current) 16.dp else 24.dp)) {
-        SettingsHeading("Shortcuts", "Manage command aliases and keyboard shortcuts in one place.")
+        SettingsHeading(tr(R.string.shortcuts), tr(R.string.settings_manage_command_aliases_and_keyboard))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SettingsInput(query, { query = it }, "Search commands, aliases or hotkeys", "settings-command-search", Modifier.weight(1f), leading = true)
+            SettingsInput(query, { query = it }, tr(R.string.settings_search_commands_aliases_or_hotkeys), "settings-command-search", Modifier.weight(1f), leading = true)
             Spacer(Modifier.width(8.dp))
             Box {
                 OutlinedButton(onClick = { focusManager.clearFocus(); keyboard?.hide(); categoryMenu = true }, contentPadding = PaddingValues(10.dp, 5.dp), modifier = Modifier.heightIn(min = 40.dp).testTag("settings-category").paletteFocusBookmark()) {
-                    Text(Kind.entries.firstOrNull { it.name == category }?.label ?: if (category == "global") "Activation" else "All commands", fontSize = 11.sp)
+                    Text(Kind.entries.firstOrNull { it.name == category }?.label ?: if (category == "global") tr(R.string.settings_activation) else tr(R.string.settings_all_commands), fontSize = 11.sp)
                 }
                 PaletteChoiceMenu(categoryMenu, { categoryMenu = false },
-                    (listOf("all" to "All commands", "global" to "Activation") + Kind.entries.filter { it != Kind.CALC }.map { it.name to it.label }).map { (id, label) ->
+                    (listOf("all" to tr(R.string.settings_all_commands), "global" to tr(R.string.settings_activation)) + Kind.entries.filter { it != Kind.CALC }.map { it.name to it.label }).map { (id, label) ->
                         PaletteChoice("settings-category-$id", label, checked = category == id) { category = id; categoryMenu = false }
-                    }, title = "Command categories")
+                    }, title = tr(R.string.settings_command_categories))
             }
             Spacer(Modifier.width(10.dp))
-            FilterChip(assigned, onClick = { assigned = !assigned }, label = { Text("Assigned", fontSize = 11.sp) }, modifier = Modifier.testTag("settings-assigned"))
+            FilterChip(assigned, onClick = { assigned = !assigned }, label = { Text(tr(R.string.settings_assigned), fontSize = 11.sp) }, modifier = Modifier.testTag("settings-assigned"))
         }
         Spacer(Modifier.height(16.dp))
         BoxWithConstraints(Modifier.weight(1f)) {
@@ -418,19 +421,19 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
                         mobileDetail = false; activity.clearCommandRequest(); true
                     } else false
                 }) {
-                    TextButton(onClick = { store.cancelShortcutRecording(false); mobileDetail = false; activity.clearCommandRequest() }, modifier = Modifier.testTag("settings-command-back")) { Text("← All commands") }
+                    TextButton(onClick = { store.cancelShortcutRecording(false); mobileDetail = false; activity.clearCommandRequest() }, modifier = Modifier.testTag("settings-command-back")) { Text(tr(R.string.settings_all_commands_2)) }
                     ShortcutInspector(activity, selected)
                 }
             } else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Surface(Modifier.weight(1f).fillMaxHeight(), color = PaletteTheme.ink.copy(alpha = .018f), shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, PaletteTheme.separator)) {
                     Column {
                         Row(Modifier.fillMaxWidth().height(36.dp).background(PaletteTheme.ink.copy(alpha = .025f)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("COMMAND", fontSize = 9.sp, letterSpacing = .7.sp, color = PaletteTheme.tertiary, modifier = Modifier.weight(1f))
-                            if (split) { Text("ALIAS", fontSize = 9.sp, color = PaletteTheme.tertiary, modifier = Modifier.width(70.dp)); Text("HOTKEY", fontSize = 9.sp, color = PaletteTheme.tertiary, modifier = Modifier.width(112.dp)) }
+                            Text(tr(R.string.settings_command), fontSize = 9.sp, letterSpacing = .7.sp, color = PaletteTheme.tertiary, modifier = Modifier.weight(1f))
+                            if (split) { Text(tr(R.string.settings_alias), fontSize = 9.sp, color = PaletteTheme.tertiary, modifier = Modifier.width(70.dp)); Text(tr(R.string.settings_hotkey), fontSize = 9.sp, color = PaletteTheme.tertiary, modifier = Modifier.width(112.dp)) }
                         }
                         HorizontalDivider(color = PaletteTheme.separator)
                         LazyColumn(Modifier.fillMaxSize().testTag("settings-command-list")) {
-                            val grouped = visible.groupBy { if (it.id == ShortcutRules.PALETTE) "Activation" else it.kind?.label ?: "Unavailable" }
+                            val grouped = visible.groupBy { if (it.id == ShortcutRules.PALETTE) tr(R.string.settings_activation) else it.kind?.label ?: tr(R.string.settings_unavailable) }
                             grouped.forEach { (group, commands) ->
                                 item(key = "section:$group") { Text(group, color = PaletteTheme.tertiary, fontSize = 10.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(14.dp, 10.dp).semantics { heading() }) }
                                 items(commands, key = { it.id }) { row ->
@@ -449,7 +452,7 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
                                     }
                                 }
                             }
-                            if (visible.isEmpty()) item { Text(if (store.extensions.inventoryReady) "No matching commands" else "Loading installed extensions…", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(18.dp)) }
+                            if (visible.isEmpty()) item { Text(if (store.extensions.inventoryReady) tr(R.string.no_matching_commands) else tr(R.string.loading_installed_extensions), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(18.dp)) }
                         }
                     }
                 }
@@ -457,8 +460,8 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("${visible.size} commands", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.weight(1f))
-            TextButton(onClick = { store.cancelShortcutRecording(false); store.dialog = "shortcut-reset"; mobileDetail = true }, modifier = Modifier.testTag("settings-reset-shortcuts")) { Text("Reset shortcuts…", fontSize = 11.sp) }
+            Text(trCount(R.plurals.settings_commands, visible.size), fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.weight(1f))
+            TextButton(onClick = { store.cancelShortcutRecording(false); store.dialog = "shortcut-reset"; mobileDetail = true }, modifier = Modifier.testTag("settings-reset-shortcuts")) { Text(tr(R.string.settings_reset_shortcuts), fontSize = 11.sp) }
         }
     }
 }
@@ -470,7 +473,7 @@ private class AliasReveal { var commandId: String? = null; var keyboardHeight = 
 private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsRow) {
     val store = activity.store
     if (!row.available && row.id.startsWith("ext:") && !store.extensions.inventoryReady) {
-        Text("Loading installed extensions…", color = PaletteTheme.secondary)
+        Text(tr(R.string.loading_installed_extensions), color = PaletteTheme.secondary)
         return
     }
     val recording = store.recordingTarget == row.id
@@ -485,7 +488,7 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
         keyboard?.hide()
         runCatching { store.setAlias(row.id, value) }.onSuccess {
             alias = value.trim().lowercase(); aliasError = null
-            store.message = if (alias.isEmpty()) "Alias cleared" else "Alias saved"
+            store.message = if (alias.isEmpty()) tr(R.string.settings_alias_cleared) else tr(R.string.settings_alias_saved)
         }.onFailure { aliasError = it.message }
     }
     val aliasErrorVisibility = remember(row.id) { BringIntoViewRequester() }
@@ -526,35 +529,35 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
         Text(row.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 20.sp, modifier = Modifier.padding(start = 10.dp))
     }
     Text(row.detail, fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp, bottom = 18.dp))
-    if (!row.available) Text("This command is unavailable. Its saved shortcut and alias are retained. You can clear them here.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(bottom = 14.dp))
+    if (!row.available) Text(tr(R.string.settings_this_command_is_unavailable_its_saved), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(bottom = 14.dp))
     if (store.dialog == "shortcut-reset") {
         ShortcutDialogs(store, activity.serviceEnabled, activity::enableService, { store.dialog = null }, embedded = true)
         return
     }
     if (recording) ShortcutDialogs(store, activity.serviceEnabled, activity::enableService, { store.cancelShortcutRecording(false) }, embedded = true)
     else SettingsCard {
-        Text("KEYBOARD SHORTCUT", fontSize = 10.sp, color = PaletteTheme.secondary)
-        Text(store.shortcutConfiguration.bindings[row.id]?.label() ?: "Not assigned", fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(6.dp)).background(PaletteTheme.control).padding(8.dp, 6.dp).testTag("settings-selected-shortcut"))
+        Text(tr(R.string.settings_keyboard_shortcut), fontSize = 10.sp, color = PaletteTheme.secondary)
+        Text(store.shortcutConfiguration.bindings[row.id]?.label() ?: tr(R.string.not_assigned), fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(6.dp)).background(PaletteTheme.control).padding(8.dp, 6.dp).testTag("settings-selected-shortcut"))
         Row(Modifier.padding(top = 12.dp)) {
             OutlinedButton(onClick = { store.beginShortcutRecording(row.id) }, enabled = row.available || row.id in store.shortcutConfiguration.bindings,
-                modifier = Modifier.focusRequester(recordFocus).testTag("settings-record")) { Text("Record", fontSize = 12.sp) }
-            if (row.id in store.shortcutConfiguration.bindings) TextButton(onClick = { store.setShortcut(row.id, null) }, modifier = Modifier.testTag("settings-clear-shortcut")) { Text("Clear", fontSize = 12.sp) }
+                modifier = Modifier.focusRequester(recordFocus).testTag("settings-record")) { Text(tr(R.string.settings_record), fontSize = 12.sp) }
+            if (row.id in store.shortcutConfiguration.bindings) TextButton(onClick = { store.setShortcut(row.id, null) }, modifier = Modifier.testTag("settings-clear-shortcut")) { Text(tr(R.string.clear), fontSize = 12.sp) }
         }
     }
     if (row.id != ShortcutRules.PALETTE) {
         Spacer(Modifier.height(16.dp))
         Box(Modifier.bringIntoViewRequester(aliasCardVisibility).testTag("settings-alias-card")) { SettingsCard {
-            Text("ALIAS", fontSize = 10.sp, color = PaletteTheme.secondary)
-            SettingsInput(alias, { alias = it; aliasError = null }, "Add an alias", "settings-alias", enabled = !recording && row.available, done = { saveAlias() },
+            Text(tr(R.string.settings_alias), fontSize = 10.sp, color = PaletteTheme.secondary)
+            SettingsInput(alias, { alias = it; aliasError = null }, tr(R.string.settings_add_an_alias), "settings-alias", enabled = !recording && row.available, done = { saveAlias() },
                 modifier = Modifier.padding(top = 10.dp).bringIntoViewRequester(aliasFieldVisibility).onFocusChanged { aliasFocused = it.hasFocus }.focusRequester(aliasFocus).onGloballyPositioned { aliasReady = true })
             aliasError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp).bringIntoViewRequester(aliasErrorVisibility).onGloballyPositioned { aliasErrorPlaced = true }.testTag("settings-alias-error")) }
             Row(Modifier.padding(top = 10.dp)) {
-                Button(onClick = { saveAlias() }, enabled = !recording && row.available, modifier = Modifier.testTag("settings-save-alias")) { Text("Save alias", fontSize = 12.sp) }
-                TextButton(onClick = { saveAlias("") }, enabled = !recording && (row.available || row.alias.isNotBlank()), modifier = Modifier.testTag("settings-clear-alias")) { Text("Clear", fontSize = 12.sp) }
+                Button(onClick = { saveAlias() }, enabled = !recording && row.available, modifier = Modifier.testTag("settings-save-alias")) { Text(tr(R.string.settings_save_alias), fontSize = 12.sp) }
+                TextButton(onClick = { saveAlias("") }, enabled = !recording && (row.available || row.alias.isNotBlank()), modifier = Modifier.testTag("settings-clear-alias")) { Text(tr(R.string.clear), fontSize = 12.sp) }
             }
         } }
     }
-    Text("Tab / Shift+Tab to move · Enter to activate.\nEscape cancels a recording. Global shortcuts pause while recording.", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 16.dp))
+    Text(tr(R.string.settings_tab_shift_tab_to_move_enter_to_activate), fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 16.dp))
 }
 
 private fun shortcutIcon(row: ShortcutSettingsRow) = when (row.kind) {
@@ -568,21 +571,21 @@ internal fun kindTint(kind: Kind?) = when (kind) {
 
 @Composable
 private fun SettingsSearchResults(activity: SettingsActivity, query: String, selected: () -> Unit) {
-    val pages = settingsPages.filter { "${it.title} ${it.keywords}".contains(query, true) }
+    val pages = settingsPages.filter { "${it.title} ${Languages.englishName(it.name)} ${it.keywords}".contains(query, true) }
     val rows by remember(activity.store) { derivedStateOf { shortcutRows(activity.store) } }
-    val commands = rows.filter { "${it.title} ${it.detail} ${it.alias}".contains(query, true) }.take(80)
+    val commands = rows.filter { "${it.title} ${it.englishName} ${it.detail} ${it.alias}".contains(query, true) }.take(80)
     Column(Modifier.fillMaxSize().padding(28.dp)) {
-        SettingsHeading("Search settings", "Jump to a page or configure a command.")
+        SettingsHeading(tr(R.string.settings_search_settings), tr(R.string.settings_jump_to_a_page_or_configure_a_command))
         LazyColumn {
             items(pages, key = { "page:${it.id}" }) { page ->
-                ListItem(headlineContent = { Text(page.title) }, supportingContent = { Text("Settings page") }, modifier = Modifier.clickable(role = Role.Button) { activity.selectPage(page.id); selected() })
+                ListItem(headlineContent = { Text(page.title) }, supportingContent = { Text(tr(R.string.settings_settings_page)) }, modifier = Modifier.clickable(role = Role.Button) { activity.selectPage(page.id); selected() })
             }
             items(commands, key = { "command:${it.id}" }) { command ->
-                ListItem(headlineContent = { Text(command.title) }, supportingContent = { Text("Command shortcuts and alias") }, modifier = Modifier.clickable(role = Role.Button) { activity.configure(command.id); selected() })
+                ListItem(headlineContent = { Text(command.title) }, supportingContent = { Text(tr(R.string.settings_command_shortcuts_and_alias)) }, modifier = Modifier.clickable(role = Role.Button) { activity.configure(command.id); selected() })
             }
             if (pages.isEmpty() && commands.isEmpty()) item {
-                val message = if (activity.store.extensions.inventoryReady) "No matching settings or commands."
-                    else "Loading installed extensions…"
+                val message = if (activity.store.extensions.inventoryReady) tr(R.string.settings_no_matching_settings_or_commands)
+                    else tr(R.string.loading_installed_extensions)
                 Text(message, color = PaletteTheme.secondary, fontSize = 13.sp)
             }
         }
@@ -590,13 +593,13 @@ private fun SettingsSearchResults(activity: SettingsActivity, query: String, sel
 }
 @Composable
 private fun SettingsAbout(activity: SettingsActivity) {
-    SettingsScrollPane("About", "Droidcast · native Android command palette") {
+    SettingsScrollPane(tr(R.string.settings_about), tr(R.string.settings_droidcast_native_android_command_palette)) {
         SettingsCard {
             Text("${BuildConfig.VERSION_NAME} · build ${BuildConfig.VERSION_CODE}", fontWeight = FontWeight.Medium, fontSize = 16.sp)
-            Text("An unofficial Android adaptation of Tinycast. Preferences take inspiration from Raycast; the launcher keeps its compact transparent palette.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 12.dp))
-            Text("AGPL-3.0-or-later. Tinycast © 2026 Abue Ammar. Android modifications © Droidcast contributors. React and the GitHub gemoji dataset are distributed under their MIT licenses. Dictionary data: $DICTIONARY_CREDIT, reformatted for Droidcast. Full notices are bundled with the source and app. No warranty.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 12.dp))
-            TextButton(onClick = { activity.command(Command("web", "Source", "", payload = "https://github.com/moikdev/droidcast")) }) { Text("Source and notices") }
+            Text(tr(R.string.settings_an_unofficial_android_adaptation_of_tinycast), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 12.dp))
+            Text(tr(R.string.settings_agpl_3_0_or_later_tinycast_2026_abue_ammar, DICTIONARY_CREDIT), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 12.dp))
+            TextButton(onClick = { activity.command(Command("web", "Source", "", payload = "https://github.com/moikdev/droidcast")) }) { Text(tr(R.string.settings_source_and_notices)) }
         }
-        SettingsCard { Text("Compatibility remains partial", fontSize = 14.sp, fontWeight = FontWeight.Medium); Text("Android equivalents, extension APIs and advanced hotkeys are still being developed. See the repository's parity tracker for the tested scope.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp)) }
+        SettingsCard { Text(tr(R.string.settings_compatibility_remains_partial), fontSize = 14.sp, fontWeight = FontWeight.Medium); Text(tr(R.string.settings_android_equivalents_extension_apis_and), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp)) }
     }
 }

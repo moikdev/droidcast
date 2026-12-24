@@ -36,11 +36,11 @@ class KeyboardServiceConnection {
 data class ShortcutReadiness(val chord: KeyChord?, val consent: KeyboardConsent, val connected: Boolean) {
     val ready get() = chord != null && consent == KeyboardConsent.APPROVED && connected
     val title get() = when {
-        chord == null -> "Choose a global shortcut"
-        consent == KeyboardConsent.UNKNOWN -> "Approval status unavailable"
-        consent != KeyboardConsent.APPROVED -> "Android setup required"
-        !connected -> "Waiting for keyboard service"
-        else -> "Ready to check shortcut"
+        chord == null -> tr(R.string.settings_choose_a_global_shortcut)
+        consent == KeyboardConsent.UNKNOWN -> tr(R.string.settings_approval_status_unavailable)
+        consent != KeyboardConsent.APPROVED -> tr(R.string.settings_android_setup_required)
+        !connected -> tr(R.string.settings_waiting_for_keyboard_service)
+        else -> tr(R.string.settings_ready_to_check_shortcut)
     }
 }
 

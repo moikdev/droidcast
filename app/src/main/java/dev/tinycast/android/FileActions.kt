@@ -47,27 +47,27 @@ internal fun fileActions(store: PaletteStore, command: Command): List<Pair<Strin
     if (command.kind != Kind.FILE) return emptyList()
     fun action(label: String, id: String) = label to Command(id, label, "", payload = command.id)
     return listOfNotNull(
-        action("Preview", "file-preview"),
-        action("Open containing folder", "file-folder").takeIf { store.containingFolder(command) != null },
-        action("Share", "file-share").takeIf { !command.directory },
-        action("Copy file", "file-copy").takeIf { !command.directory },
-        action("Copy name", "file-copy-name"),
-        action("Copy path", "file-copy-path").takeIf { filePath(command) != null })
+        action(tr(R.string.preview), "file-preview"),
+        action(tr(R.string.launcher_open_containing_folder), "file-folder").takeIf { store.containingFolder(command) != null },
+        action(tr(R.string.share), "file-share").takeIf { !command.directory },
+        action(tr(R.string.launcher_copy_file), "file-copy").takeIf { !command.directory },
+        action(tr(R.string.launcher_copy_name), "file-copy-name"),
+        action(tr(R.string.launcher_copy_path), "file-copy-path").takeIf { filePath(command) != null })
 }
 
 /** Runs the commands that belong to files. Returns false for everything else. */
 internal fun MainActivity.executeFile(command: Command): Boolean {
     if (command.id !in setOf("file-preview", "file-folder", "file-share", "file-copy", "file-copy-name", "file-copy-path")) return false
-    val file = store.command(command.payload) ?: run { store.message = "This file is no longer in the list"; return true }
+    val file = store.command(command.payload) ?: run { store.message = tr(R.string.launcher_this_file_is_no_longer_in_the_list); return true }
     when (command.id) {
         "file-preview" -> { store.actionCommand = file; store.dialog = "file-preview" }
-        "file-folder" -> store.containingFolder(file)?.let { openRecentDocument(it) } ?: run { store.message = "This folder is no longer in the list" }
+        "file-folder" -> store.containingFolder(file)?.let { openRecentDocument(it) } ?: run { store.message = tr(R.string.launcher_this_folder_is_no_longer_in_the_list) }
         "file-copy-name" -> copyText(file.title)
         "file-copy-path" -> filePath(file)?.let(::copyText)
         "file-copy" -> withFileType(file) { type ->
             // The clipboard holds a link. Android lets only the app that pastes it read the file.
             getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData(ClipDescription(file.title, arrayOf(type)), ClipData.Item(Uri.parse(file.payload))))
-            store.message = "File copied to clipboard"
+            store.message = tr(R.string.launcher_file_copied_to_clipboard)
         }
         "file-share" -> withFileType(file) { type ->
             val uri = Uri.parse(file.payload)
@@ -90,6 +90,6 @@ private fun MainActivity.withFileType(file: Command, act: (String) -> Unit) {
             if (current()) act(type)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: FilePreviewFailure) { if (current()) store.message = failure.message }
-        catch (_: RuntimeException) { if (current()) store.message = "This file could not be passed on" }
+        catch (_: RuntimeException) { if (current()) store.message = tr(R.string.launcher_this_file_could_not_be_passed_on) }
     }
 }

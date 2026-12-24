@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_general">Geral</string>
+    <string name="settings_widgets">Widgets</string>
+    <string name="settings_ai">IA</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_settings_file">Arquivo de ajustes</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_preferences">Preferências</string>
+    <string name="settings_droidcast_settings">Ajustes do Droidcast</string>
+    <string name="settings_search_settings">Buscar ajustes</string>
+    <string name="settings_appearance">Aparência</string>
+    <string name="settings_open_settings">Abrir Ajustes</string>
+    <string name="settings_command">Comando</string>
+    <string name="settings_unavailable">Indisponível</string>
+    <string name="settings_system">Sistema</string>
+    <string name="settings_light">Claro</string>
+    <string name="settings_dark">Escuro</string>
+    <string name="settings_interface_size">Tamanho da interface</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_large">Grande</string>
+    <string name="settings_larger">Maior</string>
+    <string name="settings_left">Esquerda</string>
+    <string name="settings_right">Direita</string>
+</resources>

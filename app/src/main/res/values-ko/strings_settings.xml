@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_general">일반</string>
+    <string name="settings_widgets">위젯</string>
+    <string name="settings_ai">AI</string>
+    <string name="settings_backup">백업</string>
+    <string name="settings_settings_file">설정 파일</string>
+    <string name="settings_about">정보</string>
+    <string name="settings_preferences">환경설정</string>
+    <string name="settings_droidcast_settings">Droidcast 설정</string>
+    <string name="settings_search_settings">설정 검색</string>
+    <string name="settings_appearance">화면 모드</string>
+    <string name="settings_open_settings">설정 열기</string>
+    <string name="settings_command">명령</string>
+    <string name="settings_unavailable">사용 불가</string>
+    <string name="settings_system">시스템</string>
+    <string name="settings_light">라이트</string>
+    <string name="settings_dark">다크</string>
+    <string name="settings_interface_size">인터페이스 크기</string>
+    <string name="settings_language">언어</string>
+    <string name="settings_large">크게</string>
+    <string name="settings_larger">더 크게</string>
+    <string name="settings_left">왼쪽</string>
+    <string name="settings_right">오른쪽</string>
+</resources>

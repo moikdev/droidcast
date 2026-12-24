@@ -267,7 +267,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
                                     dispatch(current.first.handle("onTinycastChange"), JSONArray().put(current.second.value))
                                 }
                             }
-                        }, title = title, searchable = choices.size > LONG_CHOICE_LIST, noun = "options")
+                        }, title = title, searchable = choices.size > LONG_CHOICE_LIST, list = MenuList.OPTIONS)
                 }
                 if (choices.isEmpty()) Text(if (p.optBoolean("isLoading")) "Loading choices…" else "No choices available", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
                 ExtensionFieldFeedback(errorText, info, id)

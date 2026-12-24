@@ -1,16 +1,21 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** The kinds are exclusive: a saved URL is a link, not a narrower kind of text. */
-internal enum class ClipType(val label: String, val rowLabel: String, val emptyLabel: String) {
-    ALL("All types", "Saved clip", "No saved clips yet"),
-    TEXT("Text", "Saved text", "No saved text yet"),
-    LINK("Links", "Saved link", "No saved links yet"),
-    IMAGE("Images", "Saved image", "No saved images yet"),
-    COLOR("Colors", "Saved color", "No saved colors yet");
+internal enum class ClipType(@StringRes private val many: Int, @StringRes private val one: Int, @StringRes private val none: Int) {
+    ALL(R.string.launcher_all_types, R.string.saved_clip, R.string.launcher_no_saved_clips_yet),
+    TEXT(R.string.text, R.string.launcher_saved_text, R.string.launcher_no_saved_text_yet),
+    LINK(R.string.links, R.string.launcher_saved_link, R.string.launcher_no_saved_links_yet),
+    IMAGE(R.string.images, R.string.launcher_saved_image, R.string.launcher_no_saved_images_yet),
+    COLOR(R.string.colors, R.string.launcher_saved_color, R.string.launcher_no_saved_colors_yet);
+
+    val label get() = tr(many)
+    val rowLabel get() = tr(one)
+    val emptyLabel get() = tr(none)
 
     fun accepts(command: Command) = this == ALL || of(command) == this
 

@@ -1,9 +1,18 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import java.util.Locale
 
-enum class Kind(val label: String) {
-    APP("Applications"), COMMAND("Commands"), NOTE("Notes"), LINK("Quicklinks"), CLIP("Saved clips"), SNIPPET("Snippets"), FILE("Files"), CALC("Calculator"), EXTENSION("Extensions"), CUSTOM("Custom commands"), EVENT("Upcoming")
+enum class Kind(@StringRes private val many: Int, @StringRes private val one: Int) {
+    APP(R.string.applications, R.string.application), COMMAND(R.string.commands, R.string.command), NOTE(R.string.notes, R.string.note),
+    LINK(R.string.quicklinks, R.string.quicklink), CLIP(R.string.saved_clips, R.string.saved_clip), SNIPPET(R.string.snippets, R.string.snippet),
+    FILE(R.string.files, R.string.file), CALC(R.string.calculator, R.string.calculator), EXTENSION(R.string.extensions, R.string.extension),
+    CUSTOM(R.string.custom_commands, R.string.custom_command), EVENT(R.string.launcher_upcoming, R.string.launcher_upcoming);
+
+    /** The heading over several of them. */
+    val label get() = tr(many)
+    /** The name of one of them. */
+    val single get() = tr(one)
 }
 
 data class Command(
@@ -23,10 +32,16 @@ data class Command(
     /** What a calculator card writes under the question and the answer. */
     val badges: Pair<String, String>? = null,
     /** Shown above a calculator answer: where its rates came from and their date. */
-    val note: String = ""
+    val note: String = "",
+    /** What a command of Droidcast's own is called in English, while another language is shown. It is found by this name too. */
+    val englishName: String = ""
 ) {
     val trigger: String get() = alias.ifBlank { keyword }
 }
+
+/** A command of Droidcast's own. [keywords] stay English and are never shown. */
+internal fun builtIn(id: String, @StringRes title: Int, @StringRes subtitle: Int, icon: String = "command", keywords: String = "", alias: String = "") =
+    Command(id, tr(title), tr(subtitle), icon = icon, keywords = keywords, alias = alias, englishName = Languages.englishName(title))
 
 object CommandSearch {
     fun score(query: String, text: String): Int {
@@ -110,11 +125,18 @@ object CommandSearch {
         else -> false
     }
 
+    /** People often type "reglages" for "Réglages". Exact accents score one point higher. */
+    private fun foldedScore(query: String, title: String): Int {
+        val plain = FileMatching.fold(title)
+        val asked = FileMatching.fold(query)
+        return if (plain == title && asked == query) -1 else score(asked, plain).let { if (it > 0) it - 1 else it }
+    }
+
     fun find(commands: List<Command>, query: String, pins: Set<String>, usage: Map<String, Int>): List<Command> {
         val q = query.trim()
         return commands.mapNotNull { command ->
             val aliasScore = if (q.isNotEmpty() && (q.equals(command.alias, true) || q.equals(command.keyword, true))) 1500 else -1
-            val titleScore = score(q, command.title)
+            val titleScore = maxOf(score(q, command.title), foldedScore(q, command.title), if (command.englishName.isEmpty()) -1 else score(q, command.englishName))
             val keywordScore = score(q, command.keywords).let { if (it < 0) -1 else it / 2 }
             val value = maxOf(aliasScore, titleScore, keywordScore)
             if (value < 0) null else command to (value + (if (command.id in pins) 100 else 0) + (usage[command.id] ?: 0).coerceAtMost(40))

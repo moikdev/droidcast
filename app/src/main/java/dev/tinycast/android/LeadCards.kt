@@ -27,7 +27,7 @@ internal object LeadCards {
     const val COLOR = "color"
     const val PENDING = "rates-pending"
     const val FAILED = "rates-failed"
-    private val date = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)
+    private val date get() = DateTimeFormatter.ofPattern(tr(R.string.launcher_date_pattern), Languages.locale)
 
     /** [results] are already the matches for [query]. A leading # also searches notes, which keep working below the card. */
     fun add(results: MutableList<Command>, query: String, rates: ExchangeRates) {
@@ -47,12 +47,12 @@ internal object LeadCards {
     private fun conversion(conversion: CurrencyConversion, rates: ExchangeRates, askedAt: Long): Command {
         fun card(title: String, icon: String) = Command("result", title, conversion.expression, Kind.CALC, icon)
         return when (val state = rates.state(conversion.feeds, askedAt)) {
-            ExchangeRates.State.Pending -> card("Getting rates…", PENDING)
-            is ExchangeRates.State.Failed -> card(if (state.offline) "Couldn’t get rates. Check your connection." else "The rate service isn’t working right now.", FAILED)
+            ExchangeRates.State.Pending -> card(tr(R.string.launcher_getting_rates), PENDING)
+            is ExchangeRates.State.Failed -> card(if (state.offline) tr(R.string.launcher_couldnt_get_rates_check_your_connection) else tr(R.string.launcher_the_rate_service_isnt_working_right_now), FAILED)
             is ExchangeRates.State.Ready -> {
-                val answer = conversion.convert(state.quotes::get) ?: return card("No rate for ${conversion.from.code} to ${conversion.to.code}.", FAILED)
+                val answer = conversion.convert(state.quotes::get) ?: return card(tr(R.string.launcher_no_rate_for_to, conversion.from.code, conversion.to.code), FAILED)
                 val note = answer.date?.let {
-                    (if (state.current) "" else "Couldn’t update · ") + "Rates from ${date.format(it)} · ${conversion.feeds.joinToString { feed -> feed.source }}"
+                    listOfNotNull(tr(R.string.launcher_couldnt_update).takeIf { !state.current }, tr(R.string.launcher_rates_from, date.format(it)), conversion.feeds.joinToString { feed -> feed.source }).joinToString(" · ")
                 }.orEmpty()
                 card(CurrencyConversion.format(answer.value, conversion.to, grouped = true), "calculator")
                     .copy(payload = CurrencyConversion.format(answer.value, conversion.to, grouped = false), note = note)
@@ -61,10 +61,10 @@ internal object LeadCards {
     }
 
     fun actionTitle(command: Command) = when (command.icon) {
-        COLOR -> "Copy Color"
-        PENDING -> "Getting rates…"
-        FAILED -> "Try Again"
-        else -> "Copy Answer"
+        COLOR -> tr(R.string.launcher_copy_color)
+        PENDING -> tr(R.string.launcher_getting_rates)
+        FAILED -> tr(R.string.launcher_try_again)
+        else -> tr(R.string.launcher_copy_answer)
     }
     fun colorFormats(command: Command): List<String> = if (command.icon == COLOR) ColorValue.parse(command.subtitle)?.formats.orEmpty() else emptyList()
     fun retry(query: String, rates: ExchangeRates) { CurrencyConversion.parse(query)?.let { rates.refresh(it.feeds, force = true) } }
@@ -80,7 +80,7 @@ internal fun LeadCard(command: Command, query: String, rates: ExchangeRates, act
     when (command.icon) {
         LeadCards.COLOR -> {
             val color = ColorValue.parse(command.subtitle) ?: return // The payload is already rounded to 8 bits.
-            Row(Modifier.leadCard(active, run, actions, "Color ${command.payload}"), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.leadCard(active, run, actions, tr(R.string.launcher_color, command.payload)), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
                 Swatch(color)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(command.title, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold)
@@ -89,11 +89,11 @@ internal fun LeadCard(command: Command, query: String, rates: ExchangeRates, act
             }
         }
         LeadCards.PENDING, LeadCards.FAILED -> Column(
-            Modifier.leadCard(active, run, actions, "${command.subtitle}. ${command.title}", clickLabel = if (command.icon == LeadCards.FAILED) "Try again" else null).semantics { liveRegion = LiveRegionMode.Polite },
+            Modifier.leadCard(active, run, actions, "${command.subtitle}. ${command.title}", clickLabel = if (command.icon == LeadCards.FAILED) tr(R.string.try_again) else null).semantics { liveRegion = LiveRegionMode.Polite },
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
             Text(command.subtitle, fontSize = 18.sp, lineHeight = 24.sp)
             Text(command.title, fontSize = 14.sp, lineHeight = 20.sp, color = PaletteTheme.secondary)
-            if (command.icon == LeadCards.FAILED) Text("Try again", fontSize = 14.sp, lineHeight = 20.sp, color = PaletteTheme.accent)
+            if (command.icon == LeadCards.FAILED) Text(tr(R.string.try_again), fontSize = 14.sp, lineHeight = 20.sp, color = PaletteTheme.accent)
         }
         else -> calculator()
     }
@@ -104,7 +104,7 @@ private fun Modifier.leadCard(active: Boolean, run: () -> Unit, actions: () -> U
     val shape = RoundedCornerShape(PaletteTheme.rowRadius)
     return fillMaxWidth().heightIn(min = 118.dp).clip(shape).background(if (active) PaletteTheme.selection else PaletteTheme.hover)
         .border(1.dp, PaletteTheme.separator, shape)
-        .combinedClickable(onClickLabel = clickLabel, onClick = run, onLongClick = actions, onLongClickLabel = "Open actions", role = Role.Button)
+        .combinedClickable(onClickLabel = clickLabel, onClick = run, onLongClick = actions, onLongClickLabel = tr(R.string.open_actions), role = Role.Button)
         .semantics { selected = active; contentDescription = description }.testTag("result-result").padding(18.dp)
 }
 

@@ -150,11 +150,11 @@ internal sealed interface LinkDecision {
 }
 
 internal object CommandLinkPolicy {
-    const val INVALID = "This link isn't valid. Nothing was run."
-    const val UNAVAILABLE = "This link's command isn't available. Nothing was run."
-    const val NO_INPUT = "This command can't take the text in this link. Nothing was run."
-    const val CHANGED = "This command changed. Open the link again."
-    const val EXPIRED = "This shortcut expired. Tap it again."
+    val INVALID get() = tr(R.string.commands_this_link_isnt_valid_nothing_was_run)
+    val UNAVAILABLE get() = tr(R.string.commands_this_links_command_isnt_available_nothing)
+    val NO_INPUT get() = tr(R.string.commands_this_command_cant_take_the_text_in_this_link)
+    val CHANGED get() = tr(R.string.commands_this_command_changed_open_the_link_again)
+    val EXPIRED get() = tr(R.string.commands_this_shortcut_expired_tap_it_again)
 
     /**
      * [tapped] is Droidcast's own home screen shortcut, which counts as a tap on the row. With an [unsavedForm] open even
@@ -327,7 +327,7 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
 
     companion object {
         const val KEY = "allowedLinks"
-        private val typed = listOf(LinkField("Text"))
+        private val typed get() = listOf(LinkField(tr(R.string.text)))
         // A note is not here, because it saves itself.
         private val forms = setOf("link", "clip", "clip-image", "snippet", "snippet-fill", "custom-edit", "custom-run", "ai-setup", "ai-library", "ai-chat", "ai-text", "dictate")
         private val textCommands = setOf("calculator", "emoji", "search-files", "search-snippets", "new-note", "new-link", "new-snippet")

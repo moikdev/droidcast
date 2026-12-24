@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import android.content.Context
 import android.content.res.Configuration
 import androidx.activity.ComponentActivity
@@ -28,8 +29,10 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-internal enum class AppearanceMode(val id: String, val label: String) {
-    SYSTEM("system", "System"), LIGHT("light", "Light"), DARK("dark", "Dark");
+internal enum class AppearanceMode(val id: String, @StringRes private val title: Int) {
+    SYSTEM("system", R.string.settings_system), LIGHT("light", R.string.settings_light), DARK("dark", R.string.settings_dark);
+
+    val label get() = tr(title)
     companion object {
         /** Droidcast was dark only before this setting, so an unset or unknown value stays dark. */
         fun of(id: Any?) = entries.firstOrNull { it.id == id } ?: DARK
@@ -84,13 +87,23 @@ internal fun themedVariant(value: JSONObject): Any? =
 @Composable
 internal fun AppearanceChoice() {
     val context = LocalContext.current
-    SettingsChoice("Color mode", "System follows your device's dark theme setting.", "settings-appearance",
+    SettingsChoice(tr(R.string.settings_color_mode), tr(R.string.settings_system_follows_your_devices_dark_theme), "settings-appearance",
         AppearanceMode.entries.map { it.id to it.label }, Appearance.mode.id) { Appearance.choose(context, AppearanceMode.of(it)) }
     HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 16.dp))
-    SettingsChoice("Interface size", "Resizes the palette, its menus and dialogs. Settings and the text of a note keep their size.",
+    SettingsChoice(tr(R.string.settings_interface_size), tr(R.string.settings_resizes_the_palette_its_menus_and_dialogs),
         "settings-interface-size", InterfaceSize.entries.map { it.id to it.label }, InterfaceSize.current.id) {
         InterfaceSize.choose(context, InterfaceSize.of(it))
     }
+    HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 16.dp))
+    LanguageChoice()
+}
+
+@Composable
+private fun LanguageChoice() {
+    // Read again after a change, whether it was made here or in Android's settings.
+    val chosen = remember(Languages.shown) { Languages.chosen }
+    SettingsChoice(tr(R.string.settings_language), tr(R.string.settings_changes_droidcasts_own_text_extensions_and), "settings-language",
+        listOf("" to tr(R.string.settings_system)) + AppLanguage.entries.map { it.tag to it.label }, chosen?.tag.orEmpty()) { Languages.choose(AppLanguage.of(it)) }
 }
 
 /** One choice from a few. [options] are id to label; each chip's tag is [tag] and its id. */

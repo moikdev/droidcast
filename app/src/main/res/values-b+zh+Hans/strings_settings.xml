@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_general">通用</string>
+    <string name="settings_widgets">小组件</string>
+    <string name="settings_ai">AI</string>
+    <string name="settings_backup">备份</string>
+    <string name="settings_settings_file">设置文件</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_preferences">偏好设置</string>
+    <string name="settings_droidcast_settings">Droidcast 设置</string>
+    <string name="settings_search_settings">搜索设置</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_open_settings">打开设置</string>
+    <string name="settings_command">命令</string>
+    <string name="settings_unavailable">不可用</string>
+    <string name="settings_system">系统</string>
+    <string name="settings_light">浅色</string>
+    <string name="settings_dark">深色</string>
+    <string name="settings_interface_size">界面大小</string>
+    <string name="settings_language">语言</string>
+    <string name="settings_large">大</string>
+    <string name="settings_larger">更大</string>
+    <string name="settings_left">左</string>
+    <string name="settings_right">右</string>
+</resources>

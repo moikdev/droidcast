@@ -50,6 +50,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 
 private val categories = listOf("All", "Pinned", "Apps", "Notes", "Quicklinks", "Clips", "Files", "Extensions", "Snippets", CustomCommands.CATEGORY)
+private fun categoryLabel(category: String) = when (category) {
+    "All" -> tr(R.string.launcher_all); "Pinned" -> tr(R.string.favorites); "Apps" -> tr(R.string.launcher_apps); "Notes" -> tr(R.string.notes); "Quicklinks" -> tr(R.string.quicklinks); "Clips" -> tr(R.string.launcher_clips)
+    "Files" -> tr(R.string.files); "Extensions" -> tr(R.string.extensions); "Snippets" -> tr(R.string.snippets); else -> tr(R.string.custom_commands)
+}
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
@@ -291,7 +295,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     androidx.core.view.ViewCompat.getWindowInsetsController(view)?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
                 }
             }
-            Box(Modifier.fillMaxSize().clickable(indication=null, interactionSource=remember { MutableInteractionSource() }) { if(store.dialog==null) dismiss() }.semantics { role=Role.Button;contentDescription="Dismiss Droidcast" }.testTag("palette-backdrop"))
+            Box(Modifier.fillMaxSize().clickable(indication=null, interactionSource=remember { MutableInteractionSource() }) { if(store.dialog==null) dismiss() }.semantics { role=Role.Button;contentDescription=tr(R.string.launcher_dismiss_droidcast) }.testTag("palette-backdrop"))
             PaletteColumn(Modifier.padding(top=top).padding(horizontal=12.dp).widthIn(max=PaletteTheme.width).fillMaxWidth().height(paletteHeight).align(Alignment.TopCenter)
                 .shadow(24.dp,RoundedCornerShape(PaletteTheme.radius))
                 .clip(RoundedCornerShape(PaletteTheme.radius))
@@ -311,7 +315,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     },modifier=Modifier.weight(1f).heightIn(min=48.dp).paletteFocusBookmark(focus).onFocusChanged { searchFocused = it.isFocused }.testTag("search"),
                         textStyle=TextStyle(color=PaletteTheme.ink,fontSize=20.sp,lineHeight=26.sp),singleLine=true,cursorBrush=SolidColor(PaletteTheme.accent),
                         keyboardOptions=KeyboardOptions(autoCorrectEnabled=false,imeAction=ImeAction.Search,showKeyboardOnFocus=!wide || keyboardRequested),keyboardActions=KeyboardActions(onSearch={activateCurrent()}),
-                        decorationBox={inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.CenterStart){if(store.query.isEmpty())Text("Search for apps and commands…",color=PaletteTheme.secondary,fontSize=20.sp,lineHeight=26.sp,maxLines=1,overflow=TextOverflow.Ellipsis);inner()}})
+                        decorationBox={inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp),contentAlignment=Alignment.CenterStart){if(store.query.isEmpty())Text(tr(R.string.launcher_search_for_apps_and_commands),color=PaletteTheme.secondary,fontSize=20.sp,lineHeight=26.sp,maxLines=1,overflow=TextOverflow.Ellipsis);inner()}})
                     SearchClearButton(store.query.isNotEmpty(), Triple(store, searchEpoch, windowFocused), "search-clear",
                         current = { store.query.isNotEmpty() && store.focusEpoch == searchEpoch && store.dialog == null &&
                             store.textReview == null && !store.backupBusy && ShortcutRuntime.recordingOwner == null &&
@@ -339,13 +343,13 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     // text and full-size footer controls.
                     if(!compactEmpty) { Glyph("search",PaletteTheme.tertiary,28);Spacer(Modifier.height(12.dp)) }
                     val loadingExtensions = store.category in setOf("Extensions", "Pinned", "All") && !store.extensions.inventoryReady
-                    Text(if (loadingExtensions) "Loading installed extensions…" else if (store.category == "Clips" && store.query.isBlank()) store.clipType.emptyLabel else if (store.shownAppView != null) "Nothing to show" else "No matching commands",fontSize=14.sp,lineHeight=if(compactEmpty)18.sp else TextUnit.Unspecified)
-                    if(!compactEmpty && !loadingExtensions) Text(if(store.category=="Clips" && store.query.isBlank()) "Copy text or an image, then choose Save clipboard. You can also share it to Droidcast." else store.shownAppView?.empty?.takeIf { store.query.isBlank() } ?: "Try another name or category.",fontSize=12.sp,color=PaletteTheme.secondary)
-                    if(store.category=="Files") TextButton(onClick={run(Command("search-folders","Search folders",""))}){Text("Choose search folders")}
-                    if(store.category=="Snippets") TextButton(onClick={run(Command("new-snippet","Create a snippet",""))},modifier=Modifier.testTag("empty-new-snippet")){Text("Create a snippet")}
-                    if(store.category=="Quicklinks") TextButton(onClick={run(Command("new-link","Create a quicklink",""))},modifier=Modifier.testTag("empty-new-link")){Text("Create a quicklink")}
-                    if(store.category==CustomCommands.CATEGORY) TextButton(onClick={run(Command("new-custom-command","Create a custom command",""))},modifier=Modifier.testTag("empty-new-custom")){Text("Create a custom command")}
-                    if(store.category=="Extensions") TextButton(onClick={store.dialog="extensions"}){Text("Browse Raycast Store")}
+                    Text(if (loadingExtensions) tr(R.string.loading_installed_extensions) else if (store.category == "Clips" && store.query.isBlank()) store.clipType.emptyLabel else if (store.shownAppView != null) tr(R.string.launcher_nothing_to_show) else tr(R.string.no_matching_commands),fontSize=14.sp,lineHeight=if(compactEmpty)18.sp else TextUnit.Unspecified)
+                    if(!compactEmpty && !loadingExtensions) Text(if(store.category=="Clips" && store.query.isBlank()) tr(R.string.launcher_copy_text_or_an_image_then_choose_save) else store.shownAppView?.empty?.takeIf { store.query.isBlank() } ?: tr(R.string.launcher_try_another_name_or_category),fontSize=12.sp,color=PaletteTheme.secondary)
+                    if(store.category=="Files") TextButton(onClick={run(Command("search-folders","Search folders",""))}){Text(tr(R.string.launcher_choose_search_folders))}
+                    if(store.category=="Snippets") TextButton(onClick={run(Command("new-snippet","Create a snippet",""))},modifier=Modifier.testTag("empty-new-snippet")){Text(tr(R.string.create_a_snippet))}
+                    if(store.category=="Quicklinks") TextButton(onClick={run(Command("new-link","Create a quicklink",""))},modifier=Modifier.testTag("empty-new-link")){Text(tr(R.string.create_a_quicklink))}
+                    if(store.category==CustomCommands.CATEGORY) TextButton(onClick={run(Command("new-custom-command","Create a custom command",""))},modifier=Modifier.testTag("empty-new-custom")){Text(tr(R.string.create_a_custom_command))}
+                    if(store.category=="Extensions") TextButton(onClick={store.dialog="extensions"}){Text(tr(R.string.launcher_browse_raycast_store))}
                 } else FileResults(store,selected,wide) { area -> LazyColumn(state=list,modifier=area.testTag("results"),contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)) {
                     itemsIndexed(results,key={_,c->c.id}){i,c->
                         // Inside the first item, so the row scrolls away with it and no list index moves.
@@ -365,13 +369,13 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 PaletteFooter(leading={
                     Box {
                         Box(Modifier.paletteFocusBookmark().size(48.dp).clip(CircleShape).background(PaletteTheme.control).border(1.dp,PaletteTheme.border,CircleShape)
-                            .clickable(role=Role.Button){menu=!menu}.semantics{contentDescription="Droidcast menu"}.testTag("palette-menu"),contentAlignment=Alignment.Center){Glyph("menu",PaletteTheme.secondary,18)}
+                            .clickable(role=Role.Button){menu=!menu}.semantics{contentDescription=tr(R.string.launcher_droidcast_menu)}.testTag("palette-menu"),contentAlignment=Alignment.Center){Glyph("menu",PaletteTheme.secondary,18)}
                         PaletteChoiceMenu(menu, { menu = false }, categories.map { c ->
-                            PaletteChoice("filter-$c", if(c=="Pinned") "Favorites" else c, checked = store.category == c) { store.filter(c); menu = false }
+                            PaletteChoice("filter-$c", categoryLabel(c), checked = store.category == c) { store.filter(c); menu = false }
                         } + listOf(
-                            PaletteChoice("menu-preferences", "Preferences…") { menu=false; run(Command("app-settings","Settings","")) },
-                            PaletteChoice("menu-shortcuts", "Keyboard shortcuts") { menu=false; run(Command("shortcuts","Shortcuts","")) },
-                            PaletteChoice("menu-dismiss", "Dismiss Droidcast") { dismiss() }
+                            PaletteChoice("menu-preferences", tr(R.string.launcher_preferences)) { menu=false; run(Command("app-settings","Settings","")) },
+                            PaletteChoice("menu-shortcuts", tr(R.string.keyboard_shortcuts)) { menu=false; run(Command("shortcuts","Shortcuts","")) },
+                            PaletteChoice("menu-dismiss", tr(R.string.launcher_dismiss_droidcast)) { dismiss() }
                         ), title = "Droidcast", returnFocus = focus)
                     }
                 },showActions=selected!=null) {
@@ -392,28 +396,28 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
 }
 
 private fun sectionTitle(command:Command,store:PaletteStore):String = fileSection(command,store) ?: when {
-    command.kind==Kind.CALC -> listOf("Calculator",command.note).filter(String::isNotEmpty).joinToString(" · ")
+    command.kind==Kind.CALC -> listOf(tr(R.string.calculator),command.note).filter(String::isNotEmpty).joinToString(" · ")
     store.shownAppView!=null -> store.shownAppView!!.title
     QuicklinkFallbacks.isRow(command.id) -> QuicklinkFallbacks.title(store.query)
-    store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))"Selected folders" else "Recent documents"
-    store.query.isBlank() && command.id in store.pins -> "Favorites"
-    store.query.isBlank() && dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id) -> "Drafts"
-    store.query.isNotBlank() -> "Results"
+    store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))tr(R.string.launcher_selected_folders) else tr(R.string.launcher_recent_documents)
+    store.query.isBlank() && command.id in store.pins -> tr(R.string.favorites)
+    store.query.isBlank() && dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id) -> tr(R.string.launcher_drafts)
+    store.query.isNotBlank() -> tr(R.string.results)
     else -> command.kind.label
 }
 
 internal fun primaryActionTitle(command:Command,paste:Boolean=false):String = when(command.kind) {
-    Kind.APP -> if(command.id.startsWith(AppActions.PAIR))"Open Side by Side" else "Open Application"
+    Kind.APP -> if(command.id.startsWith(AppActions.PAIR))tr(R.string.launcher_open_side_by_side) else tr(R.string.launcher_open_application)
     Kind.CALC -> LeadCards.actionTitle(command)
-    Kind.CLIP -> if(paste && command.mimeType==null)"Paste into App" else "Copy to Clipboard"
-    Kind.SNIPPET -> if(paste)"Paste Snippet" else "Copy Snippet"
-    Kind.NOTE -> "Open Note"
-    Kind.FILE -> if(command.mimeType == "vnd.android.document/directory")"Browse Folder" else "Open File"
-    Kind.LINK -> if(QuicklinkFile.parse(command.payload)?.folder == true)"Browse Folder" else if(QuicklinkFile.parse(command.payload) != null)"Open File" else "Open Link"
-    Kind.EXTENSION -> "Run Command"
-    Kind.CUSTOM -> if(command.payload==CustomCommands.OFF)"Review Command" else "Run Command"
-    Kind.EVENT -> if(command.payload==CalendarCommands.JOIN)"Join Meeting" else "Show Details"
-    Kind.COMMAND -> when(command.id) { "web" -> "Search Web"; "define" -> "Define Word"; else -> if(command.id.startsWith(SystemActions.PREFIX))"Run Command" else "Open Command" }
+    Kind.CLIP -> if(paste && command.mimeType==null)tr(R.string.launcher_paste_into_app) else tr(R.string.launcher_copy_to_clipboard)
+    Kind.SNIPPET -> if(paste)tr(R.string.launcher_paste_snippet) else tr(R.string.launcher_copy_snippet)
+    Kind.NOTE -> tr(R.string.launcher_open_note)
+    Kind.FILE -> if(command.mimeType == "vnd.android.document/directory")tr(R.string.launcher_browse_folder) else tr(R.string.launcher_open_file)
+    Kind.LINK -> if(QuicklinkFile.parse(command.payload)?.folder == true)tr(R.string.launcher_browse_folder) else if(QuicklinkFile.parse(command.payload) != null)tr(R.string.launcher_open_file) else tr(R.string.launcher_open_link)
+    Kind.EXTENSION -> tr(R.string.launcher_run_command)
+    Kind.CUSTOM -> if(command.payload==CustomCommands.OFF)tr(R.string.launcher_review_command) else tr(R.string.launcher_run_command)
+    Kind.EVENT -> if(command.payload==CalendarCommands.JOIN)tr(R.string.launcher_join_meeting) else tr(R.string.launcher_show_details)
+    Kind.COMMAND -> when(command.id) { "web" -> tr(R.string.launcher_search_web); "define" -> tr(R.string.launcher_define_word); else -> if(command.id.startsWith(SystemActions.PREFIX))tr(R.string.launcher_run_command) else tr(R.string.launcher_open_command) }
 }
 
 @Composable
@@ -423,13 +427,13 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val shortcutHint=LocalDensity.current.fontScale<=1.3f &&
         (!compact || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.ofWindow()>=360.dp)
-    val kind=command.rowNote ?: when(command.kind){Kind.APP->"Application";Kind.COMMAND->"Command";Kind.EXTENSION,Kind.CUSTOM,Kind.EVENT->command.subtitle;Kind.CLIP->remember(command) { ClipType.of(command).rowLabel };else->command.kind.label.removeSuffix("s")}
+    val kind=command.rowNote ?: when(command.kind){Kind.EXTENSION,Kind.CUSTOM,Kind.EVENT->command.subtitle;Kind.CLIP->remember(command) { ClipType.of(command) }.rowLabel;else->command.kind.single}
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else if(hovered)PaletteTheme.hover else Color.Transparent)
-        .hoverable(interaction).combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button).padding(horizontal=8.dp,vertical=6.dp)
+        .hoverable(interaction).combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel=tr(R.string.open_actions),role=Role.Button).padding(horizontal=8.dp,vertical=6.dp)
         .semantics{selected=active;contentDescription="${command.title}. ${command.subtitle}" +
-            command.trigger.takeIf { it.isNotBlank() }?.let { if(command.alias.isNotBlank()) ". Alias $it" else ". Keyword $it" }.orEmpty()+
-            shortcut?.let { ". Shortcut $it" }.orEmpty()}.testTag("result-${command.id}"),verticalAlignment=Alignment.CenterVertically){
+            command.trigger.takeIf { it.isNotBlank() }?.let { ". " + if(command.alias.isNotBlank()) tr(R.string.launcher_alias, it) else tr(R.string.launcher_keyword, it) }.orEmpty()+
+            shortcut?.let { ". " + tr(R.string.launcher_shortcut, it) }.orEmpty()}.testTag("result-${command.id}"),verticalAlignment=Alignment.CenterVertically){
         CommandIcon(command);Spacer(Modifier.width(10.dp))
         if(reflow) Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
             Text(command.title,color=PaletteTheme.ink,fontSize=14.sp,lineHeight=20.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
@@ -456,21 +460,26 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
 /** What a screen reader says for the card. "Expression" and "Result" under the two sides add nothing to hear. */
 internal fun spokenCalculation(command:Command):String {
     val (source,target)=command.badges ?: ("Expression" to "Result")
-    return "${command.subtitle}${if(source=="Expression") "" else ", $source"}. Result ${command.title}${if(target=="Result" || target==source) "" else ", $target"}"
+    val asked=listOfNotNull(command.subtitle,source.takeIf { it!="Expression" }).joinToString()
+    val answer=listOfNotNull(command.title,target.takeIf { it!="Result" && it!=source }).joinToString()
+    return tr(R.string.launcher_result, asked, answer)
 }
+
+/** The calculator names its two sides in English. The two plain names are shown in the language Droidcast shows. */
+private fun badgeLabel(name:String)=when(name) { "Expression" -> tr(R.string.launcher_expression); "Result" -> tr(R.string.result); else -> name }
 
 @Composable
 private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:()->Unit,compact:Boolean){
     val conversion=if(command.badges!=null)null else Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val expression=conversion?.groupValues?.get(1) ?: command.subtitle
-    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: command.badges?.first ?: "Expression"
+    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: badgeLabel(command.badges?.first ?: "Expression")
     // The card scrolls with the list, so six places at a large font stay readable.
     val lines=if(command.badges!=null)Int.MAX_VALUE else 2
-    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: command.badges?.second ?: "Result"
+    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: badgeLabel(command.badges?.second ?: "Result")
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))
-        .combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button)
+        .combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel=tr(R.string.open_actions),role=Role.Button)
         .semantics{selected=active;contentDescription=spokenCalculation(command)}.testTag("result-${command.id}")
     if(reflow) Column(card.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
@@ -484,9 +493,9 @@ private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:(
 }
 
 private fun unitBadge(unit:String):String = when(unit.lowercase()) {
-    "mm"->"Millimeters";"cm"->"Centimeters";"m"->"Meters";"km"->"Kilometers";"in"->"Inches";"ft"->"Feet";"mi"->"Miles"
-    "g"->"Grams";"kg"->"Kilograms";"lb"->"Pounds";"oz"->"Ounces";"ms"->"Milliseconds";"s"->"Seconds";"min"->"Minutes";"h"->"Hours";"day"->"Days"
-    "c","°c"->"Celsius";"f","°f"->"Fahrenheit";"k"->"Kelvin";else->Currencies.find(unit)?.name ?: unit.uppercase()
+    "mm"->tr(R.string.launcher_millimeters);"cm"->tr(R.string.launcher_centimeters);"m"->tr(R.string.launcher_meters);"km"->tr(R.string.launcher_kilometers);"in"->tr(R.string.launcher_inches);"ft"->tr(R.string.launcher_feet);"mi"->tr(R.string.launcher_miles)
+    "g"->tr(R.string.launcher_grams);"kg"->tr(R.string.launcher_kilograms);"lb"->tr(R.string.launcher_pounds);"oz"->tr(R.string.launcher_ounces);"ms"->tr(R.string.launcher_milliseconds);"s"->tr(R.string.launcher_seconds);"min"->tr(R.string.launcher_minutes);"h"->tr(R.string.launcher_hours);"day"->tr(R.string.launcher_days)
+    "c","°c"->tr(R.string.launcher_celsius);"f","°f"->tr(R.string.launcher_fahrenheit);"k"->tr(R.string.launcher_kelvin);else->Currencies.find(unit)?.name ?: unit.uppercase()
 }
 
 @Composable

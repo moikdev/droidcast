@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -12,8 +13,9 @@ data class IndexedDocument(
     fun command() = Command(id, title, path, Kind.FILE, if (directory) "folder" else "note", path, uri, mimeType = mime)
 }
 
-enum class FileSearchType(val label: String) {
-    ALL("All types"), DOCUMENTS("Documents"), IMAGES("Images"), AUDIO("Audio"), VIDEO("Video"), ARCHIVES("Archives"), FOLDERS("Folders");
+enum class FileSearchType(@StringRes private val id: Int) {
+    ALL(R.string.launcher_all_types), DOCUMENTS(R.string.launcher_documents), IMAGES(R.string.images), AUDIO(R.string.launcher_audio), VIDEO(R.string.launcher_video), ARCHIVES(R.string.launcher_archives), FOLDERS(R.string.folders);
+    val label get() = tr(id)
     fun accepts(document: IndexedDocument) = acceptsMime(document.mime)
     fun acceptsMime(value: String): Boolean {
         val mime = value.lowercase(Locale.ROOT)

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_general">Основные</string>
+    <string name="settings_widgets">Виджеты</string>
+    <string name="settings_ai">ИИ</string>
+    <string name="settings_backup">Резервная копия</string>
+    <string name="settings_settings_file">Файл настроек</string>
+    <string name="settings_about">О программе</string>
+    <string name="settings_preferences">Параметры</string>
+    <string name="settings_droidcast_settings">Настройки Droidcast</string>
+    <string name="settings_search_settings">Поиск по настройкам</string>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_open_settings">Открыть настройки</string>
+    <string name="settings_command">Команда</string>
+    <string name="settings_unavailable">Недоступен</string>
+    <string name="settings_system">Системный</string>
+    <string name="settings_light">Светлое</string>
+    <string name="settings_dark">Тёмное</string>
+    <string name="settings_interface_size">Размер интерфейса</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_large">Большой</string>
+    <string name="settings_larger">Крупнее</string>
+    <string name="settings_left">Л</string>
+    <string name="settings_right">П</string>
+</resources>

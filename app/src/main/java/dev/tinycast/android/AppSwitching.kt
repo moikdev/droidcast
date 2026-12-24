@@ -43,22 +43,22 @@ internal class AppView(val title: String, val commands: List<Command>, val empty
 }
 
 /** The right-hand text of a row whose origin or age matters more than its kind. */
-internal val Command.rowNote get() = if (id.startsWith(AppActions.SHORTCUT)) "App shortcut" else subtitle.takeIf { kind == Kind.APP && it != AppActions.OPEN }
+internal val Command.rowNote get() = if (id.startsWith(AppActions.SHORTCUT)) tr(R.string.commands_app_shortcut) else subtitle.takeIf { kind == Kind.APP && it != AppActions.OPEN }
 
 /** Rows outside the catalog cannot be pinned, renamed or bound to a key. */
 internal val Command.isTransient get() = id in setOf("result", "web") || id.startsWith(AppActions.SHORTCUT) || id.startsWith(AppActions.PAIR) ||
     dev.tinycast.android.extensions.ExtensionDrafts.isRow(id)
 
 internal object AppActions {
-    const val OPEN = "Open application"
+    val OPEN get() = tr(R.string.commands_open_application)
     const val RECENT = "recent-apps"
     const val HOME = "home-screen"
     const val SHORTCUT = "app-shortcut:"
     const val PAIR = "app-pair:"
 
     fun commands() = listOf(
-        Command(RECENT, "Recently used apps", "Apps by last use. Android does not say which are running", icon = "app", keywords = "switch recent last used usage history windows"),
-        Command(HOME, "Show Home screen", "Leave every open app where it is", icon = "app", keywords = "desktop show hide others minimize home")
+        builtIn(RECENT, R.string.commands_recently_used_apps, R.string.commands_apps_by_last_use_android_does_not_say_which, icon = "app", keywords = "switch recent last used usage history windows"),
+        builtIn(HOME, R.string.commands_show_home_screen, R.string.commands_leave_every_open_app_where_it_is, icon = "app", keywords = "desktop show hide others minimize home")
     )
 
     /** One line of an app's Actions menu. [command] keeps the app's own title and payload. */
@@ -70,15 +70,15 @@ internal object AppActions {
         fun action(id: String, label: String, icon: String) = Choice(label, icon, Command(id, command.title, "", payload = command.payload))
         return buildList {
             if (target.profile == null) {
-                add(action("app-beside", "Open beside another app…", "split"))
-                add(action("app-restart", "Restart from first screen", "arrow"))
+                add(action("app-beside", tr(R.string.commands_open_beside_another_app), "split"))
+                add(action("app-restart", tr(R.string.commands_restart_from_first_screen), "arrow"))
             }
-            add(action("app-shortcuts", "Show app shortcuts", "app"))
-            add(action("app-info", "App info", "settings"))
+            add(action("app-shortcuts", tr(R.string.commands_show_app_shortcuts), "app"))
+            add(action("app-info", tr(R.string.commands_app_info), "settings"))
             // Android's app info page offers both of these for an app in another profile.
             if (target.profile == null) {
-                add(action("app-notifications", "Notification settings", "settings"))
-                if (!isSystemApp(context, target.packageName)) add(action("app-uninstall", "Uninstall…", "trash"))
+                add(action("app-notifications", tr(R.string.commands_notification_settings), "settings"))
+                if (!isSystemApp(context, target.packageName)) add(action("app-uninstall", tr(R.string.commands_uninstall), "trash"))
             }
         }
     }
@@ -109,10 +109,10 @@ internal object ProfileApps {
                 // Android lists apps without a screen of their own as a link to their app info.
                 .filter { it.name != "android.app.AppDetailsActivity" && it.componentName.packageName != context.packageName }
                 .map {
-                    val label = it.label.toString()
+                    val label = if (Build.VERSION.SDK_INT >= 31) Languages.appName(context, it.activityInfo) { it.label } else it.label.toString()
                     val badged = context.packageManager.getUserBadgedLabel(label, user).toString()
                     val payload = AppTarget.payload("${it.componentName.packageName}/${it.name}", serial)
-                    Command("app:$payload", if (badged == label) "$label (other profile)" else badged, "Other profile",
+                    Command("app:$payload", if (badged == label) tr(R.string.commands_other_profile, label) else badged, tr(R.string.commands_other_profile_2),
                         Kind.APP, "app", it.componentName.packageName, payload)
                 }
         }
@@ -162,14 +162,14 @@ internal object RecentApps {
             .mapNotNull { (name, entries) ->
                 val time = lastUsed[name]?.takeIf { it in now - PERIOD..now } ?: return@mapNotNull null
                 val component = if (entries.size > 1) main(name) else null
-                time to (entries.firstOrNull { it.payload == component } ?: entries.first()).copy(subtitle = "Used ${age(time)}")
+                time to (entries.firstOrNull { it.payload == component } ?: entries.first()).copy(subtitle = age(time))
             }.sortedByDescending { it.first }.map { it.second }
 
     fun load(context: Context, apps: List<Command>): List<Command> {
         val now = System.currentTimeMillis()
         return order(apps, lastUsed(context, now), now,
             main = { name -> context.packageManager.getLaunchIntentForPackage(name)?.component?.let { "${it.packageName}/${it.className}" } },
-            age = { if (now - it < DateUtils.MINUTE_IN_MILLIS) "just now" else DateUtils.getRelativeTimeSpanString(it, now, DateUtils.MINUTE_IN_MILLIS).toString() })
+            age = { if (now - it < DateUtils.MINUTE_IN_MILLIS) tr(R.string.commands_used_just_now) else tr(R.string.commands_used, Languages.ago(now - it)) })
     }
 
     /** Some devices only have the full usage access list, not one page per app. */
@@ -178,9 +178,9 @@ internal object RecentApps {
         Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
 }
 
-private fun MainActivity.unavailable(title: String) {
+private fun MainActivity.unavailable(title: String?) {
     store.refreshApps()
-    store.message = "$title is no longer available."
+    store.message = if (title == null) tr(R.string.commands_this_app_is_no_longer_available) else tr(R.string.commands_is_no_longer_available, title)
 }
 
 /** Runs an app command, or returns false when [command] is not one. */
@@ -197,9 +197,9 @@ internal fun MainActivity.runAppCommand(command: Command): Boolean {
         "app-shortcuts" -> showAppShortcuts(command)
         "app-info" -> openAppInfo(command)
         "app-notifications" -> open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            .putExtra(Settings.EXTRA_APP_PACKAGE, AppTarget.parse(command.payload).packageName), "This device can’t open these notification settings.")
+            .putExtra(Settings.EXTRA_APP_PACKAGE, AppTarget.parse(command.payload).packageName), tr(R.string.commands_this_device_cant_open_these_notification))
         // Android asks for confirmation and does the removal.
-        "app-uninstall" -> open(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", AppTarget.parse(command.payload).packageName, null)), "This device can’t uninstall apps from here.")
+        "app-uninstall" -> open(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", AppTarget.parse(command.payload).packageName, null)), tr(R.string.commands_this_device_cant_uninstall_apps_from_here))
         else -> return false
     }
     return true
@@ -215,10 +215,10 @@ internal fun MainActivity.openApp(command: Command, flags: Int = 0) {
 
 private fun MainActivity.choosePair(command: Command) {
     val lowRam = getSystemService(ActivityManager::class.java).isLowRamDevice
-    if (!AppActions.canPair(Build.VERSION.SDK_INT, lowRam)) { store.message = "Opening two apps side by side needs Android 12L or later on a device with split screen."; return }
+    if (!AppActions.canPair(Build.VERSION.SDK_INT, lowRam)) { store.message = tr(R.string.commands_opening_two_apps_side_by_side_needs_android); return }
     showList {
         val recent = if (RecentApps.allowed(this)) withContext(Dispatchers.IO) { RecentApps.load(applicationContext, store.apps) } else emptyList()
-        AppView("Open beside ${command.title}", AppActions.pairs(command, recent, store.apps), "No other apps to choose.")
+        AppView(tr(R.string.commands_open_beside, command.title), AppActions.pairs(command, recent, store.apps), tr(R.string.commands_no_other_apps_to_choose))
     }
 }
 
@@ -233,7 +233,7 @@ private fun MainActivity.openPair(command: Command) {
     val first = command.id.removePrefix(AppActions.PAIR).substringBefore('|')
     listOf(first, command.payload).forEach { payload ->
         val exists = runCatching { packageManager.getActivityInfo(ComponentName.unflattenFromString(payload)!!, 0) }.isSuccess
-        if (!exists) return unavailable(store.apps.firstOrNull { it.payload == payload }?.title ?: "This app")
+        if (!exists) return unavailable(store.apps.firstOrNull { it.payload == payload }?.title)
     }
     startActivity(AppPairActivity.intent(this, first, command.payload))
 }
@@ -251,13 +251,13 @@ private fun MainActivity.inProfile(command: Command, start: (LauncherApps, UserH
     try { start(getSystemService(LauncherApps::class.java), user); finish() }
     catch (_: ActivityNotFoundException) { unavailable(command.title) }
     catch (_: SecurityException) { unavailable(command.title) }
-    catch (_: IllegalStateException) { store.message = "Unlock this profile first." }
+    catch (_: IllegalStateException) { store.message = tr(R.string.commands_unlock_this_profile_first) }
 }
 
 /** Keeps the palette open, so Back returns to it. */
 private fun MainActivity.openAccessSettings(intents: List<Intent>) {
     if (intents.none { runCatching { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess })
-        store.message = "This device can’t open that settings page."
+        store.message = tr(R.string.this_device_cant_open_that_settings_page)
 }
 
 /** Continues to the list when the user comes back having allowed usage access. */
@@ -269,7 +269,7 @@ private fun MainActivity.showRecentApps() {
     if (!RecentApps.allowed(this)) { store.dialog = "usage-access"; return }
     showList {
         val recent = withContext(Dispatchers.IO) { RecentApps.load(applicationContext, store.apps) }
-        AppView("Recently used", recent, "Android reports no app use in the last 7 days.")
+        AppView(tr(R.string.commands_recently_used), recent, tr(R.string.commands_android_reports_no_app_use_in_the_last_7))
     }
 }
 
@@ -284,7 +284,7 @@ private fun MainActivity.showAppShortcuts(command: Command) {
         val rows = found.filter { it.isEnabled }.sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank })).map {
             Command(AppActions.SHORTCUT + it.id, (it.longLabel ?: it.shortLabel ?: it.id).toString(), command.title, icon = "app", payload = command.payload)
         }
-        AppView("${command.title} shortcuts", rows, "${command.title} publishes no shortcuts.")
+        AppView(tr(R.string.commands_shortcuts, command.title), rows, tr(R.string.commands_publishes_no_shortcuts, command.title))
     }
 }
 

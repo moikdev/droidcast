@@ -56,31 +56,31 @@ object ShortcutRules {
         if (chord.trigger == ShortcutTrigger.DOUBLE_TAP) {
             val family = modifierFamily(key)
             return if (modifiers != 0 || family == null || modifierCode(family) != key)
-                "Double-tap shortcuts use Ctrl, Alt, Shift or Meta without another key" else null
+                tr(R.string.settings_double_tap_shortcuts_use_ctrl_alt_shift_or) else null
         }
-        if (chord.side != ModifierSide.ANY) return "Side selection is available for double-tap modifiers"
+        if (chord.side != ModifierSide.ANY) return tr(R.string.settings_side_selection_is_available_for_double_tap)
         val function = key in KeyEvent.KEYCODE_F1..KeyEvent.KEYCODE_F12
-        if (modifiers !in 0..15) return "Unsupported modifier combination"
-        if (key == KeyEvent.KEYCODE_ESCAPE) return "Escape is reserved for cancelling and dismissing"
+        if (modifiers !in 0..15) return tr(R.string.settings_unsupported_modifier_combination)
+        if (key == KeyEvent.KEYCODE_ESCAPE) return tr(R.string.settings_escape_is_reserved_for_cancelling_and)
         if (key !in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z && key !in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 &&
             key !in KeyEvent.KEYCODE_COMMA..KeyEvent.KEYCODE_PERIOD && key !in KeyEvent.KEYCODE_GRAVE..KeyEvent.KEYCODE_SLASH && key !in navigation && !function)
-            return "Choose a letter, number, navigation key or F1–F12"
+            return tr(R.string.settings_choose_a_letter_number_navigation_key_or_f1)
         if (modifiers and (CTRL or ALT or META) == 0 && !function) return "Use Ctrl, Alt or Meta; plain typing is never a global shortcut"
-        if (modifiers in setOf(CTRL, META) && key in editing) return "Reserved for Droidcast's search, editor or navigation controls"
-        if (modifiers in setOf(ALT, ALT or SHIFT) && key in setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_F4)) return "Reserved for Android window navigation"
-        if (modifiers in setOf(META, META or SHIFT) && key in setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_SLASH)) return "Reserved for Android system navigation"
-        if (modifiers and (CTRL or ALT) == (CTRL or ALT) && key in setOf(KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_FORWARD_DEL)) return "Reserved for system control"
+        if (modifiers in setOf(CTRL, META) && key in editing) return tr(R.string.settings_reserved_for_droidcasts_search_editor_or)
+        if (modifiers in setOf(ALT, ALT or SHIFT) && key in setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_F4)) return tr(R.string.settings_reserved_for_android_window_navigation)
+        if (modifiers in setOf(META, META or SHIFT) && key in setOf(KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_H, KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_SLASH)) return tr(R.string.settings_reserved_for_android_system_navigation)
+        if (modifiers and (CTRL or ALT) == (CTRL or ALT) && key in setOf(KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_FORWARD_DEL)) return tr(R.string.settings_reserved_for_system_control)
         return null
     }
     fun validate(configuration: ShortcutConfiguration) {
-        require(configuration.bindings.size <= MAX_BINDINGS) { "Too many keyboard shortcuts" }
+        require(configuration.bindings.size <= MAX_BINDINGS) { tr(R.string.settings_too_many_keyboard_shortcuts) }
         configuration.bindings.forEach { (target, chord) ->
-            require(targetAllowed(target)) { "Invalid shortcut target" }
+            require(targetAllowed(target)) { tr(R.string.settings_invalid_shortcut_target) }
             require(error(chord) == null) { error(chord)!! }
         }
-        require(configuration.byChord.size == configuration.bindings.size) { "Two commands use the same shortcut" }
+        require(configuration.byChord.size == configuration.bindings.size) { tr(R.string.settings_two_commands_use_the_same_shortcut) }
         configuration.bindings.values.filter { it.trigger == ShortcutTrigger.DOUBLE_TAP }.groupBy { it.keyCode }.values.forEach { taps ->
-            require(taps.size <= 1 || taps.none { it.side == ModifierSide.ANY }) { "Either-side modifier shortcut conflicts with a left or right binding" }
+            require(taps.size <= 1 || taps.none { it.side == ModifierSide.ANY }) { tr(R.string.settings_either_side_modifier_shortcut_conflicts_with) }
         }
     }
 }

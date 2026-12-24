@@ -117,7 +117,7 @@ private fun NoteWindow(store: PaletteStore, run: (Command) -> Unit, close: () ->
                             PaletteChoice("note-switch", "Switch note…", icon = "search", enabled = store.notes.isNotEmpty(), shortcut = listOf("Ctrl", "P")) { switching = true }), run = run)
                         PaletteChoiceMenu(switching, { switching = false }, if (!switching) emptyList() else store.notes.map { item ->
                             PaletteChoice("switch-${item.id}", NoteTitles.display(item), checked = item.id == draft.key) { show(item.id) }
-                        }, title = "Switch note", searchable = true, noun = "notes", search = { NoteSearch.find(store.notes, it).map { id -> "switch-$id" } })
+                        }, title = "Switch note", searchable = true, list = MenuList.NOTES, search = { NoteSearch.find(store.notes, it).map { id -> "switch-$id" } })
                     }
                 }
             }

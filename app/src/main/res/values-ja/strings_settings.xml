@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_general">一般</string>
+    <string name="settings_widgets">ウィジェット</string>
+    <string name="settings_ai">AI</string>
+    <string name="settings_backup">バックアップ</string>
+    <string name="settings_settings_file">設定ファイル</string>
+    <string name="settings_about">情報</string>
+    <string name="settings_preferences">環境設定</string>
+    <string name="settings_droidcast_settings">Droidcast設定</string>
+    <string name="settings_search_settings">検索設定</string>
+    <string name="settings_appearance">外観モード</string>
+    <string name="settings_open_settings">設定を開く</string>
+    <string name="settings_command">コマンド</string>
+    <string name="settings_unavailable">利用不可</string>
+    <string name="settings_system">システム</string>
+    <string name="settings_light">ライト</string>
+    <string name="settings_dark">ダーク</string>
+    <string name="settings_interface_size">インターフェイスのサイズ</string>
+    <string name="settings_language">言語</string>
+    <string name="settings_large">大</string>
+    <string name="settings_larger">大きく</string>
+    <string name="settings_left">左</string>
+    <string name="settings_right">右</string>
+</resources>

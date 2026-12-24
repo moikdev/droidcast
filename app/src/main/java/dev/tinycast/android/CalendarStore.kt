@@ -123,7 +123,7 @@ internal class CalendarStore(private val app: Context, private val scope: Corout
     fun event(id: String?) = events.firstOrNull { it.id == id }
 
     fun text(): MeetingText {
-        val locale = app.resources.configuration.locales[0]
+        val locale = Languages.locale
         fun pattern(skeleton: String) = DateFormat.getBestDateTimePattern(locale, skeleton)
         return MeetingText(zone, locale, pattern(if (DateFormat.is24HourFormat(app)) "Hm" else "hma"), pattern("EEEMMMd"), pattern("EEEEMMMMd"))
     }

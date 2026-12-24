@@ -281,6 +281,6 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
         // Before Android 9 a closing menu gives focus to the first field on screen, so ask for this one again.
         PaletteChoiceMenu(state.choosing == field.name, { state.choosing = null; state.wanted = field.name }, (listOfNotNull(field.default) + field.options).distinct().map { option ->
             PaletteChoice("quicklink-option-$option", option.ifEmpty { "None" }, checked = chosen != null && value.text == option) { state.choose(item.id, field.name, option) }
-        }, title = label, returnFocus = requester, noun = "choices")
+        }, title = label, returnFocus = requester, list = MenuList.CHOICES)
     }
 }
