@@ -115,8 +115,12 @@ class CalcFormsTest {
     }
 
     /** `until`, `before` and `after` look ahead and `since` looks back; elsewhere a day without a year is this year's. */
-    @Test fun aDayWithoutAYear() = check("days until jan 5" to "165 days", "days since jan 5" to "200 days", "days since dec 25" to "211 days", "3 days before jan 5" to "2 January, 2027", "jan 5 - today" to "165 days",
+    @Test fun aDayWithoutAYear() = check("days until jan 5" to "165 days", "days since jan 5" to "200 days", "days since dec 25" to "211 days", "3 days before jan 5" to "2 January, 2027", "3 days from jan 5" to "8 January, 2027", "3 days after jan 5" to "8 January, 2027", "jan 5 - today" to "165 days",
         "jan 5 - 3 days" to "2 January", "weekday on jan 5" to "Monday", "jan 5 1pm et" to "Monday, 5 January at 6:00 PM", "feb 29 + 1 day" to null)
+    @Test fun aHolidayThatComesTwiceInAYearIsTheNearerOne() {
+        check(clock("2030-07-01T10:00:00Z"), "days until ramadan" to "178 days (±1 day)", "days since ramadan" to "177 days (±1 day)", "ramadan 2030" to "5 January (±1 day)")
+        check(clock("2031-01-10T10:00:00Z"), "days since ramadan" to "15 days (±1 day)", "days until ramadan" to "340 days (±1 day)")
+    }
     @Test fun aRoundedOneIsSingular() = check(clock("2026-07-24T08:00:00Z"), "hours until 9am" to "1 hour", "minutes until 8:01" to "1 minute", "hours since 7am" to "1 hour", "hours until 8:59" to "0.9833333333 hours")
 
     @Test fun aSpaceBeforeTheQuestionMarkIsNoTrouble() {
@@ -134,7 +138,7 @@ class CalcFormsTest {
     @Test fun daysStayWholeWhereDaylightSavingSkipsMidnight() {
         val havana = clock("2026-03-01T12:00:00Z", "America/Havana")
         check(havana, "2026-03-09 - 2026-03-08 to days" to "1 day", "2026-03-08 - 2026-03-07 to days" to "1 day", "2026-03-15 - 2026-03-08 to weeks" to "1 week", "2026-03-08 + 1 day to iso" to "2026-03-09T00:00:00-04:00",
-            "2026-03-08 at 6pm - 2026-03-08 to days" to "0.75 day", "hours from 2026-03-08 through 2026-03-09" to "47 hours")
+            "2026-03-08 at 6pm - 2026-03-08 to days" to "0.75 day", "hours from 2026-03-07 through 2026-03-08" to "47 hours", "hours from 2026-03-08 through 2026-03-09" to "47 hours")
         check(clock("2026-09-01T12:00:00Z", "America/Santiago"), "2026-09-07 - 2026-09-06 to days" to "1 day")
         check(clock("2026-03-01T12:00:00Z", "Asia/Beirut"), "2026-03-30 - 2026-03-29 to days" to "1 day")
     }

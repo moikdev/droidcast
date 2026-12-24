@@ -209,7 +209,7 @@ internal object CalcStatistics {
             if (token == sign(CalcOp.OPEN)) open++
             if (token == sign(CalcOp.CLOSE)) open--
             if (open == 0 && token.name == "and") CalcToken.Comma else token
-        }
+        }.let { all -> all.filterIndexed { index, token -> token != CalcToken.Comma || list[index].name != "and" || all.getOrNull(index - 1) != CalcToken.Comma } }
         return if (CalcToken.Comma !in items) null else CalcParser.value(listOf(word(name.function)) + bracketed(items))?.let { CalcAnswer.of(it, name.label) }
     }
 }
@@ -241,7 +241,7 @@ internal object CalcFinance {
         var tokens = typed
         val question = questions.find { tokens.size > it.words.size && tokens.subList(0, it.words.size) == it.words }
         if (question != null) tokens = tokens.drop(question.words.size)
-        var perYear = 1.0
+        var perYear: Double? = null
         val compounding = tokens.getOrNull(tokens.size - 2).name
         // `compounding monthly` is how often interest is added.
         if (compounding == "compounding" || compounding == "compounded") {
@@ -253,9 +253,11 @@ internal object CalcFinance {
         val amount = CalcParser.value(principal)?.takeIf { !it.isPercent } ?: return null
         val years = years(term)?.takeIf { it > 0 && it <= 1000 } ?: return null
         val rate = (CalcParser.scalar(percentage) ?: return null) / 100
-        val growth = (1 + rate / perYear).pow(perYear * years)
+        val growth = (perYear ?: 1.0).let { (1 + rate / it).pow(it * years) }
         val months = years * 12
-        val monthly = if (rate == 0.0) 1 / months else rate / 12 / (1 - (1 + rate / 12).pow(-months))
+        // A loan charges a twelfth of the yearly rate each month, unless the question says how often interest is added.
+        val charged = if (perYear == null) rate / 12 else (1 + rate / perYear).pow(perYear / 12) - 1
+        val monthly = if (rate == 0.0) 1 / months else charged / (1 - (1 + charged).pow(-months))
         val covered = question?.months?.toDouble()?.takeIf { it > 0 } ?: months
         val factor = when (question?.ask ?: Ask.VALUE) {
             Ask.VALUE -> growth

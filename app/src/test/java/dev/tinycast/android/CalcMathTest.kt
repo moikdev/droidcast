@@ -74,6 +74,42 @@ class CalcMathTest {
 
     @Test fun quotedTextIsReadAsItWasTyped() {
         for ((query, answer) in listOf("length of \"a  b\"" to "4", "uppercase \"it’s\"" to "IT’S", "reverse \"a\u00a0 b\"" to "b \u00a0a", "\"a  b\"  to  uppercase?" to "A  B", "= length of \"a  b\"" to "4")) assertEquals(query, answer, ask(query)?.result)
+        // The card, a copied calculation and Use again in the history show the text that was asked about.
+        for (query in listOf("length of \"a  b\"", "uppercase \"it’s 2×3\"", "= reverse \"a  b\"")) assertEquals(query, ask(query)?.expression)
+    }
+
+    private fun check(vararg rows: Pair<String, String?>) = assertEquals(rows.joinToString("\n") { (query, expected) -> "$query → $expected" }, rows.joinToString("\n") { (query, _) -> "$query → ${ask(query)?.result}" })
+
+    @Test fun anExponentBelongsToTheUnitItFollows() = check(
+        "5 m^3 to l" to "5,000 L", "10 m^2 to ft2" to "107.6391042 ft²", "10 cm^3 to ml" to "10 mL", "2 m^3/s to l/s" to "2,000 L/s", "9.8 m/s^2 to ft/s^2" to "32.15223097 ft/s²", "5 kg * 9.8 m/s^2" to "49 N",
+        "1 kg*m/s^2 to n" to "1 N", "= 5 m^2" to "5 m²", "(2 m)^2" to "4 m²", "3 * 2^2" to "12")
+
+    @Test fun kilobytesHaveOneMeaning() = check("100 KB/s to MB/s" to "0.1 MB/s", "100 kB/s to MB/s" to "0.1 MB/s")
+
+    /** A computer keeps 0.1 as a number that is not quite 0.1. That must not show in an answer. */
+    @Test fun roundingAndComparingAreDecimal() = check(
+        "0.1 + 0.2 - 0.3" to "0", "1.1*3 - 3.3" to "0", "0.1 + 0.2 == 0.3" to "true", "68 f == 20 c" to "true", "1e-10 - 1e-12" to "9.9e-11", "sin(pi)" to "0", "cos(90°)" to "0", "tan(90°)" to null, "sin(1e-20)" to "1e-20",
+        "1.005 to 2 dp" to "1.01", "round(1.005, 2)" to "1.01", "0.285 rounded to 2 decimal places" to "0.29", "0.284 rounded to 2 decimal places" to "0.28", "0.3 rounded down to nearest 0.1" to "0.3", "0.29*100 rounded down" to "29",
+        "4.35*100 rounded down" to "435", "floor(0.29*100)" to "29", "floor(28.999999)" to "28", "9007199254740991 rounded" to "9,007,199,254,740,991")
+
+    @Test fun aNumberThatLostDigitsHasNoOtherBase() = check(
+        "0x20000000000001 to decimal" to "9,007,199,254,740,993", "0x20000000000001 + 0 to hex" to null, "9007199254740991 + 0x2 to hex" to null, "9007199254740992 + 1 - 1 to hex" to null, "9007199254740990 + 1 to hex" to "0x1FFFFFFFFFFFFF")
+
+    @Test fun nothingIsShownAsZeroOrMinusZero() = check("0.0000000001 as fraction" to null, "0 as fraction" to "0", "-0.2 s in minutes and seconds" to "0 s", "-90 s in minutes and seconds" to "-1 min 30 s")
+
+    /** Worked out by hand: a month at 5% charged daily is (1 + 0.05/365)^(365/12) - 1. */
+    @Test fun aLoanIsChargedAsOftenAsItSays() = check(
+        "monthly payment on 200000 at 5% for 30 years" to "1,073.643246", "monthly payment on 200000 at 5% for 30 years compounded monthly" to "1,073.643246", "monthly payment on 200000 at 5% for 30 years compounded daily" to "1,074.876568")
+
+    @Test fun aListMayHaveACommaBeforeAnd() = check("sum of 1, 2, and 3" to "6", "average of 1, 2, and 3" to "2", "average of 1, 2 and 3" to "2")
+
+    @Test fun constantsCanBeDivided() = check("mass of earth / solar mass" to "3.003414686e-06")
+
+    /** 1 August 2026 is a Saturday, and a week begins on Monday in Germany. */
+    @Test fun theFirstDayIsInTheFirstWeekOfItsMonth() {
+        val august = CalcClock(Instant.parse("2026-08-01T12:00:00Z").atZone(ZoneId.of("UTC")), Locale.GERMANY, true)
+        assertEquals("1", Calculator.evaluateSearch("week of month", august)?.result)
+        assertEquals("2", Calculator.evaluateSearch("week of month", august.copy(now = august.now.plusDays(2)))?.result)
     }
 
     @Test fun numbersTooLargeToWriteHaveNoAnswer() = silent("1e305 to dms", "-1e305 to dms", "1e308 s to hms")
