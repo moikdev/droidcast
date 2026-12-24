@@ -554,7 +554,7 @@ class ExtensionDetailDeviceTest {
         record.put("passed", true)
     }
 
-    @Test fun nativeFetchRedirectsOnlyBodylessHeaderlessCrossOriginRequests() {
+    @Test fun nativeFetchRedirectsToAnotherOriginWithoutKeysOrABody() {
         val results = JSONArray()
         record.put("cross_origin_redirects", results)
         val mismatches = mutableListOf<String>()
@@ -569,16 +569,17 @@ class ExtensionDetailDeviceTest {
             }
             val result = runCatching { probe.execute(envelope, redirect = true) }
             val failure = result.exceptionOrNull()
-            val allowed = name == "absent" || name == "json-null"
+            val allowed = name in listOf("absent", "json-null", "header")
             results.put(JSONObject().put("case", name).put("connections", probe.connections.size)
                 .put("status", result.getOrNull()?.optInt("status") ?: 0)
                 .put("exception_type", failure?.javaClass?.name ?: JSONObject.NULL))
             if (failure != null && failure !is IllegalArgumentException) throw failure
             val correct = if (allowed) {
                 result.getOrNull()?.optString("url") == probe.destination && probe.connections.size == 2 &&
-                    probe.connections.all { !it.doOutput && it.requestMethod == "POST" }
+                    probe.connections.all { !it.doOutput && it.requestMethod == "POST" } &&
+                    probe.connections.map { it.getRequestProperty("X-Fixture") } == listOf("owned".takeIf { name == "header" }, null)
             } else {
-                probe.connections.size == 1 && result.exceptionOrNull()?.message == "Cross-origin redirects with credentials are unsupported"
+                probe.connections.size == 1 && result.exceptionOrNull()?.message == "A redirect to another host cannot send the request body again"
             }
             if (!correct) mismatches += name
         }
