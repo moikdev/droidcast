@@ -181,11 +181,11 @@ class PasteIntoAppDeviceTest {
             onMain { activity()!!.apply { store.commandLinks.approve(store, ::execute, store.commandLinks.question!!, always = false) } }
             compose.waitForIdle()
         }
-        open("droidcast://snippets/snippets:Paste-test-plain")
+        open("droidcast://snippets/Paste-test-plain")
         until("copied") { activity()?.store?.message == "Copied to clipboard" }
         assertEquals("Snippet text", clipboard()); assertFalse("${fields()}", fields().any { "Snippet text" in it })
         onMain { activity()!!.finish() }; closed()
-        open("droidcast://snippets/snippets:Paste-test-form?fallbackText=Sari")
+        open("droidcast://snippets/Paste-test-form?fallbackText=Sari")
         compose.onNodeWithTag("snippet-paste").assertDoesNotExist()
         compose.onNodeWithTag("snippet-copy").performClick()
         until("copied") { activity()?.store?.message == "Copied to clipboard" }
