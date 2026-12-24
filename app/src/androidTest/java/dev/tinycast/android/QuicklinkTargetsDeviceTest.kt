@@ -243,7 +243,8 @@ class QuicklinkTargetsDeviceTest {
         awaitOpened().let { assertEquals("https://example.com/a%20b", it.dataString); assertEquals(expected.id, it.`package`); assertNull(it.component) }
     }
 
-    /** The test app takes this address from other apps, but does not offer it to browsers. */
+    /** The test app takes this address from other apps, but does not offer it to browsers. Android 12 and later leave such an app out themselves. */
+    @SdkSuppress(maxSdkVersion = 30)
     @Test fun onlyAppsThatCanOpenTheLinkAreOffered() {
         val address = "https://quicklink.invalid/a"
         val fixture = instrumentation.context.packageName
