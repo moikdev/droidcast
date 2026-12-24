@@ -115,7 +115,7 @@
     <string name="commands_backup_in_progress_please_try_again_when_it">Ein Backup läuft. Versuche es danach erneut.</string>
     <string name="commands_focus_search">Zum Suchfeld</string>
     <string name="commands_new_note">Neue Notiz</string>
-    <string name="commands_pin_or_unpin">Anheften oder lösen</string>
+    <string name="commands_pin_or_unpin">Anheften oder loslösen</string>
     <string name="commands_configured_shortcuts_first_50">Festgelegte Kurzbefehle (die ersten 50)</string>
     <string name="commands_configured_shortcuts">Festgelegte Kurzbefehle</string>
     <string name="commands_this_snippet_was_removed">Dieser Textbaustein wurde entfernt</string>

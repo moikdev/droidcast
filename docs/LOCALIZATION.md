@@ -109,7 +109,7 @@ It cannot find text that is still written in Kotlin. `python3 scripts/localize.p
 | snippet | Textbaustein | fragmento | extrait | スニペット | 스니펫 | trecho | сниппет | 文本片段 |
 | paste | einsetzen | pegar | coller | ペースト | 붙여넣기 | colar | вставить | 粘贴 |
 | save | sichern | guardar | enregistrer | 保存 | 저장 | salvar | сохранить | 存储 |
-| pin | anheften | fijar | épingler | ピンで固定 | 고정 | fixar | закрепить | 置顶 |
+| pin, unpin | anheften, loslösen | fijar | épingler | ピンで固定 | 고정 | fixar | закрепить | 置顶 |
 | saved clip | gesicherter Clip | clip guardado | clip enregistré | 保存したクリップ | 저장된 클립 | clipe salvo | сохранённый клип | 已存剪贴内容 |
 
 Right-to-left languages are not included, because Tinycast has none. The layouts have not been checked for them.

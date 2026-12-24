@@ -86,7 +86,7 @@
     <string name="launcher_focus_search">Zum Suchfeld</string>
     <string name="launcher_navigate_results">Durch Ergebnisse bewegen</string>
     <string name="launcher_run_selected_command">Ausgewählten Befehl ausführen</string>
-    <string name="launcher_pin_unpin_selected">Auswahl anheften / lösen</string>
+    <string name="launcher_pin_unpin_selected">Auswahl anheften / loslösen</string>
     <string name="launcher_switch_category">Kategorie wechseln</string>
     <string name="launcher_save_an_editor">Im Editor sichern</string>
     <string name="launcher_clear_go_back_dismiss">Leeren, zurück, schließen</string>
@@ -152,7 +152,7 @@
     <string name="launcher_copy_calculation">Berechnung kopieren</string>
     <string name="launcher_copy">%1$s kopieren</string>
     <string name="launcher_preview_snippet">Vorschau des Textbausteins</string>
-    <string name="launcher_unpin_command">Befehl lösen</string>
+    <string name="launcher_unpin_command">Befehl loslösen</string>
     <string name="launcher_pin_command">Befehl anheften</string>
     <string name="launcher_configure_command">Befehl konfigurieren</string>
     <string name="launcher_set_alias">Alias festlegen</string>
