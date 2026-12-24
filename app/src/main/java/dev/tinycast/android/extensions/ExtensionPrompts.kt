@@ -61,9 +61,14 @@ internal class ExtensionPrompt(val title: String, val message: String, val confi
         /** `launchCommand` for another extension. */
         fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt("Run “${command.take(100)}”?",
             "${source.take(100)} wants to run this command from ${target.take(100)}." + if (sendsData) " It also sends information to it." else "", "Run command", "Cancel", cautious = true)
-        /** `Clipboard.paste` that does not follow from the person's own action. */
-        fun paste(source: String, app: String, text: String) = ExtensionPrompt("Paste into ${CommandLinkPolicy.visible(app.take(100))}?",
-            "${source.take(100)} wants to paste this text:", "Paste", "Cancel", cautious = true, text = CommandLinkPolicy.visible(text, lines = true))
+        /** Drawing takes seconds once spelled-out characters make the text much longer than a paste can be. */
+        private const val SHOWN_MAX = 80_000
+        /** `Clipboard.paste` that does not follow from the person's own action. Null when [text] is too much to show whole. */
+        fun paste(source: String, app: String, text: String): ExtensionPrompt? {
+            val shown = CommandLinkPolicy.visible(text, lines = true)
+            return if (shown.length > SHOWN_MAX) null else ExtensionPrompt("Paste into ${CommandLinkPolicy.visible(app.take(100))}?",
+                "${CommandLinkPolicy.visible(source.take(100))} wants to paste this text:", "Paste", "Cancel", cautious = true, text = shown)
+        }
     }
 }
 

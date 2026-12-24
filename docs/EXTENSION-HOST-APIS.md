@@ -50,6 +50,7 @@ A call Droidcast does not support fails with a message naming that API. It does 
 | `launchCommand` when you choose **Cancel** | `You chose not to run this command` |
 | `launchCommand` when the target needs setup | `Configure the target command from the launcher before launching it here` |
 | `Clipboard.paste` when you choose **Cancel** | `You chose not to paste this text` |
+| `Clipboard.paste` that needs your answer, with thousands of characters that hide or reorder text | `This text has too many hidden characters to show` |
 | `Clipboard.paste` with a file | `Droidcast can paste text, not files` |
 | `Clipboard.paste` when nothing was pasted after the palette closed | The message Droidcast shows, such as `Copied. Droidcast does not paste into password fields.` |
 | `Clipboard.paste` while pasting is off or not possible | `Clipboard paste into another app is unavailable. Use Copy result instead in Droidcast.` |
