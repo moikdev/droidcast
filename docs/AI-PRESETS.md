@@ -87,7 +87,7 @@ Your actions, changed prompts, presets and custom instructions are in the new ba
 - Icons for actions and presets, and changing their order.
 - Word files and other document types, pasting or dropping an image, taking a photo, and opening an attachment from a saved chat. Tinycast keeps pictures in its chats.
 - Changing the model or effort inside a chat that has started.
-- Reasoning text is not shown. In a reply that uses tools, Anthropic's earlier thinking is not sent back between steps.
+- Reasoning text is not shown. In a reply that uses tools, Anthropic's earlier thinking and the pages it found with web search are not sent back between steps, so it may search again.
 - OpenAI's Responses API, except for [web search](AI-CHAT.md#web-search).
 - At 200% font size with the keyboard open and files attached, the top of the chat title is cut off.
 - TalkBack reads both texts of a comparison, but doesn't say which words were added or removed.
