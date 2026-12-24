@@ -2,9 +2,11 @@ package dev.tinycast.android
 
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class AiProviderTest {
+    @get:Rule val english = EnglishText()
     private fun openAi(address: String, local: Boolean = false) = AiEndpoint.parse(AiFormat.OPENAI, address, local)
     private fun anthropic(address: String) = AiEndpoint.parse(AiFormat.ANTHROPIC, address, false)
     private fun rejected(address: String, local: Boolean = false) = assertThrows(address, AiFailure::class.java) { openAi(address, local) }
@@ -131,13 +133,13 @@ class AiProviderTest {
     @Test fun errorTextIsRedactedBeforeItIsCut() {
         val key = "abcdef123456"
         assertEquals("The provider rejected this API key. Check it in AI settings.\nBad key [redacted], [redacted] and [redacted]",
-            AiErrors.http(401, null, """{"error":{"message":"Bad key $key, Bearer xyz.123 and sk-proj-9f8e7d6c5b"}}""", key))
+            AiErrors.http(401, null, """{"error":{"message":"Bad key $key, Bearer xyz.123 and sk-proj-9f8e7d6c5b"}}""", key).text)
         val cut = AiErrors.clean("a".repeat(595) + key, key)
         assertFalse(cut.contains("abc")); assertTrue(cut.length <= 601)
-        assertEquals("The provider rejected the request (HTTP 400).", AiErrors.http(400, null, "<html>$key</html>", key))
-        assertEquals("The provider rejected the request (HTTP 400).\na b", AiErrors.http(400, null, """{"message":"a\u0000b"}""", null))
-        assertEquals("Rate limit reached. Try again in 12 seconds.", AiErrors.http(429, "12", "", null))
-        listOf(null, "soon", "-1", "999999999999").forEach { assertEquals("Rate limit or quota reached. Try again later.", AiErrors.http(429, it, "", null)) }
+        assertEquals("The provider rejected the request (HTTP 400).", AiErrors.http(400, null, "<html>$key</html>", key).text)
+        assertEquals("The provider rejected the request (HTTP 400).\na b", AiErrors.http(400, null, """{"message":"a\u0000b"}""", null).text)
+        assertEquals("Rate limit reached. Try again in 12 seconds.", AiErrors.http(429, "12", "", null).text)
+        listOf(null, "soon", "-1", "999999999999").forEach { assertEquals("Rate limit or quota reached. Try again later.", AiErrors.http(429, it, "", null).text) }
     }
 
     @Test fun textActionsTreatTheSelectionAsMaterial() {

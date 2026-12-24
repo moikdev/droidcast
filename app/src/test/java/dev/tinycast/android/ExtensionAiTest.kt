@@ -4,10 +4,12 @@ import dev.tinycast.android.extensions.*
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 
 class ExtensionAiTest {
+    @get:Rule val english = EnglishText()
     private fun parse(vararg values: Any?) = ExtensionAiRequest.parse(JSONArray(values.map { it ?: JSONObject.NULL }))
     private fun config(provider: AiProvider, address: String = provider.address) =
         AiConfig(provider, AiEndpoint.parse(provider.format, address, true), AiModelUse(AiModel("m", "m")), true)

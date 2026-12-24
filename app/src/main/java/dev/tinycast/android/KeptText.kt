@@ -15,7 +15,7 @@ import org.json.JSONObject
  */
 internal class KeptText private constructor(private val lines: List<Line>) {
     /** An [id] of 0 is a line that has no translation, such as a provider's own message. */
-    private class Line(val id: Int, val plural: Boolean, val values: List<Any?>)
+    private data class Line(val id: Int, val plural: Boolean, val values: List<Any?>)
 
     constructor(@StringRes id: Int, vararg values: Any?) : this(listOf(Line(id, false, values.asList())))
 
@@ -29,6 +29,10 @@ internal class KeptText private constructor(private val lines: List<Line>) {
             else -> words.text(line.id).filled(values)
         }
     }
+
+    override fun equals(other: Any?) = other is KeptText && lines == other.lines
+    override fun hashCode() = lines.hashCode()
+    override fun toString() = english
 
     /** The lines of [more] go below. */
     operator fun plus(more: KeptText?) = if (more == null) this else KeptText(lines + more.lines)

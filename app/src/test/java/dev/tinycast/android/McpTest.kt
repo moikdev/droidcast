@@ -5,11 +5,13 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
 
 class McpTest {
+    @get:Rule val english = EnglishText()
     @Test fun slugsAndWireNamesAreSanitizedUniqueAndBounded() {
         assertEquals("my-server", McpSlug.make("  My Server! "))
         assertEquals("my-server-2", McpSlug.make("My Server", setOf("my-server")))

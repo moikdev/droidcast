@@ -372,7 +372,7 @@ internal fun McpToolUseRow(use: McpToolUse) {
             else Glyph(if (use.failed) "close" else "terminal", if (use.failed) MaterialTheme.colorScheme.error else PaletteTheme.secondary, 16)
             Column(Modifier.weight(1f)) {
                 Text("${use.serverName} · ${use.toolName}", fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(use.status, fontSize = 11.sp, color = if (use.failed) MaterialTheme.colorScheme.error else PaletteTheme.secondary,
+                Text(use.status, fontSize = 11.sp, color = if (use.failed) MaterialTheme.colorScheme.error else PaletteTheme.secondary, maxLines = 4, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         }

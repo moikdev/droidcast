@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import java.net.InetSocketAddress
 import java.net.URI
@@ -17,6 +18,7 @@ import java.util.concurrent.Executors
 
 /** Browser sign-in for MCP servers against mock servers on this computer. Nothing outside it is contacted. */
 class McpOAuthTest {
+    @get:Rule val english = EnglishText()
     private val remote = McpEndpoint.parse("https://mcp.example.com/team/mcp", false)
     private val metadata = """{"issuer":"https://auth.example.com","authorization_endpoint":"https://auth.example.com/authorize","token_endpoint":"https://token.example.net/token","code_challenge_methods_supported":["S256"]}"""
     private fun auth(text: String = metadata, issuer: String = "https://auth.example.com") = McpOAuth.parseServer(JSONObject(text), issuer, remote)

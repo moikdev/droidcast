@@ -41,7 +41,7 @@ import java.nio.charset.CodingErrorAction
 
 /** One attached file, exactly as it would be sent: [text] for a text file, [jpeg] for an image or [pdf]. No [pages] means they could not be counted. */
 internal class AiFile(val name: String, val text: String? = null, val jpeg: ByteArray? = null, val width: Int = 0, val height: Int = 0, val pdf: ByteArray? = null, val pages: Int = 0) {
-    val detail: String get() = if (jpeg != null) "$width × $height · ${size(jpeg.size)}" else if (pdf != null) listOfNotNull("PDF", if (pages == 0) null else trCount(R.plurals.ai_pages, pages), size(pdf.size)).joinToString(" · ") else "${tr(R.string.text)} · ${size(text!!.toByteArray().size)}"
+    val detail get() = if (jpeg != null) "$width × $height · ${size(jpeg.size)}" else if (pdf != null) listOfNotNull("PDF", if (pages == 0) null else trCount(R.plurals.ai_pages, pages), size(pdf.size)).joinToString(" · ") else "${tr(R.string.text)} · ${size(text!!.toByteArray().size)}"
     private fun size(bytes: Int) = if (bytes < 1024) trCount(R.plurals.ai_bytes, bytes) else tr(R.string.ai_kb, (bytes + 1023) / 1024)
 }
 

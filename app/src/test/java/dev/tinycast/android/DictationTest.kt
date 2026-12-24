@@ -7,9 +7,11 @@ import dev.tinycast.android.Dictation.Phase
 import dev.tinycast.android.DictationLanguages.Status
 import java.util.Locale
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class DictationTest {
+    @get:Rule val english = EnglishText()
     private class FakeSession(val route: SpeechRoute, val language: String, val listener: SpeechListener) : SpeechSession {
         var stopped = 0; var closed = 0
         override fun stop() { stopped++ }

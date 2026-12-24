@@ -3,9 +3,11 @@ package dev.tinycast.android
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class AiLibraryTest {
+    @get:Rule val english = EnglishText()
     private val choice = AiModelChoice("anthropic", AiModelUse(AiModel("claude-x", "claude-x", 64_000, listOf("low", "high"), true), "high"))
     private val pirate = AiPrompt("ai-action:one", "Pirate", "Talk like a pirate.", choice)
     private val content = AiContent(listOf(pirate, AiPrompt("ai-fix", "Fix grammar", "", choice)), listOf(AiPrompt("ai-preset:a", "Travel", "Plan trips.")), "Be brief.")

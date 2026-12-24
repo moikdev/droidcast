@@ -3,9 +3,11 @@ package dev.tinycast.android
 import java.io.File
 import java.io.RandomAccessFile
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class DictionaryTest {
+    @get:Rule val english = EnglishText()
     private val asset = File("src/main/assets/dictionary.dict")
     private var bytesRead = 0L
     private val dictionary = RandomAccessFile(asset, "r").let { file ->
