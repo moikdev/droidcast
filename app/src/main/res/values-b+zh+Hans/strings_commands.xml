@@ -235,6 +235,9 @@
     <string name="commands_this_device_cant_uninstall_apps_from_here">此设备无法从这里卸载 App。</string>
     <string name="commands_opening_two_apps_side_by_side_needs_android">并排打开两个 App 需要 Android 12L 或更高版本，且设备支持分屏。</string>
     <string name="commands_open_beside">在 %1$s 旁打开</string>
+    <string name="commands_opening_side_by_side">正在并排打开…</string>
+    <string name="commands_one_of_these_apps_could_not_be_opened">无法打开其中一个 App。</string>
+    <string name="commands_split_screen_did_not_open_so_each_app">分屏未能打开，因此已分别打开每个 App。</string>
     <string name="commands_no_other_apps_to_choose">没有其他可选的 App。</string>
     <string name="commands_turn_on_or_unlock_this_profile_first">请先开启或解锁此资料。</string>
     <string name="commands_recently_used">最近使用</string>

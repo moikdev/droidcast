@@ -31,7 +31,7 @@ When you add a screen, read `PaletteTheme` where you draw. A top-level `val ink 
 
 ## Limits
 
-- The interface is English only. Localization is still open in #20.
+- The interface speaks nine languages. [Languages](LOCALIZATION.md#still-in-english) says what is still in English.
 - In the palette, the system bars sit over the app behind it. Their icons follow Droidcast's mode, so they can be hard to see over a background of the same shade.
 - Android draws the first frame of Settings before Droidcast runs, so that frame may not match your choice.
 - `environment.appearance` is read when a command starts. A running extension keeps that value until you open it again; the colors Droidcast draws for it do change.

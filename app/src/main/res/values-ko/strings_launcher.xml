@@ -257,4 +257,5 @@
     <string name="launcher_use_a_name_of_up_to_512_characters">512자 이하의 이름을 사용하세요</string>
     <string name="launcher_add_the_text_you_want_to_keep">보관할 텍스트를 추가하세요</string>
     <string name="launcher_this_clip_is_too_long_use_up_to_characters">이 클립은 너무 깁니다. %1$s자 이하로 줄이세요.</string>
+    <string name="launcher_droidcast_could_not_open_use_the_app_icon">Droidcast를 열 수 없습니다. 앱 아이콘이나 빠른 설정 타일을 사용하세요.</string>
 </resources>

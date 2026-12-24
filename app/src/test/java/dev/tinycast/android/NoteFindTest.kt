@@ -2,9 +2,11 @@ package dev.tinycast.android
 
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class NoteFindTest {
+    @get:Rule val english = EnglishText()
     private fun places(text: String, query: String) = NoteMatches.of(text, query).let { found -> (0 until found.size).map { found[it].start } }
 
     @Test fun matchesAreFoundInOrderWithoutOverlap() {
@@ -46,6 +48,13 @@ class NoteFindTest {
         assertEquals(listOf("accent"), find("resume naive")); assertEquals(listOf("unnamed"), find("zelt")); assertEquals(emptyList<String>(), find("tent missing")); assertEquals(emptyList<String>(), find("  "))
         val many = List(NoteRules.MAX_COUNT) { SavedItem("$it", "Note $it", "word") }
         assertEquals(NoteSearch.MAX, NoteSearch.find(many, "word").size)
+    }
+
+    @Test fun aNoteWithoutANameIsFoundByWhatTheListCallsIt() = runBlocking {
+        Languages.use(FileWords("de"))
+        val notes = listOf(SavedItem("first", "Untitled", ""), SavedItem("second", "Untitled 2", ""), SavedItem("named", "Untitled plans", ""))
+        assertEquals(listOf("first", "second"), NoteSearch.find(notes, "ohne titel")); assertEquals(listOf("second"), NoteSearch.find(notes, "Titel 2"))
+        assertEquals(listOf("named"), NoteSearch.find(notes, "untitled"))
     }
 
     @Test fun onlyTheLabelOfALinkOpensIt() {

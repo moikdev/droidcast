@@ -85,6 +85,15 @@ class WidgetsTest {
         widgetKinds.forEach { kind -> assertEquals(WidgetLayout().add(kind.id), WidgetLayout.decode(WidgetLayout().add(kind.id).encode())) }
     }
 
+    /** The menu entry a person has to find in Android 16. */
+    @Test fun theStepsNameTheAndroidMenuThatAllowsAService() = listOf("Allow restricted settings", "Eingeschränkte Einstellungen zulassen", "Permitir ajustes restringidos",
+        "Autoriser les paramètres restreints", "制限付き設定を許可", "제한된 설정 허용", "Permitir configurações restritas", "Разрешить доступ к настройкам", "允许受限制的设置")
+        .zip(listOf("en", "de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans")).forEach { (name, tag) ->
+            val steps = setOf("widgets_if_android_blocks_the_switch_open_app_info", "widgets_in_android_settings_choose_droidcast_dismiss", "widgets_in_android_settings_choose_droidcast_app")
+            val shown = StringFiles.entries(tag).filter { it.name in steps }.map { it.forms.values.single() }
+            assertEquals(3, shown.size); shown.forEach { assertTrue("$tag: $it", name in it) }
+        }
+
     @Test fun clocksShowTheDayOnlyWhenItDiffers() {
         val now = Instant.parse("2026-03-29T00:30:00Z")
         fun read(zone: String, home: String) = clockReading(zone, zone, now, ZoneId.of(home), "HH:mm", Locale.US)
