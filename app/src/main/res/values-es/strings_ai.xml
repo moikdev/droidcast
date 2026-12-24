@@ -206,12 +206,16 @@
     </plurals>
     <string name="ai_a_file_took_too_long_to_read_choose_it_again">Un archivo tardó demasiado en leerse. Vuelve a elegirlo.</string>
     <string name="ai_doesnt_accept_images_choose_another_model_in">%1$s no admite imágenes. Elige otro modelo en Ajustes de IA o en un ajuste predefinido.</string>
+    <string name="ai_doesnt_accept_images_in_this_chat">%1$s no admite imágenes y este chat conserva su modelo. Empieza un chat nuevo con otro.</string>
     <string name="ai_this_message_is_too_long_use_up_to">Este mensaje es demasiado largo. Usa hasta %1$s caracteres.</string>
     <string name="ai_this_chat_is_full_start_a_new_chat">Este chat está lleno. Empieza un chat nuevo.</string>
     <string name="ai_attached_files_arent_kept_once_a_chat_closes">Los archivos adjuntos no se conservan al cerrar un chat. Vuelve a adjuntarlos y envía un mensaje nuevo.</string>
     <string name="ai_the_provider_refused_this_message_this_model">El proveedor rechazó este mensaje. Puede que este modelo no admita imágenes ni archivos PDF. Elige otro modelo o envía el mensaje sin ellos.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_new_chat">El proveedor rechazó este mensaje. Puede que este modelo no admita imágenes ni archivos PDF. Empieza un chat nuevo con otro modelo o envía el mensaje sin ellos.</string>
     <string name="ai_the_provider_refused_this_message_this_model_2">El proveedor rechazó este mensaje. Puede que este modelo no admita imágenes. Elige otro modelo o envía el mensaje sin ellas.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_2_new_chat">El proveedor rechazó este mensaje. Puede que este modelo no admita imágenes. Empieza un chat nuevo con otro modelo o envía el mensaje sin ellas.</string>
     <string name="ai_the_provider_refused_this_message_this_model_3">El proveedor rechazó este mensaje. Puede que este modelo no admita archivos PDF. Elige otro modelo o envía el mensaje sin ellos.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_3_new_chat">El proveedor rechazó este mensaje. Puede que este modelo no admita archivos PDF. Empieza un chat nuevo con otro modelo o envía el mensaje sin ellos.</string>
     <string name="ai_the_provider_refused_this_message_this_model_4">El proveedor rechazó este mensaje. Puede que este modelo o esta cuenta no permitan la búsqueda web. Desactívala para enviar sin ella.</string>
     <string name="ai_this_model_or_account_may_not_allow_web">Puede que este modelo o esta cuenta no permitan la búsqueda web. Desactívala para enviar sin ella.</string>
     <string name="ai_this_chat_couldnt_be_opened">No se pudo abrir este chat.</string>
@@ -302,7 +306,9 @@
     <string name="ai_open_in_browser">Abrir en el navegador</string>
     <string name="ai_starts_chats_with_web_search_on_so_can_send">Empieza los chats con la búsqueda web activada, así que %1$s puede enviar palabras de ellos a una búsqueda web. No se incluye en las copias de seguridad.</string>
     <string name="ai_doesnt_accept_pdf_files_choose_another_model">%1$s no admite archivos PDF. Elige otro modelo en Ajustes de IA o en un ajuste predefinido.</string>
+    <string name="ai_doesnt_accept_pdf_files_in_this_chat">%1$s no admite archivos PDF y este chat conserva su modelo. Empieza un chat nuevo con otro.</string>
     <string name="ai_droidcast_doesnt_know_whether_accepts_pdf">Droidcast no sabe si %1$s admite archivos PDF. Vuelve a elegirlo en la lista del proveedor.</string>
+    <string name="ai_droidcast_doesnt_know_whether_accepts_pdf_in_this_chat">Droidcast no sabe si %1$s admite archivos PDF. Vuelve a elegirlo en la lista del proveedor y empieza un chat nuevo.</string>
     <string name="ai_droidcast_can_send_pdf_files_only_to_openai">Droidcast solo puede enviar archivos PDF a OpenAI, Anthropic y OpenRouter. Adjunta en su lugar el texto o imágenes de las páginas.</string>
     <string name="ai_wasnt_added_the_pdf_files_in_one_message_can">No se añadió %1$s. Los archivos PDF de un mensaje pueden ocupar hasta %2$s MB en total.</string>
     <plurals name="ai_has_pages_and_wasnt_added_the_pdf_files_in">

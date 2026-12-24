@@ -202,12 +202,16 @@
     </plurals>
     <string name="ai_a_file_took_too_long_to_read_choose_it_again">A file took too long to read. Choose it again.</string>
     <string name="ai_doesnt_accept_images_choose_another_model_in">%1$s doesn\'t accept images. Choose another model in AI settings or a preset.</string>
+    <string name="ai_doesnt_accept_images_in_this_chat">%1$s doesn\'t accept images, and this chat keeps its model. Start a new chat with another one.</string>
     <string name="ai_this_message_is_too_long_use_up_to">This message is too long. Use up to %1$s characters.</string>
     <string name="ai_this_chat_is_full_start_a_new_chat">This chat is full. Start a new chat.</string>
     <string name="ai_attached_files_arent_kept_once_a_chat_closes">Attached files aren\'t kept once a chat closes. Attach them again and send a new message.</string>
     <string name="ai_the_provider_refused_this_message_this_model">The provider refused this message. This model may not accept images or PDF files. Choose another model, or send the message without them.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_new_chat">The provider refused this message. This model may not accept images or PDF files. Start a new chat with another model, or send the message without them.</string>
     <string name="ai_the_provider_refused_this_message_this_model_2">The provider refused this message. This model may not accept images. Choose another model, or send the message without them.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_2_new_chat">The provider refused this message. This model may not accept images. Start a new chat with another model, or send the message without them.</string>
     <string name="ai_the_provider_refused_this_message_this_model_3">The provider refused this message. This model may not accept PDF files. Choose another model, or send the message without them.</string>
+    <string name="ai_the_provider_refused_this_message_this_model_3_new_chat">The provider refused this message. This model may not accept PDF files. Start a new chat with another model, or send the message without them.</string>
     <string name="ai_the_provider_refused_this_message_this_model_4">The provider refused this message. This model or account may not allow web search. Turn web search off to send without it.</string>
     <string name="ai_this_model_or_account_may_not_allow_web">This model or account may not allow web search. Turn web search off to send without it.</string>
     <string name="ai_this_chat_couldnt_be_opened">This chat couldn\'t be opened.</string>
@@ -294,7 +298,9 @@
     <string name="ai_open_in_browser">Open in browser</string>
     <string name="ai_starts_chats_with_web_search_on_so_can_send">Starts chats with web search on, so %1$s can send words from them to a web search. Not included in backups.</string>
     <string name="ai_doesnt_accept_pdf_files_choose_another_model">%1$s doesn\'t accept PDF files. Choose another model in AI settings or a preset.</string>
+    <string name="ai_doesnt_accept_pdf_files_in_this_chat">%1$s doesn\'t accept PDF files, and this chat keeps its model. Start a new chat with another one.</string>
     <string name="ai_droidcast_doesnt_know_whether_accepts_pdf">Droidcast doesn\'t know whether %1$s accepts PDF files. Choose it again from the provider\'s list.</string>
+    <string name="ai_droidcast_doesnt_know_whether_accepts_pdf_in_this_chat">Droidcast doesn\'t know whether %1$s accepts PDF files. Choose it again from the provider\'s list, then start a new chat.</string>
     <string name="ai_droidcast_can_send_pdf_files_only_to_openai">Droidcast can send PDF files only to OpenAI, Anthropic and OpenRouter. Attach the text or pictures of the pages instead.</string>
     <string name="ai_wasnt_added_the_pdf_files_in_one_message_can">%1$s wasn\'t added. The PDF files in one message can be up to %2$s MB together.</string>
     <plurals name="ai_has_pages_and_wasnt_added_the_pdf_files_in">
