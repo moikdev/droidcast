@@ -233,7 +233,8 @@ class ModifierTapPaletteDeviceTest {
         val before = compose.activity.store.usage["new-note"] ?: 0
         compose.activityRule.scenario.onActivity { it.store.setShortcut("new-note", ShortcutRules.doubleTap(ShortcutRules.CTRL)) }
         doubleModifier(); compose.waitForIdle()
-        compose.onNodeWithTag("editor-title").assertIsDisplayed().assertIsFocused()
+        compose.onNodeWithTag("editor-title").assertIsDisplayed()
+        compose.runOnUiThread { assertTrue(compose.activity.noteField().isFocused) }
         assertEquals(before + 1, compose.activity.store.usage["new-note"])
         val folder = File(context.filesDir, "modifier-tap-evidence").apply { mkdirs() }
         device.dumpWindowHierarchy(folder.resolve("local-note-command.xml")); assertTrue(device.takeScreenshot(folder.resolve("local-note-command.png")))

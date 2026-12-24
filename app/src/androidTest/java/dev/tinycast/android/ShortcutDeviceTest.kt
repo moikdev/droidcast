@@ -153,7 +153,8 @@ class ShortcutDeviceTest {
         compose.onNodeWithText("Ctrl + Alt + N").assertIsDisplayed()
         evidence("command-keycap", "Ctrl + Alt + N")
         key(KeyEvent.KEYCODE_N, ctrlAlt)
-        compose.onNodeWithTag("editor-title").assertIsDisplayed().assertIsFocused()
+        compose.onNodeWithTag("editor-title").assertIsDisplayed()
+        compose.runOnUiThread { assertTrue(compose.activity.noteField().isFocused) }
         assertEquals("note", compose.activity.store.dialog)
     }
     @Test fun conflictingAndReservedChordsNameTheirOwnerAndCannotSave() {

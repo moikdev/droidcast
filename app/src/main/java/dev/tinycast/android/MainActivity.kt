@@ -107,7 +107,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         } else if (isTextIntent(intent)) scrubTextIntent(intent)
         if (savedInstanceState?.getBoolean("clip-image-new") == true && store.clipImage == null) store.message = "The image was not saved. Share or copy it again."
         savedInstanceState?.getString("note")?.takeIf { store.dialog == null && store.textReview == null }?.let { id ->
-            store.editing = store.notes.firstOrNull { it.id == id }; store.dialog = "note"
+            store.editing = store.notes.firstOrNull { it.id == id } ?: SavedItem(id, "", ""); store.dialog = "note"
         }
         calendar.start()
         setContent {
