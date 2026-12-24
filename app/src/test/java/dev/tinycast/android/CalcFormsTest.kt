@@ -8,6 +8,7 @@ import org.junit.Test
 
 /** What CalcUpstreamTest leaves out: Droidcast's own limits, clocks, places and searches. */
 class CalcFormsTest {
+    init { CalcForms.throwsBugs = true }
     /** Friday 24 July 2026, 12:18 AM UTC: the moment upstream asks its cases at. */
     private fun clock(now: String = "2026-07-24T00:18:00Z", zone: String = "UTC", locale: Locale = Locale.US, use24Hour: Boolean = false) =
         CalcClock(Instant.parse(now).atZone(ZoneId.of(zone)), locale, use24Hour)
