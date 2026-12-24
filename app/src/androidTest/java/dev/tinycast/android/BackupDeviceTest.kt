@@ -141,9 +141,10 @@ class BackupDeviceTest {
         assertThrows(Exception::class.java) { BackupCodec.read(ByteArrayInputStream(byteArrayOf(0xc3.toByte(), 0x28))) }
         assertEquals(5, JSONObject(encoded).getInt("version"))
         val beforeHistory = all - BackupCategory.CALCULATIONS
-        assertEquals(3, JSONObject(BackupCodec.encode(data, beforeHistory)).getInt("version"))
-        assertEquals(2, JSONObject(BackupCodec.encode(data, beforeHistory - BackupCategory.SNIPPETS)).getInt("version"))
-        assertEquals(1, JSONObject(BackupCodec.encode(data, beforeHistory - BackupCategory.SNIPPETS - BackupCategory.EMOJI)).getInt("version"))
+        assertEquals(4, JSONObject(BackupCodec.encode(data, beforeHistory)).getInt("version"))
+        assertEquals(3, JSONObject(BackupCodec.encode(data, beforeHistory - BackupCategory.CUSTOM)).getInt("version"))
+        assertEquals(2, JSONObject(BackupCodec.encode(data, beforeHistory - BackupCategory.CUSTOM - BackupCategory.SNIPPETS)).getInt("version"))
+        assertEquals(1, JSONObject(BackupCodec.encode(data, beforeHistory - BackupCategory.CUSTOM - BackupCategory.SNIPPETS - BackupCategory.EMOJI)).getInt("version"))
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 1).toString()) }
         fun invalidEmoji(edit: (JSONObject) -> Unit) {
             val root = JSONObject(encoded)

@@ -26,6 +26,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
             plan.getOrNull()?.let { Text(it.reviewSummary(), color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 16.dp)) }
             Text("Pins, aliases, ranking and keyboard bindings follow your selected merge/replace policy. Import never grants permissions or runs a command.", color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
             if (BackupCategory.SHORTCUTS in store.restoreCategories) Text("Selected keyboard bindings take effect after applying. They can work globally if the keyboard service is already enabled. Import never enables that Android service.", color = PaletteTheme.ink, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp).testTag("backup-shortcut-warning"))
+            if (BackupCategory.CUSTOM in store.restoreCategories) Text(if (store.restorePolicy == RestorePolicy.REPLACE) "Every custom command will be off until you review it and turn it on." else "Custom commands added from this backup stay off until you review them and turn them on.", color = PaletteTheme.ink, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp).testTag("backup-custom-warning"))
             store.backupError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp)) }
             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
@@ -53,7 +54,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
             }
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = PaletteTheme.separator)
-        Text("Backups contain readable text, including notes, saved clips, snippets and calculator history. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history and its consent setting stay here too. Extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+        Text("Backups contain readable text, including notes, saved clips, snippets, custom commands and calculator history. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history and its consent setting stay here too. Extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
         if (importing) {
             var inspect by remember(preview) { mutableStateOf(false) }
             TextButton(onClick = { inspect = !inspect }, modifier = Modifier.testTag("backup-inspect")) { Text(if (inspect) "Hide backup contents" else "Inspect backup contents") }
@@ -63,6 +64,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                     if (BackupCategory.LINKS in selected) data.links.forEach { add("Quicklink · ${it.title}" to "${it.body}\nAlias: ${it.alias.ifEmpty { "None" }}") }
                     if (BackupCategory.CLIPS in selected) data.clips.forEach { add("Saved clip · ${it.title}" to it.body.take(200)) }
                     if (BackupCategory.SNIPPETS in selected) data.snippets.forEach { add("Snippet · ${it.title}" to it.body.take(200) + if (it.alias.isEmpty()) "" else "\nKeyword: ${it.alias}") }
+                    if (BackupCategory.CUSTOM in selected) data.custom.forEach { item -> add("Custom command · ${item.title}" to item.customSpec()?.preview().orEmpty()) }
                     if (BackupCategory.CALCULATIONS in selected) data.calculations.forEach { add("Saved answer · ${it.asked}" to it.answer.take(200) + if (it.copy == it.answer) "" else "\nCopies: ${it.copy.take(200)}") }
                     if (BackupCategory.PREFERENCES in selected) {
                         data.pins.sorted().forEach { add("Pin" to it) }
@@ -78,11 +80,11 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                     }
                     if (BackupCategory.LEARNING in selected) data.usage.toSortedMap().forEach { (id, count) -> add("Usage · $id" to count.toString()) }
                     if (BackupCategory.SHORTCUTS in selected) data.shortcuts.bindings.toSortedMap().forEach { (id, chord) ->
-                        val name = (data.notes + data.links + data.clips + data.snippets).firstOrNull { it.id == id }?.title ?: store.shortcutTitle(id)
+                        val name = (data.notes + data.links + data.clips + data.snippets + data.custom).firstOrNull { it.id == id }?.title ?: store.shortcutTitle(id)
                         add("Keyboard shortcut · $name" to chord.label())
                     }
                 } }
-                Text("All selected entries. Note, clip and snippet previews show the first 200 characters.", fontSize = 11.sp, color = PaletteTheme.secondary)
+                Text("All selected entries. Note, clip, snippet and custom command previews show the first 200 characters of each text.", fontSize = 11.sp, color = PaletteTheme.secondary)
                 LazyColumn(Modifier.fillMaxWidth().height(180.dp).testTag("backup-contents")) {
                     items(entries) { (title, detail) ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {

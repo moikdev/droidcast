@@ -40,7 +40,7 @@ Droidcast reproduces the central summon → search → run → dismiss workflow.
 | Camera | Missing | No camera preview/capture command; [#29](https://github.com/moikdev/droidcast/issues/29). |
 | MCP | Missing | No MCP transport/tool capability flow; [#30](https://github.com/moikdev/droidcast/issues/30). |
 | Frontmost app menu search | Replacement | No supported Android action-search equivalent; [#31](https://github.com/moikdev/droidcast/issues/31). |
-| Custom command library | Replacement | No scoped automation catalog/argument workflow; [#32](https://github.com/moikdev/droidcast/issues/32). |
+| Custom command library | Partial | [Saved commands](docs/CUSTOM-COMMANDS.md) open an app or app shortcut, send text, or start an activity intent with typed extras. Named arguments, optional confirmation, on/off state, aliases, pins and shortcuts work through one check, and restored commands arrive off. No scripts, output window, broadcasts, icons or Raycast script import; [#32](https://github.com/moikdev/droidcast/issues/32). |
 | Appearance, localization, accessibility | Partial | Dark theme and extensive keyboard handling. No light/system appearance, language translations or comprehensive TalkBack/large-font/physical-device audit. |
 
 ## Evidence and boundaries
