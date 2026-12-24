@@ -210,7 +210,8 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
             IconButton(onClick = ::back, modifier = Modifier.size(48.dp).semantics { contentDescription = if (session.canGoBack) "Back to the previous word" else "Back to commands" }.testTag("dictionary-back")) { Glyph("back", PaletteTheme.ink, 24) }
             Spacer(Modifier.width(2.dp))
             BasicTextField(shown, ::type, singleLine = true, interactionSource = touches,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }.testTag("dictionary-search"),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }
+                    .onSearchFieldClick { keyboardRequested = true; focus.requestFocus(); keyboard?.show() }.testTag("dictionary-search"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), cursorBrush = SolidColor(PaletteTheme.accent),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = keyboardRequested || (!wide && session.term.isBlank())),
                 // The touch keyboard's Search key shows the page instead of copying something the reader has not seen.

@@ -31,7 +31,7 @@ internal object CalendarCommands {
     fun catalog() = listOf(
         builtIn(SCHEDULE, R.string.commands_my_schedule, R.string.commands_upcoming_events_and_meetings_from_your, icon = "calendar", keywords = "calendar events meetings agenda upcoming today tomorrow search"),
         builtIn(JOIN_NEXT, R.string.commands_join_next_meeting, R.string.commands_open_the_link_of_your_current_or_next, icon = "video", keywords = "call meet zoom teams webex video calendar"),
-        builtIn(CREATE, R.string.commands_create_event, R.string.commands_start_a_new_event_in_your_calendar_app, icon = "calendar", keywords = "new meeting appointment add schedule calendar")
+        builtIn(CREATE, R.string.commands_create_event, R.string.commands_start_a_new_event_in_your_calendar_app, icon = "calendar", keywords = "new event meeting appointment add schedule calendar")
     )
 
     fun command(event: MeetingEvent, now: Long, text: MeetingText) = Command(event.id, event.title, text.summary(event, now), Kind.EVENT,
