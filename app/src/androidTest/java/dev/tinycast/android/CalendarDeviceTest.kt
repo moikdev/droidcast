@@ -172,6 +172,7 @@ class CalendarDeviceTest {
         assertEquals(tomorrow, java.time.Instant.ofEpochMilli(holiday.start).atZone(store.calendar.zone).toLocalDate())
         assertTrue(holiday.allDay)
 
+        compose.onNodeWithTag("calendar-search").assertAutoCorrect("Event search", false)
         compose.onNodeWithTag("calendar-search").performTextReplacement("standup"); compose.waitForIdle()
         // With the keyboard open, only the first rows are on screen.
         for (standup in mine.filter { it.title == "Weekday standup" }) compose.onNodeWithTag("calendar-events").performScrollToNode(hasTestTag("schedule-${standup.id}"))
