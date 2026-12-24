@@ -209,7 +209,7 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
     class Request(val link: CommandLink, val tapped: Boolean)
     class Question(val link: CommandLink, val command: Command?, val decision: LinkDecision.Ask, val fingerprint: String?,
                    /** What a custom command does, since its row does not say. */
-                   val details: String? = null) {
+                   val details: List<Pair<String, String>>? = null) {
         /** Links that arrived while this one was still open. They never replace it. */
         var ignored by mutableIntStateOf(0)
     }
@@ -291,8 +291,8 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
         }
     }
 
-    private fun details(store: PaletteStore, command: Command): String? =
-        if (command.kind == Kind.CUSTOM) store.custom.items.firstOrNull { it.id == command.id }?.customSpec()?.preview() else null
+    private fun details(store: PaletteStore, command: Command): List<Pair<String, String>>? =
+        if (command.kind == Kind.CUSTOM) store.custom.items.firstOrNull { it.id == command.id }?.customSpec()?.details() else null
 
     fun fingerprint(store: PaletteStore, command: Command): String? =
         CommandLinkPolicy.fingerprint(command, extension(store, command)?.let { (owner, entry) ->
