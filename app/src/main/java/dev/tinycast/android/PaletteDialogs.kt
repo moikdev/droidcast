@@ -199,7 +199,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             })
             add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
         } else if (command.kind == Kind.CALC && command.icon == LeadCards.COLOR) LeadCards.colorFormats(command).forEachIndexed { index, format ->
-            add(Action("Copy $format", if (index == 0) "Enter" else "") { copy(format); close() })
+            add(Action("Copy $format", if (index == 0) "Enter" else "") { if (index == 0) { close(); run(command) } else { copy(format); close() } })
         } else add(Action(primaryActionTitle(command, PasteIntoApp.active(ownerView.context)), "Enter") { close(); run(command) })
         if (PasteIntoApp.handles(ownerView.context, command)) add(Action(primaryActionTitle(command), "Ctrl Enter") { close(); run(PasteIntoApp.copyCommand(command)) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
