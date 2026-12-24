@@ -140,6 +140,21 @@ class ExtensionHostApisDeviceTest {
         assertEquals("[null]", values().toString())
     }
 
+    @Test fun aSignInThatWaitsForTheBrowserSurvivesTurningTheDevice() = OAuthFixtureProvider().use { provider ->
+        val device = androidx.test.uiautomator.UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        run(client(provider) + "return [(await post(await signIn()))[0]]")
+        prompt("confirm"); val redirect = provider.approve(page(provider))
+        val width = compose.activity.resources.configuration.screenWidthDp
+        try {
+            device.setOrientationLeft()
+            compose.waitUntil(15000) { compose.activity.resources.configuration.screenWidthDp != width }
+            compose.waitForIdle(); Thread.sleep(2000)
+            assertTrue(ExtensionSignIn.waiting)
+            provider.follow(redirect)
+            assertEquals("[200]", values().toString()); assertEquals("no second request", 1, provider.opened.size)
+        } finally { device.setOrientationNatural() }
+    }
+
     @Test fun decliningCancellingDeniedAndClosedSignInsAllEnd() = OAuthFixtureProvider().use { provider ->
         run(client(provider) + "await signIn()")
         prompt("dismiss")

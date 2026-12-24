@@ -96,6 +96,16 @@ class ExchangeRatesTest {
         time += 60_000; respond = { fiat.replace("0.9", "0.8") }
         assertEquals("0.80 EUR", rates.ask("1 usd to eur").payload)
     }
+    @Test fun aServiceErrorWaitsHalfAnHourBeforeTheNextTry() = runBlocking {
+        respond = { "<html>" }
+        val rates = rates(this)
+        assertEquals("The rate service isn’t working right now.", rates.ask("1 usd to eur").title)
+        respond = { fiat }
+        time += 30 * 60_000L - 1; rates.ask("1 usd to eur")
+        assertEquals("No repeat inside the wait", 1, requests.size)
+        time += 1
+        assertEquals("0.90 EUR", rates.ask("1 usd to eur").payload); assertEquals(2, requests.size)
+    }
     @Test fun offlineWithNothingSavedIsAPlainErrorThatCanBeRetried() = runBlocking {
         respond = { throw IOException("offline") }
         val rates = rates(this)
@@ -134,7 +144,7 @@ class ExchangeRatesTest {
     }
     @Test fun badRowsAreDroppedAndGoodOnesKept() {
         val today = LocalDate.of(2026, 12, 23)
-        val mixed = """[null,7,{"date":"2026-12-22","base":"USD","quote":"EUR","rate":"NaN"},{"date":"2026-12-22","base":"USD","quote":"WAT","rate":1},{"date":"2026-12-22","base":"USD","quote":"GBP","rate":0.8}]"""
+        val mixed = """[null,7,{"date":"2026-12-22","base":"USD","quote":"EUR","rate":"NaN"},{"date":"2026-12-22","base":"USD","quote":"WAT","rate":1},{"date":"2026-12-22","base":"USD","quote":"GBP","rate":0.8},{"date":"2026-12-22","base":"USD","quote":"USD","rate":999},{"date":"2026-12-22","base":"USD","quote":"SATS","rate":5}]"""
         assertEquals(setOf("GBP"), RateFeed.FIAT.parse(mixed, today).keys)
         val coins = """{"data":{"bitcoin":{"symbol":"BTC","prices":{"USD":null}},"dogecoin":{"symbol":"SCAM","prices":{"USD":"1"}},"solana":{"symbol":"SOL","prices":{"USD":"50"}},"monero":{"symbol":"XMR","prices":{"USD":"0"}}},"meta":{"synced_at":"2026-12-23T09:59:00Z"}}"""
         assertEquals(mapOf("SOL" to Quote(.02, today)), RateFeed.CRYPTO.parse(coins, today))

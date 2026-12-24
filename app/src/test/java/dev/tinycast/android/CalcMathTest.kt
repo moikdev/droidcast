@@ -5,10 +5,12 @@ import java.time.ZoneId
 import java.util.Locale
 import java.util.Random
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 /** What Tinycast's own cases, in CalcUpstreamTest, do not say: which text stays a search, and that no text can stall or crash. */
 class CalcMathTest {
+    @get:Rule val english = EnglishText()
     init { CalcForms.throwsBugs = true }
     private val clock = CalcClock(Instant.parse("2026-07-24T00:18:00Z").atZone(ZoneId.of("UTC")), Locale.US, false)
     private fun ask(query: String) = Calculator.evaluateSearch(query, clock)
@@ -234,6 +236,22 @@ class CalcMathTest {
         check("9.007199254740993e15 to hex" to null, "9007199254740993e0 to hex" to null, "9007199254740992.0 to hex" to "0x20000000000000", "0e99999999999999999 + 1" to "1", "1.5e3 to hex" to "0x5DC")
         assertEquals("1", ask("(".repeat(31) + "1" + ")".repeat(31) + "*1")?.result)
         check("10 m / s + 5 s" to null, "10 m/s + 5 s" to null, "1h 30m + 45m" to "135 min")
+    }
+    /** Lists without spaces, and what else the fourth audit found. */
+    @Test fun answersTheFourthAuditFoundWrong() {
+        fun check(vararg answers: Pair<String, String?>) = answers.forEach { (query, expected) -> assertEquals(query, expected, Calculator.evaluateSearch(query, clock)?.result) }
+        // The last comma parts numbers or groups thousands.
+        for (question in listOf("average of 3,4,100", "sum of 1,2,100", "median of 1,5,100", "count of 1,2,100", "min of 10,5,100", "gcd of 4,6,100", "sum(5,1,000, 2)", "sum(1,2,100, 5)", "max(1,2,100, 5)", "sum(1, 2,3,400)",
+            "average of 200,100,5", "sum of 1,2,100 and 5", "average of 10,20,100", "average of 100,200,300", "average of 1,234", "average of 100,200 and 300", "average of 100,200,300 and 400", "sum(100,200, 300)", "average of 5,10,100 and 200", "sum of 1.5,2,100", "1,2,100 + 5")) check(question to null)
+        check("average of 3, 4, 100" to "35.66666667", "average of 3,4 and 8" to "5", "average of 3,4,5" to "4", "average of 10,20,30" to "20", "max(1,2,100)" to "100", "max(100,200,300)" to "300", "sum(5,1000)" to "1,005", "average of 5,10,1000" to "338.3333333")
+        check("average of 1,200 and 1,400" to "1,300", "average of 1,200 and 300" to "750", "sum of 150,000 and 500" to "150,500", "sum of 120,500 and 80,250" to "200,750", "sum(1,000, 2,000)" to "3,000", "sum of 1,234,567 and 2" to "1,234,569",
+            "12,34,567 + 1" to "1,234,568", "1,234.5 + 1" to "1,235.5", "1,234,567.25 * 2" to "2,469,134.5", "= 1,234" to "1,234", "sum of 1,234.5 and 1" to "1,235.5", "sum of 12,34,567 and 1,000" to "1,235,567", "sum of 12,00,000 and 5" to "1,200,005")
+        // Meters are minutes only where nothing divides them by a time.
+        check("10 m / 2 s + 5 s" to null, "100 m / 10 s + 5 s" to null, "10 m / (s) + 5 s" to null, "(10 m / s) + 5 s" to null, "10 m^2 / s + 5 s" to null, "500 m / 1 min + 10 s" to null, "10 m per s + 5 s" to null,
+            "1h 30m / 2 + 45m" to "90 min", "2 * 30m + 1h" to "2 hr")
+        check("12 % pi" to "2.575222039", "5! % (3)" to "0", "5! % sqrt(9)" to "0", "5! % 7" to "1", "12 % −5" to "2", "12 % sqrt (25)" to "2", "12 % 1,000%" to null, "12 % 5e2%" to null, "12 % 1000%" to null, "12 % 1,000" to "12", "12 % 5e0" to "2", "20 % of 50" to "10", "50% pi" to "1.570796327")
+        check("log( 1,234)" to "3.09131516", "log(1,234 )" to "3.09131516", "log( 8,2 )" to "3")
+        check("zero gravity" to null, "the gravity" to null, "gravity" to null, "one gravity" to null, "two-half" to null, "three-half" to null, "two-step" to null, "70 kg * gravity" to "686.4655 N", "twenty-five plus one" to "26", "the speed of light" to "299,792,458 m/s", "one half" to "0.5")
         assertEquals("Nuuk", CalcZones.label(ZoneId.of("America/Godthab")))
         assertNotNull(ask("time in greenland"))
     }
@@ -243,5 +261,20 @@ class CalcMathTest {
         check("dec 25 to jan 5" to "11 days", "days between dec 25 and jan 5" to "11 days", "today to jan 5" to "165 days", "dec 1 to today" to "235 days", "may 1 to may 31" to "30 days")
         check("days between monday and friday" to "4 days", "days between friday and monday" to "3 days")
         check("12/25/2026 - 7/24/2026" to "154 days", "12/25/2026 - 7/24/2026 in weeks" to "22 week", "12/25/2026 + 3" to "28 December", "25/12/2026 - 24/7/2026" to null, "12/25/26 - 7/24/26" to null, "12/25/26 - 1/2" to "-0.4815384615")
+    }
+    @Test fun answersTheFifthAuditFoundWrong() {
+        fun check(vararg answers: Pair<String, String?>) = answers.forEach { (query, expected) -> assertEquals(query, expected, Calculator.evaluateSearch(query, clock)?.result) }
+        check("average of .5,4,100" to null, "sum of .5,2,100" to null, "sum of 1e2,2,100" to null, "sum of 0x10,2,100" to null, "average of 100,200 and -300" to null, "average of 100,200 and +300" to null, "average of 1000 and +300" to "650", "sum(100,200, -300)" to null,
+            "average of .5, 4, 100" to "34.83333333", "sum of .5,2" to "2.5", "sum of 1e2,2" to "102", "sum of 1,200 and -300" to "900", "max(1e2,2,100)" to "100")
+        check("log(1,234.5)" to "3.091491094", "log( 1,000.5 )" to "3.000217093", "log(8,2.5)" to "2.269412392", "sum(1,234.5, 1)" to "1,235.5")
+        check("10 m * s^-1 + 5 s" to null, "10 m / (1 + 2 s) + 5 s" to null, "((10 m) / s) + 5 s" to null, "1h 5m 3s / 2 s - 1h" to null, "(1h 30m + 45m) / 2" to "67.5 min", "1h + (30m + 5m) * 2" to "130 min")
+        check("pi % -2" to "1.141592654", "pi % 2" to "1.141592654", "pi% -2" to "-1.968584073", "12 % 5k%" to null, "12 % 5k" to "12", "12 % 5 km" to null)
+        check("molar mass of (H2O]" to null, "molar mass of [Cu(NH3)4]SO4" to "227.726 g/mol")
+    }
+    @Test fun aConstantIsNamedOnceWhenSpoken() {
+        fun spoken(query: String) = Calculator.evaluateSearch(query, clock)!!.let { spokenCalculation(Command("result", it.result, it.expression, Kind.CALC, badges = it.badges)) }
+        assertEquals("speed of light. Result 299,792,458 m/s, Value", spoken("speed of light"))
+        assertEquals("the speed of light. Result 299,792,458 m/s, Value", spoken("the speed of light"))
+        assertEquals("= the speed of light. Result 299,792,458 m/s, Value", spoken("= the speed of light"))
     }
 }

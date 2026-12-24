@@ -39,7 +39,10 @@ internal class AiEditor(app: Application) : AndroidViewModel(app) {
     var target by mutableStateOf<String?>(null); private set
     var name by mutableStateOf("")
     var text by mutableStateOf("")
-    var model by mutableStateOf(""); private set
+    private var typed by mutableStateOf("")
+    private var typedFor by mutableStateOf<String?>(null)
+    /** Blank once another provider is set up, because a model name belongs to the provider it was entered for. */
+    val model get() = typed.takeIf { typedFor == ai.config?.provider?.id }.orEmpty()
     var effort by mutableStateOf<String?>(null)
     /** A preset that starts chats with web search on. */
     var search by mutableStateOf(false)
@@ -62,12 +65,12 @@ internal class AiEditor(app: Application) : AndroidViewModel(app) {
         name = item?.name.orEmpty()
         text = if (id == INSTRUCTIONS) ai.library.content.instructions else item?.text.orEmpty().ifBlank { builtIn?.let(TextActionPrompt::task).orEmpty() }
         saved = item?.choice; search = item?.search == true
-        model = saved?.takeIf { foreign == null }?.use?.model?.id.orEmpty()
+        changeModel(saved?.takeIf { foreign == null }?.use?.model?.id.orEmpty())
         effort = saved?.takeIf { foreign == null }?.use?.effort
     }
     /** A model list that is still loading belongs to the editor that asked for it. */
     fun close() { listing?.cancel(); target = null }
-    fun changeModel(value: String) { model = value; error = null }
+    fun changeModel(value: String) { typed = value; typedFor = ai.config?.provider?.id; error = null }
     fun loadModels() {
         val config = ai.config ?: return
         if (loading) return
@@ -220,10 +223,16 @@ private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (S
         else -> tr(R.string.ai_droidcast_adds_a_rule_that_the_reply_is_only)
     }
     Shell(title, subtitle, editor::close, embedded = embedded, backLabel = tr(R.string.ai_back_to_actions_and_presets), footer = {
-        if (!editor.isNew && !instructions && builtIn == null) TextButton(onClick = { deleting = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-delete")) { Text(tr(R.string.ai_delete_3)) }
-        Spacer(Modifier.weight(1f))
-        if (embedded) TextButton(onClick = editor::close, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-cancel")) { Text(tr(R.string.cancel)) }
-        Button(onClick = editor::save, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-save")) { Text(tr(R.string.save)) }
+        Column(Modifier.fillMaxWidth()) {
+            // Beside the button that causes it. The end of a long form can be off the screen.
+            editor.error?.let { AiNote(it.text, true, "ai-edit-error") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (!editor.isNew && !instructions && builtIn == null) TextButton(onClick = { deleting = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-delete")) { Text(tr(R.string.ai_delete_3)) }
+                Spacer(Modifier.weight(1f))
+                if (embedded) TextButton(onClick = editor::close, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-cancel")) { Text(tr(R.string.cancel)) }
+                Button(onClick = editor::save, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-edit-save")) { Text(tr(R.string.save)) }
+            }
+        }
     }) {
         if (!instructions && builtIn == null) Field(tr(R.string.ai_action_or_preset_name), editor.name, { editor.name = it.filterNot(Char::isISOControl).take(AiLibraryCodec.MAX_NAME); editor.error = null },
             if (editor.preset) tr(R.string.ai_travel_planner) else tr(R.string.ai_make_it_friendlier), "ai-edit-name")
@@ -245,7 +254,6 @@ private fun AiEditorForm(ai: Ai, editor: AiEditor, embedded: Boolean, delete: (S
             AiEffortChips(editor.efforts, editor.effort, "ai-edit-effort") { editor.effort = it }
             if (editor.preset && AiSearch.offered(config)) AiSearchPresetSwitch(config.provider, editor.search) { editor.search = it }
         }
-        editor.error?.let { AiNote(it.text, true, "ai-edit-error") }
     }
     PaletteChoiceMenu(deleting, { deleting = false }, listOf(
         PaletteChoice("ai-confirm-delete-item", if (editor.preset) tr(R.string.ai_delete_preset) else tr(R.string.ai_delete_action), icon = "trash") { deleting = false; editor.target?.let(delete); editor.close() },

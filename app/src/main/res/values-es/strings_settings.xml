@@ -70,7 +70,7 @@
     <string name="settings_manage_search_folders">Gestionar carpetas de búsqueda</string>
     <string name="settings_export_collections_or_inspect_an_import">Exporta colecciones o revisa una importación.</string>
     <string name="settings_open_backup_and_restore">Abrir copia de seguridad y restauración</string>
-    <string name="settings_collections_and_folder_indexes_stay_on_this">Las colecciones y los índices de carpetas se quedan en este dispositivo. Si configuras la IA, tus mensajes se envían a tu proveedor. Las solicitudes de la tienda contactan con Raycast; las extensiones en ejecución pueden hacer solicitudes HTTPS. Sin cuenta ni analíticas.</string>
+    <string name="settings_collections_and_folder_indexes_stay_on_this">Las colecciones y los índices de carpetas se quedan en este dispositivo. Las conversiones de moneda obtienen los tipos de cambio de Frankfurter y CoinLore, que nunca ven lo que escribes. Si configuras la IA, tus mensajes se envían a tu proveedor. Las solicitudes de la tienda contactan con Raycast; las extensiones en ejecución pueden hacer solicitudes HTTPS. Sin cuenta ni analíticas.</string>
     <string name="settings_paste_into_apps">Pegar en apps</string>
     <string name="settings_paste_into_the_app_behind_droidcast">Pegar en la app detrás de Droidcast</string>
     <string name="settings_enter_or_a_tap_on_a_snippet_clip_or_emoji">Enter o un toque en un fragmento, clip o emoji cierra Droidcast, busca el campo de texto seleccionado en la app de detrás y pega ahí. El texto también queda en el portapapeles. Para copiar sin pegar, pulsa Ctrl + Enter en la lista. Una extensión puede pegar cuando eliges una de sus acciones. Si no, tiene que preguntar.</string>

@@ -461,7 +461,7 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
 internal fun spokenCalculation(command:Command):String {
     val (source,target)=command.badges ?: ("Expression" to "Result")
     // `speed of light` has its own name for a label, which would be read twice.
-    val named=source=="Expression" || source.equals(command.subtitle.removePrefix("=").trim(),ignoreCase=true)
+    val named=source=="Expression" || source.equals(command.subtitle.removePrefix("=").trim().replace(Regex("^the ",RegexOption.IGNORE_CASE),""),ignoreCase=true)
     val asked=listOfNotNull(command.subtitle,CalcLabels.shown(source).takeIf { !named }).joinToString()
     val answer=listOfNotNull(command.title,CalcLabels.shown(target).takeIf { target!="Result" && target!=source }).joinToString()
     return tr(R.string.launcher_result, asked, answer)
@@ -473,8 +473,8 @@ private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:(
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val expression=conversion?.groupValues?.get(1) ?: command.subtitle
     val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: CalcLabels.shown(command.badges?.first ?: "Expression")
-    // The card scrolls with the list, so six places at a large font stay readable.
-    val lines=if(command.badges!=null)Int.MAX_VALUE else 2
+    // The card scrolls with the list, so six places or a very large amount at a large font stay readable.
+    val lines=if(command.badges!=null || command.note.isNotEmpty())Int.MAX_VALUE else 2
     val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: CalcLabels.shown(command.badges?.second ?: "Result")
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))

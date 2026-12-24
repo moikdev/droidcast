@@ -88,7 +88,7 @@ class NoteActivity : LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Appearance.follow(this, R.style.SettingsTheme, R.style.SettingsTheme_Light)
-        setContent { NoteWindow(store, { documents.run(it) }, ::finish) }
+        setContent { InterfaceScale { NoteWindow(store, { documents.run(it) }, ::finish) } }
     }
 }
 
@@ -190,7 +190,8 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
     HorizontalDivider(color = PaletteTheme.separator)
     val area = Modifier.weight(1f)
     if (draft.preview) InterfaceScale(1f) { key(draft) { NotePreview(store, draft, area) } }
-    else key(draft, drafts.formats, Appearance.dark) { NoteBody(draft, drafts.formats, area.paletteFocusBookmark()) { field = it } }
+    // The platform field reads colors and sizes once.
+    else key(draft, drafts.formats, Appearance.dark, LocalDensity.current) { NoteBody(draft, drafts.formats, area.paletteFocusBookmark()) { field = it } }
     HorizontalDivider(color = PaletteTheme.separator)
     Column(Modifier.fillMaxWidth().paletteFooterSurface().testTag("palette-footer").padding(horizontal = 8.dp, vertical = 4.dp)) {
         draft.problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,

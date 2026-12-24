@@ -70,7 +70,7 @@
     <string name="settings_manage_search_folders">Manage search folders</string>
     <string name="settings_export_collections_or_inspect_an_import">Export collections or inspect an import.</string>
     <string name="settings_open_backup_and_restore">Open backup and restore</string>
-    <string name="settings_collections_and_folder_indexes_stay_on_this">Collections and folder indexes stay on this device. AI, if you set it up, sends your messages to your provider. Store requests contact Raycast; running extensions can make HTTPS requests. No account or analytics.</string>
+    <string name="settings_collections_and_folder_indexes_stay_on_this">Collections and folder indexes stay on this device. Currency conversions get rates from Frankfurter and CoinLore, which never see what you typed. AI, if you set it up, sends your messages to your provider. Store requests contact Raycast; running extensions can make HTTPS requests. No account or analytics.</string>
     <string name="settings_paste_into_apps">Paste into apps</string>
     <string name="settings_paste_into_the_app_behind_droidcast">Paste into the app behind Droidcast</string>
     <string name="settings_enter_or_a_tap_on_a_snippet_clip_or_emoji">Enter or a tap on a snippet, clip or emoji closes Droidcast, finds the selected text field in the app behind it and pastes there. The text also stays on the clipboard. To copy without pasting, press Ctrl + Enter in the list. An extension can paste when you choose one of its actions. Otherwise it has to ask.</string>

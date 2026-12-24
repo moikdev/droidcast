@@ -1,9 +1,11 @@
 package dev.tinycast.android
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -32,6 +34,19 @@ internal fun PaletteViewport(
         // retain their existing spacing.
         val bottomGap = if (emptyFeedback && available < 180.dp) 4.dp else 12.dp
         val height = minOf(preferredHeight, (available - bottomGap).coerceAtLeast(0.dp))
+        KeyboardAfterTurning(wide)
         content(wide, top, height)
+    }
+}
+
+/** A wide layout puts the on-screen keyboard away. The narrow layout shows it again, as it does when the palette opens. */
+@Composable
+private fun KeyboardAfterTurning(wide: Boolean) {
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val keyboard = LocalSoftwareKeyboardController.current
+    var turned by remember { mutableStateOf(false) }
+    LaunchedEffect(wide, windowFocused) {
+        if (wide) turned = true
+        else if (turned && windowFocused) { turned = false; keyboard?.show() }
     }
 }

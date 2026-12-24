@@ -360,11 +360,15 @@ internal class CalcParser(private val tokens: CalcTokens) {
     private fun list(name: String): CalcValue? {
         at += 2
         val values = mutableListOf<CalcValue>()
+        val numbers = mutableListOf<CalcToken.Number>()
         do {
             val end = end(CalcToken.Comma) ?: return null
+            (tokens.subList(at, end).let { if (it.firstOrNull() == sign(CalcOp.SUBTRACT) || it.firstOrNull() == sign(CalcOp.ADD)) it.drop(1) else it }.singleOrNull() as? CalcToken.Number)?.let(numbers::add)
             values += scope(end)?.takeIf { !it.isTruth }?.let(::cancelled) ?: return null
             at = end + 1
         } while (tokens[at - 1] == CalcToken.Comma)
+        // `average of 100,200 and 300` holds two numbers or three.
+        if (numbers.any { it.listed } && numbers.any { !it.listed && it.value < 1000 }) return null
         operations++
         val measures = name in CalcMath.measuring
         val amounts = values.mapIndexed { index, value ->

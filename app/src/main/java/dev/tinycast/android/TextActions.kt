@@ -125,7 +125,7 @@ internal class TextActionSession(val ai: Ai, private val scope: CoroutineScope, 
         val action = action
         if (needsLanguage) ai.language = language
         state = AiMessageState.REPLYING
-        val request = listOf(AiTurn(true, TextActionPrompt.message(action.builtIn, input)))
+        val request = listOf(AiTurn(true, TextActionPrompt.message(action.builtIn.takeIf { action.edited == null }, input)))
         val instructions = TextActionPrompt.instructions(action, language.trim())
         job = scope.launch {
             try {

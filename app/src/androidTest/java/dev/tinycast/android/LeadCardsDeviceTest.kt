@@ -49,7 +49,7 @@ class LeadCardsDeviceTest {
 
     @Test fun aColorIsShownAndCopiedInAnyNotation() {
         search("rgba(255, 87, 51, 0.5)")
-        compose.onNodeWithTag("result-result").assertContentDescriptionEquals("Color #FF573380").assertHasClickAction()
+        compose.onNodeWithTag("result-result").assertContentDescriptionEquals("Color #FF573380, #FF5733, rgba(255, 87, 51, 0.5), hsl(10.6deg, 100%, 60%), hsl(10.6deg, 100%, 60%, 0.5), oklch(68% 0.21 33.7deg / 0.5)").assertHasClickAction()
         compose.onNodeWithText("oklch(68% 0.21 33.7deg / 0.5)", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("result-result").performClick(); compose.waitForIdle()
         assertEquals("#FF573380", copied())
@@ -79,6 +79,17 @@ class LeadCardsDeviceTest {
         compose.waitUntil(5000) { copied() == "90.00 EUR" }
         search("200 usd in eur"); waitForText("180.00 EUR")
         assertEquals(listOf(RateFeed.FIAT), requests)
+    }
+
+    /** Also run at phone size with a 200% font. */
+    @Test fun aVeryLargeAmountIsWrittenOut() {
+        search("10^39 usd in eur"); compose.waitUntil(5000) { store.results().first().payload.endsWith(" EUR") }; compose.waitForIdle()
+        val texts = compose.onAllNodes(hasAnyAncestor(hasTestTag("result-result")) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
+        for (node in texts) {
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+            assertFalse(layouts.single().layoutInput.text.text, layouts.single().let { it.didOverflowHeight || it.isLineEllipsized(it.lineCount - 1) })
+        }
     }
 
     @Test fun offlineSaysSoAndTryAgainRecovers() {

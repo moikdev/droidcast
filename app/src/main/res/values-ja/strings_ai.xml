@@ -198,12 +198,16 @@
     </plurals>
     <string name="ai_a_file_took_too_long_to_read_choose_it_again">ファイルの読み込みに時間がかかりすぎました。もう一度選んでください。</string>
     <string name="ai_doesnt_accept_images_choose_another_model_in">%1$sは画像に対応していません。AI設定またはプリセットで別のモデルを選んでください。</string>
+    <string name="ai_doesnt_accept_images_in_this_chat">%1$sは画像に対応しておらず、このチャットのモデルは変更できません。別のモデルで新規チャットを始めてください。</string>
     <string name="ai_this_message_is_too_long_use_up_to">このメッセージは長すぎます。%1$s文字以内にしてください。</string>
     <string name="ai_this_chat_is_full_start_a_new_chat">このチャットはいっぱいです。新規チャットを始めてください。</string>
     <string name="ai_attached_files_arent_kept_once_a_chat_closes">添付ファイルは、チャットを閉じると残りません。もう一度添付して、新しいメッセージを送信してください。</string>
     <string name="ai_the_provider_refused_this_message_this_model">プロバイダがこのメッセージを拒否しました。このモデルは画像やPDFファイルに対応していない可能性があります。別のモデルを選ぶか、それらを外して送信してください。</string>
+    <string name="ai_the_provider_refused_this_message_this_model_new_chat">プロバイダがこのメッセージを拒否しました。このモデルは画像やPDFファイルに対応していない可能性があります。別のモデルで新規チャットを始めるか、それらを外して送信してください。</string>
     <string name="ai_the_provider_refused_this_message_this_model_2">プロバイダがこのメッセージを拒否しました。このモデルは画像に対応していない可能性があります。別のモデルを選ぶか、画像を外して送信してください。</string>
+    <string name="ai_the_provider_refused_this_message_this_model_2_new_chat">プロバイダがこのメッセージを拒否しました。このモデルは画像に対応していない可能性があります。別のモデルで新規チャットを始めるか、画像を外して送信してください。</string>
     <string name="ai_the_provider_refused_this_message_this_model_3">プロバイダがこのメッセージを拒否しました。このモデルはPDFファイルに対応していない可能性があります。別のモデルを選ぶか、PDFを外して送信してください。</string>
+    <string name="ai_the_provider_refused_this_message_this_model_3_new_chat">プロバイダがこのメッセージを拒否しました。このモデルはPDFファイルに対応していない可能性があります。別のモデルで新規チャットを始めるか、PDFを外して送信してください。</string>
     <string name="ai_the_provider_refused_this_message_this_model_4">プロバイダがこのメッセージを拒否しました。このモデルまたはアカウントではWeb検索を使えない可能性があります。Web検索をオフにして送信してください。</string>
     <string name="ai_this_model_or_account_may_not_allow_web">このモデルまたはアカウントではWeb検索を使えない可能性があります。Web検索をオフにして送信してください。</string>
     <string name="ai_this_chat_couldnt_be_opened">このチャットを開けませんでした。</string>
@@ -286,7 +290,9 @@
     <string name="ai_open_in_browser">ブラウザで開く</string>
     <string name="ai_starts_chats_with_web_search_on_so_can_send">Web検索をオンにしてチャットを始めます。%1$sは、チャットの言葉をWeb検索に送信することがあります。バックアップには含まれません。</string>
     <string name="ai_doesnt_accept_pdf_files_choose_another_model">%1$sはPDFファイルに対応していません。AI設定またはプリセットで別のモデルを選んでください。</string>
+    <string name="ai_doesnt_accept_pdf_files_in_this_chat">%1$sはPDFファイルに対応しておらず、このチャットのモデルは変更できません。別のモデルで新規チャットを始めてください。</string>
     <string name="ai_droidcast_doesnt_know_whether_accepts_pdf">%1$sがPDFファイルに対応しているかどうか分かりません。プロバイダの一覧から選び直してください。</string>
+    <string name="ai_droidcast_doesnt_know_whether_accepts_pdf_in_this_chat">%1$sがPDFファイルに対応しているかどうか分かりません。プロバイダの一覧から選び直して、新規チャットを始めてください。</string>
     <string name="ai_droidcast_can_send_pdf_files_only_to_openai">PDFファイルを送信できるのは、OpenAI、Anthropic、OpenRouterだけです。代わりに、ページのテキストか画像を添付してください。</string>
     <string name="ai_wasnt_added_the_pdf_files_in_one_message_can">%1$sは追加されませんでした。1つのメッセージのPDFファイルは、合計%2$s MBまでです。</string>
     <plurals name="ai_has_pages_and_wasnt_added_the_pdf_files_in">
