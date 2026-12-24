@@ -31,7 +31,7 @@ Values accept modifiers in order, as in `{clipboard | trim | uppercase}`: `upper
 
 ## Limits
 
-References expand five levels deep. A reference that would repeat an open snippet stays visible as text. An expansion stops with an explanation beyond 262,144 characters or 20,000 parts, which also bounds imported templates that multiply through nested references. The same message appears for a template with hundreds of thousands of characters inside broken placeholders. Droidcast keeps up to 2,000 snippets of 131,072 characters each.
+References expand five levels deep. A reference that would repeat an open snippet stays visible as text. An expansion stops with an explanation beyond 262,144 characters or 20,000 parts, which also bounds imported templates that multiply through nested references. The same message appears for a template with hundreds of thousands of characters inside broken placeholders. A snippet can ask for up to 40 arguments with 200 choices in total, counting the snippets it includes. Droidcast keeps up to 2,000 snippets of 131,072 characters each.
 
 ## Not implemented
 

@@ -74,6 +74,8 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
 
     private val library = TemplateEngine.Library(snippets)
     val values = mutableStateMapOf<String, String>()
+    /** A clipboard text or saved clip that this snippet reads was not there. */
+    var clipboardIsEmpty = false; private set
     var selection by mutableStateOf("")
     private val uuids = ArrayList<String>()
 
@@ -97,11 +99,12 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
     }
 
     fun set(name: String, value: String) { if (value.isEmpty()) values.remove(name) else values[name] = value }
-    val clipboardIsEmpty: Boolean get() = capture.clipboard.firstOrNull().isNullOrEmpty()
+    /** A choice may be empty text, which is a value here and not a cleared field. */
+    fun choose(name: String, option: String) { values[name] = option }
 
     private fun expand(values: Map<String, String>, selection: String): SnippetExpansion {
         var used = 0
-        val context = TemplateEngine.Context({ capture.clipboard.getOrElse(it) { "" } }, selection, capture.now, capture.locale, {
+        val context = TemplateEngine.Context({ offset -> capture.clipboard.getOrElse(offset) { "" }.also { if (it.isBlank()) clipboardIsEmpty = true } }, selection, capture.now, capture.locale, {
             if (used == uuids.size) uuids += UUID.randomUUID().toString()
             uuids[used++]
         }, capture.timePattern, capture.dateTimePattern)
@@ -209,7 +212,7 @@ internal fun SnippetFill(session: SnippetSession, copy: (String) -> Unit, close:
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
                     val options = (listOfNotNull(argument.default) + argument.options).distinct()
                     options.forEach { option ->
-                        FilterChip(selected = (session.values[argument.name] ?: argument.default) == option, onClick = { session.set(argument.name, option) },
+                        FilterChip(selected = (session.values[argument.name] ?: argument.default) == option, onClick = { session.choose(argument.name, option) },
                             label = { Text(option.ifEmpty { "None" }) }, colors = FilterChipDefaults.filterChipColors(labelColor = PaletteTheme.secondary,
                                 selectedContainerColor = PaletteTheme.selection, selectedLabelColor = PaletteTheme.ink), modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton }.testTag("snippet-option-${argument.name}-$option"))
                     }
@@ -237,7 +240,7 @@ internal fun SnippetFill(session: SnippetSession, copy: (String) -> Unit, close:
         }
         val notes = buildList {
             if (result.text.length > PREVIEW_LIMIT) add("Showing the first $PREVIEW_LIMIT characters. The whole text is copied.")
-            if (result.readsClipboard && session.clipboardIsEmpty) add("The clipboard has no text right now, so that part is empty.")
+            if (session.clipboardIsEmpty) add("There is no clipboard text to fill in right now, so that part is empty.")
             if (result.cursor != null) add("Cursor position is left out. Android can't move the cursor after you paste.")
         }
         notes.forEach { Text(it, fontSize = 11.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp)) }
