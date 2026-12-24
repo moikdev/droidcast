@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -32,6 +33,12 @@ private class KeyboardRetry { var job: Job? = null; var withdrawing = false }
 
 private const val STALL_MS = 1500L
 private const val WITHDRAW_MS = 100L
+
+/**
+ * For a search field whose keyboard waits for a tap. TalkBack, Switch Access and Voice Access click the field
+ * without touching it, so [open] has to run for that click too.
+ */
+internal fun Modifier.onSearchFieldClick(open: () -> Unit) = semantics { onClick { open(); true } }
 
 /** Set an explicit visibility state without replacing the editor's text or focus. */
 @Composable
