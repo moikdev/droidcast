@@ -147,6 +147,15 @@ class ForeignImportTest {
         assertTrue(document.fitting(List(100) { SavedItem("clips:$it", "Mine $it", "mine") }, RestorePolicy.MERGE).data.pins.isEmpty())
     }
 
+    @Test fun aShortenedTitleNeverEndsInHalfAnEmoji() {
+        val clip = "x".repeat(59) + "😀 tail"; val note = "y".repeat(119) + "😀 tail"; val skipped = "z".repeat(79) + "😀 tail"
+        val document = read(archive("clipboard/items.jsonl" to """{"kind":"text","text":"$clip"}""", "notes/Untitled.md" to note,
+            "quicklinks.json" to """{"quicklinks":[{"name":"$skipped","link":"~/Projects"}]}"""))
+        assertEquals("x".repeat(59) to clip, document.data.clips.single().let { it.title to it.body })
+        assertEquals("y".repeat(119) to note, document.data.notes.single().let { it.title to it.body })
+        assertEquals(listOf("z".repeat(79)), document.skip("Quicklinks", "HTTP").names)
+    }
+
     @Test fun oversizedItemsAreListedInsteadOfRefusingTheFile() {
         val long = "x".repeat(BoundedJson.MAX_TEXT + 1)
         val document = read(archive("notes/Long.md" to long, "notes/Huge.md" to "x".repeat(600_000), "notes/Kept.md" to "x".repeat(BoundedJson.MAX_TEXT),

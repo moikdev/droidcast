@@ -183,7 +183,7 @@ internal class ForeignImport(
 
     private fun noteTitle(title: String, body: String): String {
         if (!Regex("Untitled( [0-9]+)?").matches(title)) return title
-        return body.take(1024).lineSequence().map { it.trim().trimStart('#', '>', '-', '*', '+', ' ').trim() }.firstOrNull { it.isNotEmpty() }?.take(120) ?: title
+        return body.take(1024).lineSequence().map { it.trim().trimStart('#', '>', '-', '*', '+', ' ').trim() }.firstOrNull { it.isNotEmpty() }?.cut(120) ?: title
     }
 
     // MARK: Raycast
@@ -272,7 +272,7 @@ internal class ForeignImport(
 
         fun skip(what: String, reason: String, name: String = "") {
             val (count, names) = skipped[what to reason] ?: (0 to emptyList())
-            skipped[what to reason] = count + 1 to if (name.isBlank() || names.size >= MAX_NAMES) names else names + name.replace(Regex("\\s+"), " ").take(80)
+            skipped[what to reason] = count + 1 to if (name.isBlank() || names.size >= MAX_NAMES) names else names + name.replace(Regex("\\s+"), " ").cut(80)
         }
 
         /** Returns the item's id here, also when the file repeats it, or null when it was skipped. */
@@ -309,7 +309,7 @@ internal class ForeignImport(
         /** Keeps the pinned and most recent texts, because a history can be far longer than Droidcast's collection. */
         fun clip(text: String, at: Instant?, pinned: Boolean) {
             if (text.isBlank()) { skip(BackupCategory.CLIPS.label, "They are empty."); return }
-            if (text.length > BoundedJson.MAX_TEXT) { skip(BackupCategory.CLIPS.label, TOO_LONG, text.take(60)); return }
+            if (text.length > BoundedJson.MAX_TEXT) { skip(BackupCategory.CLIPS.label, TOO_LONG, text.cut(60)); return }
             val clip = Clip(text, at ?: Instant.EPOCH, pinned)
             clips.firstOrNull { it.text == text }?.let { same ->
                 skip(BackupCategory.CLIPS.label, "The file lists them more than once.")
@@ -338,7 +338,7 @@ internal class ForeignImport(
         fun document(source: String, pins: List<String>): BackupDocument {
             val pinned = LinkedHashSet(pins)
             clips.sortedWith(compareByDescending<Clip> { it.pinned }.thenByDescending { it.at }).forEach { clip ->
-                val title = clip.text.lineSequence().first { it.isNotBlank() }.trim().take(60)
+                val title = clip.text.lineSequence().first { it.isNotBlank() }.trim().cut(60)
                 add(BackupCategory.CLIPS, title, clip.text)?.let { if (clip.pinned) pinned += it }
             }
             fun items(category: BackupCategory) = kept.values.filter { it.first == category }.map { it.second }
@@ -383,6 +383,9 @@ internal class ForeignImport(
         private val RAYCAST_COMMANDS = listOf("search", "emojiPicker", "searchEmoji", "searchEmojiAndSymbols").associate { "c:r:emoji-picker::-::$it" to "emoji" } +
             listOf("search", "searchFiles", "fileSearch").associate { "c:r:file-search::-::$it" to "search-files" } +
             mapOf("c:r:notes::-::createNote" to "new-note", "c:r:snippets::-::searchSnippets" to "search-snippets", "c:r:snippets::-::createSnippet" to "new-snippet")
+
+        /** Never ends in half of an emoji, which Android draws as a broken character. */
+        private fun String.cut(length: Int) = take(length).trimEnd(Char::isHighSurrogate)
 
         fun validateForBackup(category: BackupCategory, item: SavedItem) {
             val items = listOf(item)
