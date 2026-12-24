@@ -93,6 +93,16 @@ class ExchangeRatesTest {
         time += 60_000; respond = { fiat.replace("0.9", "0.8") }
         assertEquals("0.80 EUR", rates.ask("1 usd to eur").payload)
     }
+    @Test fun aServiceErrorWaitsHalfAnHourBeforeTheNextTry() = runBlocking {
+        respond = { "<html>" }
+        val rates = rates(this)
+        assertEquals("The rate service isn’t working right now.", rates.ask("1 usd to eur").title)
+        respond = { fiat }
+        time += 30 * 60_000L - 1; rates.ask("1 usd to eur")
+        assertEquals("No repeat inside the wait", 1, requests.size)
+        time += 1
+        assertEquals("0.90 EUR", rates.ask("1 usd to eur").payload); assertEquals(2, requests.size)
+    }
     @Test fun offlineWithNothingSavedIsAPlainErrorThatCanBeRetried() = runBlocking {
         respond = { throw IOException("offline") }
         val rates = rates(this)
