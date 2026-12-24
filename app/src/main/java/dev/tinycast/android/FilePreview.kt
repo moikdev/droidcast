@@ -21,11 +21,13 @@ import android.provider.DocumentsContract.Document
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
+import android.system.StructPollfd
 import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -39,12 +41,14 @@ internal sealed interface FileContent {
     /** [page] and [pages] are set for a PDF. */
     class Picture(val bitmap: Bitmap, val page: Int = 0, val pages: Int = 0) : FileContent
     class Text(val lines: List<String>, val truncated: Boolean) : FileContent
-    class Media(val video: Boolean, val poster: Bitmap?, val duration: Int) : FileContent
+    /** [ratio] is width to height as shown, for a video without a [poster]. */
+    class Media(val video: Boolean, val poster: Bitmap?, val duration: Int, val ratio: Float) : FileContent
     /** Folders and types with no viewer show their icon. */
     data object Icon : FileContent
 }
 
-internal class FilePreviewFailure(message: String, val retry: Boolean = false) : IOException(message)
+/** [pages] is set when only one page of a PDF failed, so the others can still be reached. */
+internal class FilePreviewFailure(message: String, val retry: Boolean = false, val pages: Int = 0) : IOException(message)
 
 internal enum class FilePreviewKind {
     ICON, PICTURE, PDF, MEDIA, TEXT;
@@ -131,17 +135,25 @@ internal class FilePreviews(private val context: Context, private val resolver: 
     catch (failure: FilePreviewFailure) { throw failure }
     catch (_: Exception) { throw FilePreviewFailure("The storage app did not answer.", retry = true) }
 
+    /** Nothing can interrupt a read from a pipe that stays empty, so this waits in short steps that a cancelled preview can leave. */
+    private fun stream(source: ParcelFileDescriptor, signal: CancellationSignal): InputStream = object : ParcelFileDescriptor.AutoCloseInputStream(source) {
+        private val pipe = arrayOf(StructPollfd().apply { fd = source.fileDescriptor; events = OsConstants.POLLIN.toShort() })
+        override fun read(buffer: ByteArray, offset: Int, count: Int): Int {
+            do signal.throwIfCanceled() while (Os.poll(pipe, 200) == 0)
+            return super.read(buffer, offset, count)
+        }
+    }
+
     /** Decoders need to move around in the file. A provider that only streams it gets a short-lived private copy. */
     private fun open(uri: Uri, signal: CancellationSignal): ParcelFileDescriptor {
         val source = resolver.openFileDescriptor(uri, "r", signal) ?: throw FileNotFoundException()
         try { Os.lseek(source.fileDescriptor, 0, OsConstants.SEEK_CUR); return source } catch (_: ErrnoException) { }
         val copy = File.createTempFile("preview", null, context.cacheDir)
         try {
-            ParcelFileDescriptor.AutoCloseInputStream(source).use { input -> FileOutputStream(copy).use { output ->
+            stream(source, signal).use { input -> FileOutputStream(copy).use { output ->
                 val buffer = ByteArray(65_536); var total = 0L
                 while (true) {
-                    signal.throwIfCanceled()
-                    val count = input.read(buffer)
+                    val count = input.read(buffer, 0, buffer.size)
                     if (count < 0) break
                     total += count
                     if (total > MAX_COPY) throw FilePreviewFailure("This file is too large to preview.")
@@ -193,8 +205,12 @@ internal class FilePreviews(private val context: Context, private val resolver: 
         return renderer.use {
             if (it.pageCount == 0) throw FilePreviewFailure("This PDF has no pages.")
             val index = page.coerceIn(0, it.pageCount - 1)
-            it.openPage(index).use { sheet ->
-                val scale = MAX_SIDE.toFloat() / maxOf(sheet.width, sheet.height, 1)
+            fun damaged() = FilePreviewFailure("This page can't be shown. It may be damaged.", pages = it.pageCount)
+            // Some versions of Android refuse a damaged page, others open it without a size.
+            val opened = try { it.openPage(index) } catch (_: IllegalStateException) { throw damaged() }
+            opened.use { sheet ->
+                if (sheet.width <= 0 || sheet.height <= 0) throw damaged()
+                val scale = MAX_SIDE.toFloat() / maxOf(sheet.width, sheet.height)
                 val bitmap = Bitmap.createBitmap((sheet.width * scale).toInt().coerceIn(1, MAX_SIDE), (sheet.height * scale).toInt().coerceIn(1, MAX_SIDE), Bitmap.Config.ARGB_8888)
                 bitmap.eraseColor(Color.WHITE)
                 sheet.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -205,7 +221,7 @@ internal class FilePreviews(private val context: Context, private val resolver: 
 
     private fun text(uri: Uri, signal: CancellationSignal): FileContent? {
         val source = resolver.openFileDescriptor(uri, "r", signal) ?: throw FileNotFoundException()
-        val bytes = ParcelFileDescriptor.AutoCloseInputStream(source).use { FileText.prefix(it, TEXT_BYTES + 1, signal::throwIfCanceled) }
+        val bytes = stream(source, signal).use { FileText.prefix(it, TEXT_BYTES + 1) }
         val truncated = bytes.size > TEXT_BYTES
         return FileText.decode(if (truncated) bytes.copyOf(TEXT_BYTES) else bytes, !truncated)?.let { FileContent.Text(lines(it), truncated) }
     }
@@ -217,13 +233,14 @@ internal class FilePreviews(private val context: Context, private val resolver: 
             fun number(key: Int) = retriever.extractMetadata(key)?.toIntOrNull() ?: 0
             val video = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != null
             val width = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH); val height = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+            val turned = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 != 0
             // Android 8.0 can only return a frame at full size, which a 4K video would make too large.
             val poster = if (video && Build.VERSION.SDK_INT >= 27 && width > 0 && height > 0) {
                 val sample = sampleSize(width, height, 960)
-                val turned = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 != 0
                 retriever.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, (if (turned) height else width) / sample, (if (turned) width else height) / sample)
             } else null
-            return FileContent.Media(video, poster, number(MediaMetadataRetriever.METADATA_KEY_DURATION))
+            val ratio = if (width <= 0 || height <= 0) 16f / 9 else if (turned) height.toFloat() / width else width.toFloat() / height
+            return FileContent.Media(video, poster, number(MediaMetadataRetriever.METADATA_KEY_DURATION), ratio)
         } catch (_: RuntimeException) { throw FilePreviewFailure("This file can't be played. It may be damaged, or Android can't read its format.") }
         finally { retriever.release() }
     }
