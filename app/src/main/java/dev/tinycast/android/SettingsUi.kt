@@ -189,7 +189,7 @@ private fun SettingsInput(value: String, change: (String) -> Unit, placeholder: 
                 .background(PaletteTheme.ink.copy(alpha = .035f)).border(1.dp, PaletteTheme.fieldOutline, RoundedCornerShape(8.dp))
                 .padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (leading) { Glyph("search", PaletteTheme.tertiary, 15); Spacer(Modifier.width(9.dp)) }
-                Box(Modifier.weight(1f)) { if (value.isEmpty()) Text(placeholder, fontSize = 12.sp, color = PaletteTheme.tertiary, maxLines = 1); inner() }
+                Box(Modifier.weight(1f)) { if (value.isEmpty()) Text(placeholder, fontSize = 12.sp, color = PaletteTheme.tertiary, maxLines = 1, overflow = TextOverflow.Ellipsis); inner() }
             }
         })
 }
