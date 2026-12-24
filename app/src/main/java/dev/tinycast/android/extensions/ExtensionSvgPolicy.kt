@@ -26,7 +26,9 @@ internal object ExtensionSvgPolicy {
     // Accepted and unused: none of these changes what a still picture shows.
     private val inert = setOf("class", "role", "type", "focusable", "tabindex", "lang", "space", "baseProfile", "enable-background",
         "pointer-events", "cursor", "shape-rendering", "text-rendering", "image-rendering", "color-rendering", "color-interpolation",
-        "color-interpolation-filters", "line-height", "white-space")
+        "color-interpolation-filters", "line-height", "white-space",
+        // These only shift text a little, and the renderer places it by its baseline either way.
+        "alignment-baseline", "dominant-baseline")
     private val inertPrefixes = listOf("data-", "aria-", "-inkscape-", "font-variant", "font-feature", "font-stretch")
     // Drawing tools spell out properties at their default, which asks for nothing.
     private val defaults = setOf("none", "normal", "auto", "0", "0px", "baseline", "start", "ltr", "tb", "lr-tb", "lr", "luminance")

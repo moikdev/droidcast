@@ -133,6 +133,12 @@ class ExtensionDetailImagePolicyTest {
             rejected { ExtensionSvgPolicy.inspect(source) }
         }
     }
+    /** The picture Unicode Symbols Search builds for each character. */
+    @Test fun svgTextMayNameItsBaseline() {
+        for (name in listOf("alignment-baseline", "dominant-baseline"))
+            ExtensionSvgPolicy.inspect("<svg height='200' width='200' xmlns='http://www.w3.org/2000/svg'><text x='100' y='153' $name='central' line-height='0'>☃</text></svg>")
+        rejected { ExtensionSvgPolicy.inspect("<svg><text alignment-something='central'>x</text></svg>") }
+    }
     @Test fun svgInspectionHonorsCancellation() {
         var calls = 0
         try {
