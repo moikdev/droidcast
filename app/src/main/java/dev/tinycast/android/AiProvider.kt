@@ -301,7 +301,7 @@ internal class AiReply(private val format: AiFormat, private val key: String?, p
                 if (block.optString("type") == "tool_use") {
                     // Counts every block, so after a few searches and their citations it can be far above the number of calls.
                     val idx = json.optInt("index", pendingCalls.size)
-                    if (idx !in pendingCalls && pendingCalls.size >= MAX_TOOL_CALLS) throw AiFailure("The model asked for too many tools at once.")
+                    if (idx !in pendingCalls && pendingCalls.size >= MAX_TOOL_CALLS) throw AiFailure(R.string.ai_the_model_asked_for_too_many_tools_at_once)
                     val entry = PendingCall(
                         id = (block.opt("id") as? String).orEmpty(),
                         name = (block.opt("name") as? String).orEmpty()
