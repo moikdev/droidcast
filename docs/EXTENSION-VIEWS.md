@@ -6,11 +6,11 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 
 | Surface | Works | Missing or different |
 | --- | --- | --- |
-| `List` | Sections with titles, icons, text/tag/date/icon accessories, search-bar dropdown with stored choice, controlled `searchText` and `selectedItemId`, automatic pagination, item detail, empty view | Tooltips are spoken by TalkBack but not shown. `quickLook` is ignored. Loading rows show a progress bar, not placeholders |
-| `Grid` | Per-section `columns`, `aspectRatio`, `fit` and `inset`, item accessory icon, dropdown, automatic pagination, empty view | Columns are reduced when a cell would be narrower than 82 dp |
+| `List` | Sections with titles, icons, text/tag/date/icon accessories, search-bar dropdown with stored choice, controlled `searchText` and `selectedItemId`, automatic pagination, item detail, empty view, tooltips, Quick Look | Loading rows show a progress bar, not placeholders |
+| `Grid` | Per-section `columns`, `aspectRatio`, `fit` and `inset`, item accessory icon, dropdown, automatic pagination, empty view, tooltips, Quick Look | Columns are reduced when a cell would be narrower than 82 dp |
 | `Detail` | CommonMark, tables, images, link titles, math as text, metadata labels, links and tags | A formula with no plain-text form (matrices, unusual macros) shows its TeX source and says so |
-| `Form` | All eight fields, description title, link accessory, dropdown sections, inline errors, submit blocked while a field has an error | Drafts, `storeValue`, Markdown toolbar, dropdown item icons, and `focus()` from code |
-| `ActionPanel` | Sections, nested submenus with `onOpen`, icons, destructive tint, shortcuts, Ctrl+Enter for the second action or a form's submit, `Action.PickDate` | A submenu's `onSearchTextChange` and `autoFocus` are ignored |
+| `Form` | All eight fields, description title, link accessory, dropdown sections, inline errors, submit blocked while a field has an error, drafts, `storeValue`, `focus()` and `reset()` from code, dropdown item icons | Markdown toolbar. Tag picker items show no icon |
+| `ActionPanel` | Sections, nested submenus with `onOpen`, icons, destructive tint, shortcuts, Ctrl+Enter for the second action or a form's submit, `Action.PickDate`, `Action.ToggleQuickLook` | A submenu's `onSearchTextChange` and `autoFocus` are ignored |
 | `Icon` | Every name in the bundled runtime, drawn with Material Symbols; `Number00`–`Number99` as text | Shapes differ from Raycast's. The two Raycast logos show a neutral apps icon |
 | `Image` | Package, `data:` and HTTPS sources; PNG, JPEG, GIF, WebP and static SVG; light/dark sources, `@dark` files, both masks, tint, fallback | GIF, WebP and SVG do not move. `fileIcon` says it is unavailable |
 | `Color` | Named colors, light/dark pairs, hex, `rgb()` and `hsl()`. Text and icon colors are lightened when too dark for the palette, unless `adjustContrast` is `false` | Other CSS color functions |
@@ -24,6 +24,25 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 - Ctrl+P opens the search-bar dropdown. On a phone, or with large text, the dropdown sits under the search field.
 - The next page loads when the end of the results is close. **Load more** stays for a page that did not arrive. While you filter results on the device, pages load only when you ask.
 - A link's title is shown under its paragraph, because there is no hover on touch.
+
+## Drafts and remembered values
+
+A form with `enableDrafts` keeps what you typed when you leave it without submitting. The launcher then shows it under **Drafts**, with the first texts you typed. Opening that row brings the values back; the command's own row starts a new form. Submitting removes the draft, and so do **Delete draft** in the row's actions and uninstalling the extension.
+
+- Only the first screen of a command keeps a draft, as in Raycast. A form that a command pushed on top does not, and a command that returns to the launcher itself with `popToRoot` leaves none.
+- The draft is also written when Droidcast goes to the background, because Android may end the app there.
+- The command receives the values as `draftValues`. Raycast leaves it to the extension to put them back into its fields. Some extensions ask for drafts and never read them, so Droidcast also uses the draft as the starting value of fields with the same `id`. A field whose `value` the extension controls shows what the extension gives it.
+- A field with `storeValue` opens with the value of the last submission. A controlled `value` wins, then a draft, then the remembered value, then `defaultValue`. `onChange` is not called for a value that was only put back.
+- `reset()` returns to the value the field opened with. It does nothing for a field whose `value` the extension controls.
+- If a remembered dropdown choice is no longer offered, the field says “Selection unavailable” until you choose another.
+
+Both are kept in the extension's private storage on the device. They are not in backups or logs. Password fields are never stored. A draft, or the remembered values of one command, may hold 256 KB of text; a longer draft is not kept, and Droidcast says so.
+
+## Tooltips and Quick Look
+
+A tooltip opens after resting a mouse or stylus on the text or icon it explains. On touch, hold a row or grid cell to see all its tooltips together; holding does not open or select the row. TalkBack reads each tooltip after its text, so it does not depend on the bubble.
+
+`Action.ToggleQuickLook` opens the item's `quickLook` file in Droidcast's own [file preview](FILE-PREVIEWS.md). Ctrl+Y opens and closes it, unless the extension chose other keys; Escape and Back close it too. An extension can only show files in its own package and data folder. Any other path gives a message instead of the file.
 
 ## Images
 

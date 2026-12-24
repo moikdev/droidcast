@@ -43,10 +43,6 @@
   const nativeActions = new WeakMap(), nativeSubmits = new WeakMap(), nativeSearches = new WeakMap(), nativeQuickLooks = new WeakMap();
   const inputFields = new Set(["TextField", "PasswordField", "TextArea", "Checkbox", "Dropdown", "DatePicker", "TagPicker", "FilePicker"]);
   let focusEvent = null;
-  // The generated wrapper captures a React value. Android's native editor may
-  // have received another edit before that asynchronous render is published.
-  // Supply only the matching field callback's event-time target.value; retain
-  // the original API functions, props, static members and other event data.
   // Values that fields with storeValue asked to keep, and the draft this run was opened from.
   let storedValues = {}, draftValues = {};
   function reviveDate(key, value) {
@@ -79,6 +75,10 @@
     }
     return props.storeValue === true && Object.hasOwn(storedValues, props.id) ? {defaultValue: storedValues[props.id]} : {};
   }
+  // The generated wrapper captures a React value. Android's native editor may
+  // have received another edit before that asynchronous render is published.
+  // Supply only the matching field callback's event-time target.value; retain
+  // the original API functions, props, static members and other event data.
   const fullDayDate = date => !!date && date.getMilliseconds() === 1;
   function nativeField(field, react, kind) {
     if (!nativeFields.has(field)) nativeFields.set(field, new Proxy(field, {
