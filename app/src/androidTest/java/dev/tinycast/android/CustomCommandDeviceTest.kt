@@ -274,6 +274,7 @@ class CustomCommandDeviceTest {
             compose.runOnUiThread { store.reset() }; picker()
             compose.waitUntil(10_000) { compose.onAllNodesWithTag("custom-target-0").fetchSemanticsNodes().isNotEmpty() }
             val target = "com.android.settings"
+            compose.onNodeWithTag("custom-target-search").assertAutoCorrect("App search", false)
             field("custom-target-search", "Settings")
             val offered = launcher.getShortcuts(android.content.pm.LauncherApps.ShortcutQuery().setPackage(target)
                 .setQueryFlags(android.content.pm.LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST), android.os.Process.myUserHandle())!!.map { it.id }
