@@ -68,7 +68,10 @@ internal fun NoteEditor(store: PaletteStore, run: (Command) -> Unit, close: () -
         if (draft.problem != null) store.message = "This note is not saved yet. ${draft.problem}"
         close()
     }
-    PaletteFrame(::leave, Modifier.noteKeys(draft, store, done = ::leave, close = ::leave)) {
+    // The name is a text field, so a screen reader needs another way to hear which screen this is.
+    // It stays the same when the new note saves itself, or it would be read out while typing.
+    val pane = remember(draft) { if (draft.base == null) "Create a note" else "Edit note" }
+    PaletteFrame(::leave, Modifier.semantics { paneTitle = pane }.noteKeys(draft, store, done = ::leave, close = ::leave)) {
         NoteContent(store, draft, back = ::leave, options = listOf(
             PaletteChoice("note-open-window", "Open in the note window", icon = "app") { drafts.flush(); run(Command("note-window", "", "", payload = draft.key)) }), run = run)
     }
