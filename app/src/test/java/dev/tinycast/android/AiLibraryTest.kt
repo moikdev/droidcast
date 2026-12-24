@@ -40,6 +40,13 @@ class AiLibraryTest {
         refused { it.put("actions", JSONArray(List(AiLibraryCodec.MAX_ITEMS + 1) { index -> JSONObject(it.action().toString()).put("id", "ai-action:n$index") })) }
     }
 
+    /** The backup page shows this reason. */
+    @Test fun whyALibraryIsRefusedIsSaidInTheLanguageOfTheApp() {
+        Languages.use(FileWords("de"))
+        val value = JSONObject(text(content)).also { it.getJSONArray("actions").getJSONObject(0).put("name", 7) }
+        assertEquals("Unerwartete oder fehlende KI-Felder", assertThrows(IllegalArgumentException::class.java) { AiLibraryCodec.decode(value) }.message)
+    }
+
     @Test fun whatAModelListSaidAboutPdfFilesStaysOnThisDevice() {
         val known = content.copy(actions = content.actions.map { it.copy(choice = choice.copy(use = choice.use.copy(model = choice.use.model.copy(documents = true)))) })
         assertEquals(known, AiLibraryCodec.decode(JSONObject(AiLibrary.encode(known)), device = true))
