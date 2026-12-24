@@ -48,6 +48,7 @@
     <string name="mcp_encrypted_on_this_device">Chiffré sur cet appareil.</string>
     <string name="mcp_clear_saved_client_secret">Effacer le secret client enregistré</string>
     <string name="mcp_saving_this_change_signs_you_out">Enregistrer cette modification vous déconnecte.</string>
+    <string name="mcp_saving_this_change_deletes_the_saved">Enregistrer cette modification supprime la valeur d’en-tête enregistrée.</string>
     <string name="mcp_header_name">Nom de l’en-tête</string>
     <string name="mcp_header_value">Valeur de l’en-tête</string>
     <string name="mcp_address_changed_saved_credential_will_not_be">Adresse modifiée : l’identifiant enregistré ne sera pas envoyé. Saisissez un identifiant pour la nouvelle adresse.</string>
@@ -278,6 +279,7 @@
     <string name="mcp_this_device_couldnt_store_the_server">Cet appareil n’a pas pu stocker l’identifiant du serveur de façon sûre.</string>
     <string name="mcp_couldnt_save_the_server_credential_check">Impossible d’enregistrer l’identifiant du serveur. Vérifiez l’espace disponible.</string>
     <string name="mcp_the_saved_mcp_credential_cant_be_read_for">L’identifiant MCP enregistré n’est pas lisible pour cette adresse. Saisissez-le à nouveau dans les réglages IA.</string>
+    <string name="mcp_the_saved_client_secret_cant_be_read_on">Le secret client enregistré n’est plus lisible sur cet appareil. Modifiez ce serveur et saisissez-le à nouveau.</string>
     <string name="mcp_tap">Appuyer</string>
     <string name="mcp_run_app_action">Exécuter l’action de l’app</string>
 </resources>

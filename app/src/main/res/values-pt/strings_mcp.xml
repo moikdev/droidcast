@@ -48,6 +48,7 @@
     <string name="mcp_encrypted_on_this_device">Criptografado neste dispositivo.</string>
     <string name="mcp_clear_saved_client_secret">Apagar o segredo do cliente salvo</string>
     <string name="mcp_saving_this_change_signs_you_out">Salvar esta mudança encerra sua sessão.</string>
+    <string name="mcp_saving_this_change_deletes_the_saved">Salvar esta mudança apaga o valor do cabeçalho salvo.</string>
     <string name="mcp_header_name">Nome do cabeçalho</string>
     <string name="mcp_header_value">Valor do cabeçalho</string>
     <string name="mcp_address_changed_saved_credential_will_not_be">Endereço alterado: a credencial salva não será enviada. Digite uma credencial para o novo endereço.</string>
@@ -278,6 +279,7 @@
     <string name="mcp_this_device_couldnt_store_the_server">Este dispositivo não conseguiu armazenar a credencial do servidor com segurança.</string>
     <string name="mcp_couldnt_save_the_server_credential_check">Não foi possível salvar a credencial do servidor. Verifique o armazenamento disponível.</string>
     <string name="mcp_the_saved_mcp_credential_cant_be_read_for">A credencial MCP salva não pode ser lida para este endereço. Digite-a novamente nos Ajustes de IA.</string>
+    <string name="mcp_the_saved_client_secret_cant_be_read_on">O segredo do cliente salvo não pode mais ser lido neste dispositivo. Edite este servidor e digite-o novamente.</string>
     <string name="mcp_tap">Tocar</string>
     <string name="mcp_run_app_action">Executar ação do app</string>
 </resources>

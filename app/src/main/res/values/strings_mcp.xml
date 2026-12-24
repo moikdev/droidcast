@@ -47,6 +47,7 @@
     <string name="mcp_encrypted_on_this_device">Encrypted on this device.</string>
     <string name="mcp_clear_saved_client_secret">Clear saved client secret</string>
     <string name="mcp_saving_this_change_signs_you_out">Saving this change signs you out.</string>
+    <string name="mcp_saving_this_change_deletes_the_saved">Saving this change deletes the saved header value.</string>
     <string name="mcp_header_name">Header name</string>
     <string name="mcp_header_value">Header value</string>
     <string name="mcp_address_changed_saved_credential_will_not_be">Address changed: saved credential will not be sent. Enter a credential for the new address.</string>
@@ -275,6 +276,7 @@
     <string name="mcp_this_device_couldnt_store_the_server">This device couldn\'t store the server credential safely.</string>
     <string name="mcp_couldnt_save_the_server_credential_check">Couldn\'t save the server credential. Check available storage.</string>
     <string name="mcp_the_saved_mcp_credential_cant_be_read_for">The saved MCP credential can\'t be read for this address. Enter it again in AI settings.</string>
+    <string name="mcp_the_saved_client_secret_cant_be_read_on">The saved client secret can\'t be read on this device any more. Edit this server and enter it again.</string>
     <string name="mcp_tap">Tap</string>
     <string name="mcp_run_app_action">Run app action</string>
 </resources>
