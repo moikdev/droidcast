@@ -294,7 +294,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                     copiedName = null
                     queryEditing = false
                 }
-                if (wide) SearchKeyboardButton(imeVisible, Triple(store, searchEpoch, windowFocused), "emoji-keyboard", searchFocus,
+                if (wide) SearchKeyboardButton(imeVisible, Triple(store, searchEpoch, windowFocused), "emoji-keyboard", searchFocus, searchFocused,
                     current = { actionCurrent() && !menu && !actionsMenu && !toneMenu && paletteMenus.current == null },
                     requested = { keyboardRequested = it })
                 Box {

@@ -281,10 +281,21 @@ class InlinePaletteDeviceTest {
         assertTrue("Launcher IME visibility and geometry must settle before the starting-state assertion", completed && settled)
         compose.waitForIdle()
     }
+    /** A tap can open the keyboard just before a wide palette closes it again. The button toggles, so read it only once that ends. */
+    private fun awaitSteadyKeyboardButton() {
+        fun state() = imeVisible() to compose.onAllNodesWithContentDescription("Show on-screen keyboard").fetchSemanticsNodes().isNotEmpty()
+        var previous = state(); var since = android.os.SystemClock.uptimeMillis()
+        compose.waitUntil(10000) {
+            val now = android.os.SystemClock.uptimeMillis(); val current = state()
+            if(current != previous) { previous = current; since = now }
+            !(current.first && current.second) && now - since >= 500
+        }
+    }
     private fun setLauncherKeyboard(visible: Boolean) {
         compose.onNodeWithTag("search").performScrollTo().performClick()
         device.waitForIdle(2000)
         compose.waitUntil(10000) { launcherInputReady() }
+        awaitSteadyKeyboardButton()
         // A focus tap may enqueue a native show after Compose becomes idle.
         // Establish an observed shown state before requesting the closed fixture;
         // a passing replay does not explain the retained earlier hide timeout.
