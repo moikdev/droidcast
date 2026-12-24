@@ -1,0 +1,432 @@
+{
+  "schema_version": 1,
+  "batch_id": "current-003",
+  "scope": "Each row covers only its listed workflow, through the real app. Installing or opening is not a pass.",
+  "bundles": "batch-003-snapshot.json",
+  "runs": {
+    "tablet": {
+      "api": "36",
+      "abi": "arm64-v8a",
+      "webview": "133.0.6943.137",
+      "size": "1920x1200",
+      "density": "240",
+      "app_sha256": "5b8ec4545e3e23fb726eeeb580916b740bbbcf19cf513d5590f8e920b0c765bb",
+      "test_app_sha256": "b9c2172ed3f68c0a14db34d5cff093327645f62a6cc8dd691c8ca38cbe83ef59",
+      "date": "2026-12-24",
+      "app_build_commit": "e15c835f151bfdab06375d492528bcbf63679fcd"
+    },
+    "phone": {
+      "api": "36",
+      "abi": "arm64-v8a",
+      "webview": "133.0.6943.137",
+      "size": "1080x2340",
+      "density": "420",
+      "app_sha256": "5b8ec4545e3e23fb726eeeb580916b740bbbcf19cf513d5590f8e920b0c765bb",
+      "test_app_sha256": "b9c2172ed3f68c0a14db34d5cff093327645f62a6cc8dd691c8ca38cbe83ef59",
+      "date": "2026-12-24",
+      "app_build_commit": "e15c835f151bfdab06375d492528bcbf63679fcd"
+    }
+  },
+  "commands": [
+    {
+      "extension": "google-search",
+      "handle": "mblode",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "cf38fd326db29c8c88ff0191e38dd8834f2b46efe87378bc19c53d4e4bea7107",
+      "command_sha256": "d81c334e4da76cc4f0f43e06794a0ff57d608b4d690f0daad2facc82dd432edb",
+      "store_reported_commit_sha": "8618e4761ff8fa094f35fe3db219ab41aff44ca9",
+      "workflow": "Type “tokyo tower”: the suggestions are those the same public service gives; copy the address of the first row; choose it: the browser opens that search",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "4 visible suggestions match; the search opened in the browser"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "3 visible suggestions match; the search opened in the browser"
+        }
+      }
+    },
+    {
+      "extension": "gif-search",
+      "handle": "josephschmitt",
+      "command": "search",
+      "mode": "view",
+      "archive_sha256": "fcb20743ad1bb9d785667ee512b90c2d829ca6c57170921045d02ca2899de7b8",
+      "command_sha256": "f1b4c0e7db523c2a3327ca8f7cacdb2c3391771f0699f20afccc2e49c135ac09",
+      "store_reported_commit_sha": "15892d695de258d01d8f87ecdd952bab84a2f6cb",
+      "workflow": "Search “cat”: pictures appear; copy the first link: it serves a GIF",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The copied link serves a GIF"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The copied link serves a GIF"
+        }
+      }
+    },
+    {
+      "extension": "youtube",
+      "handle": "tonka3000",
+      "command": "quick-search",
+      "mode": "view",
+      "archive_sha256": "4daeb062e6adc8af978ddda7a708da30aa301ce105529930d1f08b076802e942",
+      "command_sha256": "fcffb4bfd97f43764d3115e690c162364ad17c893d35df6036f94033e8c8e874",
+      "store_reported_commit_sha": "a7ada1630c14e16c185c5a67376a5acf4f0880b8",
+      "workflow": "Type “tokyo tower” without an API key, copy the address, then search: YouTube opens with that search",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "https://www.youtube.com/results?search_query=tokyo%20tower"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "https://www.youtube.com/results?search_query=tokyo%20tower"
+        }
+      }
+    },
+    {
+      "extension": "tailwindcss",
+      "handle": "vimtor",
+      "command": "search-classes",
+      "mode": "view",
+      "archive_sha256": "c9bf8242916827a04c9395728878c3ef5f393255e2dc00247135860fad9bcd50",
+      "command_sha256": "0915cf0ca600c44deefb8478988187e82136b5eee9f7ea37d4d0fcee2d2dbae6",
+      "store_reported_commit_sha": "c4e0f79975a011e16032382f2d1263f712f8b43c",
+      "workflow": "Search “mt-4”: the class .mt-4 is listed with margin-top: 1rem; find .line-clamp-3 and copy its CSS",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;"
+        }
+      }
+    },
+    {
+      "extension": "emoji",
+      "handle": "FezVrasta",
+      "command": "emoji",
+      "mode": "view",
+      "archive_sha256": "002c79c20a82ce8c86041de793ce9ea88356f35e83db63ef7a0a2e49f0b1741b",
+      "command_sha256": "9b7ca7dcc0f74fcac04d43cb3f799d3f485e7b9e7a4bd4000454e6673ebeb118",
+      "store_reported_commit_sha": "393c420cf53d00c6ab83f1ad8094bf2b66a1244b",
+      "workflow": "Search “snowman”, copy the first emoji; open the command again: it is listed as recently used",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied ☃️; listed under Recently Used after the app was opened again"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied ☃️; listed under Recently Used after the app was opened again"
+        }
+      }
+    },
+    {
+      "extension": "perplexity",
+      "handle": "third774",
+      "command": "ask-perplexity",
+      "mode": "view",
+      "archive_sha256": "9692310d2664abdee53f532c0be7b1466bdc0e1879da60ae6a2a3a84b27e1163",
+      "command_sha256": "2c17e7bcbd4f84be6728f19df8c9cca8cf374effeb38d0d6403770a49a0d47e5",
+      "store_reported_commit_sha": "480c8790efdca370fda96f8f95bc914604e362d5",
+      "workflow": "Submit the empty form: it asks for a question. Type one and submit: the browser opens Perplexity with it",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The browser opened Perplexity"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The browser opened Perplexity"
+        }
+      }
+    },
+    {
+      "extension": "google-maps-search",
+      "handle": "ratoru",
+      "command": "quickSearchMaps",
+      "mode": "no-view",
+      "archive_sha256": "0956913c5fbb70a61e6cc59788ba83a67abf7ab95ba1ed7a3d6a49fb467a31af",
+      "command_sha256": "a88268d050e15853536ee3db090d59c8887c0cc652d7f1026012469091a5f28d",
+      "store_reported_commit_sha": "dccfc8877dd0e658295cb4b6d29b4a0a1b79baf8",
+      "workflow": "Set a home address (Tokyo Station), search “Tokyo Tower”: the browser or Maps opens that search",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The map opened on Tokyo Tower"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The map opened on Tokyo Tower"
+        }
+      }
+    },
+    {
+      "extension": "easydict",
+      "handle": "isfeng",
+      "command": "easydict",
+      "mode": "view",
+      "archive_sha256": "5043c6a91db2d1395d2b6fbaaa5e3dc5a9a3952afef0628ef7a052780f48ddde",
+      "command_sha256": "f93f3c2b07e5fbd610d03379a8bd8219be269f2f9ff1d230a7fe32f3c8fefbb7",
+      "store_reported_commit_sha": "02f8584c0b8855027384901916e8f9650d95ba45",
+      "workflow": "Refuse to share the app list. Type “hello” with the default languages: a Chinese translation is listed; copy it",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "你好"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "你好"
+        }
+      }
+    },
+    {
+      "extension": "raycast-explorer",
+      "handle": "raycast",
+      "command": "explore-snippets",
+      "mode": "view",
+      "archive_sha256": "d46d2947608b80c3386c6287424d1ce202b48d32c284b476d90616d6ceed859c",
+      "command_sha256": "3ff186d30abb84c9990ae790b2514b89616f27d2887da326eb90790d3b8c8490",
+      "store_reported_commit_sha": "480c8790efdca370fda96f8f95bc914604e362d5",
+      "workflow": "Find the snippet “Shrug” and copy it: the text is the one in the public catalog",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "¯\\_(ツ)_/¯"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "¯\\_(ツ)_/¯"
+        }
+      }
+    },
+    {
+      "extension": "myip",
+      "handle": "Kang",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "f7490c25b407c76d322c78ed57b271002a40bbc61ee8836f9466c28c0ed98e72",
+      "command_sha256": "9a4d248352b3f45cfab12c6fef6a2d667922ccdfb0532f52448783011f4f69e6",
+      "store_reported_commit_sha": "f0392f41feaf95bb56fd4b13c4c4ce11f41dcb01",
+      "workflow": "Open: the public address is the one another service reports; copy it. The address itself is not recorded",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The shown and copied address match"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The shown and copied address match"
+        }
+      }
+    },
+    {
+      "extension": "qrcode-generator",
+      "handle": "Melvynx",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "ac6a819f018bd5e5db8cba34c45bba91a7e34a4594731e3f82c0f4f7f0d0d9c2",
+      "command_sha256": "0e643d4f8b7e2ef33de82fa238a15c664be22c353e52a173a272b6819221e758",
+      "store_reported_commit_sha": "480c8790efdca370fda96f8f95bc914604e362d5",
+      "workflow": "Type an address, choose PNG with a background, generate and show: the code on the screen reads back as that address",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "https://example.com/droidcast?batch=3"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "https://example.com/droidcast?batch=3"
+        }
+      }
+    },
+    {
+      "extension": "ray-so",
+      "handle": "garrett",
+      "command": "create-a-snippet",
+      "mode": "view",
+      "archive_sha256": "9c0d9ec22ebe6e4f921c15a917666396bba0d98feecdf4364021f9f76da8d6ab",
+      "command_sha256": "50cfee370ae735c0e0cb8f4377f22c20861ad5a827996ccf2bc04a709ea8e4f2",
+      "store_reported_commit_sha": "eb711e05870440e012d06bfeb43fea8c0319b9c4",
+      "workflow": "Type a line of code, choose Python, submit: ray.so opens with exactly that code",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "ray.so opened with the typed code and Python"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "ray.so opened with the typed code and Python"
+        }
+      }
+    },
+    {
+      "extension": "random",
+      "handle": "loris",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "226c7a612cf26a1488aa4cfa7b72ccac78ec994fa783ee7832c33215eb6e490d",
+      "command_sha256": "52bc5b1d00e46e81da283498c2b137abf5128c165c63bc0e58490207880647f6",
+      "store_reported_commit_sha": "a638ff22dbb5599151a227fa9e4ae1dba3692f3f",
+      "workflow": "Find “Uuid”, copy it twice: two different version 4 UUIDs",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Two different version 4 UUIDs"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Two different version 4 UUIDs"
+        }
+      }
+    },
+    {
+      "extension": "cheatsheets",
+      "handle": "destiner",
+      "command": "show-cheatsheets",
+      "mode": "view",
+      "archive_sha256": "e0011335e43b137a932982c1ef8b11f23b134cc3e2da8fdb918b30113c5800e3",
+      "command_sha256": "a2762eda46dbff18835ede094efbbc9403b1d796c8a7a0d9f7b9cb41bb4e57ba",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "workflow": "Find the “bash” sheet and open it: its headings and code come from the public sheet",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Headings and code of the bash sheet"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Headings and code of the bash sheet"
+        }
+      }
+    },
+    {
+      "extension": "curl",
+      "handle": "jonathangiardino",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "5060ac40c286cdea57e87b7286593b4b5f75d41dada7231b6745742b0f643be3",
+      "command_sha256": "537f521492262a802f2f7321084179da9f4f6538dc151e6d42969004892be8b8",
+      "store_reported_commit_sha": "f84dbbf4808bfbd5c1f2bb814326d2317e539a41",
+      "workflow": "Request a public JSON address: status 200 and the same JSON as a separate request; copy the response",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The copied JSON is the one the address serves"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The copied JSON is the one the address serves"
+        }
+      }
+    },
+    {
+      "extension": "google-fonts",
+      "handle": "GastroGeek",
+      "command": "search-fonts",
+      "mode": "view",
+      "archive_sha256": "46ae8c964f5f1d970e1c8bf253a919348bc45d96845f8360a35729e510f8ac7f",
+      "command_sha256": "a781b013eb4bf6559d34c94716c29cc5960405dae6d6b35aee2d873871b16687",
+      "store_reported_commit_sha": "65233d5999889f103e5ff3dc190f9cee6d9a7aeb",
+      "workflow": "Search “Noto Serif JP”: the family is shown; copy its link tag: the address serves that font",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The address in the copied tag serves Noto Serif JP"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The address in the copied tag serves Noto Serif JP"
+        }
+      }
+    },
+    {
+      "extension": "ip-geolocation",
+      "handle": "koinzhang",
+      "command": "query-ip-geolocation",
+      "mode": "view",
+      "archive_sha256": "3e9020a8c5204e22570c3fb66eba12e5e223908c907604a29d5a78da75fa8078",
+      "command_sha256": "c7f0770d02a05538277313b7b5b469cd810520554a44c7945c700a8ac84e9e09",
+      "store_reported_commit_sha": "9e63c419b0349f91f86bd9e9963e7ec410d94114",
+      "workflow": "Look up 8.8.8.8, a public DNS server: Google in the United States; copy everything as JSON",
+      "results": {
+        "tablet": {
+          "status": "observed-failed",
+          "observed": "The command says “Geolocation Service Unavailable”: its service is http://ip-api.com without encryption, and Droidcast allows only HTTPS"
+        },
+        "phone": {
+          "status": "observed-failed",
+          "observed": "The command says “Geolocation Service Unavailable”: its service is http://ip-api.com without encryption, and Droidcast allows only HTTPS"
+        }
+      }
+    },
+    {
+      "extension": "iconify",
+      "handle": "destiner",
+      "command": "search-icons",
+      "mode": "view",
+      "archive_sha256": "26f6d234c87d8545dc1dd2c785d5520c58a392948ede4ebc714dbe0648f6be97",
+      "command_sha256": "369a241689a268ea770964c24226d8cc7ee42231f8b1599d98ab240db80fbb6a",
+      "store_reported_commit_sha": "a638ff22dbb5599151a227fa9e4ae1dba3692f3f",
+      "workflow": "Search “home”: icons are drawn; copy one by name and as SVG: the picture is the one the public service has under that name",
+      "results": {
+        "tablet": {
+          "status": "tested-partial",
+          "observed": "material-symbols:home is right. Animated icons, such as those of Line-MD, say “Image unavailable”"
+        },
+        "phone": {
+          "status": "tested-partial",
+          "observed": "material-symbols:home is right. Animated icons, such as those of Line-MD, say “Image unavailable”"
+        }
+      }
+    },
+    {
+      "extension": "reddit-search",
+      "handle": "ewlcheng",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "2f7329f3e2c6a10eb4f3c398b8111b8677c080322f91b393f1c2b9474a4ce08f",
+      "command_sha256": "eba2453b2ef673bd80875b2e1ba0f290b759377fc0eac0568f34269701f643e1",
+      "store_reported_commit_sha": "569112ccb595007a46b346aa8a1b1965bda38610",
+      "workflow": "Search “android” without an account: posts are listed; copy the address of the first: it is a Reddit post",
+      "results": {
+        "tablet": {
+          "status": "observed-failed",
+          "observed": "The command says “Reddit responded with 404 Not Found.”"
+        },
+        "phone": {
+          "status": "observed-failed",
+          "observed": "The command says “Reddit responded with 404 Not Found.”"
+        }
+      }
+    },
+    {
+      "extension": "raycast-timezone-converter",
+      "handle": "joao.mainka",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "6ed8e985ace797e2260630eb612784b16fab08edf457945e97e356d64220a055",
+      "command_sha256": "ff5be4d94dc48b4279648c5cd7faaf238879e67602c39226a5a6cdd839bbcbbb",
+      "store_reported_commit_sha": "c4e0f79975a011e16032382f2d1263f712f8b43c",
+      "workflow": "Choose a sort order. Add Asia/Tokyo and America/New York: both show the time computed separately; open the command again: they are kept",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Both times are right and kept after the app was stopped"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Both times are right and kept after the app was stopped"
+        }
+      }
+    }
+  ]
+}
