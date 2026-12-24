@@ -11,7 +11,7 @@ What Droidcast can do with other Android apps and their windows, and what Androi
 - **Show app shortcuts** lists the shortcuts an app publishes and runs the one you choose. Android shares these only with the Home app and the selected digital assistant, so Droidcast must be your assistant. Otherwise it explains this and links to the setting.
 - **Recently used apps** lists apps used in the last 7 days, newest first. It needs Android's usage access, which is off until you turn it on. With access on, recently used apps also come first in the list of apps to open beside. The times are read only when you open one of these two lists, and are not saved or sent.
 - **Show Home screen** leaves every app open and goes to Home.
-- Apps in a work profile appear with Android's own label, such as "Work Contacts", and open in that profile. Their notification settings and uninstall are on their app info page. They are not in **Recently used apps**, and cannot be restarted or opened in split screen from here: Android gives Droidcast use times and split screen only for its own profile.
+- Apps in a work profile appear with Android's own label, such as "Work Contacts", and open in that profile. Their notification settings and uninstall are on their app info page. They are not in **Recently used apps**, because Android reports use only for Droidcast's own profile. **Restart from first screen** and **Open beside another app…** are not offered for them.
 
 An app that is uninstalled or disabled leaves the list at once. If it disappears between searching and opening, Droidcast says it is no longer available and keeps the palette open.
 
