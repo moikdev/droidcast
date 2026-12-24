@@ -439,9 +439,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             val calculation = calculations.answer(q)
             calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
             all.firstOrNull { it.id == "define" }?.let { define ->
-                val term = wordToDefine(q, define.alias) ?: return@let
+                val typed = q.trim()
+                val term = wordToDefine(q, define.alias)?.takeUnless { typed.equals(define.title, true) } ?: return@let
                 result.removeAll { it.id == define.id }
-                result.add(0, define.copy(title = "Define “$term”", payload = term))
+                // Something named exactly what was typed, such as a note called "Define scope", stays first.
+                result.add(result.takeWhile { it.title.equals(typed, true) }.size, define.copy(title = "Define “$term”", payload = term))
             }
             val word = q.substringBefore(' ')
             all.firstOrNull { it.kind == Kind.LINK && it.alias.isNotBlank() && it.alias.equals(word, true) && q.contains(' ') }?.let {
