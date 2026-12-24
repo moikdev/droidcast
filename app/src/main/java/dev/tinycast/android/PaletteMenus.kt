@@ -56,7 +56,7 @@ internal data class PaletteChoice(val id: String, val label: String, val checked
                                   val shortcut: List<String> = emptyList(), val icon: String? = null,
                                   val separator: Boolean = false, val chord: KeyChord? = null,
                                   val labelLines: Int = 3, val activateBeforeDismiss: Boolean = false,
-                                  val isCurrent: () -> Boolean = { true },
+                                  val isCurrent: () -> Boolean = { true }, val iconContent: (@Composable () -> Unit)? = null,
                                   val activate: () -> Unit)
 
 /** One menu owned by this activity's existing palette surface, never a new window. */
@@ -446,7 +446,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                                 .semantics { selected = choice.id == menus.selectedId; contentDescription=choice.label+
                                     if(choice.shortcut.isEmpty())"" else ". Shortcut ${choice.shortcut.joinToString(" ") { if(it=="↵") "Enter" else it }}"; if (choice.checked) stateDescription = "Checked"; if (!choice.enabled) disabled() }
                                 .testTag(choice.tag).padding(horizontal = 10.dp,vertical=8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                choice.icon?.let { Glyph(it,PaletteTheme.secondary,if(sheet) 20 else 17); Spacer(Modifier.width(if(sheet) 14.dp else 10.dp)) }
+                                choice.icon?.let { choice.iconContent?.invoke() ?: Glyph(it,PaletteTheme.secondary,if(sheet) 20 else 17); Spacer(Modifier.width(if(sheet) 14.dp else 10.dp)) }
                                 Text(choice.label, fontSize = if(sheet) 16.sp else 13.sp, lineHeight=if(sheet) 22.sp else 18.sp, maxLines = choice.labelLines.coerceAtLeast(1), overflow = TextOverflow.Ellipsis, color = if (choice.enabled) PaletteTheme.ink else PaletteTheme.tertiary, modifier = Modifier.weight(1f))
                                 if(showHints && choice.shortcut.isNotEmpty()) { Spacer(Modifier.width(8.dp)); choice.shortcut.forEach { KeyCap(it); Spacer(Modifier.width(2.dp)) } }
                                 if (choice.checked) Text("✓", fontSize = 12.sp, color = PaletteTheme.secondary)

@@ -61,3 +61,10 @@ internal fun detailImageAsset(directory: File, source: String): File {
     require(file != root && file.toPath().startsWith(root.toPath())) { "Image is outside its extension package" }
     return file
 }
+
+/** Raycast swaps `icon.png` for `icon@dark.png` in dark mode when the package ships one. */
+internal fun darkVariant(directory: File, file: File): File {
+    if (file.nameWithoutExtension.endsWith("@dark")) return file
+    val dark = File(file.parentFile, "${file.nameWithoutExtension}@dark.${file.extension}").canonicalFile
+    return if (dark.isFile && dark.toPath().startsWith(directory.canonicalFile.toPath())) dark else file
+}

@@ -47,14 +47,14 @@ class ExtensionGridNavigationTest {
             val pkg = File(parent, "package").apply { mkdirs() }
             val assets = File(pkg, "assets").apply { mkdirs() }
             val image = File(assets, "space image.png").apply { writeBytes(byteArrayOf(1)) }
-            assertEquals(image.canonicalFile, gridAsset(pkg, "space image.png"))
-            assertEquals(image.canonicalFile, gridAsset(pkg, image.toURI().toString()))
+            assertEquals(image.canonicalFile, detailImageAsset(pkg, "space image.png"))
+            assertEquals(image.canonicalFile, detailImageAsset(pkg, image.toURI().toString()))
             for (source in listOf("../../secret.png", File(parent, "secret.png").path, "file:///data/data/private.png", "content://provider/private", "http://example.com/image.png", "file://host/path")) {
-                assertThrows(source, IllegalArgumentException::class.java) { gridAsset(pkg, source) }
+                assertThrows(source, IllegalArgumentException::class.java) { detailImageAsset(pkg, source) }
             }
             val external = File(parent, "external.png").apply { writeBytes(byteArrayOf(2)) }
             Files.createSymbolicLink(File(assets, "link.png").toPath(), external.toPath())
-            assertThrows(IllegalArgumentException::class.java) { gridAsset(pkg, "link.png") }
+            assertThrows(IllegalArgumentException::class.java) { detailImageAsset(pkg, "link.png") }
         } finally { parent.deleteRecursively() }
     }
 }

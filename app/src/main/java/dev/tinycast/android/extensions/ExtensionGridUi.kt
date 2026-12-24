@@ -4,7 +4,6 @@ import android.view.KeyEvent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -31,8 +30,6 @@ import androidx.compose.ui.unit.*
 import dev.tinycast.android.Glyph
 import dev.tinycast.android.PaletteScrollHistory
 import dev.tinycast.android.PaletteTheme
-import dev.tinycast.android.PaletteChoice
-import dev.tinycast.android.PaletteChoiceMenu
 import dev.tinycast.android.paletteHeaderSurface
 import dev.tinycast.android.paletteFocusBookmark
 import kotlinx.coroutines.CancellationException
@@ -40,6 +37,9 @@ import kotlinx.coroutines.flow.collect
 import org.json.JSONArray
 import org.json.JSONObject
 
+private data class EvenGridCells(val count: Int) : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int) = evenTracks(availableSize, count)
+}
 private class GridVisibilityRecovery { var pending = false }
 private data class GridMeasurement(val height: Int, val selected: Int, val visible: Boolean,
                                    val rows: List<Triple<Int, Int, Int>>, val scrolling: Boolean)
@@ -47,10 +47,10 @@ private data class GridMeasurement(val height: Int, val selected: Int, val visib
 internal class ExtensionGridState {
     var search by mutableStateOf(TextFieldValue(""))
     var selectedKey by mutableStateOf<String?>(null)
-    var lastRemoteSearch: String? = null
+    val echo = SearchEcho()
     var lastRemoteSelection: String? = null
     var pendingRemoteSelection by mutableStateOf<String?>(null)
-    var dropdownValue by mutableStateOf<String?>(null)
+    val dropdown = ExtensionDropdownState()
     val scroll = LazyGridState()
     val history = PaletteScrollHistory()
     val selectionDelivery = ExtensionSelectionDelivery()
@@ -67,10 +67,10 @@ internal class ExtensionGridState {
     }
 }
 
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun NativeExtensionGrid(
-    state: ExtensionGridState, rootProvider: () -> JSONObject?, images: ExtensionGridImages,
+    state: ExtensionGridState, rootProvider: () -> JSONObject?, images: ExtensionDetailImages,
     title: String, status: String, preferences: android.content.SharedPreferences, commandKey: String, dispatch: (String?, JSONArray) -> Unit, back: () -> Unit, configure: () -> Unit,
 ) {
     val root = rootProvider() ?: return
@@ -82,8 +82,7 @@ internal fun NativeExtensionGrid(
     var searchFocused by remember { mutableStateOf(false) }
     var gridFocused by remember { mutableStateOf(false) }
     var editingQuery by remember { mutableStateOf(false) }
-    var menu by remember { mutableStateOf(false) }
-    var dropdownMenu by remember { mutableStateOf(false) }
+    val menu = remember { ExtensionActionMenuState() }
     var gridHeight by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     // Two scaled title lines and a subtitle, plus cell/grid padding and
@@ -95,26 +94,8 @@ internal fun NativeExtensionGrid(
     LaunchedEffect(windowFocused) { if (!windowFocused) claims.clear() }
     val remoteQuery = props.opt("searchText") as? String
     val remoteSelection = props.opt("selectedItemId") as? String
-    val dropdown = props.optJSONObject("searchBarAccessory")?.nodes("Grid.Dropdown")?.firstOrNull()
-    val options = dropdown?.nodes("Grid.Dropdown.Item").orEmpty()
-    val dropdownKey = "grid-dropdown-$commandKey-${dropdown?.props()?.optString("id", "accessory")}"
-    val controlledDropdown = dropdown?.props()?.opt("value") as? String
-    LaunchedEffect(dropdown?.optString("id"), controlledDropdown, options.map { it.props().optString("value") }) {
-        if (dropdown != null) {
-            val p = dropdown.props()
-            val stored = if (p.optBoolean("storeValue")) preferences.getString(dropdownKey, null) else null
-            val desired = controlledDropdown ?: state.dropdownValue ?: stored ?: p.optString("defaultValue")
-            val chosen = options.firstOrNull { it.props().optString("value") == desired } ?: options.firstOrNull()
-            val value = chosen?.props()?.optString("value")
-            if (value != null && state.dropdownValue != value) {
-                state.dropdownValue = value
-                if (controlledDropdown == null) dispatch(dropdown.handle("onChange"), JSONArray().put(value))
-            }
-        }
-    }
     SideEffect {
-        if (remoteQuery != null && remoteQuery != state.lastRemoteSearch && remoteQuery != state.search.text) state.search = TextFieldValue(remoteQuery, androidx.compose.ui.text.TextRange(remoteQuery.length))
-        state.lastRemoteSearch = remoteQuery
+        state.echo.receive(remoteQuery, state.search.text)?.let { state.search = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)) }
     }
     val sections = gridSections(root, state.search.text)
     val items = sections.flatMap { it.items }
@@ -151,25 +132,25 @@ internal fun NativeExtensionGrid(
         val (groups, chosen) = current(latest)
         return extensionActionScope(latest,chosen?.node,groups.sumOf { it.items.size },state.search.text)
     }
-    fun currentActions(): List<JSONObject> = currentActionScope().nodes
     fun action(node: JSONObject?, expected: ExtensionActionScope? = null) {
         val live = currentActionScope()
         val current = if(expected == null || (expected.rootId == live.rootId && expected.owner == live.owner)) live.resolve(node) else null
         current?.let {
             state.search = state.search.copy(composition = null)
             notifyCurrentSelection()
-            dispatch(it.handle("onAction"), JSONArray())
-        }
-        menu = false
+            menu.perform(it, live, dispatch)
+        } ?: menu.close()
     }
     val actionScope = extensionActionScope(root,selected?.node,items.size,state.search.text)
-    val actions: List<JSONObject> = actionScope.nodes
     val history = state.history
     val recovery = remember { GridVisibilityRecovery() }
 
     BoxWithConstraints(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.testTag("extension-grid-screen")) {
-        val columns = gridColumns(maxWidth.value, props.optInt("columns"), props.optString("itemSize"))
         val widthDp = maxWidth.value
+        val geometry = sections.map { gridGeometry(root, it, widthDp) }
+        val columns = geometry.map { it.columns }
+        val tracks = gridTracks(columns)
+        val sectionOf = sections.flatMapIndexed { index, section -> section.items.map { index } }
         val slots = gridSlots(sections.map { it.items.size }, sections.map { it.title.isNotBlank() || it.subtitle.isNotBlank() })
         val layoutIndices = slots.mapIndexedNotNull { index, slot -> index.takeIf { slot is GridSlot.Cell } }
         val selectedLayout = layoutIndices.getOrNull(selectedIndex) ?: 0
@@ -204,10 +185,11 @@ internal fun NativeExtensionGrid(
                 if (event.action == KeyEvent.ACTION_UP) claims.remove(id)
                 return true
             }
-            if (event.action != KeyEvent.ACTION_DOWN || menu || dropdownMenu || !(searchFocused || gridFocused) || state.search.composition != null) return false
+            if (event.action != KeyEvent.ACTION_DOWN || menu.open || state.dropdown.open || !(searchFocused || gridFocused) || state.search.composition != null) return false
             val plain = !event.isCtrlPressed && !event.isMetaPressed && !event.isAltPressed && !event.isShiftPressed
             val ctrl = (event.isCtrlPressed xor event.isMetaPressed) && !event.isAltPressed && !event.isShiftPressed
             if (ctrl && event.keyCode == KeyEvent.KEYCODE_L) { editingQuery = true; focus.requestFocus(); claims[id] = event.downTime; return true }
+            currentActionScope().let { live -> live.shortcutAction(event)?.let { action(it, live); claims[id] = event.downTime; return true } }
             val move = when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> GridMove.LEFT; KeyEvent.KEYCODE_DPAD_RIGHT -> GridMove.RIGHT
                 KeyEvent.KEYCODE_DPAD_UP -> GridMove.UP; KeyEvent.KEYCODE_DPAD_DOWN -> GridMove.DOWN
@@ -217,20 +199,31 @@ internal fun NativeExtensionGrid(
                 val (groups, current) = current(); val all = groups.flatMap { it.items }
                 if (all.isNotEmpty()) {
                     val index = all.indexOf(current).coerceAtLeast(0)
-                    state.selectLocally(all[gridMove(index, move, groups.map { it.items.size }, columns)].key)
+                    state.selectLocally(all[gridMove(index, move, groups.map { it.items.size }, groups.map { gridGeometry(rootProvider() ?: root, it, widthDp).columns })].key)
                     notifyCurrentSelection()
                 }
                 editingQuery = false; claims[id] = event.downTime; return true
             }
             if (plain && event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_CENTER)) {
-                if (event.repeatCount == 0) action(currentActions().firstOrNull())
+                if (event.repeatCount == 0) action(currentActionScope().primary)
                 claims[id] = event.downTime; return true
             }
-            if (ctrl && event.keyCode == KeyEvent.KEYCODE_K) { menu = currentActions().isNotEmpty(); claims[id] = event.downTime; return true }
-            if (ctrl && event.keyCode == KeyEvent.KEYCODE_P && options.isNotEmpty()) { dropdownMenu = true; claims[id] = event.downTime; return true }
+            if (ctrl && event.keyCode == KeyEvent.KEYCODE_K) { if (currentActionScope().entries.isNotEmpty()) menu.show(); claims[id] = event.downTime; return true }
+            if (ctrl && event.keyCode == KeyEvent.KEYCODE_P && searchDropdown(root) != null) { state.dropdown.open = true; claims[id] = event.downTime; return true }
             if (move != null && !plain) editingQuery = true
             return false
         }
+        // A phone or large text has no room for the filter beside the search text.
+        val roomy = wide && density.fontScale <= 1.3f
+        val filter: @Composable (Dp) -> Unit = { width ->
+            ExtensionSearchDropdown(root, state.dropdown, preferences, commandKey, images, width, focus, { state.selectLocally(null) }, dispatch)
+        }
+        val loadMore = { dispatch(rootProvider()?.props()?.optJSONObject("pagination")?.optJSONObject("onLoadMore")?.optString("\$fn"), JSONArray()) }
+        ExtensionNextPage(root, root.nodes("Grid.Item").size, state.search.text, {
+            val layout = state.scroll.layoutInfo
+            // Two rows ahead of the end, and at once when the first page does not fill the view.
+            layout.totalItemsCount > 0 && (layout.visibleItemsInfo.lastOrNull()?.index ?: 0) >= layout.totalItemsCount - 1 - 2 * (columns.lastOrNull() ?: 1)
+        }, loadMore)
         Column(Modifier.fillMaxSize().onPreInterceptKeyBeforeSoftKeyboard { key(it.nativeKeyEvent) }.onPreviewKeyEvent { key(it.nativeKeyEvent) }) {
             Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back" }.testTag("extension-back")) { Glyph("back",PaletteTheme.ink,24) }
@@ -238,56 +231,46 @@ internal fun NativeExtensionGrid(
                 BasicTextField(state.search, { next ->
                     val changed = next.text != state.search.text
                     state.search = next
-                    if (changed) { state.selectLocally(null); dispatch(rootProvider()?.handle("onSearchTextChange"), JSONArray().put(next.text)) }
+                    if (changed) { state.echo.sent(next.text); state.selectLocally(null); dispatch(rootProvider()?.handle("onSearchTextChange"), JSONArray().put(next.text)) }
                 }, singleLine = true, textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), cursorBrush = SolidColor(PaletteTheme.accent),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = !wide || keyboardRequested),
-                    keyboardActions = KeyboardActions(onSearch = { if (state.search.composition == null) action(currentActions().firstOrNull()) }),
+                    keyboardActions = KeyboardActions(onSearch = { if (state.search.composition == null) action(currentActionScope().primary) }),
                     modifier = Modifier.weight(1f).heightIn(min=48.dp).paletteFocusBookmark(focus).onFocusChanged { searchFocused = it.isFocused }.testTag("extension-search"),
                     decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp), contentAlignment = Alignment.CenterStart) { if (state.search.text.isEmpty()) Text(props.optString("searchBarPlaceholder", "Search extension…"), color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
                 if (wide) IconButton(onClick = { keyboardRequested = true; focus.requestFocus(); keyboard?.show() }, modifier = Modifier.size(48.dp).semantics { contentDescription = "Show on-screen keyboard" }.testTag("extension-grid-keyboard")) { Glyph("keyboard", PaletteTheme.secondary, 16) }
-                if (options.isNotEmpty()) Box {
-                    TextButton(onClick = { dropdownMenu = true }, modifier = Modifier.testTag("extension-grid-filter")) {
-                        Text(options.firstOrNull { it.props().optString("value") == state.dropdownValue }?.props()?.optString("title") ?: "Filter", fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = if(wide) 140.dp else 72.dp))
-                        Text(" ▾", fontSize = 10.sp)
-                    }
-                    PaletteChoiceMenu(dropdownMenu, { dropdownMenu = false }, options.mapIndexed { index, option ->
-                        val value = option.props().optString("value")
-                        PaletteChoice("extension-grid-filter-value-$value", option.props().optString("title"), checked = state.dropdownValue == value, tag = "extension-grid-filter-$index") {
-                            state.dropdownValue = value; state.selectLocally(null)
-                            if (dropdown?.props()?.optBoolean("storeValue") == true && dropdownKey.length <= 512 && value.length <= 4096) preferences.edit().putString(dropdownKey, value).apply()
-                            dispatch(dropdown?.handle("onChange"), JSONArray().put(value)); dropdownMenu = false
-                        }
-                    }, title = "Filter", returnFocus = focus)
-                }
+                if (roomy) filter(140.dp)
                 IconButton(onClick = configure, modifier = Modifier.size(48.dp).semantics { contentDescription = "Extension preferences" }) { Glyph("settings",PaletteTheme.secondary,20) }
             }
             Box(Modifier.fillMaxWidth().height(2.dp)) { if (props.optBoolean("isLoading")) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("extension-grid-loading")) }
             Row(Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${items.size} ${if (items.size == 1) "result" else "results"}", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.weight(1f).testTag("extension-grid-count"))
                 val pagination = props.optJSONObject("pagination")
-                if (pagination?.optBoolean("hasMore") == true) TextButton(onClick = { dispatch(pagination.optJSONObject("onLoadMore")?.optString("\$fn"), JSONArray()) }, enabled = !props.optBoolean("isLoading"), modifier = Modifier.testTag("extension-grid-more")) { Text("Load more", fontSize = 11.sp) }
-                if (wide) Text(if (editingQuery) "Editing query · ↓ select" else "Type to search · arrows select · Ctrl L edit", color = PaletteTheme.secondary, fontSize = 10.sp)
+                if (pagination?.optBoolean("hasMore") == true) TextButton(onClick = loadMore, enabled = !props.optBoolean("isLoading"), modifier = Modifier.testTag("extension-grid-more")) { Text("Load more", fontSize = 11.sp) }
+                if (!roomy) filter(140.dp)
+                if (roomy) Text(if (editingQuery) "Editing query · ↓ select" else "Type to search · arrows select · Ctrl L edit", color = PaletteTheme.secondary, fontSize = 10.sp)
             }
             if (items.isEmpty()) NativeExtensionEmptyView(extensionEmptyView(root,0,state.search.text),props.optBoolean("isLoading") && state.search.text.isEmpty(),images,
                 "extension-grid-empty",Modifier.weight(1f).fillMaxWidth().testTag("extension-grid-empty"))
-            else LazyVerticalGrid(GridCells.Fixed(columns), state = state.scroll, modifier = Modifier.weight(1f).fillMaxWidth().onFocusChanged { gridFocused = it.hasFocus }.focusable().onSizeChanged { gridHeight = it.height }.testTag("extension-grid"),
-                contentPadding = PaddingValues(16.dp, 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            else LazyVerticalGrid(EvenGridCells(tracks), state = state.scroll, modifier = Modifier.weight(1f).fillMaxWidth().onFocusChanged { gridFocused = it.hasFocus }.focusable().onSizeChanged { gridHeight = it.height }.testTag("extension-grid"),
+                contentPadding = PaddingValues(11.dp, 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 slots.forEach { slot ->
                     when (slot) {
                     is GridSlot.Boundary -> {
                         val section = sections[slot.sectionIndex]
                         item(key = "header-${section.key}", span = { GridItemSpan(maxLineSpan) }) {
-                            if (slot.heading) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(section.title, color = PaletteTheme.ink, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text(section.subtitle, color = PaletteTheme.secondary, fontSize = 11.sp)
+                            // The subtitle moves below a title it no longer fits beside.
+                            if (slot.heading) FlowRow(Modifier.fillMaxWidth().padding(start = 5.dp, end = 5.dp, top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(section.title, color = PaletteTheme.ink, fontSize = 12.sp, modifier = Modifier.padding(end = 12.dp)); Text(section.subtitle, color = PaletteTheme.secondary, fontSize = 11.sp)
                             } else Spacer(Modifier.fillMaxWidth().height(0.dp))
                         }
                     }
                     is GridSlot.Cell -> {
                         val itemIndex = slot.itemIndex
                         val entry = items[itemIndex]
-                        item(key = "cell-${entry.key}") {
-                            GridCell(entry, itemIndex, selected?.key == entry.key, props, images,
-                                minOf(((widthDp - 32 - (columns - 1) * 10) / columns - 16) / gridAspectRatio(props.optString("aspectRatio")),
+                        val shape = geometry[sectionOf[itemIndex]]
+                        item(key = "cell-${entry.key}", span = { GridItemSpan(tracks / shape.columns) }) {
+                            GridCell(entry, itemIndex, selected?.key == entry.key, shape, images,
+                                minOf(((widthDp - 22 - shape.columns * 10) / shape.columns - 16) / shape.aspectRatio,
                                     if (gridHeight > 0) (with(density) { gridHeight.toDp() } - cellOverhead).value.coerceAtLeast(0f) else Float.MAX_VALUE).dp) { state.selectLocally(entry.key); focus.requestFocus() }
                         }
                     }
@@ -303,11 +286,10 @@ internal fun NativeExtensionGrid(
                 }
             }) {
                 Box {
-                    dev.tinycast.android.PaletteActionCapsule(actions.firstOrNull()?.props()?.optString("title", "Run action") ?: "Run action",
-                        { action(currentActions().firstOrNull()) }, { menu=true }, "extension-primary", "extension-actions", compact=!wide, enabled=actions.isNotEmpty())
-                    PaletteChoiceMenu(menu, { menu = false }, actions.mapIndexed { index, node ->
-                        PaletteChoice("extension-action-${node.optString("id",index.toString())}", node.props().optString("title", "Action"), tag = "extension-action-$index",shortcut=if(index==0)listOf("↵")else emptyList(),icon="command") { action(node,actionScope) }
-                    }, title = selected?.title ?: "Actions", returnFocus = focus, searchable = true)
+                    val primary = actionScope.primary
+                    dev.tinycast.android.PaletteActionCapsule(primary?.props()?.optString("title", "Run action") ?: "Run action",
+                        { action(currentActionScope().primary) }, menu::show, "extension-primary", "extension-actions", compact=!wide, enabled=primary != null)
+                    ExtensionActionMenu(menu, actionScope, selected?.title ?: "Actions", images, ::currentActionScope, dispatch, ::action, returnFocus = focus)
                 }
             }
         }
@@ -315,43 +297,51 @@ internal fun NativeExtensionGrid(
 }
 
 @Composable
-private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, props: JSONObject, images: ExtensionGridImages, visualHeight: Dp, select: () -> Unit) {
+private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, geometry: GridGeometry, images: ExtensionDetailImages, visualHeight: Dp, select: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(if (selected) PaletteTheme.accent.copy(alpha = .14f) else PaletteTheme.control)
+    val content = entry.node.props().opt("content")
+    val tooltip = (content as? JSONObject)?.opt("tooltip") as? String
+    Column(Modifier.fillMaxWidth().padding(horizontal = 5.dp).clip(shape).background(if (selected) PaletteTheme.accent.copy(alpha = .14f) else PaletteTheme.control)
         .border(if (selected) 2.dp else 1.dp, if (selected) PaletteTheme.accent else PaletteTheme.separator, shape)
-        .focusProperties { canFocus = false }.clickable(onClick = select).semantics(mergeDescendants = true) { this.selected = selected; contentDescription = entry.title.ifBlank { "Grid item ${index + 1}" } }
+        .focusProperties { canFocus = false }.clickable(onClick = select).semantics(mergeDescendants = true) {
+            this.selected = selected; contentDescription = entry.title.ifBlank { tooltip?.takeIf(String::isNotBlank) ?: "Grid item ${index + 1}" }
+        }
         .padding(8.dp).testTag("extension-grid-cell-$index")) {
-        val visual = gridVisual(entry.node.props().opt("content"))
-        val inset = (when (props.optString("inset")) { "zero" -> 0; "sm" -> 4; "lg" -> 20; else -> 10 }).coerceAtMost((visualHeight.value / 10).toInt())
+        val visual = gridVisual(content)
+        val tint = visualTint(content)
+        val inset = (when (geometry.inset) { "zero" -> 0; "sm" -> 4; "lg" -> 20; else -> 10 }).coerceAtMost((visualHeight.value / 10).toInt())
         BoxWithConstraints(Modifier.fillMaxWidth().height(visualHeight).padding(inset.dp), contentAlignment = Alignment.Center) {
+            val side = minOf(maxWidth, maxHeight)
             if (visualHeight >= 16.dp) when (visual) {
-                is GridVisual.Symbol -> {
-                    // The symbol is a thumbnail: fit its ink to the preview,
-                    // while the caption retains the user's scaled text size.
-                    val font = with(LocalDensity.current) { minOf(38.sp.toPx(),minOf(maxWidth,maxHeight).toPx()*.8f).toSp() }
-                    Text(visual.value, fontSize = font, lineHeight = font, color = PaletteTheme.ink)
-                }
-                is GridVisual.Swatch -> Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(gridColor(visual.value)).semantics { contentDescription = "Color ${visual.value}" })
-                is GridVisual.Image -> {
-                    val loaded by key(visual.source) { produceState<Result<android.graphics.Bitmap>?>(null, images, visual.source) {
-                        value = try { Result.success(images.load(visual.source)) } catch (cancel: CancellationException) { throw cancel } catch (error: Exception) { Result.failure(error) }
-                    } }
-                    val bitmap = loaded?.getOrNull()
-                    if (bitmap != null) BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        val bounds = if (visual.mask == "circle") Modifier.size(minOf(maxWidth, maxHeight)) else Modifier.fillMaxSize()
-                        Image(bitmap.asImageBitmap(), null,
-                            modifier = bounds.clip(if (visual.mask == "circle") CircleShape else RoundedCornerShape(if (visual.mask == "roundedRectangle") 10.dp else 0.dp)).testTag("extension-grid-image-$index"),
-                            contentScale = if (props.optString("fit") == "fill") ContentScale.Crop else ContentScale.Fit)
-                    } else if (loaded == null) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text("Image unavailable", color = PaletteTheme.secondary, fontSize = 10.sp, modifier = Modifier.testTag("extension-grid-image-error-$index"))
-                }
-                GridVisual.Unsupported -> Text("No preview", color = PaletteTheme.secondary, fontSize = 10.sp)
+                is GridVisual.Swatch -> Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(extensionColor(visual.value) ?: PaletteTheme.control)
+                    .semantics { contentDescription = "Color ${visual.value}" })
+                is GridVisual.Image -> GridImage(visual, tint, geometry.fill, images, index, side)
+                is GridVisual.Unsupported -> Text(visual.reason, color = PaletteTheme.secondary, fontSize = 10.sp, lineHeight = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                // A symbol is a thumbnail: it fits the preview, while the caption keeps the reader's text size.
+                else -> minOf(side * .8f, 56.dp).let { VisualIcon(visual, tint, images, Modifier.size(it).clearAndSetSemantics { }, it, "") }
             }
         }
-        if (entry.title.isNotBlank()) Text(entry.title, color = PaletteTheme.ink, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+        val accessory = entry.node.props().optJSONObject("accessory")?.opt("icon")?.takeIf { it != JSONObject.NULL }
+        if (entry.title.isNotBlank() || accessory != null) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(entry.title, color = PaletteTheme.ink, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            accessory?.let { NativeDetailIcon(it, images, Modifier.clearAndSetSemantics { }, 16.dp) }
+        }
         if (entry.subtitle.isNotBlank()) Text(entry.subtitle, color = PaletteTheme.secondary, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-private fun gridColor(value: String): Color =
-    if (value == "raycast-primary-text") PaletteTheme.ink else metadataTint(value, PaletteTheme.control)
+@Composable
+private fun GridImage(visual: GridVisual.Image, tint: Color?, fill: Boolean, images: ExtensionDetailImages, index: Int, side: Dp) {
+    val edge = if (with(LocalDensity.current) { side.toPx() } > 320) 512 else 256
+    val loaded by key(visual.source, edge) { produceState<Result<android.graphics.Bitmap>?>(null, images, visual.source, edge) {
+        value = try { Result.success(images.load(detailImageRequest(visual.source).source, edge)) }
+            catch (cancel: CancellationException) { throw cancel } catch (error: Exception) { Result.failure(error) }
+    } }
+    val bitmap = loaded?.getOrNull(); val fallback = visual.fallback
+    if (bitmap != null) Image(bitmap.asImageBitmap(), null,
+        modifier = (if (visual.mask == "circle") Modifier.size(side) else Modifier.fillMaxSize()).clip(maskShape(visual.mask)).testTag("extension-grid-image-$index"),
+        contentScale = if (fill || visual.mask == "circle") ContentScale.Crop else ContentScale.Fit, colorFilter = tint?.let { androidx.compose.ui.graphics.ColorFilter.tint(it) })
+    else if (loaded == null) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+    else if (fallback != null) (if (fallback is GridVisual.Image) side else minOf(side * .8f, 56.dp)).let { VisualIcon(fallback, tint, images, Modifier.size(it), it, "Fallback image") }
+    else Text("Image unavailable", color = PaletteTheme.secondary, fontSize = 10.sp, modifier = Modifier.testTag("extension-grid-image-error-$index"))
+}

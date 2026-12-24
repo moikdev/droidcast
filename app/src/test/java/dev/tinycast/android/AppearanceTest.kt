@@ -104,7 +104,7 @@ class AppearanceTest {
         assertEquals("#111111", metadataIconSignature(icon).tint)
         assertEquals("night.png", themedVariant(JSONObject("""{"light":null,"dark":"night.png"}""")))
         assertNull(themedVariant(JSONObject()))
-        assertEquals(GridVisual.Unsupported, gridVisual(JSONObject("""{"source":{}}""")))
+        assertEquals(GridVisual.Unsupported(), gridVisual(JSONObject("""{"source":{}}""")))
         assertEquals(GridVisual.Swatch(""), gridVisual(JSONObject("""{"color":{}}""")))
     }
 }

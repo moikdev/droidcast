@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 96 96" role="img">
+  <style type="text/css">.petal{fill:#ffd24a}</style>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6fed"/><stop offset="1" stop-color="#7b2ff7"/></linearGradient>
+    <clipPath id="tile"><rect width="96" height="96" rx="20"/></clipPath>
+    <g id="petal"><ellipse class="petal" cx="48" cy="28" rx="9" ry="16"/></g>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="96" height="96" fill="url(#sky)"/>
+    <use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(72 48 48)"/><use xlink:href="#petal" transform="rotate(144 48 48)"/>
+    <use xlink:href="#petal" transform="rotate(216 48 48)"/><use xlink:href="#petal" transform="rotate(288 48 48)"/>
+    <circle cx="48" cy="48" r="10" fill="#fff"/>
+  </g>
+</svg>

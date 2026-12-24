@@ -50,16 +50,6 @@ internal fun extensionLabelText(value: Any?): String = when (value) {
     is JSONObject -> (value.opt("value") as? String).orEmpty()
     else -> ""
 }
-internal fun metadataTint(value: Any?, fallback: Color = PaletteTheme.ink): Color {
-    val name = metadataColorName(value)
-    return when (name) {
-        "raycast-blue" -> PaletteTheme.tint(0xff3b82f6, 0xff1d4ed8); "raycast-green" -> PaletteTheme.tint(0xff22c55e, 0xff166534)
-        "raycast-red" -> PaletteTheme.tint(0xffef4444, 0xffb91c1c); "raycast-yellow" -> PaletteTheme.tint(0xffeab308, 0xff854d0e)
-        "raycast-orange" -> PaletteTheme.tint(0xfff97316, 0xff9a3412); "raycast-purple" -> PaletteTheme.tint(0xffa855f7, 0xff7e22ce)
-        "raycast-magenta" -> PaletteTheme.tint(0xffd946ef, 0xff86198f); "raycast-secondary-text" -> PaletteTheme.secondary
-        else -> runCatching { Color(android.graphics.Color.parseColor(name)) }.getOrDefault(fallback)
-    }
-}
 
 /** The provider must resolve the current root/row/session and visible detail slot, without fallback. */
 @OptIn(ExperimentalLayoutApi::class)
