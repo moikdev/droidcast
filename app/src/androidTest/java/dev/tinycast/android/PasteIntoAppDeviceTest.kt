@@ -157,9 +157,11 @@ class PasteIntoAppDeviceTest {
     }
 
     @Test fun pastesIntoAWebPageField() {
-        openFixture("webselect"); openPalette(); select("Paste test clip")
-        compose.onNodeWithTag("result-clips:Paste-test-clip").performClick()
-        closed(); assertField(3, "PASTED world")
+        for (browser in listOf(false, true)) {
+            openFixture("webselect", "--ez browser $browser"); openPalette(); select("Paste test clip")
+            compose.onNodeWithTag("result-clips:Paste-test-clip").performClick()
+            closed(); assertField(3, "PASTED world")
+        }
     }
 
     @Test fun pastesAFilledInSnippetIntoAWebEditor() {
@@ -180,7 +182,7 @@ class PasteIntoAppDeviceTest {
 
     @Test fun neverPastesIntoAPasswordField() {
         for (focus in listOf("password", "shown", "webpassword")) {
-            openFixture(focus); openPalette(); select("Paste test clip"); enter(); closed()
+            openFixture(focus, "--ez browser true"); openPalette(); select("Paste test clip"); enter(); closed()
             assertNotice(PasteResult.PASSWORD)
             // A password field reports dots, so look at its length instead of its text.
             assertEquals(focus, listOf("Password", "Shown password"), fields().subList(1, 3))

@@ -99,9 +99,12 @@ internal object PasteIntoApp {
         }
     }
 
-    /** Android reports a focused web page as one view, so its focused field has to be looked for inside it. */
+    /**
+     * Android reports a focused web page as one view, so its focused field has to be looked for inside it.
+     * Chrome calls that view a FrameLayout, but like other views with their own node tree it says it is not focused.
+     */
     private fun focusedField(focused: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        if (focused.className?.endsWith("WebView") != true) return focused
+        if (focused.isEditable || (focused.isFocused && focused.className?.endsWith("WebView") != true)) return focused
         val queue = ArrayDeque(listOf(focused))
         repeat(MAX_NODES) {
             val node = queue.removeFirstOrNull() ?: return null

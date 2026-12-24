@@ -63,7 +63,11 @@ public class PasteFixtureActivity extends Activity {
             plain.setText(text);
             plain.setSelection(getIntent().getIntExtra("from", text.length()), getIntent().getIntExtra("until", text.length()));
         }
-        WebView web = new WebView(this);
+        boolean browser = getIntent().getBooleanExtra("browser", false);
+        WebView web = new WebView(this) {
+            // Chrome's page view gives this class instead of WebView.
+            @Override public CharSequence getAccessibilityClassName() { return browser ? "android.widget.FrameLayout" : super.getAccessibilityClassName(); }
+        };
         web.setBackgroundColor(Color.WHITE);
         web.getSettings().setJavaScriptEnabled(true);
         web.setWebViewClient(new WebViewClient() {
