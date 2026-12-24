@@ -9,6 +9,7 @@ import org.junit.Test
 
 /** What Tinycast's own cases, in CalcUpstreamTest, do not say: which text stays a search, and that no text can stall or crash. */
 class CalcMathTest {
+    init { CalcForms.throwsBugs = true }
     private val clock = CalcClock(Instant.parse("2026-07-24T00:18:00Z").atZone(ZoneId.of("UTC")), Locale.US, false)
     private fun ask(query: String) = Calculator.evaluateSearch(query, clock)
     private fun silent(vararg queries: String) = assertEquals(emptyList<String>(), queries.mapNotNull { q -> ask(q)?.let { "$q → ${it.result}" } })
@@ -95,7 +96,7 @@ class CalcMathTest {
     @Test fun aNumberThatLostDigitsHasNoOtherBase() = check(
         "0x20000000000001 to decimal" to "9,007,199,254,740,993", "0x20000000000001 + 0 to hex" to null, "9007199254740991 + 0x2 to hex" to null, "9007199254740992 + 1 - 1 to hex" to null, "9007199254740990 + 1 to hex" to "0x1FFFFFFFFFFFFF")
 
-    @Test fun nothingIsShownAsZeroOrMinusZero() = check("0.0000000001 as fraction" to null, "0 as fraction" to "0", "-0.2 s in minutes and seconds" to "0 s", "-90 s in minutes and seconds" to "-1 min 30 s")
+    @Test fun nothingIsShownAsZeroOrMinusZero() = check("0.0000000001 as fraction" to null, "0 as fraction" to "0", "-0.2 s in minutes and seconds" to "-0.2 s", "-90 s in minutes and seconds" to "-1 min 30 s")
 
     /** Worked out by hand: a month at 5% charged daily is (1 + 0.05/365)^(365/12) - 1. */
     @Test fun aLoanIsChargedAsOftenAsItSays() = check(
@@ -133,7 +134,8 @@ class CalcMathTest {
     }
 
     @Test(timeout = 60_000) fun randomTextNeverThrows() {
-        val parts = "0 1 2 3.5 1,000 1e3 0xff 10k ½ million two hundred half dozen + - * / ^ x × ÷ % ! ( ) , = == < >= & | << ~ mod xor choose plus minus times over squared cubed to in as of on off for at per every and between split people tip tax vat what is how many average median sum max( sqrt sin log ln round abs gcd( pi e tau km m cm ft ' \" kg g lb s min h day month year c f k mph km/h j n w v a pa bar hz deg rad px rem ppi mb gib mbps mpg l/100km m2 acre l cup butter water mol H2O C4 Ab5 speed light molar mass fraction hex binary base dp timespan nearest prime ratio today 5pm 7:30 london tokyo unix easter 🎄 ٣ ² ° µ".split(' ')
+        val parts = "0 1 2 3.5 1,000 1e3 0xff 10k ½ million two hundred half dozen + - * / ^ x × ÷ % ! ( ) , = == < >= & | << ~ mod xor choose plus minus times over squared cubed to in as of on off for at per every and between split people tip tax vat what is how many average median sum max( sqrt sin log ln round abs gcd( pi e tau km m cm ft ' \" kg g lb s min h day month year c f k mph km/h j n w v a pa bar hz deg rad px rem ppi mb gib mbps mpg l/100km m2 acre l cup butter water mol H2O C4 Ab5 speed light molar mass fraction hex binary base dp timespan nearest prime ratio today 5pm 7:30 london tokyo unix easter 🎄 ٣ ² ° µ".split(' ') +
+            listOf("average of", "sum of", "median of", "square root of", "cube root of", "max(1, 2)", "min(3, 5)", "(1, 2)", "sec(0)", "cos 2 pi", "m^2", "half turn", "jan 5", "mar 1 25", "3/1/25", "to ft and in", "to min and s")
         val random = Random(7)
         repeat(40_000) {
             val query = (0..random.nextInt(8)).joinToString(if (random.nextInt(4) == 0) "" else " ") { parts[random.nextInt(parts.size)] }
@@ -197,6 +199,43 @@ class CalcMathTest {
         check("log 10^3" to "3", "ln e^2" to "2", "round 2.5^2" to "6", "cos 2pi" to "1", "sin pi/2" to "1", "sqrt 16 / 2" to "2", "sqrt 9 + 1" to "4", "sin(pi)/2" to "0")
         check("feet in mile" to "5,280 ft", "days in month" to "30.436875 day", "cm in inches" to "2.54 cm", "Mbps in MBps" to "8 Mbps", "5 cm in inches" to "1.968503937 in")
         check("555-123-4567" to null, "1-800-555-0199" to null, "+62-812-3456-7890" to null, "0812-3456-7890" to null, "030/1234567" to null, "= 555-123-4567" to "-4,135", "555 - 123 - 4567" to "-4,135")
+    }
+    /** What the audit of the finished change found. */
+    @Test fun answersTheThirdAuditFoundWrong() {
+        fun check(vararg answers: Pair<String, String?>) = answers.forEach { (query, expected) -> assertEquals(query, expected, Calculator.evaluateSearch(query, clock)?.result) }
+        // The comma in the brackets is not the list's. This stopped the app while someone typed.
+        for (question in listOf("sum of max(1, 2) and 3", "average of (1, 2)", "median of gcd(12, 18), 4 and 5")) for (end in 1..question.length) ask(question.take(end))
+        check("average of max(1, 2)" to null, "sum of gcd(12, 18)" to null, "average of (1, 2" to null, "sum of max(1, 2) and 3" to "5", "average of 4, max(1, 2)" to "3")
+        // What follows the brackets of a function is not in them.
+        check("sqrt(16) m" to "4 m", "sqrt(16) m^2" to "4 m²", "cbrt(8) m^3" to "2 m³", "square root of (16) m^2" to "4 m²", "2*sqrt(9)m" to "6 m", "sqrt(16) m + 1 m" to "5 m", "sqrt(4) km to m" to "2,000 m", "ln(1) km + 5 km" to "5 km",
+            "sqrt(9)!" to "6", "exp(0)!" to "1", "sin(0)!" to "1", "abs(-5)!" to "120", "sqrt(100)%" to "0.1", "100 + sqrt(16)%" to "104", "floor(3.9)%" to "0.03", "ceil(2.1)%" to "0.03",
+            "sqrt(16 m^2)" to "4 m", "sqrt 16 m^2" to "4 m", "sin(30) deg" to "0.5", "sin(30)°" to "0.5", "sin(30 deg)" to "0.5", "sqrt(9)^2" to "9", "sqrt(9) + 1" to "4", "round(2.567, 1) km" to "2.6 km")
+        // A function, or a unit?
+        check("2 sec(0)" to "2", "10 + 2 sec(0)" to "12", "10 m * sec(0)" to "10 m", "10 m * sec(pi)" to "-10 m", "2 min(5)" to "10", "10 + 2 min(5)" to "20", "2 min(3, 5)" to "6", "2 max(3, 5)" to "10",
+            "3 min (2)" to "6 min", "2 sec (3) + 1 sec" to "7 s", "min (3, 5)" to "3", "5 sec + 5 sec" to "10 s", "5 min + 10 sec" to "310 s", "10 m / sec" to "10 m/s", "3 min * 2" to "6 min")
+        // A unit after a constant stays.
+        check("cos 2 pi deg" to "0.9939931166", "sin 1 half turn" to "0", "sin 90 half deg" to "0.7071067812", "sqrt 4 pi m^2" to "3.544907702 m", "abs 2 pi m" to "6.283185307 m", "round 2 pi m" to "6 m", "cos 2pi" to "1")
+        // Amounts too small for two units.
+        check("1e-10 in to ft and in" to "1e-10 in", "-1e-10 in to ft and in" to "-1e-10 in", "3 s to millennia and s" to "3 s", "-3 s to millennia and s" to "-3 s", "0.4 s to min and s" to "0.4 s", "0 s to min and s" to "0 s", "24 in to ft and in" to "2 ft")
+        // A year of two digits is a year too.
+        check("jan 5 to mar 1 25" to "55 days", "mar 1 25 - jan 5" to "55 days", "jan 5 to 3/1/25" to "55 days", "jan 5 to 1.3.25" to "55 days", "jan 5 25 to mar 1" to "55 days")
+        check("sep 1 to apr 1" to "212 days", "nov 30 to jun 1" to "183 days", "apr 1 to sep 1" to "153 days")
+        check("0x10000000000000000" to null, "0x10000000000000000 + 1" to null, "0xffffffffffffffff" to "18,446,744,073,709,551,615", "0x000000000000000001f" to "31", "0b${"1".repeat(65)}" to null)
+        check("log(1,234)" to "3.09131516", "log(2,500)" to "3.397940009", "log(8,2)" to "3", "log(100, 10)" to "2")
+        // A function counts as its value, whatever stands around it.
+        for ((function, value) in listOf("sqrt(16)" to 4, "cbrt(8)" to 2, "abs(-5)" to 5, "sec(0)" to 1, "min(3, 5)" to 3, "log(1,000)" to 3, "square root of (16)" to 4))
+            for (before in listOf("2 ", "10 + ", "10 m * ", "100 / ", "20% of ")) for (after in listOf("", " m", " m^2", "!", "%", "^2", " pi", "(2)", " sec", " m + 1 m"))
+                assertEquals("$before$function$after", ask("$before($value)$after")?.result, ask("$before$function$after")?.result)
+        // How a fraction is read does not depend on the words after it.
+        check("10 / 2/5" to "1", "10 / 2/5 as %" to "100%", "10 / 2/5 as hex" to "0x1", "10 / 2/5 in hex" to "0x1", "10 / 2/5 in binary" to "0b1", "10 / 1/2 as %" to "500%", "9 ^ 1/2" to "4.5", "9 ^ 1/2 as fraction" to "9/2", "4 ^ 3/2 in binary" to "0b100000",
+            "1/2 in to mm" to "12.7 mm", "1/2 in in mm" to "12.7 mm", "1/2 in + 3/4 in" to "1.25 in", "5 3/4 in to cm" to "14.605 cm", "6 2/5 as %" to "640%", "20 - 1 1/2 as fraction" to "37/2")
+        check("12 % (3 + 2) % 2" to "0", "100 % (7) % 3" to "2", "50 % (3 + 2) % 3" to "0", "12 % 5 % 2" to "0", "12 % -5" to "2", "12 % (-5)" to "2", "12 % sqrt(25)" to "2", "12% -5" to "-4.88", "12 % - 5" to "-4.88", "10 % (2 + 1)%" to "0.003", "20 % of 50" to "10", "50 % off 20" to "10")
+        check("sum(1,000,2, 3)" to null, "sum(1,000, 2,000,3,000)" to null, "sum(1,234,5, 6)" to null, "sum(5,10, 20)" to "35", "sum(1,000, 2,000)" to "3,000", "sum(1, 05)" to "6")
+        check("9.007199254740993e15 to hex" to null, "9007199254740993e0 to hex" to null, "9007199254740992.0 to hex" to "0x20000000000000", "0e99999999999999999 + 1" to "1", "1.5e3 to hex" to "0x5DC")
+        assertEquals("1", ask("(".repeat(31) + "1" + ")".repeat(31) + "*1")?.result)
+        check("10 m / s + 5 s" to null, "10 m/s + 5 s" to null, "1h 30m + 45m" to "135 min")
+        assertEquals("Nuuk", CalcZones.label(ZoneId.of("America/Godthab")))
+        assertNotNull(ask("time in greenland"))
     }
     @Test fun aSpanTakesItsYearFromItsOtherSide() {
         fun check(vararg answers: Pair<String, String?>) = answers.forEach { (query, expected) -> assertEquals(query, expected, Calculator.evaluateSearch(query, clock)?.result) }
