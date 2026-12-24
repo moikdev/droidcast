@@ -102,7 +102,7 @@
     <string name="launcher_configure_keyboard_shortcuts">配置键盘快捷键</string>
     <string name="launcher_manage_keyboard_service">管理键盘服务</string>
     <string name="launcher_your_data_stays_on_your_device_unless_you">除非由你发送，否则数据只保留在设备上</string>
-    <string name="launcher_no_account_analytics_or_background_clipboard">没有帐户、分析或后台剪贴板监控。你的内容保留在本地。如果你设置了 AI，聊天消息和执行操作的文本会发送给你选择的提供商。商店搜索和下载会连接 Raycast；扩展在运行时可能会发出 HTTPS 请求。文件仅限于你选取的文稿和各扩展自己的数据文件夹。</string>
+    <string name="launcher_no_account_analytics_or_background_clipboard">没有帐户、分析或后台剪贴板监控。你的内容保留在本地。货币换算会从 Frankfurter 和 CoinLore 获取汇率，它们不会看到你输入的内容。如果你设置了 AI，聊天消息和执行操作的文本会发送给你选择的提供商。商店搜索和下载会连接 Raycast；扩展在运行时可能会发出 HTTPS 请求。文件仅限于你选取的文稿和各扩展自己的数据文件夹。</string>
     <string name="launcher_raycast_store_extensions_run_with_a_subset">Raycast Store 扩展基于 Raycast API 的一部分运行。OAuth 登录会打开浏览器。桌面自动化和 Mac 原生辅助程序不可用。扩展无法使用你的 AI 提供商。</string>
     <string name="launcher_application_list_refreshed">已刷新 App 列表</string>
     <string name="launcher_refresh_installed_apps">刷新已安装的 App</string>

@@ -70,7 +70,7 @@
     <string name="settings_manage_search_folders">Управлять папками поиска</string>
     <string name="settings_export_collections_or_inspect_an_import">Экспорт коллекций или просмотр импорта.</string>
     <string name="settings_open_backup_and_restore">Открыть резервную копию и восстановление</string>
-    <string name="settings_collections_and_folder_indexes_stay_on_this">Коллекции и индексы папок остаются на этом устройстве. Если настроить ИИ, сообщения отправляются вашему провайдеру. Запросы Store идут в Raycast, а работающие расширения могут отправлять запросы HTTPS. Без учётной записи и аналитики.</string>
+    <string name="settings_collections_and_folder_indexes_stay_on_this">Коллекции и индексы папок остаются на этом устройстве. Курсы для пересчёта валют берутся у Frankfurter и CoinLore, которые никогда не видят введённый текст. Если настроить ИИ, сообщения отправляются вашему провайдеру. Запросы Store идут в Raycast, а работающие расширения могут отправлять запросы HTTPS. Без учётной записи и аналитики.</string>
     <string name="settings_paste_into_apps">Вставка в приложения</string>
     <string name="settings_paste_into_the_app_behind_droidcast">Вставлять в приложение позади Droidcast</string>
     <string name="settings_enter_or_a_tap_on_a_snippet_clip_or_emoji">Enter или касание сниппета, клипа или эмодзи закрывает Droidcast, находит выбранное текстовое поле в приложении позади и вставляет туда. Текст остаётся и в буфере обмена. Чтобы только скопировать, нажмите в списке Ctrl + Enter. Расширение может вставлять, когда вы выбираете его действие. Иначе оно должно спросить.</string>

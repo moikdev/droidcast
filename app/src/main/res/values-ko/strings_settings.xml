@@ -70,7 +70,7 @@
     <string name="settings_manage_search_folders">검색 폴더 관리</string>
     <string name="settings_export_collections_or_inspect_an_import">모음을 내보내거나 가져올 내용을 확인하세요.</string>
     <string name="settings_open_backup_and_restore">백업 및 복원 열기</string>
-    <string name="settings_collections_and_folder_indexes_stay_on_this">모음과 폴더 색인은 이 기기에 남습니다. AI를 설정하면 메시지가 제공자에게 전송됩니다. 스토어 요청은 Raycast에 연결하며, 실행 중인 확장 프로그램은 HTTPS 요청을 보낼 수 있습니다. 계정이나 분석은 없습니다.</string>
+    <string name="settings_collections_and_folder_indexes_stay_on_this">모음과 폴더 색인은 이 기기에 남습니다. 통화 변환은 Frankfurter와 CoinLore에서 환율을 가져오며, 입력한 내용은 전송되지 않습니다. AI를 설정하면 메시지가 제공자에게 전송됩니다. 스토어 요청은 Raycast에 연결하며, 실행 중인 확장 프로그램은 HTTPS 요청을 보낼 수 있습니다. 계정이나 분석은 없습니다.</string>
     <string name="settings_paste_into_apps">앱에 붙여넣기</string>
     <string name="settings_paste_into_the_app_behind_droidcast">Droidcast 뒤의 앱에 붙여넣기</string>
     <string name="settings_enter_or_a_tap_on_a_snippet_clip_or_emoji">스니펫, 클립, 이모티콘에서 Enter를 누르거나 탭하면 Droidcast가 닫히고 뒤에 있는 앱에서 선택된 텍스트 필드를 찾아 붙여넣습니다. 텍스트는 클립보드에도 남습니다. 붙여넣지 않고 복사하려면 목록에서 Ctrl + Enter를 누르세요. 확장 프로그램은 해당 동작을 선택했을 때만 붙여넣을 수 있고, 그 외에는 확인해야 합니다.</string>
