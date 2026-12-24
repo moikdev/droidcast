@@ -10,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -136,14 +137,15 @@ internal class AiSearchLog {
 internal fun AiChatOptions(ai: Ai, config: AiConfig) {
     val offered = AiSearch.offered(config)
     if (!offered) { if (ai.chat.messages.isNotEmpty()) AiChatCaption(ai, config); return }
-    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        AiChip(if (ai.searching) "Web search: on" else "Web search: off", ai.searching, "ai-search-toggle") { ai.searchWeb(!ai.searching) }
-        Column(Modifier.weight(1f)) {
-            if (ai.chat.messages.isNotEmpty()) AiChatCaption(ai, config)
-            if (ai.searching) Text("${config.provider.label} can send words from this chat to a web search.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary,
-                modifier = Modifier.testTag("ai-search-note").semantics { liveRegion = LiveRegionMode.Polite })
-        }
+    @Composable fun Toggle() = AiChip(if (ai.searching) "Web search: on" else "Web search: off", ai.searching, "ai-search-toggle") { ai.searchWeb(!ai.searching) }
+    @Composable fun Details() {
+        if (ai.chat.messages.isNotEmpty()) AiChatCaption(ai, config)
+        if (ai.searching) Text("${config.provider.label} can send words from this chat to a web search.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary,
+            modifier = Modifier.testTag("ai-search-note").semantics { liveRegion = LiveRegionMode.Polite })
     }
+    // Large text needs the whole width.
+    if (LocalDensity.current.fontScale >= 1.3f) Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) { Toggle(); Details() }
+    else Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { Toggle(); Column(Modifier.weight(1f)) { Details() } }
 }
 
 @Composable
