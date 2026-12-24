@@ -50,6 +50,33 @@ class CalendarModelTest {
             "https://zoom.us/j/" + "1".repeat(3000)).forEach { assertNull(it, MeetingLink.detect(it)) }
     }
 
+    @Test fun otherPagesOfAMeetingServiceAreNotMeetings() {
+        listOf("https://help.webex.com/en-us/article/abc", "https://www.webex.com/downloads.html", "https://acme.webex.com/acme/globalcallin.php?MTID=m1", "https://www.webex.com/video-conferencing",
+            "https://meet.jit.si/static/dialInInfo.html?room=DailyStandup", "https://whereby.com/information/pricing", "https://www.whereby.com/pricing",
+            "https://chime.aws/dialinnumbers/", "https://chime.aws/download", "https://www.gotomeeting.com/features", "https://global.gotomeeting.com/install/123456789",
+            "https://bluejeans.com/downloads", "https://join.skype.com/bot/1", "https://meet.google.com/new", "https://meet.google.com/landing",
+            "https://zoom.us/j", "https://support.zoom.us/hc/en-us", "https://teams.microsoft.com/meet").forEach { assertNull(it, MeetingLink.detect(it)) }
+        listOf("https://acme.webex.com/meet/ada", "https://acme.webex.com/join/ada", "https://acme.webex.com/acme/m.php?MTID=m1", "https://acme.webex.com/m/3f1c",
+            "https://acme.webex.com/wbxmjs/joinservice/sites/acme/meeting/download/3f1c", "https://acme.whereby.com/standup", "https://chime.aws/ada", "https://www.gotomeet.me/Ada",
+            "https://bluejeans.com/123456/9999", "https://8x8.vc/acme/standup", "https://zoom.us/my/ada", "https://acme.zoom.us/s/42").forEach { assertNotNull(it, MeetingLink.detect(it)) }
+        val invite = "Need help? https://help.webex.com/contact Join: https://acme.webex.com/acme/j.php?MTID=m1"
+        assertEquals("https://acme.webex.com/acme/j.php?MTID=m1", MeetingLink.detect(invite)?.url)
+    }
+
+    @Test fun aLinkCutByTheReadingLimitIsNotOffered() {
+        val link = "https://zoom.us/j/8901234567"
+        fun at(end: Int) = "x".repeat(32_768 - end - 1) + " " + link + " after"
+        assertNull(MeetingLink.detect(at(link.length - 4))); assertNull("Only the end is unread", MeetingLink.detect(at(link.length)))
+        assertEquals(link, MeetingLink.detect(at(link.length + 1))?.url)
+        assertEquals("A field that simply ends with its link is whole", link, MeetingLink.detect(link)?.url)
+    }
+
+    @Test fun aHugeLocationIsShortened() {
+        val location = MeetingDetails("Room 4 ".repeat(100_000), null, emptyList(), false).location!!
+        assertEquals(MeetingDetails.MAX_LOCATION + 1, location.length); assertTrue(location.endsWith("…"))
+        assertEquals("Room 4", MeetingDetails(" Room 4 ", null, emptyList(), false).location)
+    }
+
     @Test fun findsTheMeetingInsideInviteText() {
         val url = "https://whereby.com/acme"
         listOf("Dial in ($url).", "<a href=\"$url\">join</a>", "one\r\n$url\r\ntwo", "Join &lt;$url&gt;", "Help https://example.com/a or $url!")

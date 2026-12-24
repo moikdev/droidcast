@@ -34,13 +34,13 @@ Events are read while the palette is on screen: when it appears and once a minut
 
 ## Meeting links
 
-Droidcast reads the location, then the notes, and offers **Join** only for an `https` link on a service Tinycast recognizes: Zoom, Google Meet, Microsoft Teams, Webex, Jitsi, Whereby, Amazon Chime, GoTo Meeting, BlueJeans, Skype and Yandex Telemost. The host must be that service or a subdomain of it, without a user name or an unusual port, and the path must look like a meeting. `zoom.us/download` and `zoom.us.example.com` are not offered. Android opens the link in the service's app or your browser.
+Droidcast reads the location, then the notes, and offers **Join** only for an `https` link on a service Tinycast recognizes: Zoom, Google Meet, Microsoft Teams, Webex, Jitsi, Whereby, Amazon Chime, GoTo Meeting, BlueJeans, Skype and Yandex Telemost. The host must be that service or a subdomain of it, without a user name or an unusual port, and the path must look like a meeting. `zoom.us/download`, `zoom.us.example.com`, `help.webex.com` and pages with dial-in numbers are not offered. A meeting address in a form Droidcast doesn't know is not offered either; open the event in your calendar app instead. Android opens the link in the service's app or your browser.
 
 ## Limits
 
 - Some calendar apps do not share a meeting link with other apps. If it is not in the location or notes, Droidcast cannot find it.
 - Changes made elsewhere appear within a minute while the palette stays open.
-- One read covers 2,000 occurrences.
+- One read covers 2,000 occurrences. Meeting links are looked for in the first 32,768 characters of the location and of the notes. The page shows up to 2,000 characters of the location and 20,000 of the notes.
 
 ## Not implemented
 

@@ -25,13 +25,23 @@ internal data class MeetingLink(val provider: Provider, val url: String) {
         SKYPE("Skype", "join.skype.com"),
         TELEMOST("Yandex Telemost", "telemost.yandex.ru", "telemost.yandex.com", "telemost.360.yandex.ru");
 
-        /** A meeting's path, rather than a download page or a dial-in helper on the same host. */
-        fun admits(segments: List<String>): Boolean = when (this) {
-            ZOOM -> segments.any { it in setOf("j", "w", "s", "my") }
-            GOOGLE_MEET -> segments.size == 1 && segments[0] != "tel"
-            TEAMS -> "meetup-join" in segments || "meet" in segments
-            TELEMOST -> segments.size > 1 && segments[0] == "j"
-            else -> segments.isNotEmpty()
+        /** A meeting's path, rather than a help, download or dial-in page on the same service. Invites often list those too. */
+        fun admits(host: String, segments: List<String>): Boolean {
+            val first = segments.firstOrNull() ?: return false
+            return when (this) {
+                ZOOM -> segments.dropLast(1).any { it in setOf("j", "w", "s", "my") }
+                GOOGLE_MEET -> segments.size == 1 && first !in setOf("tel", "new", "landing", "about")
+                TEAMS -> segments.dropLast(1).any { it == "meetup-join" || it == "meet" }
+                WEBEX -> segments.last() in setOf("j.php", "m.php", "e.php", "g.php", "default.do") ||
+                    segments.dropLast(1).any { it in setOf("meet", "join", "m", "joinservice", "meeting") }
+                JITSI -> first != "static"
+                WHEREBY -> host != "www.whereby.com" && first !in setOf("information", "blog", "user", "org")
+                CHIME -> first !in setOf("download", "downloads", "dialinnumbers")
+                GOTO -> host.endsWith("gotomeet.me") || segments.dropLast(1).any { it in setOf("join", "meeting", "meet") }
+                BLUEJEANS -> first.all(Char::isDigit) || first == "a2m"
+                SKYPE -> first != "bot"
+                TELEMOST -> segments.size > 1 && first == "j"
+            }
         }
     }
 
@@ -42,7 +52,11 @@ internal data class MeetingLink(val provider: Provider, val url: String) {
 
         /** The first link to a known meeting service. Any other link is ignored, never offered as a call. */
         fun detect(vararg fields: String?): MeetingLink? = fields.asSequence().filterNotNull()
-            .flatMap { candidate.findAll(it.take(MAX_FIELD)) }
+            .flatMap { field ->
+                val text = field.take(MAX_FIELD)
+                // A link cut off by the limit could still look like a meeting, but a different one.
+                candidate.findAll(text).filter { text.length == field.length || it.range.last < text.lastIndex }
+            }
             // Descriptions stored as HTML escape the characters that would otherwise end a link.
             .map { it.value.split("&lt;", "&gt;", "&quot;", "&nbsp;", limit = 2)[0].replace("&amp;", "&") }
             .firstNotNullOfOrNull { classify(it.trimEnd('.', ',', ';', ':', ')', ']', '}', '!', '?')) }
@@ -55,7 +69,7 @@ internal data class MeetingLink(val provider: Provider, val url: String) {
             if (!uri.scheme.equals("https", true) || uri.rawUserInfo != null || uri.port !in setOf(-1, 443)) return null
             val provider = Provider.entries.firstOrNull { it.hosts.any { known -> host == known || host.endsWith(".$known") } } ?: return null
             val segments = uri.rawPath.orEmpty().split('/').filter(String::isNotEmpty).map { it.lowercase(Locale.ROOT) }
-            return if (provider.admits(segments)) MeetingLink(provider, url) else null
+            return if (provider.admits(host, segments)) MeetingLink(provider, url) else null
         }
     }
 }
@@ -207,13 +221,15 @@ internal class MeetingText(private val zone: ZoneId, locale: Locale, time: Strin
 internal class MeetingGuest(val name: String, val response: String, val organizer: Boolean)
 
 internal class MeetingDetails(location: String?, notes: String?, guests: List<MeetingGuest>, val repeats: Boolean) {
-    val location = location?.trim()?.ifEmpty { null }
+    val location = location?.trim()?.let { if (it.length > MAX_LOCATION) it.take(MAX_LOCATION) + "…" else it }?.ifEmpty { null }
     val notesCut = notes != null && notes.length > MAX_NOTES
     val notes = notes?.let { plainText(it.take(MAX_NOTES)) }
     val guests = guests.sortedByDescending { it.organizer }
 
     companion object {
         const val MAX_NOTES = 20_000
+        /** Anyone who sends an invitation writes this, and both the page and the clipboard take it whole. */
+        const val MAX_LOCATION = 2_000
         private val tag = Regex("</?(?:a|b|i|u|p|br|div|span|strong|em|ul|ol|li)\\b[^<>]*>", RegexOption.IGNORE_CASE)
         private val lineEnd = Regex("<br\\s*/?>|</(?:p|div|li)>", RegexOption.IGNORE_CASE)
         private val bullet = Regex("<li\\b[^<>]*>", RegexOption.IGNORE_CASE)
