@@ -57,6 +57,7 @@ class NoteEditingTest {
             "***«both»***" to "*«both»*", "«a\nb»" to null, "|" to "**|**", "# T\n|" to "# T\n**|**", "```\nco|de\n```" to null)
         assertNull("A table cell", NoteEditing(NoteSyntax.parse("a | b\n--- | ---\nc | d")).plan(bold, NoteSpan(17, 17)))
         check(italic, "say wo|rd now" to "say _wo|rd_ now", "***«both»***" to "**«both»**")
+        check(bold, "नमस्ते हिन्दी| है" to "नमस्ते **हिन्दी|** है", "हि|न्दी" to "**हि|न्दी**", "cafe\u0301|" to "**cafe\u0301|**", "𠮷野|家" to "**𠮷野|家**", "a ❤\uFE0F|" to "a ❤\uFE0F**|**", "👍🏽|x" to "👍🏽**|x**")
         check(code, "«a`b»" to "`` «a`b» ``"); check(strike, "«gone»" to "~~«gone»~~")
     }
 

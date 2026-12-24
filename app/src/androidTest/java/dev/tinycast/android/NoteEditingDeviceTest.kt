@@ -210,6 +210,9 @@ class NoteEditingDeviceTest {
             ui { other.setSelection(0); other.text.insert(0, "zero ") }; assertEquals("zero onex|", marked())
             ui { field.text.replace(0, 4, "0"); other.text.append("!") }
             assertEquals("0 onex!", text()); assertEquals("0 onex!", ui { other.text.toString() })
+            // Each window has a cursor of its own, and a button works at the one of its window.
+            ui { field.setSelection(1); other.setSelection(5) }
+            tool("bold"); assertEquals("**0|** onex!", marked()); ui { field.undo() }; assertEquals("0|", marked().take(2))
             ui { store.noteDrafts.flush() }; assertEquals("0 onex!", store.notes.single { it.id == key }.body)
         } finally { ui { (other.parent as android.view.ViewGroup).removeView(other) } }
     }
