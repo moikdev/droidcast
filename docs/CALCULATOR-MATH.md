@@ -65,7 +65,7 @@ Also different, outside those counts:
 ## Not implemented
 
 - Money in a longer sum. [Currency and crypto](CALCULATOR-COLORS-RATES.md) convert one amount, and loans and tips take plain numbers, not `$`.
-- Chinese holidays, calculator history, and decimal commas. A comma groups thousands, as in `1,234,567` and `12,34,567`, or separates a list. `1,5 + 2` has no answer. `1,234` always means one thousand two hundred thirty-four, so in a list write `100, 200` with a space.
+- Chinese holidays and decimal commas. A comma groups thousands, as in `1,234,567` and `12,34,567`, or separates a list. `1,5 + 2` has no answer. `1,234` always means one thousand two hundred thirty-four, so in a list write `100, 200` with a space.
 - Questions in languages other than English.
 
 ## Limits
