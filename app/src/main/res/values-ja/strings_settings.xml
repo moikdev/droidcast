@@ -70,7 +70,7 @@
     <string name="settings_manage_search_folders">検索フォルダを管理</string>
     <string name="settings_export_collections_or_inspect_an_import">コレクションを書き出す、または読み込む内容を確認します。</string>
     <string name="settings_open_backup_and_restore">バックアップと復元を開く</string>
-    <string name="settings_collections_and_folder_indexes_stay_on_this">コレクションとフォルダのインデックスはこのデバイスに残ります。AIを設定した場合、メッセージはプロバイダに送信されます。ストアへの要求はRaycastに接続し、実行中の拡張機能はHTTPSリクエストを送ることがあります。アカウントや解析はありません。</string>
+    <string name="settings_collections_and_folder_indexes_stay_on_this">コレクションとフォルダのインデックスはこのデバイスに残ります。通貨の換算ではFrankfurterとCoinLoreからレートを取得しますが、入力した内容が送られることはありません。AIを設定した場合、メッセージはプロバイダに送信されます。ストアへの要求はRaycastに接続し、実行中の拡張機能はHTTPSリクエストを送ることがあります。アカウントや解析はありません。</string>
     <string name="settings_paste_into_apps">アプリにペースト</string>
     <string name="settings_paste_into_the_app_behind_droidcast">Droidcastの背後のアプリにペースト</string>
     <string name="settings_enter_or_a_tap_on_a_snippet_clip_or_emoji">スニペット、クリップ、絵文字でEnterを押すかタップすると、Droidcastが閉じ、背後のアプリで選択中のテキスト欄にペーストします。テキストはクリップボードにも残ります。コピーだけするには、一覧でCtrl + Enterを押します。拡張機能は、そのアクションを選んだときにペーストできます。それ以外では確認が必要です。</string>

@@ -80,7 +80,7 @@ internal fun LeadCard(command: Command, query: String, rates: ExchangeRates, act
     when (command.icon) {
         LeadCards.COLOR -> {
             val color = ColorValue.parse(command.subtitle) ?: return // The payload is already rounded to 8 bits.
-            Row(Modifier.leadCard(active, run, actions, tr(R.string.launcher_color, command.payload)), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+            Row(Modifier.leadCard(active, run, actions, tr(R.string.launcher_color, color.formats.joinToString())), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
                 Swatch(color)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(command.title, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold)
