@@ -36,7 +36,7 @@ Each action is a palette command. It works with search, aliases, pins, usage ran
 
 Nothing is requested until you run the action. Then Droidcast explains the access and opens Android's page for it. If the access is refused or removed later, the same explanation comes back.
 
-- **Lock screen and Power menu** use the service that [Search app actions](MENU-SEARCH.md) uses. That service can read the screen, and does so only for Search app actions. These two actions make one request to Android and read nothing.
+- **Lock screen and Power menu** use the service that [Search app actions](MENU-SEARCH.md) uses. That service can read the screen, and does so only for Search app actions and, if you turned it on, for [pasting](PASTE-INTO-APP.md). These two actions make one request to Android and read nothing.
 - **Toggle Do Not Disturb** uses Android's Do Not Disturb access, which newer versions call Modes access. It keeps your exceptions. Since Android 15 an app can end only the Do Not Disturb it started itself. If something else turned it on, Droidcast says that it is still on.
 - **Dismiss notifications** needs notification access for **Droidcast dismiss notifications**. The access of the Now Playing card is separate, and neither turns the other on. Android grants this access only together with reading notifications. To keep that small, Droidcast disconnects as soon as Android connects it. It reconnects only while the command runs, checks whether each notification can be cleared, clears them and disconnects. It does not look at their text, and saves, logs and sends nothing. Android's notification access also includes Do Not Disturb access.
 
