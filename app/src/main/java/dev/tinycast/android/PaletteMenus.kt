@@ -339,7 +339,7 @@ internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, 
  * callback above the platform's, so it has to give that press back. True when it hid the keyboard;
  * false for another window's keyboard, which this one cannot hide, so Back still leaves the route.
  */
-internal fun View.hideVisibleIme(): Boolean = rootImeVisible() == true &&
+internal fun View.hideVisibleIme(): Boolean = hasWindowFocus() && rootImeVisible() == true &&
     context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
 
 private fun View.rootImeVisible(): Boolean? =
