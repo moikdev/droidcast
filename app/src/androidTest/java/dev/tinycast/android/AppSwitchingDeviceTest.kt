@@ -123,6 +123,19 @@ class AppSwitchingDeviceTest {
         compose.onNodeWithText("Usage access is off").assertIsDisplayed()
     }
 
+    @Test fun aListThatArrivesLateDoesNotCloseWhatWasOpenedMeanwhile() {
+        usageAccess("allow")
+        listOf(store.command(AppActions.RECENT)!!, store.command("app:$clock")!!.copy(id = "app-beside")).forEach { command ->
+            compose.runOnUiThread { store.reset(); compose.activity.execute(command); store.editing = null; store.dialog = "note" }
+            compose.onNodeWithTag("editor-title").performTextInput("Half typed")
+            Thread.sleep(3_000); compose.waitForIdle()
+            assertEquals("note", store.dialog); assertNull(store.shownAppView)
+            compose.onNodeWithTag("editor-title").assertTextContains("Half typed")
+        }
+        compose.runOnUiThread { store.reset(); compose.activity.execute(store.command(AppActions.RECENT)!!) }
+        compose.waitUntil(10_000) { store.shownAppView != null }
+    }
+
     @Test fun systemScreensOpenForTheChosenApp() {
         val entry = store.command("app:$clock")!!
         val labels = AppActions.forApp(compose.activity, entry).map { it.label }

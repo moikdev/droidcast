@@ -9,7 +9,7 @@ What Droidcast can do with other Android apps and their windows, and what Androi
 - **Restart from first screen** closes the app's open screens and starts it again. Its process may keep running, and anything unsaved in those screens can be lost.
 - **App info**, **Notification settings** and **Uninstall…** open Android's own screens. Android asks before it removes an app. Uninstall is not offered for apps that are part of the system.
 - **Show app shortcuts** lists the shortcuts an app publishes and runs the one you choose. Android shares these only with the Home app and the selected digital assistant, so Droidcast must be your assistant. Otherwise it explains this and links to the setting.
-- **Recently used apps** lists apps used in the last 7 days, newest first. It needs Android's usage access, which is off until you turn it on. The times are read when you open the list and are not saved or sent. With access on, recently used apps also come first in the list of apps to open beside.
+- **Recently used apps** lists apps used in the last 7 days, newest first. It needs Android's usage access, which is off until you turn it on. With access on, recently used apps also come first in the list of apps to open beside. The times are read only when you open one of these two lists, and are not saved or sent.
 - **Show Home screen** leaves every app open and goes to Home.
 - Apps in a work profile appear with Android's own label, such as "Work Contacts", and open in that profile. Their notification settings and uninstall are on their app info page.
 
@@ -53,7 +53,7 @@ All 39 commands in Tinycast's `WindowCommand.swift` were checked.
 
 ## Evidence
 
-Captured on Android 16 (API 36) tablet emulators from commit `52991c01`. The phone images use the same emulators at 1080×2340. The *before* image is from `e29e0681`, and the work-profile image is from the earlier commit `5ef09842`. Usage access, the assistant role and the work profile were set up with test commands.
+Captured on Android 16 (API 36) tablet emulators from commit `52991c01`. The phone images use the same emulators at 1080×2340. The *before* image is from `e29e0681`, and the work-profile image is from the earlier commit `5ef09842`. The usage-access images were taken again after their text was corrected. Usage access, the assistant role and the work profile were set up with test commands.
 
 | App actions before | App actions now |
 | --- | --- |

@@ -15,7 +15,7 @@ internal fun AppAccessDialog(dialog: String, run: (Command) -> Unit, close: () -
     val usage = dialog == "usage-access"
     val text = if (usage) listOf(
         "Android can tell Droidcast when you last used each app. Turn on usage access for Droidcast to see that list here.",
-        "Droidcast reads it only when you open the list. It is not saved or sent anywhere. You can turn access off in Android settings at any time.",
+        "Droidcast reads it only when you open that list, and when you choose an app to open beside another, to put recent apps first. It is not saved or sent anywhere. You can turn access off in Android settings at any time.",
         "The list shows recent use. Android does not tell apps what is running now.",
         "If the switch is blocked, open Droidcast app info, choose the menu at the top, then Allow restricted settings."
     ) else listOf(

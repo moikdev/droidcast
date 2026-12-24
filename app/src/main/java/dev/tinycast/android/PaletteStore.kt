@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -125,6 +126,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private var appsJob: Job? = null
+
     init {
         prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
         retryRecentDocumentCleanup()
@@ -134,7 +137,9 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     private val stopObservingApps = ProfileApps.observe(application, ::refreshApps)
 
     fun refreshApps() {
-        viewModelScope.launch {
+        // Android can report many changes in a row. An older, slower reading must not replace a newer one.
+        appsJob?.cancel()
+        appsJob = viewModelScope.launch {
             apps = withContext(Dispatchers.IO) {
                 val context = getApplication<Application>()
                 val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)

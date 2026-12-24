@@ -215,10 +215,17 @@ internal fun MainActivity.openApp(command: Command, flags: Int = 0) {
 private fun MainActivity.choosePair(command: Command) {
     val lowRam = getSystemService(ActivityManager::class.java).isLowRamDevice
     if (!AppActions.canPair(Build.VERSION.SDK_INT, lowRam)) { store.message = "Opening two apps side by side needs Android 12L or later on a device with split screen."; return }
-    lifecycleScope.launch {
-        val recent = if (RecentApps.allowed(this@choosePair)) withContext(Dispatchers.IO) { RecentApps.load(applicationContext, store.apps) } else emptyList()
-        store.showAppView(AppView("Open beside ${command.title}", AppActions.pairs(command, recent, store.apps), "No other apps to choose."))
+    showList {
+        val recent = if (RecentApps.allowed(this)) withContext(Dispatchers.IO) { RecentApps.load(applicationContext, store.apps) } else emptyList()
+        AppView("Open beside ${command.title}", AppActions.pairs(command, recent, store.apps), "No other apps to choose.")
     }
+}
+
+/** Shows a list once it is loaded, unless the user typed, opened something else or left meanwhile. */
+private fun MainActivity.showList(load: suspend () -> AppView) {
+    fun place() = listOf(store.query, store.category, store.dialog)
+    val asked = place()
+    lifecycleScope.launch { val view = load(); if (place() == asked) store.showAppView(view) }
 }
 
 private fun MainActivity.openPair(command: Command) {
@@ -259,9 +266,9 @@ internal fun MainActivity.resumeAppAccess() {
 
 private fun MainActivity.showRecentApps() {
     if (!RecentApps.allowed(this)) { store.dialog = "usage-access"; return }
-    lifecycleScope.launch {
+    showList {
         val recent = withContext(Dispatchers.IO) { RecentApps.load(applicationContext, store.apps) }
-        store.showAppView(AppView("Recently used", recent, "Android reports no app use in the last 7 days."))
+        AppView("Recently used", recent, "Android reports no app use in the last 7 days.")
     }
 }
 
@@ -271,12 +278,12 @@ private fun MainActivity.showAppShortcuts(command: Command) {
     val target = AppTarget.parse(command.payload)
     val user = ProfileApps.user(this, target) ?: return unavailable(command.title)
     val query = LauncherApps.ShortcutQuery().setPackage(target.packageName).setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC)
-    lifecycleScope.launch {
+    showList {
         val found = withContext(Dispatchers.IO) { runCatching { launcher.getShortcuts(query, user) }.getOrNull() }.orEmpty()
         val rows = found.filter { it.isEnabled }.sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank })).map {
             Command(AppActions.SHORTCUT + it.id, (it.longLabel ?: it.shortLabel ?: it.id).toString(), command.title, icon = "app", payload = command.payload)
         }
-        store.showAppView(AppView("${command.title} shortcuts", rows, "${command.title} publishes no shortcuts."))
+        AppView("${command.title} shortcuts", rows, "${command.title} publishes no shortcuts.")
     }
 }
 
