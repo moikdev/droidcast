@@ -30,24 +30,28 @@ internal object CalcForms {
     private val question = Regex("^(?:what is|what's|whats|how much is|calculate|compute|evaluate) ", RegexOption.IGNORE_CASE)
     /** `5pm + 20%` is an unfinished time and not a sum of picometers, which `5 pm to nm` still converts. */
     private val afternoon = Regex("(?<![\\d.])(?:1[0-2]|[1-9]) ?pm(?! +(?:to|in|as) )\\b", RegexOption.IGNORE_CASE)
+    /** `555-123-4567`, `1-800-555-0199`, `+62-812-3456-7890` and `0812-3456-7890`. */
+    private val phone = Regex("\\+?(?:\\d{1,3}-)?\\d{3}-\\d{3}-\\d{4}|\\+\\d{1,3}(?:-\\d{2,4}){2,4}|0\\d{1,4}(?:-\\d{3,4}){2}|0\\d{1,4}[-/]\\d{5,8}")
+    /** `25/12/2026 - 24/7/2026` and `12/25/26 - 7/24/26`: two dates in an order or with a year that is not read, and no divisions. */
+    private val slashes = Regex("\\d{1,2}/\\d{1,2}/(?:\\d{2}|(?:19|20)\\d{2}) ?[-−] ?\\d{1,2}/\\d{1,2}/(?:\\d{2}|(?:19|20)\\d{2})")
     private val times = Regex("\\s*×\\s*")
     /** `8207.7 hours`, but not a date. */
     private val counted = Regex("(-?\\d+(?:\\.\\d+)?)((?: [a-z]+)?)")
     // `2026-08-01 - 2026-07-24` is two dates, not five subtractions, and `3pm` is no length in picometers.
-    private val dated = Regex("\\d{4}-\\d{2}-\\d{2}|\\p{L}|\\d:\\d")
+    private val dated = Regex("\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}/(?:19|20)\\d{2}|\\p{L}|\\d:\\d")
 
     fun evaluate(input: String, clock: CalcClock?, explicit: Boolean): Calculation? {
         val source = input.trim()
         if (source.length > 256) return null
         val typed = source.removePrefix("=").replace('’', '\'').trim().split(spaces).joinToString(" ").trimEnd('?', ' ')
         val asked = typed.replace(question, "")
-        if (asked.isEmpty()) return null
+        if (asked.isEmpty() || (!explicit && phone.matches(asked))) return null
         // A lone word is a search, even when it names a moment.
         val moment = { text: String -> if (clock == null || (!explicit && ' ' !in text)) null else moment(text.lowercase(Locale.ROOT), clock, explicit) }
         val engine = CalcEngine(explicit, source, moment)
-        val sum = { attempt { engine.evaluate(asked) } }
-        val sums = clock == null || explicit || !afternoon.containsMatchIn(asked)
-        val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: if (sums) sum() else null else sum() ?: moment(typed)) ?: return null
+        val sums = clock == null || explicit || !(afternoon.containsMatchIn(asked) || slashes.matches(asked))
+        val sum = { if (sums) attempt { engine.evaluate(asked) } else null }
+        val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: sum() else sum() ?: moment(typed)) ?: return null
         val shown = StringBuilder(typed)
         for (at in engine.multiplications) shown[typed.length - asked.length + at] = '×'
         val question = if (engine.readsText) source.removePrefix("=").trim().trimEnd('?', ' ') else shown.replace(times, " × ").trimEnd()
