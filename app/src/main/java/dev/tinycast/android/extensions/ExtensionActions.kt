@@ -127,9 +127,14 @@ internal fun ExtensionActionMenu(state: ExtensionActionMenuState, scope: Extensi
     val path = reached.map { it.optString("id") }
     val entries = if (submenu == null) scope.entries else extensionActionEntries(submenu)
     val chords = extensionActionChords(entries, form, submenu != null).entries.reversed().associate { (chord, node) -> node to chord } // An action's own keys are the ones to show.
+    // A late update can put another item under an open menu. Its actions would then run on an item nobody chose, so the menu closes.
+    val subject = scope.rootId to scope.owner
+    val opened = remember(state.open) { subject }
+    val open = state.open && subject == opened
+    SideEffect { if (state.open && !open) state.close() }
     LaunchedEffect(state.open, path) { home = if (state.open) home ?: menus.restoreTarget else null }
     key(path) {
-        PaletteChoiceMenu(state.open, { if (path.isNotEmpty() && window.isWindowFocused) state.path = path.dropLast(1) else state.close() },
+        PaletteChoiceMenu(open, { if (path.isNotEmpty() && window.isWindowFocused) state.path = path.dropLast(1) else state.close() },
             entries.mapIndexed { index, entry ->
                 val node = entry.node; val props = node.props()
                 val name = props.optString("title", "Action")
