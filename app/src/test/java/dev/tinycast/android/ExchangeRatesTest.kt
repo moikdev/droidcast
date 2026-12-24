@@ -131,7 +131,7 @@ class ExchangeRatesTest {
     }
     @Test fun badRowsAreDroppedAndGoodOnesKept() {
         val today = LocalDate.of(2026, 12, 23)
-        val mixed = """[null,7,{"date":"2026-12-22","base":"USD","quote":"EUR","rate":"NaN"},{"date":"2026-12-22","base":"USD","quote":"WAT","rate":1},{"date":"2026-12-22","base":"USD","quote":"GBP","rate":0.8}]"""
+        val mixed = """[null,7,{"date":"2026-12-22","base":"USD","quote":"EUR","rate":"NaN"},{"date":"2026-12-22","base":"USD","quote":"WAT","rate":1},{"date":"2026-12-22","base":"USD","quote":"GBP","rate":0.8},{"date":"2026-12-22","base":"USD","quote":"USD","rate":999},{"date":"2026-12-22","base":"USD","quote":"SATS","rate":5}]"""
         assertEquals(setOf("GBP"), RateFeed.FIAT.parse(mixed, today).keys)
         val coins = """{"data":{"bitcoin":{"symbol":"BTC","prices":{"USD":null}},"dogecoin":{"symbol":"SCAM","prices":{"USD":"1"}},"solana":{"symbol":"SOL","prices":{"USD":"50"}},"monero":{"symbol":"XMR","prices":{"USD":"0"}}},"meta":{"synced_at":"2026-12-23T09:59:00Z"}}"""
         assertEquals(mapOf("SOL" to Quote(.02, today)), RateFeed.CRYPTO.parse(coins, today))
