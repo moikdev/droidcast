@@ -132,7 +132,7 @@
     <string name="widgets_next_notes">Próximas notas</string>
     <string name="widgets_previous_notes">Notas anteriores</string>
     <string name="widgets_set_up_ai_to_start_a_chat">Configure a IA para iniciar um chat</string>
-    <string name="widgets_set_up_ai">Configurar IA</string>
+    <string name="widgets_set_up_ai">Configurar a IA</string>
     <string name="widgets_ai_chat">Chat de IA</string>
     <string name="widgets_set_up_ai_to_start_a_chat_2">Configure a IA para iniciar um chat.</string>
     <string name="widgets_new_ai_chat">Novo chat de IA</string>
@@ -227,7 +227,7 @@
     <string name="widgets_play">Reproduzir</string>
     <string name="widgets_next_track">Próxima faixa</string>
     <string name="widgets_previous_track">Faixa anterior</string>
-    <string name="widgets_playing">Tocando</string>
+    <string name="widgets_playing">Reproduzindo</string>
     <string name="widgets_paused">Pausado</string>
     <string name="widgets_droidcast_needs_camera_access_to_show_the">O Droidcast precisa de acesso à câmera para mostrar a prévia. Ele usa a câmera apenas enquanto esta tela está aberta.</string>
     <string name="widgets_camera_access_is_off_for_droidcast_turn_it">O acesso à câmera está desativado para o Droidcast. Ative-o em Permissões, nas configurações do Android.</string>
@@ -276,7 +276,7 @@
     <string name="widgets_android_lets_an_app_lock_the_screen_only">O Android só deixa um app bloquear a tela por meio de um serviço de acessibilidade.</string>
     <string name="widgets_android_lets_an_app_open_the_power_menu_only">O Android só deixa um app abrir o menu de energia por meio de um serviço de acessibilidade. Reiniciar e desligar são opções desse menu. Nada acontece até você escolher uma.</string>
     <string name="widgets_droidcast_uses_droidcast_app_actions_the">O Droidcast usa “Ações de apps do Droidcast”, o serviço que “Buscar ações do app” também usa. Ele pode ler a tela, mas só faz isso quando você executa “Buscar ações do app”. Este comando não lê nada.</string>
-    <string name="widgets_in_android_settings_choose_droidcast_app">Nas configurações do Android, escolha “Ações de apps do Droidcast” e ative. Você pode desativar ali a qualquer momento. Se o botão estiver bloqueado, abra as informações do app Droidcast, escolha o menu no topo e depois “Permitir configurações restritas”.</string>
+    <string name="widgets_in_android_settings_choose_droidcast_app">Nas configurações do Android, escolha “Ações de apps do Droidcast” e ative o serviço. Você pode desativá-lo ali a qualquer momento. Se a chave estiver bloqueada, abra as informações do app Droidcast, escolha o menu na parte superior e depois “Permitir configurações restritas”.</string>
     <string name="widgets_set_volume">Definir volume</string>
     <string name="widgets_media_volume_is_now">O volume de mídia está em %1$s%% agora.</string>
     <string name="widgets_volume_0_to_100">Volume, de 0 a 100</string>

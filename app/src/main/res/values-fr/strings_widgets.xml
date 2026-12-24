@@ -227,7 +227,7 @@
     <string name="widgets_play">Lire</string>
     <string name="widgets_next_track">Piste suivante</string>
     <string name="widgets_previous_track">Piste précédente</string>
-    <string name="widgets_playing">En lecture</string>
+    <string name="widgets_playing">Lecture en cours</string>
     <string name="widgets_paused">En pause</string>
     <string name="widgets_droidcast_needs_camera_access_to_show_the">Droidcast a besoin de l’accès à l’appareil photo pour afficher l’aperçu. Il n’utilise l’appareil photo que lorsque cet écran est ouvert.</string>
     <string name="widgets_camera_access_is_off_for_droidcast_turn_it">L’accès à l’appareil photo est désactivé pour Droidcast. Activez-le sous Autorisations dans les paramètres Android.</string>
@@ -276,7 +276,7 @@
     <string name="widgets_android_lets_an_app_lock_the_screen_only">Android n’autorise une app à verrouiller l’écran que par un service d’accessibilité.</string>
     <string name="widgets_android_lets_an_app_open_the_power_menu_only">Android n’autorise une app à ouvrir le menu Marche/Arrêt que par un service d’accessibilité. Redémarrer et éteindre sont des choix de ce menu. Rien ne se passe tant que vous n’en choisissez pas un.</string>
     <string name="widgets_droidcast_uses_droidcast_app_actions_the">Droidcast utilise « Actions d’apps Droidcast », le service dont se sert aussi « Rechercher des actions de l’app ». Il peut lire l’écran, mais ne le fait que lorsque vous exécutez « Rechercher des actions de l’app ». Cette commande ne lit rien.</string>
-    <string name="widgets_in_android_settings_choose_droidcast_app">Dans les paramètres Android, choisissez « Actions d’apps Droidcast » et activez-le. Vous pouvez le désactiver au même endroit à tout moment. Si l’interrupteur est bloqué, ouvrez les infos sur l’app Droidcast, choisissez le menu en haut, puis « Autoriser les paramètres restreints ».</string>
+    <string name="widgets_in_android_settings_choose_droidcast_app">Dans les paramètres Android, choisissez « Actions d’apps Droidcast » et activez ce service. Vous pouvez l’y désactiver à tout moment. Si l’interrupteur est bloqué, ouvrez les infos de l’app Droidcast, choisissez le menu en haut, puis « Autoriser les paramètres restreints ».</string>
     <string name="widgets_set_volume">Régler le volume</string>
     <string name="widgets_media_volume_is_now">Le volume multimédia est actuellement à %1$s %%.</string>
     <string name="widgets_volume_0_to_100">Volume, de 0 à 100</string>

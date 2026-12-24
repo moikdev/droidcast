@@ -605,7 +605,7 @@
     <string name="calculator_use_up_to_16_different_keywords_per_emoji">Usa hasta 16 palabras clave distintas por emoji.</string>
     <string name="calculator_could_not_load_the_offline_catalog_reopen">No se pudo cargar el catálogo sin conexión. Vuelve a abrir Droidcast para intentarlo de nuevo.</string>
     <string name="calculator_select_the_text_again_to_start_a_new">Selecciona el texto otra vez para iniciar un nuevo reemplazo.</string>
-    <string name="calculator_select_text_in_an_editable_field_then_choose">Selecciona texto en un campo editable y elige «Reemplazar por emoji».</string>
+    <string name="calculator_select_text_in_an_editable_field_then_choose">Selecciona texto en un campo editable y elige “Reemplazar por emoji”.</string>
     <string name="calculator_this_selection_is_read_only_return_to_the">Esta selección es de solo lectura. Vuelve al editor para elegir texto editable.</string>
     <string name="calculator_return_to_editor">Volver al editor</string>
     <string name="calculator_replace_selection">Reemplazar selección</string>

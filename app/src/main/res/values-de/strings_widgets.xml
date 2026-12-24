@@ -73,7 +73,7 @@
     <string name="widgets_add_a_widget_below_to_start">Füge unten ein Widget hinzu, um zu beginnen.</string>
     <string name="widgets_off_your_layout_is_kept">Aus. Deine Anordnung bleibt erhalten.</string>
     <string name="widgets_type_in_search_to_hide_them">Tippe in die Suche, um sie auszublenden.</string>
-    <string name="widgets_undo">Widerrufen</string>
+    <string name="widgets_undo">Rückgängig</string>
     <string name="widgets_width_of">Breite von „%1$s“, %2$s</string>
     <string name="widgets_move_left">%1$s nach links bewegen</string>
     <string name="widgets_move_right">%1$s nach rechts bewegen</string>
@@ -216,11 +216,11 @@
     <string name="widgets_review_access">Zugriff prüfen</string>
     <string name="widgets_needs_access_tap_to_review">Zugriff erforderlich. Zum Prüfen tippen.</string>
     <string name="widgets_nothing_is_playing">Nichts wird wiedergegeben</string>
-    <string name="widgets_pause">Pausieren</string>
-    <string name="widgets_play">Wiedergeben</string>
+    <string name="widgets_pause">Pause</string>
+    <string name="widgets_play">Abspielen</string>
     <string name="widgets_next_track">Nächster Titel</string>
     <string name="widgets_previous_track">Vorheriger Titel</string>
-    <string name="widgets_playing">Wird wiedergegeben</string>
+    <string name="widgets_playing">Wiedergabe läuft</string>
     <string name="widgets_paused">Pausiert</string>
     <string name="widgets_droidcast_needs_camera_access_to_show_the">Droidcast braucht Kamerazugriff, um die Vorschau anzuzeigen. Die Kamera wird nur verwendet, solange diese Seite geöffnet ist.</string>
     <string name="widgets_camera_access_is_off_for_droidcast_turn_it">Der Kamerazugriff ist für Droidcast ausgeschaltet. Schalte ihn in den Android-Einstellungen unter „Berechtigungen“ ein.</string>
@@ -269,7 +269,7 @@
     <string name="widgets_android_lets_an_app_lock_the_screen_only">Android lässt eine App den Bildschirm nur über einen Bedienungshilfen-Dienst sperren.</string>
     <string name="widgets_android_lets_an_app_open_the_power_menu_only">Android lässt eine App das Ein/Aus-Menü nur über einen Bedienungshilfen-Dienst öffnen. Neustart und Ausschalten sind Optionen in diesem Menü. Es passiert nichts, bis du eine davon wählst.</string>
     <string name="widgets_droidcast_uses_droidcast_app_actions_the">Droidcast verwendet „Droidcast-App-Aktionen“, denselben Dienst wie „App-Aktionen durchsuchen“. Er kann den Bildschirm lesen, tut das aber nur, wenn du „App-Aktionen durchsuchen“ ausführst. Dieser Befehl liest nichts.</string>
-    <string name="widgets_in_android_settings_choose_droidcast_app">Wähle in den Android-Einstellungen „Droidcast-App-Aktionen“ und schalte den Dienst ein. Du kannst ihn dort jederzeit ausschalten. Wenn der Schalter gesperrt ist, öffne die App-Info zu Droidcast, wähle oben das Menü und dann „Eingeschränkte Einstellungen zulassen“.</string>
+    <string name="widgets_in_android_settings_choose_droidcast_app">Wähle in den Android-Einstellungen „Droidcast-App-Aktionen“ und schalte den Dienst ein. Dort kannst du ihn jederzeit ausschalten. Wenn der Schalter blockiert ist, öffne die App-Info von Droidcast, wähle das Menü oben und dann „Eingeschränkte Einstellungen zulassen“.</string>
     <string name="widgets_set_volume">Lautstärke festlegen</string>
     <string name="widgets_media_volume_is_now">Die Medienlautstärke ist jetzt bei %1$s %%.</string>
     <string name="widgets_volume_0_to_100">Lautstärke, 0 bis 100</string>

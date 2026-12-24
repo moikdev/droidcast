@@ -596,7 +596,7 @@
     <string name="calculator_select_text_in_an_editable_field_then_choose">편집할 수 있는 필드에서 텍스트를 선택한 다음 ‘이모티콘으로 대치’를 선택하세요.</string>
     <string name="calculator_this_selection_is_read_only_return_to_the">이 선택 항목은 읽기 전용입니다. 편집기로 돌아가 편집할 수 있는 텍스트를 선택하세요.</string>
     <string name="calculator_return_to_editor">편집기로 돌아가기</string>
-    <string name="calculator_replace_selection">선택 항목 대치</string>
+    <string name="calculator_replace_selection">선택 영역 대치</string>
     <string name="calculator_choose_another_emoji">다른 이모티콘 선택</string>
     <string name="calculator_search_emoji_or_symbols">이모티콘이나 기호 검색</string>
     <string name="calculator_loading_emoji">이모티콘 불러오는 중…</string>

@@ -596,7 +596,7 @@
     <string name="calculator_select_text_in_an_editable_field_then_choose">編集できるフィールドでテキストを選択し、「絵文字に置き換え」を選択してください。</string>
     <string name="calculator_this_selection_is_read_only_return_to_the">この選択範囲は読み取り専用です。エディタに戻り、編集できるテキストを選択してください。</string>
     <string name="calculator_return_to_editor">エディタに戻る</string>
-    <string name="calculator_replace_selection">選択範囲を置き換える</string>
+    <string name="calculator_replace_selection">選択範囲を置き換え</string>
     <string name="calculator_choose_another_emoji">別の絵文字を選択</string>
     <string name="calculator_search_emoji_or_symbols">絵文字または記号を検索</string>
     <string name="calculator_loading_emoji">絵文字を読み込み中…</string>

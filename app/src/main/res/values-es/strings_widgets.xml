@@ -85,7 +85,7 @@
     <string name="widgets_add">Añadir %1$s</string>
     <string name="widgets_replace">Reemplazar</string>
     <string name="widgets_add_in_place_of_another_widget">Añadir %1$s en lugar de otro widget</string>
-    <string name="widgets_with_a_keyboard_and_an_empty_search_press_on">Con un teclado y la búsqueda vacía, pulsa ↑ en el primer resultado para llegar a los widgets, ← y → para moverte, Enter para ejecutar uno y Ctrl+K para ver sus acciones. En pantalla táctil, toca para ejecutar y mantén pulsado para ver las acciones.\n\nLas copias de seguridad guardan la disposición y las ciudades de los relojes en «Fijados y alias». La ciudad del tiempo y «Ocultar títulos» se quedan en este dispositivo.</string>
+    <string name="widgets_with_a_keyboard_and_an_empty_search_press_on">Con un teclado y la búsqueda vacía, pulsa ↑ en el primer resultado para llegar a los widgets, ← y → para moverte, Enter para ejecutar uno y Ctrl+K para ver sus acciones. En pantalla táctil, toca para ejecutar y mantén pulsado para ver las acciones.\n\nLas copias de seguridad guardan la disposición y las ciudades de los relojes en “Fijados y alias”. La ciudad del tiempo y “Ocultar títulos” se quedan en este dispositivo.</string>
     <string name="widgets_move_up">Mover %1$s hacia arriba</string>
     <string name="widgets_move_down">Mover %1$s hacia abajo</string>
     <string name="widgets_remove_a_clock_to_add_another_droidcast">Elimina un reloj para añadir otro. Droidcast guarda hasta %1$s.</string>
@@ -132,7 +132,7 @@
     <string name="widgets_next_notes">Notas siguientes</string>
     <string name="widgets_previous_notes">Notas anteriores</string>
     <string name="widgets_set_up_ai_to_start_a_chat">Configura la IA para iniciar un chat</string>
-    <string name="widgets_set_up_ai">Configurar IA</string>
+    <string name="widgets_set_up_ai">Configurar la IA</string>
     <string name="widgets_ai_chat">Chat de IA</string>
     <string name="widgets_set_up_ai_to_start_a_chat_2">Configura la IA para iniciar un chat.</string>
     <string name="widgets_new_ai_chat">Nuevo chat de IA</string>
@@ -271,12 +271,12 @@
     <string name="widgets_droidcast_turns_do_not_disturb_on_or_off">Droidcast activa o desactiva No molestar solo cuando ejecutas este comando. Las personas y apps que permitas en Android seguirán pudiendo avisarte.</string>
     <string name="widgets_android_lets_an_app_dismiss_notifications">Android solo permite que una app descarte notificaciones si también puede leerlas. Es mucho acceso para un solo comando, así que déjalo desactivado si no lo necesitas.</string>
     <string name="widgets_droidcast_connects_only_while_this_command">Droidcast solo se conecta mientras se ejecuta este comando. Comprueba qué notificaciones se pueden descartar, las descarta y se desconecta. No mira lo que dicen, y no guarda, registra ni envía nada.</string>
-    <string name="widgets_the_same_access_also_covers_do_not_disturb">El mismo acceso también incluye No molestar. Droidcast solo lo cambia cuando ejecutas «Activar o desactivar No molestar».</string>
-    <string name="widgets_in_android_settings_choose_droidcast_dismiss">En los ajustes de Android, elige «Descartar notificaciones con Droidcast» y permítelo. Puedes desactivarlo allí en cualquier momento. Si el interruptor está bloqueado, abre la información de Droidcast, elige el menú de arriba y luego «Permitir ajustes restringidos».</string>
+    <string name="widgets_the_same_access_also_covers_do_not_disturb">El mismo acceso también incluye No molestar. Droidcast solo lo cambia cuando ejecutas “Activar o desactivar No molestar”.</string>
+    <string name="widgets_in_android_settings_choose_droidcast_dismiss">En los ajustes de Android, elige “Descartar notificaciones con Droidcast” y permítelo. Puedes desactivarlo allí en cualquier momento. Si el interruptor está bloqueado, abre la información de Droidcast, elige el menú de arriba y luego “Permitir ajustes restringidos”.</string>
     <string name="widgets_android_lets_an_app_lock_the_screen_only">Android solo permite que una app bloquee la pantalla mediante un servicio de accesibilidad.</string>
     <string name="widgets_android_lets_an_app_open_the_power_menu_only">Android solo permite que una app abra el menú de apagado mediante un servicio de accesibilidad. Reiniciar y apagar son opciones de ese menú. No ocurre nada hasta que eliges una.</string>
-    <string name="widgets_droidcast_uses_droidcast_app_actions_the">Droidcast usa «Acciones de apps de Droidcast», el mismo servicio que usa «Buscar acciones de la app». Puede leer la pantalla, pero solo lo hace cuando ejecutas «Buscar acciones de la app». Este comando no lee nada.</string>
-    <string name="widgets_in_android_settings_choose_droidcast_app">En los ajustes de Android, elige «Acciones de apps de Droidcast» y actívalo. Puedes desactivarlo allí en cualquier momento. Si el interruptor está bloqueado, abre la información de Droidcast, elige el menú de arriba y luego «Permitir ajustes restringidos».</string>
+    <string name="widgets_droidcast_uses_droidcast_app_actions_the">Droidcast usa “Acciones de apps de Droidcast”, el mismo servicio que usa “Buscar acciones de la app”. Puede leer la pantalla, pero solo lo hace cuando ejecutas “Buscar acciones de la app”. Este comando no lee nada.</string>
+    <string name="widgets_in_android_settings_choose_droidcast_app">En los ajustes de Android, elige “Acciones de apps de Droidcast” y actívalo. Puedes desactivarlo allí cuando quieras. Si el interruptor está bloqueado, abre la información de la app Droidcast, elige el menú de arriba y después “Permitir ajustes restringidos”.</string>
     <string name="widgets_set_volume">Ajustar volumen</string>
     <string name="widgets_media_volume_is_now">El volumen multimedia está ahora al %1$s %%.</string>
     <string name="widgets_volume_0_to_100">Volumen, de 0 a 100</string>
