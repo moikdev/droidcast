@@ -509,6 +509,10 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "note" -> { rect(5f, 3f, 14f, 18f); line(9f, 8f, 15f, 8f); line(9f, 12f, 15f, 12f); line(9f, 16f, 13f, 16f) }
             "snippet" -> { line(8f,4f,5f,4f); line(5f,4f,5f,20f); line(5f,20f,8f,20f); line(16f,4f,19f,4f); line(19f,4f,19f,20f); line(19f,20f,16f,20f); line(9f,9f,15f,9f); line(9f,12f,15f,12f); line(9f,15f,13f,15f) }
             "book" -> { rect(5f,3f,14f,18f); line(9f,3f,9f,21f); line(12f,8f,16f,8f); line(12f,12f,16f,12f) }
+            "camera" -> { rect(3f,7f,18f,13f); line(8f,7f,10f,4f); line(10f,4f,14f,4f); line(14f,4f,16f,7f); drawCircle(tint,3.6f*scale,androidx.compose.ui.geometry.Offset(12f*scale,13.5f*scale),style=Stroke(1.6f*scale)) }
+            "switch-camera" -> { line(4f,9f,20f,9f); line(16f,5f,20f,9f); line(20f,15f,4f,15f); line(4f,15f,8f,19f) }
+            "mirror" -> { line(12f,3f,12f,21f); line(9f,6f,3f,18f); line(3f,18f,9f,18f); line(9f,18f,9f,6f); line(15f,6f,21f,18f); line(21f,18f,15f,18f); line(15f,18f,15f,6f) }
+            "share" -> { line(12f,15f,12f,3f); line(8f,7f,12f,3f); line(12f,3f,16f,7f); line(5f,12f,5f,21f); line(5f,21f,19f,21f); line(19f,21f,19f,12f) }
             "calculator" -> { rect(5f, 2f, 14f, 20f); rect(8f, 5f, 8f, 4f, .5f); listOf(12f, 16f, 19f).forEach { y -> line(8f, y, 10f, y); line(14f, y, 16f, y) } }
             "folder" -> { val p = Path().apply { moveTo(3f*scale,7f*scale); lineTo(3f*scale,5f*scale); lineTo(10f*scale,5f*scale); lineTo(12f*scale,8f*scale); lineTo(21f*scale,8f*scale); lineTo(21f*scale,20f*scale); lineTo(3f*scale,20f*scale); close() }; drawPath(p,tint,style=Stroke(1.6f*scale)) }
             "clipboard" -> { rect(5f, 5f, 14f, 17f); rect(9f, 2f, 6f, 5f, 1f); line(9f,12f,15f,12f); line(9f,16f,14f,16f) }

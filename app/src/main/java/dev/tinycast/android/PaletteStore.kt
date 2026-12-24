@@ -31,6 +31,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     val emoji = EmojiStore(application, viewModelScope)
     internal val rates = ExchangeRates(java.io.File(application.cacheDir, "exchange-rates"), viewModelScope)
     internal val calendar = CalendarStore(application, viewModelScope) { if (query.isBlank() && category == "All" && selected > 0) selected = (selected + it).coerceAtLeast(0) }
+    internal val camera = CameraModel(application, viewModelScope) { message = it }
     private val prefs = application.getSharedPreferences("palette", Context.MODE_PRIVATE)
     private val recentDocumentGrants = RecentDocumentGrants(
         prefs, application.contentResolver, folderSearch::configuredTreeUrisForGrantCleanup
@@ -183,6 +184,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("new-link", "Create a quicklink", "Turn a website, search or app link into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
         Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),
         Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
+        Command("open-camera", "Open camera", "See yourself live and take a photo", icon = "camera", keywords = "photo picture selfie webcam mirror capture"),
         Command("new-custom-command", "Create a custom command", "Open an app, send text or start an Android intent", icon = "terminal", keywords = "automation intent shortcut action new"),
         Command("search-custom-commands", "Search custom commands", "Run, edit or turn on your saved commands", icon = "terminal", keywords = "automation library browse intent"),
         Command("save-clip", "Save clipboard", "Keep the text or image you just copied", icon = "clipboard", keywords = "copy paste history save text image picture", alias = "clip"),

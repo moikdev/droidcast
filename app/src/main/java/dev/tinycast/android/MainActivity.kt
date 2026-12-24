@@ -355,6 +355,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                     fillIn(SnippetSession(it, emptyList(), SnippetSession.capture(this, store.clips), link = true))
                 }
                 "link-open" -> store.snippetSession?.takeIf { it.link && !isFinishing }?.let { openTarget(it.item.id, command.payload) }
+                "open-camera" -> { store.camera.open(); store.focusEpoch++; store.dialog = "camera" }
                 "search-snippets" -> store.filter("Snippets")
                 "snippet-preview" -> openSnippet(command.payload, preview = true)
                 "new-custom-command" -> editCustomCommand(store, null)
