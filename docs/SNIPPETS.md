@@ -14,7 +14,7 @@ The grammar follows Tinycast's snippet engine, so templates written for it keep 
 
 | Token | Result on Android |
 | --- | --- |
-| `{clipboard}` | Current clipboard text, read when the snippet opens |
+| `{clipboard}` | Current clipboard text, read when the snippet opens. If its app marked it as sensitive, as password managers do, the copied snippet keeps that mark |
 | `{clipboard offset=1}` | Earlier text from **Saved clips**. Android gives apps no clipboard history |
 | `{selection}`, `{selectedText}` | Asks you for the text. Android does not share another app's selection with a launcher |
 | `{date}` `{time}` `{datetime}` `{day}` | Captured when the snippet opens, in the device's language and 12/24-hour setting |

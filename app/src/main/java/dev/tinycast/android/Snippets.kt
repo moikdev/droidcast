@@ -71,7 +71,7 @@ internal sealed interface SnippetExpansion {
  */
 internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, private val capture: Capture,
                               val link: Boolean = false, typed: String? = null, val paste: Boolean = false) {
-    class Capture(val now: ZonedDateTime, val locale: Locale, val timePattern: String?, val dateTimePattern: String?, clipboard: () -> List<String>) {
+    class Capture(val now: ZonedDateTime, val locale: Locale, val timePattern: String?, val dateTimePattern: String?, val clipboardIsSensitive: () -> Boolean = { false }, clipboard: () -> List<String>) {
         val clipboard by lazy(LazyThreadSafetyMode.NONE, clipboard)
     }
 
@@ -81,6 +81,8 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
     private val uuids = ArrayList<String>()
     /** Some `{clipboard}` part, at whichever offset it asks for, has no text. Every expansion reads the same parts. */
     var clipboardIsEmpty = false; private set
+    /** The text has clipboard text in it that its app marked as sensitive, so a copy of it must keep that mark. */
+    var isSensitive = false; private set
 
     val expansion: SnippetExpansion by derivedStateOf { expand(values.toMap(), selection) }
     val arguments: List<TemplateEngine.Argument>
@@ -119,7 +121,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
 
     private fun expand(values: Map<String, String>, selection: String): SnippetExpansion {
         var used = 0
-        val context = TemplateEngine.Context({ offset -> capture.clipboard.getOrElse(offset) { "" }.also { if (it.isBlank()) clipboardIsEmpty = true } }, selection, capture.now, capture.locale, {
+        val context = TemplateEngine.Context({ offset -> capture.clipboard.getOrElse(offset) { "" }.also { if (it.isBlank()) clipboardIsEmpty = true; if (offset == 0 && capture.clipboardIsSensitive()) isSensitive = true } }, selection, capture.now, capture.locale, {
             if (used == uuids.size) uuids += UUID.randomUUID().toString()
             uuids[used++]
         }, capture.timePattern, capture.dateTimePattern)
@@ -145,12 +147,14 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
             // The clipboard is read later, and the session must not keep the activity alive until then.
             val application = context.applicationContext
             val hours = if (DateFormat.is24HourFormat(context)) "Hm" else "hma"
+            var sensitive = false
             return Capture(ZonedDateTime.now(), locale, DateFormat.getBestDateTimePattern(locale, hours),
-                DateFormat.getBestDateTimePattern(locale, "yMMMd$hours")) {
+                DateFormat.getBestDateTimePattern(locale, "yMMMd$hours"), { sensitive }) {
                 // Android keeps no clipboard history, so older offsets read explicitly saved clips.
                 // coerceToText would open a copied URI's provider here, on the main thread.
-                val current = application.getSystemService(ClipboardManager::class.java).primaryClip
-                    ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.let { it.text ?: it.uri }?.toString().orEmpty()
+                val clip = application.getSystemService(ClipboardManager::class.java).primaryClip
+                sensitive = clip?.isSensitive == true
+                val current = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.let { it.text ?: it.uri }?.toString().orEmpty()
                 listOf(current) + clips.map { it.body }.filter { it != current }
             }
         }
@@ -203,7 +207,7 @@ internal fun SnippetInsertButton(state: SnippetText, link: Boolean, change: (Str
 private const val PREVIEW_LIMIT = 4000
 
 @Composable
-internal fun SnippetFill(session: SnippetSession, current: () -> Boolean, use: (String) -> Unit, close: () -> Unit) {
+internal fun SnippetFill(session: SnippetSession, current: () -> Boolean, open: (String) -> Unit, close: () -> Unit) {
     val expansion = session.expansion
     val ready = expansion as? SnippetExpansion.Ready
     val palette = LocalActivity.current as? MainActivity
@@ -213,8 +217,9 @@ internal fun SnippetFill(session: SnippetSession, current: () -> Boolean, use: (
         // A press can still arrive after text shared by another app has replaced this screen.
         if (!current()) return
         val text = (session.expansion as? SnippetExpansion.Ready)?.text ?: return
-        if (!paste) use(text)
-        else { palette?.pasteText(text); if (palette?.isFinishing != true) close() }
+        if (session.link) open(text)
+        else if (!paste) { palette?.copyText(text, session.isSensitive); close() }
+        else { palette?.pasteText(text, session.isSensitive); if (palette?.isFinishing != true) close() }
     }
     val summary = when {
         expansion is SnippetExpansion.Failed -> if (session.link) tr(R.string.custom_this_quicklink_cant_open_yet) else if (paste) tr(R.string.custom_this_snippet_cant_be_pasted_yet) else tr(R.string.custom_this_snippet_cant_be_copied_yet)
