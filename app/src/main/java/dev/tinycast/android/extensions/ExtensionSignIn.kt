@@ -93,7 +93,7 @@ internal object ExtensionSignIn {
     /** Returns the redirect address. Nothing opens until the person agrees, and closing the command cancels it. */
     suspend fun authorize(prompts: ExtensionPrompts, extension: String, request: ExtensionSignInRequest,
                           timeoutMillis: Long = TIMEOUT_MILLIS, returnTo: Class<out Activity> = MainActivity::class.java,
-                          message: KeptText = KeptText(R.string.extensions_opens_this_site_in_your_browser_after_you, extension),
+                          message: KeptText = KeptText(R.string.extensions_opens_this_site_in_your_browser_after_you, shownName(extension)),
                           open: (String) -> Unit): String {
         val current = Pending(request)
         if (!pending.compareAndSet(null, current)) throw SignInFailure(SignInFailure.Reason.ALREADY_OPEN)
