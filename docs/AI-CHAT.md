@@ -25,6 +25,7 @@ Run **Set up AI**, or open Settings → AI.
 Nothing is sent until you press **Send**, run a text action, or ask for the model list.
 
 - Chat sends your message and earlier turns of the same chat, up to about 100,000 bytes, dropping the oldest first. Partial and failed replies are never sent back. Droidcast adds no hidden instructions to a chat. Your own [custom instructions, preset and attached files](AI-PRESETS.md) are sent when you use them.
+- With [web search](#web-search) on, the provider can also send words from the chat to a web search. It is off until you turn it on.
 - A text action sends the text and a short instruction for that action.
 - Requests go straight to the address you set. Redirects are not followed.
 
@@ -44,6 +45,29 @@ Pictures in a reply are shown as text. Loading one would contact an address chos
 
 **Saved AI chats** searches titles and messages, and deletes one chat or all of them.
 
+The pin button keeps a chat in its own section at the top. Pinned chats are not deleted when the limit of 500 is reached, and **Delete all chats…** keeps them. The trash button still deletes one, after asking. Pins are saved on this device only.
+
+## Web search
+
+**Web search** above the message box lets the model search the web for its next replies in this chat. As in Tinycast, the provider runs the search itself. Droidcast never contacts a search engine.
+
+- Off for every new chat. It is on only if you turn it on in the chat, or pick a [preset](AI-PRESETS.md#chat-presets-and-custom-instructions) you made with it on. The chat remembers the choice.
+- While it is on, a line says that the provider can send words from the chat to a web search. The model decides when to search and what to search for, using anything in the chat, including attached files.
+- A reply lists each search with its words, and whether it finished, failed or was stopped. This list is saved with the chat.
+- The pages a reply links to are listed under **Sources**, up to eight, always with the address of the site. Nothing is loaded from a page until you open it in your browser. The titles and links come from the model and the provider, so check a site before you trust it.
+- Providers charge extra for searches. Anthropic and OpenRouter are told to stop after 5 searches in one request. OpenAI has no such setting. A reply that uses MCP tools can make several requests.
+- Turning it on or off during a reply applies to the next one. Text actions never search.
+
+The button is hidden where no search tool is known to work: Gemini, Other, and any address that isn't the provider's own. A server on this device counts as the provider you set it up as.
+
+| Provider | Request with search on |
+| --- | --- |
+| OpenAI | `web_search` in the [Responses API](https://developers.openai.com/api/docs/guides/tools-web-search), with `store: false`. Chats without search stay on Chat Completions. No location is sent. |
+| Anthropic | [`web_search_20250305`](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool) in Messages |
+| OpenRouter | [`openrouter:web_search`](https://openrouter.ai/docs/guides/features/server-tools/web-search) in its Responses API |
+
+If the provider pauses a long search, the reply ends with a note and you can ask it to continue.
+
 ## Text actions
 
 **Fix grammar**, **Rewrite text**, **Translate text** and **Summarize text** work on text that you:
@@ -61,7 +85,7 @@ Pictures in a reply are shown as text. Loading one would contact an address chos
 | One message or text action | 32,768 characters |
 | One reply | 200,000 characters |
 | One chat | 400 messages |
-| Saved chats | 500; the oldest is deleted when a new one is added |
+| Saved chats | 500, not counting pinned ones; the oldest is deleted when a new one is added |
 | No data from the provider | 90 seconds |
 | Whole reply | 15 minutes |
 | Loading the model list | 30 seconds, and you can stop it |
@@ -72,7 +96,8 @@ Chats, provider settings and keys are not in Droidcast backups. The [prompts, pr
 
 ## Not implemented
 
-- Tinycast's Apple Intelligence and installed command-line providers, web search, pinned chats, retention settings and suggested replies.
+- Tinycast's Apple Intelligence and installed command-line providers, and retention settings.
+- Suggested replies. Tinycast asks for them with instructions the user doesn't see. Droidcast adds no hidden instructions to a chat, so it leaves them out.
 - Chat titles come from your first message. Tinycast asks the model for one.
 - Limits of custom actions, presets and attachments are listed in [Your own AI actions, presets and attachments](AI-PRESETS.md).
 - Translation uses your AI provider. Tinycast uses Apple's on-device translator.

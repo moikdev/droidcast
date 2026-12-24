@@ -17,6 +17,7 @@ Run **AI actions and presets**, or open Settings → AI, to make and change ever
 ## Chat presets and custom instructions
 
 - A preset has a name, instructions and, if you want, a model. Pick it in an empty chat.
+- With a provider that can search, a preset can start chats with [web search](AI-CHAT.md#web-search) on. You can still turn it off in the chat.
 - Custom instructions are sent with every new chat that has no preset. A preset's instructions are sent instead of them, not as well.
 - A chat keeps the instructions, model and effort it started with. Changing or deleting a preset, your instructions or the model in AI settings affects new chats only. The line above the message box shows what the open chat uses.
 - If you change the provider address, an older chat continues with the model in AI settings and says so. Chats saved before this feature also follow AI settings.
@@ -29,6 +30,7 @@ Use the paperclip, or share files from another app and choose **Ask AI**. Androi
 - Each file is listed with its name and size before you send, and images show a preview.
 - Files go with one message only. Attach them again to ask about them later in the chat.
 - Images are made smaller (1568 pixels on the longest side) and saved as JPEG before sending. This also leaves out location and other photo details. Clear areas become white.
+- PDF files are sent as they are, including any details stored in them such as the author. See [PDF files](#pdf-files).
 - Text files are added to the end of the message, with their names. A file over the limit is refused, never cut.
 - If the provider's model list says a model takes no images, Droidcast says so before sending. Other providers don't tell, so their refusal is shown with a hint to use another model.
 - A saved chat keeps the names of attached files, never their contents. **Try again** works until the chat closes.
@@ -38,8 +40,24 @@ Use the paperclip, or share files from another app and choose **Ask AI**. Androi
 | Files in one message | 6 |
 | One text file | 32 KB, UTF-8 |
 | One image, before it is made smaller | 20 MB |
+| PDF files in one message | 10 MB and 100 pages together |
 | One prompt or set of instructions | 8,000 characters |
 | Actions, and presets | 100 each |
+
+## PDF files
+
+The model reads the PDF itself, both its text and its pictures. Droidcast checks the size, counts the pages on the device, and refuses a file that is damaged or needs a password.
+
+| Provider | PDF files | What is sent |
+| --- | --- | --- |
+| OpenAI | Yes. Its model list doesn't say which models take them, so a refusal is shown with a hint. | A [`file` part](https://developers.openai.com/api/docs/guides/file-inputs) with the name and data |
+| Anthropic | Unless its model list says no | A [`document` block](https://platform.claude.com/docs/en/build-with-claude/pdf-support) before the text |
+| OpenRouter | Only models its list says take files. Pick the model from the list. | A [`file` part](https://openrouter.ai/docs/guides/overview/multimodal/pdfs), with the `native` reader so that no paid text reader is used |
+| Gemini, Other | No. Their format for this address has no PDF part, or can't be known. | Nothing. Droidcast says so before sending. |
+
+- 10 MB is Tinycast's limit for one message. 100 pages is Anthropic's limit for models with a smaller context. Tinycast has no page limit.
+- The rules for pictures apply: the file goes with one message, only its name is saved, and **Try again** works until the chat closes. To count pages, Android needs a file for a moment. It is removed from storage before anything is written to it, so no copy stays.
+- If you change the provider after attaching, Droidcast checks again before **Send** and **Try again**.
 
 ## Reasoning effort
 
@@ -59,15 +77,15 @@ OpenAI's and Gemini's lists don't describe effort, so their rows are a rule abou
 
 ## Backups
 
-Your actions, changed prompts, presets and custom instructions are in the new backup category **AI actions, presets and instructions**. It needs backup format 6, and older versions of Droidcast can't read a backup that includes it. A chosen model is saved with the provider's kind, such as "Anthropic", but never its address. Keys, addresses, chats and attachments are not in backups. Tinycast leaves actions and presets out of its backups.
+Your actions, changed prompts, presets and custom instructions are in the new backup category **AI actions, presets and instructions**. It needs backup format 6, and older versions of Droidcast can't read a backup that includes it. A chosen model is saved with the provider's kind, such as "Anthropic", but never its address. Keys, addresses, chats and attachments are not in backups. A preset's web search switch is left out too, so a restored preset never searches until you turn it on again. Tinycast leaves actions and presets out of its backups.
 
 ## Not implemented
 
 - Icons for actions and presets, and changing their order.
-- PDF and other document types, pasting or dropping an image, taking a photo, and opening an attachment from a saved chat. Tinycast keeps pictures in its chats.
+- Word files and other document types, pasting or dropping an image, taking a photo, and opening an attachment from a saved chat. Tinycast keeps pictures in its chats.
 - Changing the model or effort inside a chat that has started.
 - Reasoning text is not shown. In a reply that uses tools, Anthropic's earlier thinking is not sent back between steps.
-- OpenAI's Responses API.
+- OpenAI's Responses API, except for [web search](AI-CHAT.md#web-search).
 - At 200% font size with the keyboard open and files attached, the top of the chat title is cut off.
 - TalkBack reads both texts of a comparison, but doesn't say which words were added or removed.
 
