@@ -54,9 +54,9 @@ internal class CalcEngine(private val explicit: Boolean, private val typed: Stri
         return if (answer === CalcAnswer.MISMATCH) null else answer ?: brackets(query, depth)
     }
 
-    /** `1h 30m + 45m`: meters cannot be added to hours, so the `m` was for minutes. Tinycast leaves these out. */
+    /** `1h 30m + 45m`: meters cannot be added to hours, so the `m` was for minutes, unless it is the one of `m / s`. Tinycast leaves these out. */
     private fun minutes(tokens: CalcTokens): CalcTokens? =
-        if (tokens.none { CalcUnits.byName[it.name]?.kind == UnitKind.TIME }) null else tokens.map { if (it.name == "m") word("min") else it }
+        if (tokens.none { CalcUnits.byName[it.name]?.kind == UnitKind.TIME } || tokens.indices.any { tokens[it].name == "m" && tokens.getOrNull(it + 1) == sign(CalcOp.DIVIDE) && tokens.getOrNull(it + 2).name in CalcUnits.byName }) null else tokens.map { if (it.name == "m") word("min") else it }
 
     private fun solve(tokens: CalcTokens): CalcAnswer? {
         CalcSplit.evaluate(tokens)?.let { return it }

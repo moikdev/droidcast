@@ -225,6 +225,57 @@ class AiDeviceTest {
         compose.runOnUiThread { assertEquals(AiMessageState.STOPPED, ai.chat.messages.last().state) }
     }
 
+    @Test fun aReplyWithTooManyPartsForMarkdownStaysReadable() {
+        setUp(); run("ai-chat")
+        // More parts than the Markdown view accepts, in far fewer characters than a reply may have.
+        val text = (1..6000).joinToString("\n") { "- word $it" }
+        answer(text); send("List words")
+        compose.waitUntil(30_000) { compose.onAllNodesWithTag("ai-copy").fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(2000); compose.waitForIdle()
+        compose.onNodeWithTag("extension-markdown-unavailable").assertDoesNotExist()
+        shows("ai-answer", "- word 6000")
+    }
+
+    @Test fun aSearchSurvivesRotationAndADraftSurvivesTheProcess() {
+        setUp(); run("ai-chat")
+        compose.onNodeWithTag("ai-input").performTextReplacement("Not sent yet")
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        // What the next process starts with.
+        fun next() = compose.runOnUiThread { Ai::class.java.getDeclaredConstructor(android.app.Application::class.java).apply { isAccessible = true }.newInstance(context.applicationContext) as Ai }
+        assertEquals("Not sent yet", next().draft)
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        answer("Sent."); compose.onNodeWithTag("ai-send").performClick()
+        shows("ai-answer", "Sent.")
+        assertEquals("A sent message must not come back", "", next().draft)
+        compose.onNodeWithTag("ai-open-chats").performClick()
+        compose.onNodeWithTag("ai-chats-search").performTextReplacement("nothing like this")
+        shows("ai-chats-empty", "No chats match")
+        compose.activityRule.scenario.recreate()
+        shows("ai-chats-empty", "No chats match “nothing like this”.")
+    }
+
+    @Test fun aReplyWhoseLastSaveFailedIsSavedWithTheNextMessage() {
+        setUp()
+        val finish = CountDownLatch(1)
+        replies += { out -> out.head(); out.say("Whole "); finish.await(20, TimeUnit.SECONDS); out.say("answer"); out.end() }
+        compose.runOnUiThread { ai.draft = "first"; ai.send() }
+        compose.waitUntil(10_000) { ai.chat.messages.lastOrNull()?.text == "Whole " }
+        // Another connection holds the file, so saving fails the way it does when storage is full.
+        android.database.sqlite.SQLiteDatabase.openDatabase(context.getDatabasePath("ai-chats.db").path, null, android.database.sqlite.SQLiteDatabase.OPEN_READWRITE).use { other ->
+            other.beginTransaction()
+            finish.countDown()
+            compose.waitUntil(20_000) { ai.problem != null }
+            other.endTransaction()
+        }
+        answer("Second"); compose.runOnUiThread { ai.draft = "next"; ai.send() }
+        compose.waitUntil(10_000) { ai.chat.messages.size == 4 && !ai.chat.replying }
+        val chats = AiChatStore(context)
+        java.io.Closeable(chats::close).use {
+            compose.waitUntil(10_000) { chats.messages(ai.chat.id).lastOrNull()?.text == "Second" }
+            assertEquals(AiSavedMessage(false, "Whole answer", AiMessageState.COMPLETE, null), chats.messages(ai.chat.id)[1])
+        }
+    }
+
     @Test fun setupFinishesAfterItsScreenClosesAndShowsAChangeMadeElsewhere() {
         run("ai-setup")
         val endpoint = AiEndpoint.parse(AiFormat.OPENAI, "http://127.0.0.1:${server.localPort}/v1", true)
@@ -377,6 +428,12 @@ class AiDeviceTest {
         assertEquals(second, after { ai.open(second) }.id)
         assertTrue(after { ai.newChat() }.messages.isEmpty())
         answer("Newer"); assertTrue(after { ai.draft = "mine"; ai.send() }.messages.any { it.user && it.text == "mine" })
+        // Asking again in the chat that is open keeps it open.
+        val asked = compose.runOnUiThread { ai.newChat(); answer("One"); ai.draft = "ask"; ai.send(); ai.chat }
+        compose.waitUntil(10_000) { compose.runOnUiThread { !asked.replying } }
+        listed(); answer("Two"); compose.runOnUiThread { ai.open(first); ai.retry() }
+        compose.waitUntil(10_000) { compose.runOnUiThread { !asked.replying } }; Thread.sleep(500); compose.waitForIdle()
+        assertSame(asked, ai.chat); assertEquals("Two", asked.messages.last().text)
         assertTrue(after { ai.delete(first, "") }.messages.isEmpty())
         assertNull(ai.problem)
         compose.waitUntil(10_000) { ai.chats?.none { it.id == first } == true }
