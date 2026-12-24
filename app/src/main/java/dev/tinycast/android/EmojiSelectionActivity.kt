@@ -43,14 +43,14 @@ class EmojiSelectionActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = if (Appearance.dark) darkColorScheme(primary = PaletteTheme.accent, surface = PaletteTheme.surface)
                 else lightColorScheme(primary = PaletteTheme.accent, surface = PaletteTheme.surface)) {
-                SelectionScreen(request, ::finish) { confirmation ->
+                InterfaceScale { SelectionScreen(request, ::finish) { confirmation ->
                     if (!isFinishing && hasWindowFocus() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                         request.problem == null && request.choice === confirmation) {
                         request.choice = null
                         setResult(RESULT_OK, Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, confirmation.entry.glyph))
                         finish()
                     }
-                }
+                } }
             }
         }
     }

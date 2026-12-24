@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.Appearance
+import dev.tinycast.android.BoxWithConstraints
 import dev.tinycast.android.themedVariant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

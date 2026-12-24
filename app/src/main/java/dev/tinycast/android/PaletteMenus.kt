@@ -363,7 +363,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
     val focus = remember(request.owner) { FocusRequester() }
     val scroll = rememberLazyListState()
     val density = LocalDensity.current
-    val wide=surface.width/density.density >= 600
+    val wide=(surface.width/density.density).dp >= 600.dp.ofWindow()
     val showHints=wide && density.fontScale <= 1.3f
     val compact = with(density) { surface.height < 180.dp.toPx() }
     val padding = if(compact) 2.dp else 6.dp

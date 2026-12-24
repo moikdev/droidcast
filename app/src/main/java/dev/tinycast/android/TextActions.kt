@@ -265,10 +265,12 @@ class TextActionActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = PaletteTheme.materialColors()) {
                 CompositionLocalProvider(LocalContentColor provides PaletteTheme.ink, LocalPaletteMenus provides remember { PaletteMenus() }) {
-                    val session = request.session
-                    if (session != null) TextActionScreen(session, ::copy, if (request.replaceable) ::replace else null, ::finish)
-                    else Shell("Text actions", request.problem.orEmpty(), ::finish) {
-                        Button(onClick = ::finish, modifier = Modifier.heightIn(min = 48.dp)) { Text("Return to source") }
+                    InterfaceScale {
+                        val session = request.session
+                        if (session != null) TextActionScreen(session, ::copy, if (request.replaceable) ::replace else null, ::finish)
+                        else Shell("Text actions", request.problem.orEmpty(), ::finish) {
+                            Button(onClick = ::finish, modifier = Modifier.heightIn(min = 48.dp)) { Text("Return to source") }
+                        }
                     }
                 }
             }

@@ -271,7 +271,7 @@ private fun McpServerEditorDialog(mcp: McpManager, form: McpForm, close: () -> U
 @Composable
 internal fun McpTrustDialog(request: McpApprovalRequest, stop: () -> Unit) {
     // Escape / dismiss always refuses just this one call and never persists a decision.
-    Dialog(onDismissRequest = { request.answer.complete(McpApprovalChoice.DENY) },
+    ScaledDialog(onDismissRequest = { request.answer.complete(McpApprovalChoice.DENY) },
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).safeDrawingPadding().imePadding(), contentAlignment = Alignment.Center) {
         Surface(Modifier.padding(16.dp).widthIn(max = 480.dp).fillMaxWidth()

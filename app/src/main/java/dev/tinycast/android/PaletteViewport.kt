@@ -17,8 +17,8 @@ internal fun PaletteViewport(
 ) {
     val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(bars)) {
-        val wide = maxWidth >= 700.dp
-        val top = if (wide && maxHeight > 600.dp) maxHeight * .18f else 12.dp
+        val wide = maxWidth >= 700.dp.ofWindow()
+        val top = if (wide && maxHeight > 600.dp.ofWindow()) maxHeight * .18f else 12.dp
         val density = LocalDensity.current
         // Read the destination inset, not each animated keyboard frame. Avoid
         // double-counting the navigation bar already consumed by the viewport.

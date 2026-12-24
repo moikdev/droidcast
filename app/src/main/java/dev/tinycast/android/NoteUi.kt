@@ -193,7 +193,9 @@ private fun ColumnScope.NoteContent(screen: NoteScreen, heading: String, focusTi
         TextButton(onClick = { draft.preview = !draft.preview }, modifier = Modifier.heightIn(min = 48.dp).testTag("note-preview")) { Text(if (draft.preview) "Edit" else "Preview") }
     }
     HorizontalDivider(color = PaletteTheme.separator)
-    if (draft.preview) key(draft) { NotePreview(screen, Modifier.weight(1f)) } else NoteFields(screen, focusTitle, Modifier.weight(1f))
+    // As in Tinycast, the interface size does not change the text of a note.
+    val area = Modifier.weight(1f)
+    InterfaceScale(1f) { if (draft.preview) key(draft) { NotePreview(screen, area) } else NoteFields(screen, focusTitle, area) }
     HorizontalDivider(color = PaletteTheme.separator)
     Column(Modifier.fillMaxWidth().paletteFooterSurface().testTag("palette-footer").padding(horizontal = 12.dp, vertical = 4.dp)) {
         val error = screen.error

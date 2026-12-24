@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import dev.tinycast.android.BoxWithConstraints
 import dev.tinycast.android.Glyph
 import dev.tinycast.android.PaletteScrollHistory
 import dev.tinycast.android.PaletteTheme
