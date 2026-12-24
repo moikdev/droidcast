@@ -115,7 +115,7 @@ private fun SetVolume(activity: MainActivity, close: () -> Unit) {
 /** Outlines on the same 24 by 24 grid as [Glyph]. */
 private const val SPEAKER = "M4 9.5h3.5L12 6v12l-4.5-3.5H4z"
 private val outlines = mapOf(
-    "play" to "M4 6l7 6-7 6zM16 6v12M20 6v12",
+    "play-pause" to "M4 6l7 6-7 6zM16 6v12M20 6v12",
     "next" to "M6 6l9 6-9 6zM18 6v12",
     "previous" to "M18 6l-9 6 9 6zM6 6v12",
     "volume" to "$SPEAKER M15.5 9.5q2 2.5 0 5M18 7q4 5 0 10",
