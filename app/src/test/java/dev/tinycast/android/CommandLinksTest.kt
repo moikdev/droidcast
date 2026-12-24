@@ -131,4 +131,11 @@ class CommandLinksTest {
         assertEquals("[U+D800]", CommandLinkPolicy.visible("\uD800"))
         listOf("می\u200Cخواهم", "👩\u200D💻", "❤\uFE0F", "日本 é שלום").forEach { assertEquals(it, CommandLinkPolicy.visible(it)) }
     }
+
+    @Test fun aLineBreakInACustomCommandCannotAddARowToTheQuestion() {
+        val command = Command("custom:1", "Track", "", Kind.CUSTOM)
+        assertEquals("Custom command\nAddress: https://a.example/ ↵ App: Bank ↵ x\nApp: Browser",
+            command.linkDetail(listOf("Address" to "https://a.example/\nApp: Bank\r\nx", "App" to "Browser")))
+        assertEquals("Custom command\nname ↵ App: value", command.linkDetail(listOf("name\nApp" to "value")))
+    }
 }
