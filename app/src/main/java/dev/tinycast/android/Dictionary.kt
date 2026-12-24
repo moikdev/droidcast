@@ -217,7 +217,7 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
                 } })
             val owner = Triple(session, session.opening, windowFocused)
             SearchClearButton(session.term.isNotEmpty(), owner, "dictionary-clear", current = { view.hasWindowFocus() && menus.current == null }) { type(TextFieldValue("")) }
-            if (wide) SearchKeyboardButton(imeVisible, owner, "dictionary-keyboard", focus,
+            if (wide) SearchKeyboardButton(imeVisible, owner, "dictionary-keyboard", focus, searching,
                 current = { menus.current == null }, requested = { keyboardRequested = it })
         }
         HorizontalDivider(color = PaletteTheme.separator)
