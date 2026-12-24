@@ -53,6 +53,20 @@ class NoteStateTest {
         for ((text, words) in listOf("" to 0, "- **one** two, three" to 3, "---\n> |" to 0, "it's 3.5 km" to 3)) assertEquals(text, words, NoteTitles.words(text))
     }
 
+    /** A note is saved at every pause, so a save must not cost as much as all notes together. */
+    @Test fun aSaveWritesOutOnlyTheNotesThatChanged() {
+        val notes = List(1000) { SavedItem("notes:$it", "Títle \"$it\"", "Line with \"quotes\", é 🌱 \\ and </b>\r\n".repeat(60), if (it % 2 == 0) "" else "memo") }
+        fun time(block: () -> Unit) = System.nanoTime().let { block(); System.nanoTime() - it }
+        val all = (1..5).minOf { round -> notes.map { it.copy(title = "${it.title} $round") }.let { time { NoteStorage.encode(it) } } }
+        NoteStorage.encode(notes)
+        var next = notes
+        val one = (1..5).minOf { round -> next = listOf(notes[7].copy(body = "typed $round")) + next.filter { it.id != notes[7].id }; time { NoteStorage.encode(next) } }
+        assertTrue("$one ns for one note and $all ns for all", one < all / 3)
+        val array = org.json.JSONArray(NoteStorage.encode(next))
+        assertEquals(next, (0 until array.length()).map { array.getJSONObject(it).run { SavedItem(getString("id"), getString("title"), getString("body"), getString("alias")) } })
+        assertEquals("[]", NoteStorage.encode(emptyList()))
+    }
+
     @Test fun looksFollowTheMarkdown() {
         fun looks(text: String, line: Int = 0) = NoteSyntax.parse(text).let { note -> NoteStyler.looks(note, note.lines[line]).map { it.look to text.substring(it.start, it.end) } }
         assertEquals(listOf(NoteLook.HEADING_2 to "## Hi", NoteLook.MARKER to "## "), looks("## Hi"))
