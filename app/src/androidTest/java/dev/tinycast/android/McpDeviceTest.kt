@@ -186,6 +186,13 @@ class McpDeviceTest {
         compose.onNodeWithTag("mcp-add-server").performScrollTo().performClick()
         compose.onNodeWithTag("mcp-field-name").performClick()
         assertAboveKeyboard("mcp-editor-save")
+        // A password keyboard can have another row, so it grows while it is open.
+        compose.onNodeWithTag("mcp-field-secret").performScrollTo().performClick()
+        assertAboveKeyboard("mcp-editor-save")
+        // The result must not stay behind the keyboard.
+        compose.onNodeWithTag("mcp-editor-test").performClick()
+        settle()
+        assertNull("The keyboard stayed open", keyboardTop())
         compose.onNodeWithTag("mcp-editor-cancel").performClick()
         openCmd("ai-chat")
         compose.onNodeWithTag("ai-input").performClick()
