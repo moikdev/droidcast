@@ -49,7 +49,7 @@ A tooltip opens after resting a mouse or stylus on the text or icon it explains.
 
 ## Images
 
-A picture can come from HTTPS, from `data:`, from the extension's package, or from its own data folder, where some extensions save pictures they draw. Color Hunt is one: every palette used to say “Image unavailable” ([before](screenshots/extension-pictures/tablet-before.png), [after](screenshots/extension-pictures/tablet-after.png)). Files of other extensions are refused.
+A picture can come from HTTPS, from `data:`, from the extension's package, or from its own data folder, where some extensions save pictures they draw. Color Hunt is one: every palette used to say “Image unavailable” ([before](screenshots/extension-pictures/tablet-before.png), [after](screenshots/extension-pictures/tablet-after.png)). Files of other extensions are refused. When the command renders again, its files are read again, so a picture it drew anew under the same name replaces the old one.
 
 All decoding runs on four worker threads that belong to the running command. Leaving the command, scrolling an image away or replacing it cancels the work.
 
