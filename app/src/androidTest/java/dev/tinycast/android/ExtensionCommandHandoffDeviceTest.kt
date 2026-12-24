@@ -382,7 +382,10 @@ class ExtensionCommandHandoffDeviceTest {
         tap("extension-primary"); awaitChild(); val previous = activity(); val previousCatalog = catalog; val oldBack = backAction(); val expected = payload()
         instrumentation.runOnMainSync { previous.recreate() }
         compose.waitUntil(20000) { currentActivity()?.let { it !== previous && !it.store.loading } == true }
-        awaitChild(); assertSame(previousCatalog, catalog); assertEquals(expected, payload())
+        awaitChild(); assertSame(previousCatalog, catalog)
+        // The old view stays up while the command starts again in a new engine.
+        compose.waitUntil(20000) { runCatching { payload() }.getOrDefault("null") != "null" }
+        assertEquals(expected, payload())
         instrumentation.runOnMainSync { oldBack() }
         assertEquals("Disposed Back must not close the recreated child", "child", catalog.running?.second?.name)
         assertEquals("extension-run", activity().store.dialog); assertEquals(sentinel, clipboard())

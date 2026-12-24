@@ -154,7 +154,8 @@ internal fun NativeExtensionDetail(source: JSONObject, liveSource: () -> JSONObj
                                             if (live?.handle("onAction") == handle) dispatch(handle, JSONArray())
                                         }
                                         Box(Modifier.widthIn(min = 48.dp).heightIn(min = if (handle.isNullOrBlank()) 32.dp else 48.dp)
-                                            .clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = .15f)).then(click).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                            .clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = .15f)).then(click).padding(horizontal = 12.dp, vertical = 8.dp),
+                                            contentAlignment = androidx.compose.ui.Alignment.CenterStart) {
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                                 tag.props().opt("icon")?.takeIf { it != JSONObject.NULL }?.let { NativeDetailIcon(it, images) }
                                                 Text(text.ifBlank { "Tag" }, color = tint, fontSize = 14.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
