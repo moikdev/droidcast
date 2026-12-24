@@ -129,7 +129,7 @@
     <string name="backup_review_categories_and_conflicts_before">Review categories and conflicts before applying.</string>
     <string name="backup_portable_collections_and_settings">Portable collections and settings</string>
     <string name="backup_not_included">Not included</string>
-    <string name="backup_backups_contain_readable_text_including">Backups contain readable text, including notes, saved clips, snippets, custom commands, calculator history and AI prompts. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history and its consent setting stay here too. AI keys, addresses and chats, extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.</string>
+    <string name="backup_backups_contain_readable_text_including">Backups contain readable text, including notes, saved clips, snippets, custom commands, calculator history and AI prompts. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history, its consent setting and the calculator history switch stay here too. AI keys, addresses and chats, extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.</string>
     <string name="backup_hide_backup_contents">Hide backup contents</string>
     <string name="backup_inspect_backup_contents">Inspect backup contents</string>
     <string name="backup_note">Note · %1$s</string>
@@ -164,7 +164,7 @@
     <string name="backup_no_longer_ignored_in_file_search">No longer ignored in file search</string>
     <string name="backup_usage">Usage · %1$s</string>
     <string name="backup_keyboard_shortcut">Keyboard shortcut · %1$s</string>
-    <string name="backup_all_selected_entries_note_clip_snippet">All selected entries. Note, clip, snippet, custom command and prompt previews show the first 200 characters of each text.</string>
+    <string name="backup_all_selected_entries_note_clip_snippet">All selected entries. Note, clip, snippet, saved answer, custom command and prompt previews show the first 200 characters of each text.</string>
     <string name="backup_merge_keep_existing_conflicts">Merge · keep existing conflicts</string>
     <string name="backup_replace_selected_categories">Replace selected categories</string>
     <string name="backup_cancel_import">Cancel import</string>

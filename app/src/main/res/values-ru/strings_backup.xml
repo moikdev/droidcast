@@ -157,7 +157,7 @@
     <string name="backup_review_categories_and_conflicts_before">Проверьте категории и конфликты перед применением.</string>
     <string name="backup_portable_collections_and_settings">Переносимые коллекции и настройки</string>
     <string name="backup_not_included">Не включено</string>
-    <string name="backup_backups_contain_readable_text_including">Копии содержат читаемый текст: заметки, сохранённые клипы, сниппеты, свои команды, историю калькулятора и промпты ИИ. Выберите надёжное место хранения. Сохранённые изображения не попадают в копию и остаются на этом устройстве. Здесь же остаются история скопированных эмодзи и согласие на неё. Ключи, адреса и чаты ИИ, учётные и другие данные расширений, недавние документы с их разрешениями и согласие на специальные возможности не включаются.</string>
+    <string name="backup_backups_contain_readable_text_including">Копии содержат читаемый текст: заметки, сохранённые клипы, сниппеты, свои команды, историю калькулятора и промпты ИИ. Выберите надёжное место хранения. Сохранённые изображения не попадают в копию и остаются на этом устройстве. Здесь же остаются история скопированных эмодзи, согласие на неё и переключатель истории калькулятора. Ключи, адреса и чаты ИИ, учётные и другие данные расширений, недавние документы с их разрешениями и согласие на специальные возможности не включаются.</string>
     <string name="backup_hide_backup_contents">Скрыть содержимое копии</string>
     <string name="backup_inspect_backup_contents">Посмотреть содержимое копии</string>
     <string name="backup_note">Заметка · %1$s</string>
@@ -194,7 +194,7 @@
     <string name="backup_no_longer_ignored_in_file_search">Больше не пропускается при поиске файлов</string>
     <string name="backup_usage">Использование · %1$s</string>
     <string name="backup_keyboard_shortcut">Сочетание клавиш · %1$s</string>
-    <string name="backup_all_selected_entries_note_clip_snippet">Все выбранные записи. Для заметок, клипов, сниппетов, своих команд и промптов показаны первые 200 символов каждого текста.</string>
+    <string name="backup_all_selected_entries_note_clip_snippet">Все выбранные записи. Для заметок, клипов, сниппетов, сохранённых ответов, своих команд и промптов показаны первые 200 символов каждого текста.</string>
     <string name="backup_merge_keep_existing_conflicts">Объединить · при конфликтах оставить имеющееся</string>
     <string name="backup_replace_selected_categories">Заменить выбранные категории</string>
     <string name="backup_cancel_import">Отменить импорт</string>

@@ -59,11 +59,14 @@ class QuicklinkTargetsTest {
     }
 
     @Test fun aBackupFullOfLongFileNamesDoesNotSlowTheSearch() {
-        // As much as a backup can hold. The list is built again for every typed letter.
-        val items = List(40) { link("$it", "File", "droidcast-file:" + "%41".repeat(43_000)) }
-        fun build() = kotlin.system.measureNanoTime { items.forEach { assertEquals("File · " + "A".repeat(512), quicklinkCommand(it).subtitle) } } / 1e6
-        val took = List(8) { build() }.min()
-        assertTrue("$took ms", took < 15)
+        // As much as a backup can hold. The list is built again for every typed letter, so the unread rest of a name must cost almost nothing.
+        fun links(length: Int) = List(40) { link("$it", "File", "droidcast-file:" + "%41".repeat(length)) }
+        fun time(items: List<SavedItem>) = List(12) {
+            kotlin.system.measureNanoTime { repeat(5) { items.forEach { item -> assertEquals("File · " + "A".repeat(512), quicklinkCommand(item).subtitle) } } }
+        }.min() / 1e6
+        val short = links(2000); val long = links(43_000); time(short); time(long)
+        val plain = time(short); val took = time(long)
+        assertTrue("$took ms for long names, $plain ms for short ones", took < plain * 10)
     }
 
     @Test fun aChoiceThatIsNoLongerOfferedIsNotAnAnswer() {

@@ -143,7 +143,7 @@
     <string name="backup_review_categories_and_conflicts_before">Revise as categorias e os conflitos antes de aplicar.</string>
     <string name="backup_portable_collections_and_settings">Coleções e ajustes portáteis</string>
     <string name="backup_not_included">Não incluído</string>
-    <string name="backup_backups_contain_readable_text_including">Os backups contêm texto legível, como notas, clipes salvos, trechos, comandos personalizados, o histórico da calculadora e prompts de IA. Escolha um local de confiança. As imagens salvas não entram no backup e ficam neste dispositivo. O histórico de emojis copiados e o consentimento para ele também ficam aqui. Chaves, endereços e chats de IA, credenciais e dados de extensões, documentos recentes e suas permissões e o consentimento de acessibilidade ficam de fora.</string>
+    <string name="backup_backups_contain_readable_text_including">Os backups contêm texto legível, como notas, clipes salvos, trechos, comandos personalizados, o histórico da calculadora e prompts de IA. Escolha um local de confiança. As imagens salvas não entram no backup e ficam neste dispositivo. O histórico de emojis copiados, o consentimento para ele e a chave que liga o histórico da calculadora também ficam aqui. Chaves, endereços e chats de IA, credenciais e dados de extensões, documentos recentes e suas permissões e o consentimento de acessibilidade ficam de fora.</string>
     <string name="backup_hide_backup_contents">Ocultar conteúdo do backup</string>
     <string name="backup_inspect_backup_contents">Ver conteúdo do backup</string>
     <string name="backup_note">Nota · %1$s</string>
@@ -179,7 +179,7 @@
     <string name="backup_no_longer_ignored_in_file_search">Não é mais ignorado na busca de arquivos</string>
     <string name="backup_usage">Uso · %1$s</string>
     <string name="backup_keyboard_shortcut">Atalho · %1$s</string>
-    <string name="backup_all_selected_entries_note_clip_snippet">Todas as entradas selecionadas. As prévias de notas, clipes, trechos, comandos personalizados e prompts mostram os primeiros 200 caracteres de cada texto.</string>
+    <string name="backup_all_selected_entries_note_clip_snippet">Todas as entradas selecionadas. As prévias de notas, clipes, trechos, resultados salvos, comandos personalizados e prompts mostram os primeiros 200 caracteres de cada texto.</string>
     <string name="backup_merge_keep_existing_conflicts">Mesclar · em conflitos, manter o que já existe</string>
     <string name="backup_replace_selected_categories">Substituir as categorias selecionadas</string>
     <string name="backup_cancel_import">Cancelar importação</string>
