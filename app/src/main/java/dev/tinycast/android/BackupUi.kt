@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -54,8 +55,14 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                 store.backupFailure = null
             }).testTag("backup-category-${category.name}").padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = category in selected, enabled = enabled, onCheckedChange = null)
-                Text(category.label, modifier = Modifier.weight(1f), color = if (enabled) PaletteTheme.ink else PaletteTheme.secondary)
-                Text(if (category in available) data.count(category).toString() else tr(R.string.backup_not_included), fontSize = 12.sp, color = PaletteTheme.secondary)
+                val state = if (category in available) data.count(category).toString() else tr(R.string.backup_not_included)
+                // With large text the words need a line of their own, or a long label is cut in the middle of a word.
+                val below = category !in available && LocalDensity.current.fontScale > 1.3f
+                Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(category.label, color = if (enabled) PaletteTheme.ink else PaletteTheme.secondary)
+                    if (below) Text(state, fontSize = 12.sp, color = PaletteTheme.secondary)
+                }
+                if (!below) Text(state, fontSize = 12.sp, color = PaletteTheme.secondary)
             }
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = PaletteTheme.separator)

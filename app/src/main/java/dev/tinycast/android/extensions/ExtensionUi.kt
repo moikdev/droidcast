@@ -216,7 +216,7 @@ internal fun ExtensionWindow(title: String, subtitle: String, close: () -> Unit,
             Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onEscape, modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.back) }.testTag("extension-back")) { Glyph("back",PaletteTheme.ink,24) }
                 Spacer(Modifier.width(2.dp))
-                Text(title, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(title, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 headerActions?.invoke(this)
             }
             HorizontalDivider(color = line)
@@ -332,12 +332,19 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
         window.isWindowFocused && view.isAttachedToWindow && view.hasWindowFocus()
     fun extensionCurrent(extension: InstalledExtension) = listCurrent() && catalog.busy == null && !store.backupBusy && catalog.installed.any { it === extension }
     fun closeList() { if (listCurrent()) close() }
+    // Large text on a phone leaves no room for the tabs beside the search or for a button beside a title.
+    val stacked = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f && !dev.tinycast.android.LocalPaletteWide.current
+    val tabs: @Composable () -> Unit = {
+        TextButton(onClick={if(listCurrent())installedTab=false},modifier=Modifier.heightIn(min=48.dp).testTag("store-browse")){Text(tr(R.string.extensions_store),fontSize=11.sp,color=if(!installedTab)ink else muted)}
+        TextButton(onClick={if(listCurrent())installedTab=true},modifier=Modifier.heightIn(min=48.dp).testTag("store-installed")){Text(tr(R.string.extensions_installed),fontSize=11.sp,color=if(installedTab)ink else muted)}
+    }
+    val note: @Composable (Modifier) -> Unit = { Text(tr(R.string.extensions_native_lists_grids_details_forms_clipboard),color=muted,fontSize=10.sp,lineHeight=15.sp,modifier=it) }
     ExtensionWindow("Raycast Store",tr(R.string.extensions_install_real_store_bundles_android),::closeList,headerless=true){
         ExtensionSearchHeader(storeSearch, { next -> if(listCurrent()) { if(next.text != query) page=1; storeSearch=next } }, if(installedTab) tr(R.string.extensions_search_installed_extensions) else tr(R.string.extensions_search_raycast_store), "store-search", ::closeList) {
             if(loading) CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp)
-            TextButton(onClick={if(listCurrent())installedTab=false},modifier=Modifier.heightIn(min=48.dp).testTag("store-browse")){Text(tr(R.string.extensions_store),fontSize=11.sp,color=if(!installedTab)ink else muted)}
-            TextButton(onClick={if(listCurrent())installedTab=true},modifier=Modifier.heightIn(min=48.dp).testTag("store-installed")){Text(tr(R.string.extensions_installed),fontSize=11.sp,color=if(installedTab)ink else muted)}
+            if(!stacked) tabs()
         }
+        if(stacked) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp)) { tabs() }
         val visibleError=(error ?: catalog.failure)?.text
         if(visibleError!=null) Row(Modifier.fillMaxWidth().padding(18.dp),verticalAlignment=Alignment.CenterVertically){Text(visibleError,color=MaterialTheme.colorScheme.error,fontSize=12.sp,modifier=Modifier.weight(1f));TextButton(onClick={if(listCurrent())retry++}){Text(tr(R.string.extensions_retry))}}
         LazyColumn(state=storeScroll,modifier=Modifier.weight(1f).fillMaxWidth().testTag("store-results"),contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
@@ -359,8 +366,9 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
                         }
                         ext.commands.forEach{command->
                             Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable(enabled=extensionCurrent(ext),role=Role.Button){if(extensionCurrent(ext))store.openExtension(ext,command)}.padding(vertical=10.dp).testTag("extension-command-${command.name}"),verticalAlignment=Alignment.CenterVertically){
-                                Glyph("terminal",ink,17);Spacer(Modifier.width(10.dp));Text(command.title,fontSize=14.sp,lineHeight=22.sp,modifier=Modifier.weight(1f))
-                                Spacer(Modifier.width(8.dp));Text(if(command.mode=="menu-bar")tr(R.string.extensions_desktop_only) else if(dev.tinycast.android.LocalPaletteWide.current)tr(R.string.extensions_run_2) else tr(R.string.run),fontSize=12.sp,lineHeight=18.sp,color=muted)
+                                Glyph("terminal",ink,17);Spacer(Modifier.width(10.dp));val hint: @Composable () -> Unit = { Text(if(command.mode=="menu-bar")tr(R.string.extensions_desktop_only) else if(dev.tinycast.android.LocalPaletteWide.current)tr(R.string.extensions_run_2) else tr(R.string.run),fontSize=12.sp,lineHeight=18.sp,color=muted) }
+                                Column(Modifier.weight(1f)) { Text(command.title,fontSize=14.sp,lineHeight=22.sp); if(stacked) hint() }
+                                if(!stacked) { Spacer(Modifier.width(8.dp)); hint() }
                             }
                         }
                     }
@@ -368,6 +376,11 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
             }else{
                 items(found,key={it.id}){ext->
                     val installed=catalog.installed.any{it.listing.id==ext.id}
+                    val install: @Composable (Modifier) -> Unit = { place ->
+                        Button(onClick={if(listCurrent()&&catalog.busy==null&&!store.backupBusy)pending=ext},enabled=catalog.busy==null&&!store.backupBusy,modifier=place.testTag("install-${ext.name}")){
+                            Text(if(catalog.busy==ext.id)tr(R.string.extensions_installing) else if(installed)tr(R.string.extensions_update) else tr(R.string.extensions_install_2),fontSize=12.sp)
+                        }
+                    }
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(card).padding(16.dp).testTag("store-item-${ext.name}")){
                         Row(verticalAlignment=Alignment.CenterVertically){
                             Box(Modifier.size(38.dp).background(ink.copy(alpha=.1f),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){Glyph("extension",ink,22)}
@@ -375,19 +388,18 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
                                 Text(ext.title,fontSize=16.sp,fontWeight=FontWeight.Medium)
                                 Text(trCount(R.plurals.extensions_commands, ext.commandCount, ext.author),color=muted,fontSize=11.sp,lineHeight=17.sp)
                             }
-                            Button(onClick={if(listCurrent()&&catalog.busy==null&&!store.backupBusy)pending=ext},enabled=catalog.busy==null&&!store.backupBusy,modifier=Modifier.testTag("install-${ext.name}")){
-                                Text(if(catalog.busy==ext.id)tr(R.string.extensions_installing) else if(installed)tr(R.string.extensions_update) else tr(R.string.extensions_install_2),fontSize=12.sp)
-                            }
+                            if(!stacked) install(Modifier)
                         }
                         Text(ext.description,color=muted,fontSize=12.sp,lineHeight=18.sp,maxLines=3,overflow=TextOverflow.Ellipsis,modifier=Modifier.padding(top=10.dp))
+                        if(stacked) install(Modifier.padding(top=8.dp).align(Alignment.End))
                     }
                 }
                 if(found.isNotEmpty())item{TextButton(onClick={if(listCurrent())page++},enabled=!loading){Text(tr(R.string.load_more))}}
                 if(!loading&&found.isEmpty()&&error==null)item{Text(tr(R.string.extensions_no_extensions_found_try_another_search),color=muted)}
             }
+            if(stacked) item { note(Modifier) }
         }
-        HorizontalDivider(color=line)
-        Text(tr(R.string.extensions_native_lists_grids_details_forms_clipboard),color=muted,fontSize=10.sp,lineHeight=15.sp,modifier=Modifier.padding(18.dp,12.dp))
+        if(!stacked) { HorizontalDivider(color=line); note(Modifier.padding(18.dp,12.dp)) }
     }
 
 }
