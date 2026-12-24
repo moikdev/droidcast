@@ -27,6 +27,8 @@ class CalcFormsTest {
             "days until valentine’s day" to "205 days", "days since halloween" to "266 days", "days until easter" to "247 days",
             "how many days until xmas?" to "154 days", "days until next week" to "7 days", "days until end of month" to "7 days")
         badges("hrs till 9am", "12:18 AM", "9:00 AM"); badges("hours until saturday", "Friday, 24 July at 12:18 AM", "Saturday, 25 July at 12:00 AM")
+        val late = clock("2026-07-24T00:18:30Z")
+        badges("seconds until 9am", "12:18:30 AM", "9:00 AM", late); badges("seconds until saturday", "Friday, 24 July at 12:18:30 AM", "Saturday, 25 July at 12:00 AM", late)
         badges("days till 9april", "Friday, 24 July", "Friday, 9 April, 2027")
         badges("days since 9jul", "Thursday, 9 July", "Friday, 24 July")
         check(clock("2026-12-25T12:00:00Z"), "hrs till christmas at 9am" to "8,757 hours")
@@ -198,7 +200,9 @@ class CalcFormsTest {
             "time\u2009in\ttokyo" to "9:18 AM", "date in tokyo" to "Friday, 24 July", "tokyo date" to "Friday, 24 July", "time in kyiv" to "3:18 AM")
         // Cities whose clock is not that of the best-known city near them.
         check("time in bali" to "8:18 AM", "5pm denpasar in tokyo" to "6:00 PM", "time in nashville" to "7:18 PM (yesterday)", "5pm nashville in new york" to "6:00 PM", "time in jakarta" to "7:18 AM",
-            "time in san juan" to "8:18 PM (yesterday)", "time in norfolk" to "8:18 PM (yesterday)", "time in davis" to "5:18 PM (yesterday)", "time in tucson" to "5:18 PM (yesterday)", "time in honolulu" to "2:18 PM (yesterday)",
+            // The time zone data also has a Samoa, by the name American Samoa had before 2011.
+            "time in samoa" to "1:18 PM", "5pm london in samoa" to "5:00 AM (tomorrow)", "time in american samoa" to "1:18 PM (yesterday)",
+            "time in reunion" to "4:18 AM", "time in san juan" to "8:18 PM (yesterday)", "time in norfolk" to "8:18 PM (yesterday)", "time in davis" to "5:18 PM (yesterday)", "time in tucson" to "5:18 PM (yesterday)", "time in honolulu" to "2:18 PM (yesterday)",
             "time in hawaii" to "2:18 PM (yesterday)", "time in cape town" to "2:18 AM", "time in abu dhabi" to "4:18 AM", "time in saint petersburg" to "3:18 AM", "time in ho chi minh city" to "7:18 AM", "5pm brooklyn in xi'an" to "5:00 AM (tomorrow)")
         badges("time in sf", "UTC", "Los Angeles"); badges("time in kyiv", "UTC", "Kyiv"); badges("time in australia", "UTC", "Sydney")
         silent("time in xyzzy", "in tokyo", "time in antarctica", "time in 4")
@@ -320,7 +324,7 @@ class CalcFormsTest {
     // Searches stay searches.
 
     @Test fun ordinarySearchesHaveNoAnswer() = silent("today", "now", "time", "tomorrow", "monday", "july", "noon", "christmas", "easter", "Today", "todays", "next week", "last month", "next year", "end of month", "end of year",
-        "monday to friday", "mon - fri", "may - june", "march madness", "may 2026", "new york", "easter egg", "christmas time", "easter date", "nice time", "Screen Time", "Time Machine", "QuickTime Player", "FaceTime", "Safari SF", "time time", "time to eat",
+        "monday to friday", "mon - fri", "may - june", "march madness", "may 2026", "new york", "easter egg", "christmas time", "easter date", "nice time", "reunion date", "reunion time", "5pm reunion", "virgin time", "oral time", "Screen Time", "Time Machine", "QuickTime Player", "FaceTime", "Safari SF", "time time", "time to eat",
         "time to paris", "time settings", "date time", "Date & time", "timezone", "time zone", "timezone settings", "SF junk time", "4 hours time", "tip calculator", "a4 paper", "1.2.24", "10.15.7", "192.168.1.1", "ages ago", "born to run",
         "5 star hotels", "7 days to die", "24 hours", "28 days later", "3 in 1", "catch 22", "area 51", "back to school", "hex to rgb", "in 5 cm", "sat 5", "note 10", "unix time", "week 3", "days gone", "from dusk to dawn", "before sunrise", "photos from last week")
     @Test fun explicitModeAlsoReadsLoneMoments() {
