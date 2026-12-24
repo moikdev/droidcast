@@ -15,6 +15,9 @@ import java.util.Locale
 internal object TemplateEngine {
     const val DEFAULT_ARGUMENT = "Argument"
     const val MAX_OUTPUT = 262_144
+    /** Every field and choice is drawn at once, so an imported template cannot ask for thousands. */
+    const val MAX_ARGUMENTS = 40
+    const val MAX_CHOICES = 200
     private const val MAX_SEGMENTS = 20_000
     private const val MAX_TOKEN = 1024
     private const val MAX_DEPTH = 5
@@ -43,7 +46,9 @@ internal object TemplateEngine {
         val readsSelection: Boolean, val readsClipboard: Boolean
     )
 
-    class TooLarge : IllegalArgumentException("It expands to more text than Droidcast can copy. Shorten it or the snippets it includes.")
+    open class TooLarge(message: String = "It expands to more text than Droidcast can copy. Shorten it or the snippets it includes.") :
+        IllegalArgumentException(message)
+    class TooManyFields : TooLarge("It asks for too many values. Use up to $MAX_ARGUMENTS arguments and $MAX_CHOICES choices, including the snippets it includes.")
 
     /** Expands a saved snippet, resolving `{snippet:…}` against the other saved snippets. */
     fun expand(item: SavedItem, snippets: List<SavedItem>, context: Context, values: Map<String, String> = emptyMap()): Result =
@@ -106,6 +111,7 @@ internal object TemplateEngine {
         private val missing = LinkedHashSet<String>()
         private var readsSelection = false
         private var readsClipboard = false
+        private var choices = 0
         private var segments = 0
 
         fun run(text: String, id: String?): Result {
@@ -113,7 +119,7 @@ internal object TemplateEngine {
             return Result(output.toString(), cursor, arguments.values.toList(), missing.toList(), readsSelection, readsClipboard)
         }
         /** Encoding comes last, so `uppercase` cannot rewrite the escapes. */
-        private fun modify(value: String, modifiers: List<Modifier>) = applyModifiers(value,
+        private fun modify(value: String, modifiers: List<Modifier>) = applyModifiers(value, context.locale,
             if (encode && Modifier.RAW !in modifiers && Modifier.PERCENT_ENCODE !in modifiers) modifiers + Modifier.PERCENT_ENCODE else modifiers)
         private fun append(value: String) {
             if (output.length + value.length > MAX_OUTPUT) throw TooLarge()
@@ -131,6 +137,9 @@ internal object TemplateEngine {
                     is Segment.Uuid -> append(modify(context.makeUuid(), segment.modifiers))
                     is Segment.Field -> {
                         val known = arguments[segment.name]
+                        if (known == null && arguments.size == MAX_ARGUMENTS) throw TooManyFields()
+                        if (known?.options.isNullOrEmpty()) choices += segment.options.size
+                        if (choices > MAX_CHOICES) throw TooManyFields()
                         arguments[segment.name] = Argument(segment.name, known?.options?.ifEmpty { null } ?: segment.options,
                             known?.default ?: segment.default, (known?.required ?: false) || segment.default == null)
                         val value = values[segment.name] ?: segment.default
@@ -171,12 +180,12 @@ internal object TemplateEngine {
         }.getOrNull()
     }
 
-    private fun applyModifiers(value: String, modifiers: List<Modifier>): String = modifiers.fold(value) { text, modifier ->
+    private fun applyModifiers(value: String, locale: Locale, modifiers: List<Modifier>): String = modifiers.fold(value) { text, modifier ->
         // Escaping can grow text sixfold per step, so a chain is bounded before each one.
         if (text.length > MAX_OUTPUT) throw TooLarge()
         when (modifier) {
-            Modifier.UPPERCASE -> text.uppercase()
-            Modifier.LOWERCASE -> text.lowercase()
+            Modifier.UPPERCASE -> text.uppercase(locale)
+            Modifier.LOWERCASE -> text.lowercase(locale)
             Modifier.TRIM -> text.trim()
             Modifier.PERCENT_ENCODE -> percentEncode(text)
             Modifier.JSON_STRINGIFY -> jsonEscape(text)
