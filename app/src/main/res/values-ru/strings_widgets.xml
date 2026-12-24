@@ -113,6 +113,8 @@
     <string name="widgets_agenda">Расписание</string>
     <string name="widgets_turn_on_the_calendar_to_see_your_next_events">Включите календарь, чтобы видеть ближайшие события.</string>
     <string name="widgets_your_calendar_couldnt_be_read">Не удалось прочитать календарь.</string>
+    <string name="widgets_no_calendars_on_this_device_2">На этом устройстве нет календарей.</string>
+    <string name="widgets_all_calendars_are_turned_off_2">Все календари выключены.</string>
     <string name="widgets_nothing_in_the_next_7_days">В ближайшие 7 дней ничего нет.</string>
     <string name="widgets_nothing_else_in_the_next_7_days">В ближайшие 7 дней больше ничего нет.</string>
     <string name="widgets_open">Открыть «%1$s»</string>
@@ -142,6 +144,7 @@
     <string name="widgets_new_ai_chat">Новый чат с ИИ</string>
     <string name="widgets_show_saved_chats">Показать сохранённые чаты</string>
     <string name="widgets_loading_chats">Загрузка чатов</string>
+    <string name="widgets_your_saved_chats_couldnt_be_read">Не удалось прочитать сохранённые чаты.</string>
     <string name="widgets_no_saved_chats">Нет сохранённых чатов</string>
     <string name="widgets_no_saved_chats_2">Нет сохранённых чатов.</string>
     <plurals name="widgets_chats_titles_hidden">

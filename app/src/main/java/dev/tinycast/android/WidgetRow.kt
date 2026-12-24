@@ -73,7 +73,7 @@ private fun WidgetCard(slot: WidgetSlot, width: Dp, scale: Float, store: Palette
         .background(if (active) PaletteTheme.selection else PaletteTheme.hover)
         .border(1.dp, if (active) PaletteTheme.secondary else PaletteTheme.separator, shape)
         .combinedClickable(role = Role.Button, onClickLabel = face.actions.first().label, onClick = { widgets.runPrimary(slot.id) },
-            onLongClickLabel = tr(R.string.open_actions), onLongClick = { widgets.selected = slot.id; widgets.menu = true })
+            onLongClickLabel = tr(R.string.open_actions), onLongClick = scope::openActions)
         .semantics {
             selected = active
             contentDescription = "${kind.title}. ${face.description}" + if (face.pages > 1) ". " + tr(R.string.launcher_page_of, page + 1, face.pages) else ""

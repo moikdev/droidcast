@@ -107,6 +107,8 @@
     <string name="widgets_agenda">日程</string>
     <string name="widgets_turn_on_the_calendar_to_see_your_next_events">打开日历即可查看接下来的日程。</string>
     <string name="widgets_your_calendar_couldnt_be_read">无法读取你的日历。</string>
+    <string name="widgets_no_calendars_on_this_device_2">此设备上没有日历。</string>
+    <string name="widgets_all_calendars_are_turned_off_2">所有日历均已关闭。</string>
     <string name="widgets_nothing_in_the_next_7_days">未来 7 天没有日程。</string>
     <string name="widgets_nothing_else_in_the_next_7_days">未来 7 天没有其他日程。</string>
     <string name="widgets_open">打开 %1$s</string>
@@ -130,6 +132,7 @@
     <string name="widgets_new_ai_chat">新建 AI 聊天</string>
     <string name="widgets_show_saved_chats">显示已存储的聊天</string>
     <string name="widgets_loading_chats">正在载入聊天</string>
+    <string name="widgets_your_saved_chats_couldnt_be_read">无法读取已存储的聊天。</string>
     <string name="widgets_no_saved_chats">没有已存储的聊天</string>
     <string name="widgets_no_saved_chats_2">没有已存储的聊天。</string>
     <plurals name="widgets_chats_titles_hidden">

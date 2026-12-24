@@ -10,6 +10,7 @@ import android.content.IntentFilter;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.view.View;
 import android.webkit.WebView;
@@ -32,6 +33,8 @@ public class PasteFixtureActivity extends Activity {
                 // As Android's selection menu does it, which opens the palette inside this app's task.
                 case "process": startActivityForResult(new Intent(Intent.ACTION_PROCESS_TEXT).setClassName("dev.tinycast.android", "dev.tinycast.android.MainActivity")
                     .setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, "Hello"), 1); break;
+                // The app stops answering for longer than Droidcast waits.
+                case "stall": getWindow().getDecorView().postDelayed(() -> SystemClock.sleep(4000), 300); break;
                 case "dialog":
                     EditText other = new EditText(PasteFixtureActivity.this);
                     other.setHint("Dialog field");

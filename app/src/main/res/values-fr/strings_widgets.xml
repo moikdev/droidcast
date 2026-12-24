@@ -111,6 +111,8 @@
     <string name="widgets_agenda">Agenda</string>
     <string name="widgets_turn_on_the_calendar_to_see_your_next_events">Activez le calendrier pour voir vos prochains événements.</string>
     <string name="widgets_your_calendar_couldnt_be_read">Impossible de lire votre calendrier.</string>
+    <string name="widgets_no_calendars_on_this_device_2">Aucun calendrier sur cet appareil.</string>
+    <string name="widgets_all_calendars_are_turned_off_2">Tous les calendriers sont désactivés.</string>
     <string name="widgets_nothing_in_the_next_7_days">Rien dans les 7 prochains jours.</string>
     <string name="widgets_nothing_else_in_the_next_7_days">Rien d’autre dans les 7 prochains jours.</string>
     <string name="widgets_open">Ouvrir %1$s</string>
@@ -138,6 +140,7 @@
     <string name="widgets_new_ai_chat">Nouvelle conversation IA</string>
     <string name="widgets_show_saved_chats">Afficher les conversations enregistrées</string>
     <string name="widgets_loading_chats">Chargement des conversations</string>
+    <string name="widgets_your_saved_chats_couldnt_be_read">Impossible de lire vos conversations enregistrées.</string>
     <string name="widgets_no_saved_chats">Aucune conversation enregistrée</string>
     <string name="widgets_no_saved_chats_2">Aucune conversation enregistrée.</string>
     <plurals name="widgets_chats_titles_hidden">

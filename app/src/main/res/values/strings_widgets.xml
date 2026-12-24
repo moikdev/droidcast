@@ -109,6 +109,8 @@
     <string name="widgets_agenda">Agenda</string>
     <string name="widgets_turn_on_the_calendar_to_see_your_next_events">Turn on the calendar to see your next events.</string>
     <string name="widgets_your_calendar_couldnt_be_read">Your calendar couldn’t be read.</string>
+    <string name="widgets_no_calendars_on_this_device_2">No calendars on this device.</string>
+    <string name="widgets_all_calendars_are_turned_off_2">All calendars are turned off.</string>
     <string name="widgets_nothing_in_the_next_7_days">Nothing in the next 7 days.</string>
     <string name="widgets_nothing_else_in_the_next_7_days">Nothing else in the next 7 days.</string>
     <string name="widgets_open">Open %1$s</string>
@@ -134,6 +136,7 @@
     <string name="widgets_new_ai_chat">New AI chat</string>
     <string name="widgets_show_saved_chats">Show saved chats</string>
     <string name="widgets_loading_chats">Loading chats</string>
+    <string name="widgets_your_saved_chats_couldnt_be_read">Your saved chats couldn’t be read.</string>
     <string name="widgets_no_saved_chats">No saved chats</string>
     <string name="widgets_no_saved_chats_2">No saved chats.</string>
     <plurals name="widgets_chats_titles_hidden">

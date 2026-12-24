@@ -107,6 +107,8 @@
     <string name="widgets_agenda">일정</string>
     <string name="widgets_turn_on_the_calendar_to_see_your_next_events">다음 일정을 보려면 캘린더를 켜세요.</string>
     <string name="widgets_your_calendar_couldnt_be_read">캘린더를 읽을 수 없습니다.</string>
+    <string name="widgets_no_calendars_on_this_device_2">이 기기에 캘린더 없음.</string>
+    <string name="widgets_all_calendars_are_turned_off_2">모든 캘린더가 꺼져 있습니다.</string>
     <string name="widgets_nothing_in_the_next_7_days">다음 7일 동안 일정이 없습니다.</string>
     <string name="widgets_nothing_else_in_the_next_7_days">다음 7일 동안 다른 일정이 없습니다.</string>
     <string name="widgets_open">%1$s 열기</string>
@@ -130,6 +132,7 @@
     <string name="widgets_new_ai_chat">새 AI 채팅</string>
     <string name="widgets_show_saved_chats">저장된 채팅 보기</string>
     <string name="widgets_loading_chats">채팅 불러오는 중</string>
+    <string name="widgets_your_saved_chats_couldnt_be_read">저장된 채팅을 읽을 수 없습니다.</string>
     <string name="widgets_no_saved_chats">저장된 채팅 없음</string>
     <string name="widgets_no_saved_chats_2">저장된 채팅이 없습니다.</string>
     <plurals name="widgets_chats_titles_hidden">

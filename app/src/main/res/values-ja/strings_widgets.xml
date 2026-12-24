@@ -107,6 +107,8 @@
     <string name="widgets_agenda">予定</string>
     <string name="widgets_turn_on_the_calendar_to_see_your_next_events">次の予定を表示するには、カレンダーをオンにしてください。</string>
     <string name="widgets_your_calendar_couldnt_be_read">カレンダーを読み取れませんでした。</string>
+    <string name="widgets_no_calendars_on_this_device_2">このデバイスにカレンダーがありません。</string>
+    <string name="widgets_all_calendars_are_turned_off_2">すべてのカレンダーがオフです。</string>
     <string name="widgets_nothing_in_the_next_7_days">今後7日間の予定はありません。</string>
     <string name="widgets_nothing_else_in_the_next_7_days">今後7日間に他の予定はありません。</string>
     <string name="widgets_open">%1$sを開く</string>
@@ -130,6 +132,7 @@
     <string name="widgets_new_ai_chat">新しいAIチャット</string>
     <string name="widgets_show_saved_chats">保存したチャットを表示</string>
     <string name="widgets_loading_chats">チャットを読み込み中</string>
+    <string name="widgets_your_saved_chats_couldnt_be_read">保存したチャットを読み取れませんでした。</string>
     <string name="widgets_no_saved_chats">保存したチャットはありません</string>
     <string name="widgets_no_saved_chats_2">保存したチャットはありません。</string>
     <plurals name="widgets_chats_titles_hidden">
