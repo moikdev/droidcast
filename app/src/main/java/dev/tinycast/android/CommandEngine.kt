@@ -19,7 +19,9 @@ data class Command(
     /** A snippet's own trigger word: found like an alias, but user text rather than a palette alias. */
     val keyword: String = "",
     /** What a calculator card writes under the question and the answer. */
-    val badges: Pair<String, String>? = null
+    val badges: Pair<String, String>? = null,
+    /** Shown above a calculator answer: where its rates came from and their date. */
+    val note: String = ""
 ) {
     val trigger: String get() = alias.ifBlank { keyword }
 }

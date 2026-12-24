@@ -197,6 +197,8 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
                 calculatorAction(calculator, CalculatorAction.PUT_ANSWER)
             })
             add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
+        } else if (command.kind == Kind.CALC && command.icon == LeadCards.COLOR) LeadCards.colorFormats(command).forEachIndexed { index, format ->
+            add(Action("Copy $format", if (index == 0) "Enter" else "") { copy(format); close() })
         } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
         if (command.id !in listOf("result", "web")) {
