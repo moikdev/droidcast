@@ -54,13 +54,18 @@ internal class CalcEngine(private val explicit: Boolean, private val typed: Stri
         return if (answer === CalcAnswer.MISMATCH) null else answer ?: brackets(query, depth)
     }
 
-    /** `1h 30m + 45m`: meters cannot be added to hours, so the `m` was for minutes, unless it has a power or is divided by a time, as in `10 m / 2 s + 5 s`. Tinycast leaves these out. */
+    /** `1h 30m + 45m`: meters cannot be added to hours, so the `m` was for minutes, unless it has a power or is divided by a time, as in `10 m / 2 s + 5 s` and `10 m * s^-1 + 5 s`. Tinycast leaves these out. */
     private fun minutes(tokens: CalcTokens): CalcTokens? {
         fun isTime(token: CalcToken) = CalcUnits.byName[token.name]?.kind == UnitKind.TIME
         val meters = tokens.indices.any { at ->
             if (tokens[at].name != "m") return@any false
-            val term = tokens.drop(at + 1).takeWhile { it != sign(CalcOp.ADD) && it != sign(CalcOp.SUBTRACT) }
-            term.firstOrNull() == sign(CalcOp.POWER) || term.dropWhile { it != sign(CalcOp.DIVIDE) }.any(::isTime)
+            var open = 0
+            val term = tokens.drop(at + 1).takeWhile {
+                if (it == sign(CalcOp.OPEN)) open++
+                if (it == sign(CalcOp.CLOSE)) open--
+                open > 0 || (it != sign(CalcOp.ADD) && it != sign(CalcOp.SUBTRACT))
+            }
+            term.firstOrNull() == sign(CalcOp.POWER) || term.indices.any { isTime(term[it]) && (sign(CalcOp.DIVIDE) in term.take(it) || term.getOrNull(it + 1) == sign(CalcOp.POWER)) }
         }
         return if (meters || tokens.none(::isTime)) null else tokens.map { if (it.name == "m") word("min") else it }
     }
