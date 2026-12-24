@@ -1,0 +1,363 @@
+package dev.tinycast.android
+
+import android.app.Activity
+import android.content.ClipboardManager
+import android.content.Intent
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.OutputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+/** Drives the real screens and network client against a mock server inside this test. No provider is contacted. */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class AiDeviceTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val store get() = compose.activity.store
+    private val ai get() = store.ai
+    private val key = "mock-key-7f3a9c"
+    private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
+    private val requests = LinkedBlockingQueue<String>()
+    private val replies = LinkedBlockingQueue<(OutputStream) -> Unit>()
+    @Volatile private var beforeModels: () -> Unit = {}
+
+    @Before fun start() {
+        clean()
+        thread(isDaemon = true) { while (!server.isClosed) runCatching { val socket = server.accept(); thread(isDaemon = true) { runCatching { socket.use {
+            val input = it.getInputStream().bufferedReader(Charsets.ISO_8859_1) // one character per byte
+            val head = generateSequence(input::readLine).takeWhile(String::isNotEmpty).toList()
+            val length = head.firstOrNull { line -> line.startsWith("Content-Length", true) }?.substringAfter(':')?.trim()?.toInt() ?: 0
+            val body = CharArray(length); var read = 0
+            while (read < length) read += input.read(body, read, length - read)
+            requests += head.joinToString("\n") + "\n\n" + String(String(body).toByteArray(Charsets.ISO_8859_1))
+            val out = it.getOutputStream()
+            if (head[0].startsWith("GET")) { beforeModels(); out.head("application/json", body = """{"data":[{"id":"mock-chat"},{"id":"mock-other"}]}""") } else replies.take()(out)
+        } } } } }
+    }
+    @After fun stop() { clean(); server.close() }
+    private fun clean() {
+        compose.runOnUiThread { store.reset(); ai.draft = ""; ai.deleteAll(); runBlocking { ai.remove() } }
+        compose.waitForIdle()
+    }
+
+    private fun OutputStream.head(type: String = "text/event-stream", status: String = "200 OK", body: String = "") {
+        write("HTTP/1.1 $status\r\nContent-Type: $type\r\nConnection: close\r\n\r\n$body".toByteArray()); flush()
+    }
+    private fun OutputStream.say(text: String) { write("data: ${JSONObject().put("choices", org.json.JSONArray().put(JSONObject().put("delta", JSONObject().put("content", text))))}\n\n".toByteArray()); flush() }
+    private fun OutputStream.end() { write("data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n".toByteArray()); flush() }
+    private fun answer(text: String) { replies += { out -> out.head(); out.say(text); out.end() } }
+
+    private fun setUp() {
+        compose.runOnUiThread { runBlocking {
+            ai.configure(AiProvider.CUSTOM, AiEndpoint.parse(AiFormat.OPENAI, "http://127.0.0.1:${server.localPort}/v1", true), key, AiModel("mock-chat", "mock-chat"))
+        } }
+        compose.waitForIdle()
+    }
+    private fun run(id: String) { compose.runOnUiThread { compose.activity.execute(requireNotNull(store.command(id)) { "$id is not offered" }) }; compose.waitForIdle() }
+    private fun shows(tag: String, text: String) = compose.waitUntil(10_000) { compose.onAllNodes(hasText(text, substring = true) and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))).fetchSemanticsNodes().isNotEmpty() }
+    private fun send(text: String) { compose.onNodeWithTag("ai-input").performTextReplacement(text); compose.onNodeWithTag("ai-send").performClick() }
+    private fun offered() = context.packageManager.queryIntentActivities(Intent(Intent.ACTION_PROCESS_TEXT).setType("text/plain"), 0).any { it.activityInfo.name == TextActionActivity::class.java.name }
+    private fun field(tag: String) = compose.onNodeWithTag(tag).performScrollTo()
+
+    @Test fun offUntilSetUpThenChatsAreSavedFoundAndDeleted() {
+        assertEquals(listOf("ai-setup"), store.commands().map { it.id }.filter { it.startsWith("ai-") })
+        assertFalse(offered())
+        run("ai-setup")
+        compose.onNodeWithTag("ai-setup-disclosure").assertTextContains("api.openai.com receives", substring = true)
+        field("ai-model").performTextReplacement("some-model"); field("ai-save").performClick()
+        shows("ai-setup-error", "Enter your API key.")
+        field("ai-provider-custom").performClick()
+        field("ai-address").performTextReplacement("http://192.168.0.2/v1"); field("ai-save").performClick()
+        shows("ai-setup-error", "Only a server on this device can use http://")
+        field("ai-address").performTextReplacement("http://127.0.0.1:${server.localPort}/v1"); field("ai-save").performClick()
+        shows("ai-setup-error", "Allow the unencrypted connection")
+        field("ai-local-http").performClick()
+        field("ai-key").performTextReplacement(key)
+        compose.waitForIdle()
+        assertTrue(compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0)
+        compose.activityRule.scenario.recreate()
+        field("ai-models").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-model-mock-chat").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("ai-model-mock-chat").performClick()
+        field("ai-save").performClick()
+        shows("ai-disclosure", "are sent to 127.0.0.1 (mock-chat)")
+        assertTrue(compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0)
+        assertTrue(offered())
+        requests.clear()
+
+        answer("The **capital** is Paris.")
+        send("Capital of France?")
+        shows("ai-answer", "The capital is Paris.")
+        val first = requests.poll(5, TimeUnit.SECONDS)!!
+        assertTrue(first, first.contains("Authorization: Bearer $key") && first.contains("\"model\":\"mock-chat\""))
+        compose.onNodeWithTag("ai-copy").performClick()
+        compose.runOnUiThread { assertEquals("The **capital** is Paris.", compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()) }
+        answer("About 2 million.")
+        send("Population?")
+        shows("ai-answer", "About 2 million.")
+        assertEquals(3, JSONObject(requests.poll(5, TimeUnit.SECONDS)!!.substringAfter("\n\n")).getJSONArray("messages").length())
+
+        // Neither the key nor a chat may leave through a backup, and the key is never stored as text.
+        val backup = BackupCodec.encode(store.backupSnapshot(), BackupCategory.entries.toSet())
+        assertFalse(backup.contains(key) || backup.contains("Paris") || backup.contains("127.0.0.1"))
+        context.dataDir.walkTopDown().filter { it.isFile && it.length() < 5_000_000 }.forEach { assertFalse(it.path, String(it.readBytes(), Charsets.ISO_8859_1).contains(key)) }
+
+        compose.onNodeWithTag("ai-new").performClick()
+        compose.onNodeWithTag("ai-disclosure").assertIsDisplayed()
+        compose.onNodeWithTag("ai-open-chats").performClick()
+        compose.onNodeWithTag("ai-chats-search").performTextReplacement("100%")
+        shows("ai-chats-empty", "No chats match")
+        compose.onNodeWithTag("ai-chats-search").performTextReplacement("MILLION")
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("ai-chat-row").fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithTag("ai-chat-row").performClick()
+        shows("ai-answer", "About 2 million.")
+        compose.onNodeWithTag("ai-open-chats").performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("ai-chat-row").fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithTag("ai-chat-delete").performClick()
+        compose.onNodeWithTag("ai-confirm-delete").performClick()
+        shows("ai-chats-empty", "No saved chats yet.")
+        compose.runOnUiThread { assertTrue(ai.chat.messages.isEmpty()) }
+    }
+
+    @Test fun aReplySurvivesRotationAndCanBeStoppedRetriedOrExplained() {
+        setUp(); run("ai-chat")
+        val closed = CountDownLatch(1)
+        replies += { out -> out.head(); out.say("Partial"); try { while (true) { Thread.sleep(50); out.write(":\n".toByteArray()); out.flush() } } finally { closed.countDown() } }
+        send("Hello")
+        shows("ai-answer", "Partial")
+        compose.activityRule.scenario.recreate()
+        shows("ai-answer", "Partial")
+        compose.onNodeWithTag("ai-stop").performClick()
+        shows("ai-note", "Stopped.")
+        assertTrue("Stop must close the connection", closed.await(5, TimeUnit.SECONDS))
+        requests.clear()
+
+        replies += { out -> out.head("application/json", "401 Unauthorized", """{"error":{"message":"Incorrect key $key"}}""") }
+        compose.onNodeWithTag("ai-retry").performClick()
+        shows("ai-note", "Incorrect key [redacted]")
+        replies += { out -> out.head(); out.say("Cut o") }
+        compose.onNodeWithTag("ai-retry").performClick()
+        shows("ai-note", "The connection closed before the reply finished.")
+        shows("ai-answer", "Cut o")
+        answer("Finished")
+        compose.onNodeWithTag("ai-retry").performClick()
+        shows("ai-answer", "Finished")
+        requests.forEach { assertEquals("A partial reply was sent back", 1, JSONObject(it.substringAfter("\n\n")).getJSONArray("messages").length()) }
+
+        server.close()
+        send("Anyone there?")
+        shows("ai-note", "Couldn't reach 127.0.0.1.")
+        compose.runOnUiThread { runBlocking { ai.remove() } }
+        compose.onNodeWithTag("ai-set-up").assertIsDisplayed()
+        assertFalse(offered())
+        compose.runOnUiThread { assertTrue(store.command("ai-chat") == null && store.command("ai-chats") != null) }
+    }
+
+    @Test fun aReaderKeepsTheirPlaceWhileAReplyGrowsFinishesAndRotates() {
+        // Taken early, because connecting is what turns announcements on.
+        val accessibility = InstrumentationRegistry.getInstrumentation().uiAutomation
+        setUp(); run("ai-chat")
+        val more = CountDownLatch(1); val finish = CountDownLatch(1)
+        replies += { out -> out.head(); out.say((1..120).joinToString("\n\n") { "Line $it" }); more.await(20, TimeUnit.SECONDS)
+            out.say((1..40).joinToString("") { "\n\nLater $it" }); finish.await(20, TimeUnit.SECONDS); out.end() }
+        send("Write a lot")
+        shows("ai-answer", "Line 120")
+        compose.onNodeWithTag("ai-messages").performTouchInput { swipeDown(durationMillis = 500) }
+        compose.waitForIdle()
+        fun top() = compose.onNodeWithTag("ai-answer").fetchSemanticsNode().positionInRoot.y
+        val before = top()
+        more.countDown()
+        shows("ai-answer", "Later 40")
+        compose.waitForIdle()
+        assertEquals("The text moved while it was being read", before, top(), 2f)
+        // Nothing on screen says that a reply finished, so TalkBack is told.
+        accessibility.executeAndWaitForEvent({ finish.countDown(); compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-copy").fetchSemanticsNodes().isNotEmpty() }; compose.waitForIdle() },
+            { it.eventType == AccessibilityEvent.TYPE_ANNOUNCEMENT && it.text.toString().contains("Reply finished") }, 10_000)
+        compose.onNodeWithTag("ai-copy").assertIsNotDisplayed()
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-copy").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("ai-copy").assertIsNotDisplayed()
+    }
+
+    @Test fun aFailureThatArrivesAfterStopIsIgnored() {
+        setUp(); run("ai-chat")
+        val fail = CountDownLatch(1)
+        replies += { out -> fail.await(20, TimeUnit.SECONDS); out.head("application/json", "401 Unauthorized", "{}") }
+        send("Hello")
+        shows("ai-replying", "Replying")
+        requests.poll(5, TimeUnit.SECONDS)
+        // The failure is waiting for the main thread when Stop is pressed.
+        compose.runOnUiThread { fail.countDown(); Thread.sleep(1500); ai.stop() }
+        compose.waitForIdle()
+        shows("ai-note", "Stopped.")
+        compose.runOnUiThread { assertEquals(AiMessageState.STOPPED, ai.chat.messages.last().state) }
+    }
+
+    @Test fun setupFinishesAfterItsScreenClosesAndShowsAChangeMadeElsewhere() {
+        run("ai-setup")
+        val endpoint = AiEndpoint.parse(AiFormat.OPENAI, "http://127.0.0.1:${server.localPort}/v1", true)
+        compose.runOnUiThread {
+            val screen = CoroutineScope(Job() + Dispatchers.Main.immediate)
+            screen.launch { ai.configure(AiProvider.CUSTOM, endpoint, key, AiModel("mock-chat", "mock-chat")) }
+            screen.cancel()
+        }
+        compose.waitUntil(10_000) { ai.config?.endpoint == endpoint }
+        field("ai-model").assertTextContains("mock-chat")
+        field("ai-address").assertTextContains(endpoint.base)
+        compose.runOnUiThread { runBlocking { ai.remove() } }
+        compose.waitForIdle()
+        field("ai-address").assertTextContains("https://api.openai.com/v1")
+    }
+
+    @Test fun aModelListThatArrivesAfterAnotherProviderIsPickedIsDropped() {
+        val asked = CountDownLatch(1); val release = CountDownLatch(1)
+        beforeModels = { asked.countDown(); release.await(10, TimeUnit.SECONDS) }
+        run("ai-setup")
+        field("ai-provider-custom").performClick()
+        field("ai-address").performTextReplacement("http://127.0.0.1:${server.localPort}/v1")
+        field("ai-local-http").performClick()
+        field("ai-models").performClick()
+        assertTrue(asked.await(10, TimeUnit.SECONDS))
+        field("ai-provider-openai").performClick()
+        release.countDown()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-setup-busy").fetchSemanticsNodes().isEmpty() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("ai-model-mock-chat").assertDoesNotExist()
+    }
+
+    @Test fun typingASearchDoesNotQueueOneScanPerKey() {
+        // SQLiteOpenHelper is AutoCloseable only from API 29.
+        val chats = AiChatStore(context)
+        java.io.Closeable(chats::close).use { repeat(60) { chats.put(AiSavedChat("big$it", "Big $it", 1L + it), 0, listOf(AiSavedMessage(false, "x".repeat(200_000), AiMessageState.COMPLETE, null))) } }
+        fun time(work: () -> Unit): Long { val start = System.nanoTime(); compose.runOnUiThread(work)
+            compose.waitUntil(60_000) { ai.chats?.size == 1 }; return (System.nanoTime() - start) / 1_000_000 }
+        val one = time { ai.find("Big 7") }
+        compose.runOnUiThread { ai.find("") }
+        compose.waitUntil(10_000) { ai.chats?.size == 60 }
+        val many = time { repeat(100) { ai.find("none $it") }; ai.find("Big 8") }
+        assertTrue("One search took $one ms, 101 took $many ms", many < one * 5 + 1000)
+    }
+
+    @Test fun storageRepairsInterruptedRepliesAndKeepsItsLimit() {
+        val name = "ai-test.db"; context.deleteDatabase(name)
+        AiChatStore(context, name).use { chats ->
+            chats.put(AiSavedChat("a", "100% sure", 1), 0, listOf(AiSavedMessage(true, "hi", AiMessageState.COMPLETE, null), AiSavedMessage(false, "half", AiMessageState.REPLYING, null)))
+            chats.repair()
+            assertEquals(AiSavedMessage(false, "half", AiMessageState.FAILED, "The reply was interrupted."), chats.messages("a")[1])
+            assertEquals(1, chats.chats("0%").size); assertEquals(0, chats.chats("_%_x").size)
+            repeat(AiChatStore.MAX_CHATS) { chats.put(AiSavedChat("n$it", "n", 10L + it), 0, listOf(AiSavedMessage(true, "x", AiMessageState.COMPLETE, null))) }
+            assertEquals(AiChatStore.MAX_CHATS, chats.chats("").size); assertTrue(chats.messages("a").isEmpty())
+            // A clock set back must not delete the chat being written.
+            chats.put(AiSavedChat("past", "past", 0), 0, listOf(AiSavedMessage(true, "x", AiMessageState.COMPLETE, null)))
+            assertEquals(1, chats.messages("past").size)
+        }
+        context.deleteDatabase(name)
+    }
+
+    @Test fun theSavedKeyWorksOnlyForTheAddressItWasEnteredFor() {
+        setUp()
+        val other = AiEndpoint.parse(AiFormat.OPENAI, "https://other.example/v1", false)
+        compose.runOnUiThread {
+            val refused = assertThrows(AiFailure::class.java) { runBlocking { ai.configure(AiProvider.CUSTOM, other, "", AiModel("m", "m")) } }
+            assertTrue(refused.message!!.startsWith("Enter an API key for this address."))
+            assertEquals("127.0.0.1", ai.config!!.endpoint.host)
+        }
+        // Even code that asks directly cannot decrypt it for another address.
+        val keys = AiKeyStore(context.getSharedPreferences("ai", 0))
+        assertEquals(key, keys.read(ai.config!!.endpoint))
+        assertThrows(AiFailure::class.java) { keys.read(other) }
+        compose.runOnUiThread { runBlocking { ai.remove() } }
+        assertTrue(context.getSharedPreferences("ai", 0).all.isEmpty())
+    }
+
+    /** ActivityScenario follows an activity by its intent, which this one replaces to forget the selected text. */
+    private fun select(text: String, readOnly: Boolean, work: () -> Unit): ActivityResult {
+        val result = LinkedBlockingQueue<ActivityResult>()
+        compose.runOnUiThread {
+            compose.activity.activityResultRegistry.register("ai-test", ActivityResultContracts.StartActivityForResult(), result::add)
+                .launch(Intent(context, TextActionActivity::class.java).setAction(Intent.ACTION_PROCESS_TEXT).setType("text/plain")
+                    .putExtra(Intent.EXTRA_PROCESS_TEXT, text).putExtra(Intent.EXTRA_PROCESS_TEXT_READONLY, readOnly))
+        }
+        compose.waitUntil(10_000) { selection() != null }
+        work()
+        return requireNotNull(result.poll(10, TimeUnit.SECONDS)) { "The selection activity did not return" }
+    }
+    private fun selection(): TextActionActivity? {
+        var found: TextActionActivity? = null
+        compose.runOnUiThread { found = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filterIsInstance<TextActionActivity>().firstOrNull { it.hasWindowFocus() } }
+        return found
+    }
+
+    @Test fun textActionsRunOnReviewedTextAndReplaceOnlyAnEditableSelection() {
+        setUp()
+        compose.runOnUiThread { store.receiveTextReview(TextInputOrigin.SHARE) { TextIntentPayload("their going home", true) } }
+        compose.onNodeWithTag("text-input-ai").performScrollTo().performClick()
+        compose.onNodeWithTag("text-action-input").assertTextContains("their going home")
+        assertTrue("Opening an action must not send anything", requests.isEmpty())
+        answer("They're going home")
+        compose.onNodeWithTag("text-action-run").performClick()
+        shows("text-action-result", "They're going home")
+        assertTrue(requests.poll(5, TimeUnit.SECONDS)!!.contains("Correct spelling"))
+        compose.onNodeWithTag("text-action-replace").assertDoesNotExist()
+        compose.onNodeWithTag("text-action-ai-translate").performScrollTo().performClick()
+        compose.onNodeWithTag("text-action-result").assertDoesNotExist()
+        compose.onNodeWithTag("text-action-language").performTextReplacement("French")
+        answer("Ils rentrent chez eux")
+        compose.onNodeWithTag("text-action-run").performClick()
+        shows("text-action-result", "Ils rentrent")
+        assertTrue(requests.poll(5, TimeUnit.SECONDS)!!.contains("into French"))
+        compose.onNodeWithTag("text-action-copy").performClick()
+        compose.runOnUiThread { assertEquals("Ils rentrent chez eux", compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()) }
+
+        val edited = select(" teh cat\n", readOnly = false) {
+            answer("A cat."); compose.onNodeWithTag("text-action-ai-summarize").performClick(); compose.onNodeWithTag("text-action-run").performClick()
+            shows("text-action-result", "A cat.")
+            compose.onNodeWithTag("text-action-replace").assertDoesNotExist()
+            compose.onNodeWithTag("text-action-ai-fix").performScrollTo().performClick()
+            answer("the cat"); compose.onNodeWithTag("text-action-run").performClick()
+            shows("text-action-result", "the cat")
+            val before = selection()!!
+            assertFalse("The selected text stayed on the intent", before.intent.hasExtra(Intent.EXTRA_PROCESS_TEXT))
+            compose.runOnUiThread { before.recreate() }
+            compose.waitUntil(10_000) { selection().let { it != null && it !== before } }
+            compose.onNodeWithTag("text-action-replace").performClick()
+        }
+        assertEquals(Activity.RESULT_OK, edited.resultCode)
+        assertEquals(" the cat\n", edited.data!!.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT).toString())
+        val readOnly = select("teh cat", readOnly = true) {
+            answer("the cat"); compose.onNodeWithTag("text-action-run").performClick()
+            shows("text-action-result", "the cat")
+            compose.onNodeWithTag("text-action-replace").assertDoesNotExist()
+            compose.onNodeWithTag("inline-back").performClick()
+        }
+        assertEquals(Activity.RESULT_CANCELED, readOnly.resultCode)
+    }
+}

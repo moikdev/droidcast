@@ -53,6 +53,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog.startsWith("extension")) { dev.tinycast.android.extensions.ExtensionDialogs(store, close); return }
     if (dialog.startsWith("calendar")) { CalendarDialogs(store, run, close); return }
     if (dialog == "usage-access" || dialog == "shortcut-access") { AppAccessDialog(dialog, run, close); return }
+    if (dialog.startsWith("ai-")) { AiScreens(store, copy, close); return }
     if (dialog.startsWith("backup")) { BackupDialog(store, run, close); return }
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     SystemActions.find(dialog)?.let { SystemActionScreen(it, close); return }
@@ -84,9 +85,9 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
             TextButton(onClick = { store.dialog = "shortcut-settings" }) { Text("Configure keyboard shortcuts") }
             Button(onClick = enableGlobal, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).testTag("enable-global")) { Text(if (globalEnabled) "Manage keyboard service" else "Open accessibility settings") }
             HorizontalDivider(color = line, modifier = Modifier.padding(vertical = 22.dp))
-            Text("Your data stays on your device", fontWeight = FontWeight.Medium, fontSize = 15.sp)
-            Text("No account, analytics or background clipboard monitoring. Your collections stay local. Store searches and downloads contact Raycast; extensions can make HTTPS requests when you run them. Files are limited to documents you choose and each extension's own data folder.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
-            Text("Raycast Store extensions run with a subset of the Raycast API. OAuth sign-in opens your browser. Desktop automation and native Mac helpers are unavailable. AI commands are not included.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
+            Text("Your data stays on your device unless you send it", fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text("No account, analytics or background clipboard monitoring. Your collections stay local. If you set up AI, your chat messages and the text you run actions on are sent to the provider you chose. Store searches and downloads contact Raycast; extensions can make HTTPS requests when you run them. Files are limited to documents you choose and each extension's own data folder.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
+            Text("Raycast Store extensions run with a subset of the Raycast API. OAuth sign-in opens your browser. Desktop automation and native Mac helpers are unavailable. Extensions cannot use your AI provider.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
             TextButton(onClick = { store.refreshApps(); store.message = "Application list refreshed" }, modifier = Modifier.padding(top = 12.dp)) { Text("Refresh installed apps") }
             TextButton(onClick = { store.dialog = "search-folders" }) { Text("Search folders") }
             TextButton(onClick = { store.beginBackup() }) { Text("Backup and restore") }
