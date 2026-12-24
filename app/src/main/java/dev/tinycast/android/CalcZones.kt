@@ -41,6 +41,7 @@ internal class CalcZones(private val clock: CalcClock) {
     private fun difference(places: String): CalcAnswer? {
         val words = places.split(' ')
         val joined = places.split(" and ", " & ")
+        if (joined.any(::namesDay)) return null
         val (from, to) = if (joined.size == 2) (zone(joined[0]) ?: return null) to (zone(joined[1]) ?: return null)
             else zone(places)?.let { home to it } ?: (1 until words.size).firstNotNullOfOrNull { split ->
                 val first = zone(words.take(split).joinToString(" ")); val second = zone(words.drop(split).joinToString(" "))
@@ -64,6 +65,7 @@ internal class CalcZones(private val clock: CalcClock) {
         }
         nowPattern.matchEntire(text)?.let { return atPlace(shifted, home, zone(it.groupValues[1]) ?: return null) }
         for (pattern in listOf(sourcePattern, placePattern)) pattern.matchEntire(text)?.destructured?.let { (from, to) ->
+            if (from in everyday) return null
             return atPlace(shifted, zone(from) ?: return null, zone(to) ?: return null)
         }
         barePattern.matchEntire(text)?.let { match -> return bareZone(match.groupValues.drop(1).first(String::isNotEmpty))?.let { atPlace(shifted, home, it) } }
@@ -73,7 +75,7 @@ internal class CalcZones(private val clock: CalcClock) {
     /** `5pm london in sf`, `oct 28 1pm et`, `9am-5pm et in cet`: a written clock, with an optional place and day. */
     private fun written(text: String, shift: Duration): CalcAnswer? {
         val words = text.replace(Regex("(?<=\\d) (?=[ap]m\\b)"), "").replace(hyphenSpan, "$1 - $2").split(' ')
-        val connector = words.indices.lastOrNull { it > 0 && words[it] in setOf("in", "to", "at") && zone(words.drop(it + 1).joinToString(" ")) != null }
+        val connector = words.indices.lastOrNull { it > 0 && words[it] in setOf("in", "to", "at") && words.drop(it + 1).joinToString(" ").let { place -> zone(place) != null && !namesDay(place) } }
         // `5pm at sf to london`: an `at` right after the clock names the source, not the destination.
         val target = connector?.let { zone(words.drop(it + 1).joinToString(" ")) }
         val head = (connector?.let(words::take) ?: words)
@@ -112,14 +114,20 @@ internal class CalcZones(private val clock: CalcClock) {
 
     /** Splits what surrounds the clock into a place and a day. One of them, or a destination, has to be there. */
     private fun sourceAndDay(words: List<String>, named: Boolean): Pair<ZoneId, String>? {
-        if (words.isEmpty()) return if (named) home to "" else null
+        val all = words.joinToString(" ")
+        if (all.isEmpty() || namesDay(all)) return if (named) home to all else null
         for (length in minOf(3, words.size) downTo 1) for (start in words.size - length downTo 0) {
-            val place = zone(words.subList(start, start + length).joinToString(" ")) ?: continue
+            val name = words.subList(start, start + length).joinToString(" ")
+            // `7am wake` is a search, but `7am wake to london` names a place.
+            val place = zone(name)?.takeUnless { !named && name in everyday } ?: continue
             val day = (words.take(start) + words.drop(start + length)).joinToString(" ")
             if (day.isEmpty() || CalcDates(clock.copy(now = now.withZoneSameInstant(place))).wallMoment("$day at noon") != null) return place to day
         }
-        return if (named) home to words.joinToString(" ") else null
+        return if (named) home to all else null
     }
+
+    /** `christmas at 5pm in tokyo` is a day here and not Christmas Island, which the time zone data also calls Christmas. */
+    private fun namesDay(words: String) = CalcDates(clock).wallMoment("$words at noon") != null
 
     private fun clockWord(word: String) = if (word.firstOrNull()?.isDigit() == true) CalcDates.clockTime(word) else null
 
@@ -156,9 +164,11 @@ internal class CalcZones(private val clock: CalcClock) {
         private val offsetPattern = Regex("(?:utc|gmt)([+-])(\\d{1,2})(?::([0-5]\\d))?")
 
         /** Places that are also everyday words: read after `in`, but `nice time` stays a search. */
-        private val words = setOf("nice", "hue", "goa", "kota", "cali", "essen", "mobile", "center", "easter", "christmas", "midway", "wake", "troll", "davis", "victoria", "salvador", "ct", "mt", "pt")
+        private val everyday = setOf("nice", "hue", "goa", "kota", "cali", "essen", "mobile", "center", "easter", "christmas", "midway", "wake", "troll", "davis", "victoria", "salvador")
+        /** `5pm pt` is a time, but `pt time` stays a search. */
+        private val initials = setOf("ct", "mt", "pt")
 
-        private fun bareZone(name: String): ZoneId? = if (name in words) null else zone(name)
+        private fun bareZone(name: String): ZoneId? = if (name in everyday || name in initials) null else zone(name)
 
         /** An abbreviation or nickname outranks a city, and a city outranks a country with the same name. */
         fun zone(name: String): ZoneId? {
@@ -264,6 +274,8 @@ internal class CalcZones(private val clock: CalcClock) {
         Asia/Bahrain|manama
         Asia/Jerusalem|haifa
         America/Edmonton|calgary
+        Indian/Christmas|christmas island
+        Pacific/Easter|easter island
             """.trim().lines().flatMap { line -> line.substringAfter('|').split(',').map { it to line.trim().substringBefore('|') } }.toMap()
         }
 

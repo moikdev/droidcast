@@ -43,7 +43,7 @@ internal object CalcForms {
         val source = input.trim()
         if (source.length > 256) return null
         val explicit = source.startsWith('=')
-        val typed = source.removePrefix("=").replace('’', '\'').trim().split(Regex("[\\s\\p{Z}]+")).joinToString(" ").trimEnd('?', ' ')
+        val typed = source.removePrefix("=").replace('’', '\'').replace('−', '-').replace('÷', '/').replace('×', '*').trim().split(Regex("[\\s\\p{Z}]+")).joinToString(" ").trimEnd('?', ' ')
         val text = typed.lowercase(Locale.ROOT)
         val asked = text.replace(question, "")
         // A lone word is a search, even when it names a moment.
