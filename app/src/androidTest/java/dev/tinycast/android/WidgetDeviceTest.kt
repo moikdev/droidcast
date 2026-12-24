@@ -289,6 +289,21 @@ class WidgetDeviceTest {
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(broken.toString()) }
     }
 
+    @Test fun typedCityAndTimeZoneSurviveRotation() {
+        show("worldClocks", "weather")
+        compose.runOnUiThread { widgets.choosePlace(WeatherPlace.of("Oslo", 59.9139, 10.7522)) }
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        ActivityScenario.launch<SettingsActivity>(android.content.Intent(context, SettingsActivity::class.java).putExtra("page", "widgets")).use { settings ->
+            compose.onNodeWithTag("clock-search").performScrollTo().performTextReplacement("jakarta")
+            compose.onNodeWithTag("weather-change").performScrollTo().performClick()
+            compose.onNodeWithTag("weather-search").performScrollTo().performTextReplacement("Bergen, Norway")
+            compose.waitForIdle()
+            settings.recreate(); compose.waitForIdle()
+            compose.onNodeWithTag("clock-search").assertTextContains("jakarta")
+            compose.onNodeWithTag("weather-search").assertTextContains("Bergen, Norway")
+        }
+    }
+
     @Test fun settingsAddReplaceResizeMoveUndoAndSwitchOff() {
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         ActivityScenario.launch<SettingsActivity>(android.content.Intent(context, SettingsActivity::class.java).putExtra("page", "widgets")).use { settings ->
