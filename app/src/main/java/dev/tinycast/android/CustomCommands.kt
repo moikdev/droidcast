@@ -195,6 +195,8 @@ internal class CustomSession(val item: SavedItem, spec: CustomSpec, private val 
 
     init { arguments.filter { it.required && it.options.isNotEmpty() }.forEach { values[it.name] = it.default ?: it.options.first() } }
     fun set(name: String, value: String) { failure = null; if (value.isEmpty()) values.remove(name) else values[name] = value }
+    /** A choice may be empty text, which is a value here and not a cleared field. */
+    fun choose(name: String, option: String) { failure = null; values[name] = option }
 }
 
 internal class ExtraDraft(extra: CustomExtra = CustomExtra("", ExtraType.TEXT, "")) {

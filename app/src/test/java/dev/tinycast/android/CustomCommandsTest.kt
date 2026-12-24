@@ -85,9 +85,18 @@ class CustomCommandsTest {
         assertTrue("Action: android.intent.action.VIEW" in text)
     }
 
+    private fun session(spec: CustomSpec, vararg clips: String) = CustomSession(SavedItem("custom:a", "A", ""), spec,
+        SnippetSession.Capture(ZonedDateTime.of(2026, 12, 23, 9, 5, 0, 0, ZoneOffset.UTC), Locale.US, null, null) { clips.toList() })
+
+    @Test fun anEmptyChoiceCanBeChosenAgain() {
+        val session = session(intent.copy(data = "tel:{argument name=\"N\" default=\"\" options=\"1, 2\"}", extras = listOf(CustomExtra("n", ExtraType.TEXT, "{argument name=\"N\"}"))))
+        assertTrue(session.expansion.ready); assertEquals("tel:", session.expansion.spec.data)
+        session.choose("N", "2"); assertEquals("tel:2", session.expansion.spec.data)
+        session.choose("N", ""); assertTrue("The empty choice counted as unanswered", session.expansion.ready); assertEquals("tel:", session.expansion.spec.data)
+    }
+
     @Test fun missingClipboardTextIsShownBeforeAnythingRuns() {
-        fun session(text: String, vararg clips: String) = CustomSession(SavedItem("custom:a", "A", ""), CustomSpec(CustomAction.SEND, text = text),
-            SnippetSession.Capture(ZonedDateTime.of(2026, 12, 23, 9, 5, 0, 0, ZoneOffset.UTC), Locale.US, null, null) { clips.toList() })
+        fun session(text: String, vararg clips: String) = session(CustomSpec(CustomAction.SEND, text = text), *clips)
         assertTrue(session("{clipboard}").asksFirst); assertTrue(session("{clipboard offset=1}", "now").asksFirst)
         assertFalse(session("{clipboard}", "now").asksFirst); assertFalse(session("Hi").asksFirst)
     }

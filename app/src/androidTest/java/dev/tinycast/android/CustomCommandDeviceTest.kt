@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.view.KeyEvent
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -237,6 +239,18 @@ class CustomCommandDeviceTest {
             assertEquals(listOf(changed, gone), store.custom.items); assertTrue(store.custom.items.none { store.custom.isEnabled(it.id) })
             assertThrows(IllegalArgumentException::class.java) { compose.runOnUiThread { store.custom.enable(local) } }
         } finally { file.delete() }
+    }
+
+    @Test fun choicesAreRadioButtonsAndAnEmptyOneHasAName() {
+        val item = add("choice", view("tel:{argument name=\"Size\" default=\"\" options=\"1, 2\"}", CustomExtra("n", ExtraType.TEXT, "{argument name=\"Size\"}")))
+        intercept(); search("$owned choice"); open(item.id)
+        val radio = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.onNodeWithTag("custom-option-Size-").assertTextEquals("None").assert(radio).assertIsSelected()
+        tap("custom-option-Size-2"); compose.onNodeWithTag("custom-option-Size-2").assert(radio).assertIsSelected()
+        tap("custom-option-Size-")
+        compose.onNodeWithTag("custom-run").assertIsEnabled().performClick()
+        compose.waitUntil(5000) { started.isNotEmpty() }
+        assertEquals("tel:", started.single().dataString); assertEquals("", started.single().getStringExtra("n"))
     }
 
     @Test fun editingKeepsReferencesAndDeletingClearsThem() {
