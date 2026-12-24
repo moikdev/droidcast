@@ -199,7 +199,7 @@ kJ|Kilojoules|1000.0|kj,kilojoule,kilojoules
 Wh|Watt hours|3600.0|wh
 mWh|Milliwatt hours|3.6|mwh
 kWh|Kilowatt hours|3600000.0|kwh
-MWh|Megawatt hours|3600000000.0|MWh,megawatthour,megawatthours
+MWh|Megawatt hours|3600000000.0|MWh,MWH,Mwh,megawatthour,megawatthours
 GWh|Gigawatt hours|3600000000000.0|GWh,gwh,gigawatthour,gigawatthours
 TWh|Terawatt hours|3600000000000000.0|TWh,twh,terawatthour,terawatthours
 cal|Calories|4.184|cal,calorie,calories
@@ -216,7 +216,7 @@ POWER
 W|Watts|1.0|w,watt,watts
 mW|Milliwatts|0.001|mw,milliwatt,milliwatts
 kW|Kilowatts|1000.0|kw,kilowatt,kilowatts
-MW|Megawatts|1000000.0|MW,megawatt,megawatts
+MW|Megawatts|1000000.0|MW,Mw,megawatt,megawatts
 GW|Gigawatts|1000000000.0|GW,gigawatt,gigawatts
 PS|Metric horsepower|735.49875|PS,metric horsepower
 BTU/h|BTU per hour|0.29307107017222|btu/h,btu/hr,btuh
