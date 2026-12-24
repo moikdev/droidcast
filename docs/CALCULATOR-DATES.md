@@ -37,7 +37,7 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - A workday is eight hours in a conversion, as in `55h in workdays`. Tinycast also divides calendar time by it and says a week has 21 business days; Droidcast has no answer for days, weeks, months and years. `workdays in march` counts Monday to Friday.
 - `hours until friday` has no answer on a Friday, because the day has already begun. `days until friday` is 0.
 - In a difference, a bare clock is today's, so `today - 9am` is `-9 hr` all day. Tinycast takes tomorrow's once it has passed.
-- `0x12` needs a target, as in `0x12 to decimal`. Alone it still means 0 × 12.
+- `0x12`, `0b1010` and `0o17` alone are answered in decimal, 18, 10 and 15, as in Tinycast. `0x12` used to mean 0 × 12.
 - **Put Answer in Search Bar** is off for dates and times, because the calculator cannot continue from them.
 
 ## Not implemented
