@@ -1,7 +1,9 @@
 package dev.tinycast.android
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Switch
@@ -9,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -22,22 +25,34 @@ private const val ROWS = 3
 
 private class SourceRow(val title: String, val detail: String, val color: Color? = null, val open: WidgetAction)
 
-/** Up to three rows a page. Enter and a tap open the first one shown; the card's actions open any of them. */
+/**
+ * Up to three rows a page. A tap opens the row it lands on, and Enter the first one shown; the card's actions open any of them.
+ * With [stacked], a narrow card puts the detail under the title, two rows a page. Other narrow cards leave the detail out; it is still spoken.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun listFace(scope: WidgetScope, rows: List<SourceRow>, noun: String, more: List<WidgetAction>): WidgetFace {
-    val pages = scope.pages(rows.size, ROWS)
-    val first = scope.page(pages) * ROWS
-    val shown = rows.drop(first).take(ROWS)
-    val opens = rows.map { it.open }
+private fun listFace(scope: WidgetScope, rows: List<SourceRow>, noun: String, more: List<WidgetAction>, stacked: Boolean = false): WidgetFace {
+    val narrow = scope.room < 200.dp
+    val perPage = if (narrow && stacked) 2 else ROWS
+    val pages = scope.pages(rows.size, perPage)
+    val first = scope.page(pages) * perPage
+    val shown = rows.drop(first).take(perPage)
+    // A repeating event gives several rows with one title.
+    val titles = rows.groupingBy { it.title }.eachCount()
+    val opens = rows.map { row -> if (titles.getValue(row.title) == 1 || row.detail.isEmpty()) row.open else WidgetAction("${row.open.label}, ${row.detail}", row.open.icon, row.open.run) }
     return WidgetFace(shown.joinToString(". ") { listOf(it.title, it.detail).filter(String::isNotEmpty).joinToString(", ") },
         opens.drop(first) + opens.take(first) + turnActions(scope, pages, noun) + more, pages) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.fillMaxWidth()) {
             shown.forEach { row ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Not a stop for Tab or TalkBack, which use the card and its actions.
+                Row(Modifier.fillMaxWidth().focusProperties { canFocus = false }.combinedClickable(onLongClick = scope::openActions) { row.open.run() }.padding(vertical = 1.5.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     row.color?.let { Box(Modifier.size(6.dp).background(it, CircleShape)) }
-                    Text(row.title, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    // A narrow card keeps its room for the title. The detail is still spoken and in the item itself.
-                    if (row.detail.isNotEmpty() && scope.room >= 200.dp) Text(row.detail, fontSize = 11.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, maxLines = 1)
+                    Column(Modifier.weight(1f)) {
+                        Text(row.title, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (narrow && stacked) Text(row.detail, fontSize = 11.sp, lineHeight = 14.sp, color = PaletteTheme.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (row.detail.isNotEmpty() && !narrow) Text(row.detail, fontSize = 11.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, maxLines = 1)
                 }
             }
         }
@@ -52,6 +67,8 @@ internal fun agendaFace(scope: WidgetScope): WidgetFace {
     if (calendar.access != CalendarAccess.GRANTED) return status("Turn on the calendar to see your next events.")
     if (calendar.failed) return status("Your calendar couldn’t be read.")
     if (!calendar.loaded) return status("Loading…")
+    if (calendar.calendars.isEmpty()) return status("No calendars on this device.")
+    if (calendar.calendars.none(calendar::isOn)) return status("All calendars are turned off.")
     // The meeting row under the cards already shows this one.
     val events = Agenda.upcoming(calendar.events, calendar.now, calendar.zone, Agenda.SHOWN_DAYS).filter { it.id != calendar.card?.id }.take(12)
     if (events.isEmpty()) return status(if (calendar.card == null) "Nothing in the next 7 days." else "Nothing else in the next 7 days.")
@@ -59,7 +76,7 @@ internal fun agendaFace(scope: WidgetScope): WidgetFace {
     return listFace(scope, events.map { event ->
         SourceRow(event.title, text.summary(event, calendar.now), Color(event.color).copy(alpha = 1f),
             WidgetAction("Open ${event.title}", "calendar") { scope.run(CalendarCommands.command(event, calendar.now, text)) })
-    }, "events", listOf(schedule))
+    }, "events", listOf(schedule), stacked = true)
 }
 
 @Composable
@@ -86,7 +103,8 @@ internal fun chatsFace(scope: WidgetScope): WidgetFace {
     WhileShown { ai.find("") }
     val start = if (ai.config == null) emptyList() else listOf(WidgetAction("New AI chat", "command") { ai.newChat(); open("ai-chat") })
     val history = WidgetAction("Show saved chats", "note") { open("ai-chats") }
-    val chats = ai.chats ?: return WidgetFace("Loading chats", listOf(history)) { WidgetStatus("command", "AI Chat", "Loading…") }
+    val chats = ai.chats ?: return if (ai.problem == null) WidgetFace("Loading chats", listOf(history)) { WidgetStatus("command", "AI Chat", "Loading…") }
+        else WidgetFace("Your saved chats couldn’t be read.", listOf(history)) { WidgetStatus("command", "AI Chat", "Your saved chats couldn’t be read.") }
     if (chats.isEmpty()) return WidgetFace("No saved chats", start + history) { WidgetStatus("command", "AI Chat", "No saved chats.") }
     val count = if (chats.size == 1) "1 chat" else "${chats.size} chats"
     if (scope.store.widgets.titlesHidden) return WidgetFace("$count, titles hidden", listOf(history) + start) { WidgetStatus("command", "AI Chat", "$count. Titles are hidden.") }
