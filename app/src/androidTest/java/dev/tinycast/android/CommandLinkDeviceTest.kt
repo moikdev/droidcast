@@ -151,15 +151,16 @@ class CommandLinkDeviceTest {
     }
 
     @Test fun aCustomCommandLinkShowsWhatItDoesAndAlwaysAsks() {
+        val long = "Hello there. ".repeat(20)
         val item = main {
-            store.custom.save(CustomDraft(title = "$owned send", spec = CustomSpec(CustomAction.SEND, "com.example.missing", text = "Rent is due")))
+            store.custom.save(CustomDraft(title = "$owned send", spec = CustomSpec(CustomAction.SEND, "com.example.missing", text = "${long}Rent is due")))
         }
         try {
             send(url(item.id)); question("$owned send")
             compose.onNodeWithTag("link-detail").assertTextContains("com.example.missing", substring = true).assertTextContains("Rent is due", substring = true)
             compose.onNodeWithTag("link-always").assertDoesNotExist()
             // Edited while the question was open, so the answer was about something else.
-            main { store.custom.save(CustomDraft(id = item.id, title = "$owned send", spec = CustomSpec(CustomAction.SEND, "com.example.missing", text = "Changed"))) }
+            main { store.custom.save(CustomDraft(id = item.id, title = "$owned send", spec = CustomSpec(CustomAction.SEND, "com.example.missing", text = "${long}Changed"))) }
             answer("link-once")
             messageIs(CommandLinkPolicy.CHANGED)
         } finally { main { store.custom.remove(item.id) } }
