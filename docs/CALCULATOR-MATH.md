@@ -36,11 +36,11 @@ Text that only looks like a sum is still a search: a number, one amount (`5ft`),
 
 | | Cases |
 | --- | --- |
-| Same before this change | 834 |
-| **Same now** | **1,564** |
-| Different now | 136 |
+| Same before this change | 839 |
+| **Same now** | **1,562** |
+| Different now | 138 |
 
-The test fails if any of these 136 changes:
+The test fails if any of these 138 changes:
 
 | Cases | Difference | Why |
 | --- | --- | --- |
@@ -48,6 +48,7 @@ The test fails if any of these 136 changes:
 | 25 | The card shows the question as typed, with `×`; Tinycast rewrites `10kg` as `10 kg` | Droidcast's Copy Calculation copies what was typed |
 | 24 | `= 24px` stays `24px`; Tinycast converts it to `1.5 rem` | An answer put back in the search bar must not change |
 | 2 | `pi` and `e` answer by themselves | Droidcast already did this |
+| 2 | `time in tokyo - 2` has no `(tomorrow)` when it is still today there | Droidcast counts from today, Tinycast from the day the shift lands on |
 | 1 | `chinese new year 2027` has no answer | Needs an astronomical calendar |
 
 Also different, outside those counts:
@@ -56,6 +57,9 @@ Also different, outside those counts:
 - Labels are in sentence case: `Miles per gallon`.
 - Number words (`two plus three`) work in Droidcast only. They need the whole question in words, so `one plus 12` stays a search.
 - `1h 30m + 45m` reads `m` as minutes beside hours. Tinycast reads meters and gives no answer.
+- `5 m^2` is five square meters, so `5 m^3 to l` is `5,000 L`. Tinycast raises the 5 as well. `(5 m)^2` is `25 m²` in both.
+- `0.1 + 0.2 - 0.3` is `0` and `1.005 to 2 dp` is `1.01`. Tinycast shows what binary arithmetic leaves.
+- `compounded daily` after a loan changes its payment. Tinycast ignores it.
 - `5pm + 20%` has no answer. Tinycast reads picometers.
 
 ## Not implemented
@@ -65,6 +69,8 @@ Also different, outside those counts:
 - Questions in languages other than English.
 
 ## Limits
+
+Numbers are kept to about 16 digits: `9007199254740993` is worked out as `9,007,199,254,740,992`. A whole number that long has no answer in another base.
 
 A question can have 256 characters and brackets can nest 64 deep. Tests give the calculator deep brackets, towers of powers, huge factorials and combinations, and 80,000 random questions. Each hand-written case must answer or give up within a second.
 
