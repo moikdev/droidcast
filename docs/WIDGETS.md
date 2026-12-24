@@ -9,6 +9,9 @@ Run **Manage widgets**, or open Settings and choose **Widgets**, to add the firs
 | World Clocks | Up to twelve cities, with the weekday when it differs from yours, or +1 or −1 on a narrow card | Copies the time |
 | Weather | The next 48 hours for one city | Turns the page, or opens Settings when no city is chosen |
 | Now Playing | Title, artist and artwork from the app that is playing | Plays or pauses |
+| Agenda | Events in the next 7 days, three at a time, without the one the meeting row already shows | Opens the first event shown |
+| Notes | Your notes, three at a time | Opens the first note shown, or creates one |
+| AI Chat | Saved chats, three at a time | Opens the first chat shown, or AI setup |
 | Memory | Memory in use and the last minute | Opens app settings |
 | Network | Download and upload speed and the last minute | Opens Wi-Fi settings |
 
@@ -26,23 +29,25 @@ A card never turns on its own source. Work stops when you type, choose a categor
 
 - **Weather** sends nothing until you choose a city. Android's geocoder looks up the name, so the device's geocoding provider sees the text you search for. A device without a geocoder says so. Droidcast then asks [MET Norway](https://api.met.no/) over HTTPS for the city's coordinates rounded to three decimals. It keeps one forecast, waits at least three hours and until the service's own expiry, and asks only for changes after that. The request names the app, its version and this repository.
 - **Now Playing** needs notification access, because Android protects other apps' media sessions with it. Settings explains this and opens the Android page. Droidcast disconnects its listener as soon as Android starts it and does not read notifications. Newer Android versions may block this access for apps installed outside a store until you allow restricted settings in App info.
+- **Agenda** reads events only when you have turned on Droidcast's calendar. It never asks for calendar access itself.
+- **Notes** and **AI Chat** read what Droidcast has already saved and send nothing. **Hide titles** in Settings, Widgets makes both cards show only a count.
 - **Memory** and **Network** read Android's own counters and need no permission.
 
 Weather data is from MET Norway under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The card and its settings name the source, and `NOTICE.md` records it.
 
 ## Backup
 
-The layout, the on/off switch and the clock cities travel with **Pins and aliases**. The weather city, the forecast and notification access do not. See [backup details](BACKUP.md#launcher-widgets).
+The layout, the on/off switch and the clock cities travel with **Pins and aliases**. The weather city, the forecast, **Hide titles** and notification access do not. See [backup details](BACKUP.md#launcher-widgets).
 
 ## Adding another card
 
 Append one `WidgetKind` to `widgetKinds` in `Widgets.kt`:
 
 ```kotlin
-WidgetKind("agenda", "Agenda", "See your next event.", "calendar", { AgendaSettings(it) }) { agendaFace(it) }
+WidgetKind("timer", "Timer", "See running timers.", "clock", { TimerSettings(it) }) { timerFace(it) }
 ```
 
-The row, keys, actions, Settings page and backup read that list. The settings block is optional. `agendaFace` returns a `WidgetFace` with the spoken description, at least one action (the first is Enter) and the card's content. Put loading inside `WhileShown { }` so that it stops with the row. If the feature is off, return a `WidgetStatus` and an action that opens the feature's own settings. A layout that names a card this build lacks drops only that card.
+The row, keys, actions, Settings page and backup read that list. The settings block is optional. `timerFace` returns a `WidgetFace` with the spoken description, at least one action (the first is Enter) and the card's content. Put loading inside `WhileShown { }` so that it stops with the row. If the feature is off, return a `WidgetStatus` and an action that opens the feature's own settings. A layout that names a card this build lacks drops only that card.
 
 ## Limits
 
@@ -54,7 +59,6 @@ The row, keys, actions, Settings page and backup read that list. The settings bl
 
 - **CPU:** current Android versions do not let ordinary apps read total processor use.
 - **Flight Tracker:** Tinycast uses its own service. No general keyless source was found that Droidcast may use.
-- **Agenda, Notes and AI Chat:** these belong to [#172](https://github.com/moikdev/droidcast/issues/172), [#173](https://github.com/moikdev/droidcast/issues/173) and [#178](https://github.com/moikdev/droidcast/issues/178) and can be registered once those merge. The switch that hides their titles belongs with them.
 - **AI Usage, extension widgets, the compact palette's row, and the live preview in Settings.**
 
 ## Verified on Android
@@ -82,6 +86,16 @@ The cards were added in Settings, the city came from Android's geocoder, and the
 | Now Playing with a test session | Access explained, 200% font |
 | --- | --- |
 | ![Test track](screenshots/widgets/tablet-now-playing.png) | ![Access explanation](screenshots/widgets/phone200-settings-access.png) |
+
+| Agenda, Notes and AI Chat | Titles hidden |
+| --- | --- |
+| ![Events, notes and chats](screenshots/widgets/sources.png) | ![Counts only](screenshots/widgets/sources-hidden.png) |
+
+| Calendar and AI not set up | Light |
+| --- | --- |
+| ![Setup prompts](screenshots/widgets/sources-setup.png) | ![Light cards](screenshots/widgets/sources-light.png) |
+
+The events, notes and chats in these four are owned samples. The notes were typed in the app; the events were added to a local test calendar and the chats to the app's database.
 
 | Selected card after Ctrl++ (from 50% to 67%) |
 | --- |

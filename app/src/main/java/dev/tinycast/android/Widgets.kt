@@ -105,7 +105,10 @@ internal val widgetKinds: List<WidgetKind> by lazy {
         WidgetKind("weather", "Weather", "Hourly forecast for a city you choose.", "cloud-sun", { WeatherSettings(it) }) { weatherFace(it) },
         WidgetKind("nowPlaying", "Now Playing", "See and control what’s playing. Needs access you grant in Android settings.", "music", { NowPlayingSettings() }) { nowPlayingFace(it) },
         WidgetKind("memory", "Memory", "Watch how much memory this device uses.", "chip") { memoryFace(it) },
-        WidgetKind("network", "Network", "Watch download and upload speed.", "network") { networkFace(it) }
+        WidgetKind("network", "Network", "Watch download and upload speed.", "network") { networkFace(it) },
+        WidgetKind("agenda", "Agenda", "See and open your next events. Needs the calendar turned on.", "calendar") { agendaFace(it) },
+        WidgetKind("notes", "Notes", "Open a recent note.", "note") { notesFace(it) },
+        WidgetKind("aiChats", "AI Chat", "Open a recent AI chat. Needs AI set up.", "command") { chatsFace(it) }
     )
 }
 
@@ -122,6 +125,7 @@ internal class WidgetScope(val id: String, val store: PaletteStore, val room: Dp
 internal class Widgets(application: Application, private val prefs: SharedPreferences) {
     var layout by mutableStateOf(readLayout()); private set
     var place by mutableStateOf(readPlace()); private set
+    var titlesHidden by mutableStateOf(prefs.getBoolean(TITLES_KEY, false)); private set
     val weather = Weather(File(application.cacheDir, "weather-forecast.json"))
     val memory = MetricHistory()
     val network = MetricHistory()
@@ -152,7 +156,10 @@ internal class Widgets(application: Application, private val prefs: SharedPrefer
         if (next == null) weather.forget()
     }
 
+    fun hideTitles(on: Boolean) { titlesHidden = on; PalettePreferences.write(prefs, TITLES_KEY, on) }
+
     fun preferencesChanged(key: String?) {
+        if (key == null || key == TITLES_KEY) titlesHidden = prefs.getBoolean(TITLES_KEY, false)
         if (key == null || key == LAYOUT_KEY) layout = readLayout()
         if (key == null || key == PLACE_KEY) place = readPlace()
     }
@@ -202,6 +209,7 @@ internal class Widgets(application: Application, private val prefs: SharedPrefer
     companion object {
         const val LAYOUT_KEY = "widgets"
         const val PLACE_KEY = "weatherPlace"
+        const val TITLES_KEY = "widgetTitlesHidden"
         /** The row is part of the untouched launcher only. Any typed character, a space included, removes it. */
         fun Widgets.shown(store: PaletteStore) = if (store.query.isEmpty() && store.category == "All") layout.visible else emptyList()
     }
