@@ -415,23 +415,24 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
 
 @Composable
 private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:()->Unit,compact:Boolean){
-    val conversion=Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
+    val conversion=if(command.badges!=null)null else Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val expression=conversion?.groupValues?.get(1) ?: command.subtitle
-    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: "Expression"
-    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: "Result"
+    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: command.badges?.first ?: "Expression"
+    val lines=if(command.badges!=null)8 else 2
+    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: command.badges?.second ?: "Result"
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))
         .combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button)
         .semantics{selected=active;contentDescription="${command.subtitle}. Result ${command.title}"}.testTag("result-${command.id}")
     if(reflow) Column(card.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true)
+        CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
         HorizontalDivider(color=PaletteTheme.separator)
-        CalculatorColumn(command.title,outputUnit,true,Modifier.fillMaxWidth(),alignedStart=true)
+        CalculatorColumn(command.title,outputUnit,true,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
     } else Row(card.padding(horizontal=12.dp,vertical=28.dp),verticalAlignment=Alignment.CenterVertically){
-        CalculatorColumn(expression,inputUnit,false,Modifier.weight(1f))
+        CalculatorColumn(expression,inputUnit,false,Modifier.weight(1f),lines=lines)
         Glyph("arrow",PaletteTheme.tertiary,20)
-        CalculatorColumn(command.title,outputUnit,true,Modifier.weight(1f))
+        CalculatorColumn(command.title,outputUnit,true,Modifier.weight(1f),lines=lines)
     }
 }
 
@@ -442,11 +443,11 @@ private fun unitBadge(unit:String):String = when(unit.lowercase()) {
 }
 
 @Composable
-private fun CalculatorColumn(value:String,badge:String,strong:Boolean,modifier:Modifier,alignedStart:Boolean=false){
+private fun CalculatorColumn(value:String,badge:String,strong:Boolean,modifier:Modifier,alignedStart:Boolean=false,lines:Int=2){
     BoxWithConstraints(modifier){
       val valueSize=if(maxWidth<220.dp)18.sp else 24.sp
       Column(Modifier.fillMaxWidth(),horizontalAlignment=if(alignedStart)Alignment.Start else Alignment.CenterHorizontally){
-        Text(value,fontSize=valueSize,fontWeight=if(strong)FontWeight.SemiBold else FontWeight.Normal,maxLines=2,overflow=TextOverflow.Ellipsis,lineHeight=30.sp)
+        Text(value,fontSize=valueSize,fontWeight=if(strong)FontWeight.SemiBold else FontWeight.Normal,maxLines=lines,overflow=TextOverflow.Ellipsis,lineHeight=30.sp)
         Text(badge,fontSize=10.sp,color=PaletteTheme.secondary,modifier=Modifier.padding(top=8.dp).clip(RoundedCornerShape(6.dp)).background(PaletteTheme.control).padding(horizontal=6.dp,vertical=2.dp))
       }
     }

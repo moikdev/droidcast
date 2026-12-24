@@ -18,7 +18,7 @@ Copy Calculation uses the selected command's existing displayed expression and p
 
 Chaining also retains units. A supported explicit quantity such as `= 100 cm` evaluates to `100 cm`; appending ` to m` converts it to `1 m`. Bare `100 cm` remains a search. This narrow quantity-literal support does not implement general unit arithmetic. The existing on-device Double arithmetic, US decimal formatting, ten fractional digits and 256-character expression limit remain. Reusing a rounded answer can accumulate rounding: the displayed inch answer above converts back to `100.0000000001 cm`.
 
-Put Answer is enabled only when the formatted answer can be read back unchanged by the supported parser. For example, the 309-digit answer to `10^308` remains copyable, while chaining is disabled because it exceeds the input limit. Calculator history/pinning, currencies, broader date/time calculation, locale preferences and Raycast's cross-app paste workflows remain separate parity gaps.
+Put Answer is enabled only when the formatted answer can be read back unchanged by the supported parser. For example, the 309-digit answer to `10^308` remains copyable, while chaining is disabled because it exceeds the input limit. Calculator history/pinning, currencies, locale preferences and Raycast's cross-app paste workflows remain separate parity gaps.
 
 ## Input ownership
 
