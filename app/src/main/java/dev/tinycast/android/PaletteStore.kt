@@ -476,9 +476,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         catch (e: Throwable) { extensions.error = e.message ?: "Uninstallation failed" }
     } }
     internal fun resetExtensionAccess(extension: InstalledExtension) { viewModelScope.launch {
-        try { extensions.access.reset(extension.listing.id); message = "${extension.listing.title} is signed out and must ask again" }
+        val given = extensions.access[extension.listing.id]
+        val ended = listOfNotNull("is signed out".takeIf { given.signedIn }, "no longer sees your app list".takeIf { given.apps }).joinToString(" and ")
+        try { extensions.access.reset(extension.listing.id); message = "${extension.listing.title} $ended" }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { extensions.error = "Could not sign out of ${extension.listing.title}. Try again." }
+        catch (_: Exception) { extensions.error = "Could not take back what ${extension.listing.title} was given. Try again." }
     } }
     fun filter(value: String) { category = value; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
     fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; textAction?.stop(); textAction = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
