@@ -9,6 +9,7 @@ import android.os.Process
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -81,7 +82,7 @@ private fun appName(packageName: String): String {
     val packages = LocalContext.current.packageManager
     return remember(packageName) {
         runCatching { "${packages.getApplicationLabel(packages.getApplicationInfo(packageName, 0))} ($packageName)" }
-            .getOrElse { "$packageName (not found on this device)" }
+            .getOrElse { "$packageName (not installed, or Android hides it)" }
     }
 }
 
@@ -96,8 +97,8 @@ private fun Details(spec: CustomSpec) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 spec.details { app }.forEach { (label, value) ->
                     Column(Modifier.fillMaxWidth()) {
-                        Text(label, fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
-                        Text(value.take(DETAIL_LIMIT).ifEmpty { "Empty" }, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag("custom-detail-$label"))
+                        Text(spellHidden(label), fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
+                        Text(spellHidden(value.take(DETAIL_LIMIT), lines = true).ifEmpty { "Empty" }, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag("custom-detail-$label"))
                         if (value.length > DETAIL_LIMIT) Note("Showing the first $DETAIL_LIMIT of ${value.length} characters.")
                     }
                 }
@@ -156,8 +157,8 @@ private fun CustomRun(session: CustomSession, run: () -> Unit, close: () -> Unit
         session.arguments.forEach { argument ->
             if (argument.options.isNotEmpty()) {
                 Text(argument.name, fontSize = 12.sp, color = PaletteTheme.secondary)
-                Choices((listOfNotNull(argument.default) + argument.options).distinct(), session.values[argument.name] ?: argument.default, { it },
-                    { "custom-option-${argument.name}-$it" }) { session.set(argument.name, it) }
+                Choices((listOfNotNull(argument.default) + argument.options).distinct(), session.values[argument.name] ?: argument.default, { it.ifEmpty { "None" } },
+                    { "custom-option-${argument.name}-$it" }) { session.choose(argument.name, it) }
             } else OutlinedTextField(session.values[argument.name].orEmpty(), { session.set(argument.name, it) },
                 label = { Text(argument.name, fontSize = 12.sp) }, singleLine = true,
                 supportingText = if (argument.name in expansion.missing) { { Text("Required") } }
@@ -179,11 +180,11 @@ private fun CustomRun(session: CustomSession, run: () -> Unit, close: () -> Unit
 
 @Composable
 private fun <T> Choices(options: List<T>, selected: T?, label: (T) -> String, tag: (T) -> String, choose: (T) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { option ->
             FilterChip(selected = option == selected, onClick = { choose(option) }, label = { Text(label(option)) },
                 colors = FilterChipDefaults.filterChipColors(labelColor = PaletteTheme.secondary, selectedContainerColor = PaletteTheme.selection, selectedLabelColor = PaletteTheme.ink),
-                modifier = Modifier.heightIn(min = 48.dp).testTag(tag(option)))
+                modifier = Modifier.heightIn(min = 48.dp).semantics { role = Role.RadioButton }.testTag(tag(option)))
         }
     }
 }
