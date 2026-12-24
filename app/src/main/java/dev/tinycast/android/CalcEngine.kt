@@ -29,13 +29,15 @@ internal data class CalcAnswer(val result: String, val source: String, val targe
 internal class CalcEngine(private val explicit: Boolean, private val typed: String, private val moment: (String) -> CalcAnswer? = { null }) {
     /** Where the last query tokenized has a multiplication. */
     var multiplications: List<Int> = emptyList(); private set
+    /** The answer is about quoted text. */
+    var readsText = false; private set
 
     fun evaluate(query: String): CalcAnswer? =
         answer(query) ?: CalcNumberWords.digits(query)?.let { answer(it) }?.also { multiplications = emptyList() }
 
     private fun answer(query: String): CalcAnswer? {
         if (explicit) itself(query)?.let { return it }
-        if (query.any { it == '"' || it == '“' || it == '”' }) CalcText.evaluate(query, typed)?.let { return it }
+        if (query.any { it == '"' || it == '“' || it == '”' }) CalcText.evaluate(query, typed)?.let { readsText = true; return it }
         val answer = solve(query, 0)
         val reader = CalcTokenizer(query)
         val tokens = reader.read()
@@ -45,7 +47,7 @@ internal class CalcEngine(private val explicit: Boolean, private val typed: Stri
 
     private fun solve(query: String, depth: Int): CalcAnswer? {
         CalcScience.molarMass(query)?.let { return it }
-        if (depth < 3) CalcScience.evaluate(query) { solve(it, 3) }?.let { return it }
+        if (depth < 3) CalcScience.evaluate(query) { solve(it, depth + 1) }?.let { return it }
         val tokens = CalcTokenizer.read(pace.replace(query) { (it.groupValues[1].toDouble() + it.groupValues[2].toDouble() / 60).toString() })
         var answer = tokens?.takeIf { it.isNotEmpty() }?.let { solve(CalcQuestion.conversion(it) ?: it) }
         if (answer === CalcAnswer.MISMATCH) answer = minutes(tokens!!)?.let(::solve)
@@ -78,7 +80,7 @@ internal class CalcEngine(private val explicit: Boolean, private val typed: Stri
         if (!explicit) return null
         // Brackets keep an amount as it is.
         if (tokens.last() == sign(CalcOp.CLOSE)) return CalcParser.value(tokens)?.let { CalcAnswer.of(it) }
-        val to = CalcUnits.byName[tokens.last().name] ?: return null
+        val to = CalcUnits.byName[tokens.last().name] ?: return CalcParser.value(tokens)?.takeIf { it.unit != null }?.let { CalcAnswer.of(it) }
         val from = CalcUnits.byName[tokens[0].name]
         if (tokens.size == 2 && from != null) return if (from.kind == to.kind) CalcUnits.convert(1.0, from, to)?.let { CalcAnswer.of(CalcValue(it, to)) }?.copy(source = from.name) else null
         val amount = CalcParser.scalar(tokens.dropLast(1)) ?: return null
