@@ -49,7 +49,7 @@ class LeadCardsDeviceTest {
 
     @Test fun aColorIsShownAndCopiedInAnyNotation() {
         search("rgba(255, 87, 51, 0.5)")
-        compose.onNodeWithTag("result-result").assertContentDescriptionEquals("Color #FF573380").assertHasClickAction()
+        compose.onNodeWithTag("result-result").assertContentDescriptionEquals("Color #FF573380, #FF5733, rgba(255, 87, 51, 0.5), hsl(10.6deg, 100%, 60%), hsl(10.6deg, 100%, 60%, 0.5), oklch(68% 0.21 33.7deg / 0.5)").assertHasClickAction()
         compose.onNodeWithText("oklch(68% 0.21 33.7deg / 0.5)", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("result-result").performClick(); compose.waitForIdle()
         assertEquals("#FF573380", copied())
