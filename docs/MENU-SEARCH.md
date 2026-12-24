@@ -9,6 +9,7 @@ Run **Search app actions** while another app is open behind Droidcast. It lists 
 - **Off by default.** Uses a separate accessibility service, **Droidcast app actions**, independent of the keyboard-shortcuts service. Turning on keyboard shortcuts does not enable screen reading.
 - **No background reading.** The service listens for no accessibility events. It reads the window directly behind Droidcast only when you run **Search app actions**, and re-reads to confirm the control right before activating it.
 - **Private fields skipped.** Password fields, editable fields, `EditText`, and `AutoCompleteTextView` nodes (and anything inside them) are skipped before their text or actions are read.
+- **Shared with two system actions.** [Lock screen and Power menu](SYSTEM-ACTIONS.md) use this service to ask Android for one global action. They read no window content.
 - **No persistence or logging.** The action list stays in memory until you close the palette or for 2 minutes at most. It is not saved, logged, backed up, or sent. `MenuAction.toString()` returns only `"MenuAction"`.
 - **Safe re-validation.** Before pressing, holding, or running a custom action, Droidcast checks that the same app and window are still in front, refreshes the node, and confirms the control is still visible, enabled, non-private, and matches the listed type, own text, checked state, and custom action label. If the screen changed, nothing is pressed.
 

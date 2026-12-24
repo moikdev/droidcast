@@ -55,6 +55,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog == "usage-access" || dialog == "shortcut-access") { AppAccessDialog(dialog, run, close); return }
     if (dialog.startsWith("backup")) { BackupDialog(store, run, close); return }
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
+    SystemActions.find(dialog)?.let { SystemActionScreen(it, close); return }
     when (dialog) {
         MenuSearch.COMMAND -> MenuSearchScreen(enableGlobal, close)
         "updates" -> UpdatesPalette(store.updates, close)
