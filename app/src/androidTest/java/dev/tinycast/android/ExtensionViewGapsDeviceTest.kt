@@ -164,4 +164,49 @@ class ExtensionViewGapsDeviceTest {
         compose.waitUntil("the orange plane in the menu", 10_000) { tinted("inline-menu") { Color.red(it) > 200 && Color.green(it) in 90..175 && Color.blue(it) < 90 } }
         capture("dropdown-icons")
     }
+    private fun bubble() = compose.onNodeWithTag("extension-tooltip", useUnmergedTree = true)
+    private fun row(index: Int) = compose.onNodeWithTag("extension-row-$index")
+    private fun described(index: Int, text: String) = compose.onAllNodes(hasContentDescription(text) and hasAnyAncestor(hasTestTag("extension-row-$index")), useUnmergedTree = true).onFirst()
+    @Test fun tooltipsShowOnHoverAndLongPressAndAreSpoken() {
+        open("tips")
+        described(0, "Kyoto, Kyoto, Japan").assertExists(); described(0, "4 nights, 9 to 13 January").assertExists(); described(0, "By train").assertExists()
+        described(0, "¥48k, Budget: ¥48,000").assertExists(); described(0, "Favorite").assertExists()
+        // One word under the pointer explains itself.
+        described(0, "¥48k, Budget: ¥48,000").performMouseInput { enter(center); advanceEventTime(50); moveBy(androidx.compose.ui.geometry.Offset(1f, 1f)) }
+        compose.waitUntil(5_000) { shown("extension-tooltip") }; capture("tooltip-hover")
+        described(0, "¥48k, Budget: ¥48,000").performMouseInput { exit() }
+        compose.waitUntil(5_000) { !shown("extension-tooltip") }
+        // A finger gets the whole row, and holding it is not a tap.
+        compose.runOnUiThread { }; key(KeyEvent.KEYCODE_DPAD_DOWN); row(1).assertIsSelected()
+        row(0).performTouchInput { down(center) }; compose.waitUntil(5_000) { shown("extension-tooltip") }; capture("tooltip-touch")
+        row(0).performTouchInput { up() }; compose.waitForIdle(); row(1).assertIsSelected()
+        compose.waitUntil(15_000) { !shown("extension-tooltip") }
+        row(0).performClick(); compose.waitForIdle(); row(0).assertIsSelected()
+        row(1).performTouchInput { longClick() }; compose.waitForIdle(); assertFalse("A row without tooltips shows none", shown("extension-tooltip")); row(1).assertIsSelected()
+        compose.onNodeWithTag("extension-list-filter").performTouchInput { longClick() }; compose.waitUntil(5_000) { shown("extension-tooltip") }
+        compose.onNodeWithTag("inline-menu").assertDoesNotExist()
+    }
+    @Test fun gridCellsExplainTheirPictureAndAccessory() {
+        open("shelf"); compose.onNodeWithTag("extension-grid-cell-0").assertContentDescriptionEquals("Harbor, Harbor, taken in January, Favorite")
+        compose.onNodeWithTag("extension-grid-cell-1").performTouchInput { down(center) }; compose.waitUntil(5_000) { shown("extension-tooltip") }; capture("tooltip-grid")
+        compose.onNodeWithTag("extension-grid-cell-1").performTouchInput { up() }; compose.waitForIdle()
+        compose.onNodeWithTag("extension-grid-cell-0").assertIsSelected()
+        key(KeyEvent.KEYCODE_Y, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON); compose.waitUntil(5_000) { shown("extension-quick-look") }
+        compose.waitUntil(10_000) { shown("file-preview-text") || shown("file-preview-picture") }
+        key(KeyEvent.KEYCODE_ESCAPE); compose.waitUntil(5_000) { !shown("extension-quick-look") }; assertEquals("extension-run", store.dialog)
+    }
+    @Test fun quickLookShowsTheItemsOwnFileAndRefusesOthers() {
+        open("tips"); val keys = KeyEvent.META_CTRL_ON
+        key(KeyEvent.KEYCODE_Y, keys); compose.waitUntil(10_000) { shown("file-preview-text") }
+        compose.onNodeWithTag("extension-quick-look-name").assertTextEquals("Packing list"); compose.onNodeWithText("Rain jacket").assertIsDisplayed(); capture("quick-look")
+        key(KeyEvent.KEYCODE_Y, keys); compose.waitUntil(5_000) { !shown("extension-quick-look") }
+        fun problem(expected: String) { key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_Y, keys); compose.waitUntil(5_000) { shown("extension-quick-look-problem") }
+            compose.onNodeWithTag("extension-quick-look-problem").assertTextEquals(expected) }
+        problem("Extensions can only show files in their own package and data folder."); capture("quick-look-refused")
+        compose.onNodeWithTag("extension-quick-look-close").performClick(); compose.waitForIdle()
+        problem("This file does not exist."); key(KeyEvent.KEYCODE_ESCAPE)
+        problem("This item has no file to preview."); key(KeyEvent.KEYCODE_BACK); compose.waitUntil(5_000) { !shown("extension-quick-look") }
+        assertEquals("Closing the preview leaves the command open", "extension-run", store.dialog)
+        row(0).performClick(); act("Quick Look"); compose.waitUntil(10_000) { shown("file-preview-text") }
+    }
 }

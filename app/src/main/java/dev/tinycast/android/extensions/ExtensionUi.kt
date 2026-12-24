@@ -134,7 +134,7 @@ fun ExtensionDialogs(store: PaletteStore, close: () -> Unit) {
     val browser = remember { StoreBrowserState() }
     if(store.dialog == "extensions") StoreBrowser(store, browser, close)
     else store.extensions.running?.let { (extension, command) ->
-        key(store.extensions.launchEpoch) { ExtensionSession(store, extension, command, close) }
+        key(store.extensions.launchEpoch) { ExtensionTooltipHost { ExtensionSession(store, extension, command, close) } }
     }
 }
 

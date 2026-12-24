@@ -40,7 +40,7 @@
   const httpStatusCodes = {"100":"Continue","101":"Switching Protocols","102":"Processing","103":"Early Hints","200":"OK","201":"Created","202":"Accepted","203":"Non-Authoritative Information","204":"No Content","205":"Reset Content","206":"Partial Content","207":"Multi-Status","208":"Already Reported","226":"IM Used","300":"Multiple Choices","301":"Moved Permanently","302":"Found","303":"See Other","304":"Not Modified","305":"Use Proxy","307":"Temporary Redirect","308":"Permanent Redirect","400":"Bad Request","401":"Unauthorized","402":"Payment Required","403":"Forbidden","404":"Not Found","405":"Method Not Allowed","406":"Not Acceptable","407":"Proxy Authentication Required","408":"Request Timeout","409":"Conflict","410":"Gone","411":"Length Required","412":"Precondition Failed","413":"Payload Too Large","414":"URI Too Long","415":"Unsupported Media Type","416":"Range Not Satisfiable","417":"Expectation Failed","418":"I'm a Teapot","421":"Misdirected Request","422":"Unprocessable Entity","423":"Locked","424":"Failed Dependency","425":"Too Early","426":"Upgrade Required","428":"Precondition Required","429":"Too Many Requests","431":"Request Header Fields Too Large","451":"Unavailable For Legal Reasons","500":"Internal Server Error","501":"Not Implemented","502":"Bad Gateway","503":"Service Unavailable","504":"Gateway Timeout","505":"HTTP Version Not Supported","506":"Variant Also Negotiates","507":"Insufficient Storage","508":"Loop Detected","509":"Bandwidth Limit Exceeded","510":"Not Extended","511":"Network Authentication Required"};
   const hydratedHttp = new WeakSet();
   const nativeApis = new WeakMap(), nativeForms = new WeakMap(), nativeFields = new WeakMap();
-  const nativeActions = new WeakMap(), nativeSubmits = new WeakMap(), nativeSearches = new WeakMap();
+  const nativeActions = new WeakMap(), nativeSubmits = new WeakMap(), nativeSearches = new WeakMap(), nativeQuickLooks = new WeakMap();
   const inputFields = new Set(["TextField", "PasswordField", "TextArea", "Checkbox", "Dropdown", "DatePicker", "TagPicker", "FilePicker"]);
   let focusEvent = null;
   // The generated wrapper captures a React value. Android's native editor may
@@ -63,10 +63,22 @@
   // text wrappers. Revive that one call; the extension itself never sees the replaced function.
   globalThis.__androidStart = (...args) => {
     const parse = JSON.parse;
-    draftValues = parse(args[args.length - 1]).launchProps?.draftValues ?? {};
+    draftValues = parse(args[args.length - 1], reviveDate).launchProps?.draftValues ?? {};
     JSON.parse = text => { JSON.parse = parse; return parse(text, reviveDate); };
     try { return globalThis.__tinycast.start(...args); } finally { JSON.parse = parse; }
   };
+  // Replaces only defaultValue, and stays the value reset() returns to. A value the extension controls
+  // always wins. A draft fills a field once: a later screen may reuse the name for something else.
+  // Extensions should fill in the draft themselves, but some only ask for it to be kept.
+  function keptValue(props, kind) {
+    if (kind === "PasswordField" || props.value !== undefined) return {};
+    if (Object.hasOwn(draftValues, props.id)) {
+      const defaultValue = draftValues[props.id];
+      delete draftValues[props.id];
+      return {defaultValue};
+    }
+    return props.storeValue === true && Object.hasOwn(storedValues, props.id) ? {defaultValue: storedValues[props.id]} : {};
+  }
   const fullDayDate = date => !!date && date.getMilliseconds() === 1;
   function nativeField(field, react, kind) {
     if (!nativeFields.has(field)) nativeFields.set(field, new Proxy(field, {
@@ -78,11 +90,7 @@
         const props = args[0];
         const [, publish] = react.useReducer(version => version + 1, 0), field = react.useRef(null);
         if (!props || typeof props !== "object") return Reflect.apply(target, receiver, args);
-        // The remembered value replaces only defaultValue, and stays the value reset() returns to.
-        // A draft is newer than the last submission, and a value the extension controls always wins.
-        const kept = () => props.storeValue === true && kind !== "PasswordField" && props.value === undefined &&
-          !Object.hasOwn(draftValues, props.id) && Object.hasOwn(storedValues, props.id);
-        const state = field.current ??= {edits: 0, initial: kept() ? {defaultValue: storedValues[props.id]} : {}};
+        const state = field.current ??= {edits: 0, initial: keptValue(props, kind)};
         // A controlled onChange can intentionally retain its previous value.
         // Publish that decision even without an application state update, so
         // the native optimistic editor can restore the authoritative value.
@@ -223,10 +231,22 @@
     }));
     return nativeSubmits.get(submit);
   }
+  // The generated runtime turns Quick Look into an unnamed action that calls a desktop API. Name it,
+  // so that Android opens its own preview, and give it Raycast's usual keys.
+  function nativeQuickLook(action, react) {
+    if (!nativeQuickLooks.has(action)) nativeQuickLooks.set(action, new Proxy(action, {
+      apply(target, receiver, args) {
+        const element = Reflect.apply(target, receiver, args);
+        return react.cloneElement(element, {__androidQuickLook: true, shortcut: element.props.shortcut ?? {modifiers: ["cmd"], key: "y"}});
+      }
+    }));
+    return nativeQuickLooks.get(action);
+  }
   function nativeAction(action, react) {
     if (!nativeActions.has(action)) nativeActions.set(action, new Proxy(action, {
       get(target, name, receiver) {
         const value = Reflect.get(target, name, receiver);
+        if (name === "ToggleQuickLook" && typeof value === "function") return nativeQuickLook(value, react);
         return name === "SubmitForm" && typeof value === "function" ? nativeSubmit(value, react) : value;
       }
     }));
