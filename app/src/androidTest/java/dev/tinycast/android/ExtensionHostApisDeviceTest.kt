@@ -197,6 +197,54 @@ class ExtensionHostApisDeviceTest {
         assertNull(catalog.prompts.current); compose.onNodeWithTag("extension-prompt").assertDoesNotExist()
     }
 
+    @Test fun anEnterMeantForSomethingElseDoesNotShareTheAppList() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.setInTouchMode(false)
+        run("return await api.getApplications()")
+        compose.waitUntil(30000) { catalog.prompts.current != null }
+        compose.waitUntil(5000) { listOf("confirm", "dismiss").any { button ->
+            compose.onNodeWithTag("extension-prompt-$button").fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false } } }
+        // A slow emulator can lose the first key while the question's window takes over.
+        compose.waitUntil(30000) { catalog.prompts.current == null || run { instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER); catalog.prompts.current == null } }
+        assertTrue(failure().contains("not to share your app list")); assertFalse(catalog.access[ID].apps)
+    }
+
+    @Test fun aCommandBehindAnotherAppCannotReadTheClipboardOrOpenLinks() {
+        run("""await api.Clipboard.copy('fixture words');const before=await api.Clipboard.readText();
+            await api.LocalStorage.setItem('waiting','yes');await new Promise(r=>setTimeout(r,4000));
+            const errors=[];for(const f of [()=>api.Clipboard.readText(),()=>api.Clipboard.read(),()=>api.open('https://example.com')])try{await f();errors.push('allowed')}catch(e){errors.push(e.message.includes('foreground'))}
+            return [before,...errors]""")
+        compose.waitUntil(30000) { target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).getString("local", "").orEmpty().contains("waiting") }
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        Thread.sleep(6000)
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        assertEquals("""["fixture words",true,true,true]""", values().toString())
+    }
+
+    @Test fun savesKeepTheirOrderAndStayOffTheMainThread() {
+        run("""const cache=new api.Cache({namespace:'n'});for(let i=0;i<8;i++)cache.set('big'+i,String(i).repeat(400000));
+            for(let i=0;i<40;i++)api.LocalStorage.setItem('row',i);return [await api.LocalStorage.getItem('row')]""")
+        assertEquals("[39]", values().toString())
+        val saved = target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE)
+        val started = System.nanoTime()
+        JSONObject(JSONObject(saved.getString("caches", "{}")!!).toString())
+        val cost = System.nanoTime() - started
+        // Counts main-thread messages that last as long as a save, while the command saves 20 times.
+        var held = 0; var from = 0L
+        compose.runOnUiThread { android.os.Looper.getMainLooper().setMessageLogging { line ->
+            if (line.startsWith(">")) from = System.nanoTime() else if (from != 0L && System.nanoTime() - from > cost / 2) held++ } }
+        try {
+            run("""const cache=new api.Cache({namespace:'n'});await new Promise(r=>setTimeout(r,1500));await api.LocalStorage.setItem('ready',1);
+                for(let i=0;i<20;i++){cache.set('small',String(i));await new Promise(r=>setTimeout(r,30))}
+                await api.LocalStorage.setItem('ready',2);return [1]""")
+            compose.waitUntil(30000) { JSONObject(saved.getString("local", "{}")!!).optInt("ready") == 1 }
+            compose.runOnUiThread { held = 0 }
+            compose.waitUntil(30000) { JSONObject(saved.getString("local", "{}")!!).optInt("ready") == 2 }
+        } finally { compose.runOnUiThread { android.os.Looper.getMainLooper().setMessageLogging(null) } }
+        assertEquals("19", JSONObject(saved.getString("caches", "{}")!!).getJSONObject("n").getString("small"))
+        assertTrue("Saves of ${cost / 1_000_000} ms held the main thread $held times", held < 10)
+    }
+
     @Test fun appListNeedsPermissionThatCanBeTakenBack() {
         run("return await api.getApplications()")
         prompt("dismiss"); assertTrue(failure().contains("not to share your app list"))
@@ -248,7 +296,7 @@ class ExtensionHostApisDeviceTest {
 
     @Test fun cryptoAndScopedFilesMatchNode() {
         run("""const {fs,crypto}=node,dir=api.environment.supportPath;
-            const temp=fs.mkdtempSync(dir+'/t-');fs.writeFileSync(temp+'/a','hello');fs.renameSync(temp+'/a',temp+'/b');fs.copyFileSync(temp+'/b',temp+'/c');
+            const temp=fs.mkdtempSync(dir+'/t-');fs.writeFileSync(temp+'/a','hello');fs.renameSync(temp+'/a',temp+'/b');fs.copyFileSync(temp+'/b',temp+'/c');fs.copyFileSync(temp+'/c',temp+'/c');
             const c=crypto.createCipheriv('aes-128-cbc',Buffer.alloc(16,1),Buffer.alloc(16,2));const sealed=c.update('secret','utf8','hex')+c.final('hex');
             const d=crypto.createDecipheriv('aes-128-cbc',Buffer.alloc(16,1),Buffer.alloc(16,2));
             let outside='';try{fs.copyFileSync(temp+'/c','/data/data/${target.packageName}/files/escaped')}catch(e){outside=e.message}

@@ -93,6 +93,16 @@ class ExtensionHostApis2DeviceTest {
         assertNull(catalog.prompts.current)
     }
 
+    @Test fun anEnterMeantForSomethingElseDoesNotRunTheOtherExtension() {
+        instrumentation.setInTouchMode(false)
+        run(launch); awaitPrompt()
+        compose.waitUntil(5000) { listOf("confirm", "dismiss").any { button ->
+            compose.onNodeWithTag("extension-prompt-$button").fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false } } }
+        // A slow emulator can lose the first key while the question's window takes over.
+        compose.waitUntil(30000) { catalog.prompts.current == null || run { instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER); catalog.prompts.current == null } }
+        assertEquals("You chose not to run this command", failure()); assertEquals(ID, catalog.running!!.first.listing.id)
+    }
+
     @Test fun itsOwnCommandRunsWithoutAQuestion() {
         run("await api.launchCommand({name:'probe',type:api.LaunchType.UserInitiated,arguments:{script:\"return ['second run']\"}})")
         assertEquals("""["second run"]""", values().toString())
@@ -120,6 +130,9 @@ class ExtensionHostApis2DeviceTest {
         values(); compose.waitForIdle()
         val first = catalog.runtimeToast!!
         compose.onNodeWithTag("extension-toast").assertIsDisplayed(); compose.onNodeWithText("Could not load").assertIsDisplayed()
+        // What TalkBack announces has to say that it failed.
+        compose.onNodeWithText("Could not load").assertContentDescriptionEquals("Failed").assert(SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.LiveRegion))
+        androidx.test.uiautomator.UiDevice.getInstance(instrumentation).takeScreenshot(File(target.getExternalFilesDir(null), "toast-failure.png"))
         compose.onNodeWithText("Changed old").assertDoesNotExist()
         compose.onNodeWithTag("extension-toast-action-1").assertTextEquals("Copy error").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
         compose.onNodeWithTag("extension-toast-action-0").assertTextEquals("Retry").performClick()
@@ -198,12 +211,29 @@ class ExtensionHostApis2DeviceTest {
                 val opcode = input.readUnsignedByte() and 15; val length = input.readUnsignedByte() and 127; check(length < 126)
                 val mask = ByteArray(4).also(input::readFully); val bytes = ByteArray(length).also(input::readFully)
                 for (index in bytes.indices) bytes[index] = (bytes[index].toInt() xor mask[index % 4].toInt()).toByte()
+                if (bytes.decodeToString() == "big") {
+                    output.write(byteArrayOf(0x81.toByte(), 127) + java.nio.ByteBuffer.allocate(8).putLong(BIG.length.toLong()).array() + BIG.toByteArray()); output.flush(); continue
+                }
                 val bye = bytes.decodeToString() == "bye"
                 output.write(byteArrayOf((0x80 or if (bye) 8 else opcode).toByte(), if (bye) 5 else length.toByte()) + if (bye) byteArrayOf(0x0f, 0xa0.toByte()) + "end".toByteArray() else bytes); output.flush()
                 if (opcode == 8) return
             }
         }
         override fun close() = tls.close()
+        companion object { val BIG = "\"".repeat(1_000_000) }
+    }
+
+    @Test fun largeMessagesAreNotPreparedOnTheMainThread() = EchoServer().use { server ->
+        val started = System.nanoTime(); JSONObject.quote(JSONObject.quote(EchoServer.BIG)); val cost = System.nanoTime() - started
+        var held = 0; var from = 0L
+        compose.runOnUiThread { android.os.Looper.getMainLooper().setMessageLogging { line ->
+            if (line.startsWith(">")) from = System.nanoTime() else if (from != 0L && System.nanoTime() - from > cost / 2) held++ } }
+        try {
+            run("""const s=new WebSocket('${server.url}');await new Promise((ok,no)=>{s.onopen=ok;s.onerror=e=>no(new Error(e.message))});let total=0;
+                for(let i=0;i<8;i++)total+=await new Promise((ok,no)=>{s.onmessage=e=>ok(e.data.length);s.onclose=e=>no(new Error(e.reason));s.send('big')});return [total]""")
+            assertEquals("[8000000]", values().toString())
+        } finally { compose.runOnUiThread { android.os.Looper.getMainLooper().setMessageLogging(null) } }
+        assertTrue("Work of ${cost / 1_000_000} ms held the main thread $held times", held < 4)
     }
 
     @Test fun webSocketTalksOverTlsAndEndsWithTheCommand() = EchoServer().use { server ->

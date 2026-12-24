@@ -141,8 +141,9 @@ private fun ExtensionSession(store: PaletteStore, extension: InstalledExtension,
     val lists = remember { mutableMapOf<String, ExtensionListState>() }
     val details = remember { mutableMapOf<String, ScrollState>() }
     val currentClose by rememberUpdatedState(close)
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val runtime = remember { ExtensionRuntime(context, store.extensions, extension, command,
-        { store.dialog == "extension-run" && !store.backupBusy }, ExtensionSessionScreen(store, lists, grids) { currentClose() }) }
+        { store.dialog == "extension-run" && !store.backupBusy && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }, ExtensionSessionScreen(store, lists, grids) { currentClose() }) }
     var started by remember { mutableStateOf(false) }
     DisposableEffect(runtime) { onDispose { runtime.close(); images.close(); detailImages.close() } }
     LaunchedEffect(store.dialog) {

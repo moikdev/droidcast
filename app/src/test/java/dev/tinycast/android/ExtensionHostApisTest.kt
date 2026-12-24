@@ -131,12 +131,31 @@ class ExtensionHostApisTest {
         val caches = JSONObject()
         writeCache(caches, "a", "k1", "x".repeat(40), 100); writeCache(caches, "b", "k2", "x".repeat(40), 100)
         writeCache(caches, "b", "k3", "x".repeat(50), 100)
-        assertEquals("Other namespaces give way first", 0, caches.getJSONObject("a").length())
+        assertFalse("Other namespaces give way first", caches.has("a"))
         assertEquals(2, caches.getJSONObject("b").length())
         writeCache(caches, "b", "k3", null, 100)
         assertFalse(caches.getJSONObject("b").has("k3"))
         assertThrows(IllegalArgumentException::class.java) { writeCache(caches, "b", "k4", "x".repeat(101), 100) }
         assertTrue("A rejected write keeps what was saved", caches.getJSONObject("b").has("k2"))
+    }
+
+    @Test fun cacheNamesCountTowardsTheLimitToo() {
+        val caches = JSONObject()
+        assertThrows(IllegalArgumentException::class.java) { writeCache(caches, "a", "k".repeat(101), "", 100) }
+        assertThrows(IllegalArgumentException::class.java) { writeCache(caches, "n".repeat(101), "k", "", 100) }
+        for (index in 0 until 50) writeCache(caches, "$index" + "n".repeat(60), "k", "", 100)
+        writeCache(caches, "x".repeat(500), "k", null, 100)
+        assertTrue("Stored ${caches.toString().length} characters", caches.toString().length < 150)
+        assertTrue(caches.has("49" + "n".repeat(60)))
+    }
+
+    @Test fun keyDerivationIsBoundedAsAWholeAndEndsWithTheCommand() {
+        val key = ByteArray(16)
+        // 1024 bytes of MD5 output need 64 times the rounds that 16 bytes do.
+        assertThrows(IllegalArgumentException::class.java) { ExtensionCrypto.pbkdf2("md5", key, key, 31_251, 1024) { fail("Work started") } }
+        var checks = 0
+        assertThrows(IllegalStateException::class.java) { ExtensionCrypto.pbkdf2("sha256", key, key, 2_000_000, 32) { check(++checks < 3) } }
+        assertEquals(3, checks)
     }
 
     @Test fun anOrganizationsExtensionInstallsFromItsOwner() {

@@ -12,7 +12,7 @@ function fixture() {
     Form[name] = function (props) { return props; };
   Form.Dropdown.Item = function Item() {};
   Form.Dropdown.Section = function Section() {};
-  const api = {Clipboard: {copy() {}}, Toast: class { _serialize() {} }, marker: {}};
+  const api = {Clipboard: {copy() {}}, marker: {}, Toast: class { _serialize() {} }};
   Object.defineProperty(api, 'Form', {enumerable: true, get: () => Form});
   for (const kind of ['TextField', 'TextArea', 'Checkbox', 'Dropdown', 'DatePicker', 'TagPicker']) api['Form' + kind] = Form[kind];
   Form.DatePicker.Type = Object.freeze({Date: 'date', DateTime: 'date_time'});
