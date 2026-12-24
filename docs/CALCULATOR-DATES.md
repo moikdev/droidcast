@@ -20,6 +20,7 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - Questions are read in English. Month and weekday names, the first day of the week and the 12/24-hour clock follow the device. Every other word in an answer, such as `days`, `at`, `(tomorrow)` and the labels, is English.
 - `5/6` in a date is month first. A day first is accepted after `until` or `since` when the other order is impossible, as in `29/10`. `25.12.2026` is day first.
 - After `until`, `before`, `after` and `from`, and in a difference such as `jan 5 - today`, a date without a year means the next one. When the first side of a difference has a clock time, as in `now - jan 5`, it means this year's. After `since` it means the last one. `days until feb 29` counts to the next leap year.
+- In a span or difference, a year on one side is for both: `jan 5 to mar 1 2025` is 55 days. Without a year a span runs forward: `dec 25 to jan 5` is 11 days, `today to jan 5` ends at the next one, `dec 1 to today` starts at the last one, and `days between monday and friday` is 4 days.
 - Anywhere else it means this year's date, even if that has passed: `jan 5 - 3 days`, `weekday on jan 5`, `jan 5 1pm ET`. `feb 29 + 1 day` has no answer in a year without that day.
 - `(tomorrow)` beside a converted time is a note, counted from today in the place the question starts from. Copying gives only the time. `diff London Tokyo` copies only the difference, `+8h`. A list of places copies each name with its time. `(±1 day)` beside a holiday is not copied either.
 - An answer keeps the moment it was asked at, so the card, its menu and the copy agree. It is read again when Droidcast returns to the front.
@@ -30,8 +31,8 @@ Type a question about a date, a clock or an amount and the answer appears above 
 
 ## Differences to know about
 
-- Dates written as `yyyy-MM-dd` are now read as dates in a sum. `2026-08-01 - 2026-07-24` was -40 and is now 8 days. `2026-12-25` alone is still arithmetic, but `= 2026-12-25` was 1989 and is now 25 December.
-- A percentage after `+` or `-` is now a share of everything before it, as in Tinycast. `450 + 20%` was 450.2 and is now 540, and `450 - 20%` is 360. In a chain each step uses the running total, so `100 - 10% - 10%` is 81.
+- Dates written as `yyyy-MM-dd` are now read as dates in a sum. `2026-08-01 - 2026-07-24` was -40 and is now 8 days. `2026-12-25` alone is still arithmetic, but `= 2026-12-25` was 1989 and is now 25 December. `12/25/2026` works the same way, so `12/25/2026 - 7/24/2026` is 154 days. `25/12/2026 - 24/7/2026` and `12/25/26 - 7/24/26` have no answer.
+- A percentage after `+` or `-` is now a share of everything before it, as in Tinycast. `450 + 20%` was 450.2 and is now 540, and `450 - 20%` is 360. In a chain each step uses the running total, so `100 - 10% - 10%` is 81. `450 + -20%` is 360.
 - Anywhere else a percentage is a plain number: `450 * 20%` is 90, `20% + 450` is 450.2 and `450 + 20% * 2` is 450.4. `50%%` no longer has an answer.
 - Tinycast counts `(tomorrow)` from the day a shift lands on. Droidcast counts from today, so `time in tokyo - 2` has no note when it is still today there.
 - A workday is eight hours in a conversion, as in `55h in workdays`. Tinycast also divides calendar time by it and says a week has 21 business days; Droidcast has no answer for days, weeks, months and years. `workdays in march` counts Monday to Friday.
