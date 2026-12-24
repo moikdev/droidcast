@@ -6,23 +6,24 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 
 | Surface | Works | Missing or different |
 | --- | --- | --- |
-| `List` | Sections with titles, icons, text/tag/date/icon accessories, search-bar dropdown with stored choice, controlled `searchText` and `selectedItemId`, automatic pagination, item detail, empty view | Tooltips are spoken by TalkBack but not shown. `quickLook` is ignored. Loading rows show a progress bar, not placeholders |
+| `List` | Sections with titles, icons, text/tag/date/icon accessories, search-bar dropdown with stored choice, controlled `searchText` and `selectedItemId`, automatic pagination, item detail, empty view | Tooltips of icons and accessories are spoken by TalkBack but not shown; tooltips of titles and subtitles are ignored. `quickLook` is ignored. Loading rows show a progress bar, not placeholders |
 | `Grid` | Per-section `columns`, `aspectRatio`, `fit` and `inset`, item accessory icon, dropdown, automatic pagination, empty view | Columns are reduced when a cell would be narrower than 82 dp |
 | `Detail` | CommonMark, tables, images, link titles, math as text, metadata labels, links and tags | A formula with no plain-text form (matrices, unusual macros) shows its TeX source and says so |
 | `Form` | All eight fields, description title, link accessory, dropdown sections, inline errors, submit blocked while a field has an error | Drafts, `storeValue`, Markdown toolbar, dropdown item icons, and `focus()` from code |
 | `ActionPanel` | Sections, nested submenus with `onOpen`, icons, destructive tint, shortcuts, Ctrl+Enter for the second action or a form's submit, `Action.PickDate` | A submenu's `onSearchTextChange` and `autoFocus` are ignored |
 | `Icon` | Every name in the bundled runtime, drawn with Material Symbols; `Number00`–`Number99` as text | Shapes differ from Raycast's. The two Raycast logos show a neutral apps icon |
-| `Image` | Package, `data:` and HTTPS sources; PNG, JPEG, GIF, WebP and static SVG; light/dark sources, `@dark` files, both masks, tint, fallback | GIF, WebP and SVG do not move. `fileIcon` says it is unavailable |
-| `Color` | Named colors, light/dark pairs, hex, `rgb()` and `hsl()`. Text and icon colors are lightened when too dark for the palette, unless `adjustContrast` is `false` | Other CSS color functions |
+| `Image` | Package, `data:` and HTTPS sources; PNG, JPEG, GIF, WebP and static SVG; light/dark sources, `@dark` files in dark mode, both masks, tint, fallback | GIF, WebP and SVG do not move. `fileIcon` says it is unavailable |
+| `Color` | Named colors, light/dark pairs, hex, `rgb()` and `hsl()`. Text and icon colors are shifted when they are hard to read on the palette, unless `adjustContrast` is `false` | Other CSS color functions |
 | `MenuBarExtra` | — | A view that renders it says that Droidcast cannot show it |
 
 ## Keys and touch
 
 - Raycast's Command becomes Ctrl and Option becomes Alt. A shortcut is not shown, and does nothing, when it would take a key from typing or from Ctrl+A, C, V, X, Z, K, L or P, or when it needs both Command and Control. If two actions ask for the same keys, the first one gets them.
 - Ctrl+Enter submits a form once and leaves it open unless the extension closes it.
-- Every action and submenu is also in the **Actions** menu. Back or Escape leaves a submenu first, then the menu.
+- Every action and submenu is also in the **Actions** menu. Back or Escape leaves a submenu first, then the menu. The menu stays with the item it was opened on when results move, and closes if that item goes away.
 - Ctrl+P opens the search-bar dropdown. On a phone, or with large text, the dropdown sits under the search field.
 - The next page loads when the end of the results is close. **Load more** stays for a page that did not arrive. While you filter results on the device, pages load only when you ask.
+- Rotating the device, resizing the window or a change of the system's dark mode starts the open command again. The search text, the selection, open menus and unsent form entries are lost.
 - A link's title is shown under its paragraph, because there is no hover on touch.
 
 ## Images
