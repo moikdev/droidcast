@@ -2,7 +2,7 @@
 
 This checkpoint addresses the three findings on [PR #90](https://github.com/moikdev/droidcast/pull/90), under [#89](https://github.com/moikdev/droidcast/issues/89). The [initial milestone](EXTENSION-MARKDOWN-DETAIL.md), its 890-file publication and 43 raw capture sets remain unchanged and bound to the older `4bb10aa` runtime. That runtime includes the three audited defects. Its 161-execution accounting, original failures and line-370 metadata correction are historical evidence.
 
-The [repair checkpoint](validation/extension-compatibility/native-detail-audit-repair/checkpoint.json) records 218 source hashes for repository `a2cab95`. The Android/native-test binaries remain the frozen `8e75546` build; the Python runner adds its timeout at `a2cab95`. Final CI, two fresh independent audits and expected-head verification remain separate PR gates. The image-readiness failure below remains unexplained; successful subsequent checks establish no repair of it.
+The [repair checkpoint](validation/extension-compatibility/native-detail-audit-repair/checkpoint.json) records 218 source hashes for repository `a2cab95`. The Android/native-test binaries remain the frozen `8e75546` build; the Python runner adds its timeout at `a2cab95`. Final CI, two fresh independent audits and expected-head verification remain separate PR gates. The image-readiness failure below had no explanation then; its [cause](EXTENSION-IMAGE-READINESS.md#cause-of-the-blank-image) was found later.
 
 | Binary / cohort | SHA-256 |
 | --- | --- |
