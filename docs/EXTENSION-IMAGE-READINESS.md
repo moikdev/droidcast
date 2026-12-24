@@ -1,6 +1,6 @@
 # Image readiness diagnostics
 
-This checkpoint advances [#89](https://github.com/moikdev/droidcast/issues/89) with opt-in image diagnostics and stronger native pixel checks. The original `37eb0ed` blank-image/Loading observation remains unexplained and open. The earlier [Detail repair report](EXTENSION-MARKDOWN-DETAIL-REPAIR.md#current-runtime-and-retained-image-failure) retains it. Passing repeats establish no cause or production repair.
+This checkpoint advances [#89](https://github.com/moikdev/droidcast/issues/89) with opt-in image diagnostics and stronger native pixel checks. The original `37eb0ed` blank-image/Loading observation was unexplained when this was written. Its cause is now [known](#cause-of-the-blank-image). The earlier [Detail repair report](EXTENSION-MARKDOWN-DETAIL-REPAIR.md#current-runtime-and-retained-image-failure) retains it. Passing repeats establish no cause or production repair.
 
 The normal image path exposes the existing basic DEBUG probe. Detailed history is enabled before owned fixture entry through a process-local test property and restored exactly in `@After`, including failed tests. It records producer completion, actual state writes, applied composition and draw commands. No URI, bitmap contents, original clipboard data or private fingerprints are emitted. A zero value token denotes a producer-only event with no render value attached. Draw-command records are separate from the actual captured pixel check and certify no physical scanout timing.
 
@@ -42,7 +42,7 @@ Five current captures and one earlier diagnostic-failure capture are raw Android
 
 The [checkpoint](validation/extension-compatibility/image-readiness/checkpoint.json) binds the public projections, raw frames and retained capture hashes. Host/case projections use explicit allowlists; private clipboard originals/fingerprints, preference backups, evidence tar backups, signing material and VM boot/disk data are excluded. JVM/lint/log host prefixes use declared replacements; XML placeholders are escaped. Generated upstream assets and AGPL/React notices are unchanged.
 
-The original blank-image investigation stays under #89. Legacy menu failures remain under #91. Whole Store/API coverage, physical/OEM devices, accessibility, near-cap aggregate resource stress and production migration remain open. Actual final-head hosted CI, local status, two fresh independent gpt-6.1-sol/high audits and expected-head verification remain separate merge gates.
+The original blank-image investigation stayed under #89 until its [cause was found](#cause-of-the-blank-image). Legacy menu failures remain under #91. Whole Store/API coverage, physical/OEM devices, accessibility, near-cap aggregate resource stress and production migration remain open. Actual final-head hosted CI, local status, two fresh independent gpt-6.1-sol/high audits and expected-head verification remain separate merge gates.
 
 ## JPEG edges at a power-of-two sampling boundary
 
@@ -56,8 +56,24 @@ Detail and Grid now choose the smallest power-of-two sample for which the source
 | Comparison app built at `adde55c9`, final test APK | 2 | 3 |
 | Repaired app built at `2449c383`, same final test APK | 5 | 0 |
 
-The landscape tests ran at 2340 × 1080, 420 dpi, and 100% font scale. The comparison app’s production sources match main at `0148f79f`. Both landscape apps rendered the exact boundary and passed the existing SVG image-information workflow. The historical blank SVG frame on `37eb0ed` remains unexplained under #89. Each completed landscape batch recorded 20 cleanup checks, verification of both original installed packages, and release of the host lease.
+The landscape tests ran at 2340 × 1080, 420 dpi, and 100% font scale. The comparison app’s production sources match main at `0148f79f`. Both landscape apps rendered the exact boundary and passed the existing SVG image-information workflow. The historical blank SVG frame on `37eb0ed` was then unexplained; see [its cause](#cause-of-the-blank-image). Each completed landscape batch recorded 20 cleanup checks, verification of both original installed packages, and release of the host lease.
 
 The first portrait attempt stopped after the first JUnit start event when the host process and read-only emulator instance disappeared. Its log contains no method completion, and its wrapper produced no restoration receipt. The later boot had different installed package hashes and no prior run lease. Cross-boot restoration of the interrupted instance is unverified. The fresh portrait run used the same repaired app and test APKs at 1080 × 2340, 420 dpi and 100% font. All four JPEG cases passed. Its 20 inner cleanup checks passed, and the outer wrapper verified both package bytes against the separate fresh-boot baseline before releasing its lease. [Native logs and selected measurements](validation/extension-compatibility/raster-sampling/batches.json) · [Captured frames and hierarchies](validation/extension-compatibility/raster-sampling/bindings.json).
 
 Host verification ran 355 debug JVM tests and 147 Python tests in each of normal and optimized modes. The debug and benchmark app and instrumentation APKs built. Lint recorded zero errors and 53 warnings per variant. The first benchmark invocation stopped during lint analysis. The separate continuation completed successfully. [Host results](validation/extension-compatibility/raster-sampling/host.json).
+
+## Cause of the blank image
+
+The picture was loaded and its state was written, but the screen was never drawn again. The trace of a later failure showed it: the state was ready 17 ms after loading began, and no composition followed in the ten seconds the test waited.
+
+Compose 1.7.6 hands out changed state in `Recomposer.recordComposerModifications`. It takes the list of changes, tells each composition, and then empties the list a second time. A change that arrives from another thread between those steps is thrown away. Compose 1.8.3 has the same code.
+
+The app only changes this state on the main thread, so it cannot meet the gap. The effects of a Compose UI test resume on the thread where the work ended, here an image worker, so the tests could.
+
+| On an API 36 tablet emulator, one picture at a time | Stuck on “Image loading” |
+| --- | ---: |
+| 1,500 loads under a Compose test rule | 4 |
+| 3,000 loads in a plain activity, as in the app | 0 |
+| 3,000 loads under a test rule with the change below | 0 |
+
+Pictures, icons and Markdown in extension views now come back to the main thread before their result becomes state (`loadForMain`). `ExtensionImageReadinessDeviceTest` loads 1,000 pictures. It failed in three of three runs without the change and passed in three of three with it.

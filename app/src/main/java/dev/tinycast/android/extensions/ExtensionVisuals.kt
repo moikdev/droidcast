@@ -143,6 +143,13 @@ internal object ExtensionIcons {
     }
 }
 
+/**
+ * Runs [load] and comes back on Main, where its result becomes state. Compose can lose a state change that reaches it
+ * from another thread while it hands out earlier ones. The app never does that, but the effects of a Compose UI test
+ * resume wherever the work ended, and a loaded picture could then stay on "loading".
+ */
+internal suspend fun <T> loadForMain(load: suspend () -> T): T = withContext(Dispatchers.Main.immediate) { load() }
+
 @Composable
 internal fun BuiltInIcon(name: String, tint: Color, modifier: Modifier = Modifier) {
     val number = if (name.startsWith("number-")) name.removePrefix("number-").removeSuffix("-16") else null
@@ -155,7 +162,7 @@ internal fun BuiltInIcon(name: String, tint: Color, modifier: Modifier = Modifie
     }
     val context = LocalContext.current
     val loaded by key(name) { produceState(ExtensionIcons.cached(name)?.let { Result.success(it) }, name) {
-        if (value == null) value = ExtensionIcons.load(context, name)?.let { Result.success(it) } ?: Result.failure(NoSuchElementException())
+        if (value == null) value = loadForMain { ExtensionIcons.load(context, name) }?.let { Result.success(it) } ?: Result.failure(NoSuchElementException())
     } }
     val path = loaded?.getOrNull()
     if (path != null) Canvas(modifier.testTag("icon-$name")) {
