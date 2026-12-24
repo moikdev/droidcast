@@ -100,7 +100,7 @@ A version for Android would offer it for no-view commands only, off until you tu
 
 Droidcast accepts that redirect only while a sign-in is open, only at its exact address, and only with exactly one matching `state`. It is used once. Anything else shows a short notice, does not open Droidcast and does not disturb the sign-in in progress. The page must use HTTPS, PKCE with S256 and a `state`. Another app could register the same address on Android, which is why PKCE is required: a stolen code is useless without the verifier, which the command sends only to the provider.
 
-Closing the command, cancelling, or 10 minutes without an answer ends the sign-in. So does rotating the device while the browser is open, because Android then restarts the command.
+Closing the command, cancelling, or 10 minutes without an answer ends the sign-in. Turning or resizing the device does not: [the command keeps running](EXTENSION-ROTATION.md).
 
 Tokens are encrypted with AES-GCM under an Android Keystore key made for that extension, and the ciphertext is tied to the extension and provider. They are not in Droidcast backups or Android backup, and are not logged. **Sign out** in Raycast Store → Installed deletes them and the key; so does uninstalling. This does not revoke access at the provider, and an extension can keep its own copy of a token in its `LocalStorage` until it is uninstalled.
 

@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -108,8 +109,9 @@ private fun LiveCamera(model: CameraModel, close: () -> Unit) {
         if (issue in setOf(CameraIssue.DENIED, CameraIssue.BLOCKED) && CameraModel.granted(context)) retry()
         onPauseOrDispose { }
     }
-    // Two landscape directions share one configuration, so the activity is not recreated between them.
-    val rotation by produceState(view.display?.rotation ?: Surface.ROTATION_0, view) {
+    // Two landscape directions share one configuration, and a window can move to a display that is turned differently.
+    val rotation by produceState(view.display?.rotation ?: Surface.ROTATION_0, view, LocalConfiguration.current) {
+        view.display?.let { value = it.rotation }
         val displays = context.getSystemService(DisplayManager::class.java)
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayAdded(id: Int) = Unit
