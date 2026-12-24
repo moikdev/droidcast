@@ -45,6 +45,9 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
         private val scales = mapOf("k" to 1e3, "thousand" to 1e3, "m" to 1e6, "million" to 1e6, "b" to 1e9, "bn" to 1e9, "billion" to 1e9,
             "t" to 1e12, "tn" to 1e12, "trillion" to 1e12)
 
+        /** Signs several currencies are written with, and the names of those currencies. */
+        private val sharedSigns = listOf('$' to "Dollar", '$' to "Peso", '£' to "Pound", '¥' to "Yuan")
+
         fun parse(input: String): CurrencyConversion? {
             if (input.length > 256) return null
             val text = input.trim().removePrefix("=").trim().lowercase(Locale.ROOT).replace(question, "").trimEnd('?', '=', ' ')
@@ -57,6 +60,8 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
             // Without a connector the amount is required, because codes double as words: `try all` is a search.
             adjacent.matchEntire(text)?.destructured?.let { (left, target) ->
                 val to = Currencies.find(target) ?: return null
+                // `$100 cad` is an amount in Canadian dollars, not US dollars to convert. The Philippine peso has its own sign.
+                if (to.code != "PHP" && sharedSigns.any { (sign, noun) -> sign in left && noun in to.name }) return null
                 val (amount, from) = source(left) ?: return null
                 return CurrencyConversion(amount, from, to)
             }
@@ -64,15 +69,17 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
         }
 
         private fun source(text: String): Pair<Double, Currency>? {
-            fun amount(number: String, scale: String = "") = number.replace(",", "").toDoubleOrNull()?.times(scales[scale] ?: 1.0)?.takeIf(Double::isFinite)
+            // `24k gold` is a purity and not 24,000 ounces.
+            fun amount(number: String, name: String, scale: String = "") = if (name == "gold" && scale == "k") null else
+                number.replace(",", "").toDoubleOrNull()?.times(scales[scale] ?: 1.0)?.takeIf(Double::isFinite)
             signFirst.matchEntire(text)?.destructured?.let { (word, number, scale) ->
-                return (amount(number, scale) ?: return null) to (Currencies.find(word) ?: return null)
+                return (amount(number, word, scale) ?: return null) to (Currencies.find(word) ?: return null)
             }
             scaled.matchEntire(text)?.destructured?.let { (number, k, word, name) ->
-                Currencies.find(name)?.let { return (amount(number, k + word) ?: return null) to it }
+                Currencies.find(name)?.let { return (amount(number, name, k + word) ?: return null) to it }
             }
             amountFirst.matchEntire(text)?.destructured?.let { (number, name) ->
-                return (amount(number) ?: return null) to (Currencies.find(name) ?: return null)
+                return (amount(number, name) ?: return null) to (Currencies.find(name) ?: return null)
             }
             val (expression, name) = arithmetic.matchEntire(text)?.destructured ?: return null
             val currency = Currencies.find(name) ?: return null
@@ -93,13 +100,13 @@ internal data class CurrencyConversion(val amount: Double, val from: Currency, v
             return if (digits.length <= 40) digits else Calculator.format(amount)
         }
 
-        /** Two decimals, more for coins, and four significant digits below a cent. Plain digits, so it pastes as a number. */
+        /** Two decimals, or four significant digits below 1, where cents alone would make 1 INR 0.01 USD. Coins keep all eight of theirs. Plain digits, so it pastes as a number. */
         fun format(value: Double, currency: Currency, grouped: Boolean): String {
             val magnitude = abs(value)
-            val number = if (magnitude == 0.0 || magnitude >= .01) {
+            val number = if (magnitude == 0.0 || magnitude >= if (currency.isCoin) 1e-5 else 1.0) {
                 val pattern = (if (grouped) "#,##0.00" else "0.00") + if (currency.isCoin) "######" else ""
                 DecimalFormat(pattern, DecimalFormatSymbols(Locale.US)).apply { roundingMode = RoundingMode.HALF_EVEN }.format(value)
-            } else BigDecimal(value).round(MathContext(4)).stripTrailingZeros().let { if (magnitude < 1e-12) it.toString() else it.toPlainString() }
+            } else BigDecimal(value).round(MathContext(4)).stripTrailingZeros().let { it.setScale(maxOf(it.scale(), 2)) }.let { if (magnitude < 1e-12) it.toString() else it.toPlainString() }
             return "$number ${currency.code}"
         }
     }
