@@ -86,8 +86,10 @@
     <string name="commands_installed">%1$s installiert</string>
     <string name="commands_installation_failed">Installation fehlgeschlagen</string>
     <string name="commands_uninstallation_failed">Deinstallation fehlgeschlagen</string>
-    <string name="commands_is_signed_out_and_must_ask_again">%1$s ist abgemeldet und muss erneut fragen</string>
-    <string name="commands_could_not_sign_out_of_try_again">Abmeldung von %1$s fehlgeschlagen. Versuche es erneut.</string>
+    <string name="commands_is_signed_out">%1$s ist abgemeldet</string>
+    <string name="commands_no_longer_sees_your_app_list">%1$s sieht deine App-Liste nicht mehr</string>
+    <string name="commands_is_signed_out_and_no_longer_sees_your_apps">%1$s ist abgemeldet und sieht deine App-Liste nicht mehr</string>
+    <string name="commands_could_not_take_back_what_was_given">Die Freigaben für %1$s konnten nicht zurückgenommen werden. Versuche es noch einmal.</string>
     <string name="commands_use_one_word_letters_numbers_or">Verwende ein Wort: Buchstaben, Ziffern, _ oder -</string>
     <string name="commands_that_alias_is_already_in_use">Dieser Alias wird bereits verwendet</string>
     <string name="commands_reopen_this_editor_to_save_your_changes">Öffne diesen Editor erneut, um deine Änderungen zu sichern</string>

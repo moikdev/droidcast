@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.*
 import dev.tinycast.android.BoxWithConstraints
 import dev.tinycast.android.Glyph
 import dev.tinycast.android.PaletteScrollHistory
+import dev.tinycast.android.Appearance
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.paletteHeaderSurface
 import dev.tinycast.android.paletteFocusBookmark
@@ -98,7 +99,7 @@ internal fun NativeExtensionGrid(
     val remoteQuery = props.opt("searchText") as? String
     val remoteSelection = props.opt("selectedItemId") as? String
     SideEffect {
-        state.echo.receive(remoteQuery, receivedSearch(root), state.search.text)?.let { state.search = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)) }
+        state.echo.receive(remoteQuery, receivedSearch(root), state.search.text)?.let { state.search = adoptFieldText(state.search, it) }
     }
     val sections = gridSections(root, state.search.text)
     val items = sections.flatMap { it.items }
@@ -339,7 +340,7 @@ private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, ge
 @Composable
 private fun GridImage(visual: GridVisual.Image, tint: Color?, fill: Boolean, images: ExtensionDetailImages, index: Int, side: Dp) {
     val edge = if (with(LocalDensity.current) { side.toPx() } > 320) 512 else 256
-    val loaded by key(visual.source, edge) { produceState<Result<android.graphics.Bitmap>?>(null, images, visual.source, edge) {
+    val loaded by key(visual.source, edge) { produceState<Result<android.graphics.Bitmap>?>(null, images, visual.source, edge, Appearance.dark) {
         value = try { Result.success(loadForMain { images.load(detailImageRequest(visual.source).source, edge) }) }
             catch (cancel: CancellationException) { throw cancel } catch (error: Exception) { Result.failure(error) }
     } }

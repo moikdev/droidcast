@@ -121,7 +121,7 @@
     <string name="mcp_tool_failed">A ferramenta falhou: %1$s</string>
     <string name="mcp_was_changed_or_turned_off">%1$s foi alterado ou desativado.</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">O ditado precisa do microfone. Toque em Começar a ouvir para receber o pedido novamente.</string>
-    <string name="mcp_microphone_access_is_off_for_droidcast_turn">O acesso ao microfone está desativado para o Droidcast. Ative-o nas configurações do app no Android para ditar.</string>
+    <string name="mcp_microphone_access_is_off_for_droidcast_press">O acesso ao microfone está desativado para o Droidcast. Toque em Começar a ouvir. Se o Android não perguntar, ative-o nas configurações do app no Android.</string>
     <string name="mcp_speech_is_being_sent_to">Sua fala está sendo enviada para %1$s.</string>
     <string name="mcp_speech_is_being_turned_into_text_on_this">Sua fala está sendo convertida em texto neste dispositivo.</string>
     <string name="mcp_the_microphone_is_off_it_turns_on_when_you">O microfone está desligado. Ele liga quando você toca em Começar a ouvir e desliga quando você faz uma pausa, para ou sai. O Droidcast não guarda áudio.</string>
@@ -180,6 +180,7 @@
     <string name="mcp_it_may_be_busy_try_again_in_a_moment">O app pode estar ocupado. Tente novamente daqui a pouco.</string>
     <string name="mcp_no_actions_found_in">Nenhuma ação encontrada em %1$s</string>
     <string name="mcp_nothing_on_this_screen_is_labelled_as_a">Nada nesta tela está identificado como botão ou controle. Alguns apps, como jogos, não compartilham isso com o Android.</string>
+    <string name="mcp_nothing_labelled_in_the_part_read">Esta tela tem muito conteúdo, então só parte dela foi lida. Nada nessa parte está identificado como botão ou controle.</string>
     <string name="mcp_is_no_longer_in_front">%1$s não está mais em primeiro plano</string>
     <string name="mcp_it_was_closed_or_another_app_took_its_place">Ele foi fechado ou outro app tomou o lugar dele. O Droidcast não tocou em nada.</string>
     <string name="mcp_opened_or_closed_a_window">%1$s abriu ou fechou uma janela</string>
@@ -212,6 +213,7 @@
     <string name="mcp_search_actions_in">Buscar ações em %1$s</string>
     <string name="mcp_search">Buscar em %1$s</string>
     <string name="mcp_no_matching_actions_in">Nenhuma ação correspondente em %1$s.</string>
+    <string name="mcp_no_matching_actions_partly_read">Nenhuma ação correspondente em %1$s. Esta tela tem muito conteúdo, então só parte dela foi lida.</string>
     <string name="mcp_this_screen_is_large_so_only_part_of_it_was">Esta tela tem muito conteúdo, então só parte dela foi lida.</string>
     <string name="mcp_touch_and_hold">Manter pressionado</string>
     <string name="mcp_app_action">Ação do app</string>

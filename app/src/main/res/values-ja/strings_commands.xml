@@ -86,8 +86,10 @@
     <string name="commands_installed">%1$sをインストールしました</string>
     <string name="commands_installation_failed">インストールできませんでした</string>
     <string name="commands_uninstallation_failed">アンインストールできませんでした</string>
-    <string name="commands_is_signed_out_and_must_ask_again">%1$sはサインアウトしました。次回は再度許可が必要です</string>
-    <string name="commands_could_not_sign_out_of_try_again">%1$sからサインアウトできませんでした。もう一度お試しください。</string>
+    <string name="commands_is_signed_out">%1$sはサインアウトしました</string>
+    <string name="commands_no_longer_sees_your_app_list">%1$sはアプリの一覧を見られなくなりました</string>
+    <string name="commands_is_signed_out_and_no_longer_sees_your_apps">%1$sはサインアウトし、アプリの一覧を見られなくなりました</string>
+    <string name="commands_could_not_take_back_what_was_given">%1$sに許可した内容を取り消せませんでした。もう一度お試しください。</string>
     <string name="commands_use_one_word_letters_numbers_or">1語で入力してください: 英字、数字、_、-</string>
     <string name="commands_that_alias_is_already_in_use">このエイリアスはすでに使われています</string>
     <string name="commands_reopen_this_editor_to_save_your_changes">変更を保存するには、このエディタを開き直してください</string>

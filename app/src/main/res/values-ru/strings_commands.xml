@@ -86,8 +86,10 @@
     <string name="commands_installed">Установлено: %1$s</string>
     <string name="commands_installation_failed">Не удалось установить</string>
     <string name="commands_uninstallation_failed">Не удалось удалить</string>
-    <string name="commands_is_signed_out_and_must_ask_again">Выполнен выход из %1$s. Доступ нужно запросить снова</string>
-    <string name="commands_could_not_sign_out_of_try_again">Не удалось выйти из %1$s. Повторите попытку.</string>
+    <string name="commands_is_signed_out">Выполнен выход из %1$s</string>
+    <string name="commands_no_longer_sees_your_app_list">%1$s больше не видит список ваших приложений</string>
+    <string name="commands_is_signed_out_and_no_longer_sees_your_apps">Выполнен выход из %1$s, список ваших приложений больше не виден</string>
+    <string name="commands_could_not_take_back_what_was_given">Не удалось отозвать доступ у %1$s. Попробуйте ещё раз.</string>
     <string name="commands_use_one_word_letters_numbers_or">Одно слово: буквы, цифры, _ или -</string>
     <string name="commands_that_alias_is_already_in_use">Этот псевдоним уже используется</string>
     <string name="commands_reopen_this_editor_to_save_your_changes">Откройте этот редактор снова, чтобы сохранить изменения</string>

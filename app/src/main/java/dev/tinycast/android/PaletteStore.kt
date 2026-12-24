@@ -8,7 +8,8 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -165,23 +166,26 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private var appsJob: Job? = null
+    // Android can report many changes in a row, and a reading cannot be interrupted. One runs at a time, and one more after it if something changed.
+    private val appChanges = Channel<Unit>(Channel.CONFLATED)
 
     init {
         prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
         retryRecentDocumentCleanup()
         deletedNotes.purge()
         viewModelScope.launch { extensions.loadInstalled() }
+        viewModelScope.launch { for (change in appChanges) readApps() }
         refreshApps()
         viewModelScope.launch { snapshotFlow { Languages.shown }.drop(1).collect { refreshApps() } }
     }
     private val stopObservingApps = ProfileApps.observe(application, ::refreshApps)
 
-    fun refreshApps() {
-        // Android can report many changes in a row. An older, slower reading must not replace a newer one.
-        appsJob?.cancel()
-        appsJob = viewModelScope.launch {
-            apps = withContext(Dispatchers.IO) {
+    fun refreshApps() { appChanges.trySend(Unit) }
+
+    /** A reading can fail while an app or a profile is being added or removed. The earlier list stays until one succeeds. */
+    private suspend fun readApps() {
+        repeat(3) {
+            withContext(Dispatchers.IO) { runCatching {
                 val context = getApplication<Application>()
                 val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 @Suppress("DEPRECATION")
@@ -190,9 +194,10 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                     .distinctBy { "${it.activityInfo.packageName}/${it.activityInfo.name}" }
                     .map { Command("app:${it.activityInfo.packageName}/${it.activityInfo.name}", Languages.appName(context, it.activityInfo) { it.loadLabel(context.packageManager) }, AppActions.OPEN, Kind.APP, "app", it.activityInfo.packageName, "${it.activityInfo.packageName}/${it.activityInfo.name}") }
                     .plus(ProfileApps.load(context)).sortedWith(compareBy(Languages.byName()) { it.title })
-            }
-            loadingApps = false
+            } }.onSuccess { apps = it; loadingApps = false; return }
+            delay(1000)
         }
+        loadingApps = false
     }
 
     private fun catalog(): List<Command> = (listOf(
@@ -489,9 +494,15 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         catch (e: Throwable) { extensions.error = e.message ?: tr(R.string.commands_uninstallation_failed) }
     } }
     internal fun resetExtensionAccess(extension: InstalledExtension) { viewModelScope.launch {
-        try { extensions.access.reset(extension.listing.id); message = tr(R.string.commands_is_signed_out_and_must_ask_again, extension.listing.title) }
+        val given = extensions.access[extension.listing.id]
+        val ended = when {
+            given.signedIn && given.apps -> R.string.commands_is_signed_out_and_no_longer_sees_your_apps
+            given.signedIn -> R.string.commands_is_signed_out
+            else -> R.string.commands_no_longer_sees_your_app_list
+        }
+        try { extensions.access.reset(extension.listing.id); message = tr(ended, extension.listing.title) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { extensions.error = tr(R.string.commands_could_not_sign_out_of_try_again, extension.listing.title) }
+        catch (_: Exception) { extensions.error = tr(R.string.commands_could_not_take_back_what_was_given, extension.listing.title) }
     } }
     fun filter(value: String) { category = value; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
     fun reset() { noteFind.close(); clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; quicklinkArguments.clear(); quicklinkProblem = null; textAction?.stop(); textAction = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }

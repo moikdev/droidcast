@@ -40,7 +40,10 @@ internal object ExtensionZlib {
     }
     private fun inflate(input: ByteArray, raw: Boolean, limit: Int): ByteArray {
         val inflater = Inflater(raw)
-        try { return read(limit) { InflaterInputStream(input.inputStream(), inflater) } } finally { inflater.end() }
+        try {
+            return read(limit) { InflaterInputStream(input.inputStream(), inflater) }
+                .also { if (inflater.needsDictionary()) throw NodeError("Missing dictionary", "Z_NEED_DICT") }
+        } finally { inflater.end() }
     }
     private fun read(limit: Int, open: () -> InputStream): ByteArray = try {
         open().use { stream ->

@@ -115,7 +115,7 @@
     <string name="mcp_tool_failed">工具失败：%1$s</string>
     <string name="mcp_was_changed_or_turned_off">%1$s 已更改或关闭。</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">听写需要使用麦克风。按下“开始聆听”可再次收到请求。</string>
-    <string name="mcp_microphone_access_is_off_for_droidcast_turn">Droidcast 的麦克风访问权限已关闭。请在 Android 的应用设置中开启后再听写。</string>
+    <string name="mcp_microphone_access_is_off_for_droidcast_press">Droidcast 的麦克风访问权限已关闭。请按下“开始聆听”。如果 Android 没有询问，请在 Android 的应用设置中开启。</string>
     <string name="mcp_speech_is_being_sent_to">语音正在发送到 %1$s。</string>
     <string name="mcp_speech_is_being_turned_into_text_on_this">正在此设备上将语音转换为文本。</string>
     <string name="mcp_the_microphone_is_off_it_turns_on_when_you">麦克风已关闭。按下“开始聆听”时会开启，在你停顿、停止或离开时会关闭。Droidcast 不保留任何音频。</string>
@@ -174,6 +174,7 @@
     <string name="mcp_it_may_be_busy_try_again_in_a_moment">它可能正忙。请稍后重试。</string>
     <string name="mcp_no_actions_found_in">在 %1$s 中未找到操作</string>
     <string name="mcp_nothing_on_this_screen_is_labelled_as_a">此屏幕上没有标记为按钮或控件的内容。某些 App（例如游戏）不会与 Android 共享此信息。</string>
+    <string name="mcp_nothing_labelled_in_the_part_read">此屏幕内容较多，因此只读取了一部分。这部分中没有标记为按钮或控件的内容。</string>
     <string name="mcp_is_no_longer_in_front">%1$s 已不在前台</string>
     <string name="mcp_it_was_closed_or_another_app_took_its_place">它已关闭，或被其他 App 取代。Droidcast 没有按下任何内容。</string>
     <string name="mcp_opened_or_closed_a_window">%1$s 打开或关闭了一个窗口</string>
@@ -206,6 +207,7 @@
     <string name="mcp_search_actions_in">在 %1$s 中搜索操作</string>
     <string name="mcp_search">搜索 %1$s</string>
     <string name="mcp_no_matching_actions_in">%1$s 中没有匹配的操作。</string>
+    <string name="mcp_no_matching_actions_partly_read">%1$s 中没有匹配的操作。此屏幕内容较多，因此只读取了一部分。</string>
     <string name="mcp_this_screen_is_large_so_only_part_of_it_was">此屏幕内容较多，因此只读取了一部分。</string>
     <string name="mcp_touch_and_hold">按住</string>
     <string name="mcp_app_action">App 操作</string>

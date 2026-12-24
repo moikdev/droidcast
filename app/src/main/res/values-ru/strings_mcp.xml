@@ -124,7 +124,7 @@
     <string name="mcp_tool_failed">Ошибка инструмента: %1$s</string>
     <string name="mcp_was_changed_or_turned_off">Сервер %1$s изменён или выключен.</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">Для диктовки нужен микрофон. Нажмите «Начать запись», чтобы запрос появился снова.</string>
-    <string name="mcp_microphone_access_is_off_for_droidcast_turn">Доступ к микрофону для Droidcast выключен. Чтобы диктовать, включите его в настройках приложения в Android.</string>
+    <string name="mcp_microphone_access_is_off_for_droidcast_press">Доступ к микрофону для Droidcast выключен. Нажмите «Начать запись». Если Android не покажет запрос, включите доступ в настройках приложения в Android.</string>
     <string name="mcp_speech_is_being_sent_to">Ваша речь отправляется в %1$s.</string>
     <string name="mcp_speech_is_being_turned_into_text_on_this">Ваша речь преобразуется в текст на этом устройстве.</string>
     <string name="mcp_the_microphone_is_off_it_turns_on_when_you">Микрофон выключен. Он включается, когда вы нажимаете «Начать запись», и выключается, когда вы делаете паузу, останавливаете запись или уходите с экрана. Droidcast не хранит звук.</string>
@@ -183,6 +183,7 @@
     <string name="mcp_it_may_be_busy_try_again_in_a_moment">Возможно, приложение занято. Повторите попытку чуть позже.</string>
     <string name="mcp_no_actions_found_in">В %1$s не найдено действий</string>
     <string name="mcp_nothing_on_this_screen_is_labelled_as_a">На этом экране ничто не обозначено как кнопка или элемент управления. Некоторые приложения, например игры, не сообщают об этом Android.</string>
+    <string name="mcp_nothing_labelled_in_the_part_read">На этом экране много содержимого, поэтому прочитана только часть. В этой части ничто не обозначено как кнопка или элемент управления.</string>
     <string name="mcp_is_no_longer_in_front">%1$s больше не на переднем плане</string>
     <string name="mcp_it_was_closed_or_another_app_took_its_place">Приложение закрыто, или его место заняло другое. Droidcast ничего не нажал.</string>
     <string name="mcp_opened_or_closed_a_window">%1$s открывает или закрывает окно</string>
@@ -215,6 +216,7 @@
     <string name="mcp_search_actions_in">Поиск действий в %1$s</string>
     <string name="mcp_search">Поиск в %1$s</string>
     <string name="mcp_no_matching_actions_in">В %1$s нет подходящих действий.</string>
+    <string name="mcp_no_matching_actions_partly_read">В %1$s нет подходящих действий. На этом экране много содержимого, поэтому прочитана только часть.</string>
     <string name="mcp_this_screen_is_large_so_only_part_of_it_was">На этом экране много содержимого, поэтому прочитана только часть.</string>
     <string name="mcp_touch_and_hold">Нажать и удерживать</string>
     <string name="mcp_app_action">Действие приложения</string>

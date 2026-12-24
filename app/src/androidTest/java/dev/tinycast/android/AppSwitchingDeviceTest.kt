@@ -192,6 +192,25 @@ class AppSwitchingDeviceTest {
         }
     }
 
+    /** Many readings at once used up the memory Android gives an app for system calls, and Droidcast crashed. */
+    @Test fun manyChangesAtOnceReadTheAppsOneAtATime() {
+        compose.waitUntil(30_000) { store.apps.isNotEmpty() }
+        val reading = Regex("PaletteStore\\$(refresh|read)Apps"); val asking = Regex("ApplicationPackageManager|android\\.content\\.pm")
+        // Handing a finished list over also runs in the reading's code, so only threads that ask Android count.
+        fun asks(thread: Thread) = thread.stackTrace.let { stack -> listOf(reading, asking).all { part -> stack.any { part.containsMatchIn(it.className) } } }
+        // Threads are looked at one after another. Two readings overlap only if both still run at a second look.
+        fun readings() = Thread.getAllStackTraces().keys.filter(::asks).filter(::asks).size
+        val most = java.util.concurrent.atomic.AtomicInteger()
+        val sampling = java.util.concurrent.atomic.AtomicBoolean(true)
+        val sampler = kotlin.concurrent.thread { while (sampling.get()) { val now = readings(); most.updateAndGet { maxOf(it, now) } } }
+        // Posted one by one, as Android reports them, so that a reading has started before the next change.
+        repeat(400) { compose.activity.runOnUiThread { store.refreshApps() }; Thread.sleep(3) }
+        sampling.set(false); sampler.join()
+        assertEquals("readings at once", 1, most.get())
+        compose.waitUntil(30_000) { readings() == 0 }
+        assertTrue(store.apps.isNotEmpty())
+    }
+
     @Test fun aWorkProfileCopyIsNeverTakenForTheAppOfThisProfile() {
         val role = "android.app.role.ASSISTANT"
         val before = shell("cmd role get-role-holders $role")

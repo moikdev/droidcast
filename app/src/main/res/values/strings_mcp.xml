@@ -118,7 +118,7 @@
     <string name="mcp_tool_failed">Tool failed: %1$s</string>
     <string name="mcp_was_changed_or_turned_off">%1$s was changed or turned off.</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">Dictation needs the microphone. Press Start listening to be asked again.</string>
-    <string name="mcp_microphone_access_is_off_for_droidcast_turn">Microphone access is off for Droidcast. Turn it on in Android\'s app settings to dictate.</string>
+    <string name="mcp_microphone_access_is_off_for_droidcast_press">Microphone access is off for Droidcast. Press Start listening. If Android doesn\'t ask, turn it on in Android\'s app settings.</string>
     <string name="mcp_speech_is_being_sent_to">Speech is being sent to %1$s.</string>
     <string name="mcp_speech_is_being_turned_into_text_on_this">Speech is being turned into text on this device.</string>
     <string name="mcp_the_microphone_is_off_it_turns_on_when_you">The microphone is off. It turns on when you press Start and off when you pause, stop or leave. Droidcast keeps no audio.</string>
@@ -177,6 +177,7 @@
     <string name="mcp_it_may_be_busy_try_again_in_a_moment">It may be busy. Try again in a moment.</string>
     <string name="mcp_no_actions_found_in">No actions found in %1$s</string>
     <string name="mcp_nothing_on_this_screen_is_labelled_as_a">Nothing on this screen is labelled as a button or control. Some apps, such as games, do not share this with Android.</string>
+    <string name="mcp_nothing_labelled_in_the_part_read">This screen is large, so only part of it was read. Nothing in that part is labelled as a button or control.</string>
     <string name="mcp_is_no_longer_in_front">%1$s is no longer in front</string>
     <string name="mcp_it_was_closed_or_another_app_took_its_place">It was closed or another app took its place. Droidcast did not press anything.</string>
     <string name="mcp_opened_or_closed_a_window">%1$s opened or closed a window</string>
@@ -209,6 +210,7 @@
     <string name="mcp_search_actions_in">Search actions in %1$s</string>
     <string name="mcp_search">Search %1$s</string>
     <string name="mcp_no_matching_actions_in">No matching actions in %1$s.</string>
+    <string name="mcp_no_matching_actions_partly_read">No matching actions in %1$s. This screen is large, so only part of it was read.</string>
     <string name="mcp_this_screen_is_large_so_only_part_of_it_was">This screen is large, so only part of it was read.</string>
     <string name="mcp_touch_and_hold">Touch and hold</string>
     <string name="mcp_app_action">App action</string>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -62,8 +63,11 @@ internal fun ExtensionToastBar(toast: ExtensionToast?, act: (ExtensionToast, Ext
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
                 toast.actions.forEachIndexed { index, action ->
-                    TextButton({ act(toast, action) }, Modifier.heightIn(min = 48.dp).testTag("extension-toast-action-$index")) {
-                        Text(action.title, fontSize = 13.sp, lineHeight = 18.sp, color = if (index == 0) PaletteTheme.ink else PaletteTheme.secondary)
+                    // A press that began on another button must not run this one when it ends.
+                    key(toast.id, index, action.title) {
+                        TextButton({ act(toast, action) }, Modifier.heightIn(min = 48.dp).testTag("extension-toast-action-$index")) {
+                            Text(action.title, fontSize = 13.sp, lineHeight = 18.sp, color = if (index == 0) PaletteTheme.ink else PaletteTheme.secondary)
+                        }
                     }
                 }
             }

@@ -86,8 +86,10 @@
     <string name="commands_installed">%1$s instalada</string>
     <string name="commands_installation_failed">Falha na instalação</string>
     <string name="commands_uninstallation_failed">Falha na desinstalação</string>
-    <string name="commands_is_signed_out_and_must_ask_again">%1$s saiu da conta e precisa pedir acesso de novo</string>
-    <string name="commands_could_not_sign_out_of_try_again">Não foi possível sair de %1$s. Tente novamente.</string>
+    <string name="commands_is_signed_out">%1$s saiu da conta</string>
+    <string name="commands_no_longer_sees_your_app_list">%1$s não vê mais sua lista de apps</string>
+    <string name="commands_is_signed_out_and_no_longer_sees_your_apps">%1$s saiu da conta e não vê mais sua lista de apps</string>
+    <string name="commands_could_not_take_back_what_was_given">Não foi possível retirar o acesso de %1$s. Tente de novo.</string>
     <string name="commands_use_one_word_letters_numbers_or">Use uma palavra: letras, números, _ ou -</string>
     <string name="commands_that_alias_is_already_in_use">Esse apelido já está em uso</string>
     <string name="commands_reopen_this_editor_to_save_your_changes">Reabra este editor para salvar as alterações</string>

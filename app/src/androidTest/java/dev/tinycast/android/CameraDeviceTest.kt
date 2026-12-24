@@ -77,6 +77,8 @@ class CameraDeviceTest {
         }
         compose.onNodeWithTag("camera-take").performClick()
         val photo = photo()
+        // The page reads the picture from storage before it shows it.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("camera-photo").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("camera-photo").assertIsDisplayed()
         waitForRelease()
 

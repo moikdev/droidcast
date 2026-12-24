@@ -86,8 +86,10 @@
     <string name="commands_installed">%1$s 설치됨</string>
     <string name="commands_installation_failed">설치하지 못했습니다</string>
     <string name="commands_uninstallation_failed">제거하지 못했습니다</string>
-    <string name="commands_is_signed_out_and_must_ask_again">%1$s에서 로그아웃했습니다. 다시 허용을 받아야 합니다</string>
-    <string name="commands_could_not_sign_out_of_try_again">%1$s에서 로그아웃할 수 없습니다. 다시 시도하세요.</string>
+    <string name="commands_is_signed_out">%1$s에서 로그아웃했습니다</string>
+    <string name="commands_no_longer_sees_your_app_list">%1$s이(가) 더 이상 앱 목록을 볼 수 없습니다</string>
+    <string name="commands_is_signed_out_and_no_longer_sees_your_apps">%1$s에서 로그아웃했으며 더 이상 앱 목록을 볼 수 없습니다</string>
+    <string name="commands_could_not_take_back_what_was_given">%1$s에 허용한 접근을 취소하지 못했습니다. 다시 시도하세요.</string>
     <string name="commands_use_one_word_letters_numbers_or">한 단어로 입력하세요: 문자, 숫자, _ 또는 -</string>
     <string name="commands_that_alias_is_already_in_use">이미 사용 중인 별칭입니다</string>
     <string name="commands_reopen_this_editor_to_save_your_changes">변경 사항을 저장하려면 이 편집기를 다시 여세요</string>

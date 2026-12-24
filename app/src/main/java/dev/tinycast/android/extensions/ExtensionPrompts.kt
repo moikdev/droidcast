@@ -1,5 +1,6 @@
 package dev.tinycast.android.extensions
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,6 +11,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -31,14 +37,19 @@ import org.json.JSONObject
 
 /**
  * One native question from the running command. [answer] is true only when the person picks [confirm].
- * The command chooses when a question appears, so a [cautious] one must not take an Enter meant for something else.
+ * The command chooses when a question appears, so a [cautious] one must not take an Enter or a tap meant for something else.
  */
 internal class ExtensionPrompt(val title: String, val message: String, val confirm: String, val dismiss: String, val destructive: Boolean = false, val cautious: Boolean = destructive,
                                /** Text the answer is about, shown apart from Droidcast's own words. */
                                val text: String? = null) {
     val answer = CompletableDeferred<Boolean>()
+    /** When the question reached the screen, in uptime milliseconds. */
+    var shownAt: Long? = null
+    /** A tap on its way to the screen below must not agree to a [cautious] question that appears under it. */
+    fun agree(now: Long) { if (!cautious || shownAt.let { it != null && now - it >= SETTLE_MILLIS }) answer.complete(true) }
 
     companion object {
+        private const val SETTLE_MILLIS = 500L
         /** `confirmAlert`, bounded so a long title or message still fits the dialog. */
         fun alert(options: JSONObject): ExtensionPrompt {
             fun text(source: JSONObject?, name: String, limit: Int) = (source?.opt(name) as? String)?.trim()?.take(limit)?.ifEmpty { null }
@@ -75,7 +86,14 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
         // Buttons cannot hold focus in touch mode, so ask again when a key ends it.
         val inputMode = LocalInputModeManager.current.inputMode
         LaunchedEffect(prompt, windowFocused, inputMode) { if (windowFocused) focus.requestFocus() }
-        Surface(Modifier.padding(12.dp).widthIn(max = 480.dp).fillMaxWidth()
+        LaunchedEffect(prompt) { prompt.shownAt = SystemClock.uptimeMillis() }
+        // A key that was already down when the question appeared was pressed for something else.
+        val pressed = remember(prompt) { mutableSetOf<Key>() }
+        Surface(Modifier.onPreviewKeyEvent { event -> when (event.type) {
+            KeyEventType.KeyDown -> if (event.nativeKeyEvent.repeatCount == 0) { pressed += event.key; false } else event.key !in pressed
+            KeyEventType.KeyUp -> !pressed.remove(event.key)
+            else -> false
+        } }.padding(12.dp).widthIn(max = 480.dp).fillMaxWidth()
             .heightIn(max = (LocalConfiguration.current.screenHeightDp - 48).coerceAtLeast(160).dp.ofWindow()).testTag("extension-prompt"),
             shape = MaterialTheme.shapes.extraLarge, color = PaletteTheme.surface) {
             Column(Modifier.padding(20.dp)) {
@@ -90,7 +108,7 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
                     // Enter must not confirm something destructive, or give access, by default.
                     TextButton({ prompt.answer.complete(false) }, Modifier.heightIn(min = 48.dp)
                         .then(if (prompt.cautious) Modifier.focusRequester(focus) else Modifier).testTag("extension-prompt-dismiss")) { Text(prompt.dismiss, fontSize = 14.sp) }
-                    Button({ prompt.answer.complete(true) }, Modifier.heightIn(min = 48.dp)
+                    Button({ prompt.agree(SystemClock.uptimeMillis()) }, Modifier.heightIn(min = 48.dp)
                         .then(if (prompt.cautious) Modifier else Modifier.focusRequester(focus)).testTag("extension-prompt-confirm"),
                         colors = if (prompt.destructive) ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive) else ButtonDefaults.buttonColors()) {
                         Text(prompt.confirm, fontSize = 14.sp)
@@ -107,6 +125,6 @@ internal fun ExtensionAccessButton(store: PaletteStore, extension: InstalledExte
     val grants = store.extensions.access[extension.listing.id]
     if (!grants.signedIn && !grants.apps) return
     TextButton({ if (isCurrent()) store.resetExtensionAccess(extension) }, Modifier.heightIn(min = 48.dp).testTag("reset-access-${extension.listing.name}"), enabled = isCurrent()) {
-        Text(if (grants.signedIn) "Sign out" else "Stop sharing app list", fontSize = 14.sp, lineHeight = 20.sp)
+        Text(when { grants.signedIn && grants.apps -> "Sign out and stop sharing app list"; grants.signedIn -> "Sign out"; else -> "Stop sharing app list" }, fontSize = 14.sp, lineHeight = 20.sp)
     }
 }

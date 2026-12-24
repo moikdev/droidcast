@@ -86,8 +86,10 @@
     <string name="commands_installed">%1$s instalada</string>
     <string name="commands_installation_failed">Error al instalar</string>
     <string name="commands_uninstallation_failed">Error al desinstalar</string>
-    <string name="commands_is_signed_out_and_must_ask_again">%1$s cerró sesión y debe volver a pedir permiso</string>
-    <string name="commands_could_not_sign_out_of_try_again">No se pudo cerrar la sesión de %1$s. Inténtalo de nuevo.</string>
+    <string name="commands_is_signed_out">%1$s cerró sesión</string>
+    <string name="commands_no_longer_sees_your_app_list">%1$s ya no ve tu lista de apps</string>
+    <string name="commands_is_signed_out_and_no_longer_sees_your_apps">%1$s cerró sesión y ya no ve tu lista de apps</string>
+    <string name="commands_could_not_take_back_what_was_given">No se pudo retirar el acceso de %1$s. Inténtalo de nuevo.</string>
     <string name="commands_use_one_word_letters_numbers_or">Usa una palabra: letras, números, _ o -</string>
     <string name="commands_that_alias_is_already_in_use">Ese alias ya está en uso</string>
     <string name="commands_reopen_this_editor_to_save_your_changes">Vuelve a abrir este editor para guardar los cambios</string>

@@ -63,6 +63,8 @@ internal object MenuSearch {
     const val SHOW = "dev.droidcast.SHOW_MENU_SEARCH"
     var lifetime = 120_000L; @androidx.annotation.VisibleForTesting set
     private const val ANSWER_MILLIS = 3000L
+    /** No new reading starts after this, so a large screen cannot keep the palette away for ten full readings. */
+    private const val RETRY_MILLIS = 3000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     var service by mutableStateOf<MenuSearchService?>(null); private set
@@ -85,14 +87,16 @@ internal object MenuSearch {
         val window = windowInFront(service) ?: return@stepAside noApp
         val app = appName(service, window.packageName)
         var reading: ScreenReading? = null
+        val retryUntil = SystemClock.uptimeMillis() + RETRY_MILLIS
         for (attempt in 0 until 10) {
             // An app that has just come back to the front may still be filling its screen.
-            if (attempt > 0) delay(100)
+            if (attempt > 0) { if (SystemClock.uptimeMillis() >= retryUntil) break; delay(100) }
             reading = scan(service, window.id) ?: return@stepAside MenuSearchState.Message(KeptText(R.string.mcp_did_not_answer, app), KeptText(R.string.mcp_it_may_be_busy_try_again_in_a_moment))
             if (reading.found.isNotEmpty()) break
         }
         val actions = reading!!.found.map { it.first }
-        if (actions.isEmpty()) MenuSearchState.Message(KeptText(R.string.mcp_no_actions_found_in, app), KeptText(R.string.mcp_nothing_on_this_screen_is_labelled_as_a))
+        if (actions.isEmpty()) MenuSearchState.Message(KeptText(R.string.mcp_no_actions_found_in, app), if (reading.truncated) KeptText(R.string.mcp_nothing_labelled_in_the_part_read)
+            else KeptText(R.string.mcp_nothing_on_this_screen_is_labelled_as_a))
         else MenuSearchState.Ready(app, window.packageName, window.id, actions, reading.truncated)
     }
 
@@ -102,8 +106,9 @@ internal object MenuSearch {
             val window = windowInFront(service)
             if (window?.packageName != from.packageName) return@stepAside MenuSearchState.Message(KeptText(R.string.mcp_is_no_longer_in_front, from.app), KeptText(R.string.mcp_it_was_closed_or_another_app_took_its_place))
             if (window.id != from.windowId) return@stepAside MenuSearchState.Message(KeptText(R.string.mcp_opened_or_closed_a_window, from.app), KeptText(R.string.mcp_the_list_was_for_a_different_window))
+            val retryUntil = SystemClock.uptimeMillis() + RETRY_MILLIS
             for (attempt in 0 until 10) {
-                if (attempt > 0) delay(100)
+                if (attempt > 0) { if (SystemClock.uptimeMillis() >= retryUntil) break; delay(100) }
                 val reading = scan(service, window.id) ?: return@stepAside MenuSearchState.Message(KeptText(R.string.mcp_did_not_answer, from.app), KeptText(R.string.mcp_it_may_be_busy_droidcast_did_not_press))
                 val element = reading.found.firstOrNull { it.first == action }?.second ?: continue
                 val stillThere = callWithLimit { MenuReader.stillOffers(element, action) }

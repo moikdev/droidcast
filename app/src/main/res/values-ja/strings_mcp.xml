@@ -115,7 +115,7 @@
     <string name="mcp_tool_failed">ツールが失敗しました: %1$s</string>
     <string name="mcp_was_changed_or_turned_off">%1$sは変更されたか、オフになりました。</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">音声入力にはマイクが必要です。「聞き取りを開始」を押すと、もう一度確認が表示されます。</string>
-    <string name="mcp_microphone_access_is_off_for_droidcast_turn">Droidcastのマイクへのアクセスがオフです。音声入力を使うには、Androidのアプリ設定でオンにしてください。</string>
+    <string name="mcp_microphone_access_is_off_for_droidcast_press">Droidcastのマイクへのアクセスがオフです。「聞き取りを開始」を押してください。Androidの確認が表示されない場合は、Androidのアプリ設定でオンにしてください。</string>
     <string name="mcp_speech_is_being_sent_to">音声を%1$sに送信しています。</string>
     <string name="mcp_speech_is_being_turned_into_text_on_this">音声をこのデバイスでテキストに変換しています。</string>
     <string name="mcp_the_microphone_is_off_it_turns_on_when_you">マイクはオフです。「聞き取りを開始」を押すとオンになり、話が途切れたとき、停止したとき、画面を離れたときにオフになります。Droidcastは音声を保存しません。</string>
@@ -174,6 +174,7 @@
     <string name="mcp_it_may_be_busy_try_again_in_a_moment">処理中の可能性があります。少し待ってからもう一度お試しください。</string>
     <string name="mcp_no_actions_found_in">%1$sに操作が見つかりません</string>
     <string name="mcp_nothing_on_this_screen_is_labelled_as_a">この画面には、ボタンや操作項目として示されているものがありません。ゲームなど一部のアプリは、この情報をAndroidに伝えません。</string>
+    <string name="mcp_nothing_labelled_in_the_part_read">この画面は内容が多いため、一部だけを読み取りました。その部分には、ボタンや操作項目として示されているものがありません。</string>
     <string name="mcp_is_no_longer_in_front">%1$sは手前に表示されていません</string>
     <string name="mcp_it_was_closed_or_another_app_took_its_place">閉じられたか、別のアプリに切り替わりました。Droidcastは何も押していません。</string>
     <string name="mcp_opened_or_closed_a_window">%1$sのウインドウが開いたか、閉じました</string>
@@ -206,6 +207,7 @@
     <string name="mcp_search_actions_in">%1$sの操作を検索</string>
     <string name="mcp_search">%1$sを検索</string>
     <string name="mcp_no_matching_actions_in">%1$sに一致する操作はありません。</string>
+    <string name="mcp_no_matching_actions_partly_read">%1$sに一致する操作はありません。この画面は内容が多いため、一部だけを読み取りました。</string>
     <string name="mcp_this_screen_is_large_so_only_part_of_it_was">この画面は内容が多いため、一部だけを読み取りました。</string>
     <string name="mcp_touch_and_hold">長押し</string>
     <string name="mcp_app_action">アプリの操作</string>

@@ -69,7 +69,7 @@ internal enum class AppLanguage(val tag: String, val label: String) {
 internal object Languages {
     private const val KEY = "language"
     private lateinit var app: Application
-    private var showing: Pair<AppLanguage?, LocaleList>? = null
+    @Volatile private var showing: Pair<AppLanguage?, LocaleList>? = null
     private var words by mutableStateOf<Words?>(null)
     val shown: Words get() = checkNotNull(words) { "Tests that need Droidcast's text use the EnglishText rule" }
 
@@ -104,10 +104,10 @@ internal object Languages {
         return RelativeDateTimeFormatter.getInstance(locale).format(count.toDouble(), RelativeDateTimeFormatter.Direction.LAST, unit)
     }
 
-    /** The name the Home screen shows for an app. From Android 13 a language chosen here would otherwise change it too. */
+    /** The name the Home screen shows for an app. From Android 13 a language chosen here would otherwise change it too. Called for every app, so it must not ask Android for the choice. */
     fun appName(context: Context, activity: ActivityInfo, name: () -> CharSequence): String {
         val id = activity.labelRes.takeIf { it != 0 } ?: activity.applicationInfo.labelRes
-        val own = if (Build.VERSION.SDK_INT < 33 || chosen == null || id == 0) null
+        val own = if (Build.VERSION.SDK_INT < 33 || showing?.first == null || id == 0) null
             else runCatching { context.packageManager.getResourcesForApplication(activity.applicationInfo, only(LocaleList(*device.toTypedArray()))).getString(id) }.getOrNull()
         return own ?: name().toString()
     }

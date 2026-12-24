@@ -15,7 +15,7 @@ private fun percent(value: Double, label: String) = CalcAnswer.of(value, label, 
 /** `20% off 500`, `50 as % of 200`, `30 is 20% of what`. */
 internal object CalcPercent {
     /** What a percentage makes of the amount it is taken from. [amountFirst] is for `30 is 20% of what`. */
-    private class Change(val label: String, val amountFirst: Boolean, vararg text: String, val factor: (Double) -> Double) { val patterns = patterns(*text) }
+    private class Change(val label: String, val amountFirst: Boolean, vararg text: String, val factor: (Double) -> Double) { val patterns = patterns(*text, scales = true) }
     private class Share(val label: String, vararg text: String, val percentage: (List<CalcTokens>) -> Double?) { val patterns = patterns(*text) }
 
     private val changes = listOf(
@@ -89,6 +89,8 @@ internal object CalcPercent {
         val name = tokens.getOrNull(at).name
         val relation = tokens.getOrNull(at + 1).name
         if (at == 0 || name == null || CalcUnits.byName.containsKey(name) || relation !in setOf("of", "on", "off", "in")) return tokens
+        // `20% on 50` adds, but `20% discount on 50` and `5% commission on 50` do not.
+        if (relation == "on" && name != "markup" && name !in taxes) return tokens
         return if (name in kept && !(name in taxes && relation != "in")) tokens else tokens.filterIndexed { index, _ -> index != at }
     }
 
@@ -202,7 +204,10 @@ internal object CalcStatistics {
 
     fun evaluate(tokens: CalcTokens): CalcAnswer? {
         val name = names.find { tokens.size > it.words.size && tokens.subList(0, it.words.size) == it.words } ?: return null
-        val list = tokens.drop(name.words.size)
+        val typed = tokens.drop(name.words.size)
+        // `average of 10 km and 20 km in miles` converts the average.
+        val target = CalcQuantity.target(typed)?.takeIf { it.second != null || CalcMixedUnits.pair(it.third) != null }?.first ?: typed.size
+        val list = typed.take(target)
         var open = 0
         // As the function call, so a list keeps its unit as `sum(…)` does.
         val items = list.map { token ->
@@ -210,7 +215,13 @@ internal object CalcStatistics {
             if (token == sign(CalcOp.CLOSE)) open--
             if (open == 0 && token.name == "and") CalcToken.Comma else token
         }.let { all -> all.filterIndexed { index, token -> token != CalcToken.Comma || list[index].name != "and" || all.getOrNull(index - 1) != CalcToken.Comma } }
-        return if (CalcToken.Comma !in items) null else CalcParser.value(listOf(word(name.function)) + bracketed(items))?.let { CalcAnswer.of(it, name.label) }
+        if (CalcToken.Comma !in items) return null
+        // `average of 3 and 4 + 1` could add 1 to the average, unlike `sum of 2*3, 4*5`.
+        val end = items.indices.last { at -> items[at] == CalcToken.Comma && items.take(at).let { it.count(sign(CalcOp.OPEN)::equals) == it.count(sign(CalcOp.CLOSE)::equals) } }
+        if (items.drop(end + 1).isSum() && !items.take(end).isSum()) return null
+        val function = listOf(word(name.function)) + bracketed(items)
+        if (target < typed.size) return CalcQuantity.evaluate(function + typed.drop(target))?.let { if (it === CalcAnswer.MISMATCH) it else it.copy(source = name.label) }
+        return CalcParser.value(function)?.let { CalcAnswer.of(it, name.label) }
     }
 }
 
@@ -249,7 +260,7 @@ internal object CalcFinance {
             tokens = tokens.dropLast(2)
         }
         tokens = tokens.map { if (it.name == "after" || it.name == "over") word("for") else it }
-        val (principal, term, percentage) = termFirst.match(tokens) ?: rateFirst.match(tokens)?.let { (a, rate, term) -> listOf(a, term, rate) } ?: return null
+        val (principal, term, percentage) = termFirst.match(tokens, question == null) ?: rateFirst.match(tokens, question == null)?.let { (a, rate, term) -> listOf(a, term, rate) } ?: return null
         val amount = CalcParser.value(principal)?.takeIf { !it.isPercent } ?: return null
         val years = years(term)?.takeIf { it > 0 && it <= 1000 } ?: return null
         val rate = (CalcParser.scalar(percentage) ?: return null) / 100
@@ -361,7 +372,7 @@ internal object CalcRatePhrases {
 
     private fun transfer(tokens: CalcTokens): CalcAnswer? {
         if (tokens[0].name !in verbs) return null
-        val (size, rate) = sent.match(tokens.drop(1)) ?: return null
+        val (size, rate) = sent.match(tokens.drop(1), begins = false) ?: return null
         val time = CalcParser.value(combined(size, CalcOp.DIVIDE, rate))?.takeIf { it.isTime && it.amount >= 0 } ?: return null
         return CalcAnswer.parts(CalcFormat.timespan(time.amount * time.unit!!.factor), "Expression", "Duration")
     }
@@ -399,7 +410,8 @@ internal object CalcSplit {
             else if (rest.lastOrNull().name in joiners && rest.getOrNull(rest.size - 2).name == "split") rest.dropLast(2)
             else if (rest.lastOrNull().name in setOf("split", "between", "among") || (counted && rest.lastOrNull() == sign(CalcOp.DIVIDE))) rest.dropLast(1)
             else return null
-        if (amount.isEmpty()) return null
+        // `5 + 120 / 4 people` divides only the 120.
+        if (amount.isEmpty() || (rest.last() == sign(CalcOp.DIVIDE) && amount.isSum(scaling = true))) return null
         CalcPercent.amount(amount)?.let { return CalcAnswer.of(it.copy(amount = it.amount / count), "Per person") }
         // The division comes before any conversion and rounding.
         val end = CalcQuantity.target(amount)?.first ?: amount.size
