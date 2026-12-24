@@ -45,7 +45,7 @@ internal fun extensionListRows(root: JSONObject?, query: String): List<JSONObjec
 @Composable
 internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state: ExtensionListState, ownerKey: Any, images: ExtensionDetailImages,
     liveRoot: () -> JSONObject?, liveRows: () -> List<JSONObject>, select: (JSONObject) -> Boolean,
-    dispatch: (String, JSONArray) -> Unit, status: (KeptText) -> Unit,
+    dispatch: (String, JSONArray) -> Unit, choose: (String, JSONArray) -> Unit, status: (KeptText) -> Unit,
     empty: @Composable (Modifier) -> Unit, searchHeader: @Composable () -> Unit, modifier: Modifier = Modifier) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -90,7 +90,7 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
                 Text(tr(R.string.extensions_no_detail_content), color = PaletteTheme.secondary, fontSize = 14.sp, lineHeight = 22.sp,
                     modifier = Modifier.testTag("extension-detail-empty"))
             } else key(selected?.optString("id")) {
-                NativeExtensionDetail(source, currentDetail, ownerKey, images, dispatch, status,
+                NativeExtensionDetail(source, currentDetail, ownerKey, images, choose, status,
                     state.details.getOrPut(selected?.optString("id").orEmpty()) { ScrollState(0) }, detailModifier)
             }
         }

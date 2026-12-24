@@ -218,6 +218,7 @@
     <string name="extensions_the_target_command_has_changed">대상 명령이 변경되었습니다</string>
     <string name="extensions_there_is_no_text_to_paste">붙여넣을 텍스트가 없습니다</string>
     <string name="extensions_you_chose_not_to_paste_this_text">이 텍스트를 붙여넣지 않았습니다</string>
+    <string name="extensions_this_text_has_too_many_hidden_characters">이 텍스트에는 숨은 문자가 너무 많아 표시할 수 없습니다</string>
     <string name="extensions_this_command_has_already_pasted">이 명령은 이미 붙여넣었습니다</string>
     <string name="extensions_clipboard_paste_needs_the_current_command">붙여넣으려면 현재 명령 화면이 맨 앞에 있어야 합니다</string>
     <string name="extensions_clipboard_paste_into_another_app_is">다른 앱에 붙여넣을 수 없습니다. 대신 Droidcast에서 ‘결과 복사’를 사용하세요.</string>

@@ -16,7 +16,7 @@ Extensions from Raycast Store can use the AI provider you set up in Droidcast. P
 
 ## Your permission
 
-The first time an extension asks, Droidcast shows a question with the names of the extension and the service that receives the text. Nothing is sent before you choose **Allow**. The question starts on **Cancel**, so an Enter meant for something else allows nothing. After **Cancel**, the extension cannot ask again until you run it again.
+The first time an extension asks, Droidcast shows a question with the names of the extension and the service that receives the text. Nothing is sent before you choose **Allow**. The question starts on **Cancel**, and **Allow** does nothing in the first half second or within half a second of typing, so keys meant for something else allow nothing. After **Cancel**, the extension cannot ask again until you run it again. Starting its own commands does not count.
 
 - The answer counts for one extension and one provider address. Another provider or address asks again. Another model at the same address does not.
 - **Stop AI access** in Raycast Store → Installed takes it back. So does uninstalling the extension.
@@ -36,7 +36,7 @@ Without a provider, the request fails with “No AI provider is set up. Choose S
 | One reply | 5 minutes, or 90 seconds without data |
 | At the same time | 3 for each command. Up to 29 more wait, then `AI.ask` rejects |
 
-Closing the command, or leaving it with Back or Escape, ends its requests. A provider can still charge for a reply that was cut off. A reply that reaches the model's own length limit is returned as it is.
+Closing the command, or leaving it with Back or Escape, ends its requests. Switching to another app does not: the command stays open behind it, and an extension you allowed can go on asking until you open Droidcast again or Android ends it. A provider can still charge for a reply that was cut off. A reply that reaches the model's own length limit is returned as it is.
 
 ## Not implemented
 

@@ -14,6 +14,8 @@ import android.util.Base64
 import android.webkit.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -60,6 +62,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private var lastFeedback: String? = null
     private val pasteTurn = ExtensionPasteTurn()
     private var pasting: Pair<String, Deferred<PasteResult>>? = null // The one paste of this run.
+    private val deciding = Mutex()
     private var nextToast = 1
     // A large view takes megabytes, so trees that a newer one replaced must not wait in a queue.
     private var newestTree = AtomicReference<String?>()
@@ -135,7 +138,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     }
     /** Only a button of the toast that is on screen now can call back. */
     internal fun runToastAction(toast: ExtensionToast, action: ExtensionToast.Action) {
-        if (authorized() && catalog.runtimeToast === toast && action in toast.actions) { pasteTurn.give(); evaluate("__tinycast.runToastAction(${quote(action.token)})") }
+        if (authorized() && catalog.runtimeToast === toast && action in toast.actions) { personChose(); evaluate("__tinycast.runToastAction(${quote(action.token)})") }
     }
     private fun failEngine(failure: ExtensionEngineFailure, missingApis: List<String> = emptyList()) {
         if (!active()) return
@@ -228,11 +231,14 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             } }
         }
     }
+    /** For an action the person chose. The extension names its handles itself, so a handle alone never says that. */
+    fun choose(handle: String?, args: JSONArray = JSONArray()) {
+        if (authorized() && handle?.endsWith(":onAction") == true) personChose()
+        dispatch(handle, args)
+    }
+    private fun personChose() { pasteTurn.give(); catalog.pasteRefused -= extension.listing.id }
     fun dispatch(handle: String?, args: JSONArray = JSONArray()) {
-        if (!authorized() || handle.isNullOrBlank()) return
-        // Handles name their node and property. Only an Enter or a tap runs an onAction.
-        if (handle.endsWith(":onAction")) pasteTurn.give()
-        evaluate("__tinycast.dispatch(${quote(session)},${quote(handle)},${quote(args.toString())})")
+        if (authorized() && !handle.isNullOrBlank()) evaluate("__tinycast.dispatch(${quote(session)},${quote(handle)},${quote(args.toString())})")
     }
     fun dispatchFormFocus(handle: String?, fieldId: String, focused: Boolean, value: Any) {
         if (authorized() && !handle.isNullOrBlank()) evaluate("__androidDispatchFormFocus(${quote(session)},${quote(handle)},${quote(fieldId)},${quote(if (focused) "focus" else "blur")},${quote(JSONArray().put(value).toString())})")
@@ -300,30 +306,32 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private fun ready() { catalog.runtimeReady = true; watchdog?.cancel() }
     /** Returns once the text is in the app behind the palette, and throws for every other ending. */
     private suspend fun paste(raw: String) {
-        if (alreadyPasting(raw)) return
+        // Calls made together wait here. A second question would take the focus from a paste the person just agreed to.
+        val result = deciding.withLock { earlierPaste(raw) ?: newPaste(raw).also { pasting = it } }.second
+        requirePasted(result.await())
+    }
+    private suspend fun newPaste(raw: String): Pair<String, Deferred<PasteResult>> {
         requirePasteFocus()
         val target = screen?.pasteTarget() ?: rejectPasteWithCopyOffer(raw)
         val text = ExtensionPasteCopy.parse(raw).take().orEmpty()
         requireSaid(text.isNotEmpty()) { KeptText(R.string.extensions_there_is_no_text_to_paste) }
         if (!pasteTurn.take()) {
-            checkSaid(whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt.paste(extension.listing.title, target.app.await().orEmpty(), text)) }) {
-                KeptText(R.string.extensions_you_chose_not_to_paste_this_text)
+            val id = extension.listing.id
+            if (id !in catalog.pasteRefused) {
+                val question = ExtensionPrompt.paste(extension.listing.title, target.app.await().orEmpty(), text)
+                if (question == null) throw HostFailure(KeptText(R.string.extensions_this_text_has_too_many_hidden_characters))
+                if (!whilePersonAnswers { catalog.prompts.ask(question) }) catalog.pasteRefused += id
             }
+            checkSaid(id !in catalog.pasteRefused) { KeptText(R.string.extensions_you_chose_not_to_paste_this_text) }
             withTimeoutOrNull(3000) { while (!inForeground()) delay(20) }
             if (screen.pasteTarget() !== target) rejectPasteWithCopyOffer(raw)
         }
-        if (alreadyPasting(raw)) return
         requirePasteFocus()
-        val result = scope.async { screen.paste(target, extension.listing.title, text, ::untilQuiet) }
-        pasting = text to result
-        requirePasted(result.await())
+        return text to scope.async { screen.paste(target, extension.listing.title, text, ::untilQuiet) }
     }
-    private suspend fun alreadyPasting(raw: String): Boolean {
-        val (text, result) = pasting ?: return false
+    private fun earlierPaste(raw: String) = pasting?.also { (text, result) ->
         // A second Enter can arrive while the palette is closing. It shares the first one's ending.
         checkSaid(!result.isCompleted && ExtensionPasteCopy.parse(raw).take() == text) { KeptText(R.string.extensions_this_command_has_already_pasted) }
-        requirePasted(result.await())
-        return true
     }
     private fun requirePasted(result: PasteResult) = checkSaid(result == PasteResult.PASTED) { result.said ?: KeptText.raw("") }
     private fun requirePasteFocus() = checkSaid(inForeground()) { KeptText(R.string.extensions_clipboard_paste_needs_the_current_command) }

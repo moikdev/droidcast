@@ -221,6 +221,7 @@
     <string name="extensions_the_target_command_has_changed">The target command has changed</string>
     <string name="extensions_there_is_no_text_to_paste">There is no text to paste</string>
     <string name="extensions_you_chose_not_to_paste_this_text">You chose not to paste this text</string>
+    <string name="extensions_this_text_has_too_many_hidden_characters">This text has too many hidden characters to show</string>
     <string name="extensions_this_command_has_already_pasted">This command has already pasted</string>
     <string name="extensions_clipboard_paste_needs_the_current_command">Clipboard paste needs the current command screen in the foreground</string>
     <string name="extensions_clipboard_paste_into_another_app_is">Clipboard paste into another app is unavailable. Use Copy result instead in Droidcast.</string>

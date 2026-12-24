@@ -224,6 +224,7 @@
     <string name="extensions_the_target_command_has_changed">La commande cible a changé</string>
     <string name="extensions_there_is_no_text_to_paste">Aucun texte à coller</string>
     <string name="extensions_you_chose_not_to_paste_this_text">Vous avez choisi de ne pas coller ce texte</string>
+    <string name="extensions_this_text_has_too_many_hidden_characters">Ce texte contient trop de caractères cachés pour être affiché</string>
     <string name="extensions_this_command_has_already_pasted">Cette commande a déjà collé du texte</string>
     <string name="extensions_clipboard_paste_needs_the_current_command">Pour coller, l’écran de la commande actuelle doit être au premier plan</string>
     <string name="extensions_clipboard_paste_into_another_app_is">Impossible de coller dans une autre app. Utilisez plutôt « Copier le résultat » dans Droidcast.</string>

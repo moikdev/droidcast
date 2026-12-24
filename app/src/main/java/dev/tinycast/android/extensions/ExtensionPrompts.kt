@@ -53,8 +53,10 @@ internal class ExtensionPrompt(private val titleSaid: KeptText, private val mess
     val confirm get() = confirmSaid.text
     val dismiss get() = dismissSaid.text
     val answer = CompletableDeferred<Boolean>()
-    /** When the question reached the screen, in uptime milliseconds. */
+    /** When the question reached the screen, or a key was last typed over it, in uptime milliseconds. */
     var shownAt: Long? = null
+    /** Tab or an arrow typed for the screen below can move to [confirm], so an Enter right after it is not a yes either. */
+    fun typed(now: Long) { if (shownAt != null) shownAt = now }
     /** A tap on its way to the screen below must not agree to a [cautious] question that appears under it. */
     fun agree(now: Long) { if (!cautious || shownAt.let { it != null && now - it >= SETTLE_MILLIS }) answer.complete(true) }
 
@@ -72,9 +74,14 @@ internal class ExtensionPrompt(private val titleSaid: KeptText, private val mess
         fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt(KeptText(R.string.extensions_run, command.take(100)),
             if (sendsData) KeptText(R.string.extensions_wants_to_run_this_command_from_it_also_sends, source.take(100), target.take(100))
             else KeptText(R.string.extensions_wants_to_run_this_command_from, source.take(100), target.take(100)), KeptText(R.string.extensions_run_command), KeptText(R.string.cancel), cautious = true)
-        /** `Clipboard.paste` that does not follow from the person's own action. */
-        fun paste(source: String, app: String, text: String) = ExtensionPrompt(KeptText(R.string.extensions_paste_into, CommandLinkPolicy.visible(app.take(100))),
-            KeptText(R.string.extensions_wants_to_paste_this_text, source.take(100)), KeptText(R.string.extensions_paste), KeptText(R.string.cancel), cautious = true, text = CommandLinkPolicy.visible(text, lines = true))
+        /** Drawing takes seconds once spelled-out characters make the text much longer than a paste can be. */
+        private const val SHOWN_MAX = 80_000
+        /** `Clipboard.paste` that does not follow from the person's own action. Null when [text] is too much to show whole. */
+        fun paste(source: String, app: String, text: String): ExtensionPrompt? {
+            val shown = CommandLinkPolicy.visible(text, lines = true)
+            return if (shown.length > SHOWN_MAX) null else ExtensionPrompt(KeptText(R.string.extensions_paste_into, CommandLinkPolicy.visible(app.take(100))),
+                KeptText(R.string.extensions_wants_to_paste_this_text, CommandLinkPolicy.visible(source.take(100))), KeptText(R.string.extensions_paste), KeptText(R.string.cancel), cautious = true, text = shown)
+        }
     }
 }
 
@@ -87,6 +94,8 @@ internal class ExtensionPrompts {
         try { prompt.answer.await() } finally { current = null }
     }
 }
+
+private val PRESSES_BUTTONS = setOf(Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar)
 
 @Composable
 internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
@@ -101,7 +110,10 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
         // A key that was already down when the question appeared was pressed for something else.
         val pressed = remember(prompt) { mutableSetOf<Key>() }
         Surface(Modifier.onPreviewKeyEvent { event -> when (event.type) {
-            KeyEventType.KeyDown -> if (event.nativeKeyEvent.repeatCount == 0) { pressed += event.key; false } else event.key !in pressed
+            KeyEventType.KeyDown -> if (event.nativeKeyEvent.repeatCount == 0) {
+                if (event.key !in PRESSES_BUTTONS) prompt.typed(SystemClock.uptimeMillis())
+                pressed += event.key; false
+            } else event.key !in pressed
             KeyEventType.KeyUp -> !pressed.remove(event.key)
             else -> false
         } }.padding(12.dp).widthIn(max = 480.dp).fillMaxWidth()

@@ -25,11 +25,21 @@ class ExtensionPasteTest {
     }
     @Test fun theQuestionStartsOnCancelAndShowsTheWholeText() {
         val text = "x".repeat(10_000) + "\nrm -rf\u202e"
-        val question = ExtensionPrompt.paste("Translate", "Notes", text)
+        val question = ExtensionPrompt.paste("Translate", "Notes", text)!!
         assertEquals("Paste into Notes?", question.title)
         assertTrue(question.message.startsWith("Translate ")); assertFalse(question.message.contains("rm -rf"))
         assertEquals("x".repeat(10_000) + "\nrm -rf[U+202E]", question.text)
         assertTrue(question.cautious); assertEquals("Cancel", question.dismiss)
+    }
+    @Test fun namesInTheQuestionCannotHideOrReorderText() {
+        val question = ExtensionPrompt.paste("Trans\u202Elate", "No\u200Btes", "text")!!
+        assertEquals("Paste into No[U+200B]tes?", question.title)
+        assertEquals("Trans[U+202E]late wants to paste this text:", question.message)
+    }
+    @Test fun aLongTextIsShownWholeButNotOneThatWouldFreezeTheQuestion() {
+        assertNull(ExtensionPrompt.paste("Translate", "Notes", "\u202e".repeat(65_536)))
+        assertEquals(65_536, ExtensionPrompt.paste("Translate", "Notes", "x".repeat(65_536))!!.text!!.length)
+        assertNotNull(ExtensionPrompt.paste("Translate", "Notes", "A line of forty characters in Windows.\r\n".repeat(1_600)))
     }
     @Test fun filesAreRefusedInPlainWords() {
         for (raw in listOf("""[{"file":"/owned"}]""", """[{"text":"owned","file":"/owned"}]"""))

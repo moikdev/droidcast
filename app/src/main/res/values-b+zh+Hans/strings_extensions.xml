@@ -218,6 +218,7 @@
     <string name="extensions_the_target_command_has_changed">目标命令已更改</string>
     <string name="extensions_there_is_no_text_to_paste">没有可粘贴的文本</string>
     <string name="extensions_you_chose_not_to_paste_this_text">你选择了不粘贴此文本</string>
+    <string name="extensions_this_text_has_too_many_hidden_characters">此文本包含的隐藏字符过多，无法显示</string>
     <string name="extensions_this_command_has_already_pasted">此命令已执行过粘贴</string>
     <string name="extensions_clipboard_paste_needs_the_current_command">粘贴需要当前命令屏幕位于前台</string>
     <string name="extensions_clipboard_paste_into_another_app_is">无法粘贴到其他 App。请改用 Droidcast 中的“拷贝结果”。</string>
