@@ -38,6 +38,11 @@ class CalcUpstreamTest {
         val (kept, unexplained) = others.partition { it.answer("= ")?.copy == it.query }
 
         assertEquals("the question is shown as it was typed", 25, echoes.size)
+        val (searches, shown) = echoes.partition { it.answer() == null }
+        assertEquals("a number, one amount or an unfinished sum is a search until it begins with =",
+            listOf("10k +", "45+", "(2)+", "13 million +", "Today", "1m", "10kg +", "1 deg"), searches.map { it.query })
+        assertEquals("with = the question stays as typed", searches.map { "= " + it.query }, searches.map { it.answer("= ")?.expression })
+        assertEquals("only * changes, to ×", shown.map { it.query.replace(Regex(" ?[*] ?"), " × ") }, shown.map { it.answer()?.expression })
         assertEquals("a number, one amount or a lone moment is a search until it begins with =", 0, withEquals.count { it.answer() != null })
         assertEquals("matches with =: ${withEquals.map { it.query }}", 84, withEquals.size)
         assertEquals("keeps the amount: ${kept.map { it.query }}", 24, kept.size)
