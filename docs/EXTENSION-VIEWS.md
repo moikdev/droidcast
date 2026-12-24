@@ -8,7 +8,7 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 | --- | --- | --- |
 | `List` | Sections with titles, icons, text/tag/date/icon accessories, search-bar dropdown with stored choice, search in titles, subtitles and keywords, controlled `searchText` and `selectedItemId`, automatic pagination, item detail, empty view, tooltips, Quick Look | Search finds the typed text as it is and keeps the extension's order: Raycast puts better matches first. Loading rows show a progress bar, not placeholders |
 | `Grid` | Per-section `columns`, `aspectRatio`, `fit` and `inset`, item accessory icon, dropdown, automatic pagination, empty view, tooltips, Quick Look | Columns are reduced when a cell would be narrower than 82 dp |
-| `Detail` | CommonMark, tables, images, link titles, math as text, metadata labels, links and tags. HTML comments are left out. A picture with a line to itself is drawn at its own size, one between words at the height of the text | Other HTML is shown as code. A formula with no plain-text form (matrices, unusual macros) shows its TeX source and says so |
+| `Detail` | CommonMark, tables, images, link titles, math as text, metadata labels, links and tags. HTML comments are left out, except one that starts a line with other text after it: Markdown reads that whole line as HTML. A picture with a line to itself is drawn at its own size, one between words at the height of the text | Other HTML is shown as code. A formula with no plain-text form (matrices, unusual macros) shows its TeX source and says so |
 | `Form` | All eight fields, description title, link accessory, dropdown sections, inline errors, submit blocked while a field has an error, drafts, `storeValue`, `focus()` and `reset()` from code, dropdown item icons | Markdown toolbar. Tag picker items show no icon |
 | `ActionPanel` | Sections, nested submenus with `onOpen`, icons, destructive tint, shortcuts, Ctrl+Enter for the second action or a form's submit, `Action.PickDate`, `Action.ToggleQuickLook` | A submenu's `onSearchTextChange` and `autoFocus` are ignored |
 | `Icon` | Every name in the bundled runtime, drawn with Material Symbols; `Number00`–`Number99` as text | Shapes differ from Raycast's. The two Raycast logos show a neutral apps icon |
@@ -24,7 +24,7 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 - Ctrl+P opens the search-bar dropdown. On a phone, or with large text, the dropdown sits under the search field.
 - The next page loads when the end of the results is close. **Load more** stays for a page that did not arrive. While you filter results on the device, pages load only when you ask.
 - A list of thousands of items with many actions each can be tens of megabytes on Android. Droidcast draws only the newest state of a view, and reads the actions of an item in a large view when you select it.
-- Rotating the device, resizing the window or a change of the system's dark mode starts the open command again. The search text, the selection, open menus and unsent form entries are lost.
+- Turning the device, resizing the window or changing dark mode keeps the open command and what you typed. See [what stays](EXTENSION-ROTATION.md).
 - A link's title is shown under its paragraph, because there is no hover on touch.
 
 ## Drafts and remembered values

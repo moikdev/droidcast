@@ -139,6 +139,34 @@ class ExtensionRotationDeviceTest {
         compose.runOnUiThread { assertEquals("the engine is gone", 0, webViews()) }
     }
 
+    @Test fun anotherLanguageAndLargerTextKeepTheCommandAndWhatWasTyped() {
+        val window = compose.activity
+        fun choose(language: AppLanguage?) = compose.runOnUiThread { Languages.choose(language) }
+        fun height() = compose.onNodeWithTag("extension-row-1").fetchSemanticsNode().size.height
+        run("read")
+        compose.onNodeWithTag("extension-search").performTextInput("Message")
+        compose.onNodeWithTag("extension-search").performKeyInput { pressKey(androidx.compose.ui.input.key.Key.DirectionDown) }; compose.waitForIdle()
+        val normal = height()
+        fun check(search: String) {
+            assertSame(window, compose.activity)
+            compose.onNodeWithTag("extension-search").assertTextEquals("Message").assertIsFocused()
+            compose.onNodeWithTag("extension-row-1").assertIsSelected()
+            compose.onNodeWithTag("extension-actions").performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithTag("inline-menu").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText(search, substring = true, useUnmergedTree = true).assertExists()
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            compose.waitUntil(5000) { compose.onAllNodesWithTag("inline-menu").fetchSemanticsNodes().isEmpty() }; compose.waitForIdle()
+        }
+        try {
+            check("Search for actions")
+            change("German") { choose(AppLanguage.GERMAN) }; assertEquals("de", window.resources.configuration.locales[0].language); check("Nach Aktionen suchen")
+            change("larger text") { shell("settings put system font_scale 1.5") }; assertTrue("${height()} after $normal", height() > normal); check("Nach Aktionen suchen")
+            change("the device's language") { choose(null) }; check("Search for actions")
+            change("normal text") { shell("settings put system font_scale 1.0") }; assertEquals(normal, height()); check("Search for actions")
+            compose.runOnUiThread { assertEquals(1, webViews()) }
+        } finally { choose(null) }
+    }
+
     @Test fun anOpenedPageKeepsItsPlaceAndAFormItsText() {
         run("read")
         action("Open"); compose.waitUntil(10000) { title() == "Detail" }
