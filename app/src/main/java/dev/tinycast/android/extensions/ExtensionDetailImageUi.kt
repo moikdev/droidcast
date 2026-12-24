@@ -140,7 +140,7 @@ internal fun NativeDetailImage(source: String, alternative: String, images: Exte
         }
         else if (visible && started) try {
             phase("loading")
-            val bitmap = images.load(request.source, edge)
+            val bitmap = loadForMain { images.load(request.source, edge) }
             aspect = bitmap.width.toFloat() / bitmap.height
             phase("ready")
             value = DetailImageResult(source, bitmap)

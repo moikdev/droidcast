@@ -37,10 +37,10 @@ internal fun NativeMarkdownContent(source: String, onLink: (MarkdownLink) -> Uni
     image: @Composable (MarkdownInline.Picture, Modifier, Boolean) -> Unit, modifier: Modifier = Modifier,
     loading: @Composable () -> Unit = { LinearProgressIndicator(Modifier.fillMaxWidth().testTag("extension-markdown-loading")) }) {
     val result by produceState<ParsedMarkdown?>(null, source) {
-        value = withContext(Dispatchers.Default) {
+        value = loadForMain { withContext(Dispatchers.Default) {
             val work = currentCoroutineContext()
             ParsedMarkdown(source, ExtensionMarkdown.parse(source) { work.ensureActive() })
-        }
+        } }
     }
     val current = result?.takeIf { it.source == source }?.document
     Column(modifier.fillMaxWidth().testTag("extension-markdown"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
