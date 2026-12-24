@@ -227,6 +227,7 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
     }
     val changed by rememberUpdatedState(openChanged)
     val ownerView = LocalView.current
+    val keyboardBack = rememberKeyboardBack()
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     var restore by remember { mutableStateOf(false) }
     DisposableEffect(store, menus) {
@@ -267,7 +268,7 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
                         if (store.dialog == "emoji") store.emoji.query.length else store.query.length)
                     // The platform can deliver Back to the activity while the IME
                     // is still visible after focus transfers between two editors.
-                    if (menus.current?.searchable == true && ownerView.hideVisibleIme()) {
+                    if (menus.current?.searchable == true && keyboardBack.take()) {
                         PaletteBackTrace.handler("menu-hide-ime", true, null)
                     } else {
                         menus.dismiss()
@@ -336,11 +337,34 @@ internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, 
 
 /**
  * Back belongs to a visible keyboard first. A route opened while the keyboard is up registers its
- * callback above the platform's, so it has to give that press back. True when it hid the keyboard;
- * false for another window's keyboard, which this one cannot hide, so Back still leaves the route.
+ * callback above the platform's, so it has to give that press back.
+ *
+ * Android accepts a request to hide a keyboard without saying whether it will: in split screen the visible
+ * keyboard can belong to the other app. So one press asks, and if the keyboard is still there the next one leaves.
  */
-internal fun View.hideVisibleIme(): Boolean = hasWindowFocus() && rootImeVisible() == true &&
-    context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
+internal class KeyboardBack(private val visible: () -> Boolean, private val hide: () -> Boolean) {
+    private var asked = false
+    /** True when this press was spent on hiding the keyboard. */
+    fun take(): Boolean {
+        if (!visible()) { asked = false; return false }
+        if (asked) return false
+        asked = hide()
+        return asked
+    }
+    fun keyboardHidden() { asked = false }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun rememberKeyboardBack(): KeyboardBack {
+    val view = LocalView.current
+    val back = remember(view) { KeyboardBack({ view.hasWindowFocus() && view.rootImeVisible() == true }) {
+        view.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken, 0)
+    } }
+    val visible = WindowInsets.isImeVisible
+    LaunchedEffect(back, visible) { if (!visible) back.keyboardHidden() }
+    return back
+}
 
 private fun View.rootImeVisible(): Boolean? =
     ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime())

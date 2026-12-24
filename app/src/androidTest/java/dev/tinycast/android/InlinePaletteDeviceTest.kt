@@ -680,6 +680,16 @@ class InlinePaletteDeviceTest {
 
             deliverBack()
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
+
+            // The form's own Back button always leaves, keyboard or not.
+            compose.activityRule.scenario.onActivity { it.execute(Command(id, "Create", "")) }
+            compose.onNodeWithTag("editor-title").performSemanticsAction(SemanticsActions.RequestFocus)
+            compose.activityRule.scenario.onActivity {
+                androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            compose.waitUntil(10000) { imeVisible() }
+            compose.onNodeWithTag("inline-back").performClick()
+            compose.onNodeWithTag("palette-screen").assertDoesNotExist()
         }
     }
     /** The keyboard of another window, as in split screen, is not this window's to hide. */
@@ -703,6 +713,7 @@ class InlinePaletteDeviceTest {
             compose.waitUntil(10000) { compose.runOnUiThread { field.hasWindowFocus() && input.isActive(field) } && imeVisible() }
             deliverBack()
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
+            assertTrue("The other window keeps its keyboard", imeVisible())
         } finally { compose.runOnUiThread { dialog.dismiss() } }
     }
     private fun deliverBack() {
