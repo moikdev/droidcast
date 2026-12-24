@@ -76,6 +76,9 @@ internal object CalcBases {
         if (literal != null) return write(literal.value, base, name(literal.base))
         val value = CalcParser.scalar(source) ?: return null
         if (value != floor(value) || abs(value) > CalcFormat.EXACT) return null
+        // From 2^53 on, a sum or a longer number may have been rounded, and every digit counts here.
+        val numbers = source.filterIsInstance<CalcToken.Number>()
+        if (numbers.any { it.rounded } || (abs(value) == CalcFormat.EXACT && numbers.size > 1)) return null
         return write(abs(value).toULong(), base, "Decimal", if (value < 0) "-" else "")
     }
 
