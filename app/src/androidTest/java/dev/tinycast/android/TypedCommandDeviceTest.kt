@@ -106,6 +106,16 @@ class TypedCommandDeviceTest {
         type("search", "emoji"); compose.onNodeWithTag("search").performImeAction(); compose.waitForIdle()
         assertEquals("emoji", store.dialog)
     }
+    @Test fun typedDictionaryWordIsNavigatedAndCopied() {
+        compose.runOnUiThread { compose.activity.execute(Command("define", "Define word", "")) }
+        compose.waitForIdle(); type("dictionary-search", "happy")
+        compose.waitUntil(10000) { store.dictionary.result?.term == "happy" }
+        val senses = (store.dictionary.result as DictionaryResult.Found).entries.single().parts.single().second
+        key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_ENTER)
+        assertEquals(senses[1].definition, copied())
+        key(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON)
+        assertTrue(copied(), copied().startsWith("happy\nadjective\n"))
+    }
     @Test fun oneEscapeClearsATypedCommand() {
         type("search", "note"); key(KeyEvent.KEYCODE_ESCAPE)
         assertEquals("", store.query)

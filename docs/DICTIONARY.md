@@ -2,11 +2,11 @@
 
 Look up English words without a network connection. Tracked in [#12](https://github.com/moikdev/droidcast/issues/12).
 
-- Type `define` and a word in the palette, or run **Define word** and type there. An alias you give the command works the same way: with the alias `d`, type `d serendipity`.
+- Type `define` and a word in the palette, or run **Define word** and type there. An alias you give the command works the same way: with the alias `d`, type `d serendipity`. If you have something named exactly what you typed, such as a note called "Define scope", it stays above the definition.
 - The page shows each spelling, its parts of speech, numbered senses, examples and similar words. The word stays in the search field, so another word is one edit away.
 - A different form leads to its base word and says so: `children` shows child, `gave up` shows give up. A form that is also a word of its own, such as `running`, shows both.
-- Case, accents, hyphens, extra spaces and surrounding punctuation do not matter.
-- A word that is not found lists close matches. Choose one to look it up.
+- Case, accents, hyphens, extra spaces and surrounding punctuation do not matter: `co-operate` shows cooperate.
+- A word that is not found lists close matches, starting with its likely base word. Choose one to look it up.
 
 | Key | Touch | Does |
 | --- | --- | --- |
