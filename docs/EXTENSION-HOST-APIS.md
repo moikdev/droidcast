@@ -8,10 +8,10 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | `LocalStorage` | Yes | 4 MB for each extension |
 | `Cache` | Yes | 4 MB for each extension, names included, then the oldest writes are dropped. Two `Cache` objects made in one run do not see each other's writes |
 | `confirmAlert`, `Alert` | Partial | A native question. `icon` is ignored and `rememberUserChoice` asks every time |
-| `showHUD`, `showToast`, `Toast` | Partial | Text in the command's footer. Toast action buttons are not shown |
-| `getApplications`, `getDefaultApplication` | Partial | Launchable apps, after you agree once. `bundleId` and `path` are the package name. Lookup by target works for web links, not files |
-| `open`, `Action.OpenWith` | Partial | Web, `mailto:` and `geo:` links, an installed app, or a link in a named app. Not files or `raycast://` links. Only while Droidcast is on screen |
-| `launchCommand` | Partial | [Another command of the same extension](EXTENSION-COMMAND-HANDOFF.md), in the foreground |
+| `showHUD`, `showToast`, `Toast` | Partial | Text in the command's footer, or a bar with its primary and secondary buttons. A shown toast can be changed or hidden. A button's `shortcut` is ignored, and a toast ends with its command |
+| `getApplications`, `getDefaultApplication` | Partial | Launchable apps, after you agree once. `bundleId` and `path` are the package name. Lookup by target works for web links and the extension's own files |
+| `open`, `Action.Open`, `Action.OpenWith` | Partial | Web, `mailto:` and `geo:` links, an installed app, a link in a named app, and [the extension's own files and folders](#files-and-folders). Not `raycast://` links or Android app packages. Only while Droidcast is on screen |
+| `launchCommand` | Partial | A command of [the same extension](EXTENSION-COMMAND-HANDOFF.md) or, after a question, of [another installed one](#launching-another-extension), with arguments, fallback text and launch context. Foreground only |
 | `updateCommandMetadata` | Yes | The subtitle in search results, up to 200 characters, kept until reset or uninstall |
 | `openExtensionPreferences`, `openCommandPreferences` | Yes | Both open the same screen |
 | `popToRoot` | Yes | Returns to search and shows the last HUD. A no-view command finishes first |
@@ -25,15 +25,61 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | `crypto` | Partial | Hashes, HMAC, PBKDF2, AES-CBC/ECB, random values. No GCM or public keys. PBKDF2 stops at 1024 bytes and 2,000,000 rounds in all, and ends with the command |
 | `os` | Partial | `cpus` and fixed values |
 | Views, forms and actions | Partial | Tracked in [#6](https://github.com/moikdev/droidcast/issues/6) |
-| `WebSocket`, `zlib`, `dns` | Missing | Possible later. Android has no built-in WebSocket client |
-| `launchCommand` for another extension or in the background | Missing | Possible later, with a question first |
+| `WebSocket`, `ws` | Partial | `wss://` only, with the certificate checks `fetch` uses. 8 MB a message, 8 open connections for each command, no compression, and no system HTTP proxy. They close with the command |
+| `zlib` | Partial | gzip, deflate and raw deflate both ways, and Brotli decoding. 16 MB in and out. Options such as `level` are ignored and streams work in one piece. No Brotli encoding |
+| `dns` | Missing | Possible later |
+| `launchCommand` with `LaunchType.Background`, and commands with an `interval` | Missing | Possible later. See [Background commands](#background-commands) |
 | `AI`, `Action.CreateSnippet`, `Action.CreateQuicklink`, `Action.ToggleQuickLook` | Missing | The upstream runtime rejects these before they reach Android |
-| `MenuBarExtra`, background refresh | Impossible | Android has no menu bar |
+| `MenuBarExtra` | Impossible | Android has no menu bar |
 | `child_process`, AppleScript, `runAppleScript` | Impossible | Android does not run other programs for an app |
 | `getFrontmostApplication`, `WindowManagement`, `BrowserExtension`, `getFrontmostBrowserTab` | Impossible | Android does not let an app see or move another app's windows |
 | `getSelectedFinderItems`, `showInFinder`, `trash` | Impossible | Android has no Finder, shared selection or Trash, and extension files are private to Droidcast |
 
-A call Droidcast does not support fails with a message naming that API, such as `getSelectedFinderItems is not supported on Android`. It does not hang or report success.
+## What an extension sees when a call fails
+
+A call Droidcast does not support fails with a message naming that API. It does not hang or report success. An asynchronous call rejects its promise and a synchronous one throws.
+
+| Call | Message |
+| --- | --- |
+| `launchCommand` with `LaunchType.Background` | `launchCommand can only open a command in the foreground on Android. LaunchType.Background is not supported.` |
+| `launchCommand` for an extension that is not installed | `owner/name is not installed. Install it from Raycast Store first.` |
+| `launchCommand` when you choose **Cancel** | `You chose not to run this command` |
+| `launchCommand` when the target needs setup | `Configure the target command from the launcher before launching it here` |
+| `open` for a file elsewhere on the device | `Extensions can only open files in their own package and data folder` |
+| `open` for an `.apk` | `Extensions cannot open Android app packages` |
+| `open` for `raycast://extensions/owner/name` | `Droidcast cannot open Raycast links. Look for “name” in Raycast Store.` |
+| `open` when no app fits | `No app on this device can open this kind of file` |
+| `new WebSocket("ws://…")` | An `error` event with `WebSocket needs a secure wss:// address on Android`, then `close` with code 1006 |
+| `zlib.brotliCompressSync` | Throws `zlib brotli is not supported in Tinycast extensions.` |
+| Damaged or oversized `zlib` data | Throws with `code` set to `Z_DATA_ERROR`, `Z_BUF_ERROR` or `ERR_BUFFER_TOO_LARGE` |
+| `getSelectedFinderItems`, `child_process` and the other rows Android receives | `getSelectedFinderItems is not supported on Android`, and a short reason |
+| `dns.lookup` and other modules the upstream runtime leaves out | `dns.lookup is not supported in Tinycast extensions (no Node runtime).` |
+| `AI.ask` | Rejected by the upstream runtime. It waits for [#178](https://github.com/moikdev/droidcast/pull/178) |
+
+`open` also shows its message in the command's footer, because extensions rarely wait for it.
+
+## Launching another extension
+
+Droidcast names both extensions and the command, and says when information goes along. Nothing runs until you choose **Run command**, and it asks every time. The question starts on **Cancel**, so an Enter meant for something else runs nothing. A launch that cannot work, because the target is missing, disabled, desktop-only or not set up, fails without asking. The error tells the first extension whether that extension is installed.
+
+The target starts as a new command with only what the launch carried. Text you approved for the first extension does not go along unless that extension puts it in the launch. The first extension stops: it cannot act after the target starts. If you close it, or the target is updated or removed while the question is open, nothing runs. Going back returns to search, not to the first extension.
+
+## Files and folders
+
+An extension can open a file or folder in its own package or data folder. The app that opens it gets a read-only `content://` address for that one item, and loses it when the extension is uninstalled. Android's Files app shows a folder. It lists only folders opened since Droidcast started, up to 1,000 items in each. `~/Downloads` and other paths under the home folder are inside the extension's data folder, not the device's Downloads.
+
+Android app packages are refused, because Droidcast may be allowed to install its own updates and an extension must not borrow that.
+
+## Background commands
+
+Raycast runs a command with an `interval` by itself, and `LaunchType.Background` runs one without showing it. Droidcast does neither yet. What Android allows:
+
+- `WorkManager` is the supported way. Its shortest repeat is 15 minutes, so Raycast's `10s`, `1m` or `5m` intervals would become 15 minutes or more. Android picks the exact moment, and waits longer in Doze, in Battery Saver and for apps you rarely open.
+- One run may take about 10 minutes. The command needs a `WebView` in Droidcast's own process, which costs memory and start-up time on each run.
+- A background run has no screen. It cannot ask questions, open apps or links, sign in, or read the clipboard. Useful results are limited to storage, cache, a command subtitle and, with permission, a notification.
+- Exact alarms and a permanent foreground service could run more often. They need special permissions or a permanent notification, and are not meant for this.
+
+A version for Android would offer it for no-view commands only, off until you turn it on for each command, with a visible last-run time.
 
 ## Sign-in
 
@@ -60,7 +106,13 @@ Installed from Raycast Store through the app on an Android 16 emulator, without 
 | Row Counter | `updateCommandMetadata`, `showHUD`, `LocalStorage` | Add Row counts and its search result shows **Row 1**. It stopped with an error before |
 | Two-Factor Authentication Code Generator | `crypto` HMAC, `confirmAlert` | Shows a code for a public example secret, and asks before removing it |
 | Globalping | `OAuth.PKCEClient` through `@raycast/utils` | Asks before opening `auth.globalping.io`, ignores a forged redirect, keeps waiting, and stops when cancelled |
+| Create Barcode | `zlib` deflate, toast buttons, `open` for a file and a folder | Saves a PNG. **Open File** shows it in Photos and **Open Folder** shows it in Files. It stopped with an error before |
+| NumPy Documentation Search | `zlib` inflate | Finds and shows live documentation. It could not load any before |
+| Hyperliquid, Markets | `WebSocket` | Prices keep changing while it is open. Its charts are SVG images, which do not show |
+| Museum, Pick Color from Screen | `launchCommand` for Color Picker | Asks, then runs **Pick Color**, which fails by itself because it needs a program for Mac or Windows |
 
 Nobody signed in to Globalping, so a real provider finishing the sign-in is not checked. The device tests cover that part with a local provider: exchange, refresh, expiry, wrong state, replay and cancel.
 
 Globalping also needed a Store fix. Extensions published by an organization, such as Linear or Todoist, could not be installed because Droidcast asked for them under their author instead of the organization.
+
+Two more did not get as far as these APIs. Digger offers **Open in Wayback Machine** through the `raycast-cross-extension` helper, but the helper's copy in the Store package stops before it calls `launchCommand`, so nothing happens. Brand Icons stops when it starts, because the upstream runtime has no `diagnostics_channel.tracingChannel`.

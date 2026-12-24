@@ -16,6 +16,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
+internal const val EXTENSION_USER_AGENT = "Droidcast Android/0.5.0-nightly"
+
 /** Immutable response: the connection is always closed before it reaches its caller. */
 data class ExtensionHttpResponse(val status: Int, val message: String, val url: String,
                                  val headers: Map<String, List<String>>, val bytes: ByteArray)
@@ -79,7 +81,7 @@ internal class ExtensionHttpClient(
                             current.connectTimeout = minOf(15_000L, deadlineMillis).toInt()
                             current.readTimeout = minOf(25_000L, deadlineMillis).toInt()
                             current.instanceFollowRedirects = false; current.useCaches = false; current.requestMethod = method
-                            current.setRequestProperty("User-Agent", "Droidcast Android/0.5.0-nightly")
+                            current.setRequestProperty("User-Agent", EXTENSION_USER_AGENT)
                             current.setRequestProperty("Cache-Control", "no-cache")
                             headers.forEach { (key, value) -> current.setRequestProperty(key, value) }
                             if (body != null && method !in listOf("GET", "HEAD")) {

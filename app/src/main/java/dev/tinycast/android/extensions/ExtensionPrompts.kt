@@ -41,6 +41,9 @@ internal class ExtensionPrompt(val title: String, val message: String, val confi
                 text(primary, "title", 80) ?: "Confirm", text(options.optJSONObject("dismissAction"), "title", 80) ?: "Cancel",
                 primary?.opt("style") == "destructive")
         }
+        /** `launchCommand` for another extension. */
+        fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt("Run “${command.take(100)}”?",
+            "${source.take(100)} wants to run this command from ${target.take(100)}." + if (sendsData) " It also sends information to it." else "", "Run command", "Cancel", cautious = true)
     }
 }
 

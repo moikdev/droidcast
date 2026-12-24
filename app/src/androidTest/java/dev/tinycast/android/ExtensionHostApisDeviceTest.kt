@@ -257,7 +257,7 @@ class ExtensionHostApisDeviceTest {
         compose.onNodeWithTag("store-results").performScrollToNode(hasTestTag("reset-access-$ID"))
         compose.onNodeWithTag("reset-access-$ID").assertTextEquals("Stop sharing app list").performClick()
         compose.waitUntil(5000) { !catalog.access[ID].apps }
-        run("await api.open('file:///data/data/x')"); assertTrue(failure().contains("Opening files is not supported"))
+        run("await api.open('file:///data/data/x')"); assertTrue(failure().contains("own package and data folder"))
     }
 
     @Test fun subtitlePreferencesSearchAndRootNavigation() {
@@ -311,10 +311,10 @@ class ExtensionHostApisDeviceTest {
     @Test fun unsupportedApisFailByNameInsteadOfHanging() {
         run("""const errors=[];const attempt=async f=>{try{await f();errors.push('no error')}catch(e){errors.push(e.message)}};
             await attempt(()=>api.getSelectedFinderItems());await attempt(()=>api.getFrontmostApplication());await attempt(()=>api.showInFinder('/x'));await attempt(()=>api.trash('/x'));
-            await attempt(()=>api.AI.ask('x'));await attempt(()=>node.child.execSync('ls'));await attempt(()=>node.zlib.gunzipSync(Buffer.from('x')));
-            await attempt(()=>new Promise((ok,no)=>{const s=new WebSocket('wss://example.invalid');s.onopen=ok;s.onerror=e=>no(new Error(e.message))}));return errors""")
+            await attempt(()=>api.AI.ask('x'));await attempt(()=>node.child.execSync('ls'));await attempt(()=>node.zlib.brotliCompressSync(Buffer.from('x')));
+            await attempt(()=>api.launchCommand({name:'quiet',type:api.LaunchType.Background}));return errors""")
         val errors = values()
-        listOf("getSelectedFinderItems", "getFrontmostApplication", "showInFinder", "trash", "AI.ask", "child_process", "zlib.", "WebSocket").forEachIndexed { index, name ->
+        listOf("getSelectedFinderItems", "getFrontmostApplication", "showInFinder", "trash", "AI.ask", "child_process", "zlib brotli", "launchCommand").forEachIndexed { index, name ->
             assertTrue("$name: ${errors.getString(index)}", errors.getString(index).startsWith(name) && errors.getString(index).contains("not supported"))
         }
     }

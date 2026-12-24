@@ -35,9 +35,26 @@ class ExtensionCommandLaunchTest {
         assertFalse(properties.has("launchContext")); assertFalse(properties.has("fallbackText"))
     }
 
-    @Test fun crossExtensionRoutingAndBackgroundLaunchesAreRejected() {
-        rejected { request(options().put("extensionName", "another")) }
-        rejected { request(options().put("ownerOrAuthorName", "another")) }
+    private fun resolve(launch: ExtensionCommandLaunch, vararg installed: Pair<String, String>) =
+        launch.target("me" to "own", listOf("me" to "own") + installed, { it.second }, { listOf(it.first, "") })
+
+    @Test fun anotherExtensionIsFoundOnlyByItsNameAndOwner() {
+        fun to(name: String, owner: String? = null) = request(options().put("extensionName", name).apply { owner?.let { put("ownerOrAuthorName", it) } })
+        assertEquals("me" to "own", resolve(request(), "you" to "other"))
+        assertEquals("me" to "own", resolve(to("own"))); assertEquals("me" to "own", resolve(to("own", "ME")))
+        assertEquals("you" to "other", resolve(to("other", "you"), "you" to "other", "they" to "other"))
+        assertEquals("Same name, other owner", "you" to "own", resolve(to("own", "you"), "you" to "own"))
+        rejected { resolve(to("other"), "you" to "other") }
+        assertTrue(rejected { resolve(to("other", "you"), "they" to "other") }.message!!.contains("you/other is not installed"))
+        rejected { resolve(to("other", "you"), "you" to "other", "you" to "other") }
+        for (bad in listOf("", "../x", "a/b", "x".repeat(129), "a b")) { rejected { to(bad, "you") }; rejected { to("other", bad) } }
+        rejected { request(options().put("ownerOrAuthorName", "you")) }
+        rejected { request(options().put("extensionName", 7).put("ownerOrAuthorName", "you")) }
+        assertFalse(request().sendsData); assertTrue(request(options().put("fallbackText", "x")).sendsData)
+        assertTrue(request(options().put("context", JSONObject())).sendsData)
+    }
+
+    @Test fun backgroundLaunchesAreRejected() {
         rejected { request(options().put("type", "background")) }
         rejected { request(JSONObject().put("name", "target")) }
     }

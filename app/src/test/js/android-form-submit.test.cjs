@@ -10,7 +10,7 @@ function fixture() {
   function Action(props) { return {__element: true, props}; }
   Action.CopyToClipboard = function Copy() {};
   Action.SubmitForm = props => Action({title: props.title ?? 'Submit Form', onAction: () => props.onSubmit?.({...f.values})});
-  const api = {Action, SubmitFormAction: Action.SubmitForm, Clipboard: {}}; api.default = api;
+  const api = {Action, SubmitFormAction: Action.SubmitForm, Clipboard: {}, Toast: class { _serialize() {} }}; api.default = api;
   const react = {
     useReducer(reducer, initial) {
       const index = f.hookIndex++;

@@ -239,6 +239,46 @@
     try { return globalThis.__tinycast.dispatch(session, handle, "[]"); }
     finally { focusEvent = previous; }
   };
+  // Raycast hands a toast's button the live toast, so the handler can hide or change it. The
+  // generated runtime hands it a stand-in. An error there must stop the command, not vanish.
+  const adapted = new WeakSet();
+  function adaptToast(Toast) {
+    adapted.add(Toast);
+    const serialize = Toast.prototype._serialize;
+    Toast.prototype._serialize = function () {
+      const options = this._options;
+      const live = action => typeof action?.onAction !== "function" ? action : {...action, onAction: () =>
+        Promise.resolve().then(() => action.onAction(this)).catch(error => AndroidHost.failed(String(error?.stack || error)))};
+      this._options = {...options, primaryAction: live(options.primaryAction), secondaryAction: live(options.secondaryAction)};
+      try { return serialize.call(this); } finally { this._options = options; }
+    };
+  }
+  // The generated zlib module refuses Brotli itself. Decoding is available on Android.
+  function adaptZlib(zlib, load) {
+    adapted.add(zlib);
+    const {Buffer} = load("buffer"), {Transform} = load("stream");
+    const decode = data => {
+      const answer = JSON.parse(AndroidHost.invokeSync("zlib", "brotliDecompress", JSON.stringify([Buffer.from(data).toString("base64")])));
+      if (answer.ok) return Buffer.from(answer.value, "base64");
+      throw Object.assign(new Error(answer.error), {code: answer.code});
+    };
+    const members = {
+      brotliDecompressSync: decode,
+      brotliDecompress: (data, options, callback = options) => {
+        let result, failure = null;
+        try { result = decode(data); } catch (error) { failure = error; }
+        Promise.resolve().then(() => callback(failure, result));
+      },
+      createBrotliDecompress: () => {
+        const chunks = [];
+        return new Transform({
+          transform(chunk, encoding, done) { chunks.push(Buffer.from(chunk)); done(); },
+          flush(done) { let result; try { result = decode(Buffer.concat(chunks)); } catch (error) { return done(error); } done(null, result); }
+        });
+      }
+    };
+    for (const name of Object.keys(members)) Object.defineProperty(zlib, name, {value: members[name], writable: true, enumerable: true, configurable: true});
+  }
   globalThis.__tinycastCompile = (code, filename) => {
     const compiled = new Function("exports", "require", "module", "__filename", "__dirname", code + "\n//# sourceURL=" + filename);
     return function (exports, require, module, path, directory) {
@@ -246,7 +286,12 @@
       const androidRequire = new Proxy(require, {
         apply(target, receiver, args) {
           const value = Reflect.apply(target, receiver, args);
-          if (args[0] === "@raycast/api") return nativeApi(value, Reflect.apply(target, receiver, ["react"]));
+          const load = name => Reflect.apply(target, receiver, [name]);
+          if (args[0] === "@raycast/api") {
+            if (!adapted.has(value.Toast)) adaptToast(value.Toast);
+            return nativeApi(value, load("react"));
+          }
+          if ((args[0] === "zlib" || args[0] === "node:zlib") && !adapted.has(value)) adaptZlib(value, load);
           if ((args[0] === "http" || args[0] === "node:http") && !hydratedHttp.has(value)) {
             if (Object.keys(value.STATUS_CODES).length === 0) Object.assign(value.STATUS_CODES, httpStatusCodes);
             hydratedHttp.add(value);
