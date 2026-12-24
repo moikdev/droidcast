@@ -144,7 +144,8 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         if (!past && step.subDay && !other.hasTime && other.at.toLocalDate() == today) return null
         val from = if (past) other.at else now
         val to = if (past) now else other.at
-        val label = { at: ZonedDateTime -> if (step.subDay) clock.time(at) else clock.date(at, weekday = true) }
+        // Two clocks alone would not say that `hours until saturday` ends on another day.
+        val label = { at: ZonedDateTime -> if (step.subDay && from.toLocalDate() == to.toLocalDate()) clock.time(at) else label(Moment(at, step.subDay)) }
         return CalcAnswer(measure(from, to, step), label(from), label(to))
     }
 
