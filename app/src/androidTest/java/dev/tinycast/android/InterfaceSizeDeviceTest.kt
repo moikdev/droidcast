@@ -141,6 +141,61 @@ class InterfaceSizeDeviceTest {
         }
     }
 
+    private fun shownIn(node: SemanticsNode, list: String) = place(list).let { place(node).top >= it.top - 1 && place(node).bottom <= it.bottom + 1 }
+    /** Selects the last row that fits at Default, which a larger size pushes out. */
+    private fun assertSelectionStays(what: String, list: String, row: (Int) -> String, select: (Int) -> Unit) {
+        choose(InterfaceSize.STANDARD)
+        val last = (0 until 200).last { index -> compose.onAllNodesWithTag(row(index)).fetchSemanticsNodes().singleOrNull()?.let { shownIn(it, list) } == true }
+        assertTrue("$what needs more than $last rows on the screen", last > 0)
+        select(last); compose.waitForIdle()
+        for (size in listOf(InterfaceSize.LARGER, InterfaceSize.STANDARD, InterfaceSize.LARGE)) {
+            choose(size)
+            val chosen = compose.onAllNodesWithTag(row(last)).fetchSemanticsNodes().singleOrNull()
+            assertTrue("$what at ${size.label}", chosen != null && chosen.config.getOrNull(SemanticsProperties.Selected) == true && shownIn(chosen, list))
+        }
+    }
+
+    private fun assertExtensionSelectionStays(kind: String, list: String, row: String) {
+        val directory = File(context.cacheDir, "size-fixture").apply { mkdirs() }
+        File(directory, "show.js").writeText("""
+            const React=require('react'); const {$kind}=require('@raycast/api');
+            module.exports.default=()=>React.createElement($kind,null,Array.from({length:60},(_,i)=>React.createElement($kind.Item,{key:i,id:'i'+i,title:'Item '+i,content:'🌱'})));
+        """.trimIndent())
+        val extension = InstalledExtension(StoreExtension("size-fixture", "size", "Size fixture", "", "Droidcast tests", "test",
+            "https://example.com", "", "", 1), directory, JSONObject("""{"commands":[{"name":"show","title":"Size fixture","mode":"view"}]}"""))
+        val store = palette().store
+        compose.runOnUiThread { store.openExtension(extension, extension.commands.single()) }
+        compose.waitUntil(25000) { compose.onAllNodesWithTag("${row}0").fetchSemanticsNodes().isNotEmpty() || store.extensions.runtimeError != null }
+        Assume.assumeFalse("This WebView is too old to run extensions", store.extensions.runtimeError == "The JavaScript engine could not pass the startup check.")
+        assertNull(store.extensions.runtimeError)
+        assertSelectionStays(kind, list, { "$row$it" }) { compose.onNodeWithTag("$row$it").performClick() }
+    }
+    /** Run these at phone size too: on a tablet the list grows with its rows. */
+    @Test fun selectedExtensionRowStaysInViewWhenTheSizeChanges() = assertExtensionSelectionStays("List", "extension-list", "extension-row-")
+    @Test fun selectedExtensionCellStaysInViewWhenTheSizeChanges() = assertExtensionSelectionStays("Grid", "extension-grid", "extension-grid-cell-")
+
+    @Test fun theNoteWindowScalesButItsTextDoesNot() {
+        assertTrue(preferences.edit().putString(InterfaceSize.KEY, "larger").commit())
+        launch<NoteActivity>()
+        assertScale("Note window footer", InterfaceSize.LARGER, "save-editor"); assertScale("Note title", InterfaceSize.STANDARD, "editor-title")
+        compose.onNodeWithTag("note-menu").performClick(); compose.waitForIdle()
+        assertScale("Note menu", InterfaceSize.LARGER, "inline-menu")
+    }
+
+    @Test fun aServerEditorFollowsTheScreenItOpensFrom() {
+        val store = palette().store
+        choose(InterfaceSize.LARGER)
+        route(store, "ai-setup")
+        compose.onNodeWithTag("mcp-add-server").performScrollTo().performClick(); compose.waitForIdle()
+        assertScale("Server editor in the palette", InterfaceSize.LARGER, "mcp-editor-save")
+        compose.onNodeWithTag("mcp-editor-save").assertIsDisplayed(); compose.onNodeWithTag("mcp-editor-cancel").performClick()
+        route(store, null); scenario!!.close()
+        val settings = launch<SettingsActivity>()
+        compose.runOnUiThread { settings.selectPage("ai") }; compose.waitForIdle()
+        compose.onNodeWithTag("mcp-add-server").performScrollTo().performClick(); compose.waitForIdle()
+        assertScale("Server editor in Settings", InterfaceSize.STANDARD, "mcp-editor-save")
+    }
+
     @Test fun everyControlKeeps48DpAtEverySize() {
         val store = palette().store
         for (size in InterfaceSize.entries) {
