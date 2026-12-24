@@ -33,15 +33,16 @@ internal class ExtensionOpenFiles : Closeable {
     @Synchronized fun write(fd: Int, bytes: ByteArray, position: Long?): Int {
         val open = files[fd]?.takeIf { it.flags and ACCESS != READ_ONLY } ?: throw badDescriptor()
         require(bytes.size <= MAX_WRITE) { "fs writes are limited to 4 MB at a time" }
-        open.at(if (open.flags and APPEND != 0) open.file.length() else position) { write(bytes) }
+        open.at(position, append = open.flags and APPEND != 0) { write(bytes) }
         return bytes.size
     }
-    /** An explicit position leaves the descriptor's own position alone. */
-    private fun <T> Open.at(position: Long?, block: RandomAccessFile.() -> T): T {
-        if (position == null) return file.block()
+    /** Without a position (in Node, null or -1) the descriptor's own one is used and moves on. An explicit one leaves it alone. */
+    private fun <T> Open.at(position: Long?, append: Boolean = false, block: RandomAccessFile.() -> T): T {
+        val explicit = position?.takeIf { it != -1L }
+        if (explicit == null && !append) return file.block()
         val before = file.filePointer
-        file.seek(position)
-        return try { file.block() } finally { file.seek(before) }
+        file.seek(if (append) file.length() else explicit!!)
+        return try { file.block() } finally { if (explicit != null) file.seek(before) }
     }
     private fun badDescriptor() = NodeError("EBADF: bad file descriptor", "EBADF")
     @Synchronized override fun close() { closed = true; files.values.forEach { runCatching { it.file.close() } }; files.clear() }
