@@ -5,6 +5,7 @@ import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.Period
@@ -71,9 +72,10 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         }
         weekPattern.matchEntire(text)?.let { match ->
             val (week, year) = match.destructured.toList().map(String::toInt)
+            if (year !in 1..9999) return null
             val fields = clock.weekFields
             val first = LocalDate.of(year, 7, 1).with(fields.weekOfWeekBasedYear(), week.toLong()).with(fields.dayOfWeek(), 1)
-            if (first.get(fields.weekOfWeekBasedYear()) != week || first.get(fields.weekBasedYear()) != year) return null
+            if (first.get(fields.weekOfWeekBasedYear()) != week || first.get(fields.weekBasedYear()) != year || first.plusDays(6).year > 9999) return null
             return CalcAnswer(clock.format(start(first), "EEE, d MMM") + " – " + clock.format(start(first.plusDays(6)), "EEE, d MMM, yyyy"), "$year", "Week of the year")
         }
         val (name, left, phrase) = periodPattern.matchEntire(text)?.destructured ?: return null
@@ -121,7 +123,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
     }
 
     private fun instant(text: String): Moment? {
-        if (isoInstant.matches(text)) return Moment(OffsetDateTime.parse(text.uppercase()).atZoneSameInstant(now.zone), true)
+        if (isoInstant.matches(text)) return Moment(OffsetDateTime.parse(text.uppercase()).atZoneSameInstant(now.zone), true).takeIf { it.at.year in 1..9999 }
         val match = epoch.matchEntire(text) ?: return null
         val value = BigDecimal(match.groupValues[1] + match.groupValues[2])
         val seconds = if (match.groupValues[3].startsWith(" m")) value.movePointLeft(3) else value
@@ -153,8 +155,9 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         val left = terms.first().second
         val shifts = terms.drop(1)
         val adds = durations(shifts.first().second) != null || shifts.first().second.toBigDecimalOrNull() != null
-        var base = moment(left, if (adds) Bias.NEAREST else Bias.FUTURE) ?: return null
-        if (!adds && base.hasTime) base = moment(left, Bias.NEAREST) ?: return null
+        // A clock is today's; a day without a year is the next one.
+        val nearest = moment(left, Bias.NEAREST)
+        val base = (if (adds || nearest?.hasTime == true) nearest else moment(left, Bias.FUTURE)?.takeUnless { it.hasTime }) ?: return null
         if (target == null) shifted(base, shifts)?.let { return answer(it, base) }
 
         val (operator, right) = shifts.first()
@@ -163,9 +166,12 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         val end = if (shifts.size == 1) base else shifted(base, shifts.drop(1)) ?: return null
         val result = if (target == null) difference(other, end) else if (target.subDay) target.count(elapsed(other.at, end.at) / target.seconds)
             // Days and weeks are read off the calendar, so a daylight-saving change does not make one 23 hours long.
-            else target.count(Duration.between(other.at.toLocalDateTime(), end.at.toLocalDateTime()).seconds.toDouble() / target.seconds)
+            else target.count(Duration.between(wall(other), wall(end)).seconds.toDouble() / target.seconds)
         return CalcAnswer(result, label(base), target?.let { it.name.lowercase().replaceFirstChar(Char::uppercase) + "s" } ?: label(other))
     }
+
+    /** A day begins at midnight here even where daylight saving skips midnight and [start] is 1 AM. */
+    private fun wall(moment: Moment): LocalDateTime = if (moment.hasTime) moment.at.toLocalDateTime() else moment.at.toLocalDate().atStartOfDay()
 
     /** `today + 3 weeks - 2` as ("", today), (+, 3 weeks), (-, 2). */
     private fun terms(text: String): List<Pair<String, String>> {
@@ -188,7 +194,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
                 else -> from.at.plusSeconds(amount)
             }
             if (at.year !in 1..9999) return null
-            Moment(at, from.hasTime || step.subDay)
+            if (from.hasTime || step.subDay) Moment(at, true) else Moment(start(at.toLocalDate()), false)
         }
     }
 
@@ -203,14 +209,14 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
             (if (body.startsWith("between ")) betweenEnds else fromEnds).matchEntire(body)?.destructured ?: return null
         } else plainSpan.matchEntire(phrase)?.destructured ?: return null
         val start = moment(first, Bias.NEAREST) ?: return null
-        val end = moment(last, Bias.NEAREST) ?: return null
+        // Two bare clocks run forward, so `10pm to 2am` is four hours.
+        val opens = clockTime(first)
+        val closes = clockTime(last)
+        val end = (if (opens == null || closes == null) moment(last, Bias.NEAREST) else at(today.plusDays(if (closes > opens) 0 else 1), closes)) ?: return null
         if (!anchored(text) && step == null) return null
         if (step == null && !start.hasTime && !end.hasTime && !readsAsDate(first) && !readsAsDate(last)) return null
-        // Two bare clocks run forward, so `10pm to 2am` is four hours.
-        val overnight = clockTime(first) != null && clockTime(last) != null && !end.at.isAfter(start.at)
-        val to = if (overnight) Moment(today.plusDays(1).atTime(clockTime(last)).atZone(now.zone), true) else end
-        val counted = if (joiner == "through" && !start.hasTime && !end.hasTime) Moment(to.at.plusDays(1), false) else to
-        return CalcAnswer(if (step == null) difference(start, counted) else measure(start.at, counted.at, step), label(start), label(to))
+        val counted = if (joiner == "through" && !start.hasTime && !end.hasTime) Moment(start(end.at.toLocalDate().plusDays(1)), false) else end
+        return CalcAnswer(if (step == null) difference(start, counted) else measure(start.at, counted.at, step), label(start), label(end))
     }
 
     // `5 weekdays from now`, `2 weeks after august 3`, `3 days ago`.
@@ -235,6 +241,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         val landing = when (step) { Step.DAY -> today.plusDays(count); Step.WEEK -> today.plusWeeks(count); Step.MONTH -> today.plusMonths(count); else -> return null }
         val first = clock.weekFields.firstDayOfWeek
         val day = landing.with(TemporalAdjusters.previousOrSame(first)).plusDays((weekday.value - first.value + 7) % 7L)
+        if (day.year !in 1..9999) return null
         return answer(Moment(start(day), false))
     }
 
@@ -280,18 +287,20 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         val atoms = atoms(dayPhrase)
         val recurring = bias != Bias.NEAREST && (dayPhrase in weekdays || dayPhrase in months || holiday(dayPhrase, today.year) != null ||
             shortSlash.matches(dayPhrase) || (atoms.size == 2 && atoms.any { it in months } && atoms.any { ordinalDay(it) != null }))
-        fun on(day: Moment?): Moment? {
-            if (day == null || day.hasTime) return null
-            val wanted = day.at.toLocalDate().atTime(time)
-            // A clock skipped by a daylight-saving change was never on any wall.
-            return wanted.atZone(now.zone).takeIf { it.toLocalDateTime() == wanted }?.let { Moment(it, true) }
-        }
-        val found = on(moment(dayPhrase, if (recurring) Bias.FUTURE else bias)) ?: return null
-        val missed = recurring && if (bias == Bias.FUTURE) !found.at.isAfter(now) else found.at.isAfter(now)
-        if (!missed) return found
+        val day = moment(dayPhrase, if (recurring) Bias.FUTURE else bias)?.takeUnless { it.hasTime }?.at?.toLocalDate() ?: return null
+        if (!recurring) return at(day, time)
+        val gone = day == today && !(at(today, time)?.at?.isAfter(now) ?: today.atTime(time).isAfter(now.toLocalDateTime()))
+        // Today's clock answers `since` once it has gone by, and `until` before that.
+        if (if (bias == Bias.FUTURE) !gone else gone) return at(day, time)
         // A past weekday is already looked for before today; the others may still find today.
         val reference = clock.copy(now = now.plusDays(if (bias == Bias.FUTURE) 1 else if (dayPhrase in weekdays) 0 else -1))
-        return on(CalcDates(reference).moment(dayPhrase, bias))
+        return CalcDates(reference).moment(dayPhrase, bias)?.let { at(it.at.toLocalDate(), time) }
+    }
+
+    /** Null for a clock that daylight saving skips on that day: it was never on any wall. */
+    private fun at(day: LocalDate, time: LocalTime): Moment? {
+        val wanted = day.atTime(time)
+        return wanted.atZone(now.zone).takeIf { it.toLocalDateTime() == wanted }?.let { Moment(it, true) }
     }
 
     private fun single(atom: String, bias: Bias): Moment? {
@@ -328,11 +337,14 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         return month?.let { monthDay(it, 1, if (a == "last") Bias.PAST else Bias.FUTURE) }
     }
 
-    private fun clockMoment(time: LocalTime, bias: Bias): Moment {
-        val at = today.atTime(time).atZone(now.zone)
-        val days = when { bias == Bias.FUTURE && !at.isAfter(now) -> 1L; bias == Bias.PAST && at.isAfter(now) -> -1L; else -> 0L }
-        // From the time itself: a clock that a daylight-saving change skips today is not skipped the next day.
-        return Moment(today.plusDays(days).atTime(time).atZone(now.zone), true)
+    /** `until` and `since` pass over today when its clock is on the wrong side of now, or skipped. */
+    private fun clockMoment(time: LocalTime, bias: Bias): Moment? {
+        val found = at(today, time)
+        return when (bias) {
+            Bias.FUTURE -> found?.takeIf { it.at.isAfter(now) } ?: at(today.plusDays(1), time)
+            Bias.PAST -> found?.takeUnless { it.at.isAfter(now) } ?: at(today.minusDays(1), time)
+            Bias.NEAREST -> found
+        }
     }
     private fun weekday(day: DayOfWeek, past: Boolean, strict: Boolean) = Moment(start(today.with(when {
         past -> TemporalAdjusters.previous(day); strict -> TemporalAdjusters.next(day); else -> TemporalAdjusters.nextOrSame(day)

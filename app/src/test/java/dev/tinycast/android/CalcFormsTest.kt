@@ -131,6 +131,31 @@ class CalcFormsTest {
         // The clock that is skipped on 8 March exists on the 9th, when the span ends.
         check(clock("2026-03-08T12:00:00Z", "America/New_York"), "10pm-2:30am et in london" to "2:00 AM – 6:30 AM (tomorrow)", "2026-03-08 10pm-2:30am et in london" to "Monday, 9 March, 2:00 AM – 6:30 AM", "2026-03-07 10pm-2:30am et in london" to null)
     }
+    @Test fun daysStayWholeWhereDaylightSavingSkipsMidnight() {
+        val havana = clock("2026-03-01T12:00:00Z", "America/Havana")
+        check(havana, "2026-03-09 - 2026-03-08 to days" to "1 day", "2026-03-08 - 2026-03-07 to days" to "1 day", "2026-03-15 - 2026-03-08 to weeks" to "1 week", "2026-03-08 + 1 day to iso" to "2026-03-09T00:00:00-04:00",
+            "2026-03-08 at 6pm - 2026-03-08 to days" to "0.75 days", "hours from 2026-03-08 through 2026-03-09" to "47 hours")
+        check(clock("2026-09-01T12:00:00Z", "America/Santiago"), "2026-09-07 - 2026-09-06 to days" to "1 day")
+        check(clock("2026-03-01T12:00:00Z", "Asia/Beirut"), "2026-03-30 - 2026-03-29 to days" to "1 day")
+    }
+    /** New York skips 2:30 AM on 8 March 2026. */
+    @Test fun aSkippedClockIsPassedOverOrHasNoAnswer() {
+        fun at(now: String, vararg rows: Pair<String, String?>) = check(clock(now, "America/New_York"), *rows)
+        at("2026-03-05T12:00:00Z", "hours since sunday at 2:30am" to "100.5 hours", "hours until sunday at 2:30am" to null)
+        at("2026-03-01T12:00:00Z", "hours since march 8 at 2:30am" to "8596.5 hours", "hours until march 8 at 2:30am" to null)
+        at("2026-03-08T15:00:00Z", "hours until sunday at 2:30am" to "159.5 hours", "hours since sunday at 2:30am" to null, "hours until march 8 at 2:30am" to "8752.5 hours", "hours since sunday at 1:30am" to "8.5 hours",
+            "2:30am + 1 hour" to null, "2:30am - 1am" to null, "10pm to 2:30am" to "4 hr 30 min", "1am to 2:30am" to null, "hours since 2:30am" to "31.5 hours")
+        // An hour before the change, when the skipped clock would still be ahead.
+        at("2026-03-08T06:30:00Z", "hours until 2:30am" to "24 hours", "hours until sunday at 2:30am" to null, "hours since 2:30am" to "23 hours")
+        at("2026-03-07T12:00:00Z", "10pm to 2:30am" to null, "2:30am - 1am" to "1 hr 30 min", "hours until 2:30am" to null, "10pm to 3:30am" to "4 hr 30 min")
+    }
+    @Test fun yearsStayWithinFourDigits() {
+        silent("monday in 1000000 weeks", "monday in -1000000 weeks", "week 1 0000", "= 0000-01-01T00:00:00Z", "0000-01-01T00:00:00Z + 1h")
+        check(clock("9999-12-31T23:30:00Z", "Asia/Tokyo"), "= 9999-12-31T23:30:00Z" to null)
+        check("week 52 9999" to "Sun, 19 Dec – Sat, 25 Dec, 9999")
+        // This one would end in the year 10000.
+        check(clock(locale = Locale.GERMANY), "week 52 9999" to null)
+    }
     @Test fun aYearHasTwoOrFourDigits() {
         check("may 1 99" to "1 May, 1999", "may 1 2027" to "1 May, 2027", "1/5/0000" to null)
         silent("may 1 -5", "may 1 2", "may 1 205", "may 1 -1999", "days in may 5")
@@ -162,6 +187,10 @@ class CalcFormsTest {
         check("5pm london in sf + 2h" to "11:00 AM", "5pm london in sf + 30 min" to "9:30 AM", "5pm london in sf + 3" to "12:00 PM", "time in tokyo - 2" to "7:18 AM", "time in 4 hours" to "4:18 AM",
             "time in 4 hours in san francisco" to "9:18 PM (yesterday)", "5pm london in sf + 2 kg" to null)
     }
+    @Test fun aTrailingOffsetShiftsEveryListedPlace() {
+        check("1pm et in london, tokyo + 2h" to "8:00\u00a0PM · 4:00\u00a0AM (tomorrow)", "time in london, tokyo + 2h" to "3:18\u00a0AM · 11:18\u00a0AM", "time in london and tokyo, sydney - 1" to "12:18\u00a0AM · 8:18\u00a0AM · 9:18\u00a0AM",
+            "1pm et in london + 2h, tokyo" to null, "time in london - 1h, tokyo + 2h" to null)
+    }
     /** Not upstream: Tinycast counts from the shifted day, so `time in tokyo - 2` says "tomorrow" there. */
     @Test fun aShiftedClockNamesTheDayFromToday() {
         check(clock("2026-07-24T22:00:00Z"), "time in 4 hours in san francisco" to "7:00 PM", "time in 4 hours" to "2:00 AM (tomorrow)", "time in tokyo - 8" to "11:00 PM", "time in tokyo - 7" to "12:00 AM (tomorrow)", "time in sf - 16h" to "11:00 PM (yesterday)")
@@ -179,6 +208,7 @@ class CalcFormsTest {
             "2026-03-07 11pm-2:30am et in london" to null, "2026-03-08 2:30am et in london" to null, "9am-5pm" to null, "9am-5pm et in new york" to null, "oct 28 et" to null, "1pm et in london, nowhere" to null)
         assertEquals("London 6:00 PM, Tokyo 2:00 AM, Sydney 3:00 AM", ask("1pm et in london, tokyo, sydney")?.copy)
     }
+    @Test fun aLeapDayIsReadInTheYearOfThePlace() = check(clock("2027-12-31T23:00:00Z"), "feb 29 1pm tokyo" to "Tuesday, 29 February, 2028 at 4:00 AM")
     @Test fun differencesBetweenPlaces() {
         check("diff paris" to "2:18 AM (+2h)", "diff kolkata" to "5:48 AM (+5h 30m)", "time difference between london and tokyo" to "9:18 AM (+8h)", "diff london tokyo" to "9:18 AM (+8h)", "diff new york and san francisco" to "5:18 PM (-3h)", "diff xyzzy" to null)
         assertEquals("+8h", ask("diff london tokyo")?.copy)
@@ -245,9 +275,9 @@ class CalcFormsTest {
             "55h in workdays" to "6.875 workday", "3 workdays in hours" to "24 h", "12 months to years" to "1 yr", "180 degrees to rad" to "3.1415926536 rad", "10 gallons to liters" to "37.85411784 L", "1 atm to psi" to "14.6959487755 psi",
             "how many feet in a mile" to "5280 ft", "how many seconds are in a day" to "86400 s", "seconds in 3 days" to "259200 s", "cm in 5 inches" to "12.7 cm")
         badges("how many feet in a mile", "Miles", "Feet")
-        check("100 mb/s to MB/s" to "12.5 MB/s", "100 Mb/s to MB/s" to "12.5 MB/s", "1 GB/s to gb/s" to "8 Gbps", "1H 30M + 45M" to "135 min", "20% OFF 10KG" to "8 kg", "20% ON 10KG" to "12 kg", "20% OF 10KG" to "2 kg", "10KG X 20%" to "2 kg", "300K to C" to "26.85 c",
+        check("100 mb/s to MB/s" to "12.5 MB/s", "100 Mb/s to MB/s" to "12.5 MB/s", "1 GB/s to gb/s" to "8 Gbps", "1H 30M + 45M" to "135 min", "20% OFF 10KG" to "8 kg", "20% ON 10KG" to "12 kg", "20% OF 10KG" to "2 kg", "10KG X 20%" to "2 kg", "300K to C" to "26.85 c", "300k to celsius" to "26.85 c", "300K to celsius" to "26.85 c",
             "0.5 as a percent" to "50%", "3/8 to a percent" to "37.5%")
-        silent("5K + 10%", "300000000000 yr to timespan")
+        silent("5K + 10%", "5k + 10%", "5k to miles", "300000000000 yr to timespan")
         silent("10 to mi", "10km to", "2 kg to miles", "xyz in a mile", "5 km", "10 nautical miles", "100 fahrenheit + 5 celsius", "5 miles to go", "1 cup of tea")
     }
     @Test fun sumsAndCompoundAmounts() {
@@ -267,7 +297,7 @@ class CalcFormsTest {
         silent("= hello", "= new york", "=")
     }
     @Test fun arithmeticKeepsItsAnswers() {
-        check("2 + 3 * 4" to "14", "5/2 - 1/2" to "2", "10 - 3" to "7", "10 km to mi" to "6.2137119224 mi", "10 in in cm" to "25.4 cm", "1.5 + 3" to "4.5", "pi" to "3.1415926536", "= 5 km" to "5 km", "2026-12-25" to "1989")
+        check("2 + 3 * 4" to "14", "5/2 - 1/2" to "2", "10 - 3" to "7", "10 km to mi" to "6.2137119224 mi", "10 in in cm" to "25.4 cm", "1.5 + 3" to "4.5", "pi" to "3.1415926536", "= 5 km" to "5 km", "2026-12-25" to "1989", "= 2026-12-25" to "25 December")
         for (query in listOf("12x3", "= 1 cm", "sqrt(81)", "1024 mib to gib")) assertEquals(query, Calculator.evaluateSearch(query), ask(query))
         // Without a clock nothing here is read, which is also what keeps a date from being offered as the next expression.
         for (query in listOf("today + 3 weeks", "20% of 450", "10 km to miles")) assertNull(query, Calculator.evaluateSearch(query))

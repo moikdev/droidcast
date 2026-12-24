@@ -202,8 +202,8 @@ internal object CalcUnits {
             }
             val next = term.matchAt(text, at) ?: return null
             val (sign, part, amount, name) = next.destructured
-            // `5k` is five thousand to a reader; `5 k` and `300K to C` can be kelvin.
-            if ((name == "k" || (name == "K" && !converts)) && next.value.endsWith(amount + name)) return null
+            // `5k` is five thousand to a reader; `5 k` and `300k to celsius` can be kelvin.
+            if (!converts && name.equals("k", ignoreCase = true) && next.value.endsWith(amount + name)) return null
             val unit = unit(if (timed && name.equals("m", ignoreCase = true)) "min" else name) ?: return null
             val leads = sign.isNotEmpty() || terms.isEmpty()
             if (leads) { negative = sign == "-"; share = if (part.isEmpty()) BigDecimal.ONE else BigDecimal(part).movePointLeft(2) }

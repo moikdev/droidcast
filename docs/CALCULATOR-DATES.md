@@ -24,11 +24,13 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - `(tomorrow)` beside a converted time is a note, counted from today in the place the question starts from. Copying gives only the time. `diff London Tokyo` copies only the difference, `+8h`. A list of places copies each name with its time.
 - An answer keeps the moment it was asked at, so the card, its menu and the copy agree. It is read again when Droidcast returns to the front.
 - Time zones and daylight saving come from Android's own zone data. Places are its zone cities plus a small table of other cities, countries and abbreviations.
+- A clock that daylight saving skips on the day you name has no answer: `march 8 2026 at 2:30am` in New York. `until 2:30am` and `since 2:30am` pass over a day that skips it today.
+- A shift after a list of places, as in `1pm ET in London, Tokyo + 2h`, moves every time in the list.
 - Durations are rounded to two decimals.
 
 ## Differences to know about
 
-- Dates written as `yyyy-MM-dd` are now read as dates in a sum. `2026-08-01 - 2026-07-24` was -40 and is now 8 days. `2026-12-25` alone is still arithmetic.
+- Dates written as `yyyy-MM-dd` are now read as dates in a sum. `2026-08-01 - 2026-07-24` was -40 and is now 8 days. `2026-12-25` alone is still arithmetic, but `= 2026-12-25` was 1989 and is now 25 December.
 - A percentage after `+` or `-` is now a share of everything before it, as in Tinycast. `450 + 20%` was 450.2 and is now 540, and `450 - 20%` is 360. In a chain each step uses the running total, so `100 - 10% - 10%` is 81.
 - Anywhere else a percentage is a plain number: `450 * 20%` is 90, `20% + 450` is 450.2 and `450 + 20% * 2` is 450.4. `50%%` no longer has an answer.
 - Tinycast counts `(tomorrow)` from the day a shift lands on. Droidcast counts from today, so `time in tokyo - 2` has no note when it is still today there.
