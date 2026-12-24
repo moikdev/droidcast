@@ -206,27 +206,63 @@
     }));
     return nativeActions.get(action);
   }
-  // Extensions answer a refusal with words such as "You don't have access to AI", which reads like
-  // a missing subscription. Tell the host, so that the screen can name the real reason.
+  // The generated AI namespace only rejects. `ask` goes to the provider set up in Droidcast instead.
+  // Raycast's model names mean nothing to that provider, so it always uses the model chosen there.
+  const nativeAis = new WeakMap(), asks = new Map();
+  let askSequence = 0;
+  function nativeAi(ai, load) {
+    if (!nativeAis.has(ai)) nativeAis.set(ai, {...ai, ask(prompt, options) {
+      const id = "ai-" + ++askSequence, events = new (load("events"))(), signal = options?.signal;
+      const answer = new Promise((resolve, reject) => {
+        const abort = () => {
+          if (asks.delete(id)) AndroidHost.invoke(id + "-abort", "ai", "abort", JSON.stringify([id]));
+          reject(Object.assign(new Error("The operation was aborted."), {name: "AbortError"}));
+        };
+        if (signal?.aborted) return abort();
+        signal?.addEventListener("abort", abort);
+        asks.set(id, {text: "", events, resolve, reject, done: () => signal?.removeEventListener("abort", abort)});
+        AndroidHost.invoke(id, "ai", "ask", JSON.stringify([id, String(prompt ?? ""), options?.creativity ?? null]));
+      });
+      // Raycast returns a promise that is an event emitter as well.
+      for (const name of ["on", "once", "off", "addListener", "prependListener", "removeListener", "removeAllListeners", "emit", "listenerCount"])
+        answer[name] = (...args) => { const result = events[name](...args); return result === events ? answer : result; };
+      return answer;
+    }});
+    return nativeAis.get(ai);
+  }
+  globalThis.__androidAi = {
+    data(id, text) {
+      const ask = asks.get(id);
+      if (!ask) return;
+      ask.text += text;
+      try { ask.events.emit("data", text); } catch (error) { AndroidHost.failed(String(error?.stack || error)); }
+    },
+    settle(id, ok, payload) {
+      const ask = asks.get(id);
+      if (!asks.delete(id)) return;
+      ask.done();
+      if (ok) ask.resolve(ask.text); else ask.reject(new Error(payload));
+    }
+  };
   const environments = new WeakMap();
   function nativeEnvironment(environment, api) {
     if (!environments.has(environment)) environments.set(environment, new Proxy(environment, {
       get(target, name, receiver) {
         const value = Reflect.get(target, name, receiver);
         return name !== "canAccess" || typeof value !== "function" ? value : feature => {
-          const allowed = value(feature);
-          if (!allowed && feature === api.AI) AndroidHost.aiRefused();
-          return allowed;
+          if (!feature || feature !== nativeAis.get(api.AI)) return value(feature);
+          return JSON.parse(AndroidHost.invokeSync("ai", "canAccess", "[]")).value === true;
         };
       }
     }));
     return environments.get(environment);
   }
-  function nativeApi(api, react) {
+  function nativeApi(api, react, load) {
     if (!nativeApis.has(api)) nativeApis.set(api, new Proxy(api, {
       get(target, name, receiver) {
         const value = Reflect.get(target, name, receiver);
         if (name === "default" && value === target) return nativeApis.get(target);
+        if (name === "AI" && value) return nativeAi(value, load);
         if (name === "environment" && value) return nativeEnvironment(value, target);
         if (name === "Action" && typeof value === "function") return nativeAction(value, react);
         if ((name === "List" || name === "Grid") && typeof value === "function") return nativeSearch(value, react);
@@ -312,7 +348,7 @@
           const load = name => Reflect.apply(target, receiver, [name]);
           if (args[0] === "@raycast/api") {
             if (!adapted.has(value.Toast)) adaptToast(value.Toast);
-            return nativeApi(value, load("react"));
+            return nativeApi(value, load("react"), load);
           }
           if ((args[0] === "zlib" || args[0] === "node:zlib") && !adapted.has(value)) adaptZlib(value, load);
           if ((args[0] === "http" || args[0] === "node:http") && !hydratedHttp.has(value)) {

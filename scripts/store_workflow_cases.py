@@ -229,7 +229,7 @@ def sentence_count(screen, extension, command, name):
     return {'status': WORKING, 'observed': message}
 
 
-@case('lorem-ipsum', 'ai-generate', 'Type a topic and run. AI is not available to extensions, so the command must say so and leave the clipboard alone')
+@case('lorem-ipsum', 'ai-generate', 'Type a topic and run without an AI provider. The command must say that it has no AI and leave the clipboard alone')
 def ai_generate(screen, extension, command, name):
     screen.set_clipboard(SENTINEL)
     screen.open_command(extension, command)
