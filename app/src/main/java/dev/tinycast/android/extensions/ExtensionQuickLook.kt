@@ -49,7 +49,7 @@ internal fun extensionQuickLook(item: JSONObject?): ExtensionQuickLook? {
 internal fun quickLookDocument(filesDir: File, extensionId: String, path: String): String {
     val home = File(filesDir, "extension-data/$extensionId").path
     return ExtensionFiles.documentId(filesDir, extensionId, when {
-        path.startsWith("file:") -> requireNotNull(URI(path).path)
+        path.startsWith("file:") -> requireNotNull(URI(path.replace(" ", "%20")).path)
         path == "~" || path.startsWith("~/") -> home + path.drop(1)
         else -> path
     })

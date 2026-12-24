@@ -184,6 +184,14 @@ class AiDocumentsSearchDeviceTest {
         answer("Off"); send("Third"); shows("ai-answer", "Off"); assertEquals("/v1/chat/completions", sent().first)
     }
 
+    @Test fun aLongSiteAddressIsShownToItsEnd() {
+        setUp(AiProvider.OPENAI); run("ai-chat"); toggle().performClick()
+        replies += { it.say(words("[Bank](https://bank.example/) and [Bank](https://bank.example.${"login.".repeat(12)}evil.example/)"), completed, end = false) }
+        send("Where?"); compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-source").fetchSemanticsNodes().size == 2 }
+        val (short, long) = compose.onAllNodesWithTag("ai-source").fetchSemanticsNodes().map { it.size.height }
+        assertTrue("The end of a long address must not be cut: $short, $long", long > short)
+    }
+
     @Test fun aSearchCanBeStoppedAndIsNeverSavedAsRunning() {
         setUp(AiProvider.OPENAI); run("ai-chat"); toggle().performClick()
         val hold = CountDownLatch(1)
@@ -260,6 +268,9 @@ class AiDocumentsSearchDeviceTest {
             val searched = old.copy(searches = listOf(AiSearchUse("rain", AiSearchUse.State.DONE))); val none = old.copy(searches = emptyList())
             chats.put(AiSavedChat("a", "Old", 6, search = true), 1, listOf(old, searched, none))
             assertEquals(listOf(old, searched, none), chats.messages("a")); assertTrue(chats.chat("a")!!.search)
+            // Damaged details must not keep the chat from opening.
+            chats.writableDatabase.execSQL("UPDATE message SET files = '[\"a.txt', tools = '[7]', searches = '[[\"rain\",\"LATER\"]]'")
+            assertEquals(List(3) { AiSavedMessage(false, "hi", AiMessageState.COMPLETE, null, searches = emptyList()) }, chats.messages("a"))
         }
         context.deleteDatabase(name)
     }

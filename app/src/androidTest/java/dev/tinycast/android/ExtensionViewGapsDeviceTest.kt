@@ -128,9 +128,21 @@ class ExtensionViewGapsDeviceTest {
     }
     @Test fun leavingThroughPopToRootOrFromANestedFormAloneKeepsNoDraft() {
         open("draft"); act("Open nested form"); compose.waitUntil(5_000) { shown("extension-field-nested") }
+        compose.waitUntil("focus() from the form's first effect", 5_000) { compose.onAllNodes(hasTestTag("extension-field-nested") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
         type("extension-field-nested", "Nested only"); compose.runOnUiThread { store.reset() }; compose.waitForIdle(); assertFalse(prefs.all.keys.any { it.startsWith("form-draft-") })
         open("draft"); type("extension-field-place", "Kyoto"); act("Leave without a draft")
         compose.waitUntil(5_000) { store.dialog == null }; compose.waitForIdle(); assertFalse(prefs.all.keys.any { it.startsWith("form-draft-") })
+    }
+    @Test fun submittingANewFormLeavesTheDraftAlone() {
+        open("draft"); type("extension-field-place", "Kyoto"); back(); open("draft"); type("extension-field-place", "Nara"); submit(); back()
+        assertEquals("Kyoto", catalog.access[ID].drafts["draft"]); assertTrue(shown(row))
+        open("draft", draft = true); assertEquals("Kyoto", text("extension-field-place")); back()
+    }
+    @Test fun savedFormsThatCannotBeReadAreLeftOut() {
+        prefs.edit().putString("form-draft-draft", "{").putString("form-draft-kept", "{\"summary\":\"No values\"}").putString("form-values-kept", "{\"bike\":").commit()
+        compose.runOnUiThread { catalog.access.refresh(ID) }; assertEquals(mapOf("kept" to "No values"), catalog.access[ID].drafts)
+        open("draft", draft = true); compose.onNodeWithText("New trip").assertExists(); back()
+        open("kept", draft = true); assertEquals("City bike", text("extension-field-bike"))
     }
     @Test fun hidingTheAppKeepsTheDraft() {
         open("draft"); type("extension-field-place", "Kyoto")
@@ -193,6 +205,14 @@ class ExtensionViewGapsDeviceTest {
         row(1).performTouchInput { longClick() }; compose.waitForIdle(); assertFalse("A row without tooltips shows none", shown("extension-tooltip")); row(1).assertIsSelected()
         compose.onNodeWithTag("extension-list-filter").performTouchInput { longClick() }; compose.waitUntil(5_000) { shown("extension-tooltip") }
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
+    }
+    @Test fun aTouchOnTheTooltipReachesTheRowUnderIt() {
+        open("tips"); row(3).performTouchInput { down(center) }; compose.waitUntil(5_000) { shown("extension-tooltip") }; row(3).performTouchInput { up() }
+        val bubble = bubble().fetchSemanticsNode(); val middle = bubble.positionOnScreen + androidx.compose.ui.geometry.Offset(bubble.size.width / 2f, bubble.size.height / 2f)
+        val covered = row(2).fetchSemanticsNode().let { it.positionOnScreen.y..it.positionOnScreen.y + it.size.height }; assertTrue("The bubble covers row 2", middle.y in covered)
+        androidx.test.uiautomator.UiDevice.getInstance(instrumentation).click(middle.x.toInt(), middle.y.toInt())
+        compose.waitUntil("the touch selects the row", 1_000) { row(2).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true }
+        assertFalse("The next touch closes the tooltip", shown("extension-tooltip"))
     }
     @Test fun gridCellsExplainTheirPictureAndAccessory() {
         open("shelf"); compose.onNodeWithTag("extension-grid-cell-0").assertContentDescriptionEquals("Harbor, Harbor, taken in January, Favorite")

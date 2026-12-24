@@ -5,6 +5,7 @@ import dev.tinycast.android.Kind
 import dev.tinycast.android.R
 import dev.tinycast.android.tr
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
 
@@ -16,8 +17,9 @@ internal const val STORED_KEY = "form-values-"
 /**
  * What one running command keeps of its forms: a draft of its first form, and the values its fields ask to remember.
  * Raycast supports drafts only for a command's first form, never for one it pushes later. Passwords are never read.
+ * [resumed] says that this run was opened from the draft, so submitting uses it up. Another run leaves it alone.
  */
-internal class ExtensionFormMemory(command: String, private val read: (String) -> String?, private val write: (String, String?) -> Unit) {
+internal class ExtensionFormMemory(command: String, private val resumed: Boolean, private val read: (String) -> String?, private val write: (String, String?) -> Unit) {
     private val draftKey = DRAFT_KEY + command
     private val storedKey = STORED_KEY + command
     private val typed = FormEditorValues()
@@ -55,10 +57,14 @@ internal class ExtensionFormMemory(command: String, private val read: (String) -
     /** The extension is about to receive the form on screen. Returns what its fields remember from now on, if that changed. */
     fun submitted(tree: JSONObject?): String? {
         val sent = activeRoot(tree)?.takeIf { it.optString("type") == "Form" } ?: return null
-        if (sent.optString("id") == rootForm(tree)?.optString("id")) { before = null; write(draftKey, null) }
+        if (sent.optString("id") == rootForm(tree)?.optString("id")) {
+            val kept = if (resumed) null else before?.second ?: read(draftKey).takeIf { before == null }
+            before = null
+            if (kept != read(draftKey)) write(draftKey, kept)
+        }
         val asked = formFields(sent).filter { (owner, field) -> owner.type != "Form.PasswordField" && field.props().opt("storeValue") == true }
         if (asked.isEmpty()) return null
-        val stored = JSONObject(read(storedKey) ?: "{}")
+        val stored = savedForm(read(storedKey)) ?: JSONObject()
         asked.forEach { (owner, field) -> stored.put(owner.logicalId, formFieldValue(field)) }
         return stored.toString().takeIf { it.length <= FORM_MEMORY_LIMIT }?.also { write(storedKey, it) }
     }
@@ -71,6 +77,8 @@ internal class ExtensionFormMemory(command: String, private val read: (String) -
     private fun blank(value: Any) = value == JSONObject.NULL || value == false || value == "" || (value is JSONArray && value.length() == 0)
 }
 
+/** What was saved, or null when there is nothing or it can no longer be read. */
+internal fun savedForm(text: String?): JSONObject? = text?.let { try { JSONObject(it) } catch (_: JSONException) { null } }
 /** The form of the command's first screen, whether or not another screen covers it. */
 internal fun rootForm(tree: JSONObject?): JSONObject? {
     fun view(node: JSONObject): JSONObject? = if (node.optString("type") in setOf("List", "Grid", "Detail", "Form")) node else node.children().firstNotNullOfOrNull(::view)
@@ -100,5 +108,5 @@ internal object ExtensionDrafts {
                 Kind.EXTENSION, "extension", "draft ${extension.listing.title}", path)
         }
     }
-    fun delete(catalog: ExtensionCatalog, row: Command) = catalog.access.deleteDraft(row.payload.substringBefore('/'), row.payload.substringAfter('/'))
+    fun delete(catalog: ExtensionCatalog, row: Command) = catalog.access.setDraft(row.payload.substringBefore('/'), row.payload.substringAfter('/'), null)
 }

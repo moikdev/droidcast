@@ -75,6 +75,10 @@
     JSON.parse = text => { JSON.parse = parse; return parse(text, reviveDate); };
     try { return globalThis.__tinycast.start(...args); } finally { JSON.parse = parse; }
   };
+  // An update of the extension can give a field's name to another kind of field. Its old value is no value for it.
+  const isText = value => typeof value === "string";
+  const fits = (kind, value) => kind === "Checkbox" ? typeof value === "boolean" : kind === "DatePicker" ? value === null || value instanceof Date
+    : kind === "TagPicker" || kind === "FilePicker" ? Array.isArray(value) && value.every(isText) : isText(value);
   // Replaces only defaultValue, and stays the value reset() returns to. A value the extension controls
   // always wins. A draft fills a field once: a later screen may reuse the name for something else.
   // Extensions should fill in the draft themselves, but some only ask for it to be kept.
@@ -83,9 +87,9 @@
     if (Object.hasOwn(draftValues, props.id)) {
       const defaultValue = draftValues[props.id];
       delete draftValues[props.id];
-      return {defaultValue};
+      if (fits(kind, defaultValue)) return {defaultValue};
     }
-    return props.storeValue === true && Object.hasOwn(storedValues, props.id) ? {defaultValue: storedValues[props.id]} : {};
+    return props.storeValue === true && Object.hasOwn(storedValues, props.id) && fits(kind, storedValues[props.id]) ? {defaultValue: storedValues[props.id]} : {};
   }
   // The generated wrapper captures a React value. Android's native editor may
   // have received another edit before that asynchronous render is published.
