@@ -455,12 +455,19 @@ def timezones(screen, extension, command, name):
     for attempt in ('added', 'kept'):
         if attempt == 'kept':
             start(screen, extension, command)
+        wait_text(screen, 'Local time', 30)
         moment = datetime.datetime.fromtimestamp(device_ms(screen) / 1000, datetime.timezone.utc)
+        shown = []
+        for _ in range(4):  # On a phone the added zones are below the map.
+            texts = [text.replace('\u202f', ' ') for text in screen.texts()]
+            shown += zip(texts, texts[1:])
+            if all(any(label.startswith(title + ' (') and value.endswith('M') for label, value in shown) for title in zones.values()):
+                break
+            scroll(screen, 'extension-detail')
         for zone, title in zones.items():
             local = moment.astimezone(zoneinfo.ZoneInfo(zone))
-            wait_text(screen, title, 30)
             # The clock is read when the command starts, so the minute before is right too.
             times = [f'{value:%b} {value.day}, {value.year}, {value:%I:%M %p}'.replace(', 0', ', ') for value in (local, local - datetime.timedelta(minutes=1), local - datetime.timedelta(minutes=2))]
-            check(any(value in text.replace('\u202f', ' ') for text in screen.texts() for value in times), f'{title} is not {times[0]}: {screen.texts()}')
+            check(any(label.startswith(title + ' (') and value in times for label, value in shown), f'{title} is not {times[0]}: {shown}')
         screen.shot(name)
     return {'status': WORKING, 'observed': 'Both times are right and kept after the app was stopped'}
