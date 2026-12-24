@@ -27,6 +27,8 @@ class ColorValueTest {
         assertColor("oklch(0.627955 64.42% 29.2338deg / 0.5)", 1.0, 0.0, 0.0, .5)
         assertColor("oklch(50% -0.1 20)", 99 / 255.0, 99 / 255.0, 99 / 255.0)
         assertColor("rgb(999, -5, 0)", 1.0, 0.0, 0.0)
+        for (black in listOf("oklch(0% 0.4 30)", "oklch(-10% 0.3 30)")) assertColor(black, 0.0, 0.0, 0.0)
+        for (white in listOf("oklch(100% 0.4 30)", "oklch(68 0.21 33.7)")) assertColor(white, 1.0, 1.0, 1.0)
         assertColor("rgb(255,\n87,\n51)", 1.0, 87 / 255.0, 51 / 255.0)
     }
     @Test fun writesEveryNotation() {
