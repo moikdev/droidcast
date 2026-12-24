@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -81,6 +82,7 @@ private fun ActionList(ready: MenuSearchState.Ready, activate: (MenuAction) -> U
     val rows = remember(ready, query.text) { MenuReader.search(ready.actions, query.text) }
     val list = rememberLazyListState()
     val focus = remember { FocusRequester() }
+    var searching by remember { mutableStateOf(false) }
     LaunchedEffect(ready) { withFrameNanos { runCatching { focus.requestFocus() } } }
     LaunchedEffect(rows, selected) {
         val layout = list.layoutInfo
@@ -94,7 +96,8 @@ private fun ActionList(ready: MenuSearchState.Ready, activate: (MenuAction) -> U
             KeyEvent.KEYCODE_ESCAPE -> { if (query.text.isEmpty()) close() else { query = TextFieldValue(""); selected = 0 }; true }
             KeyEvent.KEYCODE_DPAD_DOWN -> { selected = (selected + 1).coerceAtMost(rows.lastIndex.coerceAtLeast(0)); true }
             KeyEvent.KEYCODE_DPAD_UP -> { selected = (selected - 1).coerceAtLeast(0); true }
-            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> { if (key.repeatCount == 0) submit(); true }
+            // On Back or Clear, Enter belongs to that button. It must not press something in the other app.
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> if (searching) { if (key.repeatCount == 0) submit(); true } else false
             else -> false
         }
     }) {
@@ -102,7 +105,7 @@ private fun ActionList(ready: MenuSearchState.Ready, activate: (MenuAction) -> U
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
             BasicTextField(query, { if (it.text != query.text) selected = 0; query = it }, singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).focusRequester(focus).semantics { contentDescription = "Search actions in ${ready.app}" }.testTag("menu-search-field"),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).focusRequester(focus).onFocusChanged { searching = it.isFocused }.semantics { contentDescription = "Search actions in ${ready.app}" }.testTag("menu-search-field"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, showKeyboardOnFocus = !wide), keyboardActions = KeyboardActions(onGo = { submit() }),
                 decorationBox = { field ->

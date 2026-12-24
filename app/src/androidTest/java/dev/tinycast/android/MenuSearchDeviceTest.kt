@@ -195,6 +195,21 @@ class MenuSearchDeviceTest {
         assertMessage("$fixtureName is no longer in front")
     }
 
+    @Test fun enterOnTheBackButtonGoesBackAndPressesNothing() {
+        service(true); openFixture(); list()
+        compose.onNodeWithTag("menu-search-field").assertIsFocused()
+        device.pressKeyCode(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON); compose.waitForIdle()
+        compose.onNodeWithTag("inline-back").assertIsFocused()
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        compose.waitUntil(10_000) { compose.activity.store.dialog == null }
+        // Pressing something in the other app starts by moving the palette out of its way.
+        Thread.sleep(1500); compose.waitForIdle()
+        assertTrue("The palette stepped aside", compose.activity.window.decorView.hasWindowFocus())
+        compose.onNodeWithTag("search").assertIsDisplayed()
+        compose.runOnUiThread { compose.activity.finish() }
+        assertFixture("none")
+    }
+
     @Test fun saysWhenThereIsNothingToRead() {
         service(true); openFixture("empty"); run()
         assertMessage("No actions found in $fixtureName")

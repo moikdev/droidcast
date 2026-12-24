@@ -79,6 +79,9 @@ class MenuReaderTest {
         assertFalse(MenuReader.stillOffers(button("Go").apply { isVisible = false }, action))
         assertFalse(MenuReader.stillOffers(button("Go").apply { isClickable = false }, action))
         assertFalse(MenuReader.stillOffers(Fake("Go", isClickable = true, private = true), action))
+        assertFalse("A reused element that now says something else", MenuReader.stillOffers(button("Pay"), action))
+        val row = read(button(null, Fake("Network"))).found.single().first
+        assertTrue("Named by the text inside it", MenuReader.stillOffers(button(null), row))
         val custom = read(Fake("Mail", customActions = listOf(9 to "Archive"))).found.single().first
         assertTrue(MenuReader.stillOffers(Fake("Mail", customActions = listOf(9 to "Archive")), custom))
         assertFalse("Same number, different meaning", MenuReader.stillOffers(Fake("Mail", customActions = listOf(9 to "Delete")), custom))
@@ -100,6 +103,8 @@ class MenuReaderTest {
         assertFalse(read(button("Small")).truncated)
         val actions = read(Fake("Row", customActions = List(500) { 100 + it to "Action $it" }))
         assertEquals(MenuReader.MAX_CUSTOM, actions.found.size)
+        val crowded = read(*Array(1000) { Fake("Row $it", customActions = List(20) { 100 + it to "Action $it" }) })
+        assertEquals(MenuReader.MAX_ELEMENTS, crowded.found.size); assertTrue(crowded.truncated)
     }
 
     @Test fun cleansHostileLabels() {
