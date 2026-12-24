@@ -77,7 +77,7 @@
     <string name="settings_droidcast_app_actions">Droidcast App 操作</string>
     <string name="settings_on_in_android_accessibility_settings_search">已在 Android 无障碍设置中开启。“搜索 App 操作”也使用此服务。</string>
     <string name="settings_off_until_you_turn_this_service_on_in">已关闭。在 Android 无障碍设置中开启此服务之前，Droidcast 只会拷贝。</string>
-    <string name="settings_while_this_is_on_droidcast_notes_which">开启后，Droidcast 打开时会记下位于最前面的窗口和 App。你做出选择后，它会在关闭后检查该窗口的所选栏。它绝不会粘贴到密码栏，也不会存储、记录或发送该 App 的任何内容。</string>
+    <string name="settings_while_this_is_on_droidcast_notes_which">开启后，Droidcast 打开时会记下位于最前面的窗口和 App。你做出选择后，它会在关闭后检查该窗口的所选栏。它不会粘贴到标记为密码的栏，也不会存储、记录或发送该 App 的任何内容。</string>
     <string name="settings_unavailable_command">不可用的命令</string>
     <string name="settings_show_or_hide_droidcast">显示或隐藏 Droidcast</string>
     <string name="settings_global_palette_shortcut">启动器全局快捷键</string>

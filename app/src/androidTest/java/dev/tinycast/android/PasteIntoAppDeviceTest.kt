@@ -1,5 +1,7 @@
 package dev.tinycast.android
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Build
 import android.view.KeyEvent
@@ -143,6 +145,17 @@ class PasteIntoAppDeviceTest : PasteDeviceTestBase() {
         // Window -1 never comes back, so the wait is still running when the service goes away.
         onMain { PasteIntoApp.start(context, -1) }
         service(false); Thread.sleep(2500)
+        assertField(0, "Message")
+    }
+
+    @Test fun anAppThatAnswersTooLateGetsNoPasteAfterTheMessage() {
+        openFixture("plain")
+        val window = checkNotNull(onMain { PasteIntoApp.windowInFront(context) })
+        onMain { context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("test", "PASTED")) }
+        shell("am broadcast -a dev.tinycast.android.test.CHANGE_PASTE --es to stall"); Thread.sleep(500)
+        onMain { PasteIntoApp.start(context, window) }
+        assertNotice(PasteResult.NO_ANSWER)
+        Thread.sleep(2500)
         assertField(0, "Message")
     }
 

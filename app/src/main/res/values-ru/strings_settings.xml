@@ -77,7 +77,7 @@
     <string name="settings_droidcast_app_actions">Действия Droidcast в приложениях</string>
     <string name="settings_on_in_android_accessibility_settings_search">Включено в специальных возможностях Android. «Поиск действий приложения» тоже использует эту службу.</string>
     <string name="settings_off_until_you_turn_this_service_on_in">Выключено. Пока эта служба не включена в специальных возможностях Android, Droidcast только копирует.</string>
-    <string name="settings_while_this_is_on_droidcast_notes_which">Пока это включено, Droidcast при открытии запоминает окно и приложение на переднем плане. После вашего выбора он проверяет выбранное поле этого окна, когда Droidcast закрыт. Он никогда не вставляет в поля паролей. Он ничего не сохраняет, не записывает и не отправляет из приложения.</string>
+    <string name="settings_while_this_is_on_droidcast_notes_which">Пока это включено, Droidcast при открытии запоминает окно и приложение на переднем плане. После вашего выбора он проверяет выбранное поле этого окна, когда Droidcast закрыт. Он не вставляет в поля, помеченные как пароль. Он ничего не сохраняет, не записывает и не отправляет из приложения.</string>
     <string name="settings_unavailable_command">Недоступная команда</string>
     <string name="settings_show_or_hide_droidcast">Показать или скрыть Droidcast</string>
     <string name="settings_global_palette_shortcut">Глобальное сочетание лаунчера</string>
