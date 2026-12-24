@@ -108,6 +108,32 @@ class ExtensionViewsDeviceTest {
         compose.onNodeWithTag("extension-list").performScrollToNode(hasTestTag("extension-row-6"))
         inRow(6, hasText("Number and emoji")).onFirst().assertExists(); assertTrue(iconPixels(6).count { it == 0xffffffff.toInt() } > 10)
     }
+    @Test fun theDarkFileIsNotUsedInLightMode() {
+        val before = Appearance.mode
+        try {
+            compose.runOnUiThread { Appearance.mode = AppearanceMode.LIGHT }
+            open("rows")
+            compose.waitUntil("the plain file", 10_000) { centre(iconPixels(2)) == 0xffffffff.toInt() }
+            Thread.sleep(1_500); assertEquals(0xffffffff.toInt(), centre(iconPixels(2)))
+            compose.runOnUiThread { Appearance.mode = AppearanceMode.DARK }
+            compose.waitUntil("the @dark file after the switch", 10_000) { centre(iconPixels(2)) == 0xffa855f7.toInt() }
+        } finally { compose.runOnUiThread { Appearance.mode = before } }
+    }
+    @Test fun lateRowsLeaveTheMenuOnItsRowAndAMissingRowClosesIt() {
+        open("late"); clearClipboard()
+        // A tap just after a view opens or a menu closes is sometimes lost, so it is repeated.
+        fun menu() = compose.waitUntil(10_000) { if (!shown("inline-menu")) compose.onNodeWithTag("extension-actions").performClick(); compose.waitForIdle(); shown("inline-menu") }
+        inRow(0, hasContentDescription("Favourite")).onFirst().assertExists(); inRow(0, hasContentDescription("42, Votes")).onFirst().assertExists()
+        key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON); menu()
+        compose.waitUntil(10_000) { root().nodes("List.Item").size == 4 }; compose.waitForIdle()
+        compose.onNodeWithTag("extension-row-2").assertIsSelected()
+        compose.onNodeWithTag("inline-menu-heading").assertTextEquals("Two")
+        compose.onNodeWithTag("extension-action-0").performClick(); copied("late:Two")
+        menu(); compose.onNodeWithTag("extension-action-2").performClick(); compose.waitForIdle(); menu()
+        compose.waitUntil(10_000) { root().nodes("List.Item").size == 3 }; compose.waitForIdle()
+        compose.onNodeWithTag("inline-menu").assertDoesNotExist()
+        compose.onNodeWithTag("extension-row-2").assertIsSelected() // The next row takes the place, but nothing ran on it.
+    }
     @Test fun nextPagesLoadWhileScrollingAndKeysKeepTheSelectionVisible() {
         open("rows")
         repeat(30) { key(KeyEvent.KEYCODE_DPAD_DOWN) }
