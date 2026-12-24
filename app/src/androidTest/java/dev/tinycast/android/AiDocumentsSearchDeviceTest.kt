@@ -104,7 +104,7 @@ class AiDocumentsSearchDeviceTest {
 
         replies += { it.write("HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{\"error\":{\"message\":\"no files\"}}".toByteArray()) }
         val pdf = ai.files.single().pdf!!
-        send("What does it say?"); shows("ai-note", "This model may not accept PDF files.")
+        send("What does it say?"); shows("ai-note", "This model may not accept PDF files. Start a new chat with another model, or send the message without them.")
         assertEquals("The name stays, for the saved chat", listOf("3-pages.pdf"), ai.chat.messages[0].fileNames)
         fun check(body: JSONObject) {
             assertEquals("text", body.parts(0).getJSONObject(0).get("type"))
@@ -142,6 +142,9 @@ class AiDocumentsSearchDeviceTest {
         setUp(AiProvider.OPENROUTER, AiModel("a/b", "a/b", documents = true)); attach("2-pages.pdf"); assertEquals(1, ai.files.size)
         answer("Routed"); send("Go"); shows("ai-answer", "Routed")
         assertEquals("native", sent().second.getJSONArray("plugins").getJSONObject(0).getJSONObject("pdf").get("engine"))
+        // This chat has started, so a model chosen now would not reach it.
+        compose.onNodeWithTag("ai-new").performClick(); setUp(AiProvider.OPENROUTER, AiModel("a/b", "a/b", documents = false)); answer("Hi"); send("Hello"); shows("ai-answer", "Hi")
+        attach("2-pages.pdf"); shows("ai-problem", "a/b doesn't accept PDF files, and this chat keeps its model. Start a new chat with another one.")
     }
 
     // Web search
@@ -227,8 +230,12 @@ class AiDocumentsSearchDeviceTest {
         fun pick() { compose.onNodeWithTag("ai-preset").performScrollTo().performClick(); compose.onNodeWithTag(preset.id).performClick(); compose.waitForIdle() }
         pick(); toggle().assertIsSelected(); shows("ai-search-note", "OpenAI can send")
         toggle().performClick(); toggle().assertIsNotSelected()
+        // A new process must not turn the search on again.
+        fun next(): Ai = compose.runOnUiThread { Ai::class.java.getDeclaredConstructor(android.app.Application::class.java).apply { isAccessible = true }.newInstance(context.applicationContext) as Ai }
+        next().let { assertEquals("News", it.preset?.name); assertFalse(it.searching) }
         answer("Plain"); send("Hi"); shows("ai-answer", "Plain"); assertEquals("/v1/chat/completions", sent().first)
         compose.onNodeWithTag("ai-new").performClick(); pick()
+        next().let { assertEquals("News", it.preset?.name); assertTrue(it.searching) }
         replies += { it.say(words("Searched"), completed, end = false) }
         send("Again"); shows("ai-answer", "Searched"); assertEquals("Look it up.", sent().also { assertEquals("/v1/responses", it.first) }.second.get("instructions"))
         // A provider without search: the switch is hidden, and saving the preset keeps it.
