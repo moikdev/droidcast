@@ -61,6 +61,15 @@ class CalcFormsTest {
         silent("5/2 to 1/2")
     }
     /** Not upstream: Tinycast reads `today - 9am` with tomorrow's 9 AM once today's has passed. */
+    @Test fun aDayIsNotTheIslandNamedAfterIt() {
+        check("christmas at 5pm in tokyo" to "Saturday, 26 December at 2:00 AM", "easter 5pm in tokyo" to "Monday, 6 April at 2:00 AM", "easter sunday at 5pm in tokyo" to "Monday, 6 April at 2:00 AM", "easter monday 5pm in tokyo" to "Tuesday, 7 April at 2:00 AM",
+            "london christmas 5pm in tokyo" to "Saturday, 26 December at 2:00 AM", "5pm london christmas" to "Friday, 25 December at 5:00 PM", "5pm christmas island in tokyo" to "7:00 PM", "5pm in easter island" to "11:00 AM", "time in christmas" to "7:18 AM")
+        badges("christmas at 5pm in tokyo", "UTC", "Tokyo")
+        silent("christmas 5pm", "easter sunday 5pm", "5pm at christmas", "difference between christmas and easter")
+        // Everyday words name a place only beside a destination.
+        silent("7am wake", "5pm nice", "nice time to london"); check("5pm nice in london" to "4:00 PM", "5pm pt" to "12:00 AM (tomorrow)", "pt time to london" to "1:18 AM (tomorrow)")
+        check("today − 3 days" to "21 July", "time in tokyo − 2h" to "7:18 AM", "450 × 20 percent" to "90")
+    }
     @Test fun aClockInADifferenceIsTodaysOrOnItsOwnDay() {
         for (now in listOf("2026-07-24T00:18:00Z", "2026-07-24T12:00:00Z")) check(clock(now), "today - 9am" to "-9 hr", "9am - today" to "9 hr", "tomorrow - 9am" to "15 hr", "tomorrow - 9am to hours" to "15 hr",
             "jul 24 - jul 24 at 9am" to "-9 hr", "jul 24 at 9am - jul 24" to "9 hr", "today - friday at 9am" to "-9 hr", "jan 5 - jan 4 at 9am" to "15 hr", "2026-07-25 - noon" to "12 hr", "today - 9/4" to "-42 days")
