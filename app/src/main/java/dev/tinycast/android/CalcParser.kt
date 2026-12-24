@@ -363,7 +363,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
         val numbers = mutableListOf<CalcToken.Number>()
         do {
             val end = end(CalcToken.Comma) ?: return null
-            (tokens.subList(at, end).singleOrNull() as? CalcToken.Number)?.let(numbers::add)
+            (tokens.subList(at, end).let { if (it.firstOrNull() == sign(CalcOp.SUBTRACT)) it.drop(1) else it }.singleOrNull() as? CalcToken.Number)?.let(numbers::add)
             values += scope(end)?.takeIf { !it.isTruth }?.let(::cancelled) ?: return null
             at = end + 1
         } while (tokens[at - 1] == CalcToken.Comma)
