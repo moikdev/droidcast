@@ -98,4 +98,22 @@ class LanguagesDeviceTest {
         compose.onNodeWithTag("result-system:bluetooth").assertTextContains("Bluetooth-Einstellungen")
         assertEquals(before, ids() to backup())
     }
+
+    /** A note under a saved reply holds the text's name, not its words. Notes from before that are shown as they are. */
+    @Test fun aNoteUnderASavedReplyFollowsTheLanguage() {
+        val name = "ai-language-test.db"; context.deleteDatabase(name)
+        val chats = AiChatStore(context, name)
+        try {
+            choose(AppLanguage.GERMAN)
+            val note = KeptText(R.string.ai_stopped) + KeptText.count(R.plurals.ai_rate_limit_reached_try_again_in_seconds, 1) + KeptText.raw("Bad key")
+            val messages = listOf(note, KeptText.raw("Written in English long ago.")).map { AiSavedMessage(false, "Hi", AiMessageState.STOPPED, it) }
+            chats.put(AiSavedChat("a", "Hello", 5), 0, messages, null)
+            listOf(AppLanguage.JAPANESE, null).forEach { language ->
+                choose(language)
+                val expected = listOf(tr(R.string.ai_stopped), trCount(R.plurals.ai_rate_limit_reached_try_again_in_seconds, 1), "Bad key").joinToString("\n")
+                assertEquals(listOf(expected, "Written in English long ago."), chats.messages("a").map { it.note!!.text })
+            }
+            assertEquals("Stopped.\nRate limit reached. Try again in 1 second.\nBad key", chats.messages("a").first().note!!.text)
+        } finally { chats.close(); context.deleteDatabase(name) }
+    }
 }

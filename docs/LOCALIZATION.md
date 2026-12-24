@@ -2,7 +2,7 @@
 
 Droidcast ships the languages Tinycast ships: English, German, Spanish, French, Japanese, Korean, Portuguese, Russian and Simplified Chinese. It follows the system, or the choice in **Settings > General > Language**. If the system uses none of these, Droidcast shows English.
 
-The launcher, the built-in commands and the main Settings pages are translated. [Still in English](#still-in-english) lists the rest.
+The launcher, the built-in commands, the main Settings pages, AI, MCP servers, dictation, the dictionary and app action search are translated. [Still in English](#still-in-english) lists the rest.
 
 ## How it works
 
@@ -38,6 +38,9 @@ On Android 13 and later the system stores the choice, so Droidcast's setting and
    | `"$n clip${if (n == 1) "" else "s"}"` | `trCount(n, "$n clip", "$n clips")` |
    | `enum class Kind(val label: String) { NOTE("Note") }` | `enum class Kind(@StringRes private val title: Int) { NOTE(R.string("Note")); val label get() = tr(title) }` |
    | `Command("new-note", "New note", "Write a note", icon = "note")` | `builtIn("new-note", R.string("New note"), R.string("Write a note"), icon = "note")` |
+
+   | `throw AiFailure("Couldn't reach $host.")` | `throw AiFailure("Couldn't reach $host.")`, no change: the tool finds it |
+   | a note that is stored or shown later: `note = "Stopped."` | `note = KeptText("Stopped.")`, `KeptText.count(n, "$n call", "$n calls")` |
 
    Inside `trCount`, use the same expression in the text as for the count. A second argument to `tr` chooses the name: `tr("Show", "show_heading")`.
 3. Run `python3 scripts/localize.py extract <slice> <files>`. It writes the English resources and turns the marks into `tr(R.string.<slice>_…, …)`. Read the diff.
@@ -84,6 +87,7 @@ It cannot find text that is still written in Kotlin. `python3 scripts/localize.p
 **Writing code:**
 
 - Call `tr` where the text is drawn or sent. Never keep the result in a `val` of a file, an object, an enum constant or `remember` without `Languages.shown` as a key. It would stay in the old language.
+- For a text that is made now and read later, such as a failure, a status in a singleton or a note in a database, use [`KeptText`](../app/src/main/java/dev/tinycast/android/KeptText.kt). It holds the text's ID and values, so `text` follows the language and `english` gives a model or an extension's code the English words. `encode` stores it by name: if you rename such a text, notes that people have saved show the stored English words.
 - One sentence is one text. Never join parts, and never put a translated noun into another text ("Search for $noun"): other languages change the sentence around it. Write the whole sentences instead, as `MenuList` does.
 - Never compare against a shown text. Compare an ID.
 - A number of things is a plural, also when English looks the same.
@@ -121,13 +125,13 @@ The number is what `localize.py left` counts. It is a guess: it includes identif
 | Slice | About | Files |
 | --- | ---: | --- |
 | `calculator` | 303 | Calculator history and labels, currencies, emoji. Units and answers stay as they are, so much of `Calc…` needs nothing. Files: `EmojiUi`, `CalculatorHistoryUi`, `CalcUnits`, `CalcDates`, `CalcFacts`, `Currencies`, `CalcFormat`, `CalcZones`, `EmojiCatalog`, `EmojiSelectionActivity`, `CalculatorHistory`, `EmojiKeywordEditor`, `ExchangeRates`, `EmojiStore`, `CalcEngine`, `ColorValue`, `CalcForms` |
-| `ai` | 358 | AI chat, prompts and Edit with AI. Leave everything that goes to a model. Files: `AiUi`, `AiLibraryUi`, `TextActions`, `AiProvider`, `Ai`, `AiLibrary`, `ReviewedTextUi`, `AiStorage`, `AiFiles`, `AiSearch`, `AiDocuments`, `AiClient`, `ReviewedTextInput`, `ReviewedTextFlow`, `AiResponses` |
-| `mcp` | 324 | MCP servers, dictation, dictionary, menu search. Leave protocol errors that only a server receives. Files: `McpUi`, `McpClient`, `DictationUi`, `Dictionary`, `MenuSearchService`, `MenuSearchUi`, `Mcp`, `Dictation`, `McpOAuth`, `McpSessions`, `DictionaryFile`, `McpStorage`, `MenuReader` |
 | `custom` | 386 | Custom commands, snippets, quicklinks, shortcuts on the Home screen, updates. Files: `CustomCommandUi`, `CustomCommands`, `Snippets`, `AppUpdates`, `UpdateUi`, `QuicklinkEditor`, `AndroidShortcuts`, `UpdatePolicy`, `UpdateSource`, `Quicklinks`, `QuicklinkArguments`, `QuicklinkTargets`, `TemplateEngine` |
 | `backup` | 319 | Backup, import from other apps, settings file. Keys and stored titles stay English. Files: `ForeignImport`, `Backup`, `SettingsFileUi`, `BackupUi`, `SettingsFile`, `SettingsFileSchema`, `SettingsFileFormat`, `ForeignImportUi`, `AppleArchive`, `RaycastContainer`, `SettingsFilePlan`, `Lzfse` |
 | `files` | 297 | Notes, clips, folder search, file previews. Files: `FolderSearch`, `NoteTrash`, `NoteTransfer`, `ClipUi`, `NoteFormatBar`, `NoteUi`, `FilePreviewUi`, `FileRulesUi`, `NoteFind`, `ClipImages`, `FilePreview`, `FileSearchRules`, `NoteDrafts`, `FileMedia`, `FileTextIndex`, `FolderSearchUi`, `RecentDocumentQueries`, `NoteField`, `RecentDocumentGrants`, `NoteTitles`, `FolderGrantTransaction` |
 | `widgets` | 336 | Widgets, weather, calendar, camera, now playing, volume dialog. Files: `CalendarUi`, `WidgetSettings`, `Weather`, `WidgetSources`, `CameraUi`, `Widgets`, `SystemActionsUi`, `CalendarModel`, `WidgetCards`, `NowPlaying`, `Camera`, `CalendarStore` |
 | `extensions` | 665 | Everything around an extension: store, permissions, loading, forms, sign-in. The count is large because errors that extension code reads and evidence for tests are in it; both stay English. Files: the `extensions` package: `ExtensionUi`, `ExtensionRuntime`, `ExtensionWorkflowEvidence`, `ExtensionCommandLaunch`, `ExtensionWebSocket`, `ExtensionWorkflowUi`, `ExtensionFormFileUi`, `ExtensionCatalog`, `ExtensionFormFileImport`, `ExtensionAi`, `ExtensionSignIn`, `ExtensionDetailUi`, `ExtensionFormDateUi`, `ExtensionHostApis`, `ExtensionPasteCopy`, `ExtensionSvgPolicy`, `ExtensionFormDocuments`, `ExtensionGridUi`, `ExtensionHttp`, `ExtensionFiles`, `ExtensionPrompts`, `ExtensionEngineUi`, `ExtensionFormTagUi`, `ExtensionActions` and smaller ones |
+
+What `left` still counts in the AI and MCP files is prompts, words for a model, protocol errors, the names of providers and identifiers.
 
 These files keep English words on purpose: `CalcWords`, `CalcParser` and `CalcTokens` hold what the calculator reads. What `left` still counts in `PaletteUi`, `PaletteStore`, `PaletteMenus`, `PaletteDialogs`, `SettingsUi`, `Shortcuts` and `MainActivity` is identifiers, key names and product names.
 
