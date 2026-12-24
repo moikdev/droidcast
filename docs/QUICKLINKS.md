@@ -68,7 +68,7 @@ tel:{argument name="Number"}
 
 ## Which links open
 
-The scheme (the part before `:`) must be typed in the link. A value can never choose it, even with `| raw`.
+The scheme (the part before `:`) must be typed in the link and can be up to 255 characters. A value can never choose it, even with `| raw`.
 
 | Link | Result |
 | --- | --- |
