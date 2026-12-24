@@ -176,7 +176,7 @@ internal object CalcUnitExpression {
         }
 
         fun factor(): CalcUnit? {
-            val unit = if (op == CalcOp.OPEN) { at++; product()?.takeIf { op == CalcOp.CLOSE } } else CalcUnits.byName[tokens.getOrNull(at).name]
+            val unit = if (op == CalcOp.OPEN) { at++; product()?.takeIf { op == CalcOp.CLOSE } } else if (CalcMath.isCall(tokens, at)) null else CalcUnits.byName[tokens.getOrNull(at).name]
             at++
             if (unit == null || op != CalcOp.POWER) return unit
             at++
@@ -209,15 +209,15 @@ internal object CalcMixedUnits {
         // Workdays have no days and weeks.
         if (!total.isFinite() || CalcUnits.convert(amount, from, larger) == null || CalcUnits.convert(1.0, larger, smaller) == null) return null
         // To the second, so that 90 minutes in days and hours are 1.5 hours and not 2.
-        if (from.kind == UnitKind.TIME) total = minOf(1.0, smaller.factor).let { step -> Math.rint(total * smaller.factor / step) * step / smaller.factor }
+        if (from.kind == UnitKind.TIME) total = minOf(1.0, smaller.factor).let { step -> (Math.rint(total * smaller.factor / step) * step / smaller.factor).takeIf { it > 0 } ?: total }
         var whole = kotlin.math.floor(total / ratio)
         var rest = total - whole * ratio
-        if (rest < ratio * 1e-10) rest = 0.0
+        if (whole > 0 && rest < ratio * 1e-10) rest = 0.0
         // Writing the rest with ten digits can round it up to a whole larger unit: 11.9999999999 in is a foot.
         if (CalcFormat.copy(rest).toDouble() >= ratio) { whole++; rest = 0.0 }
         val parts = listOfNotNull(if (whole > 0) "${CalcFormat.display(whole)} ${larger.symbol}" else null,
             if (rest > 0 || whole == 0.0) "${CalcFormat.display(rest)} ${smaller.symbol}" else null)
-        return (if (amount < 0 && total > 0) "-" else "") + parts.joinToString(" ")
+        return (if (amount < 0 && (whole > 0 || rest > 0)) "-" else "") + parts.joinToString(" ")
     }
 }
 

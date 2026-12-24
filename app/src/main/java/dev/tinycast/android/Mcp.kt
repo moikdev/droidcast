@@ -118,12 +118,13 @@ internal object McpTrustPolicy {
 }
 
 internal object McpMentions {
-    private val leading = Regex("""^@([a-z0-9][a-z0-9-]{0,23})(?:\s+([\s\S]*))?$""")
+    // Keyboards often capitalize a first word.
+    private val leading = Regex("""^@([a-z0-9][a-z0-9-]{0,23})(?:\s+([\s\S]*))?$""", RegexOption.IGNORE_CASE)
 
     /** Strips a leading `@slug` only when it matches a configured enabled server handle. */
     fun parse(text: String, knownSlugs: Set<String>): McpMentionResult {
         val match = leading.matchEntire(text.trim()) ?: return McpMentionResult(null, text)
-        val slug = match.groupValues[1]
+        val slug = match.groupValues[1].lowercase(Locale.ROOT)
         if (slug !in knownSlugs) return McpMentionResult(null, text)
         return McpMentionResult(slug, match.groupValues[2].trim())
     }
@@ -213,8 +214,11 @@ internal object McpProtocol {
         JSONObject().put("jsonrpc", "2.0").put("id", id).put("method", "tools/call")
             .put("params", JSONObject().put("name", toolName).put("arguments", arguments(argumentsJson))).toString()
 
+    /** Variation selectors, fillers and joiners that Unicode counts as letters or marks but that draw nothing. */
+    private val blank = listOf(0x34F..0x34F, 0x115F..0x1160, 0x17B4..0x17B5, 0x180B..0x180F, 0x2800..0x2800, 0x3164..0x3164, 0xFE00..0xFE0F, 0xFFA0..0xFFA0, 0xE0000..0xE0FFF)
+
     /** Characters that show nothing or reorder the text around them, so they could make a call look like a different one. */
-    private fun hidden(char: Int) = Character.isISOControl(char) ||
+    private fun hidden(char: Int) = Character.isISOControl(char) || blank.any { char in it } ||
         Character.getType(char).toByte() in setOf(Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR)
 
     /** The arguments exactly as they are sent, with hidden characters written out. */
@@ -279,7 +283,8 @@ internal object McpProtocol {
         return String(bytes, 0, end, Charsets.UTF_8) + marker
     }
 
-    fun errorMessage(error: JSONObject): String =
-        (error.opt("message") as? String)?.trim()?.take(MAX_ERROR_TEXT)?.ifEmpty { null }
+    /** [clean] sees the text before it is cut. */
+    fun errorMessage(error: JSONObject, clean: (String) -> String = { it }): String =
+        (error.opt("message") as? String)?.let(clean)?.trim()?.take(MAX_ERROR_TEXT)?.ifEmpty { null }
             ?: "MCP error (${error.optInt("code", -1)})."
 }
