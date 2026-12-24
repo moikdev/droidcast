@@ -688,6 +688,15 @@ class InlinePaletteDeviceTest {
             compose.onNodeWithTag("editor-title").assertTextContains("Draft for $id")
             compose.waitUntil(5000) { !imeVisible() }
 
+            // A keyboard opened again gets the next press too, so writing on does not cost the draft.
+            compose.activityRule.scenario.onActivity {
+                androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            compose.waitUntil(10000) { imeVisible() }
+            deliverBack()
+            compose.onNodeWithTag("editor-title").assertTextContains("Draft for $id")
+            compose.waitUntil(5000) { !imeVisible() }
+
             deliverBack()
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
 
