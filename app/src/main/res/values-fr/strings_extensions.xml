@@ -9,7 +9,7 @@
     <string name="extensions_the_ai_settings_changed_run_this_command">Les réglages IA ont changé. Exécutez à nouveau cette commande.</string>
     <string name="extensions_no_ai_provider_is_set_up_choose_set_up_ai_in">Aucun fournisseur d’IA n’est configuré. Choisissez « Configurer l’IA » dans Droidcast.</string>
     <string name="extensions_let_use_your_ai">Autoriser %1$s à utiliser votre IA ?</string>
-    <string name="extensions_wants_to_send_text_to_with_the_key_from_your">%1$s souhaite envoyer du texte à %2$s avec la clé de vos réglages IA. Ce texte peut contenir ce que vous saisissez ou sélectionnez ici, et chaque requête peut être payante. L’extension ne voit ni votre clé ni vos discussions. Vous pouvez revenir sur ce choix dans le Raycast Store, sous « Installées ».</string>
+    <string name="extensions_wants_to_send_text_to_with_the_key_from_your">%1$s souhaite envoyer du texte à %2$s avec la clé de vos réglages IA. Ce texte peut contenir ce que vous saisissez ou sélectionnez ici, et chaque requête peut être payante. L’extension ne voit ni votre clé ni vos conversations. Vous pouvez revenir sur ce choix dans le Raycast Store, sous « Installées ».</string>
     <string name="extensions_allow">Autoriser</string>
     <string name="extensions_the_provider_sent_an_empty_reply">Le fournisseur a envoyé une réponse vide.</string>
     <string name="extensions_you_chose_not_to_let_this_extension_use_ai">Vous avez choisi de ne pas autoriser cette extension à utiliser l’IA</string>

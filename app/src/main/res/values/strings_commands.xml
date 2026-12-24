@@ -235,6 +235,9 @@
     <string name="commands_this_device_cant_uninstall_apps_from_here">This device can’t uninstall apps from here.</string>
     <string name="commands_opening_two_apps_side_by_side_needs_android">Opening two apps side by side needs Android 12L or later on a device with split screen.</string>
     <string name="commands_open_beside">Open beside %1$s</string>
+    <string name="commands_opening_side_by_side">Opening side by side…</string>
+    <string name="commands_one_of_these_apps_could_not_be_opened">One of these apps could not be opened.</string>
+    <string name="commands_split_screen_did_not_open_so_each_app">Split screen did not open, so each app opened on its own.</string>
     <string name="commands_no_other_apps_to_choose">No other apps to choose.</string>
     <string name="commands_turn_on_or_unlock_this_profile_first">Turn on or unlock this profile first.</string>
     <string name="commands_recently_used">Recently used</string>

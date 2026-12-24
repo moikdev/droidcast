@@ -87,7 +87,7 @@ internal object AiLibraryCodec {
         return AiModelUse(AiModel(id, id, maxOutput.takeIf { it > 0 }, efforts, images, value.opt("documents") as? Boolean), effort)
     }
     private fun keys(value: JSONObject, allowed: Set<String>, optional: String? = null) = require(value.keys().asSequence().toSet().let { if (optional == null) it else it - optional } == allowed) { tr(R.string.ai_unexpected_or_missing_ai_fields) }
-    private fun string(value: JSONObject, key: String): String = value.get(key) as? String ?: throw IllegalArgumentException("Invalid $key")
+    private fun string(value: JSONObject, key: String): String = value.get(key) as? String ?: throw IllegalArgumentException(tr(R.string.ai_unexpected_or_missing_ai_fields))
 }
 
 internal object AiEffort {

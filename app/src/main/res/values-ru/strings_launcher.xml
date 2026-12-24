@@ -241,7 +241,7 @@
     <string name="launcher_android_can_tell_droidcast_when_you_last">Android может сообщать Droidcast, когда вы последний раз открывали каждое приложение. Чтобы увидеть список, дайте Droidcast доступ к истории использования.</string>
     <string name="launcher_droidcast_reads_it_only_when_you_open_that">Droidcast читает эти данные, только когда вы открываете список или выбираете приложение, чтобы открыть его рядом с другим (недавние идут первыми). Данные не сохраняются и никуда не отправляются. Доступ можно отключить в настройках Android в любой момент.</string>
     <string name="launcher_the_list_shows_recent_use_android_does_not">Список показывает недавнее использование. Android не сообщает приложениям, что запущено сейчас.</string>
-    <string name="launcher_if_the_switch_is_blocked_open_droidcast_app">Если переключатель заблокирован, откройте сведения о приложении Droidcast, выберите меню вверху и «Разрешить ограниченные настройки».</string>
+    <string name="launcher_if_the_switch_is_blocked_open_droidcast_app">Если переключатель заблокирован, откройте сведения о приложении Droidcast, выберите меню вверху и «Разрешить доступ к настройкам».</string>
     <string name="launcher_android_shares_an_apps_shortcuts_only_with">Android передаёт ярлыки приложений только главному экрану и выбранному цифровому помощнику.</string>
     <string name="launcher_choose_droidcast_as_the_digital_assistant_to">Чтобы увидеть их здесь, выберите Droidcast цифровым помощником. Жест помощника тоже будет открывать Droidcast вместо текущего помощника.</string>
     <string name="launcher_usage_access_is_off">Доступ к истории использования выключен</string>
@@ -257,4 +257,5 @@
     <string name="launcher_use_a_name_of_up_to_512_characters">Используйте название не длиннее 512 символов</string>
     <string name="launcher_add_the_text_you_want_to_keep">Добавьте текст, который хотите сохранить</string>
     <string name="launcher_this_clip_is_too_long_use_up_to_characters">Клип слишком длинный. Допустимая длина в символах: %1$s.</string>
+    <string name="launcher_droidcast_could_not_open_use_the_app_icon">Не удалось открыть Droidcast. Используйте значок приложения или плитку быстрых настроек.</string>
 </resources>

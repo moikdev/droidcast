@@ -235,6 +235,9 @@
     <string name="commands_this_device_cant_uninstall_apps_from_here">Устройство не позволяет удалять приложения отсюда.</string>
     <string name="commands_opening_two_apps_side_by_side_needs_android">Чтобы открыть два приложения рядом, нужен Android 12L или новее и разделение экрана.</string>
     <string name="commands_open_beside">Открыть рядом с %1$s</string>
+    <string name="commands_opening_side_by_side">Открываются рядом…</string>
+    <string name="commands_one_of_these_apps_could_not_be_opened">Не удалось открыть одно из этих приложений.</string>
+    <string name="commands_split_screen_did_not_open_so_each_app">Разделение экрана не включилось, поэтому каждое приложение открыто отдельно.</string>
     <string name="commands_no_other_apps_to_choose">Других приложений для выбора нет.</string>
     <string name="commands_turn_on_or_unlock_this_profile_first">Сначала включите или разблокируйте этот профиль.</string>
     <string name="commands_recently_used">Недавно использованные</string>
