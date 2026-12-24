@@ -235,6 +235,9 @@
     <string name="commands_this_device_cant_uninstall_apps_from_here">Cet appareil ne peut pas désinstaller d’apps d’ici.</string>
     <string name="commands_opening_two_apps_side_by_side_needs_android">Ouvrir deux apps côte à côte nécessite Android 12L ou version ultérieure et l’écran partagé.</string>
     <string name="commands_open_beside">Ouvrir à côté de %1$s</string>
+    <string name="commands_opening_side_by_side">Ouverture côte à côte…</string>
+    <string name="commands_one_of_these_apps_could_not_be_opened">Impossible d’ouvrir l’une de ces apps.</string>
+    <string name="commands_split_screen_did_not_open_so_each_app">L’écran partagé ne s’est pas ouvert. Chaque app s’est donc ouverte séparément.</string>
     <string name="commands_no_other_apps_to_choose">Aucune autre app à choisir.</string>
     <string name="commands_turn_on_or_unlock_this_profile_first">Activez ou déverrouillez d’abord ce profil.</string>
     <string name="commands_recently_used">Utilisées récemment</string>

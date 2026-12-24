@@ -214,7 +214,7 @@
     <string name="mcp_what_was_read_is_kept_in_memory_until_you">Прочитанное хранится в памяти, пока вы не закроете список, но не дольше 2 минут. Оно не сохраняется, не записывается в журнал, не попадает в резервные копии и не отправляется.</string>
     <string name="mcp_lock_screen_and_power_menu_use_the_same">«Заблокировать экран» и «Меню питания» используют ту же службу. Они лишь просят Android выполнить это одно действие и ничего не читают.</string>
     <string name="mcp_pasting_into_apps_uses_this_service_too_it">Вставка в приложения тоже использует эту службу. Для неё есть отдельный переключатель в настройках Droidcast, и она выключена, пока вы её не включите.</string>
-    <string name="mcp_in_android_settings_choose_droidcast_app">В настройках Android выберите «Действия Droidcast в приложениях» и включите службу. Там же её можно выключить в любой момент. Если переключатель заблокирован, откройте сведения о приложении Droidcast, выберите меню вверху, затем «Разрешить ограниченные настройки».</string>
+    <string name="mcp_in_android_settings_choose_droidcast_app">В настройках Android выберите «Действия Droidcast в приложениях» и включите службу. Там же её можно выключить в любой момент. Если переключатель заблокирован, откройте сведения о приложении Droidcast, выберите меню вверху, затем «Разрешить доступ к настройкам».</string>
     <string name="mcp_search_actions_in">Поиск действий в %1$s</string>
     <string name="mcp_search">Поиск в %1$s</string>
     <string name="mcp_no_matching_actions_in">В %1$s нет подходящих действий.</string>

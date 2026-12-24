@@ -34,7 +34,7 @@ private class PaletteAssistantSession(context: Context) : VoiceInteractionSessio
         try {
             startAssistantActivity(Intent(context, MainActivity::class.java).setAction(Intent.ACTION_ASSIST))
         } catch (_: Exception) {
-            android.widget.Toast.makeText(context, "Droidcast could not open. Use the app icon or Quick Settings tile.", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, tr(R.string.launcher_droidcast_could_not_open_use_the_app_icon), android.widget.Toast.LENGTH_SHORT).show()
         } finally { finish() }
     }
 }
