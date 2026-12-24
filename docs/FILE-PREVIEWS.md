@@ -18,7 +18,7 @@ Below it are Name, Where, Type, Size and Modified, as far as the storage app rep
 
 On the preview page: Up and Down scroll, Page Up and Page Down turn PDF pages, Enter opens the file, Escape goes back.
 
-Reads happen off the main thread, one selection at a time, for up to 10 seconds. Moving to another file cancels the read, and a late answer is dropped. Pictures and pages are decoded to at most 1,600 pixels a side. Images above 200 megapixels are refused. A storage app that can only stream a file gets a temporary private copy of up to 64 MB, deleted as soon as it is open. Damaged, moved, password-protected and no longer readable files each say so.
+Reads happen off the main thread, one selection at a time, for up to 10 seconds. Moving to another file cancels the read, and a late answer is dropped. Pictures and pages are decoded to at most 1,600 pixels a side. Images above 200 megapixels are refused, and so are smaller ones that could need more memory than Android has free (4 bytes a pixel). A storage app that can only stream a file gets a temporary private copy of up to 64 MB, deleted as soon as it is open. Damaged, moved, password-protected and no longer readable files each say so.
 
 Only files on Android's own device storage load by themselves beside the results. For other storage apps the pane asks first, because showing a file may download it.
 

@@ -1,6 +1,7 @@
 package dev.tinycast.android
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.content.Context
 import android.content.ContentResolver
 import android.content.pm.PackageManager
@@ -65,6 +66,9 @@ internal enum class FilePreviewKind {
 
 /** Reads one file at a time for its preview. Every read is bounded, off the main thread and cancelled with its caller. */
 internal class FilePreviews(private val context: Context, private val resolver: ContentResolver = context.contentResolver, timeout: Long = 10_000,
+                            private val memoryLeft: () -> Long = {
+                                ActivityManager.MemoryInfo().also(context.getSystemService(ActivityManager::class.java)::getMemoryInfo).let { it.availMem - it.threshold }
+                            },
                             private val canRead: (Uri) -> Boolean = {
                                 context.checkUriPermission(it, Process.myPid(), Process.myUid(), android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED
                             }) {
@@ -153,7 +157,9 @@ internal class FilePreviews(private val context: Context, private val resolver: 
         BitmapFactory.decodeFileDescriptor(file.fileDescriptor, null, options)
         val damaged = "This image can't be shown. It may be damaged, or Android can't read its format."
         if (options.outWidth <= 0 || options.outHeight <= 0) throw FilePreviewFailure(damaged)
-        if (options.outWidth.toLong() * options.outHeight > MAX_PIXELS) throw FilePreviewFailure("This image is too large to preview.")
+        val pixels = options.outWidth.toLong() * options.outHeight
+        // Interlaced and progressive files can be held whole, at 4 bytes a pixel, however small the result and the file are.
+        if (pixels > MAX_PIXELS || pixels * 4 > memoryLeft()) throw FilePreviewFailure("This image is too large to preview.")
         val format = options.outMimeType
         options.inSampleSize = sampleSize(options.outWidth, options.outHeight)
         options.inJustDecodeBounds = false

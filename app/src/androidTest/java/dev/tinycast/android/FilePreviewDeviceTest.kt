@@ -82,9 +82,9 @@ class FilePreviewDeviceTest {
         if (turned) ExifInterface(file.path).apply { setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_ROTATE_90.toString()); saveAttributes() }
         return file.readBytes()
     }
-    private fun pdf(pages: Int): ByteArray {
+    private fun pdf(pages: Int, width: Int = 300, height: Int = 400): ByteArray {
         val document = PdfDocument()
-        for (number in 1..pages) document.startPage(PdfDocument.PageInfo.Builder(300, 400, number).create()).also {
+        for (number in 1..pages) document.startPage(PdfDocument.PageInfo.Builder(width, height, number).create()).also {
             it.canvas.drawText("Page number $number", 40f, 80f, Paint().apply { textSize = 24f })
             document.finishPage(it)
         }
@@ -184,6 +184,14 @@ class FilePreviewDeviceTest {
         } finally { storage.release.countDown() }
     }
 
+    @Test fun aPictureThatNeedsMoreMemoryThanIsFreeIsRefused() {
+        val storage = Storage().apply { put("photo.jpg", "image/jpeg", jpeg()) }
+        fun previews(free: Long) = FilePreviews(context, ContentResolver.wrap(storage), memoryLeft = { free }) { true }
+        val needed = 400 * 200 * 4L
+        assertEquals("This image is too large to preview.", previews(needed - 1).problem("photo.jpg").message)
+        assertTrue(previews(needed).load("photo.jpg") is FileContent.Picture)
+    }
+
     @Test fun streamedFilesAreCopiedWithinALimitAndLeaveNothingBehind() {
         val storage = Storage()
         storage.stream("streamed.pdf", "application/pdf", pdf(2), 1)
@@ -213,6 +221,22 @@ class FilePreviewDeviceTest {
         // The other worker is still free for the next selection.
         storage.put("next.txt", "text/plain", "next".toByteArray())
         assertEquals(listOf("next"), (previews.load("next.txt") as FileContent.Text).lines)
+    }
+
+    @Test fun aFileStillOpeningDoesNotStartAfterTheUserLeaves() {
+        val file = File(work, "tone.wav").apply { writeBytes(wav(20)) }
+        val scope = MainScope()
+        lateinit var player: FilePlayer
+        fun main(block: () -> Unit) = instrumentation.runOnMainSync(block)
+        try {
+            main { player = FilePlayer(context, Uri.fromFile(file), scope); player.toggle(); player.pause() }
+            repeat(20) { Thread.sleep(100); main { assertFalse(player.playing) } }
+            main { player.toggle() }
+            val deadline = System.currentTimeMillis() + 5000
+            var playing = false
+            while (!playing && System.currentTimeMillis() < deadline) { Thread.sleep(50); main { playing = player.playing } }
+            assertTrue("Play works again afterwards", playing)
+        } finally { main { player.release() }; scope.cancel() }
     }
 
     // The palette with a real folder
@@ -304,6 +328,12 @@ class FilePreviewDeviceTest {
         compose.onNodeWithTag("file-media-time", true).assertTextEquals("00:00 / 00:03")
         compose.onNodeWithTag("file-media-play").performScrollTo().performClick()
         compose.waitUntil(8000) { compose.onNodeWithTag("file-media-play").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription] == listOf("Pause") }
+        key(KeyEvent.KEYCODE_ESCAPE)
+
+        // A page this narrow would be hundreds of thousands of pixels tall at full width.
+        put("Trip/report.pdf", pdf(1, 3, 1600))
+        search("report"); act("Preview"); waitFor("file-preview-picture")
+        compose.onNodeWithTag("file-preview-picture", true).assertExists()
         key(KeyEvent.KEYCODE_ESCAPE)
 
         search("broken"); act("Preview"); waitFor("file-preview-problem")

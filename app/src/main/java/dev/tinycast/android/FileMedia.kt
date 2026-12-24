@@ -31,7 +31,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.*
 
 /** Opens the file only when the user presses Play, and lets go of it when the preview closes. */
-private class FilePlayer(private val context: Context, private val uri: Uri, private val scope: CoroutineScope) {
+internal class FilePlayer(private val context: Context, private val uri: Uri, private val scope: CoroutineScope) {
     var playing by mutableStateOf(false); private set
     var started by mutableStateOf(false); private set
     var failed by mutableStateOf(false); private set
@@ -67,7 +67,8 @@ private class FilePlayer(private val context: Context, private val uri: Uri, pri
         player?.start(); started = true; playing = true
     }
     fun pause() {
-        if (!playing) return
+        // A file still being opened would otherwise start by itself after the user has left.
+        if (!playing) { if (opening != null && !prepared) release(); return }
         playing = false
         player?.pause(); audio.abandonAudioFocusRequest(focus)
     }

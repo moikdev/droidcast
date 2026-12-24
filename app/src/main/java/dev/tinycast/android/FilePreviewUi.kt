@@ -127,8 +127,8 @@ private fun FileStage(state: FilePreviewState, command: Command, full: Boolean, 
         content is FileContent.Picture -> {
             val image = remember(content) { content.bitmap.asImageBitmap() }
             val label = if (content.pages > 0) "Page ${content.page + 1} of ${state.details?.name}" else "Preview of ${state.details?.name}"
-            // A page is read at full width; a photo is looked at whole.
-            val size = if (full && content.pages > 0) Modifier.fillMaxWidth().aspectRatio(image.width.toFloat() / image.height) else Modifier.fillMaxWidth().height(height)
+            // A page is read at full width; a photo is looked at whole. A page much taller than wide would be too tall to lay out, so it is shown smaller.
+            val size = if (full && content.pages > 0) Modifier.fillMaxWidth().aspectRatio((image.width.toFloat() / image.height).coerceAtLeast(.05f)) else Modifier.fillMaxWidth().height(height)
             if (full) FilePages(state, content)
             Box(frame, contentAlignment = Alignment.Center) { Image(image, label, contentScale = ContentScale.Fit, modifier = size.testTag("file-preview-picture")) }
             if (!full) FilePages(state, content)
