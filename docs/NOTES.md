@@ -63,9 +63,10 @@ Tinycast shows the find bar of macOS, which also has Replace.
 
 Tinycast moves a deleted note to the Mac's Trash. Android has no Trash for the data of an app, so Droidcast keeps deleted notes itself. The command **Recently deleted notes** lists them, newest first.
 
-- The text of a deleted note stays on this device for 30 days, and anyone who can open Droidcast can restore and read it. After that it is erased, the next time Droidcast starts or the list opens.
+- The text of a deleted note stays on this device for 30 days, and anyone who can open Droidcast can restore and read it. After that it is erased, the next time Droidcast starts or the list opens. The days go by the clock of the device. If the clock was ahead when a note was deleted and is then set back, its 30 days start again.
 - **Restore note** puts the note back with its pin, alias and keyboard shortcut. Links and home screen icons for the note work again. If something else uses the alias or the keyboard shortcut by then, the note comes back without it and Droidcast says so.
 - If the note is already back with other text, for example from a backup, the deleted one becomes a separate note.
+- A text that was too long to save comes back as an unsaved draft, with the reason under the text, as it was before.
 - **Erase now** and **Erase all** delete the file with the text. Droidcast keeps no other copy. The storage is not overwritten, so this is the same as deleting any file on Android.
 - Search, the Switch note list and backups leave deleted notes out.
 - Notes that a backup removes with Replace do not go to this list.
