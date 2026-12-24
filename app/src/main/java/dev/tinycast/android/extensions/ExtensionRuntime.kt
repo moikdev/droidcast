@@ -170,7 +170,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         // Calls made together share one question.
         val question = appsQuestion ?: scope.async {
             whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt(KeptText(R.string.extensions_share_your_app_list),
-                KeptText(R.string.extensions_wants_to_see_which_apps_are_on_this_device, extension.listing.title),
+                KeptText(R.string.extensions_wants_to_see_which_apps_are_on_this_device, shownName(extension.listing.title)),
                 KeptText(R.string.extensions_share_app_list), KeptText(R.string.extensions_dont_share), cautious = true)) }.also { if (it) catalog.access.allowApps(id) }
         }.also { appsQuestion = it; it.invokeOnCompletion { appsQuestion = null } }
         checkSaid(question.await()) { KeptText(R.string.extensions_you_chose_not_to_share_your_app_list_with) }

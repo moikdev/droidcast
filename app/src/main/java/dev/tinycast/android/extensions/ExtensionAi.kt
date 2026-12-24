@@ -16,7 +16,6 @@ import dev.tinycast.android.AiConfig
 import dev.tinycast.android.AiFailure
 import dev.tinycast.android.AiFormat
 import dev.tinycast.android.AiTurn
-import dev.tinycast.android.CommandLinkPolicy
 import dev.tinycast.android.KeptText
 import dev.tinycast.android.Languages
 import dev.tinycast.android.PaletteFooter
@@ -78,7 +77,7 @@ internal val AiConfig.receiver get() = if (URI(provider.address).host == endpoin
 
 /** The extension wrote its own [title], so characters in it that hide or reorder text are spelled out. */
 internal fun extensionAiQuestion(title: String, receiver: String): ExtensionPrompt {
-    val name = CommandLinkPolicy.visible(title.take(100))
+    val name = shownName(title)
     return ExtensionPrompt(KeptText(R.string.extensions_let_use_your_ai, name),
         KeptText(R.string.extensions_wants_to_send_text_to_with_the_key_from_your, name, receiver),
         KeptText(R.string.extensions_allow), KeptText(R.string.cancel), cautious = true)

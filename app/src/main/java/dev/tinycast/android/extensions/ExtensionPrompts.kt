@@ -38,6 +38,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
+/** A name as a question shows it. Characters that hide or reorder text are spelled out, so it cannot pass for something else. */
+internal fun shownName(name: String) = CommandLinkPolicy.visible(name.take(100))
+
 /**
  * One native question from the running command. [answer] is true only when the person picks [confirm].
  * The command chooses when a question appears, so a [cautious] one must not take an Enter or a tap meant for something else.
@@ -71,16 +74,16 @@ internal class ExtensionPrompt(private val titleSaid: KeptText, private val mess
                 primary?.opt("style") == "destructive")
         }
         /** `launchCommand` for another extension. */
-        fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt(KeptText(R.string.extensions_run, command.take(100)),
-            if (sendsData) KeptText(R.string.extensions_wants_to_run_this_command_from_it_also_sends, source.take(100), target.take(100))
-            else KeptText(R.string.extensions_wants_to_run_this_command_from, source.take(100), target.take(100)), KeptText(R.string.extensions_run_command), KeptText(R.string.cancel), cautious = true)
+        fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt(KeptText(R.string.extensions_run, shownName(command)),
+            if (sendsData) KeptText(R.string.extensions_wants_to_run_this_command_from_it_also_sends, shownName(source), shownName(target))
+            else KeptText(R.string.extensions_wants_to_run_this_command_from, shownName(source), shownName(target)), KeptText(R.string.extensions_run_command), KeptText(R.string.cancel), cautious = true)
         /** Drawing takes seconds once spelled-out characters make the text much longer than a paste can be. */
         private const val SHOWN_MAX = 80_000
         /** `Clipboard.paste` that does not follow from the person's own action. Null when [text] is too much to show whole. */
         fun paste(source: String, app: String, text: String): ExtensionPrompt? {
             val shown = CommandLinkPolicy.visible(text, lines = true)
-            return if (shown.length > SHOWN_MAX) null else ExtensionPrompt(KeptText(R.string.extensions_paste_into, CommandLinkPolicy.visible(app.take(100))),
-                KeptText(R.string.extensions_wants_to_paste_this_text, CommandLinkPolicy.visible(source.take(100))), KeptText(R.string.extensions_paste), KeptText(R.string.cancel), cautious = true, text = shown)
+            return if (shown.length > SHOWN_MAX) null else ExtensionPrompt(KeptText(R.string.extensions_paste_into, shownName(app)),
+                KeptText(R.string.extensions_wants_to_paste_this_text, shownName(source)), KeptText(R.string.extensions_paste), KeptText(R.string.cancel), cautious = true, text = shown)
         }
     }
 }
@@ -124,7 +127,7 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
                     Text(prompt.title, fontSize = 18.sp, lineHeight = 26.sp, color = PaletteTheme.ink, modifier = Modifier.semantics { heading() })
                     if (prompt.message.isNotEmpty()) Text(prompt.message, fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.secondary)
                     prompt.text?.let { Text(it, Modifier.fillMaxWidth().background(PaletteTheme.control, RoundedCornerShape(10.dp)).padding(12.dp).testTag("extension-prompt-text"), fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.ink) }
-                    Text(tr(R.string.extensions_from, extension), fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
+                    Text(tr(R.string.extensions_from, shownName(extension)), fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
                 }
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
