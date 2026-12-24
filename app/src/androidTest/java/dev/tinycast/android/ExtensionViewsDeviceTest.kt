@@ -135,6 +135,8 @@ class ExtensionViewsDeviceTest {
     @Test fun submenusShortcutsAndDatesRunTheirOwnActions() {
         open("rows"); clearClipboard()
         compose.onNodeWithTag("extension-actions").performClick()
+        // While the keyboard is still closing, the menu may be too short for its third row.
+        compose.waitUntil("the menu shows its third row", 5_000) { shown("extension-action-2") }
         compose.onNodeWithTag("extension-action-2").assertTextContains("Set priority…").performClick(); compose.waitForIdle()
         compose.onNodeWithTag("inline-menu-heading").assertTextEquals("Set priority")
         compose.onNodeWithTag("extension-action-0").assertTextContains("High")
