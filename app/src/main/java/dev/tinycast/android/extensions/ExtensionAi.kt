@@ -16,6 +16,7 @@ import dev.tinycast.android.AiConfig
 import dev.tinycast.android.AiFailure
 import dev.tinycast.android.AiFormat
 import dev.tinycast.android.AiTurn
+import dev.tinycast.android.CommandLinkPolicy
 import dev.tinycast.android.KeptText
 import dev.tinycast.android.Languages
 import dev.tinycast.android.PaletteFooter
@@ -75,6 +76,14 @@ internal val AiConfig.consentId get() = "${provider.id} ${endpoint.base}"
 /** The name of a known service at its own address, otherwise the host the text goes to. */
 internal val AiConfig.receiver get() = if (URI(provider.address).host == endpoint.host) provider.label else endpoint.host
 
+/** The extension wrote its own [title], so characters in it that hide or reorder text are spelled out. */
+internal fun extensionAiQuestion(title: String, receiver: String): ExtensionPrompt {
+    val name = CommandLinkPolicy.visible(title.take(100))
+    return ExtensionPrompt(KeptText(R.string.extensions_let_use_your_ai, name),
+        KeptText(R.string.extensions_wants_to_send_text_to_with_the_key_from_your, name, receiver),
+        KeptText(R.string.extensions_allow), KeptText(R.string.cancel), cautious = true)
+}
+
 /** A failure in words for the extension: neither the provider's address nor its own message, which can name the account. */
 internal fun extensionAiProblem(failure: Exception, host: String) = aiProblem(failure).english.lineSequence().first().replace(host, "the AI provider")
 
@@ -87,8 +96,8 @@ internal class ExtensionAi(private val ai: Ai, private val catalog: ExtensionCat
     private val sending = Semaphore(MAX_SENDING)
     // Outlives the request that caused it: an extension that asks again on every keystroke must not make it flicker.
     private var question: Deferred<Boolean>? = null
-    @Volatile private var refused = false
     private var temperatureRefused = false
+    private val refused get() = extension.listing.id in catalog.aiRefused
 
     /** Whether asking can work in this run. */
     val available get() = ai.config != null && !refused
@@ -117,11 +126,8 @@ internal class ExtensionAi(private val ai: Ai, private val catalog: ExtensionCat
         if (catalog.access[id].ai == config.consentId) return config
         checkSaid(!refused) { REFUSED }
         val asked = question ?: scope.async {
-            val title = extension.listing.title
-            val yes = catalog.prompts.ask(ExtensionPrompt(KeptText(R.string.extensions_let_use_your_ai, title.take(100)),
-                KeptText(R.string.extensions_wants_to_send_text_to_with_the_key_from_your, title.take(100), config.receiver),
-                KeptText(R.string.extensions_allow), KeptText(R.string.cancel), cautious = true))
-            if (yes) catalog.access.setAi(id, config.consentId) else refused = true
+            val yes = catalog.prompts.ask(extensionAiQuestion(extension.listing.title, config.receiver))
+            if (yes) catalog.access.setAi(id, config.consentId) else catalog.aiRefused += id
             question = null
             yes
         }.also { question = it }

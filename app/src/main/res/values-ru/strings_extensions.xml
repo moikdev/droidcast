@@ -227,6 +227,7 @@
     <string name="extensions_the_target_command_has_changed">Целевая команда изменилась</string>
     <string name="extensions_there_is_no_text_to_paste">Нет текста для вставки</string>
     <string name="extensions_you_chose_not_to_paste_this_text">Вы отказались вставлять этот текст</string>
+    <string name="extensions_this_text_has_too_many_hidden_characters">В этом тексте слишком много скрытых символов, чтобы его показать</string>
     <string name="extensions_this_command_has_already_pasted">Эта команда уже вставила текст</string>
     <string name="extensions_clipboard_paste_needs_the_current_command">Для вставки экран текущей команды должен быть на переднем плане</string>
     <string name="extensions_clipboard_paste_into_another_app_is">Вставить текст в другое приложение нельзя. Используйте «Скопировать результат» в Droidcast.</string>

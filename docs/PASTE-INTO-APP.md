@@ -56,8 +56,8 @@ Three methods were tried on API 26 (WebView 58) and API 36 (WebView 133), in a n
 
 `Clipboard.paste` and `Action.Paste` in a Raycast extension use the same two switches, the same checks and the same messages.
 
-- **You choose an action** (Enter, a tap, its shortcut, or a button in a toast): the extension can paste once, within 5 seconds, without a question.
-- **The command pastes by itself**, as commands without a view do, or needs more than 5 seconds: Droidcast asks “Paste into Chrome?”, names the extension and shows the whole text. Characters that hide or reorder text are spelled out. The question starts on **Cancel**, and Enter then pastes nothing.
+- **You choose an action** (Enter, a tap, its shortcut, or a button in a toast): the extension can paste once, within 5 seconds, without a question. An Enter still held from the screen before does not count.
+- **The command pastes by itself**, as commands without a view do, or needs more than 5 seconds: Droidcast asks “Paste into Chrome?”, names the extension and shows the whole text. Characters that hide or reorder text are spelled out. A text with so many of them that it cannot be shown whole is refused. The question starts on **Cancel**, and Enter then pastes nothing. After **Cancel**, the command cannot ask again until you choose one of its actions or start it again yourself.
 - **Droidcast cannot paste**, because a switch is off, the palette was opened by a [command link](COMMAND-LINKS.md) or a home screen icon, you left the palette while the question was open, the window in front is Droidcast's own, or its app did not say which one it is: the command offers **Copy result instead**, as before. Nothing is copied until you choose it.
 
 After you agree, the palette closes. The command then hears whether the text arrived: `Clipboard.paste` resolves after a paste, and otherwise rejects with the message you see. It gets about 2 seconds to finish its work before it ends. One exception: a palette opened from selected text is part of the other app's task and has to close at once, so there the command ends without hearing the result. A command pastes once each time it runs. It cannot choose the app or the field, and it never learns which app it was.
@@ -70,9 +70,9 @@ Text only: `{ text, html }` pastes the text. Files are refused with “Droidcast
 | --- | --- | --- | --- |
 | ![Paste is unavailable, with Copy result instead](screenshots/extension-paste/before-copy-offer.png) | ![Paste into this app, with the text, Cancel and Paste](screenshots/extension-paste/phone-question.png) | ![You chose not to paste this text](screenshots/extension-paste/phone-cancelled.png) | ![The converted text in place of the selection](screenshots/extension-paste/phone-pasted.png) |
 
-| Paste action of an extension | Pasted without a question | Password field | 200% text |
+| Paste action of an extension | Pasted without a question | Field marked as a password | 200% text |
 | --- | --- | --- | --- |
-| ![Unicode Symbols with its paste action](screenshots/extension-paste/phone-action.png) | ![The snowman in place of the selection](screenshots/extension-paste/phone-action-pasted.png) | ![Droidcast does not paste into password fields](screenshots/extension-paste/phone-password.png) | ![The question at 200% text](screenshots/extension-paste/phone200-question.png) |
+| ![Unicode Symbols with its paste action](screenshots/extension-paste/phone-action.png) | ![The snowman in place of the selection](screenshots/extension-paste/phone-action-pasted.png) | ![Nothing pasted into a field marked as a password](screenshots/extension-paste/phone-password.png) | ![The question at 200% text](screenshots/extension-paste/phone200-question.png) |
 
 | Tablet, light | Tablet, dark | Settings |
 | --- | --- | --- |

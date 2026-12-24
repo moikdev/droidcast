@@ -224,6 +224,7 @@
     <string name="extensions_the_target_command_has_changed">El comando de destino ha cambiado</string>
     <string name="extensions_there_is_no_text_to_paste">No hay texto que pegar</string>
     <string name="extensions_you_chose_not_to_paste_this_text">Elegiste no pegar este texto</string>
+    <string name="extensions_this_text_has_too_many_hidden_characters">Este texto tiene demasiados caracteres ocultos para mostrarlo</string>
     <string name="extensions_this_command_has_already_pasted">Este comando ya ha pegado texto</string>
     <string name="extensions_clipboard_paste_needs_the_current_command">Para pegar, la pantalla del comando actual debe estar en primer plano</string>
     <string name="extensions_clipboard_paste_into_another_app_is">No se puede pegar en otra app. Usa «Copiar el resultado» en Droidcast.</string>

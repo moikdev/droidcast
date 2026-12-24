@@ -224,6 +224,7 @@
     <string name="extensions_the_target_command_has_changed">O comando de destino mudou</string>
     <string name="extensions_there_is_no_text_to_paste">Não há texto para colar</string>
     <string name="extensions_you_chose_not_to_paste_this_text">Você optou por não colar este texto</string>
+    <string name="extensions_this_text_has_too_many_hidden_characters">Este texto tem caracteres ocultos demais para ser mostrado</string>
     <string name="extensions_this_command_has_already_pasted">Este comando já colou o texto</string>
     <string name="extensions_clipboard_paste_needs_the_current_command">Para colar, a tela do comando atual precisa estar em primeiro plano</string>
     <string name="extensions_clipboard_paste_into_another_app_is">Não é possível colar em outro app. Use “Copiar o resultado” no Droidcast.</string>

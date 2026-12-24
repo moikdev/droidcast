@@ -218,6 +218,7 @@
     <string name="extensions_the_target_command_has_changed">対象のコマンドが変わりました</string>
     <string name="extensions_there_is_no_text_to_paste">ペーストするテキストがありません</string>
     <string name="extensions_you_chose_not_to_paste_this_text">このテキストをペーストしませんでした</string>
+    <string name="extensions_this_text_has_too_many_hidden_characters">このテキストには隠れた文字が多すぎるため、表示できません</string>
     <string name="extensions_this_command_has_already_pasted">このコマンドはすでにペーストしました</string>
     <string name="extensions_clipboard_paste_needs_the_current_command">ペーストするには、現在のコマンドの画面が前面に必要です</string>
     <string name="extensions_clipboard_paste_into_another_app_is">ほかのアプリにはペーストできません。代わりにDroidcastの「結果をコピー」を使ってください。</string>

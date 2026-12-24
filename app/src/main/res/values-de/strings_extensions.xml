@@ -221,6 +221,7 @@
     <string name="extensions_the_target_command_has_changed">Der Zielbefehl hat sich geändert</string>
     <string name="extensions_there_is_no_text_to_paste">Es gibt keinen Text zum Einsetzen</string>
     <string name="extensions_you_chose_not_to_paste_this_text">Du hast diesen Text nicht eingesetzt</string>
+    <string name="extensions_this_text_has_too_many_hidden_characters">Dieser Text enthält zu viele verborgene Zeichen, um angezeigt zu werden</string>
     <string name="extensions_this_command_has_already_pasted">Dieser Befehl hat bereits Text eingesetzt</string>
     <string name="extensions_clipboard_paste_needs_the_current_command">Zum Einsetzen muss dieser Befehl im Vordergrund sein</string>
     <string name="extensions_clipboard_paste_into_another_app_is">Einsetzen in eine andere App ist nicht möglich. Verwende stattdessen „Ergebnis kopieren“ in Droidcast.</string>

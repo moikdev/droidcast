@@ -77,7 +77,7 @@ internal class ExtensionGridState {
 @Composable
 internal fun NativeExtensionGrid(
     state: ExtensionGridState, rootProvider: () -> JSONObject?, images: ExtensionDetailImages,
-    title: String, status: String, preferences: android.content.SharedPreferences, commandKey: String, dispatch: (String?, JSONArray) -> Unit, back: () -> Unit, configure: () -> Unit,
+    title: String, status: String, preferences: android.content.SharedPreferences, commandKey: String, dispatch: (String?, JSONArray) -> Unit, choose: (String?, JSONArray) -> Unit, back: () -> Unit, configure: () -> Unit,
 ) {
     val root = rootProvider() ?: return
     val props = root.props()
@@ -145,7 +145,7 @@ internal fun NativeExtensionGrid(
         current?.let {
             state.search = state.search.copy(composition = null)
             notifyCurrentSelection()
-            menu.perform(it, live, dispatch)
+            menu.perform(it, live, choose)
         } ?: menu.close()
     }
     val actionScope = extensionActionScope(root,selected?.node,items.size,state.search.text)
