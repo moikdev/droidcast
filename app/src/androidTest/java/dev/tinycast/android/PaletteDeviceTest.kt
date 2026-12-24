@@ -55,9 +55,18 @@ class PaletteDeviceTest {
         check("editor-body", scroll = true); check("editor-alias", scroll = true)
         // Notes are prose and keep it.
         open("new-note", "Create a note")
-        check("editor-title", scroll = true, autoCorrect = true); check("editor-body", scroll = true, autoCorrect = true)
-        compose.activityRule.scenario.onActivity { it.store.editing = SavedItem("links:probe", "Docs", "https://example.com/?q={query}"); it.store.dialog = "link-query" }
-        check("link-query-field")
+        assertFocusedAutoCorrect("the text of a note", true)
+        check("editor-title", autoCorrect = true)
+        // What goes into a link is a search or a name. What goes into a snippet is prose.
+        for (link in listOf(true, false)) {
+            compose.activityRule.scenario.onActivity {
+                it.store.snippetSession = SnippetSession(SavedItem("probe", "Docs", "https://example.com/?q={argument name=\"Words\"}"), emptyList(), SnippetSession.capture(it, emptyList()), link)
+                it.store.dialog = "snippet-fill"
+            }
+            compose.waitForIdle()
+            check("snippet-argument-Words", autoCorrect = !link)
+            compose.activityRule.scenario.onActivity { it.store.dialog = null }; compose.waitForIdle()
+        }
         compose.activityRule.scenario.onActivity { it.store.editing = null; it.store.actionCommand = it.store.command("calculator"); it.store.dialog = "alias" }
         check("alias-field")
         open("emoji", "Search emoji"); check("emoji-search")

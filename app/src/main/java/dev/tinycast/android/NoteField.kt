@@ -81,7 +81,7 @@ internal class NoteField(context: Context, private val draft: NoteDraft, private
         hint = "Start writing…"
         background = null
         gravity = Gravity.TOP
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
         imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_FLAG_NO_FULLSCREEN
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         // The draft keeps the text. A long note would not fit in the saved state of an Activity.
