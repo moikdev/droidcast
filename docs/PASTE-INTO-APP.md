@@ -37,12 +37,12 @@ When Droidcast cannot paste, it copies the text and shows one of these for a few
 - As the palette opens, before it has a window of its own, Droidcast notes the number of the window in front. Nothing inside that window is read then.
 - After you choose something, the palette closes. Droidcast waits until that same window is in front again, for 2 seconds at most, and looks up its selected field. On the emulators the window was back after about 20 to 230 ms. If the window is back but no field is selected, it stops after 0.6 seconds.
 - It pastes once, only if the field is selected, editable and not a password. A second Enter is ignored because the palette is already closing.
-- Android hands over the field as one object, which includes its text. Droidcast uses only its type and state, never the text. In a web page it goes through the page's elements (2,000 at most) to find the selected field, and looks only at whether each one is a selected text field.
+- Android hands over the field as one object, which includes its text. Droidcast uses only its type and state, never the text. A web page is reported as one selected view, so Droidcast goes through the elements inside that view (2,000 at most) to find the selected field, and looks only at whether each one is a selected text field.
 - Nothing from the app is saved, logged or sent. The service still listens for no events and has no new permission or flag.
 
 ### Why Android's paste action
 
-Three methods were tried on API 26 (WebView 58) and API 36 (WebView 133), in a normal text field, a web `<input>` and a web `contenteditable`.
+Three methods were tried on API 26 (WebView 58) and API 36 (WebView 133), in a normal text field, a web `<input>` and a web `contenteditable` of a test app.
 
 | Method | Result |
 | --- | --- |
@@ -69,3 +69,37 @@ Three methods were tried on API 26 (WebView 58) and API 36 (WebView 133), in a n
 - Pasting dictated text
 - Placing the cursor at `{cursor}` after pasting
 - Pasting from extensions
+
+## Checked on Android
+
+Real captures from the API 36 emulator (tablet 1920×1200, and the same emulator at 1080×2340 and 420 dpi as a phone) and the API 26 phone emulator. The saved clip and the snippets were seeded into app storage. The web page is a small form served locally to Chrome 133.
+
+| Before: Enter only copies | Choose | Pasted in Chrome | Pasted in Contacts |
+| --- | --- | --- | --- |
+| ![Copied to clipboard, palette still open](screenshots/paste-into-app/before-copy-only.png) | ![Palette with Paste into App](screenshots/paste-into-app/phone-palette.png) | ![Address in the Subject field](screenshots/paste-into-app/phone-chrome-pasted.png) | ![Address in the First name field](screenshots/paste-into-app/phone-contacts-pasted.png) |
+
+| Snippet with a field to fill in | Pasted in a web editor | Password field | No field selected |
+| --- | --- | --- | --- |
+| ![Paste snippet and Copy buttons](screenshots/paste-into-app/phone-snippet-fields.png) | ![Filled snippet in the page](screenshots/paste-into-app/phone-snippet-pasted.png) | ![Password message](screenshots/paste-into-app/phone-chrome-password.png) | ![No text field message](screenshots/paste-into-app/phone-chrome-no-field.png) |
+
+| Emoji | Pasted |
+| --- | --- |
+| ![Emoji picker with Paste into App](screenshots/paste-into-app/tablet-emoji.png) | ![Rocket in the Message field](screenshots/paste-into-app/tablet-emoji-pasted.png) |
+
+| Setting off | On, service still off | Tablet |
+| --- | --- | --- |
+| ![Switch off](screenshots/paste-into-app/settings-off.png) | ![Droidcast only copies until the service is on](screenshots/paste-into-app/settings-service-missing.png) | ![Tablet settings](screenshots/paste-into-app/tablet-settings.png) |
+
+| Actions | Tablet | Pasted in Chrome |
+| --- | --- | --- |
+| ![Paste Snippet and Copy Snippet in Actions](screenshots/paste-into-app/phone-actions.png) | ![Tablet palette](screenshots/paste-into-app/tablet-palette.png) | ![Address in the Subject field](screenshots/paste-into-app/tablet-chrome-pasted.png) |
+
+| 200% font | Fields | Password field | Settings |
+| --- | --- | --- | --- |
+| ![Palette at 200%](screenshots/paste-into-app/phone200-palette.png) | ![Snippet fields at 200%](screenshots/paste-into-app/phone200-snippet-fields.png) | ![Password message at 200%](screenshots/paste-into-app/phone200-chrome-password.png) | ![Settings at 200%](screenshots/paste-into-app/phone200-settings.png) |
+
+| API 26: Contacts | API 26: web page in a test app | API 26: password field |
+| --- | --- | --- |
+| ![Address pasted](screenshots/paste-into-app/api26-contacts.png) | ![Snippet pasted](screenshots/paste-into-app/api26-web.png) | ![Password message](screenshots/paste-into-app/api26-password.png) |
+
+Split screen is covered by a device test on both versions: the text goes to the half that was in use.
