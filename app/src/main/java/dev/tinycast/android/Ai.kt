@@ -53,6 +53,8 @@ internal class Ai private constructor(private val app: Application) {
     val library = AiLibrary(app)
     private var reply: Job? = null
     private var search: Job? = null
+    /** A saved chat on its way to the screen. Anything that changes the open chat first drops it. */
+    private var opening: Job? = null
 
     var config by mutableStateOf(load()); private set
     var chat by mutableStateOf(AiChat()); private set
@@ -79,10 +81,10 @@ internal class Ai private constructor(private val app: Application) {
             // Come back to a chat that was cut off, not to one from another day.
             recent to if (age in 0 until RESUME_MILLIS) saved.messages(recent.id) to saved.settings(recent.id) else null
         }.let { found ->
-            scope.launch {
+            scope.launch { if (found.await() != null) hasChats = true }
+            opening = scope.launch {
                 val (recent, content) = found.await() ?: return@launch
-                hasChats = true
-                if (content != null && chat.messages.isEmpty()) show(recent, content.first, content.second)
+                if (content != null) show(recent, content.first, content.second)
             }
         }
     }
@@ -244,7 +246,7 @@ internal class Ai private constructor(private val app: Application) {
     /** A chat keeps its model only at the address it started with, because another provider has other models. */
     fun use(settings: AiChatSettings?, config: AiConfig): AiModelUse = settings?.takeIf { it.address == config.endpoint.base }?.use ?: config.use
     /** Only a chat without messages can change its preset. */
-    fun choosePreset(id: String?) { if (chat.messages.isEmpty()) { presetId = id; problem = null } }
+    fun choosePreset(id: String?) { if (chat.messages.isEmpty()) { opening?.cancel(); presetId = id; problem = null } }
 
     /** Reads files into the message box. Sending them is a separate step. */
     fun attach(uris: List<Uri>) {
@@ -283,6 +285,7 @@ internal class Ai private constructor(private val app: Application) {
             else -> null
         }
         if (problem != null) return
+        opening?.cancel()
         if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }, settings = settings())
         // Only the newest message can be tried again, so older files can go.
         chat.messages.forEach { it.files = emptyList() }
@@ -340,15 +343,16 @@ internal class Ai private constructor(private val app: Application) {
         save(chat, chat.messages.lastIndex)
     }
 
-    fun newChat() { stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); presetId = null; problem = null }
+    fun newChat() { opening?.cancel(); stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); presetId = null; problem = null }
 
     fun open(id: String) {
+        opening?.cancel()
         if (id == chat.id) return
         stop()
+        val summary = chats?.firstOrNull { it.id == id }
         val found = store { saved.messages(id) to saved.settings(id) }
-        scope.launch {
+        opening = scope.launch {
             val (messages, settings) = found.await() ?: (null to null)
-            val summary = chats?.firstOrNull { it.id == id }
             if (messages.isNullOrEmpty() || summary == null) problem = "This chat couldn't be opened."
             else show(summary, messages, settings)
         }
@@ -363,12 +367,13 @@ internal class Ai private constructor(private val app: Application) {
         search = scope.launch {
             // Each search reads every saved message, so typing waits for a pause and drops searches that haven't started.
             if (query.isNotBlank()) delay(SEARCH_DELAY_MILLIS)
-            val found = store { saved.chats(query) }
-            try { found.await()?.let { chats = it; if (query.isBlank()) hasChats = it.isNotEmpty() } } finally { found.cancel() }
+            val found = store { saved.chats(query) to saved.any() }
+            try { found.await()?.let { (matches, any) -> chats = matches; hasChats = any } } finally { found.cancel() }
         }
     }
 
     fun delete(id: String, query: String) {
+        opening?.cancel()
         if (id == chat.id) newChat()
         store { saved.delete(id) }
         find(query)
@@ -381,7 +386,7 @@ internal class Ai private constructor(private val app: Application) {
 
     private fun save(chat: AiChat, from: Int) {
         val row = AiSavedChat(chat.id, chat.title.orEmpty(), System.currentTimeMillis())
-        val messages = chat.messages.drop(from).map(AiMessage::saved)
+        val messages = chat.messages.map(AiMessage::saved)
         hasChats = true
         store { saved.put(row, from, messages, chat.settings) }
     }

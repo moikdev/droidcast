@@ -14,9 +14,9 @@ import javax.net.ssl.SSLException
 /** The only code that talks to an AI provider. It never logs, follows redirects or retries by itself. */
 internal class AiClient(private val endpoint: AiEndpoint, private val key: String?,
                         private val connectMillis: Int = 15_000, private val readMillis: Int = 90_000,
-                        private val totalMillis: Long = 15 * 60_000L) {
+                        private val totalMillis: Long = 15 * 60_000L, private val listMillis: Int = 30_000) {
 
-    suspend fun models(): List<AiModel> = exchange(endpoint.modelsUrl, null) { connection, deadline ->
+    suspend fun models(): List<AiModel> = exchange(endpoint.modelsUrl, null, minOf(readMillis, listMillis), minOf(totalMillis, listMillis.toLong())) { connection, deadline ->
         AiProtocol.models(String(read(connection.inputStream, MAX_MODELS_BYTES, deadline), Charsets.UTF_8))
     }
 
@@ -51,7 +51,8 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
             } finally { if (currentCoroutineContext().isActive) show() }
         }
 
-    private suspend fun <T> exchange(url: String, body: String?, receive: suspend (HttpURLConnection, Long) -> T): T = coroutineScope {
+    private suspend fun <T> exchange(url: String, body: String?, readMillis: Int = this.readMillis, totalMillis: Long = this.totalMillis,
+                                     receive: suspend (HttpURLConnection, Long) -> T): T = coroutineScope {
         val connection = URL(url).openConnection() as HttpURLConnection
         // A blocked read ignores coroutine cancellation, so closing the socket is what ends it.
         val closer = launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { withContext(NonCancellable + Dispatchers.IO) { connection.disconnect() } } }
