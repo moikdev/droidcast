@@ -217,7 +217,7 @@ internal object CalcStatistics {
         }.let { all -> all.filterIndexed { index, token -> token != CalcToken.Comma || list[index].name != "and" || all.getOrNull(index - 1) != CalcToken.Comma } }
         if (CalcToken.Comma !in items) return null
         // `average of 3 and 4 + 1` could add 1 to the average, unlike `sum of 2*3, 4*5`.
-        val end = items.indices.last { at -> items[at] == CalcToken.Comma && items.take(at).let { it.count(sign(CalcOp.OPEN)::equals) == it.count(sign(CalcOp.CLOSE)::equals) } }
+        val end = items.indices.lastOrNull { at -> items[at] == CalcToken.Comma && items.take(at).let { it.count(sign(CalcOp.OPEN)::equals) == it.count(sign(CalcOp.CLOSE)::equals) } } ?: return null
         if (items.drop(end + 1).isSum() && !items.take(end).isSum()) return null
         val function = listOf(word(name.function)) + bracketed(items)
         if (target < typed.size) return CalcQuantity.evaluate(function + typed.drop(target))?.let { if (it === CalcAnswer.MISMATCH) it else it.copy(source = name.label) }
