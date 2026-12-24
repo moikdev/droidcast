@@ -13,6 +13,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
+import java.time.temporal.WeekFields
 import kotlin.math.abs
 
 /** Date and duration grammar. Adapted from Tinycast's CalcDateTime, CalcDateFacts, CalcHolidays and CalcTimestamp (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar). */
@@ -57,7 +58,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
             val date = if (phrase.isEmpty()) start(today) else (moment(phrase, Bias.NEAREST) ?: return null).at
             val day = clock.format(date, "EEEE, d MMMM, yyyy")
             return when {
-                fact.startsWith("week") && fact.endsWith("month") -> CalcAnswer("${date.get(clock.weekFields.weekOfMonth())}", day, "Week of the month")
+                fact.startsWith("week") && fact.endsWith("month") -> CalcAnswer("${date.get(WeekFields.of(clock.weekFields.firstDayOfWeek, 1).weekOfMonth())}", day, "Week of the month")
                 fact.startsWith("week") && fact != "weekday" -> CalcAnswer("${date.get(clock.weekFields.weekOfWeekBasedYear())}", day, "Week of the year")
                 fact.endsWith("year") -> CalcAnswer("${date.dayOfYear}", day, "Day of the year")
                 fact.endsWith("month") -> CalcAnswer("${date.dayOfMonth}", day, "Day of the month")
@@ -274,7 +275,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
             val next = if (unit == "year") first.plusYears(1) else first.plusMonths(1)
             return Moment(start(if (edge == "end") next.minusDays(1) else first), false)
         }
-        holiday(phrase, today.year)?.let { return nearestYear(bias) { year -> holiday(phrase, year) } }
+        holiday(phrase, today.year)?.let { return nearestYear(bias) { year -> holidays(phrase, year) } }
         holidayYear.matchEntire(phrase)?.destructured?.let { (name, year) -> holiday(name, year.toInt())?.let { return Moment(start(it), false) } }
         if (" at " in phrase) return dayAtClock(phrase.substringBefore(" at "), phrase.substringAfter(" at "), bias)
         val atoms = atoms(phrase)
@@ -352,13 +353,13 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
     private fun weekday(day: DayOfWeek, past: Boolean, strict: Boolean) = Moment(start(today.with(when {
         past -> TemporalAdjusters.previous(day); strict -> TemporalAdjusters.next(day); else -> TemporalAdjusters.nextOrSame(day)
     })), false)
-    private fun monthDay(month: Int, day: Int, bias: Bias) = nearestYear(bias) { year -> date(year, month, day)?.at?.toLocalDate() }
-    private fun nearestYear(bias: Bias, on: (Int) -> LocalDate?): Moment? {
+    private fun monthDay(month: Int, day: Int, bias: Bias) = nearestYear(bias) { year -> listOfNotNull(date(year, month, day)?.at?.toLocalDate()) }
+    private fun nearestYear(bias: Bias, on: (Int) -> List<LocalDate>): Moment? {
         // 29 February can be eight years away, as it is from 1896 to 1904.
         val date = when (bias) {
-            Bias.FUTURE -> (0..8).firstNotNullOfOrNull { ahead -> on(today.year + ahead)?.takeIf { it >= today } }
-            Bias.PAST -> (0..8).firstNotNullOfOrNull { back -> on(today.year - back)?.takeIf { it <= today } }
-            Bias.NEAREST -> on(today.year)
+            Bias.FUTURE -> (0..8).firstNotNullOfOrNull { ahead -> on(today.year + ahead).find { it >= today } }
+            Bias.PAST -> (0..8).firstNotNullOfOrNull { back -> on(today.year - back).findLast { it <= today } }
+            Bias.NEAREST -> on(today.year).firstOrNull()
         }
         return date?.let { Moment(start(it), false) }
     }
@@ -498,8 +499,10 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
         /** Two digits expand as date pickers do: 00–68 to the 2000s. */
         private fun fullYear(text: String): Int? = text.takeIf { writtenYear.matches(it) || shortYear.matches(it) }?.toInt()?.let { if (it >= 100) it else if (it <= 68) 2000 + it else 1900 + it }
 
-        /** Days on one date everywhere. Country-specific days are left out. */
-        private fun holiday(name: String, year: Int): LocalDate? = when (name) {
+        private fun holiday(name: String, year: Int): LocalDate? = holidays(name, year).firstOrNull()
+        /** Days on one date everywhere. Country-specific days are left out. An Islamic holiday can fall twice in a year. */
+        private fun holidays(name: String, year: Int): List<LocalDate> = fixedHoliday(name, year)?.let(::listOf) ?: CalcHolidays.dates(name, year)
+        private fun fixedHoliday(name: String, year: Int): LocalDate? = when (name) {
             "christmas", "christmas day", "xmas" -> LocalDate.of(year, 12, 25)
             "christmas eve" -> LocalDate.of(year, 12, 24)
             "boxing day" -> LocalDate.of(year, 12, 26)
@@ -511,7 +514,7 @@ internal class CalcDates(private val clock: CalcClock, private val explicit: Boo
             "good friday", "holy friday" -> easter(year).minusDays(2)
             "holy saturday", "easter saturday", "easter eve" -> easter(year).minusDays(1)
             "easter monday" -> easter(year).plusDays(1)
-            else -> CalcHolidays.date(name, year)
+            else -> null
         }
         /** The Anonymous Gregorian algorithm (Meeus/Jones/Butcher). */
         private fun easter(year: Int): LocalDate {
