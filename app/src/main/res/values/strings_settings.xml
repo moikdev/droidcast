@@ -77,7 +77,7 @@
     <string name="settings_droidcast_app_actions">Droidcast app actions</string>
     <string name="settings_on_in_android_accessibility_settings_search">On in Android Accessibility settings. Search app actions uses this service too.</string>
     <string name="settings_off_until_you_turn_this_service_on_in">Off. Until you turn this service on in Android Accessibility settings, Droidcast only copies.</string>
-    <string name="settings_while_this_is_on_droidcast_notes_which">While this is on, Droidcast notes which window and app are in front when it opens. After you choose something, it checks that window’s selected field once Droidcast has closed. It never pastes into password fields. It does not save, log or send anything from the app.</string>
+    <string name="settings_while_this_is_on_droidcast_notes_which">While this is on, Droidcast notes which window and app are in front when it opens. After you choose something, it checks that window’s selected field once Droidcast has closed. It does not paste into fields marked as passwords. It does not save, log or send anything from the app.</string>
     <string name="settings_unavailable_command">Unavailable command</string>
     <string name="settings_show_or_hide_droidcast">Show or hide Droidcast</string>
     <string name="settings_global_palette_shortcut">Global palette shortcut</string>
