@@ -61,9 +61,10 @@ internal object TexText {
         lfloor ⌊ rfloor ⌋ therefore ∴ because ∵ degree ° vert | Vert ‖ lbrace { rbrace } colon :""")
     private val functions = setOf("sin", "cos", "tan", "cot", "sec", "csc", "arcsin", "arccos", "arctan", "sinh", "cosh", "tanh", "log", "ln", "lg", "exp",
         "lim", "limsup", "liminf", "max", "min", "sup", "inf", "det", "dim", "ker", "gcd", "deg", "arg", "Pr", "mod")
-    private val plain = setOf("text", "textrm", "textbf", "textit", "mathrm", "mathbf", "mathit", "mathsf", "mathtt", "operatorname", "boldsymbol", "displaystyle", "textstyle")
+    private val plain = setOf("text", "textrm", "textbf", "textit", "mathrm", "mathbf", "mathit", "mathsf", "mathtt", "boldsymbol", "displaystyle", "textstyle")
     private val blackboard = pairs("A 𝔸 B 𝔹 C ℂ D 𝔻 E 𝔼 F 𝔽 H ℍ N ℕ P ℙ Q ℚ R ℝ Z ℤ")
     private val accents = mapOf("hat" to '\u0302', "bar" to '\u0304', "vec" to '\u20d7', "dot" to '\u0307', "ddot" to '\u0308', "tilde" to '\u0303')
+    private val finished = setOf(CharCategory.OTHER_NUMBER, CharCategory.NON_SPACING_MARK, CharCategory.ENCLOSING_MARK)
     private val lineEnvironments = setOf("aligned", "align", "align*", "split", "gathered", "gather", "gather*")
     private fun script(from: String, to: String) = from.toList().zip(to.toList()).toMap()
     private val superscripts = script("0123456789+−-=()abcdefghijklmnoprstuvwxyzT′", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁼⁽⁾ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᵀ′")
@@ -74,35 +75,62 @@ internal object TexText {
             .lines().joinToString("\n") { it.trim().replace(Regex(" {2,}"), " ") }.trim().ifEmpty { null }
     } catch (_: Unsupported) { null }
 
+    private enum class Ending { PLAIN, FUNCTION, FRACTION, OPEN }
+    private val rowSpace = Regex("\\s*\\[\\s*-?[0-9.]+\\s*(pt|em|ex|mm|cm|in|bp|pc|mu)\\s*]")
+
     private class Reader(val text: String) {
         var at = 0
+        /** How the text just read ends, so that what follows cannot be taken for a part of it. */
+        private var ending = Ending.PLAIN
         private fun group(value: String) = if (value.codePointCount(0, value.length) <= 1 || value.all(Char::isDigit)) value else "($value)"
         /** Reads to the closing brace, bracket or environment end named by [until]. */
         fun sequence(depth: Int, until: String?): String {
             if (depth > MAX_DEPTH) throw Unsupported()
-            val out = StringBuilder()
+            val out = StringBuilder(); var tail = Ending.PLAIN
+            // `2\frac{1}{2}` must not become 21/2, nor `\frac{1}{2}m` 1/2m. TeX shows the difference by position; text needs a space.
+            fun add(piece: String, kind: Ending) {
+                if (piece.isBlank()) { out.append(piece); if ('\n' in piece) tail = Ending.PLAIN; return }
+                val last = out.lastOrNull() ?: ' '; val first = piece.first()
+                val argument = tail == Ending.FUNCTION && kind == Ending.FRACTION
+                val space = !last.isWhitespace() && !argument && when {
+                    kind == Ending.FRACTION || kind == Ending.FUNCTION -> last.isLetterOrDigit() || last in ")]}⟩⌉⌋′" || last.category in finished
+                    tail == Ending.FUNCTION -> first in 'a'..'z' || first in 'A'..'Z' || first in '0'..'9'
+                    tail != Ending.PLAIN -> first.isLetterOrDigit() || first in "([{√∛∜"
+                    else -> false
+                }
+                if (space) out.append(' ')
+                if (argument) out.append('(').append(piece).append(')') else out.append(piece)
+                tail = if (argument) Ending.PLAIN else kind
+            }
             while (at < text.length && (until == null || !text.startsWith(until, at))) when (val char = text[at]) {
-                '\\' -> out.append(command(depth))
-                '{' -> out.append(argument(depth))
+                '\\' -> { ending = Ending.PLAIN; val piece = raised(command(depth)); add(piece, ending) }
+                '{' -> { val piece = argument(depth); val whole = if (ending == Ending.PLAIN && scripted()) group(piece) else raised(piece); add(whole, ending) }
                 '}' -> throw Unsupported()
                 '^', '_' -> {
                     at++; val value = argument(depth); val table = if (char == '^') superscripts else subscripts
                     if (value.isEmpty()) throw Unsupported()
-                    out.append(if (value.all { it in table }) value.map(table::getValue).joinToString("") else "$char${group(value)}")
+                    val small = value.all { it in table }
+                    out.append(if (small) value.map(table::getValue).joinToString("") else "$char${group(value)}")
+                    if (tail != Ending.FUNCTION) tail = if (small) Ending.PLAIN else Ending.OPEN
                 }
                 '&' -> { if (until?.startsWith("\\end") != true) throw Unsupported(); at++ }
-                '~', '\n', '\r', '\t' -> { out.append(' '); at++ }
-                '-' -> { out.append('−'); at++ }
-                '\'' -> { out.append('′'); at++ }
+                '~', '\n', '\r', '\t' -> { add(" ", Ending.PLAIN); at++ }
+                '-' -> { add("−", Ending.PLAIN); at++ }
+                '\'' -> { add("′", Ending.PLAIN); at++ }
                 '%', '#', '$' -> throw Unsupported()
-                else -> { out.append(char); at++ }
+                else -> { add(char.toString(), Ending.PLAIN); at++ }
             }
             if (until != null) { if (!text.startsWith(until, at)) throw Unsupported(); at += until.length }
+            ending = tail
             return out.toString()
         }
+        private fun scripted(): Boolean { var next = at; while (next < text.length && text[next] == ' ') next++; return next < text.length && text[next] in "^_'" }
+        /** A power of a whole fraction or root needs the brackets that its height gives it in TeX. */
+        private fun raised(piece: String) = if (ending in listOf(Ending.FRACTION, Ending.OPEN) && scripted()) "($piece)".also { ending = Ending.PLAIN } else piece
         private fun argument(depth: Int): String {
             while (at < text.length && text[at].isWhitespace()) at++
             if (at >= text.length) throw Unsupported()
+            ending = Ending.PLAIN
             return when (text[at]) {
                 '{' -> { at++; sequence(depth + 1, "}") }
                 '\\' -> command(depth + 1)
@@ -125,24 +153,26 @@ internal object TexText {
         private fun command(depth: Int): String {
             if (depth > MAX_DEPTH || ++at >= text.length) throw Unsupported()
             if (!text[at].isLetter()) return when (val char = text[at++]) {
-                '\\' -> "\n"; ',', ';', ':', ' ' -> " "; '!' -> ""; '|' -> "‖"
+                '\\' -> { rowSpace.matchAt(text, at)?.let { at = it.range.last + 1 }; "\n" }
+                ',', ';', ':', ' ' -> " "; '!' -> ""; '|' -> "‖"
                 '{', '}', '%', '$', '#', '&', '_' -> char.toString()
                 else -> throw Unsupported()
             }
             val start = at; while (at < text.length && text[at] in 'a'..'z' || at < text.length && text[at] in 'A'..'Z') at++
             val name = text.substring(start, at)
             symbols[name]?.let { return it }
-            accents[name]?.let { mark -> return argument(depth + 1).also { if (it.codePointCount(0, it.length) != 1) throw Unsupported() } + mark }
+            accents[name]?.let { mark -> return argument(depth + 1).also { if (it.codePointCount(0, it.length) != 1) throw Unsupported(); ending = Ending.PLAIN } + mark }
             return when (name) {
-                in functions -> name + if (at < text.length && text[at].isLetterOrDigit()) " " else ""
+                in functions -> name.also { ending = Ending.FUNCTION }
+                "operatorname" -> argument(depth + 1).also { ending = Ending.FUNCTION }
                 "displaystyle", "textstyle", "limits", "nolimits", "big", "Big", "bigg", "Bigg" -> ""
                 "text", "textrm", "textbf", "textit" -> raw()
                 in plain -> argument(depth + 1)
-                "frac", "dfrac", "tfrac" -> group(argument(depth + 1)) + "/" + group(argument(depth + 1))
+                "frac", "dfrac", "tfrac" -> group(argument(depth + 1)) + "/" + group(argument(depth + 1)).also { ending = Ending.FRACTION }
                 "sqrt" -> {
                     val index = if (at < text.length && text[at] == '[') { at++; sequence(depth + 1, "]") } else ""
                     val root = when (index) { "" -> "√"; "3" -> "∛"; "4" -> "∜"; else -> throw Unsupported() }
-                    root + group(argument(depth + 1))
+                    root + group(argument(depth + 1)).also { ending = Ending.OPEN }
                 }
                 "mathbb" -> blackboard[argument(depth + 1)] ?: throw Unsupported()
                 "quad", "qquad" -> "  "

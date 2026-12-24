@@ -110,7 +110,13 @@ private class StoreSurfaceLifetime { var active = true }
 
 internal class ExtensionListState {
     var search by mutableStateOf(TextFieldValue(""))
-    var selected by mutableIntStateOf(0)
+    private var place by mutableIntStateOf(0)
+    private var chosen by mutableStateOf<String?>(null)
+    /** Where the chosen row is now: it stays selected while other rows arrive around it. Without a choice this is the first row. */
+    fun selected(rows: List<JSONObject>): Int = (chosen?.let { id -> rows.indexOfFirst { it.optString("id") == id } }?.takeIf { it >= 0 } ?: place)
+        .coerceIn(0, rows.lastIndex.coerceAtLeast(0))
+    fun choose(index: Int, rows: List<JSONObject>) { place = index; chosen = rows.getOrNull(index)?.optString("id") }
+    fun startOver() { place = 0; chosen = null }
     val selectionDelivery = ExtensionSelectionDelivery()
     val scroll = androidx.compose.foundation.lazy.LazyListState()
     var detailRowId by mutableStateOf<String?>(null)
@@ -121,10 +127,12 @@ internal class ExtensionListState {
     private var remoteSelection: String? = null
     /** Applies a controlled search text or selection once; a wanted row may still be on its way. */
     fun adopt(root: JSONObject, rows: List<JSONObject>) {
-        echo.receive(root.props().opt("searchText") as? String, receivedSearch(root), search.text)?.let { search = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)); selected = 0 }
+        echo.receive(root.props().opt("searchText") as? String, receivedSearch(root), search.text)?.let { search = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)); startOver() }
         val wanted = root.props().opt("selectedItemId") as? String
         if (wanted == null) remoteSelection = null
-        else if (wanted != remoteSelection) rows.indexOfFirst { it.props().opt("id") == wanted }.takeIf { it >= 0 }?.let { selected = it; remoteSelection = wanted }
+        else if (wanted != remoteSelection) rows.indexOfFirst { it.props().opt("id") == wanted }.takeIf { it >= 0 }?.let { choose(it, rows); remoteSelection = wanted }
+        // A chosen row that disappears leaves its latest place selected, not an old one.
+        if (rows.isNotEmpty()) place = selected(rows)
     }
 }
 
@@ -618,11 +626,10 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
     val listState = listStates.getOrPut(root?.optString("id").orEmpty()) { ExtensionListState() }
     var listSearch by listState::search
     val query = listSearch.text
-    var selected by listState::selected
     val menu = remember { ExtensionActionMenuState() }
     val shortcutPresses = remember { mutableMapOf<Pair<Int, Int>, Long>() }
     val rows = extensionListRows(root, query)
-    val item=rows.getOrNull(selected.coerceIn(0,(rows.size-1).coerceAtLeast(0)))
+    val item=rows.getOrNull(listState.selected(rows))
     val actionScope=extensionActionScope(root,item,rows.size,query)
     val primary=actionScope.primary
     fun liveRows(): List<JSONObject> {
@@ -635,14 +642,14 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         if (liveRoot.optString("id") != root?.optString("id") || liveRoot.optString("type") != root?.optString("type")) return ExtensionActionScope("", "", emptyList())
         if (liveRoot.optString("type") != "List") return extensionActionScope(liveRoot,null,0,"")
         val liveRows = liveRows()
-        return extensionActionScope(liveRoot,liveRows.getOrNull(listState.selected.coerceIn(0, liveRows.lastIndex.coerceAtLeast(0))),liveRows.size,listState.search.text)
+        return extensionActionScope(liveRoot,liveRows.getOrNull(listState.selected(liveRows)),liveRows.size,listState.search.text)
     }
     fun notifyCurrentSelection() {
         val currentRoot = liveRoot() ?: return
         if (catalog.runtimeError != null || currentRoot.optString("type") != "List" || currentRoot.optString("id") != root?.optString("id")) return
         val callback = currentRoot.handle("onSelectionChange") ?: return
         val currentRows = liveRows()
-        val id = currentRows.getOrNull(listState.selected.coerceIn(0, currentRows.lastIndex.coerceAtLeast(0)))?.props()?.opt("id") as? String
+        val id = currentRows.getOrNull(listState.selected(currentRows))?.props()?.opt("id") as? String
         listState.selectionDelivery.deliver(currentRoot.optString("id"), id) {
             runtime.dispatch(callback, JSONArray().put(id ?: JSONObject.NULL))
         }
@@ -669,11 +676,17 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
     fun activateCurrent() {
         if (root?.optString("type") != "List" || !listState.search.isConverting(view)) action(liveActionScope().primary)
     }
+    fun showActions() {
+        // The menu belongs to the row it opened on, wherever later rows move that row.
+        liveRows().let { if (it.isNotEmpty()) listState.choose(listState.selected(it), it) }
+        menu.show()
+    }
     fun moveSelection(delta: Int) {
         val current = liveRows()
         if (current.isEmpty()) return
-        selected = (selected + delta).coerceIn(0, current.lastIndex)
-        if (listState.detailOnly) listState.detailRowId = current[selected].optString("id")
+        val next = (listState.selected(current) + delta).coerceIn(0, current.lastIndex)
+        listState.choose(next, current)
+        if (listState.detailOnly) listState.detailRowId = current[next].optString("id")
         notifyCurrentSelection()
     }
     fun back() {
@@ -692,7 +705,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         if(!currentChrome() || catalog.pasteCopyOffer!=null || catalog.runtimeError!=null || root?.optString("type")=="Grid" || type!=KeyEventType.KeyDown)false else {
         val eventRows=if(key in listOf(Key.DirectionDown,Key.DirectionUp)) liveRows() else emptyList()
         when{
-            key==Key.K&&isCtrlPressed->{if(liveActionScope().entries.isNotEmpty())menu.show();true}
+            key==Key.K&&isCtrlPressed->{if(liveActionScope().entries.isNotEmpty())showActions();true}
             key==Key.P&&isCtrlPressed&&root?.let(::searchDropdown)!=null->{listState.dropdown.open=true;true}
             key==Key.DirectionDown&&eventRows.isNotEmpty()->{moveSelection(1);true}
             key==Key.DirectionUp&&eventRows.isNotEmpty()->{moveSelection(-1);true}
@@ -754,18 +767,19 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
                 val roomy=dev.tinycast.android.LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f
                 val filter: @Composable () -> Unit = { ExtensionSearchDropdown(root,listState.dropdown,
                     context.getSharedPreferences("extension-${extension.listing.id}", android.content.Context.MODE_PRIVATE),command.name,detailImages,
-                    if(roomy)160.dp else 280.dp,null,{ selected=0 },{ handle,args -> if(liveRoot()?.optString("type")=="List")runtime.dispatch(handle,args) }) }
+                    if(roomy)160.dp else 280.dp,null,listState::startOver,{ handle,args -> if(liveRoot()?.optString("type")=="List")runtime.dispatch(handle,args) }) }
                 NativeExtensionList(root, rows, listState, runtime, detailImages, ::liveRoot, ::liveRows,
                     select = { expected ->
-                        val current = liveRows().indexOfFirst { it.optString("id") == expected.optString("id") &&
+                        val currentRows = liveRows()
+                        val current = currentRows.indexOfFirst { it.optString("id") == expected.optString("id") &&
                             it.props().opt("title") == expected.props().opt("title") }
-                        if (current < 0) false else { selected = current; notifyCurrentSelection(); true }
+                        if (current < 0) false else { listState.choose(current, currentRows); notifyCurrentSelection(); true }
                     }, dispatch = { handle, args -> runtime.dispatch(handle, args) }, status = { if(currentChrome())catalog.runtimeStatus = it },
                     empty = { modifier -> NativeExtensionEmptyView(extensionEmptyView(root,0,query),root.props().optBoolean("isLoading") && query.isEmpty(),detailImages,
                         "extension-list-empty", modifier) }, modifier = Modifier.weight(1f).fillMaxWidth(), searchHeader = {
                 ExtensionSearchHeader(listSearch,{next->
                     val current = liveRoot()?.takeIf { it.optString("type") == "List" && it.optString("id") == root.optString("id") }
-                    if(current != null && next.text != query){listState.echo.sent(next.text);selected=0;listState.detailRowId=null;runtime.dispatch(current.handle("onSearchTextChange"),JSONArray().put(next.text))}
+                    if(current != null && next.text != query){listState.echo.sent(next.text);listState.startOver();listState.detailRowId=null;runtime.dispatch(current.handle("onSearchTextChange"),JSONArray().put(next.text))}
                     listSearch=next
                 },root.props().optString("searchBarPlaceholder","Search extension…"),"extension-search",::back,keys=::defaultKeys) {
                     if(roomy) filter()
@@ -801,7 +815,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
                 Box {
                     dev.tinycast.android.PaletteActionCapsule(primary.props().optString("title","Run action"),{
                         if (root?.optString("type") == "Form") action(primary, actionScope) else action(liveActionScope().primary)
-                    },menu::show, "extension-primary","extension-actions",compact=!dev.tinycast.android.LocalPaletteWide.current,
+                    },::showActions, "extension-primary","extension-actions",compact=!dev.tinycast.android.LocalPaletteWide.current,
                         enabled = !formSubmitBlocked(root, primary), actionsEnabled = true)
                     ExtensionActionMenu(menu, actionScope, item?.let { extensionLabelText(it.props().opt("title")) } ?: command.title, detailImages, ::liveActionScope,
                         { handle, args -> if (liveRoot() != null) runtime.dispatch(handle, args) }, ::action, form = root?.optString("type") == "Form", blocked = { formSubmitBlocked(root, it) })
