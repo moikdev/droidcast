@@ -74,7 +74,7 @@ internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNo
     builtIn(TextAction.TRANSLATE.id, R.string.commands_translate_text, R.string.commands_translate_with_ai, icon = "note", keywords = "ai language"),
     builtIn(TextAction.SUMMARIZE.id, R.string.commands_summarize_text, R.string.commands_shorten_text_to_its_main_points_with_ai, icon = "note", keywords = "ai summary tldr"),
     *ai.library.actions.filter { it.builtIn == null }.map { Command(it.id, it.name, tr(R.string.commands_your_text_action), icon = "note", keywords = "ai text prompt") }.toTypedArray(),
-    builtIn("ai-new-action", R.string.commands_create_a_text_action, R.string.commands_save_a_prompt_you_can_run_on_any_text, icon = "note", keywords = "ai prompt custom new quick action"),
+    builtIn("ai-new-action", R.string.commands_create_a_text_action, R.string.commands_save_a_prompt_you_can_run_on_any_text, icon = "note", keywords = "new text action ai prompt custom quick"),
     builtIn("ai-library", R.string.commands_ai_actions_and_presets, R.string.commands_edit_prompts_chat_presets_and_custom, icon = "settings", keywords = "ai prompt model edit system instructions"),
     builtIn("ai-setup", R.string.commands_ai_settings, R.string.commands_provider_model_and_api_key, icon = "settings", keywords = "ai provider key model openai anthropic remove")
 )
