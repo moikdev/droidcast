@@ -55,17 +55,17 @@ internal fun DictationScreen(store: PaletteStore, copy: (String) -> Unit, close:
     fun allowed() = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val isWindowFocused by rememberUpdatedState(windowFocused)
-    var startWhenFocused by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             dictation.notice = null
             // Foreground-only microphone access isn't active until the permission dialog finishes closing.
-            if (isWindowFocused) dictation.start() else startWhenFocused = true
+            if (isWindowFocused) dictation.start() else dictation.startWhenFocused = true
         } else {
             // Android stops showing its question after a second refusal, and only app settings can undo that.
+            // Closing the first question without an answer looks the same here, but Android will ask again.
             val canAskAgain = (context as? Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == true
             dictation.notice = Dictation.Notice(if (canAskAgain) "Dictation needs the microphone. Press Start listening to be asked again."
-                else "Microphone access is off for Droidcast. Turn it on in Android's app settings to dictate.", opensSettings = !canAskAgain)
+                else "Microphone access is off for Droidcast. Press Start listening. If Android doesn't ask, turn it on in Android's app settings.", opensSettings = !canAskAgain)
         }
     }
     fun begin() { if (dictation.canStart) { if (allowed()) dictation.start() else ask.launch(Manifest.permission.RECORD_AUDIO) } }
@@ -74,18 +74,17 @@ internal fun DictationScreen(store: PaletteStore, copy: (String) -> Unit, close:
         val start: () -> Unit = { latestBegin() }
         dictation.requestStart = start
         onDispose {
-            startWhenFocused = false
             if (dictation.requestStart === start) dictation.requestStart = null
             // Rotation also disposes this screen, but leaves the route in place.
             if (store.dialog != "dictate") dictation.close()
         }
     }
-    LaunchedEffect(windowFocused, startWhenFocused) {
+    LaunchedEffect(windowFocused, dictation.startWhenFocused) {
         if (!windowFocused) return@LaunchedEffect
         dictation.refresh()
         if (dictation.notice?.opensSettings == true && allowed()) dictation.notice = null
-        if (startWhenFocused) {
-            startWhenFocused = false
+        if (dictation.startWhenFocused) {
+            dictation.startWhenFocused = false
             if (allowed() && dictation.canStart) dictation.start()
         }
     }

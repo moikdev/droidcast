@@ -59,7 +59,8 @@ class MenuSearchDeviceTest {
         // Ordinary UI automation switches every accessibility service off.
         Configurator.getInstance().uiAutomationFlags = UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
         Assume.assumeTrue("Dedicated emulator only", shell("getprop ro.kernel.qemu") == "1" &&
-            shell("getprop ro.boot.qemu.avd_name") == InstrumentationRegistry.getArguments().getString("dedicatedAvd", "Tinycast_Tablet_API_36"))
+            // Android 8 names the emulator in the older property.
+            InstrumentationRegistry.getArguments().getString("dedicatedAvd", "Tinycast_Tablet_API_36") in listOf(shell("getprop ro.boot.qemu.avd_name"), shell("getprop ro.kernel.qemu.avd_name")))
         originalServices = shell("settings get secure enabled_accessibility_services")
         originalEnabled = shell("settings get secure accessibility_enabled")
         captured = true
@@ -143,7 +144,8 @@ class MenuSearchDeviceTest {
         service(true); openFixture()
         val ready = list()
         assertEquals(fixtureName, ready.app); assertFalse(ready.truncated)
-        val rows = ready.actions.map { "${it.title}|${it.detail}|${it.kind}|${it.checked}" }
+        // Before Android 11 a switch says its state in its text too.
+        val rows = ready.actions.map { "${it.title.removeSuffix(" OFF")}|${it.detail}|${it.kind}|${it.checked}" }
         listOf("Delete|Last: none, Invoice 12|TAP|null", "Delete|Contract 7|TAP|null", "Message from Ann|Contract 7|HOLD|null",
             "Mark as done|Message from Ann|CUSTOM|null", "Alerts|Contract 7|TAP|false").forEach { assertTrue("$it in $rows", it in rows) }
         listOf("typed-by-user", "hunter2", "•").forEach { secret -> assertFalse(secret, ready.actions.any { action -> listOf(action.title, action.detail, action.next.orEmpty()).any { secret in it } }) }
@@ -217,6 +219,31 @@ class MenuSearchDeviceTest {
         assertMessage("No app behind Droidcast")
     }
 
+    @Test fun aScreenTooLargeToReadSaysSoAndSoon() {
+        service(true); openFixture("huge-button"); assertTrue(list().truncated)
+        compose.onNodeWithTag("menu-search-field").performTextReplacement("zzz")
+        compose.onNodeWithTag("menu-search-note").assertTextEquals("No matching actions in $fixtureName. This screen is large, so only part of it was read.")
+        shell("am force-stop $fixture"); openFixture("huge"); run()
+        val start = System.currentTimeMillis()
+        assertMessage("No actions found in $fixtureName")
+        val took = System.currentTimeMillis() - start
+        compose.onNodeWithTag("menu-search-reason", useUnmergedTree = true).assertTextContains("only part of it was read", substring = true)
+        assertTrue("The palette was away for $took ms", took < 9000)
+    }
+
+    /** Android 8's keyboard keeps the last word underlined, which must not stop the arrows or Enter. */
+    @Test fun arrowsAndEnterWorkRightAfterTyping() {
+        service(true); openFixture(); list()
+        compose.onNodeWithTag("menu-search-field").assertIsFocused()
+        shell("input text Message")
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("menu-search-field") and hasText("Message", ignoreCase = true)).fetchSemanticsNodes().isNotEmpty() }
+        // The first match is the message itself, the second its own action.
+        device.pressKeyCode(KeyEvent.KEYCODE_DPAD_DOWN); compose.waitForIdle()
+        compose.onNode(hasTestTag("menu-action") and hasText("Mark as done")).assertIsSelected()
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        assertFixture("marked as done"); paletteClosed()
+    }
+
     @Test fun givesUpOnAnAppThatDoesNotAnswer() {
         service(true); openFixture(); list()
         shell("am broadcast -a dev.tinycast.android.test.CHANGE_ACTIONS --es to hang")
@@ -247,8 +274,10 @@ class MenuSearchDeviceTest {
     }
 
     @Test fun findsAndOpensARealSettingsScreen() {
+        Assume.assumeTrue("Settings looks different on Android 8", android.os.Build.VERSION.SDK_INT > 27)
         service(true)
-        shell("am start -W -S -a android.settings.SETTINGS")
+        // Settings can still have its search page on top from earlier use.
+        shell("am start -W -S --activity-clear-task -a android.settings.SETTINGS")
         assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings").textStartsWith("Search")), 10_000))
         val ready = list()
         assertEquals("com.android.settings", ready.packageName)

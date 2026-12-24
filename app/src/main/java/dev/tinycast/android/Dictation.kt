@@ -116,6 +116,8 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
     var downloading by mutableStateOf<Int?>(null); private set
     /** Runs the screen's Start action, including its permission question. Set only while the screen is shown. */
     var requestStart: (() -> Unit)? = null
+    /** Microphone access was just granted, but Android allows recording only once the window is in front again. Leaving first drops the start. */
+    var startWhenFocused by mutableStateOf(false)
 
     val busy get() = phase != Phase.IDLE
     val route: SpeechRoute? get() = when {
@@ -200,9 +202,9 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
     fun cancel() { if (busy) { end(); notice = Notice("Cancelled. What you just said was discarded.", problem = false) } }
 
     /** The screen is no longer in front. The words heard so far stay for when it returns. */
-    fun leave() { session?.finishWith("Stopped because you left this screen.") }
+    fun leave() { startWhenFocused = false; session?.finishWith("Stopped because you left this screen.") }
 
-    fun close() { end(); visit = Any(); check = Any(); text = TextFieldValue(); notice = null; downloading = null; checking = false }
+    fun close() { end(); startWhenFocused = false; visit = Any(); check = Any(); text = TextFieldValue(); notice = null; downloading = null; checking = false }
 
     private fun end() {
         val ended = session ?: return
@@ -220,6 +222,7 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         var release: () -> Unit = {}
         var cancelWait: () -> Unit = {}
         private var reason: String? = null
+        private var lostEarly = false
         private val live get() = session === this
 
         fun wait(limit: Long, late: () -> Unit) { cancelWait(); cancelWait = after(limit) { if (live) late() } }
@@ -255,21 +258,23 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         }
 
         fun audioLost() {
-            // Some recognizers take audio focus themselves while they start, so only a later loss is someone else's.
-            if (phase == Phase.LISTENING) finish("Stopped because another app started using audio.")
+            // Some recognizers take audio focus themselves while they start, so then only a call counts.
+            if (phase == Phase.LISTENING) finish(AUDIO_LOST) else lostEarly = true
         }
 
         private fun listening() {
             if (phase != Phase.STARTING) return
             phase = Phase.LISTENING
             wait(LENGTH_LIMIT) { finish("Stopped after 5 minutes. Press Dictate more to go on.") }
+            // Asked only now: Android takes the focus before it reports the call.
+            if (lostEarly && engine.inCall()) finish(AUDIO_LOST)
         }
 
         override fun ready() { if (live) listening() }
         override fun level(decibels: Float) {
             if (live && phase == Phase.LISTENING) levels = levels.drop(1) + if (decibels.isFinite()) ((decibels + 2) / 12).coerceIn(0f, 1f) else 0f
         }
-        override fun partial(text: String) { if (live && text.isNotBlank()) { listening(); partial = text } }
+        override fun partial(text: String) { if (live && text.isNotBlank()) { partial = text; listening() } }
         override fun ended() { if (live && phase != Phase.FINISHING) awaitWords() }
         override fun result(text: String) { if (live) finishWith(reason, text.ifBlank { partial }) }
         override fun failed(code: Int) {
@@ -292,6 +297,7 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         const val RETRY_DELAY = 700L
         const val CHECK_LIMIT = 5_000L
         const val DOWNLOAD_LIMIT = 30_000L
+        private const val AUDIO_LOST = "Stopped because another app started using audio."
         const val NOTHING_HEARD = "No speech was heard. If you did speak, check that the microphone isn't turned off in Quick Settings."
 
         fun errorMessage(code: Int): String = when (code) {
