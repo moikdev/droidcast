@@ -32,6 +32,14 @@ class NoteTrashTest {
         assertTrue("Nothing of it is left", folder.walk().filter(File::isFile).none { "first secret" in it.readText() })
         now += day; trash.purge(); assertEquals(0, folder.list()!!.size)
     }
+    @Test fun aClockThatWasAheadKeepsNothingLonger() {
+        now += 400 * day; trash.add(DeletedNote(note("a"), true)); now -= 400 * day
+        val row = trash.list().single(); assertEquals(now, row.deletedAt); assertEquals(DeletedNote(note("a"), true), trash.read(row.file))
+        now += 30 * day - 1; assertEquals(listOf(row), trash.list()); now += 1; assertEquals(0, trash.list().size)
+    }
+    @Test fun anExcerptEndsWithAWholeCharacter() {
+        trash.add(DeletedNote(note("a", "Named", "x" + "🌱".repeat(100)))); assertEquals("x" + "🌱".repeat(79) + "…", trash.list().single().excerpt)
+    }
     @Test fun erasingRemovesTheFile() {
         val file = trash.add(DeletedNote(note("a"))); trash.add(DeletedNote(note("b")))
         assertTrue(trash.erase(file)); assertNull(trash.read(file)); assertEquals(1, folder.list()!!.size); assertTrue("Twice is fine", trash.erase(file))
