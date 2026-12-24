@@ -65,6 +65,9 @@ internal object CalcUnits {
                 put("${prefix}B/s", CalcUnit("${prefix}B/s", "${label}bytes per second".replaceFirstChar(Char::uppercase), UnitKind.DATA_RATE, factor))
                 if (prefix.isEmpty()) continue
                 put("${prefix}bit", CalcUnit("${prefix}bit", "${label}bits", UnitKind.DIGITAL_STORAGE, factor / 8))
+                // `Mb` are megabits, as in `Mb/s`. `kb` is far more often kilobytes.
+                put(prefix.replaceFirstChar(Char::uppercase) + "b", getValue("${prefix}bit"))
+                if (prefix.length == 1) put("${prefix.uppercase()}B/S", getValue("${prefix}B/s"))
                 put("${prefix}bit/s", CalcUnit("${prefix}bit/s", "${label}bits per second", UnitKind.DATA_RATE, factor / 8))
             }
             put("KB/s", getValue("kB/s"))
@@ -203,8 +206,10 @@ internal object CalcMixedUnits {
         // 0.3048 / 0.0254 is 12.000000000000002 in a double.
         val ratio = (larger.factor / smaller.factor).let { if (abs(it - Math.rint(it)) < it * 1e-12) Math.rint(it) else it }
         var total = abs(amount) * from.factor / smaller.factor
-        if (!total.isFinite()) return null
-        if (from.kind == UnitKind.TIME) total = Math.rint(total)
+        // Workdays have no days and weeks.
+        if (!total.isFinite() || CalcUnits.convert(amount, from, larger) == null || CalcUnits.convert(1.0, larger, smaller) == null) return null
+        // To the second, so that 90 minutes in days and hours are 1.5 hours and not 2.
+        if (from.kind == UnitKind.TIME) total = minOf(1.0, smaller.factor).let { step -> Math.rint(total * smaller.factor / step) * step / smaller.factor }
         var whole = kotlin.math.floor(total / ratio)
         var rest = total - whole * ratio
         if (rest < ratio * 1e-10) rest = 0.0
