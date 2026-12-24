@@ -70,7 +70,7 @@
     <string name="settings_manage_search_folders">管理搜索文件夹</string>
     <string name="settings_export_collections_or_inspect_an_import">导出内容或检查导入。</string>
     <string name="settings_open_backup_and_restore">打开备份与恢复</string>
-    <string name="settings_collections_and_folder_indexes_stay_on_this">你的内容和文件夹索引保留在此设备上。如果你设置了 AI，消息会发送给你的提供商。商店请求会连接 Raycast；运行中的扩展可能会发出 HTTPS 请求。没有帐户或分析。</string>
+    <string name="settings_collections_and_folder_indexes_stay_on_this">你的内容和文件夹索引保留在此设备上。货币换算会从 Frankfurter 和 CoinLore 获取汇率，它们不会看到你输入的内容。如果你设置了 AI，消息会发送给你的提供商。商店请求会连接 Raycast；运行中的扩展可能会发出 HTTPS 请求。没有帐户或分析。</string>
     <string name="settings_paste_into_apps">粘贴到 App</string>
     <string name="settings_paste_into_the_app_behind_droidcast">粘贴到 Droidcast 后面的 App</string>
     <string name="settings_enter_or_a_tap_on_a_snippet_clip_or_emoji">对文本片段、剪贴内容或表情按 Enter 或轻点后，Droidcast 会关闭，在后面的 App 中找到所选文本栏并粘贴。文本也会保留在剪贴板中。若只拷贝不粘贴，请在列表中按 Ctrl + Enter。当你选择扩展的某个操作时，扩展可以粘贴；否则必须询问。</string>

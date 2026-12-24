@@ -70,7 +70,7 @@
     <string name="settings_manage_search_folders">Gérer les dossiers de recherche</string>
     <string name="settings_export_collections_or_inspect_an_import">Exportez des collections ou examinez une importation.</string>
     <string name="settings_open_backup_and_restore">Ouvrir la sauvegarde et la restauration</string>
-    <string name="settings_collections_and_folder_indexes_stay_on_this">Les collections et index de dossiers restent sur cet appareil. Si vous configurez l’IA, vos messages sont envoyés à votre fournisseur. Les requêtes du Store contactent Raycast ; les extensions en cours d’exécution peuvent envoyer des requêtes HTTPS. Ni compte ni statistiques.</string>
+    <string name="settings_collections_and_folder_indexes_stay_on_this">Les collections et index de dossiers restent sur cet appareil. Les conversions de devises utilisent les taux de Frankfurter et CoinLore, qui ne voient jamais ce que vous avez saisi. Si vous configurez l’IA, vos messages sont envoyés à votre fournisseur. Les requêtes du Store contactent Raycast ; les extensions en cours d’exécution peuvent envoyer des requêtes HTTPS. Ni compte ni statistiques.</string>
     <string name="settings_paste_into_apps">Coller dans les apps</string>
     <string name="settings_paste_into_the_app_behind_droidcast">Coller dans l’app derrière Droidcast</string>
     <string name="settings_enter_or_a_tap_on_a_snippet_clip_or_emoji">Entrée ou un appui sur un extrait, un clip ou un emoji ferme Droidcast, trouve le champ de texte sélectionné dans l’app derrière et y colle. Le texte reste aussi dans le presse-papiers. Pour copier sans coller, appuyez sur Ctrl + Enter dans la liste. Une extension peut coller quand vous choisissez une de ses actions. Sinon, elle doit demander.</string>

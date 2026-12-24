@@ -70,7 +70,7 @@
     <string name="settings_manage_search_folders">Suchordner verwalten</string>
     <string name="settings_export_collections_or_inspect_an_import">Exportiere Sammlungen oder sieh dir einen Import an.</string>
     <string name="settings_open_backup_and_restore">Backup und Wiederherstellung öffnen</string>
-    <string name="settings_collections_and_folder_indexes_stay_on_this">Sammlungen und Ordnerindizes bleiben auf diesem Gerät. Wenn du KI einrichtest, werden deine Nachrichten an deinen Anbieter gesendet. Store-Anfragen kontaktieren Raycast; laufende Erweiterungen können HTTPS-Anfragen stellen. Kein Konto, keine Analyse.</string>
+    <string name="settings_collections_and_folder_indexes_stay_on_this">Sammlungen und Ordnerindizes bleiben auf diesem Gerät. Währungsumrechnungen holen Kurse von Frankfurter und CoinLore, die nie sehen, was du eingegeben hast. Wenn du KI einrichtest, werden deine Nachrichten an deinen Anbieter gesendet. Store-Anfragen kontaktieren Raycast; laufende Erweiterungen können HTTPS-Anfragen stellen. Kein Konto, keine Analyse.</string>
     <string name="settings_paste_into_apps">In Apps einsetzen</string>
     <string name="settings_paste_into_the_app_behind_droidcast">In die App hinter Droidcast einsetzen</string>
     <string name="settings_enter_or_a_tap_on_a_snippet_clip_or_emoji">Enter oder Tippen auf einen Textbaustein, Clip oder ein Emoji schließt Droidcast, findet das ausgewählte Textfeld in der App dahinter und setzt dort ein. Der Text bleibt auch in der Zwischenablage. Um nur zu kopieren, drücke in der Liste Ctrl + Enter. Eine Erweiterung kann einsetzen, wenn du eine ihrer Aktionen wählst. Sonst muss sie fragen.</string>

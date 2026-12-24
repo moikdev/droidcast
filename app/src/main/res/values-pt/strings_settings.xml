@@ -70,7 +70,7 @@
     <string name="settings_manage_search_folders">Gerenciar pastas de busca</string>
     <string name="settings_export_collections_or_inspect_an_import">Exporte coleções ou veja uma importação.</string>
     <string name="settings_open_backup_and_restore">Abrir backup e restauração</string>
-    <string name="settings_collections_and_folder_indexes_stay_on_this">Coleções e índices de pastas ficam neste dispositivo. A IA, se você a configurar, envia suas mensagens ao seu provedor. Solicitações da loja contatam o Raycast; extensões em execução podem fazer solicitações HTTPS. Sem conta nem análises.</string>
+    <string name="settings_collections_and_folder_indexes_stay_on_this">Coleções e índices de pastas ficam neste dispositivo. As conversões de moeda obtêm cotações da Frankfurter e da CoinLore, que nunca veem o que você digitou. A IA, se você a configurar, envia suas mensagens ao seu provedor. Solicitações da loja contatam o Raycast; extensões em execução podem fazer solicitações HTTPS. Sem conta nem análises.</string>
     <string name="settings_paste_into_apps">Colar em apps</string>
     <string name="settings_paste_into_the_app_behind_droidcast">Colar no app atrás do Droidcast</string>
     <string name="settings_enter_or_a_tap_on_a_snippet_clip_or_emoji">Enter ou um toque em um trecho, clipe ou emoji fecha o Droidcast, encontra o campo de texto selecionado no app de trás e cola ali. O texto também fica na área de transferência. Para copiar sem colar, pressione Ctrl + Enter na lista. Uma extensão pode colar quando você escolhe uma das ações dela. Caso contrário, precisa perguntar.</string>
