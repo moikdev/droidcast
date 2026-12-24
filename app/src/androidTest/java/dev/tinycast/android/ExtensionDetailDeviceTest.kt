@@ -954,8 +954,10 @@ class ExtensionDetailDeviceTest {
     }
     @Test fun recreationStartsAnewOwnerAndRejectsThePriorNativeCallback() {
         launch("detail"); val oldEngine = engine(); val oldCallback = tagCallback("standalone")
+        val oldTree = catalog.runtimeTree
         compose.activityRule.scenario.recreate()
-        compose.waitUntil(25000) { engineOrNull()?.let { it !== oldEngine } == true && catalog.runtimeReady &&
+        // The old view stays up until the new engine draws its own.
+        compose.waitUntil(25000) { catalog.runtimeTree !== oldTree && engineOrNull()?.let { it !== oldEngine } == true && catalog.runtimeReady &&
             activeRoot(catalog.runtimeTree)?.props()?.optString("navigationTitle") == "Detail publication 0" }
         assertNull(catalog.runtimeError); witness("recreated", 0); ime(false)
         callStale("activity-recreation", oldCallback); touch(show("Owned tag standalone")); witness("fresh-owner-activation", 1)
