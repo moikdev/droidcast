@@ -158,12 +158,15 @@ private fun ColumnScope.NoteContent(store: PaletteStore, draft: NoteDraft, back:
     }
     Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
-        if (draft.preview) Text(draft.displayTitle, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 2.dp).semantics { heading() })
-        else key(draft) { NoteTitle(draft, Modifier.weight(1f)) { field?.focusForTyping(keyboard = false) } }
+        // As in Tinycast, the interface size changes neither the title nor the text of a note.
+        val name = Modifier.weight(1f)
+        InterfaceScale(1f) {
+            if (draft.preview) Text(draft.displayTitle, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = name.padding(start = 2.dp).semantics { heading() })
+            else key(draft) { NoteTitle(draft, name) { field?.focusForTyping(keyboard = false) } }
+        }
         TextButton(onClick = { draft.preview = !draft.preview }, modifier = Modifier.heightIn(min = 48.dp).testTag("note-preview")) { Text(if (draft.preview) "Edit" else "Preview") }
     }
     HorizontalDivider(color = PaletteTheme.separator)
-    // As in Tinycast, the interface size does not change the text of a note.
     val area = Modifier.weight(1f)
     if (draft.preview) InterfaceScale(1f) { key(draft) { NotePreview(store, draft, area) } }
     else key(draft, drafts.formats, Appearance.dark) { NoteBody(draft, drafts.formats, area.paletteFocusBookmark()) { field = it } }

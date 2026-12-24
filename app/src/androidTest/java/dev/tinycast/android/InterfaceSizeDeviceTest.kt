@@ -159,7 +159,8 @@ class InterfaceSizeDeviceTest {
     }
 
     @Test fun menusEditorsAndEmojiScaleButTheTextOfANoteDoesNot() {
-        val store = palette().store
+        val activity = palette(); val store = activity.store
+        val body = mutableListOf<Float>()
         for (size in InterfaceSize.entries) {
             choose(size)
             compose.runOnUiThread { store.actionCommand = store.command("calculator") }
@@ -167,10 +168,13 @@ class InterfaceSizeDeviceTest {
             val menu = place("inline-menu"); val palette = place("palette")
             assertTrue("Menu $menu in $palette at ${size.label}", menu.left >= palette.left && menu.right <= palette.right + 1 && menu.top >= palette.top && menu.bottom <= palette.bottom + 1)
             route(store, "snippet"); assertScale("Snippet editor", size, "editor-title"); assertScale("Snippet footer", size, "save-editor")
-            route(store, "note"); assertScale("Note footer", size, "save-editor")
-            assertScale("Note title", InterfaceSize.STANDARD, "editor-title"); assertScale("Note text", InterfaceSize.STANDARD, "editor-body")
+            route(store, "note"); assertScale("Note header", size, "note-preview")
+            assertScale("Note title", InterfaceSize.STANDARD, "editor-title")
+            compose.waitUntil(5000) { compose.runOnUiThread { activity.findViewById<android.view.View>(R.id.note_text) != null } }
+            compose.runOnUiThread { body += activity.noteField().textSize }
             route(store, "emoji"); assertScale("Emoji", size, "emoji-filter")
         }
+        assertEquals("The text of a note keeps its size: $body", 1, body.distinct().size)
     }
 
     @Test fun replaceWithEmojiScales() {
