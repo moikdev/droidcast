@@ -97,7 +97,7 @@ Quicklinks are included in [backups](BACKUP.md). The format is unchanged and old
 
 ### Apps, files and argument fields
 
-Real captures from the API 36 tablet emulators, debug build of `f142c5bc`. Phone captures use the same emulators at 1080×2340 and 420 dpi. The quicklinks were made in the editor. "Old reader" names an app that was never installed, to show a missing app.
+Real captures from the API 36 tablet emulators, debug build of `03fc1e3a`. Phone captures use the same emulators at 1080×2340 and 420 dpi. The quicklinks were made in the editor. "Old reader" names an app that was never installed, to show a missing app.
 
 | Fields in the search row | Choose an app | Missing app |
 | --- | --- | --- |
@@ -110,6 +110,10 @@ Real captures from the API 36 tablet emulators, debug build of `f142c5bc`. Phone
 | Phone fields | Phone fields, 200% text | Missing app, 200% text |
 | --- | --- | --- |
 | ![Fields under the search](screenshots/quicklink-targets/phone-fields.png) | ![Fields at 200%](screenshots/quicklink-targets/phone200-fields.png) | ![Missing app at 200%](screenshots/quicklink-targets/phone200-missing-app.png) |
+
+| Light, a choice still missing | Interface size Larger | Phone, light and Larger |
+| --- | --- | --- |
+| ![Fields in the light theme](screenshots/quicklink-targets/tablet-light-fields.png) | ![Larger fields beside the search](screenshots/quicklink-targets/tablet-larger-fields.png) | ![Larger fields under the search](screenshots/quicklink-targets/phone-light-larger-fields.png) |
 
 ### Placeholders and links
 
