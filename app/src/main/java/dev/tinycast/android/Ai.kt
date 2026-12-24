@@ -68,11 +68,11 @@ internal class Ai private constructor(private val app: Application) {
     var chat by mutableStateOf(AiChat()); private set
     /** The message being written. [keepDraft] lets it outlive this process. */
     var draft by mutableStateOf(prefs.getString("draft", null).orEmpty())
-    /** The preset the next new chat starts with. */
-    private var presetId by mutableStateOf<String?>(null)
+    /** The preset the next new chat starts with. Kept like [draft], which was written for a chat with it. */
+    private var presetId by mutableStateOf(prefs.getString("preset", null))
     val preset get() = library.content.presets.firstOrNull { it.id == presetId }
-    /** What the user chose for the next new chat, instead of what its preset says. */
-    private var searchChoice by mutableStateOf<Boolean?>(null)
+    /** What the user chose for the next new chat, instead of what its preset says. Kept with the preset, so a search that was turned off stays off. */
+    private var searchChoice by mutableStateOf(if (prefs.contains("presetSearch")) prefs.getBoolean("presetSearch", false) else null)
     val searching get() = if (chat.messages.isNotEmpty()) chat.search else searchChoice ?: (preset?.search == true)
     /** Attached to the message being written. */
     val files = mutableStateListOf<AiFile>()
@@ -96,7 +96,8 @@ internal class Ai private constructor(private val app: Application) {
             scope.launch { if (found.await() != null) hasChats = true }
             opening = scope.launch {
                 val (recent, content) = found.await() ?: return@launch
-                if (content != null) show(recent, content.first, content.second)
+                // A chosen preset or web search means a new chat was being started. Its draft must not land in the last one.
+                if (content != null && preset == null && searchChoice == null) show(recent, content.first, content.second)
             }
         }
     }
@@ -268,10 +269,15 @@ internal class Ai private constructor(private val app: Application) {
     /** A chat keeps its model only at the address it started with, because another provider has other models. */
     fun use(settings: AiChatSettings?, config: AiConfig): AiModelUse = settings?.takeIf { it.address == config.endpoint.base }?.use ?: config.use
     /** Only a chat without messages can change its preset. */
-    fun choosePreset(id: String?) { if (chat.messages.isEmpty()) { opening?.cancel(); presetId = id; searchChoice = null; problem = null } }
+    fun choosePreset(id: String?) { if (chat.messages.isEmpty()) { opening?.cancel(); keepStart(id); problem = null } }
+    private fun keepStart(id: String?, search: Boolean? = null) {
+        if (id == presetId && search == searchChoice) return
+        presetId = id; searchChoice = search
+        prefs.edit().putString("preset", id).apply { if (search == null) remove("presetSearch") else putBoolean("presetSearch", search) }.apply()
+    }
     /** Applies from the next message on. A reply that is already streaming is not changed. */
     fun searchWeb(on: Boolean) {
-        if (chat.messages.isEmpty()) { opening?.cancel(); searchChoice = on; return }
+        if (chat.messages.isEmpty()) { opening?.cancel(); keepStart(presetId, on); return }
         chat.search = on
         val id = chat.id
         store { saved.setSearch(id, on) }
@@ -305,11 +311,15 @@ internal class Ai private constructor(private val app: Application) {
         val config = config ?: return null
         val model = use(settings(), config).model
         return when {
-            model.images == false && files.any { it.jpeg != null } -> "${model.id} doesn't accept images. Choose another model in AI settings or a preset."
-            files.any { it.pdf != null } -> AiDocuments.problem(config.provider, model)
+            model.images == false && files.any { it.jpeg != null } ->
+                if (keepsModel(chat)) "${model.id} doesn't accept images, and this chat keeps its model. Start a new chat with another one."
+                else "${model.id} doesn't accept images. Choose another model in AI settings or a preset."
+            files.any { it.pdf != null } -> AiDocuments.problem(config.provider, model, keepsModel(chat))
             else -> null
         }
     }
+    /** Another choice in AI settings or a preset doesn't reach this chat. */
+    private fun keepsModel(chat: AiChat) = chat.messages.isNotEmpty() && chat.settings != null && chat.settings.address == config?.endpoint?.base
 
     fun send() {
         val text = draft.trim()
@@ -320,7 +330,7 @@ internal class Ai private constructor(private val app: Application) {
             else -> fileProblem(files)
         }
         if (problem != null) return
-        if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }, settings = settings(), search = searching && config?.let(AiSearch::offered) == true)
+        if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }, settings = settings(), search = searching && config?.let(AiSearch::offered) == true).also { keepStart(null) }
         // Only the newest message can be tried again, so older files can go.
         chat.messages.forEach { it.files = emptyList() }
         chat.messages += AiMessage(true, text, files = files.toList())
@@ -365,7 +375,7 @@ internal class Ai private constructor(private val app: Application) {
             } catch (failure: Exception) {
                 ensureActive() // A failure that arrives after Stop or Delete must not be shown or saved.
                 val kinds = listOfNotNull("images".takeIf { files.any { it.jpeg != null } }, "PDF files".takeIf { files.any { it.pdf != null } }).joinToString(" or ")
-                val hints = listOfNotNull(if (kinds.isEmpty()) null else "This model may not accept $kinds. Choose another model, or send the message without them.",
+                val hints = listOfNotNull(if (kinds.isEmpty()) null else "This model may not accept $kinds. ${if (keepsModel(current)) "Start a new chat with another model" else "Choose another model"}, or send the message without them.",
                     if (message.searches == null) null else "This model or account may not allow web search. Turn web search off to send without it.")
                 message.note = (if ((failure as? AiFailure)?.refused == true && hints.isNotEmpty()) "The provider refused this message. ${hints.joinToString(" ")}\n" else "") + aiProblem(failure)
                 message.state = AiMessageState.FAILED
@@ -384,7 +394,7 @@ internal class Ai private constructor(private val app: Application) {
         save(chat, chat.messages.lastIndex)
     }
 
-    fun newChat() { opening?.cancel(); stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); presetId = null; searchChoice = null; problem = null }
+    fun newChat() { opening?.cancel(); stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); keepStart(null); problem = null }
 
     fun open(id: String) {
         opening?.cancel()
@@ -398,6 +408,7 @@ internal class Ai private constructor(private val app: Application) {
     }
     private fun show(summary: AiSavedChat, messages: List<AiSavedMessage>, settings: AiChatSettings?) {
         chat = AiChat(summary.id, summary.title, messages.map { AiMessage(it.user, it.text, it.state, it.note, fileNames = it.files, tools = it.tools, searches = it.searches) }, settings, summary.search)
+        keepStart(null)
         problem = null
     }
 
