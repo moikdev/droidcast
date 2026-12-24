@@ -174,8 +174,8 @@ internal object Currencies {
         VUV|Vanuatu Vatu|vatu vatus
         WST|Samoan Tala|tala
         XAF|Central African CFA Franc|
-        XAG|Silver|silver
-        XAU|Gold|gold
+        XAG|Silver (troy ounce)|silver
+        XAU|Gold (troy ounce)|gold
         XCD|East Caribbean Dollar|
         XCG|Caribbean guilder|guilder guilders
         XDR|Special Drawing Rights|
