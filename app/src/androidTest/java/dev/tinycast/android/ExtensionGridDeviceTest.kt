@@ -765,18 +765,22 @@ class ExtensionGridDeviceTest {
         compose.waitUntil(5000) { clip() == expected }
         capture("store-legacy-oklch", expected)
     }
-    @Test fun oversizedTailwindBundleReportsTheExistingInstallLimit() {
+    /** Its source map is over the limit for one file, which used to stop the installation. */
+    @Test fun tailwindInstallsWithoutItsOversizedSourceMap() {
         val catalog = compose.activity.store.extensions
         val originalIds = catalog.installed.map { it.listing.id }.toSet()
         assertFalse(catalog.installed.any { it.listing.name == "tailwindcss" })
         val listing = runBlocking { catalog.search("tailwind").first { it.name == "tailwindcss" } }
         compose.activityRule.scenario.onActivity { it.store.dialog = "extensions"; it.store.installExtension(listing) }
-        compose.waitUntil(30000) { catalog.busy == null && catalog.error != null }
-        assertTrue(catalog.error.orEmpty(), catalog.error.orEmpty().contains("Expanded extension exceeds the size limit"))
+        compose.waitUntil("Tailwind CSS is installed", 90000) { catalog.busy == null && (catalog.error != null || catalog.installed.any { it.listing.id == listing.id }) }
+        assertNull(catalog.error)
+        val installed = catalog.installed.single { it.listing.id == listing.id }
+        try {
+            val files = installed.directory.walkTopDown().filter { it.isFile }.toList()
+            assertTrue(files.any { it.name == "search-classes.js" }); assertFalse(files.any { it.name == "search-classes.js.map" })
+        } finally { runBlocking { catalog.uninstall(installed) } }
         assertEquals(originalIds, catalog.installed.map { it.listing.id }.toSet())
         assertFalse(File(context.filesDir, "extensions/${listing.id}").exists())
-        capture("store-tailwind-unavailable", "Expanded extension exceeds the size limit")
-        compose.activityRule.scenario.onActivity { catalog.error = null }
     }
 
 }
