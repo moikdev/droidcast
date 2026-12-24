@@ -2,7 +2,7 @@
 
 Search **Backup and restore**, **Export Droidcast backup** or **Import Droidcast backup**. These open the Backup pane in the separate settings workspace. Preview, inspection and confirmation stay inline; Android still owns the storage chooser. Available in development builds after the original 0.4.0-preview release.
 
-Select notes, quicklinks, saved clips, snippets, custom commands, pins and aliases, usage ranking, keyboard bindings, and emoji favorites and grid size independently. Export opens Android's document picker. The output is readable JSON: notes and saved clips may contain private text, so choose its destination accordingly. Cancelling a picker does not change your collections.
+Select notes, quicklinks, saved clips, snippets, custom commands, pins and aliases, usage ranking, keyboard bindings, and emoji favorites and grid size independently. Export opens Android's document picker. The output is readable JSON: notes, saved clips, snippets and custom commands may contain private text, so choose its destination accordingly. Cancelling a picker does not change your collections.
 
 Import first reads and validates the selected file. Select available categories, inspect their contents, choose a policy, review the confirmation, then apply. Previewing, cancelling and invalid input do not change stored data. Import does not open imported links or execute commands.
 
