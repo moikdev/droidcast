@@ -17,6 +17,7 @@ Both are needed. Pasting is off until you turn it on, also for people who alread
 | Snippet | Paste Snippet | Ctrl+Enter, or **Copy Snippet** in Actions |
 | Snippet with fields to fill in | Opens the fields, then **Paste snippet** (Ctrl+Enter) | **Copy** next to it |
 | Emoji or symbol | Paste into App | Ctrl+Enter, or **Copy to Clipboard** in Actions |
+| An extension's paste action | [Pastes its text](#extensions) | Only if the extension has its own copy action |
 
 The palette closes and the text appears at the cursor, or replaces the selected text. The text stays on the clipboard. Ctrl+Enter already copied these items before, and matches Tinycast's ⌘↵.
 
@@ -34,7 +35,7 @@ When Droidcast cannot paste, it copies the text and shows one of these for a few
 
 ## How it decides where to paste
 
-- As the palette opens, before it has a window of its own, Droidcast notes the number of the window in front. Nothing inside that window is read then.
+- As the palette opens, before it has a window of its own, Droidcast notes the number of the window in front and which app it belongs to. Android hands over that window's outermost element for this, and Droidcast uses only its app name.
 - After you choose something, the palette closes. Droidcast waits until that same window is in front again, for 2 seconds at most, and looks up its selected field. On the emulators the window was back after about 20 to 230 ms. If the window is back but no field is selected, it stops after 0.6 seconds.
 - It pastes once, only if the field is selected, editable and not a password. A second Enter is ignored because the palette is already closing.
 - Android hands over the field as one object, which includes its text. Droidcast uses only its type and state, never the text. A web page is reported as one selected view, so Droidcast goes through the elements inside that view (2,000 at most) to find the selected field, and looks only at whether each one is a selected text field.
@@ -49,6 +50,34 @@ Three methods were tried on API 26 (WebView 58) and API 36 (WebView 133), in a n
 | `ACTION_PASTE` | Worked in every field on both versions, and replaced a selection. **Used.** |
 | `ACTION_SET_TEXT` | Replaces the whole field, so the existing text has to be read first. On API 26 web fields do not report the cursor, and `contenteditable` reported success but did not change. |
 | Accessibility input method, `commitText` | Worked in every field on API 36. Needs Android 13 and an extra flag for everyone who uses the service. |
+
+## Extensions
+
+`Clipboard.paste` and `Action.Paste` in a Raycast extension use the same two switches, the same checks and the same messages.
+
+- **You choose an action** (Enter, a tap, its shortcut, or a button in a toast): the extension can paste once, within 5 seconds, without a question.
+- **The command pastes by itself**, as commands without a view do, or needs more than 5 seconds: Droidcast asks “Paste into Chrome?”, names the extension and shows the whole text. Characters that hide or reorder text are spelled out. The question starts on **Cancel**, and Enter then pastes nothing.
+- **Droidcast cannot paste**, because a switch is off, the palette was opened by a [command link](COMMAND-LINKS.md) or a home screen icon, you left the palette while the question was open, the window in front is Droidcast's own, or its app did not say which one it is: the command offers **Copy result instead**, as before. Nothing is copied until you choose it.
+
+After you agree, the palette closes. The command then hears whether the text arrived: `Clipboard.paste` resolves after a paste, and otherwise rejects with the message you see. It gets about 2 seconds to finish its work before it ends. One exception: a palette opened from selected text is part of the other app's task and has to close at once, so there the command ends without hearing the result. A command pastes once each time it runs. It cannot choose the app or the field, and it never learns which app it was.
+
+Droidcast cannot see which part of an extension asks to paste. In the 5 seconds after you choose any of its actions, also one that does not mention pasting, it can paste once without a question. Web browsers use the same kind of limit for pop-ups.
+
+Text only: `{ text, html }` pastes the text. Files are refused with “Droidcast can paste text, not files”. Up to 65,536 characters.
+
+| Before: only a copy | A command asks | After Cancel | After Paste |
+| --- | --- | --- | --- |
+| ![Paste is unavailable, with Copy result instead](screenshots/extension-paste/before-copy-offer.png) | ![Paste into this app, with the text, Cancel and Paste](screenshots/extension-paste/phone-question.png) | ![You chose not to paste this text](screenshots/extension-paste/phone-cancelled.png) | ![The converted text in place of the selection](screenshots/extension-paste/phone-pasted.png) |
+
+| Paste action of an extension | Pasted without a question | Password field | 200% text |
+| --- | --- | --- | --- |
+| ![Unicode Symbols with its paste action](screenshots/extension-paste/phone-action.png) | ![The snowman in place of the selection](screenshots/extension-paste/phone-action-pasted.png) | ![Droidcast does not paste into password fields](screenshots/extension-paste/phone-password.png) | ![The question at 200% text](screenshots/extension-paste/phone200-question.png) |
+
+| Tablet, light | Tablet, dark | Settings |
+| --- | --- | --- |
+| ![The question in light mode](screenshots/extension-paste/tablet-question-light.png) | ![The question in dark mode](screenshots/extension-paste/tablet-question.png) | ![Paste into apps in Settings](screenshots/extension-paste/phone-settings-light.png) |
+
+These are the Store extensions Change Case and Unicode Symbols on Android 16 emulators (tablet 1920×1200, phone 1080×2340). The app behind is a test app without a name of its own, so the question shows its package name. Android 8's built-in WebView 58 cannot run extensions at all, so nothing here was checked there.
 
 ## Limits
 
@@ -70,7 +99,7 @@ Three methods were tried on API 26 (WebView 58) and API 36 (WebView 133), in a n
 - Pasting several clips in a row
 - Pasting dictated text
 - Placing the cursor at `{cursor}` after pasting
-- Pasting from extensions
+- Pasting files, images or formatted text from extensions
 
 ## Checked on Android
 

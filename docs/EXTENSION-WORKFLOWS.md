@@ -29,7 +29,7 @@ This batch gives every command left in [#95](https://github.com/moikdev/droidcas
 | `weather/menubar` | Unsupported | Unsupported | Open the command from search: Droidcast must explain that it cannot run. **Result:** “This command needs a desktop menu bar. It can be installed, but cannot run on Android.” |
 | `translate/translate-form` | Working | Working | Choose Japanese in the preferences, type “hello”, wait for the translation, copy it. |
 | `translate/instant-translate-copy` | Working | Working | Select “hello” in another app, review it, run, read the clipboard: the Japanese greeting; the source is unchanged. |
-| `translate/instant-translate-paste` | Partial | Partial | Select “hello” in another app, review it, run. Android cannot paste into that app, so Droidcast offers a copy; copy and return. **Result:** the translation arrives by Copy, not by the paste the command promises. |
+| `translate/instant-translate-paste` | Working | Working | Turn on [Paste into apps](PASTE-INTO-APP.md#extensions). Select “hello” in another app, review it, run, choose Cancel in the question: nothing is copied. Run it again and choose Paste: the Japanese greeting replaces the selection. |
 | `translate/instant-translate-view` | Working | Working | Select “hello” in another app, review it, run: the Japanese greeting is shown; the source is unchanged. |
 | `translate/translate` | Working | Working | Type “hello” in the search field, wait for the Japanese row, copy it. |
 | `translate/quick-translate-view` | Working | Working | Type “hello” in the search field, wait for the Japanese and English rows, copy the first. |
@@ -39,7 +39,7 @@ This batch gives every command left in [#95](https://github.com/moikdev/droidcas
 
 | Command | Tablet | Phone | What was done, and what had to happen |
 | --- | --- | --- | --- |
-| `change-case/convert-kebab-case` | Partial | Partial | Select “Hello Big World” in another app, review it, run with the default Paste action. Android cannot paste into that app, so Droidcast offers a copy; copy and return. **Result:** `hello-big-world` arrives by Copy, not by paste. |
+| `change-case/convert-kebab-case` | Working | Working | Turn on Paste into apps. Select “Hello Big World” in another app, review it, run with the default Paste action, choose Cancel in the question: nothing is copied. Run it again and choose Paste: `hello-big-world` replaces the selection. |
 | `change-case/change-case` | Working | Working | Copy “hello big world”, open the list, find Constant Case, copy it. |
 | `word-count/count` | Working | Working | Copy two lines of text, open the form: characters, words, sentences and paragraphs match a hand count. Turn off whitespace: the characters without spaces. |
 | `unix-timestamp/current-timestamp` | Working | Working | Run, read the clipboard: the time of the run in seconds. |
@@ -59,6 +59,8 @@ This batch gives every command left in [#95](https://github.com/moikdev/droidcas
 [`scripts/store_workflows.py`](../scripts/store_workflows.py) works the screen the way a person does. It installs the extension from Raycast Store inside the app, checks that the installed files are the frozen ones, finds the command by search, types, taps, and reads the clipboard by pasting into a separate test app. Selected text comes from that app too, through the review screen and its Run button. Expected values are computed in [`store_workflow_cases.py`](../scripts/store_workflow_cases.py), not taken from the extension: the TypeID specification's own example, a separate port of js-beautify, hand-counted text, or the public feed a list is built from.
 
 The app is commit `b4411f6a6e18` on Android 16 (API 36, arm64) emulators with WebView 133.0.6943.137: tablet 1920x1200 and phone 1080x2340.
+
+The two commands that paste, `translate/instant-translate-paste` and `change-case/convert-kebab-case`, were run again on the same layouts after extensions could paste, with app commit `ac7daf1e9a36`. Before that they were partial: Droidcast could only offer a copy. While pasting is off they still do. On the same build, outside this table, the default paste actions of `change-case/change-case` (Constant Case) and `unicode-symbols/index` (snowman) each replaced selected text in another app without a question, on both layouts.
 
 ```sh
 python3 scripts/extension_bundle_snapshot.py --limit 15 \
@@ -80,7 +82,7 @@ The script needs the debug app and its test app installed. It stops the app and 
 ### Not tested
 
 - Everything outside the listed workflows, including other settings, other actions and the other commands of these extensions.
-- A real desktop-style paste, AI answers, and the weather itself. Show Weather was not part of this batch.
+- AI answers, and the weather itself. Show Weather was not part of this batch.
 - Whether translations are good. Only that “hello” becomes “こんにちは”.
 - Offline use, 200% text for every row, short landscape, TalkBack, physical devices, and Android versions other than 16.
 - Tailwind CSS could not be frozen: one of its files is over the 16 MB limit Droidcast sets for a single file, so installing it should fail too. That was read from the code, not tried.

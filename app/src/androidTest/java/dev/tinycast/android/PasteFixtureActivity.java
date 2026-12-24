@@ -85,7 +85,11 @@ public class PasteFixtureActivity extends Activity {
         column.addView(web, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 700));
         setContentView(column);
         View target = "plain".equals(focus) ? plain : "password".equals(focus) ? password : "shown".equals(focus) ? shown : column;
-        if (!focus.startsWith("web")) target.requestFocus();
+        if (!focus.startsWith("web")) {
+            // On Android 8 the page sometimes takes the focus from the field above while it loads.
+            web.setFocusable(false);
+            target.requestFocus();
+        }
     }
 
     @Override protected void onDestroy() { unregisterReceiver(changes); super.onDestroy(); }
