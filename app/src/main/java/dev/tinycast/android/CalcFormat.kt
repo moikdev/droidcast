@@ -170,7 +170,7 @@ internal object CalcRounding {
         fun step(size: Double?, way: Way?): ((Double) -> Double)? = if (size == null || size <= 0) null else { amount -> (way ?: Way.NEAREST).apply(amount / size) * size }
         val target = if (tokens.firstOrNull().name == "the") tokens.drop(1) else tokens
         val implied = when (target.firstOrNull().name) { "nearest" -> given; "next" -> Way.UP; "last" -> Way.DOWN; else -> {
-            if (given != null) CalcParser.scalar(target)?.let { return step(it, given) }
+            if (given != null && !target.isSum()) CalcParser.scalar(target)?.let { return step(it, given) }
             val digits = target.firstOrNull().amount?.takeIf { it == floor(it) && it in 0.0..15.0 && target.drop(1) in places } ?: return null
             val scale = 10.0.pow(digits)
             return { amount -> (given ?: Way.NEAREST).apply(amount * scale) / scale }
@@ -180,7 +180,7 @@ internal object CalcRounding {
         steps[size.singleOrNull().name]?.let { return step(it, implied) }
         val part = size.firstOrNull().amount
         if (size.size == 2 && part != null && part >= 2 && size[1].name in setOf("st", "nd", "rd", "th")) return step(1 / part, implied)
-        return step(CalcParser.scalar(size), implied)
+        return step(size.takeUnless { it.isSum() && !it.isFraction() }?.let(CalcParser::scalar), implied)
     }
 
     private fun targets(vararg phrases: String) = listOf("as", "to", "in").flatMap { connector -> phrases.map { CalcPattern("_ $connector $it") } }
