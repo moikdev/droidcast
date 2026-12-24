@@ -183,7 +183,8 @@ class PaletteStabilityDeviceTest {
         compose.onNodeWithTag("result-${results[0].id}").assertIsDisplayed()
         assertTrue("Fixture starts below the first row, not scrolled to the selection", bounds(tag).top > bounds("result-${results[0].id}").top)
         val fullHeight = bounds(tag).height
-        assertEquals(PaletteTheme.row.value * compose.activity.resources.displayMetrics.density, fullHeight, 1f)
+        // Rows are at least one 48dp touch target tall.
+        assertEquals(48f * compose.activity.resources.displayMetrics.density, fullHeight, 1f)
         val viewportHeight = compose.onNodeWithTag("results", useUnmergedTree = true).fetchSemanticsNode().boundsInWindow.height
         capture("command-selection-before-keyboard")
         keyboard(true)

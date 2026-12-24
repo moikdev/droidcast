@@ -105,6 +105,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             store.expireTextReview(store.textReview?.origin ?: if (savedInstanceState.getBoolean("text-review-shared")) TextInputOrigin.SHARE else TextInputOrigin.SELECTION)
             scrubTextIntent(intent)
         } else if (isTextIntent(intent)) scrubTextIntent(intent)
+        if (savedInstanceState?.getBoolean("clip-image-new") == true && store.clipImage == null) store.message = "The image was not saved. Share or copy it again."
         savedInstanceState?.getString("note")?.takeIf { store.dialog == null && store.textReview == null }?.let { id ->
             store.editing = store.notes.firstOrNull { it.id == id } ?: SavedItem(id, "", ""); store.dialog = "note"
         }
@@ -121,8 +122,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 val command = store.command(request.target)
                 // A resumed palette may still be waiting for its window. Starting
                 // the MIME lookup here can discard a valid file launch at its focus check,
-                // and Android hides the clipboard from a snippet until the window has focus.
-                if (command?.kind in setOf(Kind.FILE, Kind.SNIPPET) && !windowFocused) return@LaunchedEffect
+                // and Android hides the clipboard from a template until the window has focus.
+                if ((command?.kind in setOf(Kind.FILE, Kind.SNIPPET, Kind.LINK) || command?.id == "save-clip") && !windowFocused) return@LaunchedEffect
                 store.pendingShortcut = null
                 if (command != null) execute(command)
                 else store.message = "This shortcut's command is unavailable. Clear or reassign it in Keyboard shortcuts."
@@ -135,6 +136,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         ShortcutRuntime.resumed(this)
         store.folderSearch.revalidate()
         if (store.dialog == "updates") store.updates.refresh()
+        if (store.dialog == null) store.calculations.refresh()
+        if (store.dialog == null) store.rates.recheck()
         shortcutEnabled = KeyboardServiceConsent.read(this) == KeyboardConsent.APPROVED
     }
     override fun onPause() {
@@ -170,6 +173,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         // Only the expiry marker survives; never the preview or approved text.
         outState.putBoolean("text-review-active", store.textReview != null)
         outState.putBoolean("text-review-shared", store.textReview?.origin == TextInputOrigin.SHARE)
+        outState.putBoolean("clip-image-new", store.clipImage?.mode == ClipImageSession.Mode.NEW)
         // Reopens the note after process death. Its text comes from the saved draft, not this bundle.
         if (store.dialog == "note") outState.putString("note", store.editing?.id.orEmpty())
         super.onSaveInstanceState(outState)
@@ -200,13 +204,14 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (!isTextIntent(intent)) store.reset()
         receive(intent)
     }
-    private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT)
+    private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT) && !isImageShare(value)
     private fun scrubTextIntent(value: Intent) {
         // Keep neither extras nor ClipData on this Activity's retained intent.
         runCatching { value.removeExtra(Intent.EXTRA_TEXT); value.removeExtra(Intent.EXTRA_PROCESS_TEXT); value.clipData = null }
         setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
     }
     private fun receive(intent: Intent) {
+        if (isImageShare(intent)) { receiveImageShare(intent); return }
         if (!isTextIntent(intent)) TextReviewOwnership.revoke()
         if (isTextIntent(intent) && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
             TextReviewOwnership.revoke()
@@ -251,9 +256,23 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         val session = SnippetSession(item, store.snippets, SnippetSession.capture(this, store.clips))
         val expansion = session.expansion
         if (!preview && !session.asksForInput && expansion is SnippetExpansion.Ready) { copyText(expansion.text); return }
+        fillIn(session)
+    }
+    private fun fillIn(session: SnippetSession) {
         store.snippetSession = session
         store.focusEpoch++
         store.dialog = "snippet-fill"
+    }
+    /** Opens a quicklink that needs no input; otherwise asks for its values first. */
+    private fun openLink(command: Command) {
+        val item = store.links.firstOrNull { it.id == command.id } ?: run { store.message = "This quicklink was removed"; return }
+        val session = SnippetSession(item, emptyList(), SnippetSession.capture(this, store.clips), link = true, typed = command.argument)
+        val expansion = session.expansion
+        if (!session.asksForInput && expansion is SnippetExpansion.Ready) openTarget(item.id, expansion.text) else fillIn(session)
+    }
+    private fun openTarget(id: String, link: String) {
+        val target = LinkTarget.parse(link)
+        if (open(target.intent(), target.unavailable)) store.used(id)
     }
     private fun enableShortcut() { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
     fun copyText(text: String) {
@@ -282,29 +301,23 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     fun execute(command: Command) {
         if (store.backupBusy || store.textReview != null) return
         store.pendingShortcut = null
+        // A notice about the last command must not cover the controls this one opens.
+        store.message = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
         if (noteDocuments.run(command)) return
-        if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
+        if (executeClip(command)) return
+        if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-open")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
+        store.calculatorHistory.record(command)
         when (command.kind) {
-            Kind.CALC, Kind.CLIP -> copyText(command.payload)
+            Kind.CALC -> if (command.payload.isEmpty()) LeadCards.retry(store.query, store.rates) else copyText(command.payload)
+            Kind.CLIP -> copyText(command.payload)
             Kind.APP -> open(Intent.makeMainActivity(ComponentName.unflattenFromString(command.payload)))
             Kind.NOTE -> { store.editing = store.notes.firstOrNull { it.id == command.id }; store.dialog = "note" }
-            Kind.LINK -> {
-                if (isFinishing) return
-                if (command.payload.contains("{query}")) {
-                    val link = store.links.firstOrNull { it.id == command.id } ?: return
-                    store.discardEditorDraft()
-                    store.editing = link
-                    store.focusEpoch++
-                    store.dialog = "link-query"
-                } else if (open(Intent(Intent.ACTION_VIEW, Uri.parse(command.payload)))) {
-                    store.used(command.id)
-                }
-            }
+            Kind.LINK -> if (!isFinishing) openLink(command)
             Kind.SNIPPET -> openSnippet(command.id, preview = false)
             Kind.FILE -> openRecentDocument(command)
             Kind.EXTENSION -> {
@@ -321,22 +334,18 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "backup-read" -> importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                 "extensions" -> store.dialog = "extensions"
                 "calculator" -> { store.category = "All"; store.search("= "); store.focusEpoch++ }
+                "calculator-history" -> { store.calculatorHistory.open(); store.dialog = "calculator-history" }
                 "emoji" -> { store.emoji.search(""); store.emoji.chooseFilter("All"); store.dialog = "emoji" }
                 "new-note" -> { store.editing = null; store.dialog = "note" }
                 "new-link" -> { store.editing = null; store.dialog = "link" }
                 "new-snippet" -> { store.discardEditorDraft(); store.editing = null; store.dialog = "snippet" }
+                "link-open" -> store.snippetSession?.takeIf { it.link && !isFinishing }?.let { openTarget(it.item.id, command.payload) }
                 "search-snippets" -> store.filter("Snippets")
                 "snippet-preview" -> openSnippet(command.payload, preview = true)
                 "browse-files" -> openDocument.launch(arrayOf("*/*"))
                 "search-files" -> store.filter("Files")
                 "search-folders" -> openSettings("folders")
                 "folder-add", "folder-reauthorize" -> openSettings("folders")
-                "save-clip" -> {
-                    val manager = getSystemService(ClipboardManager::class.java)
-                    val text = manager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
-                    if (text.isNullOrBlank()) store.message = "No clipboard text available. Copy some text first."
-                    else { store.editing = SavedItem("", text.take(60).lineSequence().first(), text); store.dialog = "clip" }
-                }
                 "shortcuts" -> openSettings("shortcuts")
                 "configure-command" -> openSettings("shortcuts", command.payload)
                 "configure-shortcut" -> openSettings("shortcuts", command.payload, "hotkey")

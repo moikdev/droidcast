@@ -3,8 +3,8 @@
 Reusable text with the changing parts filled in when you use it. Tracked in [#9](https://github.com/moikdev/droidcast/issues/9).
 
 - **Create a snippet** opens the editor. Give it a name, the text, and an optional keyword such as `!sig`. **Insert placeholder…** adds a token at the cursor.
-- Search by name, text or keyword, or run **Search snippets** to browse only snippets. An exact keyword ranks first.
-- A snippet that needs nothing from you is copied at once. One with required arguments or `{selection}` opens its fields with a live preview, then **Copy snippet** (or Ctrl+Enter) copies exactly the text shown.
+- Search by name, text or any part of the keyword, or run **Search snippets** to browse only snippets. An exact keyword ranks first.
+- A snippet that needs nothing from you is copied at once. One with required arguments, which are marked **Required**, or `{selection}` opens its fields with a live preview, then **Copy snippet** (or Ctrl+Enter) copies exactly the text shown.
 - Actions adds **Preview snippet**, **Copy template**, edit, pin, alias, keyboard shortcut and delete.
 
 ## Placeholders
@@ -31,7 +31,7 @@ Values accept modifiers in order, as in `{clipboard | trim | uppercase}`: `upper
 
 ## Limits
 
-References expand five levels deep. A reference that would repeat an open snippet stays visible as text. An expansion stops with an explanation beyond 262,144 characters or 20,000 parts, which also bounds imported templates that multiply through nested references. Droidcast keeps up to 2,000 snippets of 131,072 characters each.
+References expand five levels deep. A reference that would repeat an open snippet stays visible as text. An expansion stops with an explanation beyond 262,144 characters or 20,000 parts, which also bounds imported templates that multiply through nested references. The same message appears for a template with hundreds of thousands of characters inside broken placeholders. Droidcast keeps up to 2,000 snippets of 131,072 characters each.
 
 ## Not implemented
 
@@ -40,7 +40,7 @@ References expand five levels deep. A reference that would repeat an open snippe
 
 ## Verified on Android
 
-Real captures from `Tinycast_Tablet_API_36` (API 36), debug build of `2b66fe8`. Phone captures use the same emulator at 1080×2340 and 420 dpi. The oversize example was seeded into app storage, because typing it by hand is impractical.
+Real captures from `Tinycast_Tablet_API_36_E`, a clone of the documented API 36 tablet emulator, on the debug build of `540b3ad`. Phone captures use the same emulator at 1080×2340 and 420 dpi; the 200% text ones use the `_C` clone. The placeholder menu, which has not changed since, was captured on build `2b66fe8`. The oversize example was seeded into app storage, because typing it by hand is impractical.
 
 | Choose | Fill in | Copied |
 | --- | --- | --- |
@@ -49,6 +49,12 @@ Real captures from `Tinycast_Tablet_API_36` (API 36), debug build of `2b66fe8`. 
 | Phone | Phone, 200% font | Too large to copy |
 | --- | --- | --- |
 | ![Phone fill-in](screenshots/snippets/phone-filled.png) | ![Phone fill-in at 200%](screenshots/snippets/phone200-filled.png) | ![Oversize explanation](screenshots/snippets/phone-error.png) |
+
+A notice about the last command closes when another one opens. Before, “Snippet saved” stayed over the choices, and taps on them did nothing until it timed out. Captured on `Tinycast_Tablet_API_36_D` (API 36), debug builds of `e29e068` and `c39adfc`.
+
+| Before | After |
+| --- | --- |
+| ![Notice over the form](screenshots/snippets/notice-before.png) | ![Form with no notice](screenshots/snippets/notice-after.png) |
 
 Known gap shared by every form: with the keyboard open, Back leaves the form instead of only hiding the keyboard ([#165](https://github.com/moikdev/droidcast/issues/165)).
 

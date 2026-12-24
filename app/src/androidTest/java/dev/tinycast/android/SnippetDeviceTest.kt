@@ -2,14 +2,19 @@ package dev.tinycast.android
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.pm.ActivityInfo
 import android.view.KeyEvent
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import java.io.File
 import java.time.LocalDate
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -23,6 +28,7 @@ import org.junit.runner.RunWith
 class SnippetDeviceTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val device get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val owned = "Snippet test"
     private val store get() = compose.activity.store
 
@@ -44,6 +50,16 @@ class SnippetDeviceTest {
     }
     private fun search(text: String) { compose.onNodeWithTag("search").performTextReplacement(text); compose.waitForIdle() }
     private fun open(id: String) { compose.onNodeWithTag("result-$id").performClick(); compose.waitForIdle() }
+    /** The keyboard slides in while this form opens. A tap before the form stops moving misses its target. */
+    private fun waitUntilStill(tag: String) {
+        var last: androidx.compose.ui.geometry.Rect? = null
+        var since = android.os.SystemClock.uptimeMillis()
+        compose.waitUntil(10000) {
+            val bounds = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            if (bounds != last) { last = bounds; since = android.os.SystemClock.uptimeMillis() }
+            android.os.SystemClock.uptimeMillis() - since > 700
+        }
+    }
     private fun action(label: String) {
         compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-$label"))
         compose.onNodeWithTag("action-$label").performClick(); compose.waitForIdle()
@@ -105,13 +121,25 @@ class SnippetDeviceTest {
         assertNull(store.dialog); assertNull(store.snippetSession)
     }
 
+    @Test fun theSavedNoticeDoesNotCoverTheChoicesOpenedRightAfterwards() {
+        search("Create a snippet"); open("new-snippet")
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned notice")
+        compose.onNodeWithTag("editor-body").performTextReplacement("{argument name=\"Name\"} {argument name=\"Tone\" options=\"warm, brief\"}")
+        compose.onNodeWithTag("save-editor").performClick(); compose.waitForIdle()
+        compose.onNodeWithText("Snippet saved").assertIsDisplayed()
+        search("$owned notice"); open(store.snippets.first { it.title == "$owned notice" }.id)
+        compose.onNodeWithText("Snippet saved").assertDoesNotExist()
+        compose.onNodeWithTag("snippet-option-Tone-brief").performScrollTo().performClick().assertIsSelected()
+    }
+
     @Test fun choicesDefaultsReferencesAndUuidSurviveRotationAndMatchTheCopy() {
         add("footer", "[{uuid}|{argument name=\"Team\" default=\"Android\"}]")
         val id = add("root", "{argument name=\"Tone\" options=\"warm, brief\"} {snippet:$owned footer} {argument name=\"Who\"}{cursor}")
         search("$owned root")
         open(id)
         compose.onNodeWithTag("snippet-option-Tone-warm").assertIsSelected()
-        compose.onNodeWithTag("snippet-option-Tone-brief").performClick().assertIsSelected()
+        waitUntilStill("snippet-option-Tone-brief")
+        compose.onNodeWithTag("snippet-option-Tone-brief").performScrollTo().performClick().assertIsSelected()
         compose.onNodeWithTag("snippet-argument-Who").performScrollTo().performTextReplacement("Sari")
         compose.onNodeWithText("Leave empty to use “Android”", useUnmergedTree = true).assertExists()
         fun preview() = compose.onNodeWithTag("snippet-preview-text").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("")
@@ -192,5 +220,86 @@ class SnippetDeviceTest {
         rejected { _, entry -> entry.put("alias", "x".repeat(65)) }
         rejected { _, entry -> entry.put("body", " ") }
         rejected { _, entry -> entry.put("id", "clips:one") }
+    }
+
+    @Test fun partOfAKeywordFindsTheSnippetAndTheWholeKeywordRanksFirst() {
+        val id = add("reply", "Hello there", ";zqstandup")
+        add("other", "Mentions ;zqstandup in its text")
+        search(";zqst"); assertTrue(id in store.results().map { it.id })
+        search(";zqstandup"); assertEquals(id, store.results().first().id)
+    }
+
+    @Test fun requiredFieldsSayTheyAreRequiredAndChoicesAreOneOfAGroup() {
+        val id = add("form", "{argument name=\"To\"} {argument name=\"From\"} {argument name=\"Tone\" default=\"\" options=\"warm, brief\"}")
+        search("$owned form"); open(id); waitUntilStill("snippet-argument-From")
+        // Both, not only the focused one.
+        for (name in listOf("To", "From")) compose.onNodeWithTag("snippet-argument-$name").assertTextContains("Required")
+        val role = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton)
+        compose.onNodeWithTag("snippet-option-Tone-").performScrollTo().assertTextEquals("None").assertIsSelected().assert(role)
+        compose.onNodeWithTag("snippet-option-Tone-warm").performScrollTo().performClick()
+        compose.onNodeWithTag("snippet-option-Tone-warm").assertIsSelected().assert(role)
+        compose.onNodeWithTag("snippet-option-Tone-").assertIsNotSelected()
+    }
+
+    @Test fun editingFromActionsClearsTheNoticeOfTheLastAction() {
+        val id = add("notice", "Some text")
+        compose.runOnUiThread { store.message = "Copied to clipboard"; store.actionCommand = store.command(id); store.dialog = "actions" }
+        action("Edit snippet")
+        compose.onNodeWithTag("editor-title").assertIsDisplayed()
+        assertNull(store.message)
+    }
+
+    @Test fun snippetsSurviveExportPreviewMergeAndReplaceThroughTheBackupScreen() {
+        val prefs = context.getSharedPreferences("palette", Context.MODE_PRIVATE)
+        val before = prefs.getString("snippets", null)
+        val file = File.createTempFile("snippet-backup-", ".json", context.cacheDir)
+        fun saved() = JSONArray(prefs.getString("snippets", "[]")).let { all -> (0 until all.length()).map { all.getJSONObject(it).getString("title") } }
+        fun titles() = store.snippets.map { it.title }
+        fun load() {
+            compose.runOnUiThread { store.beginBackup(); store.readBackup(android.net.Uri.fromFile(file)) }
+            compose.waitUntil(10000) { !store.backupBusy }
+            assertNotNull(store.backupError, store.backupDocument)
+        }
+        fun apply() {
+            compose.onNodeWithTag("backup-review").performScrollTo().performClick()
+            compose.onNodeWithTag("backup-confirm").performScrollTo().performClick()
+            compose.waitUntil(10000) { !store.backupBusy && store.backupDocument == null }
+        }
+        try {
+            compose.runOnUiThread { store.snippets.toList().forEach { store.delete(it.id) } }
+            val first = add("first", "Line one\n{argument name=\"To\"}", "!zqfirst")
+            val exported = store.snippets.single()
+            compose.runOnUiThread {
+                store.backupCategories = setOf(BackupCategory.SNIPPETS)
+                store.prepareExport { store.writeExport(android.net.Uri.fromFile(file)) }
+            }
+            compose.waitUntil(10000) { store.message == "Backup exported" }
+            assertEquals(listOf(exported), BackupCodec.decode(file.readText()).data.snippets)
+
+            compose.runOnUiThread { store.delete(first) }
+            add("second", "Kept by a merge")
+            load()
+            compose.onNodeWithTag("backup-inspect").performScrollTo().performClick()
+            compose.onNodeWithTag("backup-contents").performScrollTo().performScrollToNode(hasText("Snippet · $owned first"))
+            compose.onNodeWithText("Keyword: !zqfirst", substring = true).assertExists()
+            compose.onNodeWithTag("backup-inspect").performScrollTo().performClick()
+            apply()
+            assertEquals(setOf("$owned first", "$owned second"), titles().toSet())
+            assertEquals(titles(), saved())
+            assertEquals(exported.copy(id = ""), store.snippets.single { it.title == "$owned first" }.copy(id = ""))
+
+            load()
+            compose.onNodeWithTag("backup-policy-REPLACE").performScrollTo().performClick()
+            apply()
+            assertEquals(listOf(exported), store.snippets.toList())
+            assertEquals(listOf("$owned first"), saved())
+        } finally {
+            file.delete()
+            compose.runOnUiThread {
+                store.backupCategories = BackupCategory.entries.toSet()
+                prefs.edit().apply { if (before == null) remove("snippets") else putString("snippets", before) }.commit()
+            }
+            compose.waitForIdle()
+        }
     }
 }

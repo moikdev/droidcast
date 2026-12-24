@@ -169,15 +169,15 @@ class ReadinessRegressionDeviceTest {
 
     @Test fun quicklinkArgumentSurvivesRecreationAndCancelClearsIt() {
         val id = openArgumentPrompt()
-        val field = compose.onNodeWithTag("link-query-field")
+        val field = compose.onNodeWithTag("snippet-argument-Argument")
         val argument = "Café & 日本"
         field.performTextReplacement(argument)
         compose.activityRule.scenario.recreate()
         capture("quicklink-argument-recreated")
-        editable("link-query-field", argument)
+        editable("snippet-argument-Argument", argument)
         compose.onNodeWithTag("inline-back").performClick()
         compose.onNodeWithTag("result-$id").performClick()
-        editable("link-query-field", "")
+        editable("snippet-argument-Argument", "")
         assertEquals(0, compose.activity.store.usage[id] ?: 0)
     }
 
@@ -199,17 +199,17 @@ class ReadinessRegressionDeviceTest {
         }
         instrumentation.addMonitor(monitor)
         try {
-            val field = compose.onNodeWithTag("link-query-field")
+            val field = compose.onNodeWithTag("snippet-argument-Argument")
             val open = compose.onNodeWithText("Open quicklink")
             field.performTextReplacement("A & B")
             open.performClick()
-            compose.onNodeWithText("No available app can open this item").assertIsDisplayed()
+            compose.onNodeWithText("No app on this device accepts https: links.").assertIsDisplayed()
             capture("quicklink-argument-missing")
-            editable("link-query-field", "A & B")
+            editable("snippet-argument-Argument", "A & B")
             assertEquals(0, compose.activity.store.usage[id] ?: 0)
             field.performTextReplacement("A/B")
             open.performClick()
-            editable("link-query-field", "A/B")
+            editable("snippet-argument-Argument", "A/B")
             assertEquals(0, compose.activity.store.usage[id] ?: 0)
             field.performTextReplacement("Café #2")
             val store = compose.activity.store
@@ -226,7 +226,9 @@ class ReadinessRegressionDeviceTest {
     private fun editLink(id: String, title: String) {
         compose.onNodeWithTag("search").performTextReplacement(title)
         compose.onNodeWithTag("result-$id").performTouchInput { longClick() }
-        compose.onNodeWithTag("action-Edit quicklink").performScrollTo().performClick()
+        // With the keyboard open, only the rows that fit in the menu exist.
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-Edit quicklink"))
+        compose.onNodeWithTag("action-Edit quicklink").performClick()
         compose.onNodeWithTag("editor-alias").performScrollTo()
     }
 

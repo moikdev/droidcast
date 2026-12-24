@@ -12,6 +12,7 @@ import android.provider.MediaStore
 import android.view.KeyEvent
 import android.widget.EditText
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -119,6 +120,59 @@ class NoteDeviceTest {
         assertTrue(drafts.all.keys.none { it.contains(second) })
         SystemClock.sleep(600); compose.waitForIdle()
         assertTrue("A deleted note stays deleted", store.notes.none { it.id == second })
+    }
+
+    @Test fun aRestoredNoteReplacesTheTextAnEditorAlreadyRead() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 29)
+        val opened = add("opened", "before"); val edited = add("edited", "before")
+        show(opened); assertEquals("before", shown()); click("inline-back")
+        show(edited); type("typed"); click("inline-back"); assertEquals("typed", body(edited))
+        val restored = store.backupSnapshot().let { data -> data.copy(notes = data.notes.map { if (it.id == opened || it.id == edited) it.copy(body = "restored") else it }) }
+        val file = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, "Imported ${SystemClock.elapsedRealtime()}.json") })!!.also { files += it }
+        context.contentResolver.openOutputStream(file)!!.use { it.write(BackupCodec.encode(restored, setOf(BackupCategory.NOTES)).toByteArray()) }
+        ui { store.readBackup(file) }
+        compose.waitUntil(10000) { store.dialog == "backup-preview" }
+        ui { store.restorePolicy = RestorePolicy.REPLACE; store.applyBackup() }
+        compose.waitUntil(10000) { !store.backupBusy }
+        ui { store.reset() }
+        assertEquals("restored", body(opened))
+        show(opened); assertEquals("restored", shown()); click("inline-back")
+        show(edited); assertEquals("restored", shown())
+        press(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON); assertEquals("Undo must not mix in text from before the restore", "restored", shown())
+    }
+
+    @Test fun aNewNoteStartedInTheSameTurnAcceptsText() {
+        show(null)
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned first")
+        val leave = compose.onNodeWithTag("inline-back").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        main.onActivity { leave(); it.execute(Command("new-note", "", "")) }; compose.waitForIdle()
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned second"); type("kept typing"); click("inline-back")
+        assertEquals("", store.notes.single { it.title == "$owned first" }.body); assertEquals("kept typing", store.notes.single { it.title == "$owned second" }.body)
+    }
+
+    @Test fun hostileLongNotesCanStillBePreviewed() {
+        val max = NoteRules.MAX_BODY
+        mapOf("heading" to "# " + "h ".repeat(max / 2 - 1), "cell" to "|a|b|c|d|e|f|\n|-|-|-|-|-|-|\n|" + "c ".repeat(max / 2 - 40) + "|x|",
+            "code" to "```\n" + ("y".repeat(3999) + "\n").repeat(32), "columns" to "|a".repeat(1300) + "|\n" + "|-".repeat(1300) + "|\n|b|",
+            "brackets" to "https://x" + ")".repeat(max - 9)).forEach { (name, text) ->
+            show(add(name, text))
+            val start = SystemClock.elapsedRealtime()
+            preview()
+            println("NOTE_PERF hostile $name=${SystemClock.elapsedRealtime() - start}")
+            compose.onNodeWithTag("note-preview-rows").performScrollToIndex(NoteMarkdown.parse(text).rows.lastIndex); compose.waitForIdle()
+            click("note-preview"); click("inline-back")
+        }
+    }
+
+    @Test fun aLongNoteStaysOutOfTheSavedState() {
+        show(add("state", "word ".repeat(20_000)))
+        val field = field(); ui { field.append("typed") }
+        val state = android.os.Bundle()
+        main.onActivity { instrumentation.callActivityOnSaveInstanceState(it, state) }
+        val parcel = android.os.Parcel.obtain()
+        try { parcel.writeBundle(state); assertTrue("${parcel.dataSize()} bytes", parcel.dataSize() < 50_000) } finally { parcel.recycle() }
+        main.recreate()
+        assertTrue(field().text.endsWith("typed"))
     }
 
     @Test fun linksOpenOnlyAfterATapAndOnlyForSafeSchemes() {

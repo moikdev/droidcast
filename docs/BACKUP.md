@@ -17,7 +17,7 @@ Apply publishes all selected values in one preferences edit on the main thread. 
 
 Droidcast reads versions **1** to **3** of `dev.droidcast.backup`. Exporting snippets uses version 3 and emoji settings version 2. Excluding both categories produces version 1 for older readers. Root fields are exactly `format`, `version`, `categories`. Categories are `NOTES`, `LINKS`, `CLIPS`, `PREFERENCES`, `LEARNING`, `SHORTCUTS`, from version 2 `EMOJI`, and from version 3 `SNIPPETS`. Unchecked categories are absent. Items carry `id`, `title`, `body`, `alias`. Preferences carry `pins` and `aliases`; learning is a command-ID-to-count map. Shortcuts contain `version: 1` and a `bindings` map from command ID to `keyCode`/`modifiers`. Up to 2,048 bindings are accepted using the same rules as the recorder.
 
-The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown fields, trailing data, excessive nesting, invalid identities and unsupported values. Limits: 2,000 notes, quicklinks or snippets per category, 100 saved clips, 5,000 pins/aliases/ranking entries, 512-character titles and 131,072-character bodies. Links use the same HTTP/HTTPS host validation as the Android editor, preserving accepted internationalized URLs and raw values. Aliases follow the palette's existing syntax. A snippet stores its keyword in `alias`: one word of up to 64 characters, which other items may share. Export validates against the same schema and limits.
+The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown fields, trailing data, excessive nesting, invalid identities and unsupported values. Limits: 2,000 notes, quicklinks or snippets per category, 100 saved clips, 5,000 pins/aliases/ranking entries, 512-character titles and 131,072-character bodies. Links use the same [checks](QUICKLINKS.md#which-links-open) as the Android editor, preserving accepted internationalized URLs and raw values. Aliases follow the palette's existing syntax. A snippet stores its keyword in `alias`: one word of up to 64 characters, which other items may share. Export validates against the same schema and limits.
 
 ## Coverage and exclusions
 
@@ -28,6 +28,7 @@ The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown
 | `usage` | Selected launcher learning; document references excluded |
 | `shortcuts` | Selected keyboard bindings; recent and indexed-document bindings excluded and preserved locally |
 | `files` | Excluded: recent/indexed-document URIs, folder scopes/indexes and grants are device-specific |
+| Saved images and their pins, aliases, ranking and shortcuts | Excluded: they do not fit the 5 MiB limit. Merge and Replace keep the images on the device. See [Saved clips](CLIPBOARD.md#backup) |
 | Extension preferences, credentials, code and storage | Separate store, never read by backup |
 | Accessibility consent and other Android permissions | Android-owned state, never read or written by import |
 
@@ -43,6 +44,12 @@ The optional `SHORTCUTS` category is additive within version 1. Older backups wi
 Select **Emoji favorites and grid** to carry the ordered favorites and saved column count to another installation. Merge keeps the current order and appends missing favorites in backup order. A saved local column count takes precedence. An automatic local grid adopts the imported size. Replace uses the exact imported order and size. An empty list with an automatic grid clears both portable preferences on replacement. The confirmation shows the resulting count and grid setting.
 
 The `EMOJI` section contains exactly `favorites` and `gridColumns`. Favorites is an ordered array of unique IDs. A value of 0 for grid columns means automatic, and 1 through 10 specify a saved preference. The picker still adapts that preference to its available width. Unknown IDs retain their positions for future catalog versions. Copy history and consent stay on the device.
+
+## Calculator history
+
+Exporting **Calculator history** uses version **5** and the category `CALCULATIONS`. Other categories keep their versions. The section is a list, newest first. Each entry contains exactly `question`, `answer`, `copy` (the exact text Copy answer uses), `savedAt` (ISO 8601 date and time) and `pinned` (0 or 1). Droidcast rejects the file if an entry is blank, repeated or malformed, if a question is over 512 characters or an answer over 2,048, or if there are more than 300 entries or 100 pinned ones.
+
+Merge keeps existing entries, with their date and pin, and skips entries with the same question and answer. It keeps the newest 200 unpinned entries, and the review counts any existing ones that would be dropped. **Inspect backup contents** shows each answer, and the text it copies where that differs. Whether history is on is not part of the backup.
 
 ## Initial portable emoji verification
 

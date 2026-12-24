@@ -1,0 +1,307 @@
+package dev.tinycast.android
+
+import java.util.Locale
+
+// The calculator's words and signs. Ported from Tinycast's CalcToken, CalcOperator, CalcTokenizer and CalcQuestion (AGPL-3.0).
+
+internal enum class CalcOp(val text: String, val power: Int? = null) {
+    ADD("+", 10), SUBTRACT("-", 10), MULTIPLY("*", 20), DIVIDE("/", 20), POWER("^", 30), FACTORIAL("!"), PERCENT("%"), OPEN("("), CLOSE(")"),
+    AND("&", 7), OR("|", 5), NOT("~"), XOR("⊻", 6), SHIFT_LEFT("<<", 8), SHIFT_RIGHT(">>", 8),
+    EQUAL("==", 2), NOT_EQUAL("≠", 2), LESS("<", 2), GREATER(">", 2), LESS_EQUAL("≤", 2), GREATER_EQUAL("≥", 2);
+    val compares get() = power == 2
+}
+
+internal sealed interface CalcToken {
+    /** [compact] marks shorthand such as `10k`, `1e5` and `2 million`. */
+    data class Number(val value: Double, val compact: Boolean = false) : CalcToken
+    /** `0xff`, kept exact for converting between bases. */
+    data class Radix(val value: ULong, val base: Int) : CalcToken
+    data class Word(val name: String) : CalcToken
+    data class Sign(val op: CalcOp) : CalcToken
+    data object Arrow : CalcToken
+    data object Comma : CalcToken
+}
+
+internal typealias CalcTokens = List<CalcToken>
+
+/** `_ % off _`: a word or sign stands for itself, `_` for one or more tokens. */
+internal class CalcPattern(text: String) {
+    private val parts = text.split(' ').map { part -> if (part == "_") null else calcTokens(part).single() }
+
+    /** What each `_` holds, or null unless all of [tokens] match. */
+    fun match(tokens: CalcTokens): List<CalcTokens>? {
+        val found = mutableListOf<CalcTokens>()
+        var at = 0
+        for ((index, part) in parts.withIndex()) {
+            if (part != null) {
+                if (tokens.getOrNull(at++) != part) return null
+                continue
+            }
+            val next = parts.getOrNull(index + 1)
+            var end = at + 1
+            if (index == parts.lastIndex) end = tokens.size else while (end < tokens.size && tokens[end] != next) end++
+            if (end <= at || end > tokens.size) return null
+            found += tokens.subList(at, end)
+            at = end
+        }
+        return found.takeIf { at == tokens.size }
+    }
+}
+
+internal fun patterns(vararg text: String) = text.map(::CalcPattern)
+internal fun List<CalcPattern>.match(tokens: CalcTokens) = firstNotNullOfOrNull { it.match(tokens) }
+
+/** Tokens spelled out in code: `( max *` is an opening bracket, a word and a multiplication. */
+internal fun calcTokens(text: String): CalcTokens = text.split(' ').map { part -> CalcOp.entries.find { it.text == part }?.let(CalcToken::Sign) ?: CalcToken.Word(part) }
+internal fun word(name: String) = CalcToken.Word(name)
+internal fun sign(op: CalcOp) = CalcToken.Sign(op)
+internal fun bracketed(tokens: CalcTokens): CalcTokens = listOf(sign(CalcOp.OPEN)) + tokens + sign(CalcOp.CLOSE)
+/** `(a) op (b)`, so that units survive or cancel exactly as typed. */
+internal fun combined(a: CalcTokens, op: CalcOp, b: CalcTokens): CalcTokens = bracketed(a) + sign(op) + bracketed(b)
+internal val CalcToken?.name get() = (this as? CalcToken.Word)?.name
+internal val CalcToken?.amount get() = (this as? CalcToken.Number)?.value
+internal val CalcToken?.isConnector get() = this == CalcToken.Arrow || name in connectors
+private val connectors = setOf("to", "in", "as")
+
+internal class CalcTokenizer(private val text: String) {
+    /** Where a sign or `x` was read as a multiplication, for writing it as × on the card. */
+    val multiplications = mutableListOf<Int>()
+    private val tokens = mutableListOf<CalcToken>()
+    private var at = 0
+
+    /** Null on any character that cannot be calculator input. */
+    fun read(): CalcTokens? {
+        var depth = 0
+        // Inside a function a comma always parts the arguments, elsewhere it can also group thousands.
+        var function: Int? = null
+        while (at < text.length) {
+            val c = text[at]
+            if (blank(c)) { at++; continue }
+            if (radix()) continue
+            if (digit(c) || (c == '.' && digit(peek(1)))) { if (number(grouped = function == null)) continue else return null }
+            if ((c == 'x' || c == 'X') && isTimes()) { multiply(1); continue }
+            if (c.isLetter() || c == '°') { words(); continue }
+            val mark = lengthMark(c)
+            if (mark != null && at > 0 && digit(text[at - 1])) { tokens += word(mark); at++; continue }
+            val pair = pairs[text.substring(at, minOf(at + 2, text.length))]
+            if (pair != null) { tokens += pair; at += 2; continue }
+            when (c) {
+                '%' -> tokens += if (isRemainder()) word("mod") else sign(CalcOp.PERCENT)
+                '(' -> { if (function == null && CalcMath.isFunction(tokens.lastOrNull().name)) function = depth; depth++; tokens += sign(CalcOp.OPEN) }
+                ')' -> { depth--; if (function == depth) function = null; tokens += sign(CalcOp.CLOSE) }
+                '*', '×' -> { multiply(1); continue }
+                '·' -> tokens += sign(CalcOp.MULTIPLY)
+                '/', '÷' -> tokens += sign(CalcOp.DIVIDE)
+                '-', '−' -> tokens += sign(CalcOp.SUBTRACT)
+                ',' -> tokens += CalcToken.Comma
+                '→' -> tokens += CalcToken.Arrow
+                // `2+2=` is still being typed.
+                '=' -> if (at != text.lastIndex) return null
+                else -> tokens += sign(singles[c] ?: return null)
+            }
+            at++
+        }
+        return tokens
+    }
+
+    private fun peek(ahead: Int) = text.getOrElse(at + ahead) { ' ' }
+    private fun multiply(length: Int) { multiplications += at; tokens += sign(CalcOp.MULTIPLY); at += length }
+    private fun skipBlanks(from: Int): Int { var i = from; while (i < text.length && blank(text[i])) i++; return i }
+    private fun lettersFrom(from: Int): Int { var i = from; while (i < text.length && text[i].isLetter()) i++; return i }
+    private fun digitsFrom(from: Int): Int { var i = from; while (i < text.length && digit(text[i])) i++; return i }
+
+    private fun radix(): Boolean {
+        if (text[at] != '0') return false
+        val base = when (peek(1)) { 'x', 'X' -> 16; 'b', 'B' -> 2; 'o', 'O' -> 8; else -> return false }
+        var end = at + 2
+        while (end < text.length && Character.digit(text[end], 16) >= 0) end++
+        tokens += CalcToken.Radix(text.substring(at + 2, end).toULongOrNull(base) ?: return false, base)
+        at = end
+        return true
+    }
+
+    private fun number(grouped: Boolean): Boolean {
+        unitFraction()?.let { (value, end) -> tokens += CalcToken.Number(value); at = end; return true }
+        val digits = StringBuilder()
+        // `1,5` is a list or a decimal in another language, never fifteen.
+        if (grouped) thousands.matchAt(text, at)?.let { digits.append(it.value.replace(",", "")); at = it.range.last + 1 }
+        while (at < text.length) {
+            val c = text[at]
+            if (digit(c) || (c == '.' && '.' !in digits)) digits.append(c) else break
+            at++
+        }
+        // Only an exponent that touches its number: `2 e` is 2 × e.
+        var compact = false
+        if (peek(0) == 'e' || peek(0) == 'E') {
+            val start = at + if (peek(1) == '+' || peek(1) == '-') 2 else 1
+            val end = digitsFrom(start)
+            if (end > start) { digits.append(text, at, end); at = end; compact = true }
+        }
+        var value = digits.toString().toDouble()
+        // `1e-999` is not zero.
+        if (value == 0.0 && digits.takeWhile { it != 'e' && it != 'E' }.any { it in '1'..'9' }) return false
+        if ((peek(0) == 'k' || peek(0) == 'K') && isThousands()) { value *= 1000; compact = true; at++ } else {
+            val start = skipBlanks(at)
+            val end = lettersFrom(start)
+            val scale = magnitudes[text.substring(start, end).lowercase(Locale.ROOT)]
+            if (scale != null && !numeric(text.getOrElse(end) { ' ' })) { value *= scale; compact = true; at = end }
+        }
+        tokens += CalcToken.Number(value, compact)
+        return value.isFinite()
+    }
+
+    /** `5k` is five thousand, but `5kg` is a weight and `300k to c` a temperature. */
+    private fun isThousands(): Boolean {
+        if (temperatureTarget.containsMatchIn(text.substring(at + 1))) return false
+        return !peek(1).isLetter()
+    }
+
+    /** `1/2 cup` and `5 3/4 in`, but only before a unit, so `5/2 - 1/2` keeps dividing. */
+    private fun unitFraction(): Pair<Double, Int>? {
+        val first = integer(at) ?: return null
+        val next = skipBlanks(first.second)
+        val (numerator, slash) = if (next == first.second) first else integer(next) ?: return null
+        if (text.getOrNull(slash) != '/') return null
+        val (denominator, end) = integer(slash + 1) ?: return null
+        if (denominator == 0.0 || !namesUnit(end)) return null
+        return (if (next == first.second) 0.0 else first.first) + numerator / denominator to end
+    }
+    private fun integer(from: Int): Pair<Double, Int>? {
+        val end = digitsFrom(from)
+        return if (end - from !in 1..15 || text.getOrNull(end) == '.') null else text.substring(from, end).toDouble() to end
+    }
+    private fun namesUnit(from: Int): Boolean {
+        if (text.getOrNull(from)?.let(::lengthMark) != null) return true
+        val start = skipBlanks(from)
+        var end = start
+        while (end < text.length && (text[end].isLetter() || (end > start && numeric(text[end])))) end++
+        return end > start && (CalcUnits.named(text.substring(start, end)) != null || twoWordUnit(start, end) != null)
+    }
+
+    /** `3x4`, `3 x 4` and `2xpi`, but not the `x` of `12x` or `5 xor 3`. */
+    private fun isTimes(): Boolean {
+        if (at == 0 || text[at - 1].isLetter() || !endsOperand(tokens.lastOrNull())) return false
+        if (text.substring(at, lettersFrom(at)).equals("xor", ignoreCase = true)) return false
+        val next = skipBlanks(at + 1)
+        return if (next == text.length) blank(text[at - 1]) else text[next] !in ")!%^/,=*×÷−→"
+    }
+
+    /** `12 % 5` is a remainder; `12% 5` and `12 % 5%` are percentages. */
+    private fun isRemainder(): Boolean {
+        val last = tokens.lastOrNull()
+        if (at == 0 || !blank(text[at - 1]) || !(last is CalcToken.Number || last is CalcToken.Radix || last == sign(CalcOp.CLOSE))) return false
+        val start = skipBlanks(at + 1)
+        if (!digit(text.getOrElse(start) { ' ' })) return false
+        var end = start
+        while (end < text.length && (digit(text[end]) || text[end] == '.')) end++
+        return text.getOrNull(skipBlanks(end)) != '%'
+    }
+
+    private fun words() {
+        val start = at
+        // `pix2`, `2xpixpi`: x may follow a constant when an operand follows the x.
+        constantTimes.matchAt(text, at)?.let { tokens += word(it.value.dropLast(1).lowercase(Locale.ROOT)); at = it.range.last; multiply(1); return }
+        while (at < text.length && (text[at].isLetter() || combining(text[at]) || text[at] in "°²³" || digit(text[at]))) at++
+        // `1h30min` is two amounts, while the `m2` of `5m2` is one unit.
+        if (tokens.lastOrNull() is CalcToken.Number && text.substring(start, lettersFrom(start)).lowercase(Locale.ROOT) in hours) at = lettersFrom(start)
+        val typed = text.substring(start, at)
+        val lower = typed.lowercase(Locale.ROOT)
+        if (endsOperand(tokens.lastOrNull()) && !numeric(peek(0)) && spokenSign(lower)) return
+        if (tokens.isEmpty() && (lower == "percent" || lower == "percentage")) { tokens += sign(CalcOp.PERCENT); return }
+        val root = when (lower) { "squared" -> "square"; "cubed" -> "cube"; else -> null }
+        if (root != null && following("root", at) != null) { tokens += word(root); return }
+        val unit = twoWordUnit(start, at)
+        if (unit != null) { tokens += word(unit.first); at = unit.second; return }
+        tokens += word(superscripts(typed).let { if (CalcUnits.byName.containsKey(it)) it else it.lowercase(Locale.ROOT) })
+    }
+
+    /** `plus`, `divided by`, `to the power of` and the rest of a sum read aloud. */
+    private fun spokenSign(word: String): Boolean {
+        fun put(vararg read: CalcToken, end: Int = at) = true.also { tokens += read; at = end }
+        return when (word) {
+            "per" -> following("cent", at)?.let { put(sign(CalcOp.PERCENT), end = it) } ?: put(sign(CalcOp.DIVIDE))
+            "percent", "percentage" -> put(sign(CalcOp.PERCENT))
+            "exponent" -> put(sign(CalcOp.POWER))
+            "raised" -> following("to", at)?.let { put(sign(CalcOp.POWER), end = following("the power of", it) ?: it) } ?: false
+            "plus" -> put(sign(CalcOp.ADD))
+            "minus" -> put(sign(CalcOp.SUBTRACT))
+            "times" -> put(sign(CalcOp.MULTIPLY))
+            "squared" -> put(sign(CalcOp.POWER), CalcToken.Number(2.0))
+            "cubed" -> put(sign(CalcOp.POWER), CalcToken.Number(3.0))
+            "divided" -> following("by", at)?.let { put(sign(CalcOp.DIVIDE), end = it) } ?: false
+            "multiplied" -> following("by", at)?.let { put(sign(CalcOp.MULTIPLY), end = it) } ?: false
+            "to" -> (following("the power of", at) ?: following("the", at)?.takeIf { it < text.length && blank(text[it]) && digit(text.getOrElse(skipBlanks(it)) { ' ' }) })
+                ?.let { put(sign(CalcOp.POWER), end = it) } ?: false
+            else -> false
+        }
+    }
+
+    /** Where [phrase] ends if it comes next. */
+    private fun following(phrase: String, from: Int): Int? = phrase.split(' ').fold(from as Int?) { end, word ->
+        end?.let(::skipBlanks)?.let { start -> lettersFrom(start).takeIf { text.substring(start, it).equals(word, ignoreCase = true) } }
+    }
+
+    /** `km/h` and `fl oz` are one name, but only when the table has it, so `6/2(1+2)` keeps dividing. */
+    private fun twoWordUnit(from: Int, until: Int): Pair<String, Int>? {
+        val between = text.getOrNull(until) ?: return null
+        if (between != '/' && !blank(between)) return null
+        val start = skipBlanks(until + 1)
+        var end = start
+        while (end < text.length && (text[end].isLetter() || numeric(text[end]))) end++
+        if (end == start) return null
+        val name = superscripts(text.substring(from, until) + (if (between == '/') "/" else " ") + text.substring(start, end))
+        return listOf(name, name.lowercase(Locale.ROOT)).find(CalcUnits.byName::containsKey)?.let { it to end }
+    }
+
+    private fun endsOperand(token: CalcToken?) = when (token) {
+        is CalcToken.Number, is CalcToken.Radix -> true
+        is CalcToken.Sign -> token.op == CalcOp.CLOSE || token.op == CalcOp.FACTORIAL || token.op == CalcOp.PERCENT
+        is CalcToken.Word -> token.name !in opening
+        else -> false
+    }
+
+    companion object {
+        fun read(text: String): CalcTokens? = CalcTokenizer(text).read()
+        fun superscripts(text: String) = text.replace('²', '2').replace('³', '3')
+        private val hours = setOf("h", "hr", "hrs")
+        /** `1,234,567`, and `12,34,567` as in India. */
+        private val thousands = Regex("[1-9](?:\\d{0,2}(?:,\\d{3})+|\\d?(?:,\\d{2})+,\\d{3})(?![\\d]|,\\d)")
+        private val opening = setOf("to", "in", "of", "mod", "power", "and")
+        private val magnitudes = mapOf("thousand" to 1e3, "million" to 1e6, "billion" to 1e9, "trillion" to 1e12, "quadrillion" to 1e15)
+        private val temperatureTarget = Regex("^\\s*(?:to|in|->|→)\\s*(?:[°º]?[cf]|k|kelvins?|celsius|centigrade|fahrenheit)\\s*$", RegexOption.IGNORE_CASE)
+        private val constantTimes = Regex("(?:pi|e)x(?=\\.?\\d|\\(|pi(?:x|\\P{L}|$))", RegexOption.IGNORE_CASE)
+        private val pairs = mapOf("**" to sign(CalcOp.POWER), "->" to CalcToken.Arrow, "<<" to sign(CalcOp.SHIFT_LEFT), ">>" to sign(CalcOp.SHIFT_RIGHT),
+            "==" to sign(CalcOp.EQUAL), "!=" to sign(CalcOp.NOT_EQUAL), "<=" to sign(CalcOp.LESS_EQUAL), ">=" to sign(CalcOp.GREATER_EQUAL))
+        private val singles = CalcOp.entries.filter { it.text.length == 1 }.associateBy { it.text[0] }
+        private fun digit(c: Char) = c in '0'..'9'
+        private fun blank(c: Char) = c.isWhitespace() || c == '\u00a0' || c == '\u202f'
+        private fun numeric(c: Char) = when (Character.getType(c).toByte()) { Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER -> true; else -> false }
+        private fun combining(c: Char) = when (Character.getType(c).toByte()) { Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK -> true; else -> false }
+        private fun lengthMark(c: Char) = when (c) { '"', '″', '”' -> "inch"; '\'', '′', '’' -> "ft"; else -> null }
+    }
+}
+
+/** Questions asked in words, reduced to what they ask: `how many feet in a mile` is `1 mile to feet`. */
+internal object CalcQuestion {
+    private val asked = patterns("_ is what in _", "_ is what as _", "_ is how many _", "_ is how much in _")
+
+    /** Null when [tokens] ask nothing. */
+    fun conversion(tokens: CalcTokens): CalcTokens? = when (tokens.firstOrNull().name.takeIf { tokens.size >= 3 }) {
+        "convert" -> tokens.drop(1).map { if (it == word("into")) word("to") else it }.takeIf { rest -> rest.any { it.isConnector } }
+        "how" -> if (tokens[1].name != "many" && tokens[1].name != "much") null else
+            unitIn(tokens.drop(2).filter { it.name != "are" && it.name != "is" }.map { if (it == sign(CalcOp.DIVIDE)) word("in") else it })
+        else -> unitIn(tokens) ?: asked.match(tokens)?.let { (amount, unit) -> amount + word("to") + unit }
+    }
+
+    /** `feet in a mile`, `cm in 5 inches`: the amount comes after the unit asked about. */
+    private fun unitIn(tokens: CalcTokens): CalcTokens? {
+        if (tokens.size < 4 || tokens[1].name != "in" || CalcUnits.byName[tokens[0].name] == null) return null
+        val first = tokens[2]
+        val source = when {
+            first.name in setOf("a", "an", "one") -> listOf(CalcToken.Number(1.0)) + tokens.drop(3)
+            first is CalcToken.Number || first == sign(CalcOp.OPEN) -> tokens.drop(2)
+            else -> return null
+        }
+        return source + word("to") + tokens[0]
+    }
+}

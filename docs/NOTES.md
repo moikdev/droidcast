@@ -53,6 +53,7 @@ A note is saved 300 ms after the last change, as in Tinycast, and at once when y
 Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, task checkboxes, quotes, code blocks, tables, rules and links. Ticking a checkbox changes only that `[ ]` in the source, and is saved like any other change. A single line break stays a line break.
 
 - HTML is shown as text and never runs.
+- A table cell shows its first 4,000 characters. The rest stays in the note.
 - Nothing is loaded from the network. An image shows as a link with its description.
 - A link opens only after a tap, and only for `http`, `https`, `mailto` and `geo`. Any other kind is explained and stays closed.
 

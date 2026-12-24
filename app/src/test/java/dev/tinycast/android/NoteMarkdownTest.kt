@@ -19,6 +19,15 @@ class NoteMarkdownTest {
         assertEquals(NoteBlock.Rule, rows[6].block)
         assertEquals(NoteBlock.Code("val a = 1", "kt"), rows[7].block)
     }
+    @Test fun aHeadingOfSeveralLinesKeepsThem() {
+        val heading = rows("one\ntwo\n===").single()
+        assertEquals("one\ntwo", heading.text()); assertEquals(1, (heading.block as NoteBlock.Words).level)
+    }
+    @Test fun aVeryLongCellIsCutAndSaysSo() {
+        val cells = (rows("|a|b|\n|-|-|\n|" + "x".repeat(5000) + "|y|")[1].block as NoteBlock.Cells).cells
+        assertEquals("x".repeat(4000) + "…", cells[0].content.joinToString("") { (it as MarkdownInline.Words).value })
+        assertEquals("y", (cells[1].content.single() as MarkdownInline.Words).value)
+    }
     @Test fun tasksToggleExactlyTheirOwnMarker() {
         val source = "- [ ] one\r\n- [x] two **bold**\r\n  1. [X] deep\r\n\r\n> * [ ] quoted\r\n\r\n    - [ ] code\r\n\r\n`- [ ] inline`\r\n- [y] no\r\n- [ ](https://example.com)\r\n-    [ ] spaced\r\n- [ ]\r\n"
         val document = NoteMarkdown.parse(source)
@@ -55,6 +64,7 @@ class NoteMarkdownTest {
         assertEquals(listOf("https://en.wikipedia.org/wiki/Foo_(bar)"), links("(https://en.wikipedia.org/wiki/Foo_(bar))"))
         assertEquals(emptyList<String>(), links("`https://example.com` and https:// alone"))
         assertEquals(listOf("https://example.com"), links("[https://shown.example](https://example.com)"))
+        assertEquals(listOf("https://x.co/(a)", "https://x.co/a)b"), links("https://x.co/(a))) https://x.co/a)b)."))
         assertEquals("a https://b.co c", rows("a https://b.co c").single().text())
     }
     @Test fun tablesBecomeRowsWithACommonWidth() {
@@ -77,7 +87,9 @@ class NoteMarkdownTest {
     @Test fun aNoteOfTheLargestSizeIsReadQuicklyIntoBoundedRows() {
         val max = NoteRules.MAX_BODY
         val sources = listOf("a\n".repeat(max / 2), "x".repeat(max), "word ".repeat(max / 5), "- [ ] t\n".repeat(max / 8), "*a*".repeat(max / 3),
-            "[".repeat(max), "> ".repeat(max / 2), "```\n" + "a\n".repeat(max / 2 - 4), "```\n" + "y".repeat(max - 8), "|a|b|\n|-|-|\n" + "|1|2|\n".repeat(600), "`".repeat(max), "🌱".repeat(max / 2))
+            "[".repeat(max), "> ".repeat(max / 2), "```\n" + "a\n".repeat(max / 2 - 4), "```\n" + "y".repeat(max - 8), "|a|b|\n|-|-|\n" + "|1|2|\n".repeat(600), "`".repeat(max), "🌱".repeat(max / 2),
+            "# " + "h ".repeat(max / 2 - 1), "a\n".repeat(max / 2 - 2) + "===", "|a|b|\n|-|-|\n|" + "c ".repeat(max / 2 - 20) + "|x|",
+            "```\n" + ("y".repeat(3999) + "\n").repeat(32), "<!--" + "z".repeat(max - 4), "https://x" + ")".repeat(max - 9), "https://x" + "()".repeat(max / 2 - 5))
         for (source in sources) {
             val start = System.nanoTime()
             val rows = rows(source)
@@ -85,9 +97,10 @@ class NoteMarkdownTest {
             assertTrue("${source.take(12)} took $millis ms", millis < 5000)
             assertTrue(rows.isNotEmpty())
             for (row in rows) {
-                val text = when (val block = row.block) { is NoteBlock.Words -> row.text(); is NoteBlock.Code -> block.text; else -> "" }
+                val text = when (val block = row.block) { is NoteBlock.Words -> row.text(); is NoteBlock.Code -> block.text
+                    is NoteBlock.Cells -> block.cells.maxOf { cell -> cell.content.joinToString("") { (it as MarkdownInline.Words).value } }; else -> "" }
                 assertTrue(source.take(12), text.count { it == '\n' } <= 40)
-                assertTrue(source.take(12) + text.length, text.length <= 4000 * 41)
+                assertTrue(source.take(12) + text.length, text.length <= 4000 + 40)
                 assertFalse(text.firstOrNull()?.isLowSurrogate() == true)
             }
         }
