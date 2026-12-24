@@ -1,9 +1,9 @@
 # Calculator history
 
-Answers you copy or use are saved, so you can find them again. Tracked in [#188](https://github.com/moikdev/droidcast/issues/188).
+Answers you copy or use are saved, so you can find them again. History is on until you turn it off. Tracked in [#188](https://github.com/moikdev/droidcast/issues/188).
 
 - Run **Calculator history** from search. It lists pinned answers first, then the rest, newest first, each with the date and time it was saved.
-- Copying an answer, copying the calculation, or putting the answer in the search bar saves it. Typing alone does not. Copying a color from its card saves it too; copying another notation from Actions does not.
+- Copying an answer, copying the calculation, or putting the answer in the search bar saves it. Typing alone does not. Copying the hex color saves it too, from its card or from Actions; copying another notation does not.
 - Search looks at questions and answers. `12x3`, `12*3` and `12 × 3` find the same entry.
 
 | Action | Keyboard | Result |
@@ -20,7 +20,7 @@ Ctrl+K or a long press opens Actions. Ctrl+L returns to the search field. Esc cl
 
 ## What is stored
 
-Each entry is plain text: the question, the answer as shown, the exact text to copy, the time and whether it is pinned. Droidcast never works out a saved answer again, so a converted amount or a date stays as it was when it was saved. The date and source of an exchange rate are not saved. Asking the same question and getting the same answer updates the entry's time. A different answer is saved as a new entry.
+Each entry is plain text and not encrypted by Droidcast: the question, with any quoted text such as in `length of "hello world"`, the answer as shown, the exact text to copy, the time and whether it is pinned. Droidcast never works out a saved answer again, so a converted amount or a date stays as it was when it was saved. The date and source of an exchange rate are not saved. Asking the same question and getting the same answer updates the entry's time. A different answer is saved as a new entry.
 
 Entries stay on this device. They leave it only in a [backup](BACKUP.md#calculator-history) you export.
 
