@@ -51,6 +51,16 @@ internal class SearchEcho {
     }
 }
 
+/** One request for each state of the results. After a page arrived, or for another search, the same number of rows may ask again. */
+internal class PageRequests {
+    private var asked: Pair<String, Int>? = null
+    fun waiting(query: String, loaded: Int): Boolean {
+        asked?.let { (search, rows) -> if (search != query || loaded > rows) asked = null }
+        return asked != query to loaded
+    }
+    fun ask(query: String, loaded: Int) { asked = query to loaded }
+}
+
 /** Asks for the next page once as the end of the results comes near. The visible button stays for a page that never arrived. */
 @Composable
 internal fun ExtensionNextPage(root: JSONObject, loaded: Int, query: String, nearEnd: () -> Boolean, load: () -> Unit) {
@@ -58,15 +68,14 @@ internal fun ExtensionNextPage(root: JSONObject, loaded: Int, query: String, nea
     // Results filtered here are short because of the query, not because a page is missing.
     val ready = props.optJSONObject("pagination")?.optBoolean("hasMore") == true && !props.optBoolean("isLoading") &&
         (query.isBlank() || props.opt("filtering") == false)
-    val asked = remember(root.optString("id")) { arrayOfNulls<Any>(1) }
+    val asked = remember(root.optString("id")) { PageRequests() }
     val atEnd by rememberUpdatedState(nearEnd)
     val request by rememberUpdatedState(load)
     LaunchedEffect(root.optString("id"), ready, query, loaded) {
-        val page = query to loaded
-        if (!ready || asked[0] == page) return@LaunchedEffect
+        if (!asked.waiting(query, loaded) || !ready) return@LaunchedEffect
         delay(100) // Lets the answer to a new search replace the previous results first.
         snapshotFlow { atEnd() }.first { it }
-        asked[0] = page
+        asked.ask(query, loaded)
         request()
     }
 }
@@ -126,10 +135,9 @@ internal fun listRowSections(root: JSONObject): Map<String, JSONObject> = buildM
     root.nodes("List.Section").forEach { section -> section.nodes("List.Item").forEach { put(it.optString("id"), section) } }
 }
 
-internal data class RowAccessory(val text: String, val color: Any?, val icon: Any?, val tag: Boolean, val description: String) {
-    /** What hover or a long press adds to what is drawn. */
-    val tooltip get() = description.takeIf { it.isNotBlank() && it != text }
-}
+internal data class RowAccessory(val text: String, val color: Any?, val icon: Any?, val tag: Boolean, val description: String,
+                                 /** What hover or a long press adds to what is drawn. */
+                                 val tooltip: String? = null)
 
 internal fun rowAccessories(row: JSONObject, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): List<RowAccessory> =
     row.props().optJSONArray("accessories").objects().mapNotNull { accessory ->
@@ -140,9 +148,15 @@ internal fun rowAccessories(row: JSONObject, now: Instant = Instant.now(), zone:
         val date = (value as? JSONObject)?.optString("\$date")?.let { runCatching { Instant.parse(it).atZone(zone) }.getOrNull() }
         val text = when { date != null -> relativeDate(date.toInstant(), now); value is String -> value; value is Number -> value.toString(); else -> "" }
         val icon = accessory.opt("icon")?.takeIf { it != JSONObject.NULL }
+        val tooltip = extensionTooltip(accessory) ?: date?.let(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)::format)
         if (text.isBlank() && icon == null) null
         else RowAccessory(text, (wrapped as? JSONObject)?.opt("color"), icon, kind == "tag" && text.isNotBlank(),
-            (accessory.opt("tooltip") as? String).orEmpty().ifBlank { date?.let(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)::format) ?: text })
+            // The description replaces the text for TalkBack, so it has to repeat the value.
+            when {
+                tooltip == null -> text
+                date != null && extensionTooltip(accessory) == null || text.isBlank() || text in tooltip.split(' ') -> tooltip
+                else -> "$text, $tooltip"
+            }, tooltip.takeIf { it != text })
     }
 
 internal fun relativeDate(date: Instant, now: Instant): String {
@@ -166,7 +180,7 @@ internal fun RowAccessories(accessories: List<RowAccessory>, images: ExtensionDe
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         accessories.forEach { accessory ->
             val color = metadataTint(accessory.color, PaletteTheme.secondary)
-            Row(Modifier.extensionTooltip(accessory.tooltip, touch = null).semantics { accessory.tooltip?.let { contentDescription = spokenWithTooltip(accessory.text, it) } }
+            Row(Modifier.extensionTooltip(accessory.tooltip, touch = null).semantics { if (accessory.tooltip != null) contentDescription = accessory.description }
                 .then(if (accessory.tag) Modifier.background(color.copy(alpha = .16f), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 1.dp) else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 accessory.icon?.let { NativeDetailIcon(it, images, Modifier.clearAndSetSemantics { }, 16.dp) }
