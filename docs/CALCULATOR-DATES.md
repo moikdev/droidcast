@@ -19,12 +19,12 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - Ordinary searches come first. A lone word such as `today` or `time`, a bare period such as `next week`, and a range such as `monday to friday` stay searches. Start with `=` to ask for them: `= today`.
 - Questions are read in English. Month and weekday names, the first day of the week and the 12/24-hour clock follow the device. Every other word in an answer, such as `days`, `at`, `(tomorrow)` and the labels, is English.
 - `5/6` in a date is month first. A day first is accepted after `until` or `since` when the other order is impossible, as in `29/10`. `25.12.2026` is day first.
-- After `until`, `before` and `after`, and in a difference such as `jan 5 - today`, a date without a year means the next one. After `since` it means the last one. `days until feb 29` counts to the next leap year.
+- After `until`, `before`, `after` and `from`, and in a difference such as `jan 5 - today`, a date without a year means the next one. After `since` it means the last one. `days until feb 29` counts to the next leap year.
 - Anywhere else it means this year's date, even if that has passed: `jan 5 - 3 days`, `weekday on jan 5`, `jan 5 1pm ET`. `feb 29 + 1 day` has no answer in a year without that day.
 - `(tomorrow)` beside a converted time is a note, counted from today in the place the question starts from. Copying gives only the time. `diff London Tokyo` copies only the difference, `+8h`. A list of places copies each name with its time. `(±1 day)` beside a holiday is not copied either.
 - An answer keeps the moment it was asked at, so the card, its menu and the copy agree. It is read again when Droidcast returns to the front.
 - Time zones and daylight saving come from Android's own zone data. Places are its zone cities plus a small table of other cities, countries and abbreviations.
-- A clock that daylight saving skips on the day you name has no answer: `march 8 2026 at 2:30am` in New York. `until 2:30am` and `since 2:30am` pass over a day that skips it today.
+- A clock that daylight saving skips on the day you name has no answer: `march 8 2026 at 2:30am` in New York. Neither has a bare clock on such a day, as in `2:30am + 1 hour`. `until 2:30am` and `since 2:30am` pass over today if it skips that clock, and have no answer if the next or last day does.
 - A shift after a list of places, as in `1pm ET in London, Tokyo + 2h`, moves every time in the list.
 - Durations have ten significant digits, like other answers: `hrs till 9am` can be `8.696388889 hours`.
 
@@ -39,8 +39,8 @@ Type a question about a date, a clock or an amount and the answer appears above 
 
 ## Not implemented
 
-- Currency and crypto rates, and colors. They are the other half of #13.
-- Chinese holidays, calculator history and locale number formats.
+- [Currency and crypto rates, and colors](CALCULATOR-COLORS-RATES.md) have their own page.
+- Chinese holidays and locale number formats.
 - [Sums, units, finance and statistics](CALCULATOR-MATH.md) have their own page.
 - Questions in languages other than English.
 
