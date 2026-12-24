@@ -191,6 +191,7 @@ internal class CalcZones(private val clock: CalcClock) {
             zone is ZoneOffset || zone.id in setOf("GMT", "UTC", "Etc/UTC", "Etc/GMT") -> "UTC"
             // Older Android time zone data only knows the former spelling.
             zone.id == "Europe/Kiev" -> "Kyiv"
+            zone.id == "America/Godthab" -> "Nuuk"
             else -> zone.id.substringAfterLast('/').replace('_', ' ')
         }
 
@@ -308,7 +309,7 @@ internal class CalcZones(private val clock: CalcClock) {
         falkland_islands=Atlantic/Stanley faroe_islands=Atlantic/Faroe fiji=Pacific/Fiji finland=Europe/Helsinki france=Europe/Paris
         french_guiana=America/Cayenne french_polynesia=Pacific/Tahiti french_southern_territories=Indian/Kerguelen gabon=Africa/Libreville
         gambia=Africa/Banjul georgia=Asia/Tbilisi germany=Europe/Berlin ghana=Africa/Accra gibraltar=Europe/Gibraltar greece=Europe/Athens
-        greenland=America/Nuuk grenada=America/Grenada guadeloupe=America/Guadeloupe guam=Pacific/Guam guatemala=America/Guatemala guernsey=Europe/Guernsey
+        greenland=America/Godthab grenada=America/Grenada guadeloupe=America/Guadeloupe guam=Pacific/Guam guatemala=America/Guatemala guernsey=Europe/Guernsey
         guinea-bissau=Africa/Bissau guinea=Africa/Conakry guyana=America/Guyana haiti=America/Port-au-Prince honduras=America/Tegucigalpa
         hong_kong=Asia/Hong_Kong hong_kong_sar_china=Asia/Hong_Kong hungary=Europe/Budapest iceland=Atlantic/Reykjavik india=Asia/Kolkata
         indonesia=Asia/Jakarta iran=Asia/Tehran iraq=Asia/Baghdad ireland=Europe/Dublin isle_of_man=Europe/Isle_of_Man israel=Asia/Jerusalem italy=Europe/Rome
