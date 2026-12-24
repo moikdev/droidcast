@@ -418,7 +418,7 @@ class AiDeviceTest {
 
         replies += { out -> out.head(); out.say("half"); Thread.sleep(3000) }
         compose.runOnUiThread { store.receiveTextReview(TextInputOrigin.SHARE) { TextIntentPayload("their going home", true) } }
-        compose.runOnUiThread { store.openTextAction(TextAction.FIX, "their going home"); store.textAction!!.run() }
+        compose.runOnUiThread { store.openTextAction(TextAction.FIX.id, "their going home"); store.textAction!!.run() }
         val running = requireNotNull(store.textAction)
         assertEquals(AiMessageState.REPLYING, running.state)
         compose.runOnUiThread { store.receiveTextReview(TextInputOrigin.SHARE) { TextIntentPayload("another text", true) } }
