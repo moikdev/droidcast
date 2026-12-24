@@ -26,6 +26,25 @@ class LocalizationTest {
         assertTrue(problems.joinToString("\n", "\n"), problems.isEmpty())
     }
 
+    /** A file that docs/LOCALIZATION.md lists as still in English is left out. */
+    @Test fun codeShowsNoEnglishOfItsOwn() {
+        val english = File("../docs/LOCALIZATION.md").readLines().filter { it.startsWith("| `") }.flatMap { row -> Regex("`(\\w+)`").findAll(row).map { it.groupValues[1] } }.toSet()
+        val problems = File("src/main/java").walk().filter { it.extension == "kt" && it.nameWithoutExtension !in english && it.parentFile.name !in english }
+            .flatMap { file -> englishShown(file.name, file.readText()) }.toList()
+        assertTrue(problems.joinToString("\n", "\n"), problems.isEmpty())
+    }
+
+    @Test fun findsEnglishThatCodeShows() {
+        fun found(code: String) = englishShown("A.kt", code)
+        assertEquals(emptyList<String>(), found("""
+            Text("Droidcast ${'$'}{app.version}"); Text("Ctrl + S"); Text(tr(R.string.done)); check(ready) { "Not ready yet" }
+            Box(Modifier.semantics { contentDescription = tr(R.string.close) }.testTag("close-button"))
+        """.trimIndent()))
+        assertEquals(listOf("A.kt:1: Close"), found("""Modifier.semantics { contentDescription = "Close" }"""))
+        assertEquals(listOf("A.kt:2: Open ${'$'}name"), found("val a = 1\nText(\"Open ${'$'}name\")"))
+        assertEquals(listOf("A.kt:1: It did not open."), found("""Toast.makeText(context, "It did not open.", Toast.LENGTH_SHORT)"""))
+    }
+
     @Test fun findsWhatIsWrongWithATranslation() {
         val english = listOf(text("a", "Open %1\$s in %2\$s"), text("b", "Done"), Entry("c", mapOf("one" to "%1\$d item", "other" to "%1\$d items"), true))
         fun found(vararg entries: Entry) = problems("ru", english, entries.toList())
@@ -137,5 +156,16 @@ class LocalizationTest {
             val above = code.substring(0, start).lines().lastOrNull { it.isNotBlank() && !it.startsWith(" ") && !it.startsWith(")") && !it.startsWith("}") } ?: return false
             return !Regex("""\b(?:object|class|interface)\b""").containsMatchIn(above)
         }
+
+        /** Text that code puts on the screen or gives to a screen reader without a resource. */
+        val SHOWN = Regex("""(?:\b(?:contentDescription|stateDescription|onClickLabel|onLongClickLabel|text|message|title) *= *|\b(?:Text|BasicText|Notice|say|setTitle|setContentTitle|setContentText)\(|\bmakeText\([^"\n]*, *)"((?:[^"\\\n]|\\.)*)"""")
+        val WORDS = Regex("""[A-Z][a-z]{2,}|[a-z]{3,} [a-z]{2,}""")
+        /** Names that are the same in every language. Key names are too. */
+        val NAMES = setOf("Droidcast", "MET Norway", "Authorization")
+
+        fun englishShown(name: String, code: String) = SHOWN.findAll(code).filter { match ->
+            val text = match.groupValues[1].replace(Regex("""\${'$'}\{[^}]*\}|\${'$'}\w+|\b(?:Ctrl|Alt|Shift|Meta|Enter|Esc|Tab)\b"""), "").trim()
+            WORDS.containsMatchIn(text) && text !in NAMES
+        }.map { "$name:${code.substring(0, it.range.first).count { c -> c == '\n' } + 1}: ${it.groupValues[1]}" }.toList()
     }
 }

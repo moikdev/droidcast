@@ -235,6 +235,9 @@
     <string name="commands_this_device_cant_uninstall_apps_from_here">Dieses Gerät kann Apps nicht von hier aus deinstallieren.</string>
     <string name="commands_opening_two_apps_side_by_side_needs_android">Zwei Apps nebeneinander brauchen Android 12L oder neuer auf einem Gerät mit geteiltem Bildschirm.</string>
     <string name="commands_open_beside">Neben %1$s öffnen</string>
+    <string name="commands_opening_side_by_side">Wird nebeneinander geöffnet\u00a0…</string>
+    <string name="commands_one_of_these_apps_could_not_be_opened">Eine dieser Apps konnte nicht geöffnet werden.</string>
+    <string name="commands_split_screen_did_not_open_so_each_app">Der geteilte Bildschirm ließ sich nicht öffnen. Deshalb wurde jede App einzeln geöffnet.</string>
     <string name="commands_no_other_apps_to_choose">Keine anderen Apps zur Auswahl.</string>
     <string name="commands_turn_on_or_unlock_this_profile_first">Schalte dieses Profil zuerst ein oder entsperre es.</string>
     <string name="commands_recently_used">Zuletzt verwendet</string>

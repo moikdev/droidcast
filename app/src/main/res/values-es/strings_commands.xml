@@ -235,6 +235,9 @@
     <string name="commands_this_device_cant_uninstall_apps_from_here">Este dispositivo no puede desinstalar apps desde aquí.</string>
     <string name="commands_opening_two_apps_side_by_side_needs_android">Abrir dos apps en paralelo requiere Android 12L o posterior y pantalla dividida.</string>
     <string name="commands_open_beside">Abrir junto a %1$s</string>
+    <string name="commands_opening_side_by_side">Abriendo en paralelo…</string>
+    <string name="commands_one_of_these_apps_could_not_be_opened">No se pudo abrir una de estas apps.</string>
+    <string name="commands_split_screen_did_not_open_so_each_app">No se abrió la pantalla dividida, así que cada app se abrió por separado.</string>
     <string name="commands_no_other_apps_to_choose">No hay otras apps para elegir.</string>
     <string name="commands_turn_on_or_unlock_this_profile_first">Activa o desbloquea antes este perfil.</string>
     <string name="commands_recently_used">Usadas recientemente</string>
@@ -279,7 +282,7 @@
     <string name="commands_create_a_text_action">Crear una acción de texto</string>
     <string name="commands_save_a_prompt_you_can_run_on_any_text">Guarda un prompt para usarlo con cualquier texto</string>
     <string name="commands_ai_actions_and_presets">Acciones y ajustes predefinidos de IA</string>
-    <string name="commands_edit_prompts_chat_presets_and_custom">Edita prompts, ajustes de chat e instrucciones propias</string>
+    <string name="commands_edit_prompts_chat_presets_and_custom">Edita prompts, ajustes predefinidos de chat e instrucciones propias</string>
     <string name="commands_ai_settings">Ajustes de IA</string>
     <string name="commands_provider_model_and_api_key">Proveedor, modelo y clave de API</string>
     <string name="commands_this_link_isnt_valid_nothing_was_run">Este enlace no es válido. No se ejecutó nada.</string>

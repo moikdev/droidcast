@@ -68,6 +68,10 @@ internal fun wordToDefine(query: String, alias: String): String? {
     return text.substringAfter(' ', "").trim().ifEmpty { null }
 }
 
+/** The command's own name, also the English one, finds the command. It asks for no definition of "word". */
+internal fun wordToDefine(query: String, define: Command): String? =
+    wordToDefine(query, define.alias)?.takeUnless { query.trim().equals(define.title, true) || query.trim().equals(define.englishName, true) }
+
 /** What the screen lists. Senses and suggestions can be selected; headings cannot. */
 internal sealed interface DictionaryRow {
     data class Word(val entry: DictionaryEntry) : DictionaryRow
