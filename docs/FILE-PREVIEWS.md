@@ -9,7 +9,7 @@ In **Files**, a screen at least 700dp wide shows the selected file beside the re
 | File | Shown as |
 | --- | --- |
 | Image | The picture, turned the way the camera recorded it |
-| PDF | One page at a time, with Previous and Next |
+| PDF | One page at a time, with Previous and Next. A damaged page says so and the others stay reachable |
 | Text and code | The first 256 KB. A file counts as text when that part is UTF-8 and holds no NUL byte |
 | Audio and video | A player that starts only when you press Play. It stops when the preview closes or the app is paused |
 | Folder or anything else | Its icon |
@@ -38,7 +38,7 @@ In main search, up to five files follow the other results, for searches of three
 
 **Settings → Folders** has **Include hidden files**, off at first, and **Ignored files and folders**. The list starts with common build and cache folders. You can remove any of them, add your own names or patterns, and restore the defaults. A matching folder is skipped with everything in it. Changing a rule refreshes the index.
 
-These rules are the `FILE_RULES` category in a [backup](BACKUP.md).
+These rules are the `FILE_RULES` category in a [backup](BACKUP.md). They are not in the [settings file](SETTINGS-FILE.md).
 
 ## Search inside text files
 
