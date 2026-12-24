@@ -431,12 +431,14 @@ private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:(
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val expression=conversion?.groupValues?.get(1) ?: command.subtitle
     val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: command.badges?.first ?: "Expression"
-    val lines=if(command.badges!=null)8 else 2
+    // The card scrolls with the list, so six places at a large font stay readable.
+    val lines=if(command.badges!=null)Int.MAX_VALUE else 2
+    val spoken=command.badges?.let{(source,target)->"${command.subtitle}${if(source=="Expression") "" else ", $source"}. Result ${command.title}, $target"} ?: "${command.subtitle}. Result ${command.title}"
     val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: command.badges?.second ?: "Result"
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))
         .combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button)
-        .semantics{selected=active;contentDescription="${command.subtitle}. Result ${command.title}"}.testTag("result-${command.id}")
+        .semantics{selected=active;contentDescription=spoken}.testTag("result-${command.id}")
     if(reflow) Column(card.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
         HorizontalDivider(color=PaletteTheme.separator)
