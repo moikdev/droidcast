@@ -62,3 +62,7 @@ Phone size, and phone size at 200% font after scrolling:
 | Phone | 200% font |
 | --- | --- |
 | ![One time in three places](screenshots/calculator-dates/phone-list.png) | ![The same answer at 200% font](screenshots/calculator-dates/phone-200-list-scrolled.png) |
+
+Six places at 200% font, scrolled. The times are in the order the places were typed:
+
+![Six times, none cut off](screenshots/calculator-dates/phone-200-six-places.png)
