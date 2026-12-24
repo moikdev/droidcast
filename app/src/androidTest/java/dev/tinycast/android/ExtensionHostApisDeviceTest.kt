@@ -72,8 +72,12 @@ class ExtensionHostApisDeviceTest {
     private fun failure(): String = result().let { assertTrue(it, it.startsWith("failed:")); it.removePrefix("failed:") }
     private fun prompt(button: String) {
         compose.waitUntil(30000) { compose.onAllNodesWithTag("extension-prompt").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("extension-prompt-$button").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick()
-        compose.waitForIdle()
+        val asked = catalog.prompts.current
+        // A cautious question ignores an early yes.
+        compose.waitUntil(5000) {
+            compose.onNodeWithTag("extension-prompt-$button").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick()
+            compose.waitForIdle(); catalog.prompts.current !== asked
+        }
     }
     private fun keys() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.aliases().toList()
 
@@ -94,8 +98,13 @@ class ExtensionHostApisDeviceTest {
         provider.follow("raycast://oauth?code=forged")
         assertTrue("A forged redirect must not end the sign-in", ExtensionSignIn.waiting)
         // Opening Droidcast from a code app keeps the command that is signing in.
-        compose.runOnUiThread { compose.activity.onNewIntent(Intent(Intent.ACTION_MAIN)) }
-        assertTrue(ExtensionSignIn.waiting)
+        // So do the Quick Settings tile, the assistant gesture and the palette's keyboard shortcut.
+        val shortcut = ShortcutRuntime.requests.issue(ShortcutRules.PALETTE, KeyChord(android.view.KeyEvent.KEYCODE_SPACE, ShortcutRules.CTRL))
+        for (open in listOf(Intent(Intent.ACTION_MAIN), Intent(), Intent(Intent.ACTION_ASSIST), Intent(ShortcutRuntime.ACTION).putExtra(ShortcutRuntime.TOKEN, shortcut))) {
+            compose.runOnUiThread { compose.activity.onNewIntent(open) }
+            compose.waitForIdle()
+            assertTrue("${open.action} ended the sign-in", ExtensionSignIn.waiting)
+        }
         provider.follow(redirect)
         assertEquals("""[200,"fixture-access-1","read",true,400]""", values().toString())
         assertFalse(ExtensionSignIn.waiting)
@@ -209,6 +218,101 @@ class ExtensionHostApisDeviceTest {
         assertTrue(failure().contains("not to share your app list")); assertFalse(catalog.access[ID].apps)
     }
 
+    @Test fun aHeldEnterOrAnEarlyTapAnswersNothing() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        fun enter(action: Int, down: Long, repeat: Int = 0) = instrumentation.sendKeySync(android.view.KeyEvent(down, android.os.SystemClock.uptimeMillis(), action, android.view.KeyEvent.KEYCODE_ENTER, repeat))
+        fun focused(button: String) = compose.waitUntil(10000) {
+            compose.onNodeWithTag("extension-prompt-$button").fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false } }
+        instrumentation.setInTouchMode(false)
+        run("return [await api.confirmAlert({title:'Continue?'})]")
+        compose.waitUntil(30000) { catalog.prompts.current != null }
+        focused("confirm"); Thread.sleep(1000)
+        // The Enter that started the command is still down when the question appears.
+        val down = android.os.SystemClock.uptimeMillis() - 3000
+        enter(android.view.KeyEvent.ACTION_DOWN, down, 3); enter(android.view.KeyEvent.ACTION_UP, down)
+        compose.waitForIdle(); Thread.sleep(500)
+        assertNotNull("A held Enter agreed", catalog.prompts.current)
+        val again = android.os.SystemClock.uptimeMillis()
+        enter(android.view.KeyEvent.ACTION_DOWN, again); enter(android.view.KeyEvent.ACTION_UP, again)
+        assertEquals("[true]", values().toString())
+
+        run("return [(await api.getApplications()).length>3]")
+        compose.waitUntil(30000) { compose.onAllNodesWithTag("extension-prompt").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        catalog.prompts.current!!.shownAt = android.os.SystemClock.uptimeMillis() + 60_000
+        compose.onNodeWithTag("extension-prompt-confirm").performClick(); compose.waitForIdle()
+        assertNotNull("An early tap agreed", catalog.prompts.current); assertFalse(catalog.access[ID].apps)
+        catalog.prompts.current!!.shownAt = 0
+        prompt("confirm"); assertEquals("[true]", values().toString())
+    }
+
+    @Test fun questionsAskedTogetherAreSharedAndDoNotEndTheCommand() {
+        run("const r=await Promise.all([api.getApplications(),api.getDefaultApplication('https://example.com').catch(()=>0),api.getApplications()]);return [r[0].length===r[2].length]")
+        prompt("confirm"); assertEquals("[true]", values().toString())
+        // A command without a view has 20 seconds to finish, but not while a question is open.
+        run("const r=await Promise.all([api.confirmAlert({title:'One'}),api.confirmAlert({title:'Two'})]);await api.LocalStorage.setItem('answers',r.join())", "quiet")
+        prompt("confirm")
+        compose.waitUntil(5000) { catalog.prompts.current?.title == "Two" }
+        Thread.sleep(22000)
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        prompt("confirm")
+        compose.waitUntil(10000) { catalog.runtimeReady }
+        run("return [await api.LocalStorage.getItem('answers')]"); assertEquals("""["true,true"]""", values().toString())
+    }
+
+    @Test fun aSignInSavedAsTheCommandClosesCanStillBeRemoved() {
+        val saved = target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE)
+        // Runs on the main thread after the save and before the command hears about it.
+        val close = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == "oauth") store.reset() }
+        saved.registerOnSharedPreferenceChangeListener(close)
+        try {
+            run("await new api.OAuth.PKCEClient({redirectMethod:'web',providerName:'Fixture',providerId:'fixture'}).setTokens({accessToken:'fixture-access'})")
+            compose.waitUntil(30000) { saved.contains("oauth") && catalog.running == null }
+        } finally { saved.unregisterOnSharedPreferenceChangeListener(close) }
+        compose.waitUntil(5000) { catalog.access[ID].signedIn }
+        catalog.access.allowApps(ID)
+        compose.runOnUiThread { store.reset(); store.message = null; store.dialog = "extensions" }
+        compose.onNodeWithTag("store-installed").performClick()
+        compose.onNodeWithTag("store-results").performScrollToNode(hasTestTag("reset-access-$ID"))
+        compose.onNodeWithTag("reset-access-$ID").assertTextEquals("Sign out and stop sharing app list").performClick()
+        compose.waitUntil(5000) { store.message == "Host fixture is signed out and no longer sees your app list" }
+        assertEquals(ExtensionAccess.Grants(), catalog.access[ID]); assertFalse("extension-oauth-$ID" in keys())
+    }
+
+    @Test fun aLongSaveDoesNotHoldTheMainThread() {
+        val held = java.util.concurrent.CountDownLatch(1); val release = java.util.concurrent.CountDownLatch(1)
+        val saved = target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE)
+        val save = kotlin.concurrent.thread { synchronized(saved) { held.countDown(); release.await(6, java.util.concurrent.TimeUnit.SECONDS) } }
+        held.await()
+        var took = 0L
+        try { compose.runOnUiThread {
+            val started = System.nanoTime()
+            catalog.access.setSubtitle(ID, "probe", "Row 9"); catalog.access.allowApps(ID)
+            took = (System.nanoTime() - started) / 1_000_000
+        } } finally { release.countDown(); save.join() }
+        assertTrue("Waited $took ms for a save", took < 3000)
+        assertEquals("Row 9", catalog.access[ID].subtitles["probe"]); assertTrue(catalog.access[ID].apps)
+        runBlocking { catalog.access.load(listOf(ID)) } // As after a restart.
+        assertEquals("Row 9", catalog.access[ID].subtitles["probe"]); assertTrue(catalog.access[ID].apps)
+        catalog.access.setSubtitle(ID, "probe", null)
+    }
+
+    @Test fun theClipboardTakesTextOnlyAndKeepsConcealedTextOutOfClips() {
+        val clipboard = target.getSystemService(android.content.ClipboardManager::class.java)
+        run("""await api.Clipboard.copy('fixture words');const errors=[];
+            for(const f of [()=>api.Clipboard.copy({file:'/x'}),()=>api.Clipboard.copy({html:'<b>x</b>'}),()=>api.Clipboard.readText({offset:1}),()=>api.Clipboard.read({offset:2})])try{await f();errors.push('no error')}catch(e){errors.push(e.message)}
+            return [await api.Clipboard.readText({offset:0}),...errors]""")
+        val found = values()
+        assertEquals("fixture words", found.getString(0))
+        for (index in 1..2) assertEquals("Clipboard.copy supports only text on Android", found.getString(index))
+        for (index in 3..4) assertTrue(found.getString(index), found.getString(index).contains("cannot read older items"))
+        fun concealed(): Boolean { var marked = false; compose.runOnUiThread { marked = clipboard.primaryClipDescription?.extras?.getBoolean(CLIP_IS_SENSITIVE) == true }; return marked }
+        assertFalse(concealed())
+        run("await api.Clipboard.copy('fixture secret',{concealed:true});return [1]"); values()
+        assertTrue(concealed())
+        compose.runOnUiThread { clipboard.setPrimaryClip(android.content.ClipData.newPlainText("", "")) }
+    }
+
     @Test fun aCommandBehindAnotherAppCannotReadTheClipboardOrOpenLinks() {
         run("""await api.Clipboard.copy('fixture words');const before=await api.Clipboard.readText();
             await api.LocalStorage.setItem('waiting','yes');await new Promise(r=>setTimeout(r,4000));
@@ -257,6 +361,7 @@ class ExtensionHostApisDeviceTest {
         compose.onNodeWithTag("store-results").performScrollToNode(hasTestTag("reset-access-$ID"))
         compose.onNodeWithTag("reset-access-$ID").assertTextEquals("Stop sharing app list").performClick()
         compose.waitUntil(5000) { !catalog.access[ID].apps }
+        compose.waitUntil(5000) { store.message == "Host fixture no longer sees your app list" }
         run("await api.open('file:///data/data/x')"); assertTrue(failure().contains("Opening files is not supported"))
     }
 
@@ -297,14 +402,15 @@ class ExtensionHostApisDeviceTest {
     @Test fun cryptoAndScopedFilesMatchNode() {
         run("""const {fs,crypto}=node,dir=api.environment.supportPath;
             const temp=fs.mkdtempSync(dir+'/t-');fs.writeFileSync(temp+'/a','hello');fs.renameSync(temp+'/a',temp+'/b');fs.copyFileSync(temp+'/b',temp+'/c');fs.copyFileSync(temp+'/c',temp+'/c');
+            fs.mkdirSync(temp+'/d');fs.writeFileSync(temp+'/d/a','x');fs.renameSync(temp+'/d',temp+'/e');
             const c=crypto.createCipheriv('aes-128-cbc',Buffer.alloc(16,1),Buffer.alloc(16,2));const sealed=c.update('secret','utf8','hex')+c.final('hex');
             const d=crypto.createDecipheriv('aes-128-cbc',Buffer.alloc(16,1),Buffer.alloc(16,2));
             let outside='';try{fs.copyFileSync(temp+'/c','/data/data/${target.packageName}/files/escaped')}catch(e){outside=e.message}
             let missing='';try{fs.renameSync(temp+'/none',temp+'/x')}catch(e){missing=e.code}
             const out=[fs.existsSync(temp+'/a'),fs.readFileSync(temp+'/c','utf8'),crypto.createHmac('sha256','Jefe').update('what do ya want for nothing?').digest('hex').slice(0,8),
-              crypto.pbkdf2Sync('password','salt',2,20,'sha1').toString('hex').slice(0,8),d.update(sealed,'hex','utf8')+d.final('utf8'),outside.includes('own package and data folder'),missing];
+              crypto.pbkdf2Sync('password','salt',2,20,'sha1').toString('hex').slice(0,8),d.update(sealed,'hex','utf8')+d.final('utf8'),outside.includes('own package and data folder'),missing,fs.readFileSync(temp+'/e/a','utf8')];
             fs.rmSync(temp,{recursive:true});return out""")
-        assertEquals("""[false,"hello","5bdcc146","ea6c014d","secret",true,"ENOENT"]""", values().toString())
+        assertEquals("""[false,"hello","5bdcc146","ea6c014d","secret",true,"ENOENT","x"]""", values().toString())
         assertFalse(File(target.filesDir, "escaped").exists())
     }
 
