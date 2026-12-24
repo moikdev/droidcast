@@ -57,8 +57,8 @@ The pin button keeps a chat in its own section at the top. Pinned chats are not 
 - Off for every new chat. It is on only if you turn it on in the chat, or pick a [preset](AI-PRESETS.md#chat-presets-and-custom-instructions) you made with it on. The chat remembers the choice.
 - While it is on, a line says that the provider can send words from the chat to a web search. The model decides when to search and what to search for, using anything in the chat, including attached files.
 - A reply lists each search with its words, and whether it finished, failed or was stopped. This list is saved with the chat.
-- The pages a reply links to are listed under **Sources**, up to eight, always with the address of the site. Nothing is loaded from a page until you open it in your browser. The titles and links come from the model and the provider, so check a site before you trust it.
-- Providers charge extra for searches. Anthropic and OpenRouter are told to stop after 5 searches in one request. OpenAI has no such setting. A reply that uses MCP tools can make several requests.
+- The pages a reply links to are listed under **Sources**, up to eight, always with the full address of the site. An address in another alphabet is shown in its coded form, such as `xn--…`, so that it can't pass for another site. Nothing is loaded from a page until you open it in your browser. The titles and links come from the model and the provider, so check a site before you trust it.
+- Providers charge extra for searches. Anthropic and OpenRouter are told to stop after 5 searches in one request, but OpenRouter says that some models ignore this. OpenAI is not given a limit. A reply that uses MCP tools can make several requests.
 - Turning it on or off during a reply applies to the next one. Text actions never search.
 
 The button is hidden where no search tool is known to work: Gemini, Other, and any address that isn't the provider's own. A server on this device counts as the provider you set it up as.
