@@ -2,7 +2,7 @@
 
 Droidcast ships the languages Tinycast ships: English, German, Spanish, French, Japanese, Korean, Portuguese, Russian and Simplified Chinese. It follows the system, or the choice in **Settings > General > Language**. If the system uses none of these, Droidcast shows English.
 
-The launcher, the built-in commands, the main Settings pages, AI, MCP servers, dictation, the dictionary, app action search, notes, clips, folder search, file previews, snippets, quicklinks, custom commands and updates are translated. [Still in English](#still-in-english) lists the rest.
+The launcher, the built-in commands, the main Settings pages, AI, MCP servers, dictation, the dictionary, app action search, notes, clips, folder search, file previews, snippets, quicklinks, custom commands, updates, backup, import from other apps, the settings file and everything Droidcast shows around an extension are translated. [Still in English](#still-in-english) lists the rest.
 
 ## How it works
 
@@ -89,6 +89,7 @@ It cannot find text that is still written in Kotlin. `python3 scripts/localize.p
 
 - Call `tr` where the text is drawn or sent. Never keep the result in a `val` of a file, an object, an enum constant or `remember` without `Languages.shown` as a key. It would stay in the old language.
 - For a text that is made now and read later, such as a failure, a status in a singleton or a note in a database, use [`KeptText`](../app/src/main/java/dev/tinycast/android/KeptText.kt). It holds the text's ID and values, so `text` follows the language and `english` gives a model or an extension's code the English words. `encode` stores it by name: if you rename such a text, notes that people have saved show the stored English words.
+- An error that an extension's code receives and a person can also read is a `HostFailure`, `HostRefusal`, `MissingFile` or `ConnectionFailure` with a `KeptText`, in [`ExtensionHostFailure.kt`](../app/src/main/java/dev/tinycast/android/extensions/ExtensionHostFailure.kt). Its `message`, which goes to JavaScript, is always English. The screen shows `said`, also when the error comes back from JavaScript and stops the command. An error that only the author of an extension can do something about stays an ordinary English exception. Other failures with words for people, such as `ImportFailure`, implement `Said` too, and `failure.said()` gives the text to show.
 - One sentence is one text. Never join parts, and never put a translated noun into another text ("Search for $noun"): other languages change the sentence around it. Write the whole sentences instead, as `MenuList` does.
 - Never compare against a shown text. Compare an ID.
 - A number of things is a plural, also when English looks the same.
@@ -126,11 +127,11 @@ The number is what `localize.py left` counts. It is a guess: it includes identif
 | Slice | About | Files |
 | --- | ---: | --- |
 | `calculator` | 303 | Calculator history and labels, currencies, emoji. Units and answers stay as they are, so much of `Calc…` needs nothing. Files: `EmojiUi`, `CalculatorHistoryUi`, `CalcUnits`, `CalcDates`, `CalcFacts`, `Currencies`, `CalcFormat`, `CalcZones`, `EmojiCatalog`, `EmojiSelectionActivity`, `CalculatorHistory`, `EmojiKeywordEditor`, `ExchangeRates`, `EmojiStore`, `CalcEngine`, `ColorValue`, `CalcForms` |
-| `backup` | 319 | Backup, import from other apps, settings file. Keys and stored titles stay English. Files: `ForeignImport`, `Backup`, `SettingsFileUi`, `BackupUi`, `SettingsFile`, `SettingsFileSchema`, `SettingsFileFormat`, `ForeignImportUi`, `AppleArchive`, `RaycastContainer`, `SettingsFilePlan`, `Lzfse` |
 | `widgets` | 336 | Widgets, weather, calendar, camera, now playing, volume dialog. Files: `CalendarUi`, `WidgetSettings`, `Weather`, `WidgetSources`, `CameraUi`, `Widgets`, `SystemActionsUi`, `CalendarModel`, `WidgetCards`, `NowPlaying`, `Camera`, `CalendarStore` |
-| `extensions` | 665 | Everything around an extension: store, permissions, loading, forms, sign-in. The count is large because errors that extension code reads and evidence for tests are in it; both stay English. Files: the `extensions` package: `ExtensionUi`, `ExtensionRuntime`, `ExtensionWorkflowEvidence`, `ExtensionCommandLaunch`, `ExtensionWebSocket`, `ExtensionWorkflowUi`, `ExtensionFormFileUi`, `ExtensionCatalog`, `ExtensionFormFileImport`, `ExtensionAi`, `ExtensionSignIn`, `ExtensionDetailUi`, `ExtensionFormDateUi`, `ExtensionHostApis`, `ExtensionPasteCopy`, `ExtensionSvgPolicy`, `ExtensionFormDocuments`, `ExtensionGridUi`, `ExtensionHttp`, `ExtensionFiles`, `ExtensionPrompts`, `ExtensionEngineUi`, `ExtensionFormTagUi`, `ExtensionActions` and smaller ones |
 
 What `left` still counts in the AI and MCP files is prompts, words for a model, protocol errors, the names of providers and identifiers.
+
+What `left` still counts in the `extensions` package is errors for the author of an extension, evidence of recorded tests, names of APIs, components and events, and log text. In the files for backup, import and the settings file it is keys, format names, stored titles and stored reasons: a backup and a settings file are the same in every language.
 
 These files keep English words on purpose: `CalcWords`, `CalcParser` and `CalcTokens` hold what the calculator reads. What `left` still counts in `PaletteUi`, `PaletteStore`, `PaletteMenus`, `PaletteDialogs`, `SettingsUi`, `Shortcuts` and `MainActivity` is identifiers, key names and product names. In the files for notes, clips, folder search, snippets, quicklinks, custom commands and updates it is also stored titles (`Untitled`, which `NoteTitles.shown` translates where it is drawn), placeholders and errors that nobody sees.
 

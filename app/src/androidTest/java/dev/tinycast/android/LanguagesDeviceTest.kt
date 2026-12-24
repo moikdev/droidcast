@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -97,6 +98,22 @@ class LanguagesDeviceTest {
         search("bt")
         compose.onNodeWithTag("result-system:bluetooth").assertTextContains("Bluetooth-Einstellungen")
         assertEquals(before, ids() to backup())
+    }
+
+    @Test fun aBackupMadeInOneLanguageRestoresInAnother() {
+        choose(AppLanguage.GERMAN)
+        val data = BackupData(notes = listOf(SavedItem("notes:test", "Titel", "Text")), pins = setOf("calculator"), aliases = mapOf("system:bluetooth" to "bt"), usage = mapOf("calculator" to 3))
+        val categories = BackupCategory.entries.toSet()
+        val made = BackupCodec.encode(data, categories)
+        listOf(AppLanguage.JAPANESE, null).forEach { language ->
+            choose(language)
+            val read = BackupCodec.decode(made)
+            assertEquals(data, read.data); assertEquals(categories, read.categories)
+            assertEquals(data, BackupPlanner.plan(BackupData(), read, categories, RestorePolicy.MERGE, emptyMap()).data)
+        }
+        choose(AppLanguage.GERMAN)
+        val failure = assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("[]") }
+        assertEquals(tr(R.string.backup_choose_a_droidcast_json_backup), failure.said()!!.text)
     }
 
     /** A note under a saved reply holds the text's name, not its words. Notes from before that are shown as they are. */

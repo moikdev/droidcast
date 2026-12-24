@@ -83,6 +83,20 @@ class SettingsFileTest {
         assertEquals(app, plan.settings); assertNull(plan.text); assertTrue(plan.conflicts.isEmpty())
     }
 
+    @Test fun theFileIsTheSameInEveryLanguage() {
+        AppLanguage.entries.forEach { language ->
+            Languages.use(FileWords(language.tag), FileWords("en"))
+            assertEquals(language.tag, written, SettingsFileSchema.write(base))
+            val contents = read(written, AppSettings().mirrored())
+            assertEquals(language.tag, base, contents.values); assertTrue(contents.issues.isEmpty())
+            assertNull(language.tag, plan(written).text)
+        }
+        Languages.use(FileWords("de"), FileWords("en"))
+        val taken = plan("""{ "commands": { "builtIn": { "backup": { "alias": "note" } } } }""").issues.single()
+        assertEquals("commands.builtIn.backup.alias", taken.key)
+        assertEquals("Zeile 1, commands.builtIn.backup.alias: „note“ wird bereits von Create a note verwendet.", taken.summary.text)
+    }
+
     @Test fun onlyPlainCommandsHaveAPlaceInTheFile() {
         listOf("notes:a", "links:a", "clips:a", "snippets:a", "files:a", "files:index:a", "ext:a/b", ShortcutRules.PALETTE, "result", "web", "backup-write", "future:thing", "app:", "system:", "Has Space", "")
             .forEach { assertNull(it, SettingsFileSchema.recordPath(it)) }
