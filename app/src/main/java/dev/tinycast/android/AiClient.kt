@@ -22,7 +22,7 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
 
     /** [update] receives the whole reply so far, and always its last state before this returns or fails. */
     suspend fun reply(request: AiRequest, update: suspend (String) -> Unit): AiOutcome =
-        exchange(endpoint.chatUrl, withContext(Dispatchers.Default) { AiProtocol.body(endpoint.format, request) }) { connection, deadline ->
+        exchange(endpoint.chatUrl, withContext(Dispatchers.Default) { body(request) }) { connection, deadline ->
             if (connection.contentType?.substringBefore(';')?.trim()?.equals("text/event-stream", true) != true)
                 throw AiFailure("This address didn't answer with an AI reply. Check it in AI settings.")
             val reply = AiReply(endpoint.format, key)
@@ -51,7 +51,10 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
             } finally { if (currentCoroutineContext().isActive) show() }
         }
 
-    private suspend fun <T> exchange(url: String, body: String?, readMillis: Int = this.readMillis, totalMillis: Long = this.totalMillis,
+    private fun body(request: AiRequest): ByteArray = try { AiProtocol.body(endpoint.format, request).toByteArray() }
+        catch (_: OutOfMemoryError) { throw AiFailure("There isn't enough memory to send these files. Attach fewer or smaller ones.") }
+
+    private suspend fun <T> exchange(url: String, body: ByteArray?, readMillis: Int = this.readMillis, totalMillis: Long = this.totalMillis,
                                      receive: suspend (HttpURLConnection, Long) -> T): T = coroutineScope {
         val connection = URL(url).openConnection() as HttpURLConnection
         // A blocked read ignores coroutine cancellation, so closing the socket is what ends it.
@@ -65,13 +68,12 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
                 connection.readTimeout = readMillis
                 AiProtocol.headers(endpoint.format, key).forEach(connection::setRequestProperty)
                 if (body != null) {
-                    val bytes = body.toByteArray()
                     connection.requestMethod = "POST"
                     connection.setRequestProperty("Content-Type", "application/json")
                     connection.setRequestProperty("Accept", "text/event-stream")
                     connection.doOutput = true
-                    connection.setFixedLengthStreamingMode(bytes.size)
-                    connection.outputStream.use { it.write(bytes) }
+                    connection.setFixedLengthStreamingMode(body.size)
+                    connection.outputStream.use { it.write(body) }
                 }
                 val status = connection.responseCode
                 if (status != 200) {

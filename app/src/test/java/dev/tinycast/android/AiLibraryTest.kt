@@ -34,7 +34,54 @@ class AiLibraryTest {
         refused { it.action().getJSONObject("model").put("maxOutput", -1) }
         refused { it.action().getJSONObject("model").put("efforts", JSONArray(listOf("huge"))) }
         refused { it.action().getJSONObject("model").put("effort", "huge") }
+        refused { it.action().getJSONObject("model").put("documents", true) }
         refused { it.put("actions", JSONArray(List(AiLibraryCodec.MAX_ITEMS + 1) { index -> JSONObject(it.action().toString()).put("id", "ai-action:n$index") })) }
+    }
+
+    @Test fun whatAModelListSaidAboutPdfFilesStaysOnThisDevice() {
+        val known = content.copy(actions = content.actions.map { it.copy(choice = choice.copy(use = choice.use.copy(model = choice.use.model.copy(documents = true)))) })
+        assertEquals(known, AiLibraryCodec.decode(JSONObject(AiLibrary.encode(known)), device = true))
+        assertEquals("Backups keep the shape that older versions read", text(content), text(known))
+        val merged = BackupPlanner.plan(BackupData(ai = known), BackupDocument(BackupData(ai = content), setOf(BackupCategory.AI)), setOf(BackupCategory.AI), RestorePolicy.MERGE, emptyMap()).data.ai
+        assertEquals("A merge must not add an action twice", known, merged)
+        assertEquals(known.actions, BackupPlanner.plan(BackupData(ai = known), BackupDocument(BackupData(ai = AiContent(listOf(content.actions[0].copy(id = "ai-action:copy")))), setOf(BackupCategory.AI)), setOf(BackupCategory.AI), RestorePolicy.MERGE, emptyMap()).data.ai.actions)
+    }
+
+    @Test fun pdfFilesAreSentInTheShapeEachProviderDocuments() {
+        val pdf = AiFile("plan.pdf", pdf = byteArrayOf(1, 2, 3), pages = 2)
+        val request = AiRequest("m", listOf(AiTurn(true, "Summarize", listOf(AiFile("a.txt", "x"), pdf, AiFile("cat.jpg", jpeg = byteArrayOf(4), width = 1, height = 1)))), provider = AiProvider.OPENAI)
+        fun parts(body: JSONObject) = body.getJSONArray("messages").getJSONObject(0).getJSONArray("content").let { List(it.length(), it::getJSONObject) }
+        val open = JSONObject(AiProtocol.body(AiFormat.OPENAI, request))
+        assertEquals(listOf("text", "image_url", "file"), parts(open).map { it.get("type") }); assertFalse(open.has("plugins"))
+        assertEquals("Summarize\n\nAttached file: a.txt\n```\nx\n```", parts(open)[0].get("text"))
+        parts(open)[2].getJSONObject("file").let { assertEquals("plan.pdf", it.get("filename")); assertEquals("data:application/pdf;base64,AQID", it.get("file_data")) }
+        val claude = parts(JSONObject(AiProtocol.body(AiFormat.ANTHROPIC, request.copy(provider = AiProvider.ANTHROPIC))))
+        assertEquals("The document goes before the text about it", listOf("image", "document", "text"), claude.map { it.get("type") })
+        claude[1].let { assertEquals("plan.pdf", it.get("title")); assertEquals(listOf("base64", "application/pdf", "AQID"), listOf("type", "media_type", "data").map(it.getJSONObject("source")::get)) }
+        // OpenRouter's own default would be a paid reader for a model that can't read the file.
+        JSONObject(AiProtocol.body(AiFormat.OPENAI, request.copy(provider = AiProvider.OPENROUTER))).getJSONArray("plugins").getJSONObject(0).let { assertEquals("file-parser", it.get("id")); assertEquals("native", it.getJSONObject("pdf").get("engine")) }
+        assertFalse(JSONObject(AiProtocol.body(AiFormat.OPENAI, AiRequest("m", listOf(AiTurn(true, "hi")), provider = AiProvider.OPENROUTER))).has("plugins"))
+    }
+
+    @Test fun pdfFilesAreOfferedOnlyWhereTheyAreKnownToWork() {
+        fun model(json: String) = AiProtocol.models("""{"data":[$json]}""").single()
+        val claude = model("""{"id":"c","capabilities":{"pdf_input":{"supported":true},"image_input":{"supported":false}}}"""); assertEquals(true, claude.documents); assertEquals(false, claude.images)
+        val router = model("""{"id":"r","architecture":{"input_modalities":["text","image"]}}"""); assertEquals(false, router.documents)
+        fun takes(provider: AiProvider, documents: Boolean?) = AiDocuments.problem(provider, AiModel("m", "m", documents = documents)) == null
+        assertEquals(listOf(true, true, false), listOf(null, true, false).map { takes(AiProvider.OPENAI, it) }); assertEquals(listOf(true, true, false), listOf(null, true, false).map { takes(AiProvider.ANTHROPIC, it) })
+        assertEquals(listOf(false, true, false), listOf(null, true, false).map { takes(AiProvider.OPENROUTER, it) })
+        listOf(AiProvider.GEMINI, AiProvider.CUSTOM).forEach { assertFalse(takes(it, true) || takes(it, null)) }
+        assertTrue(AiDocuments.isPdf("A.PDF", "application/octet-stream")); assertTrue(AiDocuments.isPdf("scan", "application/pdf"))
+        assertFalse(AiDocuments.isPdf("a.txt", "application/pdf")); assertFalse(AiDocuments.isPdf("a.pdf.txt", null))
+    }
+
+    @Test fun pdfLimitsCountEveryFileInTheMessage() {
+        fun pdf(size: Int, pages: Int) = AiFile("a.pdf", pdf = ByteArray(size), pages = pages)
+        AiDocuments.admit(pdf(AiDocuments.MAX_BYTES, AiDocuments.MAX_PAGES), listOf(AiFile("a.txt", "x")))
+        AiDocuments.admit(pdf(1, 60), listOf(pdf(1, 40)))
+        assertTrue(assertThrows(AiFailure::class.java) { AiDocuments.admit(pdf(1, 61), listOf(pdf(1, 40))) }.message!!.contains("100 pages"))
+        assertTrue(assertThrows(AiFailure::class.java) { AiDocuments.admit(pdf(AiDocuments.MAX_BYTES, 1), listOf(pdf(1, 1))) }.message!!.contains("10 MB"))
+        assertEquals("PDF · 1 page · 5 bytes", pdf(5, 1).detail)
     }
 
     @Test fun aUserPromptAlwaysFollowsTheRuleThatTheTextIsNotARequest() {

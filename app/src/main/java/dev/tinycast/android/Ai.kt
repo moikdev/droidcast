@@ -160,7 +160,7 @@ internal class Ai private constructor(private val app: Application) {
         return AiClient(config.endpoint, key).reply(request(config.use(choice), turns, instructions)) { withContext(Dispatchers.Main) { update(it) } }
     }
 
-    private fun request(use: AiModelUse, turns: List<AiTurn>, instructions: String?) = AiRequest(use.model.id, turns, instructions, use.model.maxOutput, effort = use.effort)
+    private fun request(use: AiModelUse, turns: List<AiTurn>, instructions: String?) = AiRequest(use.model.id, turns, instructions, use.model.maxOutput, effort = use.effort, provider = config?.provider)
 
     private suspend fun askWithTools(turns: List<AiTurn>, chatId: String, settings: AiChatSettings?, message: AiMessage, save: () -> Unit, update: (String) -> Unit): AiOutcome {
         val config = config ?: throw AiFailure("Add a provider in AI settings first.")
@@ -265,7 +265,8 @@ internal class Ai private constructor(private val app: Application) {
                     val reading = scope.async(Dispatchers.IO) { runCatching { AiFiles.read(app, uri) } }
                     val file = (withTimeoutOrNull(ATTACH_MILLIS) { reading.await() } ?: throw AiFailure("A file took too long to read. Choose it again.")).getOrThrow()
                     if (config == null) break // AI was turned off while this file was read.
-                    if (file.jpeg != null) imageProblem()?.let { throw AiFailure(it) }
+                    fileProblem(listOf(file))?.let { throw AiFailure(it) }
+                    if (file.pdf != null) AiDocuments.admit(file, files)
                     files += file
                 } catch (failure: Exception) { problems += aiProblem(failure) }
             }
@@ -273,9 +274,15 @@ internal class Ai private constructor(private val app: Application) {
             if (problems.isNotEmpty()) problem = problems.distinct().joinToString("\n")
         }
     }
-    private fun imageProblem(): String? {
-        val model = config?.let { use(settings(), it).model } ?: return null
-        return if (model.images == false) "${model.id} doesn't accept images. Choose another model in AI settings or a preset." else null
+    /** Why the open chat's model can't take [files], if that is known before asking it. */
+    private fun fileProblem(files: List<AiFile>): String? {
+        val config = config ?: return null
+        val model = use(settings(), config).model
+        return when {
+            model.images == false && files.any { it.jpeg != null } -> "${model.id} doesn't accept images. Choose another model in AI settings or a preset."
+            files.any { it.pdf != null } -> AiDocuments.problem(config.provider, model)
+            else -> null
+        }
     }
 
     fun send() {
@@ -284,8 +291,7 @@ internal class Ai private constructor(private val app: Application) {
         problem = when {
             text.length > MAX_MESSAGE -> "This message is too long. Use up to ${"%,d".format(MAX_MESSAGE)} characters."
             chat.messages.size + 2 > MAX_MESSAGES -> "This chat is full. Start a new chat."
-            files.any { it.jpeg != null } -> imageProblem()
-            else -> null
+            else -> fileProblem(files)
         }
         if (problem != null) return
         opening?.cancel()
@@ -304,7 +310,9 @@ internal class Ai private constructor(private val app: Application) {
             problem = "Attached files aren't kept once a chat closes. Attach them again and send a new message."
             return
         }
-        problem = null
+        // The provider may have been changed since these files were sent.
+        problem = fileProblem(question?.files.orEmpty())
+        if (problem != null) return
         chat.messages.removeAt(chat.messages.lastIndex)
         answer(0)
     }
@@ -330,8 +338,9 @@ internal class Ai private constructor(private val app: Application) {
                 message.note = outcome.note
             } catch (failure: Exception) {
                 ensureActive() // A failure that arrives after Stop or Delete must not be shown or saved.
-                message.note = (if ((failure as? AiFailure)?.refused == true && files.any { it.jpeg != null })
-                    "The provider refused this message. This model may not accept images. Choose another model, or send the message without images.\n" else "") + aiProblem(failure)
+                val kinds = listOfNotNull("images".takeIf { files.any { it.jpeg != null } }, "PDF files".takeIf { files.any { it.pdf != null } }).joinToString(" or ")
+                message.note = (if ((failure as? AiFailure)?.refused == true && kinds.isNotEmpty())
+                    "The provider refused this message. This model may not accept $kinds. Choose another model, or send the message without them.\n" else "") + aiProblem(failure)
                 message.state = AiMessageState.FAILED
             }
             save(current, position)

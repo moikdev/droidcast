@@ -13,7 +13,10 @@ data class AiModelUse(val model: AiModel, val effort: String? = null)
 /** A model picked for one action or preset. It applies only while [provider] is the one that is set up. */
 data class AiModelChoice(val provider: String, val use: AiModelUse)
 /** Text the user wrote: a text action's prompt or a chat preset's instructions. Blank text on a built-in action means its own prompt. */
-data class AiPrompt(val id: String, val name: String, val text: String, val choice: AiModelChoice? = null)
+data class AiPrompt(val id: String, val name: String, val text: String, val choice: AiModelChoice? = null) {
+    /** As a backup holds it. The rest stays on this device. */
+    fun portable() = copy(choice = choice?.run { copy(use = use.copy(model = use.model.copy(documents = null))) })
+}
 data class AiContent(val actions: List<AiPrompt> = emptyList(), val presets: List<AiPrompt> = emptyList(), val instructions: String = "") {
     val size get() = actions.size + presets.size + if (instructions.isEmpty()) 0 else 1
 }
@@ -21,7 +24,7 @@ data class AiContent(val actions: List<AiPrompt> = emptyList(), val presets: Lis
 /** A text action as it runs now: a built-in one with the user's changes, or one the user made. */
 internal data class AiAction(val id: String, val name: String, val edited: String?, val choice: AiModelChoice?, val builtIn: TextAction?)
 
-/** One closed format for storage and backups, so a restored library passes the same checks as a saved one. */
+/** One closed format for storage and backups, so a restored library passes the same checks as a saved one. Only [encode] and [decode] with device set keep what [AiPrompt.portable] leaves out. */
 internal object AiLibraryCodec {
     const val ACTION = "ai-action:"
     const val PRESET = "ai-preset:"
@@ -38,27 +41,28 @@ internal object AiLibraryCodec {
     }
     fun text(value: String) = require(value.length <= MAX_TEXT) { "Use up to ${"%,d".format(MAX_TEXT)} characters" }
 
-    fun encode(content: AiContent): JSONObject = JSONObject().put("actions", items(content.actions)).put("presets", items(content.presets)).put("instructions", content.instructions)
-    private fun items(values: List<AiPrompt>) = JSONArray().apply {
-        values.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("text", it.text).put("model", it.choice?.let { choice -> encode(choice.use).put("provider", choice.provider) } ?: JSONObject())) }
+    fun encode(content: AiContent, device: Boolean = false): JSONObject = JSONObject().put("actions", items(content.actions, device)).put("presets", items(content.presets, device)).put("instructions", content.instructions)
+    private fun items(values: List<AiPrompt>, device: Boolean) = JSONArray().apply {
+        values.map { if (device) it else it.portable() }.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("text", it.text).put("model", it.choice?.let { choice -> encode(choice.use).put("provider", choice.provider) } ?: JSONObject())) }
     }
     fun encode(use: AiModelUse): JSONObject = JSONObject().put("id", use.model.id).put("maxOutput", use.model.maxOutput ?: 0).put("efforts", JSONArray(use.model.efforts))
         .put("images", when (use.model.images) { true -> "yes"; false -> "no"; null -> "unknown" }).put("effort", use.effort.orEmpty())
+        .apply { use.model.documents?.let { put("documents", it) } }
 
     /** Throws [IllegalArgumentException] or a JSON error for anything [encode] would not write. */
-    fun decode(value: JSONObject): AiContent {
+    fun decode(value: JSONObject, device: Boolean = false): AiContent {
         keys(value, setOf("actions", "presets", "instructions"))
         val instructions = string(value, "instructions").also(::text)
-        return AiContent(items(value.getJSONArray("actions"), ACTION), items(value.getJSONArray("presets"), PRESET), instructions)
+        return AiContent(items(value.getJSONArray("actions"), ACTION, device), items(value.getJSONArray("presets"), PRESET, device), instructions)
     }
-    private fun items(array: JSONArray, prefix: String): List<AiPrompt> {
+    private fun items(array: JSONArray, prefix: String, device: Boolean): List<AiPrompt> {
         require(array.length() <= MAX_ITEMS) { "Too many AI actions or presets" }
         return (0 until array.length()).map { index ->
             val item = array.getJSONObject(index)
             keys(item, setOf("id", "name", "text", "model"))
             val model = item.getJSONObject("model")
             val choice = if (model.length() == 0) null else {
-                keys(model, setOf("provider", "id", "maxOutput", "efforts", "images", "effort"))
+                keys(model, setOf("provider", "id", "maxOutput", "efforts", "images", "effort"), if (device) "documents" else null)
                 val provider = string(model, "provider")
                 require(AiProvider.entries.any { it.id == provider }) { "Unknown AI provider" }
                 AiModelChoice(provider, use(model))
@@ -80,9 +84,9 @@ internal object AiLibraryCodec {
         val images = when (string(value, "images")) { "yes" -> true; "no" -> false; "unknown" -> null; else -> throw IllegalArgumentException("Invalid AI model") }
         val effort = string(value, "effort").ifEmpty { null }
         require(effort == null || effort in AiEffort.labels) { "Invalid AI model" }
-        return AiModelUse(AiModel(id, id, maxOutput.takeIf { it > 0 }, efforts, images), effort)
+        return AiModelUse(AiModel(id, id, maxOutput.takeIf { it > 0 }, efforts, images, value.opt("documents") as? Boolean), effort)
     }
-    private fun keys(value: JSONObject, allowed: Set<String>) = require(value.keys().asSequence().toSet() == allowed) { "Unexpected or missing AI fields" }
+    private fun keys(value: JSONObject, allowed: Set<String>, optional: String? = null) = require(value.keys().asSequence().toSet().let { if (optional == null) it else it - optional } == allowed) { "Unexpected or missing AI fields" }
     private fun string(value: JSONObject, key: String): String = value.get(key) as? String ?: throw IllegalArgumentException("Invalid $key")
 }
 
@@ -150,10 +154,10 @@ internal class AiLibrary(context: Context) {
         PalettePreferences.write(prefs, KEY, encode(next))
         content = next
     }
-    private fun load() = runCatching { AiLibraryCodec.decode(JSONObject(prefs.getString(KEY, null)!!)) }.getOrDefault(AiContent())
+    private fun load() = runCatching { AiLibraryCodec.decode(JSONObject(prefs.getString(KEY, null)!!), device = true) }.getOrDefault(AiContent())
 
     companion object {
         const val KEY = "aiLibrary"
-        fun encode(content: AiContent) = AiLibraryCodec.encode(content).toString()
+        fun encode(content: AiContent) = AiLibraryCodec.encode(content, device = true).toString()
     }
 }
