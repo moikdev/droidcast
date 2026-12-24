@@ -26,7 +26,7 @@ Photos are JPEG files of up to about 12 megapixels where the camera offers that 
 
 | Situation | What the screen offers |
 | --- | --- |
-| Access refused once | **Allow camera** asks again |
+| Access refused once, or the question closed without a choice | **Allow camera** asks again |
 | Access refused for good | **Open Android settings**; the preview starts when you return with access |
 | Access removed in Android settings while open | Android ends the app. The next opening asks again |
 | Access withheld, or turned off by a device policy | An explanation and **Try again** |

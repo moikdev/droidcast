@@ -62,6 +62,13 @@ internal object CameraRules {
         else -> CameraIssue.DENIED
     }
 
+    /**
+     * Android answers "no" both when it has stopped asking and when its dialog was closed without a choice.
+     * Only an earlier refusal, or a second request without an answer, means that asking again does nothing.
+     */
+    fun stoppedAsking(granted: Boolean, rationale: Boolean, refusedBefore: Boolean, unanswered: Boolean) =
+        !granted && !rationale && (refusedBefore || unanswered)
+
     fun whileOpen(type: CameraState.Type, error: Int?): CameraIssue? = when (error) {
         CameraState.ERROR_CAMERA_DISABLED -> CameraIssue.DISABLED
         CameraState.ERROR_DO_NOT_DISTURB_MODE_ENABLED -> CameraIssue.DO_NOT_DISTURB
@@ -88,16 +95,24 @@ internal data class Photo(val uri: Uri, val width: Int, val height: Int)
 
 /** Choices and the last photo, held by the palette so they survive rotation. It never holds a camera. */
 internal class CameraModel(private val context: Context, private val scope: CoroutineScope, private val notify: (String) -> Unit) {
-    /** Remembered until the app process ends, like upstream. */
-    var mirrored by mutableStateOf(true)
-    var facing by mutableStateOf<Int?>(null)
+    var mirrored by mirroredChoice
+    var facing by facingChoice
     var photo by mutableStateOf<Photo?>(null)
     var saving by mutableStateOf(false); private set
     /** The system dialog is raised once per opening of the command. */
     var asked = false
-    var blocked = false
+    var blocked = false; private set
+    private var unanswered = false
 
-    fun open() { photo = null; asked = false; blocked = false }
+    fun open() { photo = null; asked = false; blocked = false; unanswered = false }
+
+    /** [rationale] is Android's own hint after a request: true once access was refused and it will still ask again. */
+    fun answered(granted: Boolean, rationale: Boolean) {
+        val history = context.getSharedPreferences("camera", Context.MODE_PRIVATE)
+        blocked = CameraRules.stoppedAsking(granted, rationale, history.getBoolean(REFUSED, false), unanswered)
+        unanswered = !granted && !rationale
+        if (granted || rationale) history.edit().putBoolean(REFUSED, rationale && !granted).apply()
+    }
 
     fun take(capture: ImageCapture, mirror: Boolean) {
         if (saving) return
@@ -127,6 +142,11 @@ internal class CameraModel(private val context: Context, private val scope: Coro
     }
 
     companion object {
+        private const val REFUSED = "refused"
+        /** Remembered until the app process ends, like upstream. Every opening of the palette has a model of its own. */
+        private val mirroredChoice = mutableStateOf(true)
+        private val facingChoice = mutableStateOf<Int?>(null)
+
         fun granted(context: Context) = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
         /** Android can withhold the camera from an app that still holds the permission. Opening it then retries without end. */

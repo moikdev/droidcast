@@ -97,6 +97,20 @@ class DictionaryDeviceTest {
         assertEquals((session.choice as DictionaryRow.Sense).sense.definition, copied())
     }
 
+    @Test fun anItemNamedWhatWasTypedStaysAboveTheDefinition() {
+        var note = ""
+        compose.runOnUiThread { note = store.save("notes", "Define scope", "Plan") }
+        try {
+            compose.onNodeWithTag("search").performTextReplacement("define scope"); compose.waitForIdle()
+            assertEquals(listOf("Define scope", "Define “scope”"), store.results().take(2).map { it.title })
+            // The command's own name opens it empty instead of looking up "word".
+            compose.onNodeWithTag("search").performTextReplacement("define word"); compose.waitForIdle()
+            assertEquals("Define word", store.results().first().title)
+            press(KeyEvent.KEYCODE_ENTER)
+            compose.onNodeWithText("Type a word to see its definition").assertIsDisplayed()
+        } finally { compose.runOnUiThread { store.delete(note) } }
+    }
+
     @Test fun arrowsReachTheLastSenseOfALongEntry() {
         define("run")
         // The page opens at its very top, not scrolled to the first sense.
