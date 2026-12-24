@@ -355,7 +355,7 @@ private fun SettingsPaste(activity: SettingsActivity) {
             }
         }
     }
-    Text("While this is on, Droidcast notes which window is in front when it opens. After you choose something, it checks that window’s selected field once Droidcast has closed. It never pastes into password fields. It does not save, log or send anything from the app.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
+    Text("While this is on, Droidcast notes which window is in front when it opens. After you choose something, it checks that window’s selected field once Droidcast has closed. It does not paste into fields marked as passwords. It does not save, log or send anything from the app.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
 }
 
 private data class ShortcutSettingsRow(val id: String, val title: String, val detail: String, val alias: String, val kind: Kind?, val available: Boolean)
