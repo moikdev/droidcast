@@ -425,7 +425,9 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
 /** What a screen reader says for the card. "Expression" and "Result" under the two sides add nothing to hear. */
 internal fun spokenCalculation(command:Command):String {
     val (source,target)=command.badges ?: ("Expression" to "Result")
-    return "${command.subtitle}${if(source=="Expression") "" else ", $source"}. Result ${command.title}${if(target=="Result" || target==source) "" else ", $target"}"
+    // `speed of light` has its own name for a label, which would be read twice.
+    val named=source=="Expression" || source.equals(command.subtitle.removePrefix("=").trim(),ignoreCase=true)
+    return "${command.subtitle}${if(named) "" else ", $source"}. Result ${command.title}${if(target=="Result" || target==source) "" else ", $target"}"
 }
 
 @Composable
