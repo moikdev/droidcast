@@ -7,7 +7,7 @@ Run **Manage widgets**, or open Settings and choose **Widgets**, to add the firs
 | Card | Shows | Enter or tap |
 | --- | --- | --- |
 | World Clocks | Up to twelve cities, with the weekday when it differs from yours, or +1 or −1 on a narrow card | Copies the time |
-| Weather | The next 48 hours for one city | Turns the page, or opens Settings when no city is chosen |
+| Weather | The next hours for one city, on up to four pages: 4 hours on the narrowest card, up to 36 on a full-width one | Turns the page, or opens Settings when no city is chosen |
 | Now Playing | Title, artist and artwork from the app that is playing | Plays or pauses |
 | Memory | Memory in use and the last minute | Opens app settings |
 | Network | Download and upload speed and the last minute | Opens Wi-Fi settings |
@@ -33,6 +33,8 @@ Weather data is from MET Norway under [CC BY 4.0](https://creativecommons.org/li
 ## Backup
 
 The layout, the on/off switch and the clock cities travel with **Pins and aliases**. The weather city, the forecast and notification access do not. See [backup details](BACKUP.md#launcher-widgets).
+
+The layout, the switch, the clock cities and the weather city are not in the [settings file](SETTINGS-FILE.md).
 
 ## Adding another card
 
