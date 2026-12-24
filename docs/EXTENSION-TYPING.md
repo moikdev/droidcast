@@ -74,5 +74,4 @@ Composition uses a test keyboard that never edits, because the emulator's own ke
 - An extension that waits before accepting an edit, for example with `await`, answers first with its old text. That still replaces the typing, because it looks the same as a rejected edit.
 - A search field changes only when the extension's `searchText` changes, as in Tinycast. When an extension refuses a letter by returning the text it already returned, the field keeps the letter. A form field drops it.
 - When an extension rewrites the text while a word is being composed, the composition ends.
-- Rotating the device, resizing the window or a change of the system's dark mode starts the open command again, so unsent text is lost.
 - On Android 8 to 10, Enter follows the launcher's rule for words the keyboard is still composing. That was not run with an extension, because the WebView of the Android 8 emulator is too old to run extensions.
