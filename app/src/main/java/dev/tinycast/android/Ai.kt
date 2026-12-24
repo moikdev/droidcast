@@ -162,12 +162,13 @@ internal class Ai private constructor(private val app: Application) {
         var resultBytes = 0
         var historyBytes = scopedTurns.sumOf { it.text.toByteArray(Charsets.UTF_8).size }
         var round = 0
+        var earlier = "" // What the model wrote before its tool calls is part of the reply.
         while (true) {
             round++
             var roundText = ""
             val outcome = client.reply(AiRequest(config.model, scopedTurns, null, config.maxOutput, tools, exchanges)) {
                 roundText = it
-                withContext(Dispatchers.Main) { update(it) }
+                withContext(Dispatchers.Main) { update(earlier + it) }
             }
             if (outcome.toolCalls.isEmpty()) {
                 return if (connectNote != null && outcome.note == null) outcome.copy(note = "Some MCP servers were unavailable: $connectNote") else outcome
@@ -203,6 +204,7 @@ internal class Ai private constructor(private val app: Application) {
                 )
                 results += res
             }
+            if (roundText.isNotBlank()) earlier += roundText.trimEnd() + "\n\n"
             exchanges += AiToolExchange(roundText, outcome.toolCalls, results)
             if (historyBytes > McpProtocol.MAX_TURN_HISTORY_BYTES) {
                 throw AiFailure("Stopped because tool output filled this turn's context limit.")

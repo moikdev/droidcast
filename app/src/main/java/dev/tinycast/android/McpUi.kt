@@ -39,6 +39,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The open server form. Kept in memory only, so it survives rotation but a typed credential never reaches saved instance state. */
@@ -270,6 +271,9 @@ private fun McpServerEditorDialog(mcp: McpManager, form: McpForm, close: () -> U
 
 @Composable
 internal fun McpTrustDialog(request: McpApprovalRequest, stop: () -> Unit) {
+    // A tap meant for what was here a moment ago, such as Stop or the previous question, must not grant anything.
+    var ready by remember(request) { mutableStateOf(false) }
+    LaunchedEffect(request) { delay(700); ready = true }
     // Escape / dismiss always refuses just this one call and never persists a decision.
     Dialog(onDismissRequest = { request.answer.complete(McpApprovalChoice.DENY) },
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -292,9 +296,9 @@ internal fun McpTrustDialog(request: McpApprovalRequest, stop: () -> Unit) {
                     TextButton(onClick = stop, modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-trust-stop")) { Text("Stop reply") }
                     TextButton(onClick = { request.answer.complete(McpApprovalChoice.DENY) },
                         modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-trust-deny")) { Text("Don’t allow") }
-                    OutlinedButton(onClick = { request.answer.complete(McpApprovalChoice.ALLOW_ONCE_CHAT) },
+                    OutlinedButton(onClick = { request.answer.complete(McpApprovalChoice.ALLOW_ONCE_CHAT) }, enabled = ready,
                         modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-trust-chat")) { Text("Allow this chat") }
-                    Button(onClick = { request.answer.complete(McpApprovalChoice.ALWAYS_ALLOW) },
+                    Button(onClick = { request.answer.complete(McpApprovalChoice.ALWAYS_ALLOW) }, enabled = ready,
                         modifier = Modifier.heightIn(min = 48.dp).testTag("mcp-trust-always")) { Text("Always allow") }
                 }
             }
