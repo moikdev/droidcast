@@ -268,8 +268,6 @@ private fun McpServerEditorDialog(mcp: McpManager, form: McpForm, signIn: (McpSe
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                             shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().testTag("mcp-field-client-secret"))
                         if (keepsClientSecret) TextButton(onClick = { form.clearClientSecret = true; form.clientSecret = "" }, modifier = Modifier.heightIn(min = 48.dp)) { Text(tr(R.string.mcp_clear_saved_client_secret)) }
-                        if (existing?.oauth == true && existing.hasSecret && (urlChanged || form.clientId.trim() != existing.clientId || form.clientSecret.isNotEmpty() || form.clearClientSecret))
-                            Text(tr(R.string.mcp_saving_this_change_signs_you_out), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.testTag("mcp-signs-out"))
                     } else {
                         OutlinedTextField(form.headerName, { form.headerName = it; form.note = null }, label = { Text(tr(R.string.mcp_header_name)) }, singleLine = true,
                             placeholder = { Text("Authorization") },
@@ -289,6 +287,11 @@ private fun McpServerEditorDialog(mcp: McpManager, form: McpForm, signIn: (McpSe
                             Text(tr(R.string.mcp_clear_saved_credential))
                         }
                     }
+                    if (existing?.hasSecret == true) when {
+                        existing.oauth && (!form.oauth || urlChanged || form.clientId.trim() != existing.clientId || form.clientSecret.isNotEmpty() || form.clearClientSecret) -> tr(R.string.mcp_saving_this_change_signs_you_out)
+                        !existing.oauth && form.oauth -> tr(R.string.mcp_saving_this_change_deletes_the_saved)
+                        else -> null
+                    }?.let { Text(it, fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.testTag("mcp-signs-out")) }
                     Text(tr(R.string.mcp_permission), fontSize = 13.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         McpTrust.entries.forEach { option ->

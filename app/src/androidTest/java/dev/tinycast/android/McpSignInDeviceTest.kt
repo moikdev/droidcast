@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import dev.tinycast.android.extensions.ExtensionSignIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -209,6 +210,24 @@ class McpSignInDeviceTest {
         secrets.remove(McpSessions.tokenKey("another"))
         assertFalse(BackupCodec.encode(store.backupSnapshot(), BackupCategory.entries.toSet()).let { it.contains("fixture-") || it.contains(base) })
 
+        // The Keystore key is gone: Settings says so and offers a new sign-in, instead of "Signed in" with only Sign out.
+        java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry("droidcast-mcp-key")
+        compose.onNodeWithTag("mcp-test-notes").performScrollTo().performClick()
+        shows("mcp-status-notes", "Not signed in"); waitFor("mcp-signin-notes")
+        shows("mcp-test-note-notes", "Sign in to Notes in AI settings first.")
+        follow(approve(signInAgain(2)))
+        shows("mcp-signin-note-notes", "Signed in.")
+
+        // The server refuses the token and its renewal while Settings is open. "Signed in." must not stay.
+        synchronized(issued) { grants += 10 }
+        val tools = java.util.concurrent.atomic.AtomicReference<Pair<List<McpTool>, List<String>>>()
+        compose.runOnUiThread { kotlinx.coroutines.MainScope().launch { tools.set(mcp.toolsForTurn(null)) } }
+        compose.waitUntil(15_000) { tools.get() != null }
+        assertEquals(listOf("Notes: Sign in to Notes in AI settings first."), tools.get().second)
+        shows("mcp-status-notes", "Not signed in"); compose.onNodeWithTag("mcp-signin-note-notes").assertDoesNotExist()
+        follow(approve(signInAgain(3)))
+        shows("mcp-signin-note-notes", "Signed in.")
+
         // A tool runs with that token, and the chat still shows it after it is read again.
         compose.runOnUiThread { mcp.setServerTrust(id, McpTrust.ALWAYS) }
         openCmd("ai-chat")
@@ -218,7 +237,7 @@ class McpSignInDeviceTest {
         compose.onNodeWithTag("ai-send").performClick()
         shows("ai-answer", "launch note is ready")
         compose.waitUntil(10_000) { !ai.chat.replying }
-        assertTrue(seen.last { it.contains("private argument") }.contains("Authorization: Bearer fixture-access-1"))
+        assertTrue(seen.last { it.contains("private argument") }.contains("Authorization: Bearer fixture-access-$grants"))
         val chat = ai.chat.id
         compose.runOnUiThread { ai.newChat() }
         compose.waitForIdle()
@@ -302,6 +321,19 @@ class McpSignInDeviceTest {
             settings.recreate()
             shows("extension-prompt", "Waiting for localhost")
             follow(approve(page))
+            shows("mcp-signin-note-notes", "Signed in.")
+            // Another kind of authentication gives up the sign-in, and the form says so.
+            compose.onNodeWithTag("mcp-edit-notes").performScrollTo().performClick()
+            compose.onNodeWithTag("mcp-signs-out").assertDoesNotExist()
+            compose.onNodeWithTag("mcp-auth-header").performScrollTo().performClick()
+            compose.onNodeWithTag("mcp-signs-out").performScrollTo().assertTextEquals("Saving this change signs you out.")
+            compose.onNodeWithTag("mcp-field-secret").performScrollTo().performTextReplacement("Bearer typed-key")
+            compose.onNodeWithTag("mcp-editor-save").performClick()
+            compose.onNodeWithTag("mcp-edit-notes").performScrollTo().performClick()
+            compose.onNodeWithTag("mcp-auth-browser").performScrollTo().performClick()
+            compose.onNodeWithTag("mcp-signs-out").performScrollTo().assertTextEquals("Saving this change deletes the saved header value.")
+            compose.onNodeWithTag("mcp-editor-signin").performClick()
+            follow(approve(confirm(2)))
             shows("mcp-signin-note-notes", "Signed in.")
             settings.onActivity { assertTrue(it.hasWindowFocus() || it.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) }
             waitFor("mcp-add-server")

@@ -49,6 +49,7 @@
     <string name="mcp_encrypted_on_this_device">Шифруется на этом устройстве.</string>
     <string name="mcp_clear_saved_client_secret">Стереть сохранённый секрет клиента</string>
     <string name="mcp_saving_this_change_signs_you_out">Если сохранить это изменение, вы выйдете из учётной записи.</string>
+    <string name="mcp_saving_this_change_deletes_the_saved">Если сохранить это изменение, сохранённое значение заголовка будет удалено.</string>
     <string name="mcp_header_name">Имя заголовка</string>
     <string name="mcp_header_value">Значение заголовка</string>
     <string name="mcp_address_changed_saved_credential_will_not_be">Адрес изменён: сохранённые учётные данные не будут отправлены. Введите данные для нового адреса.</string>
@@ -281,6 +282,7 @@
     <string name="mcp_this_device_couldnt_store_the_server">Устройству не удалось безопасно сохранить учётные данные сервера.</string>
     <string name="mcp_couldnt_save_the_server_credential_check">Не удалось сохранить учётные данные сервера. Проверьте свободное место.</string>
     <string name="mcp_the_saved_mcp_credential_cant_be_read_for">Сохранённые учётные данные MCP не читаются для этого адреса. Введите их снова в настройках ИИ.</string>
+    <string name="mcp_the_saved_client_secret_cant_be_read_on">Сохранённый секрет клиента больше не читается на этом устройстве. Измените этот сервер и введите секрет снова.</string>
     <string name="mcp_tap">Нажать</string>
     <string name="mcp_run_app_action">Выполнить действие приложения</string>
 </resources>
