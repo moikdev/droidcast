@@ -98,6 +98,12 @@ class ExtensionHostApisTest {
         cautious.agree(9_000); assertFalse("Not on screen yet", cautious.answer.isCompleted)
         cautious.shownAt = 10_000
         cautious.agree(10_499); assertFalse(cautious.answer.isCompleted)
+        // Tab and Enter typed for a form below: Tab moves to the yes, so the Enter after it is too early again.
+        val typed = ExtensionPrompt("Share?", "", "Share", "Cancel", cautious = true); typed.typed(9_000)
+        typed.agree(9_900); assertFalse("Not on screen yet", typed.answer.isCompleted)
+        typed.shownAt = 10_000; typed.typed(12_000)
+        typed.agree(12_499); assertFalse(typed.answer.isCompleted)
+        typed.agree(12_500); assertTrue(typed.answer.isCompleted)
         cautious.agree(10_500); assertTrue(cautious.answer.isCompleted)
         val destructive = ExtensionPrompt.alert(JSONObject("""{"primaryAction":{"style":"destructive"}}"""))
         destructive.shownAt = 0; destructive.agree(100); assertFalse(destructive.answer.isCompleted)
