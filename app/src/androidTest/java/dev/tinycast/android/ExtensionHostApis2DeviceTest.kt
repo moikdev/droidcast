@@ -77,7 +77,11 @@ class ExtensionHostApis2DeviceTest {
     private fun values(): JSONArray = result().let { assertTrue(it, it.startsWith("done:")); JSONArray(it.removePrefix("done:")) }
     private fun failure(): String = result().let { assertTrue(it, it.startsWith("failed:")); it.removePrefix("failed:") }
     private fun awaitPrompt() { compose.waitUntil(30000) { compose.onAllNodesWithTag("extension-prompt").fetchSemanticsNodes().isNotEmpty() } }
-    private fun prompt(button: String) { awaitPrompt(); compose.onNodeWithTag("extension-prompt-$button").performClick(); compose.waitForIdle() }
+    private fun prompt(button: String) {
+        awaitPrompt(); val asked = catalog.prompts.current
+        // A cautious question ignores an early yes.
+        compose.waitUntil(5000) { compose.onNodeWithTag("extension-prompt-$button").performClick(); compose.waitForIdle(); catalog.prompts.current !== asked }
+    }
 
     private val launch = "await api.launchCommand({name:'child',extensionName:'$OTHER',ownerOrAuthorName:'neighbor',type:api.LaunchType.UserInitiated,arguments:{topic:'café'},fallbackText:'typed',context:{n:[1,{deep:true}]}})"
     @Test fun anotherExtensionRunsOnlyAfterConsentAndGetsTheData() {
@@ -149,6 +153,35 @@ class ExtensionHostApis2DeviceTest {
         compose.runOnUiThread { store.reset() }; assertNull(catalog.runtimeToast)
         run("await api.showToast({title:'Plain'});return [1]"); values()
         compose.waitForIdle(); compose.onNodeWithTag("extension-toast").assertDoesNotExist(); assertEquals("Plain", catalog.runtimeStatus)
+    }
+
+    @Test fun aPressThatBeganOnAnotherToastRunsNothing() {
+        run("""await api.LocalStorage.removeItem('ran');await api.showToast({title:'First',primaryAction:{title:'Keep',onAction:()=>api.LocalStorage.setItem('ran','first')}});
+            while(await api.LocalStorage.getItem('swap')!=='now')await new Promise(r=>setTimeout(r,50));await api.LocalStorage.removeItem('swap');
+            await api.showToast({title:'Second',primaryAction:{title:'Delete',onAction:()=>api.LocalStorage.setItem('ran','second')}});return [1]""")
+        compose.waitUntil(30000) { catalog.runtimeToast?.title == "First" }
+        compose.waitForIdle(); compose.onNodeWithTag("extension-toast-action-0").performTouchInput { down(center) }
+        val saved = target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE)
+        synchronized(saved) { saved.edit().putString("local", JSONObject(saved.getString("local", "{}")!!).put("swap", "now").toString()).commit() }
+        compose.waitUntil(10000) { catalog.runtimeToast?.title == "Second" }
+        values(); compose.waitForIdle()
+        compose.onNodeWithTag("extension-toast-action-0").assertTextEquals("Delete")
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle(); Thread.sleep(1500)
+        assertFalse(JSONObject(saved.getString("local", "{}")!!).has("ran"))
+        compose.onNodeWithTag("extension-toast-action-0").performClick()
+        compose.waitUntil(10000) { JSONObject(saved.getString("local", "{}")!!).optString("ran") == "second" }
+    }
+
+    @Test fun aToastDoesNotOutliveTheEngineThatShowedIt() {
+        run("""if(await api.LocalStorage.getItem('rotated'))return ['again'];await api.LocalStorage.setItem('rotated',1);
+            await api.showToast({title:'Before',primaryAction:{title:'Act',onAction:()=>{}}});return [1]""")
+        try {
+            values(); assertEquals("Before", catalog.runtimeToast!!.title)
+            compose.activityRule.scenario.recreate()
+            compose.waitUntil(30000) { output()?.contains("again") == true }
+            assertNull(catalog.runtimeToast); compose.waitForIdle(); compose.onNodeWithTag("extension-toast").assertDoesNotExist()
+        } finally { target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().remove("local").commit() }
     }
 
     @Test fun ownFilesOpenThroughOneReadOnlyAddress() {
