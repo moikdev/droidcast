@@ -332,7 +332,7 @@
     <string name="backup_replace_the_file">Datei ersetzen</string>
     <string name="backup_choose_the_file_again">Datei erneut wählen\u00a0…</string>
     <string name="backup_create_a_new_file">Neue Datei erstellen\u00a0…</string>
-    <string name="backup_check_now">Jetzt suchen</string>
+    <string name="backup_check_now">Jetzt prüfen</string>
     <string name="backup_replace_the_file_2">Datei ersetzen\u00a0…</string>
     <string name="backup_turn_off">Ausschalten</string>
     <string name="backup_turning_this_off_leaves_the_file_where_it_is">Wenn du dies ausschaltest, bleibt die Datei, wo sie ist, und deine Einstellungen bleiben erhalten.</string>

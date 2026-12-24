@@ -347,7 +347,7 @@
     <string name="backup_replace_the_file">Substituir o arquivo</string>
     <string name="backup_choose_the_file_again">Escolher o arquivo de novo…</string>
     <string name="backup_create_a_new_file">Criar um novo arquivo…</string>
-    <string name="backup_check_now">Buscar agora</string>
+    <string name="backup_check_now">Verificar agora</string>
     <string name="backup_replace_the_file_2">Substituir o arquivo…</string>
     <string name="backup_turn_off">Desativar</string>
     <string name="backup_turning_this_off_leaves_the_file_where_it_is">Ao desativar, o arquivo fica onde está e seus ajustes são mantidos.</string>

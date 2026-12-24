@@ -114,7 +114,7 @@
     <string name="backup_preview_backup">バックアップのプレビュー</string>
     <string name="backup_review_categories_and_conflicts_before">適用する前にカテゴリと競合を確認してください。</string>
     <string name="backup_portable_collections_and_settings">移行可能なコレクションと設定</string>
-    <string name="backup_not_included">含まれない項目</string>
+    <string name="backup_not_included">含まれていません</string>
     <string name="backup_backups_contain_readable_text_including">バックアップには、メモ、保存したクリップ、スニペット、カスタムコマンド、計算機の履歴、AIのプロンプトなどが読めるテキストのまま入ります。信頼できる保存先を選んでください。保存した画像はバックアップに含まれず、このデバイスに残ります。絵文字のコピー履歴とその同意設定もここに残ります。AIのキー、アドレス、チャット、拡張機能の認証情報とデータ、最近使った書類とその権限、ユーザー補助の同意は含まれません。</string>
     <string name="backup_hide_backup_contents">バックアップの内容を隠す</string>
     <string name="backup_inspect_backup_contents">バックアップの内容を見る</string>
