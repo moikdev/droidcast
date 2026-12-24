@@ -180,7 +180,7 @@ class RecentDocumentDeviceTest {
         assertTrue(context.contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission })
     }
 
-    @Test fun lastSharedReferenceReleasesOnlyTheOwnedRead() {
+    @Test fun lastSharedReferenceKeepsTheReadOfADocumentDroidcastAlsoWrites() {
         val uri = takeIndependentGrant(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         val initial = context.contentResolver.persistedUriPermissions.single { it.uri == uri }
         assertTrue(initial.isWritePermission)
@@ -198,11 +198,13 @@ class RecentDocumentDeviceTest {
         assertTrue(compose.activity.store.files.any { it == second })
         assertTrue(context.contentResolver.persistedUriPermissions.single { it.uri == uri }.isReadPermission)
         deleteRecent(second)
+        // Only the settings file takes write access, and it still has to read the document.
         compose.waitUntil(5_000) {
-            context.contentResolver.persistedUriPermissions.singleOrNull { it.uri == uri }?.let {
-                it.isWritePermission && !it.isReadPermission
-            } == true
+            uri.toString() !in context.getSharedPreferences("palette", Context.MODE_PRIVATE).getStringSet("recentDocumentOwnedReads", emptySet()).orEmpty()
         }
+        val left = context.contentResolver.persistedUriPermissions.single { it.uri == uri }
+        assertTrue(left.isWritePermission)
+        assertTrue(left.isReadPermission)
     }
 
     @Test fun failedRemovalCheckpointAndReleaseCanRetryFromANewStore() {
