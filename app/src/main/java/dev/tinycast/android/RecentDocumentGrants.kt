@@ -40,9 +40,13 @@ internal class RecentDocumentGrants(
         /** A search folder is being removed while a quicklink still opens it: the quicklink takes over the access. */
         fun keepForQuicklink(prefs: SharedPreferences, uri: String): Boolean {
             val used = runCatching { uri in QuicklinkFiles.references(prefs) }.getOrDefault(true)
-            if (used) prefs.edit().putStringSet(OWNED, prefs.getStringSet(OWNED, emptySet()).orEmpty() + uri).apply()
+            if (used) takeOver(prefs, uri)
             return used
         }
+
+        /** The settings file gave up a document that is still a recent one or opened by a quicklink, so its read access now belongs here. */
+        fun takeOver(prefs: SharedPreferences, uri: String) =
+            prefs.edit().putStringSet(OWNED, prefs.getStringSet(OWNED, emptySet()).orEmpty() + uri).apply()
     }
 
     private fun owned() = prefs.getStringSet(OWNED, emptySet()).orEmpty()
