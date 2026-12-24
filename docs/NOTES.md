@@ -68,7 +68,7 @@ Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, t
 | One import | About 4 million characters |
 | Encoding | UTF-8, or UTF-16 with a byte order mark. Anything else is refused rather than guessed |
 
-Typing in a note of the largest size took 23 to 52 ms of main-thread work for each key in the middle of the text, and 7 to 20 ms at its end. A note of 1,000 characters took 8 to 17 ms. Notes over 16,384 characters took 85 ms before. These are debug builds on a shared, busy tablet emulator, so they show the size of the difference and not the speed of a real device. Only the lines on and near the screen are styled.
+Typing in a note of the largest size took 18 to 52 ms of main-thread work for each key in the middle of the text, and 5 to 20 ms at its end. A note of 1,000 characters took 7 to 17 ms. Notes over 16,384 characters took 85 ms before. These are debug builds on a shared, busy tablet emulator, so they show the size of the difference and not the speed of a real device. Only the lines on and near the screen are styled.
 
 A line over 4,096 characters is not styled, because Android measures the whole line again for each style.
 
@@ -89,7 +89,7 @@ Compared with Tinycast's notes on macOS:
 
 ## Verified on Android
 
-Real captures of the debug build at `e2097e92`. The tablet is an API 36 emulator, the phone is the same emulator at 1080×2340 and 420 dpi, and Android 8 is an API 26 phone emulator, captured one commit earlier, before the word count could take three lines. "Weekend trip" was imported through the system file picker and "Shopping" was typed, not seeded.
+Real captures of the debug build at `ba88e462`. The tablet is an API 36 emulator, the phone is the same emulator at 1080×2340 and 420 dpi, and Android 8 is an API 26 phone emulator, captured with the earlier build `b11fa857`. "Weekend trip" was imported through the system file picker and "Shopping" was typed, not seeded.
 
 | Tablet | A list typed with Enter and Tab | The same note after a forced stop |
 | --- | --- | --- |

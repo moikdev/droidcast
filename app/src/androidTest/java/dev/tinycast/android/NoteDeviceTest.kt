@@ -64,7 +64,11 @@ class NoteDeviceTest {
     private fun shown() = field().text.toString()
     private fun type(text: String) = field().let { ui { it.setText(text) } }
     private fun saved(id: String, body: String) { compose.waitUntil(5000) { store.notes.any { it.id == id && it.body == body } } }
-    private fun click(tag: String) { compose.onNodeWithTag(tag).performClick(); compose.waitForIdle() }
+    /** Waits for the target first, because a menu can take a while to open on a busy device. */
+    private fun click(tag: String) {
+        compose.waitUntil(5000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(tag).performClick(); compose.waitForIdle()
+    }
     /** Waits until the key has been handled, also while a keyboard is shown. */
     private fun press(code: Int, meta: Int = 0) {
         val time = SystemClock.uptimeMillis()
@@ -269,12 +273,17 @@ class NoteDeviceTest {
     @Test fun theLargestNoteStaysUsable() {
         val line = "- [ ] Line with **bold** text and https://example.com/path\n"
         val max = NoteRules.MAX_BODY; val rows = max / line.length - 1
-        // Main-thread CPU time of the quickest key, because the clock mostly measures how busy the host is.
+        // Main-thread CPU time, because the clock mostly measures how busy the host is. A key's layout can fall into the next key's
+        // time, so this is the average of five keys, in the quickest of three rounds.
         fun cpu(): Long { var time = 0L; instrumentation.runOnMainSync { time = Debug.threadCpuTimeNanos() }; return time / 1_000_000 }
         fun key(place: (EditText) -> Int): Long {
             field().let { ui { it.requestFocus(); it.setSelection(place(it)) } }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_X); compose.waitForIdle()
-            return (1..9).minOf { val start = cpu(); instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_X); compose.waitForIdle(); cpu() - start }
+            return (1..3).minOf {
+                val start = cpu()
+                repeat(5) { instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_X); compose.waitForIdle() }
+                (cpu() - start) / 5
+            }
         }
         val times = LinkedHashMap<String, Long>()
         show(add("small", line.repeat(16))); times["small"] = key { it.length() }; click("inline-back")
