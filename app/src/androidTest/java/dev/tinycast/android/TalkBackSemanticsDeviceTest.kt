@@ -93,7 +93,7 @@ class TalkBackSemanticsDeviceTest {
         var store: PaletteStore? = null
         scenario!!.onActivity { store = (it as SettingsActivity).store }
         compose.waitUntil(10000) { !store!!.loading && !store!!.folderSearch.loading }
-        val pages = mapOf("general" to "General", "shortcuts" to "Shortcuts", "folders" to "Folders", "backup" to "Backup", "updates" to "Updates", "about" to "About")
+        val pages = mapOf("general" to "General", "shortcuts" to "Shortcuts", "folders" to "Folders", "backup" to "Backup", "settings-file" to "Settings file", "updates" to "Updates", "about" to "About")
         for ((page, title) in pages) {
             scenario!!.onActivity { (it as SettingsActivity).selectPage(page) }
             auditControls("Settings $title")
