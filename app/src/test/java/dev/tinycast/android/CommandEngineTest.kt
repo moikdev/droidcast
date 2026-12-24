@@ -4,6 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CommandEngineTest {
+    init { CalcForms.throwsBugs = true }
     private fun result(expression: String) = Calculator.evaluate(expression)?.result
     @Test fun arithmeticPrecedence() { assertEquals("14", result("2 + 3 * 4")); assertEquals("20", result("(2 + 3) * 4")) }
     @Test fun rightAssociativePower() { assertEquals("512", result("2^3^2")) }

@@ -7,6 +7,7 @@ import org.junit.Test
 
 class CalculatorActionsTest {
     @get:Rule val english = EnglishText()
+    init { CalcForms.throwsBugs = true }
 
     private fun selection(query: String): CalculatorSelection {
         val calculation = Calculator.evaluateSearch(query)!!
