@@ -254,7 +254,9 @@ class AiDeviceTest {
     }
 
     @Test fun typingASearchDoesNotQueueOneScanPerKey() {
-        AiChatStore(context).use { chats -> repeat(60) { chats.put(AiSavedChat("big$it", "Big $it", 1L + it), 0, listOf(AiSavedMessage(false, "x".repeat(200_000), AiMessageState.COMPLETE, null))) } }
+        // SQLiteOpenHelper is AutoCloseable only from API 29.
+        val chats = AiChatStore(context)
+        java.io.Closeable(chats::close).use { repeat(60) { chats.put(AiSavedChat("big$it", "Big $it", 1L + it), 0, listOf(AiSavedMessage(false, "x".repeat(200_000), AiMessageState.COMPLETE, null))) } }
         fun time(work: () -> Unit): Long { val start = System.nanoTime(); compose.runOnUiThread(work)
             compose.waitUntil(60_000) { ai.chats?.size == 1 }; return (System.nanoTime() - start) / 1_000_000 }
         val one = time { ai.find("Big 7") }
