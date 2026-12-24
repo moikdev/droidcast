@@ -329,7 +329,9 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         val previous=results.getOrNull(i-1)?.let { sectionTitle(it,store) }
                         if(i==0 || section!=previous) Text(section,color=PaletteTheme.secondary,fontSize=12.sp,fontWeight=FontWeight.Medium,
                             modifier=Modifier.fillMaxWidth().padding(start=8.dp,end=8.dp,top=if(i==0)4.dp else 12.dp,bottom=4.dp))
-                        if(c.kind==Kind.CALC) CalculatorCard(c,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                        if(c.kind==Kind.CALC) LeadCard(c,store.query,store.rates,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"}) {
+                            CalculatorCard(c,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                        }
                         else CommandRow(c,i==store.selected,store.shortcutConfiguration.bindings[c.id]?.label(),{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
                     }
                 }
@@ -362,7 +364,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
 }
 
 private fun sectionTitle(command:Command,store:PaletteStore):String = when {
-    command.kind==Kind.CALC -> "Calculator"
+    command.kind==Kind.CALC -> listOf("Calculator",command.note).filter(String::isNotEmpty).joinToString(" · ")
     store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))"Selected folders" else "Recent documents"
     store.query.isBlank() && command.id in store.pins -> "Favorites"
     store.query.isNotBlank() -> "Results"
@@ -371,7 +373,7 @@ private fun sectionTitle(command:Command,store:PaletteStore):String = when {
 
 internal fun primaryActionTitle(command:Command):String = when(command.kind) {
     Kind.APP -> "Open Application"
-    Kind.CALC -> "Copy Answer"
+    Kind.CALC -> LeadCards.actionTitle(command)
     Kind.CLIP -> "Copy to Clipboard"
     Kind.SNIPPET -> "Copy Snippet"
     Kind.NOTE -> "Open Note"
@@ -422,7 +424,7 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
 internal fun spokenCalculation(command:Command):String {
     val (source,target)=command.badges ?: ("Expression" to "Result")
     // `speed of light` has its own name for a label, which would be read twice.
-    val named=source=="Expression" || source.equals(command.subtitle.removePrefix("=").trim(),ignoreCase=true)
+    val named=source=="Expression" || source.equals(command.subtitle.removePrefix("=").trim().replace(Regex("^the ",RegexOption.IGNORE_CASE),""),ignoreCase=true)
     return "${command.subtitle}${if(named) "" else ", $source"}. Result ${command.title}${if(target=="Result" || target==source) "" else ", $target"}"
 }
 
@@ -453,7 +455,7 @@ private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:(
 private fun unitBadge(unit:String):String = when(unit.lowercase()) {
     "mm"->"Millimeters";"cm"->"Centimeters";"m"->"Meters";"km"->"Kilometers";"in"->"Inches";"ft"->"Feet";"mi"->"Miles"
     "g"->"Grams";"kg"->"Kilograms";"lb"->"Pounds";"oz"->"Ounces";"ms"->"Milliseconds";"s"->"Seconds";"min"->"Minutes";"h"->"Hours";"day"->"Days"
-    "c","°c"->"Celsius";"f","°f"->"Fahrenheit";"k"->"Kelvin";else->unit.uppercase()
+    "c","°c"->"Celsius";"f","°f"->"Fahrenheit";"k"->"Kelvin";else->Currencies.find(unit)?.name ?: unit.uppercase()
 }
 
 @Composable

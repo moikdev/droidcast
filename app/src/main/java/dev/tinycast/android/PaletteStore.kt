@@ -30,6 +30,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     val extensions = ExtensionCatalog(application)
     val folderSearch = FolderSearch(application, viewModelScope)
     val emoji = EmojiStore(application, viewModelScope)
+    internal val rates = ExchangeRates(java.io.File(application.cacheDir, "exchange-rates"), viewModelScope)
     private val prefs = application.getSharedPreferences("palette", Context.MODE_PRIVATE)
     private val recentDocumentGrants = RecentDocumentGrants(
         prefs, application.contentResolver, folderSearch::configuredTreeUrisForGrantCleanup
@@ -341,6 +342,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         val all = commands().filter { filter == null || it.kind == filter }.filter { category != "Pinned" || it.id in pins }
             .filter { category != "Files" || folderSearch.type == FileSearchType.ALL || it.mimeType?.let(folderSearch.type::acceptsMime) == true }
         val result = CommandSearch.find(all, q, pins, usage).toMutableList()
+        if (category == "All" && (prefixKind == null || prefixKind == Kind.NOTE)) LeadCards.add(result, query, rates)
         // A keyword may start with one of those characters too, and typing it still has to find its snippet.
         val typed = query.trim()
         if (prefixKind != null && category == "All" && typed.length > 1) result.addAll(0, commands()

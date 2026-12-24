@@ -260,4 +260,19 @@ class CalcMathTest {
         check("days between monday and friday" to "4 days", "days between friday and monday" to "3 days")
         check("12/25/2026 - 7/24/2026" to "154 days", "12/25/2026 - 7/24/2026 in weeks" to "22 week", "12/25/2026 + 3" to "28 December", "25/12/2026 - 24/7/2026" to null, "12/25/26 - 7/24/26" to null, "12/25/26 - 1/2" to "-0.4815384615")
     }
+    @Test fun answersTheFifthAuditFoundWrong() {
+        fun check(vararg answers: Pair<String, String?>) = answers.forEach { (query, expected) -> assertEquals(query, expected, Calculator.evaluateSearch(query, clock)?.result) }
+        check("average of .5,4,100" to null, "sum of .5,2,100" to null, "sum of 1e2,2,100" to null, "sum of 0x10,2,100" to null, "average of 100,200 and -300" to null, "average of 100,200 and +300" to null, "average of 1000 and +300" to "650", "sum(100,200, -300)" to null,
+            "average of .5, 4, 100" to "34.83333333", "sum of .5,2" to "2.5", "sum of 1e2,2" to "102", "sum of 1,200 and -300" to "900", "max(1e2,2,100)" to "100")
+        check("log(1,234.5)" to "3.091491094", "log( 1,000.5 )" to "3.000217093", "log(8,2.5)" to "2.269412392", "sum(1,234.5, 1)" to "1,235.5")
+        check("10 m * s^-1 + 5 s" to null, "10 m / (1 + 2 s) + 5 s" to null, "((10 m) / s) + 5 s" to null, "1h 5m 3s / 2 s - 1h" to null, "(1h 30m + 45m) / 2" to "67.5 min", "1h + (30m + 5m) * 2" to "130 min")
+        check("pi % -2" to "1.141592654", "pi % 2" to "1.141592654", "pi% -2" to "-1.968584073", "12 % 5k%" to null, "12 % 5k" to "12", "12 % 5 km" to null)
+        check("molar mass of (H2O]" to null, "molar mass of [Cu(NH3)4]SO4" to "227.726 g/mol")
+    }
+    @Test fun aConstantIsNamedOnceWhenSpoken() {
+        fun spoken(query: String) = Calculator.evaluateSearch(query, clock)!!.let { spokenCalculation(Command("result", it.result, it.expression, Kind.CALC, badges = it.badges)) }
+        assertEquals("speed of light. Result 299,792,458 m/s, Value", spoken("speed of light"))
+        assertEquals("the speed of light. Result 299,792,458 m/s, Value", spoken("the speed of light"))
+        assertEquals("= the speed of light. Result 299,792,458 m/s, Value", spoken("= the speed of light"))
+    }
 }
