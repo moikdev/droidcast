@@ -7,17 +7,18 @@ Type a color or a currency conversion in the launcher and the answer appears abo
 `#FF5733`, `#0f0`, `#0f08`, `#FF573380`, `FF5733`, `rgb(255, 87, 51)`, `rgb(0 255 0 / 0.5)`, `hsl(11, 100%, 60%)` and `oklch(68% 0.21 33.7)` show a swatch with the color in every notation. Translucent colors sit on a checkerboard.
 
 - Enter copies hex, with alpha when the color has any. Actions copies any of the notations shown.
-- Hue and saturation keep one decimal. `oklch()` is rounded, so converting it back can differ slightly.
+- Hue and saturation keep one decimal. `oklch()` is rounded, so converting it back can differ slightly. An `oklch()` color outside sRGB is shown as the nearest value in each channel.
+- Other notations, such as `hwb()`, `lab()`, color names, `turn` and `none`, have no card.
 - Without `#`, only six digits that mix letters and numbers count. `645075` may be a code and `facade` is a word. Tinycast also accepts all-letter values such as `facade`; Droidcast asks for the `#`.
 - `#` also searches notes. For letters only, such as `#add`, notes with that word in their title stay first. For anything else, such as `#2024`, notes whose title begins with it do.
 
 ## Currency and crypto
 
-`100 usd in eur`, `€20 to idr`, `eur to usd`, `100 usd eur`, `10k usd to jpy`, `$2M to eur`, `13 million idr to usd`, `2*50 usd to eur` and `0.5 btc to idr` all work, with codes, signs or names. There are 158 currencies and 21 coins, plus `sats`.
+`100 usd in eur`, `€20 to idr`, `eur to usd`, `100 usd eur`, `10k usd to jpy`, `$2M to eur`, `13 million idr to usd`, `2*50 usd to eur` and `0.5 btc to idr` all work, with codes, signs or names. There are 158 currencies and 21 coins, plus `sats`. The 158 include gold and silver, priced per troy ounce, and the IMF's special drawing rights.
 
-- A word several countries share means the one Tinycast picks: `dollars` is USD, `pounds` is GBP. `krona` is left unassigned.
+- A word several countries share means the one Tinycast picks: `dollars` is USD, `pounds` is GBP. `krona` is left unassigned. `$100 cad` has no answer, because it is how 100 Canadian dollars are written; `$100 to cad` converts US dollars. `£100 egp` and `¥100 cny` work the same way.
 - Amounts use a dot for decimals and may use commas for thousands, whatever the device language.
-- Answers have two decimals, up to eight for coins, and four significant digits below 0.01. The copied amount has no thousands separators.
+- Answers have two decimals, or four significant digits below 1. Coins have up to eight decimals, and four significant digits below 0.00001. The copied amount has no thousands separators.
 - Copy Calculation gives `100 USD to EUR = 93.47 EUR`.
 
 ### Where rates come from
@@ -33,7 +34,7 @@ Above each answer is the source and the date the source gives. If two rates have
 
 - A request is made only after you type a conversion that needs rates, and only when the saved ones are missing or too old. There is no background refresh.
 - Each request asks for the same fixed list. It never contains the amount, the currencies or your search. As with any web request, the source can see your IP address.
-- HTTPS only, no redirects, five seconds to connect or read, ten seconds in all, 256 KB at most. An incomplete, malformed, negative, zero or future-dated rate is dropped, and a broken response never replaces saved rates.
+- HTTPS only, no redirects, five seconds to connect or read, ten seconds in all, 256 KB at most. An incomplete, malformed, negative or zero rate is dropped, and so is one dated more than a day ahead. A broken response, or one with fewer than half of the saved rates, never replaces them.
 - If an update fails, the card says **Couldn't update** and shows the saved rates with their date. With nothing saved it says so and offers **Try again**. Otherwise it tries by itself at the next check, after at least a minute when offline or 30 minutes when the source is at fault.
 - The age of the rates is checked when you type and when you return to Droidcast. A card left on screen does not change by itself.
 - Rates are kept in the app's cache, which Android may clear. They are not in backups.
