@@ -4,6 +4,7 @@ package dev.tinycast.android
 
 import android.os.Build
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.view.ViewTreeObserver
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.*
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 internal data class PaletteChoice(val id: String, val label: String, val checked: Boolean = false,
                                   val enabled: Boolean = true, val tag: String = id,
@@ -261,13 +263,13 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
             // Routes can register callbacks after this host first composes.
             // Re-register on each opening, above every callback that existed then.
             key(menus.activation) {
+                val keyboardBack = rememberKeyboardBack()
                 BackHandler(enabled = menus.current != null) {
                     PaletteBackTrace.handler("menu-dispatcher-before", menus.current != null,
                         if (store.dialog == "emoji") store.emoji.query.length else store.query.length)
                     // The platform can deliver Back to the activity while the IME
                     // is still visible after focus transfers between two editors.
-                    if (menus.current?.searchable == true && ownerView.rootImeVisible() == true) {
-                        ViewCompat.getWindowInsetsController(ownerView)?.hide(WindowInsetsCompat.Type.ime())
+                    if (menus.current?.searchable == true && keyboardBack.take()) {
                         PaletteBackTrace.handler("menu-hide-ime", true, null)
                     } else {
                         menus.dismiss()
@@ -334,13 +336,57 @@ internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, 
     }
 }
 
+/**
+ * Back belongs to a visible keyboard first. A route opened while the keyboard is up registers its
+ * callback above the platform's, so it has to give that press back.
+ *
+ * Android accepts a request to hide a keyboard without saying whether it will: in split screen the visible
+ * keyboard can belong to the other app. So one press asks, and if the keyboard is still there the next one leaves.
+ */
+internal class KeyboardBack(val visible: () -> Boolean, private val hide: () -> Boolean) {
+    var asked by mutableStateOf(false); private set
+    /** True when this press was spent on hiding the keyboard. */
+    fun take(): Boolean {
+        if (!visible()) { asked = false; return false }
+        if (asked) return false
+        asked = hide()
+        return asked
+    }
+    fun keyboardHidden() { asked = false }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun rememberKeyboardBack(): KeyboardBack {
+    val view = LocalView.current
+    val back = remember(view) { KeyboardBack({ view.hasWindowFocus() && view.rootImeVisible() == true }) {
+        view.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken, 0)
+    } }
+    val visible = imeVisible(view)
+    LaunchedEffect(back, visible) { if (!visible) back.keyboardHidden() }
+    // Compose reports the keyboard only when it has finished moving. Tapping a field before that brings it
+    // straight back, so watch the window itself for the moment it starts to go.
+    LaunchedEffect(back, back.asked) {
+        if (back.asked) repeat(100) {
+            if (!back.visible()) { back.keyboardHidden(); return@LaunchedEffect }
+            delay(20)
+        }
+    }
+    return back
+}
+
 private fun View.rootImeVisible(): Boolean? =
     ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime())
 
 @Composable
-private fun actionMenuImeVisible(view: View, searchable: Boolean): Boolean {
+private fun actionMenuImeVisible(view: View, searchable: Boolean): Boolean =
+    if (searchable) imeVisible(view) else WindowInsets.isImeVisible
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun imeVisible(view: View): Boolean {
     val composeVisible = WindowInsets.isImeVisible
-    if (!searchable || Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return composeVisible
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return composeVisible
 
     // Pre-R can resize the window after Back without delivering fresh Compose IME insets.
     var visible by remember(view) { mutableStateOf(view.rootImeVisible()) }
