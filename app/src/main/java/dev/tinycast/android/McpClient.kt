@@ -600,7 +600,9 @@ internal class McpManager private constructor(private val app: Application) {
 
         return try {
             val client = getOrCreateClient(current)
-            client.callTool(tool.name, arguments.toString(), maxBytes)
+            val result = client.callTool(tool.name, arguments.toString(), maxBytes)
+            // What a server returns after the user turned it off or changed it goes no further.
+            if (clients[current.id] === client) result else McpToolResult.failed("", KeptText(R.string.mcp_was_changed_or_turned_off_while_ran, server.name, tool.name))
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: Exception) {

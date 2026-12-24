@@ -112,6 +112,7 @@
     <string name="mcp_the_user_declined_to_run_on">%2$s에서 %1$s 실행을 거부했습니다.</string>
     <string name="mcp_mcp_was_turned_off">MCP가 꺼졌습니다.</string>
     <string name="mcp_is_no_longer_allowed">%1$s은(는) 더 이상 허용되지 않습니다.</string>
+    <string name="mcp_was_changed_or_turned_off_while_ran">%2$s 실행 중에 %1$s이(가) 변경되거나 꺼졌습니다.</string>
     <string name="mcp_tool_failed">도구 실패: %1$s</string>
     <string name="mcp_was_changed_or_turned_off">%1$s이(가) 변경되었거나 꺼졌습니다.</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">받아쓰기에는 마이크가 필요합니다. ‘듣기 시작’을 누르면 다시 묻습니다.</string>

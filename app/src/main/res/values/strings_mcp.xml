@@ -115,6 +115,7 @@
     <string name="mcp_the_user_declined_to_run_on">The user declined to run %1$s on %2$s.</string>
     <string name="mcp_mcp_was_turned_off">MCP was turned off.</string>
     <string name="mcp_is_no_longer_allowed">%1$s is no longer allowed.</string>
+    <string name="mcp_was_changed_or_turned_off_while_ran">%1$s was changed or turned off while %2$s ran.</string>
     <string name="mcp_tool_failed">Tool failed: %1$s</string>
     <string name="mcp_was_changed_or_turned_off">%1$s was changed or turned off.</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">Dictation needs the microphone. Press Start listening to be asked again.</string>

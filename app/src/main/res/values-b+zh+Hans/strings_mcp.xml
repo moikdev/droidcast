@@ -112,6 +112,7 @@
     <string name="mcp_the_user_declined_to_run_on">你已拒绝在 %2$s 上运行 %1$s。</string>
     <string name="mcp_mcp_was_turned_off">MCP 已被关闭。</string>
     <string name="mcp_is_no_longer_allowed">%1$s 不再被允许。</string>
+    <string name="mcp_was_changed_or_turned_off_while_ran">%2$s 运行期间，%1$s 被更改或关闭。</string>
     <string name="mcp_tool_failed">工具失败：%1$s</string>
     <string name="mcp_was_changed_or_turned_off">%1$s 已更改或关闭。</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">听写需要使用麦克风。按下“开始聆听”可再次收到请求。</string>

@@ -121,6 +121,7 @@
     <string name="mcp_the_user_declined_to_run_on">Вы отклонили запуск %1$s на сервере %2$s.</string>
     <string name="mcp_mcp_was_turned_off">MCP был выключен.</string>
     <string name="mcp_is_no_longer_allowed">Сервер %1$s больше не разрешён.</string>
+    <string name="mcp_was_changed_or_turned_off_while_ran">Сервер %1$s был изменён или отключён, пока выполнялся %2$s.</string>
     <string name="mcp_tool_failed">Ошибка инструмента: %1$s</string>
     <string name="mcp_was_changed_or_turned_off">Сервер %1$s изменён или выключен.</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">Для диктовки нужен микрофон. Нажмите «Начать запись», чтобы запрос появился снова.</string>

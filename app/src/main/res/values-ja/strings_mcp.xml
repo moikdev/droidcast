@@ -112,6 +112,7 @@
     <string name="mcp_the_user_declined_to_run_on">%2$sでの%1$sの実行を許可しませんでした。</string>
     <string name="mcp_mcp_was_turned_off">MCPがオフになりました。</string>
     <string name="mcp_is_no_longer_allowed">%1$sは許可されなくなりました。</string>
+    <string name="mcp_was_changed_or_turned_off_while_ran">%2$sの実行中に%1$sが変更またはオフにされました。</string>
     <string name="mcp_tool_failed">ツールが失敗しました: %1$s</string>
     <string name="mcp_was_changed_or_turned_off">%1$sは変更されたか、オフになりました。</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">音声入力にはマイクが必要です。「聞き取りを開始」を押すと、もう一度確認が表示されます。</string>

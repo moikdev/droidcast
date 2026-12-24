@@ -35,6 +35,8 @@ internal class AiChat(val id: String = UUID.randomUUID().toString(), val title: 
     var search by mutableStateOf(search)
     val messages = mutableStateListOf<AiMessage>().apply { addAll(messages) }
     val replying get() = this.messages.lastOrNull()?.state == AiMessageState.REPLYING
+    /** Where the first message that a failed save left out or out of date is. Only used by saves. */
+    var unsaved = Int.MAX_VALUE
 }
 
 internal fun aiProblem(failure: Throwable): KeptText = when (failure) {
@@ -64,7 +66,8 @@ internal class Ai private constructor(private val app: Application) {
 
     var config by mutableStateOf(load()); private set
     var chat by mutableStateOf(AiChat()); private set
-    var draft by mutableStateOf("")
+    /** The message being written. [keepDraft] lets it outlive this process. */
+    var draft by mutableStateOf(prefs.getString("draft", null).orEmpty())
     /** The preset the next new chat starts with. */
     private var presetId by mutableStateOf<String?>(null)
     val preset get() = library.content.presets.firstOrNull { it.id == presetId }
@@ -201,12 +204,13 @@ internal class Ai private constructor(private val app: Application) {
         var resultBytes = 0
         var historyBytes = scopedTurns.sumOf { it.text.toByteArray(Charsets.UTF_8).size }
         var round = 0
+        var earlier = "" // What the model wrote before its tool calls is part of the reply.
         while (true) {
             round++
             var roundText = ""
             val outcome = reply(request(use, scopedTurns, instructions).copy(tools = tools, toolExchanges = exchanges)) {
                 roundText = it
-                withContext(Dispatchers.Main) { update(it) }
+                withContext(Dispatchers.Main) { update(earlier + it) }
             }
             if (outcome.toolCalls.isEmpty()) {
                 return if (connectNote != null && outcome.note == null) outcome.copy(note = KeptText(R.string.ai_some_mcp_servers_were_unavailable, connectNote)) else outcome
@@ -242,6 +246,7 @@ internal class Ai private constructor(private val app: Application) {
                 save()
                 results += res
             }
+            if (roundText.isNotBlank()) earlier += roundText.trimEnd() + "\n\n"
             exchanges += AiToolExchange(roundText, outcome.toolCalls, results, outcome.output)
             if (historyBytes > McpProtocol.MAX_TURN_HISTORY_BYTES || exchanges.sumOf { it.output?.length ?: 0 } > MAX_OUTPUT) {
                 throw AiFailure(R.string.ai_stopped_because_tool_output_filled_this)
@@ -313,7 +318,6 @@ internal class Ai private constructor(private val app: Application) {
             else -> fileProblem(files)
         }
         if (problem != null) return
-        opening?.cancel()
         if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }, settings = settings(), search = searching && config?.let(AiSearch::offered) == true)
         // Only the newest message can be tried again, so older files can go.
         chat.messages.forEach { it.files = emptyList() }
@@ -338,6 +342,7 @@ internal class Ai private constructor(private val app: Application) {
 
     /** [unsaved] messages before the new reply are written along with it. */
     private fun answer(unsaved: Int) {
+        opening?.cancel()
         val current = chat
         val files = current.messages.last { it.user }.files
         val turns = AiProtocol.history(current.messages.filter { it.user || it.state == AiMessageState.COMPLETE }.map { AiTurn(it.user, it.text) })
@@ -439,7 +444,16 @@ internal class Ai private constructor(private val app: Application) {
         val row = AiSavedChat(chat.id, chat.title.orEmpty(), System.currentTimeMillis(), search = chat.search)
         val messages = chat.messages.map(AiMessage::saved)
         hasChats = true
-        store { saved.put(row, from, messages, chat.settings) }
+        keepDraft()
+        store {
+            chat.unsaved = minOf(chat.unsaved, from)
+            saved.put(row, chat.unsaved, messages, chat.settings)
+            chat.unsaved = Int.MAX_VALUE
+        }
+    }
+
+    fun keepDraft() {
+        if (draft != prefs.getString("draft", null).orEmpty()) prefs.edit().apply { if (draft.isEmpty()) remove("draft") else putString("draft", draft) }.apply()
     }
 
     private fun <T> store(work: () -> T): Deferred<T?> = scope.async(disk) {

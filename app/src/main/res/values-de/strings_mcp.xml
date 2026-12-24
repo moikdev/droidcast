@@ -115,6 +115,7 @@
     <string name="mcp_the_user_declined_to_run_on">Du hast die Ausführung von %1$s auf %2$s abgelehnt.</string>
     <string name="mcp_mcp_was_turned_off">MCP wurde ausgeschaltet.</string>
     <string name="mcp_is_no_longer_allowed">%1$s ist nicht mehr erlaubt.</string>
+    <string name="mcp_was_changed_or_turned_off_while_ran">%1$s wurde geändert oder deaktiviert, während %2$s lief.</string>
     <string name="mcp_tool_failed">Tool fehlgeschlagen: %1$s</string>
     <string name="mcp_was_changed_or_turned_off">%1$s wurde geändert oder ausgeschaltet.</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">Das Diktieren braucht das Mikrofon. Drücke „Zuhören starten“, um erneut gefragt zu werden.</string>

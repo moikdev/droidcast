@@ -118,6 +118,7 @@
     <string name="mcp_the_user_declined_to_run_on">Você recusou a execução de %1$s em %2$s.</string>
     <string name="mcp_mcp_was_turned_off">O MCP foi desativado.</string>
     <string name="mcp_is_no_longer_allowed">%1$s não é mais permitido.</string>
+    <string name="mcp_was_changed_or_turned_off_while_ran">%1$s foi alterado ou desativado enquanto %2$s estava em execução.</string>
     <string name="mcp_tool_failed">A ferramenta falhou: %1$s</string>
     <string name="mcp_was_changed_or_turned_off">%1$s foi alterado ou desativado.</string>
     <string name="mcp_dictation_needs_the_microphone_press_start">O ditado precisa do microfone. Toque em Começar a ouvir para receber o pedido novamente.</string>
