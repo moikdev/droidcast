@@ -337,7 +337,11 @@ internal class McpManager private constructor(private val app: Application) {
     val statuses = mutableStateMapOf<String, McpStatus>()
     var pendingApproval by mutableStateOf<McpApprovalRequest?>(null); private set
 
-    private val sessions = McpSessions(prefs.secrets) { servers = servers.map { it.copy(hasSecret = prefs.hasSecret(it.id, it.oauth)) } }
+    private val sessions = McpSessions(prefs.secrets, current = { server -> servers.any { it.id == server.id && it.url == server.url && it.oauth } }) {
+        servers = servers.map { server ->
+            server.copy(hasSecret = prefs.hasSecret(server.id, server.oauth)).also { if (server.hasSecret && !it.hasSecret) signInNotes.remove(server.id) } // "Signed in."
+        }
+    }
     /** The question before the browser opens, and the one while it is open. */
     val prompts = ExtensionPrompts()
     /** The server being signed in to. Only one at a time. */

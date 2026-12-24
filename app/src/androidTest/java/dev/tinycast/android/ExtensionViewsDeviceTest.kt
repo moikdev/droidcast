@@ -215,10 +215,32 @@ class ExtensionViewsDeviceTest {
             File(other, "drawn.svg").writeText("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>""")
             open("drawn")
             compose.waitUntil(10_000) { shown("extension-grid-image-0") && shown("extension-grid-image-error-1") }
-            assertEquals(0xff1e5096.toInt(), pixel(compose.onNodeWithTag("extension-grid-image-0", useUnmergedTree = true)))
+            // The picture and the small icon beside the title show the same file.
+            fun pictures() = listOf("extension-grid-image-0", "extension-detail-image-content").map { pixel(compose.onNodeWithTag(it, useUnmergedTree = true)) }
+            compose.waitUntil(10_000) { shown("extension-detail-image-content") }
+            assertEquals(List(2) { 0xff1e5096.toInt() }, pictures())
+            // The command draws it again under the same name and renders. Nothing else on screen changes the source.
+            key(KeyEvent.KEYCODE_ENTER)
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Drawn again: 1", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            runCatching { compose.waitUntil(5_000) { pictures().all { it == 0xff96501e.toInt() } } }
+            assertEquals(List(2) { 0xff96501e.toInt() }, pictures())
         } finally {
             other.deleteRecursively(); File(other.parentFile, "view-fixture").deleteRecursively()
         }
+    }
+    @Test fun aPictureDrawnAgainWithTheSameNameSizeAndTimeIsReadAgain() {
+        val data = File(instrumentation.targetContext.cacheDir, "drawn-again").apply { mkdirs() }; val file = File(data, "drawn.svg")
+        fun draw(color: String) {
+            file.writeText("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="$color"/></svg>""")
+            assertTrue(file.setLastModified(1_700_000_000_000))
+        }
+        try {
+            ExtensionDetailImages(directory, data).use { images ->
+                fun color() = runBlocking { images.load(file.path, 64) }.getPixel(32, 32)
+                draw("#1e5096"); assertEquals(0xff1e5096.toInt(), color())
+                draw("#96501e"); assertEquals(0xff96501e.toInt(), color())
+            }
+        } finally { data.deleteRecursively() }
     }
     @Test fun gridPagesArriveByScrollingAndDownKeepsItsPlaceBetweenSections() {
         open("cells")
