@@ -49,6 +49,7 @@ class McpDeviceTest {
     private val aiReplies = LinkedBlockingQueue<(OutputStream) -> Unit>()
     private val mcpCalls = AtomicInteger(0)
     @Volatile private var beforeList: () -> Unit = {}
+    @Volatile private var beforeResult: () -> Unit = {}
 
     @Before fun start() {
         clean()
@@ -105,7 +106,7 @@ class McpDeviceTest {
             "notifications/initialized" -> { out.write("HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray()); out.flush() }
             "tools/list" -> { beforeList(); out.replyJson("""{"jsonrpc":"2.0","id":$id,"result":{"tools":[{"name":"lookup","description":"Look up a note","inputSchema":{"type":"object","properties":{"topic":{"type":"string"}}}}]}}""") }
             "tools/call" -> {
-                val count = mcpCalls.incrementAndGet()
+                val count = mcpCalls.incrementAndGet(); beforeResult()
                 val topic = rpc.optJSONObject("params")?.optJSONObject("arguments")?.optString("topic").orEmpty()
                 out.replyJson("""{"jsonrpc":"2.0","id":$id,"result":{"content":[{"type":"text","text":"Result #$count for $topic"}]}}""")
             }
@@ -123,8 +124,8 @@ class McpDeviceTest {
         write("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n".toByteArray(Charsets.UTF_8)); flush()
     }
 
-    private fun queueToolCall(callId: String = "call_1", topic: String = "launch", args: String = JSONObject().put("topic", topic).toString()) {
-        val delta = JSONObject().put("choices", JSONArray().put(JSONObject().put("delta", JSONObject().put("tool_calls",
+    private fun queueToolCall(callId: String = "call_1", topic: String = "launch", args: String = JSONObject().put("topic", topic).toString(), text: String? = null) {
+        val delta = JSONObject().put("choices", JSONArray().put(JSONObject().put("delta", JSONObject().put("content", text ?: JSONObject.NULL).put("tool_calls",
             JSONArray().put(JSONObject().put("index", 0).put("id", callId).put("function", JSONObject().put("name", "docs__lookup").put("arguments", args)))))))
         aiReplies += { out ->
             out.sseStart()
@@ -292,7 +293,7 @@ class McpDeviceTest {
         compose.onNodeWithTag("ai-input").performTextReplacement("@docs check launch")
         compose.onNodeWithTag("ai-send").performClick()
         compose.waitUntil(10_000) { mcp.pendingApproval != null }
-        compose.onNodeWithTag("mcp-trust-chat").performClick()
+        allow()
         compose.waitUntil(10_000) { !ai.chat.replying }
         assertEquals(1, mcpCalls.get())
         shows("ai-answer", "Found result for launch.")
@@ -323,6 +324,56 @@ class McpDeviceTest {
         mcp.saveServer(null, "Docs", "http://127.0.0.1:${mcpServer.localPort}/mcp", true, "", "", false, true, McpTrust.ASK); mcp.updateEnabled(true)
     }
     private fun send(text: String) { compose.onNodeWithTag("ai-input").performTextReplacement(text); compose.onNodeWithTag("ai-send").performClick() }
+
+    /** Allowing is possible only once the question has been on screen for a moment. */
+    private fun allow() {
+        compose.waitUntil(5000) { compose.onAllNodes(hasTestTag("mcp-trust-chat") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("mcp-trust-chat").performClick()
+    }
+
+    @Test fun aTapMadeAsTheQuestionAppearsAllowsNothing() {
+        configureAi(); addDocs(); openCmd("ai-chat")
+        queueToolCall(); queueAnswer("Found it.")
+        send("Look it up")
+        compose.waitUntil(10_000) { mcp.pendingApproval != null }
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeByFrame(); compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithTag("mcp-trust-always").assertIsNotEnabled().performClick()
+        compose.onNodeWithTag("mcp-trust-chat").assertIsNotEnabled()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertNotNull(mcp.pendingApproval); assertEquals(McpTrust.ASK, mcp.servers.single().trust)
+        allow()
+        shows("ai-answer", "Found it.")
+        assertEquals(1, mcpCalls.get())
+    }
+
+    @Test fun textWrittenBeforeAToolCallStaysInTheReply() {
+        configureAi(); addDocs(); openCmd("ai-chat")
+        queueToolCall(text = "Paris is sunny."); queueAnswer("London is wet.")
+        send("Compare the weather")
+        compose.waitUntil(10_000) { mcp.pendingApproval != null }
+        allow()
+        compose.waitUntil(10_000) { !ai.chat.replying }
+        assertEquals("Paris is sunny.\n\nLondon is wet.", ai.chat.messages.last().text)
+    }
+
+    @Test fun aResultFromAServerTurnedOffDuringTheCallIsNotPassedOn() {
+        configureAi(); addDocs(); openCmd("ai-chat")
+        val called = CountDownLatch(1); val release = CountDownLatch(1)
+        beforeResult = { called.countDown(); release.await(10, TimeUnit.SECONDS) }
+        queueToolCall(); queueAnswer("Done.")
+        send("Look it up")
+        compose.waitUntil(10_000) { mcp.pendingApproval != null }
+        allow()
+        assertTrue(called.await(10, TimeUnit.SECONDS))
+        compose.runOnUiThread { mcp.setServerEnabled(mcp.servers.single().id, false) }
+        release.countDown()
+        compose.waitUntil(10_000) { !ai.chat.replying }
+        val last = generateSequence { aiRequests.poll() }.last()
+        assertFalse(last, last.contains("Result #1")); assertTrue(last, last.contains("turned off while lookup ran"))
+        assertEquals(McpStatus.Stopped, mcp.statuses[mcp.servers.single().id])
+    }
 
     @Test fun thePromptShowsEverythingAndCanStopTheReply() {
         configureAi(); addDocs(); openCmd("ai-chat")
