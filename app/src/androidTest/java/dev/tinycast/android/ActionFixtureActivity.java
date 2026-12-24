@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -47,6 +48,10 @@ public class ActionFixtureActivity extends Activity {
             setContentView(canvas);
             return;
         }
+        if (String.valueOf(getIntent().getStringExtra("screen")).startsWith("huge")) {
+            setContentView(new HugeView(this, "huge-button".equals(getIntent().getStringExtra("screen"))));
+            return;
+        }
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(60, 120, 60, 60);
@@ -80,6 +85,35 @@ public class ActionFixtureActivity extends Activity {
             menu.show();
         });
         setContentView(column);
+    }
+
+    /** Reports more elements than can be read in a second. Only the first can be a button. */
+    private static final class HugeView extends View {
+        private final boolean button;
+        HugeView(Context context, boolean button) { super(context); this.button = button; }
+        @Override public AccessibilityNodeProvider getAccessibilityNodeProvider() {
+            return new AccessibilityNodeProvider() {
+                @Override public AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
+                    AccessibilityNodeInfo info;
+                    if (id == HOST_VIEW_ID) {
+                        info = AccessibilityNodeInfo.obtain(HugeView.this);
+                        onInitializeAccessibilityNodeInfo(info);
+                        for (int i = 0; i < 3000; i++) info.addChild(HugeView.this, i);
+                        return info;
+                    }
+                    android.os.SystemClock.sleep(2);
+                    info = AccessibilityNodeInfo.obtain(HugeView.this, id);
+                    info.setParent(HugeView.this);
+                    info.setPackageName(getContext().getPackageName());
+                    info.setClassName(View.class.getName());
+                    info.setBoundsInScreen(new android.graphics.Rect(0, 200, 200, 400));
+                    info.setVisibleToUser(true);
+                    info.setEnabled(true);
+                    if (button && id == 0) { info.setText("Refresh"); info.setClickable(true); info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK); }
+                    return info;
+                }
+            };
+        }
     }
 
     @Override protected void onDestroy() { unregisterReceiver(changes); super.onDestroy(); }
