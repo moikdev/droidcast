@@ -385,7 +385,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             .filter { it.kind == Kind.SNIPPET && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
         if (filter == null && category != "Pinned") {
             val calculation = calculations.answer(q)
-            calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
+            // One answer only: the list needs every id once, and the calculator goes before a color or a currency.
+            calculation?.let { result.removeAll { c -> c.id == "result" }; result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
             val word = q.substringBefore(' ')
             all.firstOrNull { it.kind == Kind.LINK && it.alias.isNotBlank() && it.alias.equals(word, true) && q.contains(' ') }?.let {
                 result.removeAll { c -> c.id == it.id }
