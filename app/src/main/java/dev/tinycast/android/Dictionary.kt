@@ -173,7 +173,7 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
             // On Back, Clear or another button, Enter belongs to that button.
             enter && !ctrl && !searching -> return false
             // Right after typing, the page is still the previous word's.
-            enter -> if (field.composition == null && event.repeatCount == 0 && session.current) { if (ctrl) copyEntry() else activate() }
+            enter -> if (!field.isConverting(view) && event.repeatCount == 0 && session.current) { if (ctrl) copyEntry() else activate() }
             ctrl && event.keyCode == KeyEvent.KEYCODE_K -> actions = session.choice != null
             ctrl && event.keyCode == KeyEvent.KEYCODE_L -> { focus.requestFocus(); field = field.copy(selection = TextRange(0, field.text.length)) }
             ctrl -> return false
