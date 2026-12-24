@@ -47,6 +47,7 @@ public final class AiFilesFixtureProvider extends ContentProvider {
     /** "12-pages.pdf" has twelve pages. */
     private static byte[] pdf(String name) {
         if (name.equals("broken.pdf")) return "%PDF-1.7 and then nothing".getBytes(StandardCharsets.US_ASCII);
+        if (name.equals("text.pdf")) return "Not a PDF".getBytes(StandardCharsets.US_ASCII);
         if (name.equals("large.pdf")) return new byte[11 * 1024 * 1024];
         if (name.equals("locked.pdf")) return locked();
         android.graphics.pdf.PdfDocument document = new android.graphics.pdf.PdfDocument();

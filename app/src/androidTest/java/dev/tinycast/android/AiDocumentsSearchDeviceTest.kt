@@ -68,37 +68,48 @@ class AiDocumentsSearchDeviceTest {
         compose.waitForIdle()
     }
     private fun run(id: String) { compose.runOnUiThread { compose.activity.execute(requireNotNull(store.command(id)) { "$id is not offered" }) }; compose.waitForIdle() }
-    private fun shows(tag: String, text: String) = compose.waitUntil("\"$text\" in $tag", 10_000) { compose.onAllNodes(hasText(text, substring = true) and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))).fetchSemanticsNodes().isNotEmpty() }
+    private fun shows(tag: String, text: String) = try {
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText(text, substring = true) and (hasTestTag(tag) or hasAnyAncestor(hasTestTag(tag)))).fetchSemanticsNodes().isNotEmpty() }
+    } catch (_: ComposeTimeoutException) { throw AssertionError("No \"$text\" in $tag. Problem: ${ai.problem}. Attached: ${ai.files.map { it.name }}. Chat: ${ai.chat.messages.map { listOf(it.text, it.state, it.note, it.fileNames) }}") }
     private fun sent(): Pair<String, JSONObject> = requireNotNull(requests.poll(10, TimeUnit.SECONDS)) { "Nothing was sent" }
-    private fun send(text: String) { compose.onNodeWithTag("ai-input").performTextReplacement(text); compose.onNodeWithTag("ai-send").performClick(); compose.waitForIdle() }
+    private fun send(text: String) {
+        compose.onNodeWithTag("ai-input").performTextReplacement(text)
+        // The keyboard can still be moving the button, so this presses it without aiming.
+        compose.onNodeWithTag("ai-send").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); compose.waitForIdle() }
     private fun attach(vararg names: String) {
         compose.runOnUiThread { ai.attach(names.map { Uri.parse("content://${context.packageName}.test.aifiles/$it") }) }
         compose.waitUntil(20_000) { !ai.attaching }; compose.waitForIdle()
     }
     private fun JSONObject.parts(index: Int) = getJSONArray("messages").getJSONObject(index).getJSONArray("content")
-    private fun pages(data: String): Int {
-        val file = java.io.File(context.cacheDir, "sent.pdf").apply { writeBytes(Base64.decode(data, Base64.DEFAULT)) }
-        try { return android.graphics.pdf.PdfRenderer(android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)).use { it.pageCount } } finally { file.delete() }
-    }
+    private fun JSONObject.bytes(key: String) = Base64.decode(getString(key).removePrefix("data:application/pdf;base64,"), Base64.DEFAULT)
 
     @Test fun aPdfIsCheckedSentOnceAndNeverKept() {
         setUp(AiProvider.OPENAI); run("ai-chat")
         val before = context.cacheDir.list()!!.toSet()
-        attach("3-pages.pdf", "large.pdf", "broken.pdf", "locked.pdf", "101-pages.pdf")
-        assertEquals(listOf("3-pages.pdf"), ai.files.map { it.name })
-        listOf("large.pdf is too large. A PDF can be up to 10 MB.", "broken.pdf isn't a PDF that this device can read.", "locked.pdf needs a password.", "101-pages.pdf has 101 pages").forEach { shows("ai-problem", it) }
-        attach("98-pages.pdf"); shows("ai-problem", "up to 100 pages together"); assertEquals(1, ai.files.size)
-        shows("ai-files", "PDF · 3 pages")
+        attach("3-pages.pdf", "large.pdf"); shows("ai-problem", "large.pdf is too large. A PDF can be up to 10 MB.")
+        assertEquals(listOf("3-pages.pdf"), ai.files.map { it.name }); shows("ai-files", "3-pages.pdf")
+        if (AiDocuments.readerWorks(context)) {
+            shows("ai-files", "PDF · 3 pages")
+            attach("101-pages.pdf"); shows("ai-problem", "101-pages.pdf has 101 pages"); attach("98-pages.pdf"); shows("ai-problem", "up to 100 pages together")
+            attach("broken.pdf"); shows("ai-problem", "broken.pdf isn't a PDF that this device can read.")
+            // Android 8 can't read any file after that one, so the next are attached without a page count.
+            attach("locked.pdf")
+            if (AiDocuments.readerWorks(context)) shows("ai-problem", "locked.pdf needs a password.")
+            else { attach("text.pdf"); shows("ai-problem", "text.pdf isn't a PDF"); compose.runOnUiThread { ai.files.removeAll { it.name == "locked.pdf" } }; attach("2-pages.pdf"); assertEquals(0, ai.files.removeAt(1).pages) }
+        }
+        assertEquals(1, ai.files.size)
         assertEquals("Counting pages must leave no file behind", before, context.cacheDir.list()!!.toSet())
         assertTrue("Attaching must not send anything", requests.isEmpty())
         compose.activityRule.scenario.recreate(); shows("ai-files", "3-pages.pdf")
 
         replies += { it.write("HTTP/1.1 400 Bad Request\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{\"error\":{\"message\":\"no files\"}}".toByteArray()) }
-        send("What does it say?"); shows("ai-note", "This model may not accept PDF files."); shows("ai-question-files", "3-pages.pdf")
+        val pdf = ai.files.single().pdf!!
+        send("What does it say?"); shows("ai-note", "This model may not accept PDF files.")
+        assertEquals("The name stays, for the saved chat", listOf("3-pages.pdf"), ai.chat.messages[0].fileNames)
         fun check(body: JSONObject) {
             assertEquals("text", body.parts(0).getJSONObject(0).get("type"))
             val file = body.parts(0).getJSONObject(1).also { assertEquals("file", it.get("type")) }.getJSONObject("file")
-            assertEquals("3-pages.pdf", file.get("filename")); assertEquals(3, pages(file.getString("file_data").removePrefix("data:application/pdf;base64,")))
+            assertEquals("3-pages.pdf", file.get("filename")); assertArrayEquals(pdf, file.bytes("file_data"))
         }
         check(sent().second)
         // The same chat must not send the file to a provider that takes none, and must not leave it out either.
@@ -113,12 +124,12 @@ class AiDocumentsSearchDeviceTest {
     }
 
     @Test fun aPdfGoesToAnthropicAsADocumentAndIsRefusedWhereItCannotWork() {
-        setUp(AiProvider.ANTHROPIC); run("ai-chat"); attach("2-pages.pdf")
+        setUp(AiProvider.ANTHROPIC); run("ai-chat"); attach("2-pages.pdf"); val pdf = ai.files.single().pdf!!
         replies += { it.say("""{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Read it"}}""", """{"type":"message_delta","delta":{"stop_reason":"end_turn"}}""", """{"type":"message_stop"}""", end = false) }
         send("Read this"); shows("ai-answer", "Read it")
         sent().second.parts(0).let {
             assertEquals("document", it.getJSONObject(0).get("type")); assertEquals("Read this", it.getJSONObject(1).get("text"))
-            assertEquals(2, pages(it.getJSONObject(0).getJSONObject("source").getString("data")))
+            assertArrayEquals(pdf, it.getJSONObject(0).getJSONObject("source").bytes("data"))
         }
         compose.onNodeWithTag("ai-new").performClick(); attach("2-pages.pdf")
         // Changing the provider after attaching must not send the file somewhere that can't read it.
@@ -160,12 +171,12 @@ class AiDocumentsSearchDeviceTest {
             listOf(found("a", "weather in Paris"), words("Sunny ([weather.example](https://weather.example/paris)). See https://b.example/2"), completed).forEach { event -> it.write("data: $event\n\n".toByteArray()) }; it.flush() }
         send("And now?"); shows("ai-search", "Searching the web…")
         compose.activityRule.scenario.recreate(); shows("ai-search", "Searching the web…"); go.countDown()
-        shows("ai-search", "Searched the web"); shows("ai-search", "weather in Paris"); shows("ai-sources", "b.example")
+        shows("ai-search", "Searched the web"); shows("ai-search", "weather in Paris"); compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-source").fetchSemanticsNodes().size == 2 }
         sent().let { (path, body) -> assertEquals("/v1/responses", path); assertEquals("web_search", body.getJSONArray("tools").getJSONObject(0).get("type")); assertFalse(body.getBoolean("store")) }
         compose.onAllNodesWithTag("ai-source").assertCountEquals(2)[0].assertContentDescriptionEquals("Source: weather.example").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
 
         compose.onNodeWithTag("ai-new").performClick(); toggle().assertTextContains("Web search: off")
-        openSaved("Weather?"); toggle().assertIsSelected(); shows("ai-search", "weather in Paris"); compose.onAllNodesWithTag("ai-source").assertCountEquals(2)
+        openSaved("Weather?"); toggle().assertIsSelected(); shows("ai-search", "weather in Paris"); compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-source").fetchSemanticsNodes().size == 2 }
         toggle().performClick(); compose.onNodeWithTag("ai-new").performClick(); openSaved("Weather?"); toggle().assertIsNotSelected()
         answer("Off"); send("Third"); shows("ai-answer", "Off"); assertEquals("/v1/chat/completions", sent().first)
     }

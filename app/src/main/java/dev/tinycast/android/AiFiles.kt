@@ -39,9 +39,9 @@ import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 
-/** One attached file, exactly as it would be sent: [text] for a text file, [jpeg] for an image or [pdf]. */
+/** One attached file, exactly as it would be sent: [text] for a text file, [jpeg] for an image or [pdf]. No [pages] means they could not be counted. */
 internal class AiFile(val name: String, val text: String? = null, val jpeg: ByteArray? = null, val width: Int = 0, val height: Int = 0, val pdf: ByteArray? = null, val pages: Int = 0) {
-    val detail: String get() = if (jpeg != null) "$width × $height · ${size(jpeg.size)}" else if (pdf != null) "PDF · $pages ${if (pages == 1) "page" else "pages"} · ${size(pdf.size)}" else "Text · ${size(text!!.toByteArray().size)}"
+    val detail: String get() = if (jpeg != null) "$width × $height · ${size(jpeg.size)}" else if (pdf != null) listOfNotNull("PDF", if (pages == 0) null else if (pages == 1) "1 page" else "$pages pages", size(pdf.size)).joinToString(" · ") else "Text · ${size(text!!.toByteArray().size)}"
     private fun size(bytes: Int) = if (bytes < 1024) "$bytes bytes" else "${(bytes + 1023) / 1024} KB"
 }
 

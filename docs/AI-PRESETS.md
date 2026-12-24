@@ -57,6 +57,7 @@ The model reads the PDF itself, both its text and its pictures. Droidcast checks
 
 - 10 MB is Tinycast's limit for one message. 100 pages is Anthropic's limit for models with a smaller context. Tinycast has no page limit.
 - The rules for pictures apply: the file goes with one message, only its name is saved, and **Try again** works until the chat closes. To count pages, Android needs a file for a moment. It is removed from storage before anything is written to it, so no copy stays.
+- On Android 8, one damaged or locked PDF stops Android's reader until Droidcast restarts. Until then PDF files are attached without a page count, and the provider checks them.
 - If you change the provider after attaching, Droidcast checks again before **Send** and **Try again**.
 
 ## Reasoning effort
