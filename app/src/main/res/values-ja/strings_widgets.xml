@@ -264,7 +264,7 @@
     <string name="widgets_in_android_settings_choose_droidcast_dismiss">Androidの設定で「Droidcastで通知を消去」を選択し、許可してください。同じ画面でいつでもオフにできます。スイッチを操作できない場合は、Droidcastのアプリ情報を開き、上部のメニューから「制限付き設定を許可」を選択してください。</string>
     <string name="widgets_android_lets_an_app_lock_the_screen_only">Androidでは、アプリはユーザー補助サービスを通じてのみ画面をロックできます。</string>
     <string name="widgets_android_lets_an_app_open_the_power_menu_only">Androidでは、アプリはユーザー補助サービスを通じてのみ電源メニューを開けます。再起動と電源オフは、そのメニューの項目です。選択するまで何も実行されません。</string>
-    <string name="widgets_droidcast_uses_droidcast_app_actions_the">Droidcastは、「アプリの操作を検索」と同じサービス「Droidcastアプリ操作」を使用します。このサービスは画面を読み取れますが、読み取るのは「アプリの操作を検索」を実行したときだけです。このコマンドは何も読み取りません。</string>
+    <string name="widgets_droidcast_uses_droidcast_app_actions_the">Droidcastは、「アプリの操作を検索」と同じサービス「Droidcastアプリ操作」を使用します。このサービスは画面を読み取れますが、読み取るのは「アプリの操作を検索」を実行したときと、ペーストをオンにしている場合にペーストするときだけです。このコマンドは何も読み取りません。</string>
     <string name="widgets_in_android_settings_choose_droidcast_app">Androidの設定で「Droidcastアプリ操作」を選び、オンにします。いつでも同じ場所でオフにできます。スイッチを操作できない場合は、Droidcastの「アプリ情報」を開き、上部のメニューから「制限付き設定を許可」を選んでください。</string>
     <string name="widgets_set_volume">ボリュームを設定</string>
     <string name="widgets_media_volume_is_now">メディアの音量は現在%1$s%%です。</string>
