@@ -479,8 +479,9 @@ private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:(
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val expression=conversion?.groupValues?.get(1) ?: command.subtitle
     val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: badgeLabel(command.badges?.first ?: "Expression")
-    // The card scrolls with the list, so six places or a very large amount at a large font stay readable.
-    val lines=if(command.badges!=null || command.note.isNotEmpty())Int.MAX_VALUE else 2
+    // The card scrolls with the list, so an answer is always shown in full. Of a long calculation two lines are
+    // enough, because its answer has to stay in view; a conversion, a place or a date is written out.
+    val lines=if(conversion!=null || command.badges!=null || command.note.isNotEmpty())Int.MAX_VALUE else 2
     val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: badgeLabel(command.badges?.second ?: "Result")
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))
@@ -489,11 +490,11 @@ private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:(
     if(reflow) Column(card.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
         HorizontalDivider(color=PaletteTheme.separator)
-        CalculatorColumn(command.title,outputUnit,true,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
+        CalculatorColumn(command.title,outputUnit,true,Modifier.fillMaxWidth(),alignedStart=true)
     } else Row(card.padding(horizontal=12.dp,vertical=28.dp),verticalAlignment=Alignment.CenterVertically){
         CalculatorColumn(expression,inputUnit,false,Modifier.weight(1f),lines=lines)
         Glyph("arrow",PaletteTheme.tertiary,20)
-        CalculatorColumn(command.title,outputUnit,true,Modifier.weight(1f),lines=lines)
+        CalculatorColumn(command.title,outputUnit,true,Modifier.weight(1f))
     }
 }
 
@@ -504,7 +505,7 @@ private fun unitBadge(unit:String):String = when(unit.lowercase()) {
 }
 
 @Composable
-private fun CalculatorColumn(value:String,badge:String,strong:Boolean,modifier:Modifier,alignedStart:Boolean=false,lines:Int=2){
+private fun CalculatorColumn(value:String,badge:String,strong:Boolean,modifier:Modifier,alignedStart:Boolean=false,lines:Int=Int.MAX_VALUE){
     BoxWithConstraints(modifier){
       val valueSize=if(maxWidth<220.dp)18.sp else 24.sp
       Column(Modifier.fillMaxWidth(),horizontalAlignment=if(alignedStart)Alignment.Start else Alignment.CenterHorizontally){
