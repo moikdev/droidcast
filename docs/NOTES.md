@@ -103,7 +103,7 @@ Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, t
 
 Typing in a note of the largest size took 18 to 52 ms of main-thread work for each key in the middle of the text, and 5 to 20 ms at its end. A note of 1,000 characters took 7 to 17 ms. Notes over 16,384 characters took 85 ms before. These are debug builds on a shared, busy tablet emulator, so they show the size of the difference and not the speed of a real device. Only the lines on and near the screen are styled.
 
-In a note of the largest size, with the find bar open and thousands of matches, a key took about 52 ms of main-thread work, a new search about 34 ms, the next match about 15 ms and Replace all about 140 ms. The text itself is searched in the background.
+In a note of the largest size, with the find bar open and thousands of matches, a key took 52 to 62 ms of main-thread work, a new search 30 to 34 ms, the next match 14 to 15 ms and Replace all 139 to 183 ms. The text itself is searched in the background.
 
 A line over 4,096 characters is not styled, because Android measures the whole line again for each style.
 
