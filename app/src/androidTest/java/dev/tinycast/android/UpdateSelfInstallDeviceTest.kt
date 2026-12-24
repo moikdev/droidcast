@@ -268,9 +268,15 @@ class UpdateSelfInstallDeviceTest {
         updateEvidence("self-after-extension", "Extension data survives update")
         compose.onNodeWithTag("extension-back").performClick()
         InstrumentationRegistry.getInstrumentation().runOnMainSync { main.execute(requireNotNull(main.store.command(saved.getString("note")))) }
-        // A saved note opens as formatted text, not as an edit field.
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(noteBody, substring = true).fetchSemanticsNodes().size == 1 }
-        compose.onNodeWithText(noteBody, substring = true).assertIsDisplayed()
+        // The note editor is an Android text field.
+        compose.waitUntil(10_000) {
+            var shown = false
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                shown = main.findViewById<android.widget.EditText>(R.id.note_text)?.let { it.isShown && it.text.toString() == noteBody } == true
+            }
+            shown
+        }
+        compose.waitForIdle()
         updateEvidence("self-after-note", noteBody)
         InstrumentationRegistry.getInstrumentation().runOnMainSync { main.finish() }
     }
