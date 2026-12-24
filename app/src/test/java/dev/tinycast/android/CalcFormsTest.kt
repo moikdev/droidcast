@@ -289,7 +289,7 @@ class CalcFormsTest {
             "how many feet in a mile" to "5,280 ft", "how many seconds are in a day" to "86,400 s", "seconds in 3 days" to "259,200 s", "cm in 5 inches" to "12.7 cm")
         badges("how many feet in a mile", "Miles", "Feet")
         check("100 mb/s to MB/s" to "12.5 MB/s", "100 Mb/s to MB/s" to "12.5 MB/s", "1 GB/s to gb/s" to "8 Gbps", "1H 30M + 45M" to "135 min", "20% OFF 10KG" to "8 kg", "20% ON 10KG" to "12 kg", "20% OF 10KG" to "2 kg", "10KG X 20%" to "2 kg", "300K to C" to "26.85 °C", "300k to celsius" to "26.85 °C", "300K to celsius" to "26.85 °C",
-            "0.5 as a percent" to "50%", "3/8 as a percent" to "37.5%", "20% of 10 ÷ 2" to "1", "10 − 5 to hex" to "0x5", "450 − 20%" to "360")
+            "0.5 as a percent" to "50%", "3/8 as a percent" to "37.5%", "20% of 10 ÷ 2" to "1", "10 − 5 to hex" to "0x5", "450 − 20%" to "360", "today − 3 days" to "21 July", "5pm − 2h" to "24 July at 3:00 PM", "time in tokyo − 2h" to "7:18 AM")
         check("5K + 10%" to "5,500", "5k + 10%" to "5,500", "5k to miles" to null, "300000000000 yr to timespan" to "15,653,250,000,000 wk")
         silent("10 to mi", "10km to", "2 kg to miles", "xyz in a mile", "5 km", "10 nautical miles", "100 fahrenheit + 5 celsius", "5 miles to go", "1 cup of tea")
     }
