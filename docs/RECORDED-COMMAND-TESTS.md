@@ -16,6 +16,10 @@ because their records hold no Store handle or file list to compare with an
 installed extension. The 11,153-declaration #72 static inventory remains separate.
 Showing the list runs no extension command.
 
+| Before: batch 002 missing | After |
+|---|---|
+| ![Cron Description without a recorded version](screenshots/extension-workflows-3/before-recorded-tests.png) | ![Cron Description with its recorded test](screenshots/extension-workflows-3/after-recorded-tests.png) |
+
 ## Source identity and historical results
 
 A source match requires the canonical Store handle/name and complete manifest,
