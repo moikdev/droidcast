@@ -331,7 +331,7 @@ private fun SettingsGeneral(activity: SettingsActivity) {
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 6.dp))
             SettingsPreferenceRow("Backup and restore", "Export collections or inspect an import.") { TextButton(onClick = { activity.selectPage("backup") }, modifier = Modifier.semantics { contentDescription = "Open backup and restore" }) { Text("Open", fontSize = 12.sp) } }
         }
-        Text("Collections and folder indexes stay on this device. AI, if you set it up, sends your messages to your provider. Store requests contact Raycast; running extensions can make HTTPS requests. No account or analytics.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, top = 4.dp))
+        Text("Collections and folder indexes stay on this device. Currency conversions get rates from Frankfurter and CoinLore, which never see what you typed. AI, if you set it up, sends your messages to your provider. Store requests contact Raycast; running extensions can make HTTPS requests. No account or analytics.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, top = 4.dp))
         store.shortcutError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
     }
 }
