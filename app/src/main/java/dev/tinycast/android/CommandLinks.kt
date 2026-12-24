@@ -273,8 +273,13 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
         val line = text.replace('\n', ' ')
         if (command == null) { store.search(line); return }
         // A snippet or quicklink that needs nothing acts at once, so one with text opens its fields instead.
-        val fill = when { values.isEmpty() -> null; command.kind == Kind.SNIPPET -> "snippet-preview"; command.kind == Kind.LINK -> "link-fill"; else -> null }
-        run(if (fill != null) Command(fill, command.title, "", payload = command.id) else command)
+        // The app behind may be the one that sent the link, so a snippet is only ever copied, never pasted into it.
+        run(when {
+            command.kind == Kind.SNIPPET -> if (values.isEmpty()) PasteIntoApp.copyCommand(command)
+                else Command("snippet-preview", command.title, "", payload = command.id, argument = PasteIntoApp.COPY)
+            command.kind == Kind.LINK && values.isNotEmpty() -> Command("link-fill", command.title, "", payload = command.id)
+            else -> command
+        })
         if (values.isEmpty()) return
         when (command.kind) {
             Kind.EXTENSION -> store.extensions.arguments = values

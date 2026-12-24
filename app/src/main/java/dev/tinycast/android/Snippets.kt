@@ -5,6 +5,7 @@ package dev.tinycast.android
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
@@ -68,7 +69,7 @@ internal sealed interface SnippetExpansion {
  * so the preview, later edits to the fields and the copied text always agree.
  */
 internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, private val capture: Capture,
-                              val link: Boolean = false, typed: String? = null) {
+                              val link: Boolean = false, typed: String? = null, val paste: Boolean = false) {
     class Capture(val now: ZonedDateTime, val locale: Locale, val timePattern: String?, val dateTimePattern: String?, clipboard: () -> List<String>) {
         val clipboard by lazy(LazyThreadSafetyMode.NONE, clipboard)
     }
@@ -198,21 +199,32 @@ private const val PREVIEW_LIMIT = 4000
 internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: () -> Unit) {
     val expansion = session.expansion
     val ready = expansion as? SnippetExpansion.Ready
-    fun submit() { (session.expansion as? SnippetExpansion.Ready)?.let { use(it.text) } }
+    val palette = LocalActivity.current as? MainActivity
+    // Turning the service off while this is open leaves an ordinary copy.
+    val paste = session.paste && palette != null && PasteIntoApp.active(palette)
+    fun submit(paste: Boolean) {
+        val text = (session.expansion as? SnippetExpansion.Ready)?.text ?: return
+        if (!paste) use(text)
+        else { palette?.pasteText(text); if (palette?.isFinishing != true) close() }
+    }
     val summary = when {
-        expansion is SnippetExpansion.Failed -> if (session.link) "This quicklink can't open yet." else "This snippet can't be copied yet."
+        expansion is SnippetExpansion.Failed -> if (session.link) "This quicklink can't open yet." else if (paste) "This snippet can't be pasted yet." else "This snippet can't be copied yet."
         session.link -> if (session.arguments.isEmpty() && !session.readsSelection) "Check the link before it opens." else "Fill in the parts that change, then open."
-        session.asksForInput -> "Fill in the parts that change, then copy."
-        else -> "This is the text that will be copied."
+        session.asksForInput -> if (paste) "Fill in the parts that change, then paste." else "Fill in the parts that change, then copy."
+        else -> if (paste) "This is the text that will be pasted." else "This is the text that will be copied."
     }
     Shell(session.item.title, summary, close,
         Modifier.onPreviewKeyEvent {
-            if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed) { submit(); true } else false
+            if (it.type == KeyEventType.KeyDown && it.key == Key.Enter && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed) { submit(paste); true } else false
         }, footer = {
             Spacer(Modifier.weight(1f))
             TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-cancel")) { Text("Cancel", color = PaletteTheme.secondary) }
             Spacer(Modifier.width(8.dp))
-            Button(onClick = ::submit, enabled = ready != null, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-copy")) { Text(if (session.link) "Open quicklink" else "Copy snippet") }
+            if (paste) {
+                TextButton(onClick = { submit(false) }, enabled = ready != null, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-copy")) { Text("Copy") }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { submit(true) }, enabled = ready != null, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-paste")) { Text("Paste snippet") }
+            } else Button(onClick = { submit(false) }, enabled = ready != null, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-copy")) { Text(if (session.link) "Open quicklink" else "Copy snippet") }
         }) {
         val focus = remember { FocusRequester() }
         var fieldReady by remember { mutableStateOf(false) }
@@ -242,7 +254,7 @@ internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: 
                 supportingText = (if (argument.required) "Required" else argument.default?.takeIf(String::isNotEmpty)?.let { "Leave empty to use “$it”" })
                     ?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
                 keyboardOptions = KeyboardOptions(imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
+                keyboardActions = KeyboardActions(onDone = { submit(paste) }),
                 shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
                 modifier = Modifier.paletteFocusBookmark().initial(argument == firstField).fillMaxWidth().testTag("snippet-argument-${argument.name}"))
             Spacer(Modifier.height(12.dp))
@@ -259,7 +271,7 @@ internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: 
             SelectionContainer { Text(result.text.take(PREVIEW_LIMIT), fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(12.dp).testTag("snippet-preview-text")) }
         }
         val notes = buildList {
-            if (result.text.length > PREVIEW_LIMIT) add("Showing the first $PREVIEW_LIMIT characters. ${if (session.link) "The whole link is opened." else "The whole text is copied."}")
+            if (result.text.length > PREVIEW_LIMIT) add("Showing the first $PREVIEW_LIMIT characters. ${if (session.link) "The whole link is opened." else "The whole text is ${if (paste) "pasted" else "copied"}."}")
             if (result.readsClipboard && session.clipboardIsEmpty) add("There is no clipboard text to fill in right now, so that part is empty.")
             if (result.cursor != null && !session.link) add("Cursor position is left out. Android can't move the cursor after you paste.")
         }

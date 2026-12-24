@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.sp
 private val LocalSettingsCompact = compositionLocalOf { false }
 private data class SettingsPage(val id: String, val title: String, val icon: String, val keywords: String)
 private val settingsPages = listOf(
-    SettingsPage("general", "General", "settings", "appearance color mode theme light dark system interface size large larger scale global hotkey keyboard service accessibility privacy activation links always allow"),
+    SettingsPage("general", "General", "settings", "appearance color mode theme light dark system interface size large larger scale global hotkey keyboard service accessibility privacy activation links always allow paste into app insert"),
     SettingsPage("shortcuts", "Shortcuts", "keyboard", "commands apps hotkeys aliases bindings reset"),
     SettingsPage("widgets", "Widgets", "app", "cards row launcher clock time zone weather city memory network now playing"),
     SettingsPage("folders", "Folders", "folder", "search files directory index scope permission refresh"),
@@ -306,6 +306,7 @@ private fun SettingsGeneral(activity: SettingsActivity) {
         Text("The keyboard service filters matching key pairs. The inline check observes only your configured palette shortcut. It does not retrieve screen content or save keystrokes. Android controls approval.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 12.dp))
         Text("Without keyboard approval, open the app icon or choose Droidcast as your Android assistant above. You can also add Droidcast search from Quick Settings → Edit tiles.", color = PaletteTheme.secondary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(bottom = 6.dp).testTag("settings-shortcut-alternatives"))
         TextButton(onClick = activity::returnToPalette, modifier = Modifier.testTag("settings-shortcut-open-palette")) { Text("Open palette", fontSize = 12.sp) }
+        SettingsPaste(activity)
         SettingsSectionLabel("Settings navigation")
         SettingsCard {
             listOf("Open settings" to "Ctrl / Meta + ,", "Configure selected command" to "Ctrl / Meta + Shift + ,", "Search settings" to "Ctrl / Meta + F").forEachIndexed { index, (title, chord) ->
@@ -325,6 +326,26 @@ private fun SettingsGeneral(activity: SettingsActivity) {
         Text("Collections and folder indexes stay on this device. AI, if you set it up, sends your messages to your provider. Store requests contact Raycast; running extensions can make HTTPS requests. No account or analytics.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, top = 4.dp))
         store.shortcutError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
     }
+}
+
+@Composable
+private fun SettingsPaste(activity: SettingsActivity) {
+    val on = PasteIntoApp.enabled(activity)
+    val connected = MenuSearch.service != null
+    SettingsSectionLabel("Paste into apps")
+    SettingsCard {
+        SettingsPreferenceRow("Paste into the app behind Droidcast", "Enter or a tap on a snippet, clip or emoji closes Droidcast, finds the selected text field in the app behind it and pastes there. The text also stays on the clipboard. To copy without pasting, press Ctrl + Enter in the list.") {
+            Switch(on, { PasteIntoApp.enable(activity, it) }, modifier = Modifier.testTag("settings-paste").semantics { contentDescription = "Paste into the app behind Droidcast" })
+        }
+        if (on) {
+            HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 8.dp))
+            SettingsPreferenceRow("Droidcast app actions", if (connected) "On in Android Accessibility settings. Search app actions uses this service too."
+                else "Off. Until you turn this service on in Android Accessibility settings, Droidcast only copies.") {
+                TextButton(onClick = activity::enableService, contentPadding = PaddingValues(8.dp), modifier = Modifier.testTag("settings-paste-service")) { Text(if (connected) "Manage service" else "Enable service", fontSize = 12.sp) }
+            }
+        }
+    }
+    Text("While this is on, Droidcast notes which window is in front when it opens. After you choose something, it checks that window’s selected field once Droidcast has closed. It never pastes into password fields. It does not save, log or send anything from the app.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, bottom = 18.dp))
 }
 
 private data class ShortcutSettingsRow(val id: String, val title: String, val detail: String, val alias: String, val kind: Kind?, val available: Boolean)
