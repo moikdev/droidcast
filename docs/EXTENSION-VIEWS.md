@@ -28,12 +28,14 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 
 ## Drafts and remembered values
 
-A form with `enableDrafts` keeps what you typed when you leave it without submitting. The launcher then shows it under **Drafts**, with the first texts you typed. Opening that row brings the values back; the command's own row starts a new form. Submitting removes the draft, and so do **Delete draft** in the row's actions and uninstalling the extension.
+A form with `enableDrafts` keeps what you typed when you leave it without submitting. The launcher then shows it under **Drafts**, with the first texts you typed. Opening that row brings the values back; the command's own row starts a new form. Submitting the opened draft removes it, and so do **Delete draft** in the row's actions and uninstalling the extension.
 
 - Only the first screen of a command keeps a draft, as in Raycast. A form that a command pushed on top does not, and a command that returns to the launcher itself with `popToRoot` leaves none.
+- A command keeps one draft. Submitting a new form leaves an older draft alone, but leaving that form unsent replaces the older draft.
 - The draft is also written when Droidcast goes to the background, because Android may end the app there.
 - The command receives the values as `draftValues`. Raycast leaves it to the extension to put them back into its fields. Some extensions ask for drafts and never read them, so Droidcast also uses the draft as the starting value of fields with the same `id`. A field whose `value` the extension controls shows what the extension gives it.
 - A field with `storeValue` opens with the value of the last submission. A controlled `value` wins, then a draft, then the remembered value, then `defaultValue`. `onChange` is not called for a value that was only put back.
+- A kept value is ignored when an update of the extension gave its `id` to another kind of field.
 - `focus()` scrolls to a field and focuses it, including [a dropdown](screenshots/extension-view-gaps/after-tablet-focused-dropdown.png) on touch.
 - `reset()` returns to the value the field opened with. It does nothing for a field whose `value` the extension controls.
 - If a remembered dropdown choice is no longer offered, the field says “Selection unavailable” until you choose another.
@@ -42,7 +44,7 @@ Both are kept in the extension's private storage on the device. They are not in 
 
 ## Tooltips and Quick Look
 
-A tooltip opens after resting a mouse or stylus on the text or icon it explains. On touch, hold a row or grid cell to see all its tooltips together; holding does not open or select the row. TalkBack reads each tooltip after its text, so it does not depend on the bubble.
+A tooltip opens after resting a mouse or stylus on the text or icon it explains. On touch, hold a row or grid cell to see all its tooltips together; holding does not open or select the row. The next touch closes the tooltip and still reaches what is under it. TalkBack reads each tooltip after its text, so it does not depend on the bubble.
 
 `Action.ToggleQuickLook` opens the item's `quickLook` file in Droidcast's own [file preview](FILE-PREVIEWS.md). Ctrl+Y opens and closes it, unless the extension chose other keys; Escape and Back close it too. An extension can only show files in its own package and data folder. Any other path gives a message instead of the file.
 
