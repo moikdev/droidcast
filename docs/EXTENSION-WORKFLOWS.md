@@ -32,7 +32,7 @@ They were not picked by hand. The list is the Raycast Store's own order on 24 De
 | `google-fonts/search-fonts` | Working | Working | Search “Noto Serif JP”: the family is shown; copy its link tag: the address serves that font. |
 | `ip-geolocation/query-ip-geolocation` | Failed | Failed | Look up 8.8.8.8, a public DNS server: Google in the United States; copy everything as JSON. **Result:** The command says “Geolocation Service Unavailable”: its service is http://ip-api.com without encryption, and Droidcast allows only HTTPS. |
 | `iconify/search-icons` | Partial | Partial | Search “home”: icons are drawn; copy one by name and as SVG: the picture is the one the public service has under that name. **Result:** material-symbols:home is right. Animated icons, such as those of Line-MD, say “Image unavailable”. |
-| `reddit-search/index` | Failed | Failed | Search “android” without an account: posts are listed; copy the address of the first: it is a Reddit post. **Result:** The command says “Reddit responded with 404 Not Found.”. |
+| `reddit-search/index` | Failed | Failed | Search “android” without an account: posts are listed; copy the address of the first: it is a Reddit post. **Result:** The command says “Reddit responded with 404 Not Found.” |
 | `raycast-timezone-converter/index` | Working | Working | Choose a sort order. Add Asia/Tokyo and America/New York: both show the time computed separately; open the command again: they are kept. |
 
 ### What this found, and what changed
@@ -74,7 +74,7 @@ The method is that of [batch 002](#how-it-was-run-1), with the workflows in [`st
 
 The app is commit `e15c835f151b` on Android 16 (API 36, arm64) emulators with WebView 133.0.6943.137: tablet 1920x1200 and phone 1080x2340.
 
-Several rows first said `needs-triage` because of the script: a wrong action title, a row that was not scrolled into view, a question of Droidcast, Chrome or the YouTube app that it did not expect, or an earlier screen read again while a video kept the current one moving. Those steps were corrected and run again. The YouTube app can end on its home page when it starts, also when Android opens the address without Droidcast, so that step closes it and tries up to three times. Two workflow texts were made more exact on the way: Easy Dictionary refuses the app list, and Timezone Converter chooses a sort order.
+Several rows first said `needs-triage` because of the script: a wrong action title, a row that was not scrolled into view, a question of Droidcast, Chrome or the YouTube app that it did not expect, or an earlier screen read again while a video kept the current one moving. Those steps were corrected and run again. In some runs the YouTube app stood on its home page. While it stays open, Android only shows that page again for the same address, also without Droidcast, so that step closes the YouTube app before each of at most three tries. Two workflow texts were made more exact on the way: Easy Dictionary refuses the app list, and Timezone Converter chooses a sort order.
 
 ### Not tested
 

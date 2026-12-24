@@ -1,5 +1,5 @@
 {
-  "asset_sha256": "35fe7f149a2321db6b1006a6bdef7c295027d8d92678eadd258768a9b478b179",
+  "asset_sha256": "93f11b4f181fda116f4aed9a44d8da846a5e444a7c9923dfe682c7f5a6ff971c",
   "sources": {
     "3b5ec1918c5fe36a8f75a66e601d74da0e3c4b00:docs/validation/extension-compatibility/batch-001-snapshot.json": "91a78fddd17816fddb656d7b860286b21ded0b298968f03319d3d3d38377b0c3",
     "8fd173baaadaf3e19ecc1cd04e9cb99d1211a141:docs/validation/extension-compatibility/batch-001-checkpoint.json": "a1b2c87e554ed755cd6b768dd94410458ac05022394500e4ee005d60eca4e910",
@@ -89,7 +89,10 @@
     "ac08c700339be4d9937d6076464290c627efa729:docs/EXTENSION-COMMAND-HANDOFF.md": "a9702213a0875fe4abe901be7ea31bc24fec8f29662a7aab95cacc208ec5c45e",
     "99ad31b1b3a9b5f064c1894bdd619c9e4dbdde7e:docs/validation/extension-compatibility/batch-002-snapshot.json": "9b1c565d35ee360cc7012ea3c542215ba09a1a652991817a55a3795a4ae1d5bc",
     "99ad31b1b3a9b5f064c1894bdd619c9e4dbdde7e:docs/validation/extension-compatibility/batch-002-results.json": "c8196527193bb8154698aa53323443692c914c979e6533a5bcf3aadb80bfd8cd",
-    "99ad31b1b3a9b5f064c1894bdd619c9e4dbdde7e:docs/EXTENSION-WORKFLOWS.md": "6fc99c3dd8ba4032eb9976da6f4256bf26edcb802acee80d4bf70087352f99db"
+    "99ad31b1b3a9b5f064c1894bdd619c9e4dbdde7e:docs/EXTENSION-WORKFLOWS.md": "6fc99c3dd8ba4032eb9976da6f4256bf26edcb802acee80d4bf70087352f99db",
+    "08db4cec5872783479e26f54a21701d41819d191:docs/validation/extension-compatibility/batch-003-snapshot.json": "2a4f5a3fd0f8c04b1454b70272739d7cbee2801d341412ebc904ee45ca7aeaf6",
+    "08db4cec5872783479e26f54a21701d41819d191:docs/validation/extension-compatibility/batch-003-results.json": "2256a3a8b27ceae53fe36a5cc300e7d4da275a45906358bc7d071afcf5cac5e6",
+    "08db4cec5872783479e26f54a21701d41819d191:docs/EXTENSION-WORKFLOWS.md": "6cf30064fd68b6602fcb03374529945236fe7979744f9223150b64ac1aea1bbd"
   },
   "scope": "Historical reviewed workflow records; no current-build or whole-Store promotion"
 }

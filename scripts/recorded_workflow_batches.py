@@ -18,7 +18,7 @@ COMPAT = 'docs/validation/extension-compatibility/'
 OFFLINE, CONTEXT, HANDOFF, FETCH = (
     '0a4cbded', '729f22b5', 'ac08c700', 'a1381c9f')
 # Commit that holds the results, and the batch number.
-BATCHES = [('99ad31b1', '002')]
+BATCHES = [('99ad31b1', '002'), ('08db4cec', '003')]
 PROFILES = ['Tablet 100%: 1920×1200 / 240 dpi', 'Phone 100%: 1080×2340 / 420 dpi']
 WEBVIEW = 'com.google.android.webview'
 LIMITS = ['Only this listed workflow was checked. Other arguments/actions and your current app/device remain unverified.']
