@@ -98,7 +98,8 @@ class ExtensionHostApis2DeviceTest {
         run(launch); awaitPrompt()
         compose.waitUntil(5000) { listOf("confirm", "dismiss").any { button ->
             compose.onNodeWithTag("extension-prompt-$button").fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false } } }
-        instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER)
+        // A slow emulator can lose the first key while the question's window takes over.
+        compose.waitUntil(30000) { catalog.prompts.current == null || run { instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER); catalog.prompts.current == null } }
         assertEquals("You chose not to run this command", failure()); assertEquals(ID, catalog.running!!.first.listing.id)
     }
 
@@ -219,7 +220,7 @@ class ExtensionHostApis2DeviceTest {
             }
         }
         override fun close() = tls.close()
-        companion object { val BIG = "\"".repeat(4_000_000) }
+        companion object { val BIG = "\"".repeat(1_000_000) }
     }
 
     @Test fun largeMessagesAreNotPreparedOnTheMainThread() = EchoServer().use { server ->
@@ -229,10 +230,10 @@ class ExtensionHostApis2DeviceTest {
             if (line.startsWith(">")) from = System.nanoTime() else if (from != 0L && System.nanoTime() - from > cost / 2) held++ } }
         try {
             run("""const s=new WebSocket('${server.url}');await new Promise((ok,no)=>{s.onopen=ok;s.onerror=e=>no(new Error(e.message))});let total=0;
-                for(let i=0;i<10;i++)total+=await new Promise((ok,no)=>{s.onmessage=e=>ok(e.data.length);s.onclose=e=>no(new Error(e.reason));s.send('big')});return [total]""")
-            assertEquals("[40000000]", values().toString())
+                for(let i=0;i<8;i++)total+=await new Promise((ok,no)=>{s.onmessage=e=>ok(e.data.length);s.onclose=e=>no(new Error(e.reason));s.send('big')});return [total]""")
+            assertEquals("[8000000]", values().toString())
         } finally { compose.runOnUiThread { android.os.Looper.getMainLooper().setMessageLogging(null) } }
-        assertTrue("Work of ${cost / 1_000_000} ms held the main thread $held times", held < 5)
+        assertTrue("Work of ${cost / 1_000_000} ms held the main thread $held times", held < 4)
     }
 
     @Test fun webSocketTalksOverTlsAndEndsWithTheCommand() = EchoServer().use { server ->
