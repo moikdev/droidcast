@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
@@ -44,6 +45,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 private val LocalSettingsCompact = compositionLocalOf { false }
 private val settingsBackground = Color(0xFF18181B)
@@ -159,7 +162,7 @@ private fun SettingsInput(value: String, change: (String) -> Unit, placeholder: 
                           modifier: Modifier = Modifier, leading: Boolean = false, enabled: Boolean = true, done: (() -> Unit)? = null) {
     BasicTextField(value, change, singleLine = true, enabled = enabled,
         textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 13.sp, lineHeight = 18.sp),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = if (done != null) ImeAction.Done else ImeAction.Default),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = if (done != null) ImeAction.Done else ImeAction.Default),
         keyboardActions = KeyboardActions(onDone = { done?.invoke() }), cursorBrush = SolidColor(PaletteTheme.ink),
         modifier = modifier.fillMaxWidth().heightIn(min = 40.dp).testTag(tag), decorationBox = { inner ->
             Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(RoundedCornerShape(8.dp))
@@ -425,6 +428,8 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
     }
 }
 
+private class AliasReveal { var commandId: String? = null; var keyboardHeight = 0; var job: Job? = null }
+
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsRow) {
@@ -449,6 +454,29 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
         }.onFailure { aliasError = it.message }
     }
     val aliasErrorVisibility = remember(row.id) { BringIntoViewRequester() }
+    // Focus alone scrolls to the text, which can leave Save alias behind the keyboard.
+    val aliasCardVisibility = remember(row.id) { BringIntoViewRequester() }
+    val aliasFieldVisibility = remember(row.id) { BringIntoViewRequester() }
+    // Another command reuses this field while it keeps focus, so focus is not tied to the command.
+    var aliasFocused by remember { mutableStateOf(false) }
+    val keyboardHeight = WindowInsets.ime.getBottom(LocalDensity.current)
+    val revealed = remember { AliasReveal() }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(row.id, aliasFocused, keyboardHeight) {
+        val newlyFocused = aliasFocused && revealed.commandId != row.id
+        val covered = aliasFocused && keyboardHeight > revealed.keyboardHeight
+        revealed.commandId = if (aliasFocused) row.id else null
+        revealed.keyboardHeight = keyboardHeight
+        // A keyboard that closes covers nothing new. Scrolling then would undo the user's own scrolling.
+        if (!aliasFocused) revealed.job?.cancel()
+        if (!newlyFocused && !covered) return@LaunchedEffect
+        revealed.job?.cancel()
+        revealed.job = scope.launch {
+            withFrameNanos { }
+            aliasCardVisibility.bringIntoView()
+            aliasFieldVisibility.bringIntoView() // The field wins when the whole card does not fit.
+        }
+    }
     var aliasErrorPlaced by remember(row.id, aliasError) { mutableStateOf(false) }
     LaunchedEffect(aliasError, aliasErrorPlaced) { if (aliasError != null && aliasErrorPlaced) aliasErrorVisibility.bringIntoView() }
     LaunchedEffect(recording) {
@@ -480,16 +508,16 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
     }
     if (row.id != ShortcutRules.PALETTE) {
         Spacer(Modifier.height(16.dp))
-        SettingsCard {
+        Box(Modifier.bringIntoViewRequester(aliasCardVisibility).testTag("settings-alias-card")) { SettingsCard {
             Text("ALIAS", fontSize = 10.sp, color = PaletteTheme.secondary)
             SettingsInput(alias, { alias = it; aliasError = null }, "Add an alias", "settings-alias", enabled = !recording && row.available, done = { saveAlias() },
-                modifier = Modifier.padding(top = 10.dp).focusRequester(aliasFocus).onGloballyPositioned { aliasReady = true })
+                modifier = Modifier.padding(top = 10.dp).bringIntoViewRequester(aliasFieldVisibility).onFocusChanged { aliasFocused = it.hasFocus }.focusRequester(aliasFocus).onGloballyPositioned { aliasReady = true })
             aliasError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp).bringIntoViewRequester(aliasErrorVisibility).onGloballyPositioned { aliasErrorPlaced = true }.testTag("settings-alias-error")) }
             Row(Modifier.padding(top = 10.dp)) {
                 Button(onClick = { saveAlias() }, enabled = !recording && row.available, modifier = Modifier.testTag("settings-save-alias")) { Text("Save alias", fontSize = 12.sp) }
                 TextButton(onClick = { saveAlias("") }, enabled = !recording && (row.available || row.alias.isNotBlank()), modifier = Modifier.testTag("settings-clear-alias")) { Text("Clear", fontSize = 12.sp) }
             }
-        }
+        } }
     }
     Text("Tab / Shift+Tab to move · Enter to activate.\nEscape cancels a recording. Global shortcuts pause while recording.", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 16.dp))
 }
