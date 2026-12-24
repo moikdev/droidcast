@@ -132,8 +132,11 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                     else when (activity.page) {
                         "shortcuts" -> SettingsShortcuts(activity)
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
-                        "backup" -> SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
-                            BackupDialog(store, activity::command, activity::back, embedded = true)
+                        // Each step of an import starts at its top.
+                        "backup" -> key(store.backupDocument != null, store.dialog == "backup-confirm") {
+                            SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
+                                BackupDialog(store, activity::command, activity::back, embedded = true)
+                            }
                         }
                         "settings-file" -> SettingsScrollPane("Settings file", "Keep your settings in a file you can read and edit.") { SettingsFilePage(store) }
                         "updates" -> SettingsScrollPane("Updates", "Keep Droidcast up to date, without leaving the app to download an APK.") { UpdateContent(updates) }
