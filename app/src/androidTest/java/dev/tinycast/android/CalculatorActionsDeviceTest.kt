@@ -329,13 +329,13 @@ class CalculatorActionsDeviceTest {
         assertEquals(query, store.query)
         fixtureUiReady = true
         capture("result")
-        assertEquals("1E-12", store.results().first().payload)
-        assertDisplayedAnswer("1E-12")
+        assertEquals("1e-12", store.results().first().payload)
+        assertDisplayedAnswer("1e-12")
         key(KeyEvent.KEYCODE_ENTER)
-        assertClip("1E-12")
+        assertClip("1e-12")
         dismissOwnedClipboard()
         key(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON)
-        compose.onNodeWithTag("search").assertIsFocused().assertTextEquals("= 1E-12")
+        compose.onNodeWithTag("search").assertIsFocused().assertTextEquals("= 1e-12")
         connection { assertTrue(it.commitText(" * 1E+12", 1)) }
         compose.waitForIdle()
         assertEquals("1", store.results().first().payload)
@@ -479,10 +479,10 @@ class CalculatorActionsDeviceTest {
         }
         record.put("same_turn_stale_callback_transitions",5); done()
     }
-    @Test fun oversizedAnswerDisablesChainingWithoutFallingThroughToCopyAnswer() {
-        search("10^308","1"+"0".repeat(308))
+    @Test fun textAnswerDisablesChainingWithoutFallingThroughToCopyAnswer() {
+        search("uppercase \"tiny\"","TINY")
         key(KeyEvent.KEYCODE_ENTER,KeyEvent.META_CTRL_ON)
-        assertEquals("10^308",store.query);assertClip(sentinel)
+        assertEquals("uppercase \"tiny\"",store.query);assertClip(sentinel)
         actions();compose.onNodeWithTag("action-Put Answer in Search Bar").assertIsNotEnabled()
         key(KeyEvent.KEYCODE_ENTER,KeyEvent.META_CTRL_ON)
         assertEquals("actions",store.dialog);assertClip(sentinel)
@@ -491,7 +491,7 @@ class CalculatorActionsDeviceTest {
         assertEquals("actions",store.dialog);assertClip(sentinel);capture("disabled-chain")
         compose.onNodeWithTag("inline-menu-search").performTextReplacement("Copy Calculation")
         connection { assertTrue(it.performEditorAction(EditorInfo.IME_ACTION_SEARCH)) }
-        compose.waitForIdle();assertClip("10^308 = 1"+"0".repeat(308));done()
+        compose.waitForIdle();assertClip("uppercase \"tiny\" = TINY");done()
     }
     @Test fun aConfiguredCtrlShiftEnterBindingKeepsPrecedenceAtTheLauncher() {
         search("6x7","42")

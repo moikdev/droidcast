@@ -54,7 +54,7 @@ class PaletteDeviceTest {
             assertEquals("240", it.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text.toString())
         }
     }
-    @Test fun conversionShowsAccurateResult() { search("10 km to mi"); compose.onNodeWithTag("result-result").assertTextContains("6.2137119224 mi") }
+    @Test fun conversionShowsAccurateResult() { search("10 km to mi"); compose.onNodeWithTag("result-result").assertTextContains("6.213711922 mi") }
     @Test fun keyboardCreatesAndSavesNote() {
         key(KeyEvent.KEYCODE_N, true)
         compose.onNodeWithTag("editor-title").performTextReplacement("Device test note")

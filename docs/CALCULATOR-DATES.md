@@ -20,10 +20,10 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - Questions are read in English. Answers follow the device language, first day of the week and 12/24-hour setting.
 - `5/6` in a date is month first. A day first is accepted after `until` or `since` when the other order is impossible, as in `29/10`. `25.12.2026` is day first.
 - A date without a year means the next one, or the last one after `since`. `days until feb 29` counts to the next leap year.
-- `(tomorrow)` beside a converted time is a note. Copying gives only the time. `diff London Tokyo` copies only the difference, `+8h`. A list of places copies each name with its time.
+- `(tomorrow)` beside a converted time is a note. Copying gives only the time. `diff London Tokyo` copies only the difference, `+8h`. A list of places copies each name with its time. `(±1 day)` beside a holiday is not copied either.
 - An answer keeps the moment it was asked at, so the card, its menu and the copy agree. It is read again when Droidcast returns to the front.
 - Time zones and daylight saving come from Android's own zone data. Places are its zone cities plus a small table of other cities, countries and abbreviations.
-- Durations are rounded to two decimals.
+- Durations have ten significant digits, like other answers: `hrs till 9am` can be `8.696388889 hours`.
 
 ## Differences to know about
 
@@ -36,10 +36,8 @@ Type a question about a date, a clock or an amount and the answer appears above 
 ## Not implemented
 
 - Currency and crypto rates, and colors. They are the other half of #13.
-- Islamic, Chinese, Hebrew and Orthodox holidays.
-- Tinycast's midpoints, rounding, fractions, ratios, finance, statistics and tax phrases, and spoken math.
-- Brackets, signed percentages or bare numbers beside units, such as `(10kg + 5kg) * 3%`, and `12 % 5` as a remainder.
-- Products of units, comparisons, calculator history and locale number formats.
+- Chinese holidays, calculator history and locale number formats.
+- [Sums, units, finance and statistics](CALCULATOR-MATH.md) have their own page.
 - Questions in languages other than English.
 
 The grammar, city aliases and most test cases are adapted from [Tinycast](https://github.com/abue-ammar/tinycast)'s CalculatorEngine under AGPL-3.0-or-later.

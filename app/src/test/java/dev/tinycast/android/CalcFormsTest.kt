@@ -6,7 +6,7 @@ import java.util.Locale
 import org.junit.Assert.*
 import org.junit.Test
 
-/** Cases marked "upstream" keep Tinycast's queries and answers, apart from Droidcast's ungrouped numbers and unit spellings. */
+/** What CalcUpstreamTest leaves out: Droidcast's own limits, clocks, places and searches. */
 class CalcFormsTest {
     /** Friday 24 July 2026, 12:18 AM UTC: the moment upstream asks its cases at. */
     private fun clock(now: String = "2026-07-24T00:18:00Z", zone: String = "UTC", locale: Locale = Locale.US, use24Hour: Boolean = false) =
@@ -21,7 +21,7 @@ class CalcFormsTest {
     // Dates, upstream.
 
     @Test fun countdownsAndCountsSince() {
-        check("hrs till 9am" to "8.7 hours", "hrs till july" to "8207.7 hours", "days till 9april" to "259 days", "days till july" to "342 days",
+        check("hrs till 9am" to "8.7 hours", "hrs till july" to "8,207.7 hours", "days till 9april" to "259 days", "days till july" to "342 days",
             "days until tomorrow" to "1 day", "weeks till 9april" to "37 weeks", "days since 9jul" to "15 days", "weeks since 3jul" to "3 weeks",
             "days since yesterday" to "1 day", "days until christmas" to "154 days", "days until 25 Dec" to "154 days", "days until new year's eve" to "160 days",
             "days until valentine’s day" to "205 days", "days since halloween" to "266 days", "days until easter" to "247 days",
@@ -29,7 +29,7 @@ class CalcFormsTest {
         badges("hrs till 9am", "12:18 AM", "9:00 AM")
         badges("days till 9april", "Friday, 24 July", "Friday, 9 April, 2027")
         badges("days since 9jul", "Thursday, 9 July", "Friday, 24 July")
-        check(clock("2026-12-25T12:00:00Z"), "hrs till christmas at 9am" to "8757 hours")
+        check(clock("2026-12-25T12:00:00Z"), "hrs till christmas at 9am" to "8,757 hours")
     }
     @Test fun ordinalsAndShortDatesAreDayFirstOnlyAfterUntil() {
         check("days until 29th of october" to "97 days", "days until the 29th of october" to "97 days", "days until 29.10" to "97 days", "days until 29.10." to "97 days",
@@ -52,7 +52,7 @@ class CalcFormsTest {
     }
     @Test fun differencesBetweenMoments() {
         check("jul 4 - today" to "345 days", "9/4 - today" to "42 days", "today - 9/4" to "-42 days", "today - 1.1.2026 + 3" to "207 days", "today - 1.1.2026 + 1 week - 1" to "210 days",
-            "2026-08-01 - 2026-07-24" to "8 days", "next monday at 9:30 - next monday at 7:00" to "2 hr 30 min", "next monday at 9:30 - next monday at 7:00 to minutes" to "150 minutes",
+            "2026-08-01 - 2026-07-24" to "8 days", "next monday at 9:30 - next monday at 7:00" to "2 hr 30 min", "next monday at 9:30 - next monday at 7:00 to minutes" to "150 min",
             "7:30 - 13:30" to "-6 hr", "may 1 to may 31" to "30 days", "may 1 through may 31" to "31 days", "from jan 1 through jan 31" to "31 days", "weeks between june 1 and june 29" to "4 weeks",
             "from 9:15 to 17:45" to "8 hr 30 min", "10pm to 2am" to "4 hr", "hours from 8am to 6pm" to "10 hours", "workdays between july 27 and august 7" to "9 workdays",
             "august 3 to august 14 in workdays" to "9 workdays", "days between monday and friday" to "-3 days")
@@ -78,11 +78,11 @@ class CalcFormsTest {
         silent("30 feb", "feb 29 2027", "25.8.27", "2026-07-24T07:30:00Z")
     }
     @Test fun recurringClocksFollowTheirBias() = check("hours till tomorrow at 7:30" to "31.2 hours", "hours since yesterday at noon" to "12.3 hours",
-        "hours till friday at midnight" to "167.7 hours", "hours since friday at midnight" to "0.3 hours", "hours since friday at noon" to "156.3 hours", "hours till jul 24 at midnight" to "8759.7 hours")
+        "hours till friday at midnight" to "167.7 hours", "hours since friday at midnight" to "0.3 hours", "hours since friday at noon" to "156.3 hours", "hours till jul 24 at midnight" to "8,759.7 hours")
     @Test fun daylightSavingKeepsCalendarDaysAndElapsedHoursApart() {
         val vienna = clock(zone = "Europe/Vienna")
         check(vienna, "2026-03-28 at 7:30 + 1 day" to "29 March at 7:30 AM", "2026-03-28 at 7:30 + 24 hours" to "29 March at 8:30 AM",
-            "2026-03-29 at 7:30 - 2026-03-28 at 7:30 to hours" to "23 hours", "2026-10-25 at 7:30 - 2026-10-24 at 7:30 to hours" to "25 hours", "2026-03-29 at 2:30 + 1 hour" to null)
+            "2026-03-29 at 7:30 - 2026-03-28 at 7:30 to hours" to "23 hr", "2026-10-25 at 7:30 - 2026-10-24 at 7:30 to hours" to "25 hr", "2026-03-29 at 2:30 + 1 hour" to null)
         check(clock("2026-03-29T00:00:00Z", "Europe/Vienna"), "2:30am vienna in london" to null)
         // 2:30 AM is skipped on 8 March in New York, and only on that day.
         val newYork = clock("2026-03-08T15:00:00Z", "America/New_York")
@@ -92,7 +92,7 @@ class CalcFormsTest {
     @Test fun aLeapDayIsFoundInTheNearestLeapYear() {
         check("days until feb 29" to "585 days", "days until 29/2" to "585 days", "days since feb 29" to "876 days", "jul 4 - today" to "345 days")
         check(clock("2028-02-29T12:00:00Z"), "days until feb 29" to "0 days", "days since feb 29" to "0 days")
-        check(clock("2028-03-01T12:00:00Z"), "days until feb 29" to "1460 days", "days since feb 29" to "1 day")
+        check(clock("2028-03-01T12:00:00Z"), "days until feb 29" to "1,460 days", "days since feb 29" to "1 day")
         silent("feb 29", "days until feb 30")
     }
     @Test fun aSingleLetterDayIsAStep() = check("today + 3d" to "27 July", "today - 1d" to "23 July", "now + 1d 2h" to "25 July at 2:18 AM", "today + 3d to iso" to "2026-07-27T00:00:00+00:00")
@@ -100,16 +100,16 @@ class CalcFormsTest {
         check("week number" to "30", "what week is it" to "30", "week number of christmas" to "52", "day of year" to "205", "day of the year for dec 31" to "365", "age 1990-05-03" to "36 years",
             "born 3 may 1990" to "36 years", "age 1990-08-03" to "35 years", "weekday on 1 january 2030" to "Tuesday", "week 44 2026" to "Sun, 25 Oct – Sat, 31 Oct, 2026", "day of the month on dec 25" to "25",
             "days left in the year" to "160 days", "days left in 2026" to "160 days", "days remaining in this month" to "7 days", "hours left in today" to "23.7 hours", "workdays left in this month" to "5 workdays",
-            "days in 2028" to "366 days", "weeks in 2026" to "52.14 weeks", "workdays in march" to "22 workdays", "days left in 2027" to "365 days", "days in february 2028" to "29 days", "days in april" to "30 days")
+            "days in 2028" to "366 days", "weeks in 2026" to "52.14285714 weeks", "workdays in march" to "22 workdays", "days left in 2027" to "365 days", "days in february 2028" to "29 days", "days in april" to "30 days")
         badges("weekday on 1 january 2030", "1 January, 2030", "Day of the week")
         badges("days left in 2026", "2026", "Remaining")
         silent("age 3 may", "age 2030-01-01", "ages ago", "age of empires", "week 54 2026", "days left in 2025", "days left")
         check(clock(locale = Locale.GERMANY), "week 1 2026" to "Mo., 29 Dez. – So., 4 Jan., 2026")
     }
     @Test fun isoAndUnixTimestamps() {
-        check("1970-01-01T01:00:00+01:00 to unix" to "0", "1970-01-01T00:00:00.125Z to unix ms" to "125", "1969-12-31T23:59:59.999Z to unix ms" to "-1", "unix 1234567890.125 to unix ms" to "1234567890125",
-            "1970-01-01T00:00:00Z + 1h to unix" to "3600", "unix 0 to date" to "1 January, 1970 at 12:00 AM", "1800000000 to date" to "15 January, 2027 at 8:00 AM", "1800000000000 to date" to "15 January, 2027 at 8:00 AM",
-            "unix 1234567890" to "13 February, 2009 at 11:31:30 PM", "2026-07-24T07:30:00+02:00 + 30min" to "24 July at 6:00 AM", "now to unix" to "1784852280", "current timestamp" to "1784852280",
+        check("1970-01-01T01:00:00+01:00 to unix" to "0", "1970-01-01T00:00:00.125Z to unix ms" to "125", "1969-12-31T23:59:59.999Z to unix ms" to "-1", "unix 1234567890.125 to unix ms" to "1,234,567,890,125",
+            "1970-01-01T00:00:00Z + 1h to unix" to "3,600", "unix 0 to date" to "1 January, 1970 at 12:00 AM", "1800000000 to date" to "15 January, 2027 at 8:00 AM", "1800000000000 to date" to "15 January, 2027 at 8:00 AM",
+            "unix 1234567890" to "13 February, 2009 at 11:31:30 PM", "2026-07-24T07:30:00+02:00 + 30min" to "24 July at 6:00 AM", "now to unix" to "1,784,852,280", "current timestamp" to "1,784,852,280",
             "now to iso" to "2026-07-24T00:18:00+00:00", "today + 3 days to iso8601" to "2026-07-27T00:00:00+00:00", "= unix -1" to "31 December, 1969 at 11:59:59 PM", "= 1000 unix ms" to "1 January, 1970 at 12:00:01 AM")
         silent("2026-02-30T00:00:00Z", "2026-07-24T24:00:00Z", "2026-07-24T00:00:00Z junk", "unix 1e30", "unix 999999999999999", "unix 7", "unix v7")
     }
@@ -157,7 +157,7 @@ class CalcFormsTest {
         // Loading either table with a bad identifier would throw here rather than on a device.
         for (place in listOf("the hague", "ho chi minh", "quito", "ukraine", "zimbabwe", "north korea", "gold coast", "port of spain")) assertNotNull(place, CalcZones.zone(place))
         val text = java.io.File("src/main/java/dev/tinycast/android/CalcZones.kt").readText()
-        val ids = Regex("(?:^ {8}|=)([A-Z][A-Za-z]+/[A-Za-z_/]+)", RegexOption.MULTILINE).findAll(text).map { it.groupValues[1] }.toList()
+        val ids = Regex("(?:^ {8}|=)([A-Z][A-Za-z]+/[A-Za-z_/-]+)", RegexOption.MULTILINE).findAll(text).map { it.groupValues[1] }.toList()
         assertTrue(ids.size > 150)
         ids.forEach { ZoneId.of(it) }
     }
@@ -185,21 +185,21 @@ class CalcFormsTest {
     @Test fun aPercentageAddsOrTakesAShareOfWhatPrecedesIt() {
         check("450 + 20%" to "540", "450 - 20%" to "360", "450 - 15%" to "382.5", "450+20%" to "540", "450 + 20 %" to "540", "= 450 + 20%" to "540", "450 + 20 percent" to "540",
             "450 + 20% - 5" to "535", "450 + 20% + 10%" to "594", "100 - 10% - 10%" to "81", "450 + 20% - 20%" to "432", "1000 - 5% - 5% + 3" to "905.5", "100 + 200 + 10%" to "330",
-            "100 + (200 + 10%)" to "320", "(100 + 200) - 10%" to "270", "450 + (20%)" to "540", "450 + (10% + 10%)" to "450.11", "(450 + 20%) * 2" to "1080", "2 * (450 + 20%)" to "1080",
+            "100 + (200 + 10%)" to "320", "(100 + 200) - 10%" to "270", "450 + (20%)" to "540", "450 + (10% + 10%)" to "450.11", "(450 + 20%) * 2" to "1,080", "2 * (450 + 20%)" to "1,080",
             "20% + 450" to "450.2", "20% - 450" to "-449.8", "20% + 20%" to "0.24", "100% - 20%" to "0.8", "0 + 20%" to "0", "450 - 100%" to "0", "450 - 150%" to "-225")
         // A percentage that is multiplied, divided, raised, negated or passed to a function is a plain number.
-        check("450 * 20%" to "90", "450 / 20%" to "2250", "20% * 450" to "90", "450 * 20% + 10%" to "99", "450 + 100 * 20%" to "470", "450 + 20% * 2" to "450.4", "450 + 20% / 2" to "450.1",
+        check("450 * 20%" to "90", "450 / 20%" to "2,250", "20% * 450" to "90", "450 * 20% + 10%" to "99", "450 + 100 * 20%" to "470", "450 + 20% * 2" to "450.4", "450 + 20% / 2" to "450.1",
             "450 + 20% ^ 2" to "450.04", "20%^2" to "0.04", "450 + -20%" to "449.8", "450 - -20%" to "450.2", "450 + +20%" to "540", "-450 + 20%" to "-540", "-(450 + 20%)" to "-540", "-20% + 450" to "449.8",
             "450 + abs(20%)" to "450.2", "sqrt(81) + 10%" to "9.9", "sqrt(100 + 21%)" to "11", "20%" to "0.2", "-20%" to "-0.2", "450 + 1/2%" to "500")
         check("450 + 20% of 200" to "490", "100 + 10% of 200 + 5" to "125", "20% of 50%" to "0.1", "10 + 5% off 200" to "170", "450 + 20% to hex" to "0x21C")
-        silent("50%%", "450 + 20%%", "(20%)%", "20% off 50%", "20% on 50%", "15% tip on 50%", "10% 3", "today + 20%", "5pm + 20%")
+        silent("50%%", "450 + 20%%", "(20%)%", "20% off 50%", "20% on 50%", "15% tip on 50%", "10% 3", "today + 20%", "5pm + 20%", "5pm + 3pm")
     }
     @Test fun aPercentageOfAQuantityKeepsItsUnit() {
         check("10kg + 20%" to "12 kg", "10kg - 20%" to "8 kg", "10kg * 3%" to "0.3 kg", "3% * 10kg" to "0.3 kg", "10kg * 0%" to "0 kg", "10kg / 25%" to "40 kg", "10kg / 200%" to "5 kg", "10kg x 20%" to "2 kg",
-            "10kg * 3% + 1kg" to "1.3 kg", "1kg + 10kg * 3%" to "1.3 kg", "10kg - 5kg * 10%" to "9.5 kg", "10kg * 3% to g" to "300 g", "19m + 47%" to "27.93 m", "10kg + 500g + 20%" to "12600 g", "10kg + 20% + 500g" to "12500 g",
-            "10kg + 20% + 10%" to "13.2 kg", "5 ft 3 in + 10%" to "5.775 ft", "5 ft 3 in * 10%" to "0.525 ft", "3% * 5 ft 3 in" to "0.1575 ft", "20 celsius + 10% to f" to "71.6 f", "90 min + 10% to timespan" to "1 hr 39 min",
+            "10kg * 3% + 1kg" to "1.3 kg", "1kg + 10kg * 3%" to "1.3 kg", "10kg - 5kg * 10%" to "9.5 kg", "10kg * 3% to g" to "300 g", "19m + 47%" to "27.93 m", "10kg + 500g + 20%" to "12,600 g", "10kg + 20% + 500g" to "12,500 g",
+            "10kg + 20% + 10%" to "13.2 kg", "5 ft 3 in + 10%" to "5.775 ft", "5 ft 3 in * 10%" to "0.525 ft", "3% * 5 ft 3 in" to "0.1575 ft", "20 celsius + 10% to f" to "71.6 °F", "90 min + 10% to timespan" to "1 hr 39 min",
             "20% of 10kg" to "2 kg", "20% of 10kg + 5kg" to "7 kg", "20% off 10kg" to "8 kg", "20% on 10 kg" to "12 kg")
-        silent("10kg / 0%", "10kg + 20%%", "10kg + 20% * 3%", "10kg + 20% * 2", "10kg + 20% to timespan", "5k + 10%", "5k + 3k", "5 ft * 10% 3 in")
+        silent("10kg / 0%", "10kg + 20%%", "10kg + 20% to timespan")
     }
     @Test fun numberBases() {
         check("255 to hex" to "0xFF", "256 as hex" to "0x100", "2*128 to hex" to "0x100", "255 to binary" to "0b11111111", "255 to octal" to "0o377", "0xff to decimal" to "255", "0b1010 to decimal" to "10", "0xff to binary" to "0b11111111",
@@ -208,17 +208,17 @@ class CalcFormsTest {
         silent("2.5 to hex", "255 to base 1", "255 to base 37", "9007199254740994 to hex", "0xffffffffffffffffffffff to decimal", "0xzz to decimal", "hello to hex")
     }
     @Test fun namedUnits() {
-        check("10 km to miles" to "6.2137119224 mi", "convert 10 kg to pounds" to "22.0462262185 lb", "250 sq ft to m2" to "23.22576 m²", "3 cubic feet to l" to "84.950539776 L", "2 nautical miles to km" to "3.704 km",
-            "100 fahrenheit to celsius" to "37.7777777778 c", "-40 fahrenheit to celsius" to "-40 c", "100 km/h to mph" to "62.1371192237 mph", "60 miles per hour in km/h" to "96.56064 km/h", "100 Mbps to MB/s" to "12.5 MB/s", "2 tb to gb" to "2000 gb",
-            "55h in workdays" to "6.875 workday", "3 workdays in hours" to "24 h", "12 months to years" to "1 yr", "180 degrees to rad" to "3.1415926536 rad", "10 gallons to liters" to "37.85411784 L", "1 atm to psi" to "14.6959487755 psi",
-            "how many feet in a mile" to "5280 ft", "how many seconds are in a day" to "86400 s", "seconds in 3 days" to "259200 s", "cm in 5 inches" to "12.7 cm")
+        check("10 km to miles" to "6.213711922 mi", "convert 10 kg to pounds" to "22.04622622 lb", "250 sq ft to m2" to "23.22576 m²", "3 cubic feet to l" to "84.95053978 L", "2 nautical miles to km" to "3.704 km",
+            "100 fahrenheit to celsius" to "37.77777778 °C", "-40 fahrenheit to celsius" to "-40 °C", "100 km/h to mph" to "62.13711922 mph", "60 miles per hour in km/h" to "96.56064 km/h", "100 Mbps to MB/s" to "12.5 MB/s", "2 tb to gb" to "2,000 GB",
+            "55h in workdays" to "6.875 workdays", "3 workdays in hours" to "24 hr", "12 months to years" to "1 yr", "180 degrees to rad" to "3.141592654 rad", "10 gallons to liters" to "37.85411784 L", "1 atm to psi" to "14.69594878 psi",
+            "how many feet in a mile" to "5,280 ft", "how many seconds are in a day" to "86,400 s", "seconds in 3 days" to "259,200 s", "cm in 5 inches" to "12.7 cm")
         badges("how many feet in a mile", "Miles", "Feet")
         silent("10 to mi", "10km to", "2 kg to miles", "xyz in a mile", "5 km", "10 nautical miles", "100 fahrenheit + 5 celsius", "5 miles to go", "1 cup of tea")
     }
     @Test fun sumsAndCompoundAmounts() {
-        check("5 ft 3 in in cm" to "160.02 cm", "5'10\" in cm" to "177.8 cm", "5 feet 3 inches" to "5.25 ft", "10kg + 500g" to "10500 g", "10kg + 500g to lb" to "23.1485375294 lb", "1hr 30min" to "1.5 h", "1h 30m + 45m" to "135 min", "2h 15m - 30m" to "105 min",
+        check("5 ft 3 in in cm" to "160.02 cm", "5'10\" in cm" to "177.8 cm", "5 feet 3 inches" to "5.25 ft", "10kg + 500g" to "10,500 g", "10kg + 500g to lb" to "23.14853753 lb", "1hr 30min" to "1.5 hr", "1h 30m + 45m" to "135 min", "2h 15m - 30m" to "105 min",
             "30 sec + 1 min" to "1.5 min", "145 mins to timespan" to "2 hr 25 min", "1h 30min + 45min as duration" to "2 hr 15 min", "90 min - 2h to timespan" to "-30 min", "1h30min to minutes" to "90 min")
-        silent("1kg + 1m", "1hr 30", "3 in 5 cm", "10 km to timespan", "5 m 6 m", "+ 5 km")
+        silent("1kg + 1m", "1hr 30", "10 km to timespan", "5 m 6 m", "+ 5 km")
     }
 
     // Searches stay searches.
@@ -232,10 +232,10 @@ class CalcFormsTest {
         silent("= hello", "= new york", "=")
     }
     @Test fun arithmeticKeepsItsAnswers() {
-        check("2 + 3 * 4" to "14", "5/2 - 1/2" to "2", "10 - 3" to "7", "10 km to mi" to "6.2137119224 mi", "10 in in cm" to "25.4 cm", "1.5 + 3" to "4.5", "pi" to "3.1415926536", "= 5 km" to "5 km", "2026-12-25" to "1989")
+        check("2 + 3 * 4" to "14", "5/2 - 1/2" to "2", "10 - 3" to "7", "10 km to mi" to "6.213711922 mi", "10 in in cm" to "25.4 cm", "1.5 + 3" to "4.5", "pi" to "3.141592654", "= 5 km" to "5 km", "2026-12-25" to "1,989")
         for (query in listOf("12x3", "= 1 cm", "sqrt(81)", "1024 mib to gib")) assertEquals(query, Calculator.evaluateSearch(query), ask(query))
         // Without a clock nothing here is read, which is also what keeps a date from being offered as the next expression.
-        for (query in listOf("today + 3 weeks", "20% of 450", "10 km to miles")) assertNull(query, Calculator.evaluateSearch(query))
+        for (query in listOf("today + 3 weeks", "5pm in tokyo", "days until christmas")) assertNull(query, Calculator.evaluateSearch(query))
     }
     @Test fun hostileInputNeverThrows() {
         val parts = listOf("now", "today", "+", "-", "to", "in", "at", "5pm", ":", "/", ".", "'", "\"", "%", "0x", "99999999999999999999", "1e999", "unix", "week", "of", "🎄", "٣", "²", "utc+99", "9.9.9999", "9999-12-31", "between", "and", ",", "=", "km", "ms", "base 99", "日本", "ago")
@@ -262,6 +262,6 @@ class CalcFormsTest {
         assertEquals("5pm london in tokyo = 1:00 AM", snapshot("5pm london in tokyo").calculation)
         for (query in listOf("5pm london in tokyo", "today + 3 weeks", "days until christmas")) assertNull(query, snapshot(query).chainQuery)
         assertEquals("= 90", snapshot("20% of 450").chainQuery)
-        assertEquals("= 6.2137119224 mi", snapshot("10 km to miles").chainQuery)
+        assertEquals("= 6.213711922 mi", snapshot("10 km to miles").chainQuery)
     }
 }
