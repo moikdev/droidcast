@@ -51,8 +51,8 @@ NO_REGULAR_PAST = {'fee', 'wee'}
 def fold(text):
     """The search key. DictionaryFile.fold must agree."""
     text = unicodedata.normalize('NFKD', text.lower().replace('’', "'"))
-    text = ''.join(c for c in text if not unicodedata.combining(c))
-    return ' '.join(re.sub('[-_]', ' ', text).split())
+    kinds = [(c, unicodedata.category(c)) for c in text]
+    return ' '.join(''.join(' ' if kind == 'Pd' or c == '_' else c for c, kind in kinds if kind not in ('Mn', 'Cf')).split())
 
 
 def varint(value):
