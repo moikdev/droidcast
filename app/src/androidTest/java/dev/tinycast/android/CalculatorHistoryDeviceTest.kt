@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.KeyEvent
 import androidx.compose.ui.test.*
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.json.JSONObject
@@ -77,6 +78,18 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         search("Calculator history"); assertEquals(4, history.entries.size)
     }
 
+    @Test fun copyingAColorSavesItFromTheCardAndFromActions() {
+        search("rgb(255, 87, 51)")
+        compose.onNodeWithTag("actions-button").performClick(); compose.waitForIdle()
+        pick("action-Copy hsl(10.6deg, 100%, 60%)")
+        assertClipboard("hsl(10.6deg, 100%, 60%)"); assertEquals(emptyList<String>(), questions())
+        compose.onNodeWithTag("actions-button").performClick(); compose.waitForIdle()
+        pick("action-Copy #FF5733")
+        assertClipboard("#FF5733"); assertEquals(listOf("rgb(255, 87, 51)"), questions())
+        search("#0f0"); compose.onNodeWithTag("result-result").performClick(); compose.waitForIdle()
+        assertEquals(listOf("#0f0", "rgb(255, 87, 51)"), questions())
+    }
+
     @Test fun tinyAnswersStayExactFromTheCalculatorToTheClipboard() {
         search("1 / 3000000000000")
         val exact = store.results().first().payload
@@ -110,7 +123,7 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         seed(*Array(40) { SavedCalculation("$it + 0", "$it", "$it", date - it) })
         open(); compose.onNodeWithTag("calc-history-search").performClick(); keyboardIs(true)
         compose.onNodeWithTag("calc-history-list").performScrollToNode(hasTestTag("calc-history-39")); compose.waitForIdle()
-        compose.runOnUiThread { ViewCompat.getWindowInsetsController(compose.activity.window.decorView)!!.hide(WindowInsetsCompat.Type.ime()) }
+        compose.runOnUiThread { WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).hide(WindowInsetsCompat.Type.ime()) }
         keyboardIs(false); compose.mainClock.advanceTimeBy(1000); compose.waitForIdle()
         compose.onNodeWithTag("calc-history-39").assertIsDisplayed()
         // Moving the selection still brings it back into view.

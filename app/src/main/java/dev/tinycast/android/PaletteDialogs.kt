@@ -211,7 +211,7 @@ internal fun ActionsMenu(store: PaletteStore, row: Command, run: (Command) -> Un
             })
             add(Action(tr(R.string.launcher_copy_calculation), "Ctrl Shift Enter", icon = "clipboard") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
         } else if (command.kind == Kind.CALC && command.icon == LeadCards.COLOR) LeadCards.colorFormats(command).forEachIndexed { index, format ->
-            add(Action(tr(R.string.launcher_copy, format), if (index == 0) "Enter" else "", icon = "clipboard") { copy(format); close() })
+            add(Action(tr(R.string.launcher_copy, format), if (index == 0) "Enter" else "", icon = "clipboard") { if (index == 0) { close(); run(command) } else { copy(format); close() } })
         } else add(Action(primaryActionTitle(command, PasteIntoApp.active(ownerView.context)), "Enter", icon = if (copies) "clipboard" else "command") { close(); run(command) })
         if (PasteIntoApp.handles(ownerView.context, command)) add(Action(primaryActionTitle(command), "Ctrl Enter", icon = "clipboard") { close(); run(PasteIntoApp.copyCommand(command)) })
         if (command.kind == Kind.SNIPPET) add(Action(tr(R.string.launcher_preview_snippet), "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })

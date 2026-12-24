@@ -120,6 +120,18 @@ class ExchangeRatesTest {
         }
         assertEquals("The rate service isn’t working right now.", run { directory.deleteRecursively(); rates(this).ask("1 usd to eur").title })
     }
+    @Test fun aResponseWithMostRatesMissingDoesNotReplaceSavedOnes() = runBlocking {
+        fun table(vararg codes: String) = codes.joinToString(",", "[", "]") { """{"date":"2026-12-22","base":"USD","quote":"$it","rate":0.9}""" }
+        respond = { table("EUR", "GBP", "CHF", "CAD") }
+        val rates = rates(this)
+        rates.ask("1 usd to eur")
+        respond = { table("CHF") }
+        val kept = rates.ask("1 usd to eur", force = true)
+        assertEquals("0.90 EUR", kept.payload)
+        assertTrue(File(directory, "rates-fiat").readText().contains("EUR"))
+        respond = { table("CHF", "CAD") }
+        assertEquals("A currency that is no longer priced says so", "No rate for USD to EUR.", rates.ask("1 usd to eur", force = true).title)
+    }
     @Test fun badRowsAreDroppedAndGoodOnesKept() {
         val today = LocalDate.of(2026, 12, 23)
         val mixed = """[null,7,{"date":"2026-12-22","base":"USD","quote":"EUR","rate":"NaN"},{"date":"2026-12-22","base":"USD","quote":"WAT","rate":1},{"date":"2026-12-22","base":"USD","quote":"GBP","rate":0.8}]"""

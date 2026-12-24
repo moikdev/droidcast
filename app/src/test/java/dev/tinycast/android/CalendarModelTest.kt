@@ -66,6 +66,25 @@ class CalendarModelTest {
         assertEquals("https://acme.webex.com/acme/j.php?MTID=m1", MeetingLink.detect(invite)?.url)
     }
 
+    @Test fun aLanguageWhoseTimesHaveANumberSignIsReadable() {
+        val text = MeetingText(ZoneId.of("UTC"), Locale("tok"), "#HH:mm", "EEE d MMM", "EEEE d MMMM")
+        val event = MeetingEvent.from(row(1_766_500_200_000, 1_766_502_000_000), ZoneId.of("UTC"))!!
+        assertTrue(text.full(event), "#14:30" in text.full(event))
+    }
+
+    @Test fun aLinkEndsWhereTheSentenceAroundItGoesOn() {
+        val url = "https://zoom.us/j/42?pwd=ab"
+        listOf("Join “$url” now", "„$url“", "‘$url’", "会議（$url）です", "参加：$url。パスコード：123", "【$url】", "$url，密码", "$url\u200B", "$url\u2060.", "\u202A$url\u202C")
+            .forEach { assertEquals(it, url, MeetingLink.detect(it)?.url) }
+        assertEquals("A room name keeps its letters", "https://meet.jit.si/Café会議", MeetingLink.detect("https://meet.jit.si/Café会議")?.url)
+    }
+
+    @Test fun aPathThatABrowserWouldRewriteIsNotOffered() {
+        listOf("https://zoom.us/j/../download", "https://zoom.us/j/42/%2E%2e/%2e./signin", "https://acme.webex.com/meet/../downloads/app", "https://meet.jit.si/./static/dialInInfo.html")
+            .forEach { assertNull(it, MeetingLink.detect(it)) }
+        assertNotNull(MeetingLink.detect("https://acme.webex.com/meet/ada..b"))
+    }
+
     @Test fun aLinkCutByTheReadingLimitIsNotOffered() {
         val link = "https://zoom.us/j/8901234567"
         fun at(end: Int) = "x".repeat(32_768 - end - 1) + " " + link + " after"

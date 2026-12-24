@@ -12,6 +12,7 @@ The keyboard passed the arrows and Enter on. Droidcast dropped them. Escape was 
 
 - **Emoji:** arrows move through the grid and Enter copies while a typed word is still underlined. One Escape clears the search.
 - **Launcher:** Enter and the keyboard's Search key open the selected result right after typing. One Escape clears the search.
+- **Calculator history:** arrows and Enter work after you type in its search. One Escape clears the search.
 - **Actions menus:** arrows and Enter work after you type a filter.
 - **Custom keywords:** Save works while the last word is underlined, and one Escape cancels.
 - **Menu keyboard button:** its icon, label and first tap follow the real keyboard after Back. This was already in place; it now has a test on the real keyboard.
@@ -30,13 +31,13 @@ At large text, Copy and Actions now stay in view after copying an emoji with a l
 ## Limits
 
 - Droidcast asks the system font only. An emoji that Android could draw through a downloaded font is still hidden.
-- Escape reaches Droidcast before the keyboard only in the launcher, Emoji, menus and custom keywords. In the note, snippet and quicklink editors, Android 8's keyboard still uses the first Escape to hide itself, so closing them takes a second one.
+- Escape reaches Droidcast before the keyboard only in the launcher, Emoji, calculator history, menus and custom keywords. On every other screen with a text field, such as the note, snippet and quicklink editors, calendar search and Settings, Android 8's keyboard still uses the first Escape to hide itself, so it takes a second one.
 - The language check relies on what the keyboard reports. A keyboard that reports no language falls back to the device language.
 - Only Android 8.0 with its stock keyboard was run. Android 8.1 to 10 use the same rule but were not tested.
 - The Japanese case is a test-driven composition, not a real Japanese keyboard.
 
 ## Not implemented
 
-- Extension lists and grids still ignore Enter while a word is composing. Android 8.0's own WebView 58 cannot run extensions ([#68](https://github.com/moikdev/droidcast/issues/68)); Droidcast says "WebView update needed" and does not start the command.
+- Extension lists and grids use the same rule, but it was not run there: Android 8.0's own WebView 58 cannot run extensions ([#68](https://github.com/moikdev/droidcast/issues/68)); Droidcast says "WebView update needed" and does not start the command.
 
 Screenshots: [`docs/screenshots/android-8-input`](screenshots/android-8-input).

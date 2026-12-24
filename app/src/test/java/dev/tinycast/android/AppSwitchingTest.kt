@@ -43,6 +43,12 @@ class AppSwitchingTest {
         assertEquals(listOf("app:a/First"), order(apps, used) { "a/Hidden" }.map { it.id })
     }
 
+    @Test fun aWorkCopyIsNeverTheAppOfThisProfile() {
+        // Sorted by title, "Work YouTube" comes before "YouTube".
+        val apps = listOf(app("a/M:u10", "Work YouTube"), app("a/M", "YouTube"))
+        assertEquals(listOf("YouTube"), apps.ofThisProfile().map { it.title })
+    }
+
     @Test fun viewKeepsItsOrderUntilSearched() {
         val view = AppView("Recently used", listOf(app("z/M", "Zoo"), app("c/M", "Clock")), "")
         assertEquals(listOf("Zoo", "Clock"), view.results(" ").map { it.title })
@@ -71,6 +77,7 @@ class AppSwitchingTest {
         assertEquals(listOf("app-pair:a/M|c/M", "app-pair:a/M|b/M"), pairs.map { it.id })
         assertEquals("Used just now", pairs[0].rowNote)
         assertEquals("c/M", pairs[0].payload)
-        assertTrue(pairs.all { it.isTransient && it.alias.isEmpty() })
+        assertTrue(pairs.all { it.isTransient })
+        assertEquals("An alias finds the app here too", 2, AppView("", pairs, "").results("x").size)
     }
 }

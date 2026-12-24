@@ -78,7 +78,10 @@ internal class CalendarActions(private val activity: MainActivity) {
         return true
     }
 
-    private fun show(dialog: String) { activity.store.focusEpoch++; activity.store.dialog = dialog }
+    private fun show(dialog: String) {
+        if (activity.store.dialog?.startsWith("calendar") != true) calendar.startSearch()
+        activity.store.focusEpoch++; activity.store.dialog = dialog
+    }
 
     private fun perform(action: String, id: String) {
         val event = calendar.event(id) ?: run { activity.store.message = tr(R.string.commands_this_event_is_no_longer_available); return }
@@ -95,7 +98,8 @@ internal class CalendarActions(private val activity: MainActivity) {
 
     private fun join(event: MeetingEvent) {
         val link = event.link ?: return
-        activity.open(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)).addCategory(Intent.CATEGORY_BROWSABLE), tr(R.string.commands_no_app_can_open_this_meeting_link))
+        // A phone keyboard can write "Https://", which no app's filter matches.
+        activity.open(Intent(Intent.ACTION_VIEW, Uri.parse(link.url).normalizeScheme()).addCategory(Intent.CATEGORY_BROWSABLE), tr(R.string.commands_no_app_can_open_this_meeting_link))
     }
 
     private fun joinNext() {

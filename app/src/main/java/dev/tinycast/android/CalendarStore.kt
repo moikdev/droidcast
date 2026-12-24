@@ -112,6 +112,10 @@ internal class CalendarStore(private val app: Context, private val scope: Corout
     /** The event whose details are open, and whether Back returns to the schedule. */
     var shown by mutableStateOf<String?>(null)
     var fromSchedule = false
+    /** The schedule's search and highlight, kept here so that Back from an event returns to them. */
+    var query by mutableStateOf("")
+    var selected by mutableIntStateOf(0)
+    fun startSearch() { query = ""; selected = 0 }
 
     val events by derivedStateOf {
         val off = calendars.filterNot(::isOn).map { it.id }.toSet()

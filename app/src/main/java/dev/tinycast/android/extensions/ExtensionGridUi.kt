@@ -33,6 +33,7 @@ import dev.tinycast.android.PaletteScrollHistory
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.paletteHeaderSurface
 import dev.tinycast.android.paletteFocusBookmark
+import dev.tinycast.android.isConverting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
 import org.json.JSONArray
@@ -93,6 +94,7 @@ internal fun NativeExtensionGrid(
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     LaunchedEffect(windowFocused) { if (!windowFocused) claims.clear() }
+    val view = LocalView.current
     val remoteQuery = props.opt("searchText") as? String
     val remoteSelection = props.opt("selectedItemId") as? String
     SideEffect {
@@ -186,7 +188,7 @@ internal fun NativeExtensionGrid(
                 if (event.action == KeyEvent.ACTION_UP) claims.remove(id)
                 return true
             }
-            if (event.action != KeyEvent.ACTION_DOWN || menu.open || state.dropdown.open || !(searchFocused || gridFocused) || state.search.composition != null) return false
+            if (event.action != KeyEvent.ACTION_DOWN || menu.open || state.dropdown.open || !(searchFocused || gridFocused) || state.search.isConverting(view)) return false
             val plain = !event.isCtrlPressed && !event.isMetaPressed && !event.isAltPressed && !event.isShiftPressed
             val ctrl = (event.isCtrlPressed xor event.isMetaPressed) && !event.isAltPressed && !event.isShiftPressed
             if (ctrl && event.keyCode == KeyEvent.KEYCODE_L) { editingQuery = true; focus.requestFocus(); claims[id] = event.downTime; return true }
@@ -235,7 +237,7 @@ internal fun NativeExtensionGrid(
                     if (changed) { state.echo.sent(next.text); state.selectLocally(null); dispatch(rootProvider()?.handle("onSearchTextChange"), JSONArray().put(next.text)) }
                 }, singleLine = true, textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), cursorBrush = SolidColor(PaletteTheme.accent),
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = !wide || keyboardRequested),
-                    keyboardActions = KeyboardActions(onSearch = { if (state.search.composition == null) action(currentActionScope().primary) }),
+                    keyboardActions = KeyboardActions(onSearch = { if (!state.search.isConverting(view)) action(currentActionScope().primary) }),
                     modifier = Modifier.weight(1f).heightIn(min=48.dp).paletteFocusBookmark(focus).onFocusChanged { searchFocused = it.isFocused }.testTag("extension-search"),
                     decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp), contentAlignment = Alignment.CenterStart) { if (state.search.text.isEmpty()) Text(props.optString("searchBarPlaceholder", "Search extension…"), color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
                 if (wide) IconButton(onClick = { keyboardRequested = true; focus.requestFocus(); keyboard?.show() }, modifier = Modifier.size(48.dp).semantics { contentDescription = "Show on-screen keyboard" }.testTag("extension-grid-keyboard")) { Glyph("keyboard", PaletteTheme.secondary, 16) }

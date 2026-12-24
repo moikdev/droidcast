@@ -106,6 +106,16 @@ class TypedCommandDeviceTest {
         type("search", "emoji"); compose.onNodeWithTag("search").performImeAction(); compose.waitForIdle()
         assertEquals("emoji", store.dialog)
     }
+    @Test fun typedDictionaryWordIsNavigatedAndCopied() {
+        compose.runOnUiThread { compose.activity.execute(Command("define", "Define word", "")) }
+        compose.waitForIdle(); type("dictionary-search", "happy")
+        compose.waitUntil(10000) { store.dictionary.result?.term == "happy" }
+        val senses = (store.dictionary.result as DictionaryResult.Found).entries.single().parts.single().second
+        key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_ENTER)
+        assertEquals(senses[1].definition, copied())
+        key(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON)
+        assertTrue(copied(), copied().startsWith("happy\nadjective\n"))
+    }
     @Test fun oneEscapeClearsATypedCommand() {
         type("search", "note"); key(KeyEvent.KEYCODE_ESCAPE)
         assertEquals("", store.query)
@@ -119,6 +129,23 @@ class TypedCommandDeviceTest {
         key(KeyEvent.KEYCODE_ENTER)
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
         assertEquals(second, copied())
+    }
+    @Test fun typedHistorySearchIsNavigatedCopiedAndClearedAtOnce() {
+        val saved = compose.activity.getSharedPreferences("palette", Context.MODE_PRIVATE)
+        val before = saved.getString(CalculatorHistory.ITEMS, null)
+        try {
+            saved.edit().putString(CalculatorHistory.ITEMS, CalculationRules.encode(listOf(SavedCalculation("5 cm to mm", "50 mm", "50", 2),
+                SavedCalculation("3 cm to mm", "30 mm", "30", 1))).toString()).commit()
+            compose.runOnUiThread { store.dialog = "calculator-history" }
+            compose.onNodeWithTag("calc-history-search").performClick()
+            type("calc-history-search", "cm")
+            key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(1, store.calculatorHistory.selected)
+            key(KeyEvent.KEYCODE_ENTER); assertEquals("30", copied())
+            assertEquals("cm", store.calculatorHistory.query)
+            key(KeyEvent.KEYCODE_ESCAPE)
+            assertEquals("", store.calculatorHistory.query); assertEquals("calculator-history", store.dialog)
+            key(KeyEvent.KEYCODE_ESCAPE); assertNull(store.dialog)
+        } finally { saved.edit().putString(CalculatorHistory.ITEMS, before).commit() }
     }
     @Test fun typedKeywordsCanBeSavedWithoutLeavingTheWord() {
         openEmoji()

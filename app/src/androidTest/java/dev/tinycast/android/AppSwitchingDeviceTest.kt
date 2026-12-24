@@ -118,6 +118,12 @@ class AppSwitchingDeviceTest {
         compose.onNodeWithText("Recently used").assertIsDisplayed()
         search("clo")
         assertEquals("app:$clock", store.results().first().id)
+        try {
+            compose.runOnUiThread { store.setAlias("app:$clock", "zzwatch") }
+            run(store.command(AppActions.RECENT)!!); compose.waitForIdle()
+            search("zzwatch")
+            compose.waitUntil(10_000) { store.results().map { it.id } == listOf("app:$clock") }
+        } finally { compose.runOnUiThread { store.setAlias("app:$clock", "") } }
         usageAccess("ignore")
         run(store.command(AppActions.RECENT)!!)
         compose.onNodeWithText("Usage access is off").assertIsDisplayed()
@@ -170,7 +176,9 @@ class AppSwitchingDeviceTest {
             shell("cmd role add-role-holder $role $palettePackage")
             val launcher = compose.activity.getSystemService(android.content.pm.LauncherApps::class.java)
             compose.waitUntil(15_000) { launcher.hasShortcutHostPermission() }
-            run(entry.copy(id = "app-shortcuts"))
+            // Coming back from Android's page continues to what was asked for.
+            compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+            compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
             compose.waitUntil(10_000) { store.shownAppView != null }
             val shortcut = store.results().first()
             assertEquals("App shortcut", shortcut.rowNote)
@@ -181,6 +189,45 @@ class AppSwitchingDeviceTest {
                 InstrumentationRegistry.getInstrumentation().targetContext).all.keys.any { it.startsWith(AppActions.SHORTCUT) })
         } finally {
             if (before.isNotEmpty()) shell("cmd role add-role-holder $role $before") else shell("cmd role remove-role-holder $role $palettePackage")
+        }
+    }
+
+    @Test fun aWorkProfileCopyIsNeverTakenForTheAppOfThisProfile() {
+        val role = "android.app.role.ASSISTANT"
+        val before = shell("cmd role get-role-holders $role")
+        val name = contacts.substringBefore('/')
+        val user = Regex("id (\\d+)").find(shell("pm create-user --profileOf 0 --managed Work"))!!.groupValues[1]
+        try {
+            shell("am start-user -w $user")
+            shell("cmd package install-existing --user $user $name")
+            compose.waitUntil(60_000) { store.apps.count { it.keywords == name } == 2 }
+            val work = store.apps.single { it.keywords == name && it.rowNote != null }
+            // Checked together, so that one failure does not hide the others.
+            val wrong = mutableListOf<String>()
+            if (android.os.Build.VERSION.SDK_INT >= 28 && PinnedCommands.icon(compose.activity, work).type != android.graphics.drawable.Icon.TYPE_BITMAP)
+                wrong += "the home screen shortcut has no app icon"
+
+            compose.runOnUiThread { editCustomCommand(store, null) }
+            compose.onNodeWithTag("custom-action-APP").performScrollTo().performClick()
+            compose.onNodeWithTag("custom-target").performScrollTo().performClick()
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("custom-target-search").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("custom-target-search").performTextReplacement(name)
+            compose.waitForIdle()
+            compose.onNodeWithTag("custom-target-0").assertExists()
+            // A custom command cannot open an app in another profile.
+            if (compose.onAllNodesWithTag("custom-target-1").fetchSemanticsNodes().isNotEmpty()) wrong += "a custom command offers the work copy"
+
+            shell("cmd role add-role-holder $role $palettePackage")
+            compose.waitUntil(15_000) { compose.activity.getSystemService(android.content.pm.LauncherApps::class.java).hasShortcutHostPermission() }
+            shell("am stop-user -w -f $user")
+            compose.runOnUiThread { store.reset() }
+            run(work.copy(id = "app-shortcuts"))
+            compose.waitUntil(10_000) { store.message != null || store.shownAppView != null }
+            if (store.message != "Turn on or unlock this profile first.") wrong += "a stopped profile is answered with: ${store.message ?: store.shownAppView?.empty}"
+            assertEquals(emptyList<String>(), wrong)
+        } finally {
+            if (before.isNotEmpty()) shell("cmd role add-role-holder $role $before") else shell("cmd role remove-role-holder $role $palettePackage")
+            shell("pm remove-user $user")
         }
     }
 

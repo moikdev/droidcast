@@ -245,7 +245,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> { store.selected=(store.selected+1).coerceAtMost((currentResults.size-1).coerceAtLeast(0)); true }
                 event.keyCode == KeyEvent.KEYCODE_DPAD_UP -> { store.selected=(store.selected-1).coerceAtLeast(0); true }
                 ctrl && event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) && currentSelected != null && PasteIntoApp.handles(view.context, currentSelected) -> {
-                    if (searchValue.composition == null) run(PasteIntoApp.copyCommand(currentSelected)); true
+                    if (!searchValue.isConverting(view)) run(PasteIntoApp.copyCommand(currentSelected)); true
                 }
                 event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) -> { activateCurrent(); true }
                 else -> false
@@ -460,7 +460,9 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
 /** What a screen reader says for the card. "Expression" and "Result" under the two sides add nothing to hear. */
 internal fun spokenCalculation(command:Command):String {
     val (source,target)=command.badges ?: ("Expression" to "Result")
-    val asked=listOfNotNull(command.subtitle,source.takeIf { it!="Expression" }).joinToString()
+    // `speed of light` has its own name for a label, which would be read twice.
+    val named=source=="Expression" || source.equals(command.subtitle.removePrefix("=").trim(),ignoreCase=true)
+    val asked=listOfNotNull(command.subtitle,source.takeIf { !named }).joinToString()
     val answer=listOfNotNull(command.title,target.takeIf { it!="Result" && it!=source }).joinToString()
     return tr(R.string.launcher_result, asked, answer)
 }
