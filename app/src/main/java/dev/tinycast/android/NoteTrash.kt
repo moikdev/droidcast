@@ -81,13 +81,18 @@ internal class NoteTrash(private val folder: File, private val clock: () -> Long
             val title = note?.let(NoteTitles::display)
             // An unnamed note is already listed by its first line.
             val lines = note?.body?.take(EXCERPT * 4).orEmpty().lineSequence().map(String::trim).filter(String::isNotEmpty).drop(if (note != null && NoteTitles.isUnnamed(note.title)) 1 else 0)
-            Row(name, title, lines.joinToString(" ").let { if (it.length > EXCERPT) it.take(EXCERPT) + "…" else it }, time(name))
+            Row(name, title, lines.joinToString(" ").let { if (it.length > EXCERPT) it.take(EXCERPT).dropLastWhile(Char::isHighSurrogate) + "…" else it }, time(name))
         }
     }
     @Synchronized fun erase(file: String): Boolean = File(folder, file).let { it.delete() || !it.exists() }
     /** Erases what is older than [DAYS], and what an interrupted write left. */
     @Synchronized fun purge() {
-        for (file in folder.list().orEmpty()) if (file.endsWith(PART) || time(file) <= clock() - DAYS * DateUtils.DAY_IN_MILLIS) File(folder, file).delete()
+        val now = clock()
+        for (file in folder.list().orEmpty()) {
+            if (file.endsWith(PART) || time(file) <= now - DAYS * DateUtils.DAY_IN_MILLIS) File(folder, file).delete()
+            // The clock was ahead when this was deleted. Its days count from now, or it would stay longer.
+            else if (time(file) > now) File(folder, file).renameTo(File(folder, "$now-${file.substringAfter('-')}"))
+        }
     }
     @Synchronized private fun names() = folder.list().orEmpty().filterNot { it.endsWith(PART) }
     private fun time(file: String) = file.substringBefore('-').toLongOrNull() ?: 0
@@ -138,20 +143,23 @@ internal class DeletedNotes(private val store: PaletteStore) {
     fun restore(file: String) = act {
         val entry = disk { trash.read(file) }
         if (entry == null) { read(); if (rows?.any { it.file == file } == true) store.message = tr(R.string.files_this_note_cant_be_read_so_it_cant_be); return@act }
-        val there = store.notes.firstOrNull { it.id == entry.note.id }
+        val there = saved(entry.note.id)
         var noAlias = false; var noShortcut = false
         // It can be back already, from a backup or a window that still had it open.
         if (there == null || there.title != entry.note.title || there.body != entry.note.body) {
             if (store.notes.size >= NoteRules.MAX_COUNT) { store.message = tr(R.string.files_delete_a_note_first_droidcast_keeps_up_to, Languages.number(NoteRules.MAX_COUNT)); return@act }
             val note = if (there == null) entry.note else entry.note.copy(id = "notes:${UUID.randomUUID()}")
-            store.addNotes(listOf(note))
+            // A text that was too long to save comes back as it was: unsaved, and kept as a draft. Saved, it would make every backup unreadable.
+            val fits = if (note.body.length > NoteRules.MAX_BODY) note.body.take(NoteRules.MAX_BODY).dropLastWhile(Char::isHighSurrogate) else note.body
+            store.addNotes(listOf(note.copy(body = fits)))
+            if (fits != note.body) store.noteDrafts.open(note.id).body = note.body
             if (there == null) {
                 if (entry.pinned && note.id !in store.pins) store.togglePin(note.id)
                 if (entry.alias.isNotEmpty()) runCatching { store.setAlias(note.id, entry.alias) }.onFailure { noAlias = true }
                 entry.shortcut?.let { chord -> runCatching { store.setShortcut(note.id, chord) }.onFailure { noShortcut = true } }
             }
         }
-        val stored = disk { try { store.getApplication<android.app.Application>().getSharedPreferences("palette", Context.MODE_PRIVATE).edit().commit() } catch (_: RuntimeException) { false } }
+        val stored = disk { listOf("palette", "note-drafts").all { name -> try { store.getApplication<android.app.Application>().getSharedPreferences(name, Context.MODE_PRIVATE).edit().commit() } catch (_: RuntimeException) { false } } }
         if (stored) disk { trash.erase(file) }
         read()
         store.message = when {
