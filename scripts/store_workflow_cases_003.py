@@ -146,9 +146,17 @@ def youtube_quick(screen, extension, command, name):
 
 def youtube_opened(screen):
     """Android gives the address to the YouTube app when it is installed."""
-    limit = time.monotonic() + 40
+    limit = time.monotonic() + 60
     while time.monotonic() < limit:
-        nodes = screen.nodes()
+        try:
+            nodes = screen.nodes()
+        except WorkflowError:
+            # Playing previews keep the results moving. The app's search field opens a still page with the same words.
+            check('com.google.android.youtube' in screen.shell('dumpsys window | grep mCurrentFocus'), 'another app keeps moving')
+            scale = int(screen.shell('wm density').split()[-1]) / 160
+            screen.shell(f'input tap {int(100 * scale)} {int(48 * scale)}')
+            time.sleep(2)
+            continue
         answer(screen, nodes, 'Don’t allow')  # Its question about notifications covers the page.
         if any(node.get('package') == 'com.google.android.youtube' and node.get('text') == 'tokyo tower' or
                'youtube.com/results?search_query=tokyo' in node.get('text', '') for node in nodes):

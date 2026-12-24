@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,6 +43,18 @@ class StoreWorkflowsTest(unittest.TestCase):
         self.assertTrue(match({'content-desc': 'Count. Word Count. Alias c'}))
         self.assertFalse(match({'content-desc': 'Count. Word Counter'}))
         self.assertFalse(match({'text': 'Count'}))
+
+    def test_a_screen_that_keeps_moving_is_not_read_from_an_earlier_dump(self):
+        class Moving(driver.Screen):
+            saved = b'<hierarchy><node text="earlier"/></hierarchy>'
+
+            def adb(self, *values):
+                if 'rm -f /sdcard/ui.xml' in values[-1]:
+                    self.saved = b''
+                return self.saved if 'cat' in values else b''
+
+        with mock.patch.object(driver.time, 'sleep'), self.assertRaises(driver.WorkflowError):
+            Moving('adb', 'serial', Path()).nodes()
 
     def test_archive_files_are_listed_from_the_package_folder(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -53,7 +53,8 @@ class Screen:
 
     def nodes(self):
         for _ in range(5):
-            self.shell('uiautomator dump /sdcard/ui.xml >/dev/null 2>&1')
+            # A screen that keeps moving gives no new dump, and the last one shows an earlier screen.
+            self.shell('rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1')
             value = self.adb('exec-out', 'cat', '/sdcard/ui.xml').decode(errors='replace')
             if '</hierarchy>' in value:
                 # The device writes an attribute that contains " in single quotes.
