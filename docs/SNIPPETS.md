@@ -4,7 +4,7 @@ Reusable text with the changing parts filled in when you use it. Tracked in [#9]
 
 - **Create a snippet** opens the editor. Give it a name, the text, and an optional keyword such as `!sig`. **Insert placeholder…** adds a token at the cursor.
 - Search by name, text or any part of the keyword, or run **Search snippets** to browse only snippets. An exact keyword ranks first.
-- A snippet that needs nothing from you is copied at once. One with required arguments, which are marked **Required**, or `{selection}` opens its fields with a live preview, then **Copy snippet** (or Ctrl+Enter) copies exactly the text shown.
+- A snippet that needs nothing from you is copied at once. One with required arguments, which are marked **Required**, or `{selection}` opens its fields with a live preview, then **Copy snippet** (or Ctrl+Enter) copies exactly the text shown. The same screen opens when `{clipboard}` has no text to give, and says so.
 - With [Paste into apps](PASTE-INTO-APP.md) turned on, Enter pastes the snippet into the app behind Droidcast instead, and Ctrl+Enter in the list copies it.
 - Actions adds **Preview snippet**, **Copy template**, edit, pin, alias, keyboard shortcut and delete.
 
@@ -41,7 +41,7 @@ References expand five levels deep. A reference that would repeat an open snippe
 
 ## Verified on Android
 
-Real captures from `Tinycast_Tablet_API_36_E`, a clone of the documented API 36 tablet emulator, on the debug build of `540b3ad`. Phone captures use the same emulator at 1080×2340 and 420 dpi; the 200% text ones use the `_C` clone. The placeholder menu, which has not changed since, was captured on build `2b66fe8`. The filled tablet form, the copied notice and the snippet that asks for too many values are the debug build of `8476f4c` on the `_B` clone. The oversize and too-many-values examples were seeded into app storage, because typing them by hand is impractical.
+Real captures from `Tinycast_Tablet_API_36_E`, a clone of the documented API 36 tablet emulator, on the debug build of `540b3ad`. Phone captures use the same emulator at 1080×2340 and 420 dpi; the 200% text ones use the `_C` clone. The filled tablet form, the copied notice and the snippet that asks for too many values are the debug build of `8476f4c` on the `_B` clone. The oversize and too-many-values examples were seeded into app storage, because typing them by hand is impractical.
 
 | Choose | Fill in | Copied |
 | --- | --- | --- |
