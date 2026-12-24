@@ -56,7 +56,7 @@ The test fails if any of these 141 changes:
 | Cases | Difference | Why |
 | --- | --- | --- |
 | 84 | `10k`, `5ft`, `today` and `10 +` answer only after `=`; the answer is then the same | A plain number, amount or date is more often a search |
-| 25 | The card shows the question as typed, with `×`; Tinycast rewrites `10kg` as `10 kg` | Droidcast's Copy Calculation copies what was typed |
+| 25 | The card shows the question as typed, with `×`; Tinycast rewrites `10kg` as `10 kg`. Eight of these, such as `1m` and `10kg +`, are searches until they begin with `=` | Droidcast's Copy Calculation copies what was typed |
 | 24 | `= 24px` stays `24px`; Tinycast converts it to `1.5 rem` | An answer put back in the search bar must not change |
 | 2 | `pi` and `e` answer by themselves | Droidcast already did this |
 | 2 | `time in tokyo - 2` has no `(tomorrow)` when it is still today there | Droidcast counts from today, Tinycast from the day the shift lands on |
