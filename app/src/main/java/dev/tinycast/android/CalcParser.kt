@@ -31,6 +31,8 @@ internal object CalcMath {
     fun takesList(name: String?) = name in lists
     fun function(name: String?) = single[name]
     fun isFunction(name: String?) = name in single || name in lists
+    /** `sec(0)` and `min(3, 5)` are functions, `5 sec` and `5 min` units. */
+    fun isCall(tokens: CalcTokens, at: Int) = isFunction(tokens.getOrNull(at).name) && tokens.getOrNull(at + 1) == sign(CalcOp.OPEN)
     /** Whether the numbers of a list may be written without spaces, as in `max(5,100)`. Nobody rounds to 234 places. */
     fun takesNumbers(name: String?) = name in lists && name != "round"
 
@@ -250,7 +252,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
         var value = prefix() ?: return null
         while (true) {
             val op = op()
-            val unit = CalcUnits.byName[name()]
+            val unit = if (CalcMath.isCall(tokens, at)) null else CalcUnits.byName[name()]
             when {
                 unit != null -> {
                     if (!value.isNumber) return value
@@ -333,9 +335,20 @@ internal class CalcParser(private val tokens: CalcTokens) {
         if (depth >= DEPTH) return null
         depth++
         try {
-            if (op() == CalcOp.OPEN) return operand()?.takeIf { !it.isTruth }?.let(::cancelled)
+            if (op() == CalcOp.OPEN) {
+                // `sqrt(16) m` is four meters: what is written after the brackets is not in them. Only the angle of `sin(30) deg` is.
+                val value = grouped()?.takeIf { !it.isTruth }?.let(::cancelled) ?: return null
+                val unit = CalcUnits.byName[name()]?.takeIf { angle && value.isNumber && it.kind == UnitKind.ANGLE } ?: return value
+                at++
+                units++
+                return value.copy(unit = unit)
+            }
             var value = cancelled(sum(POWER)?.takeIf { !it.isTruth } ?: return null)
-            while (name() in CalcMath.constants) value = CalcValue(value.plain * (sum(POWER) ?: return null).plain, value.unit)
+            while (name() in CalcMath.constants) {
+                val constant = sum(POWER) ?: return null
+                if (value.unit != null && constant.unit != null) return null
+                value = CalcValue(value.plain * constant.plain, value.unit ?: constant.unit)
+            }
             if (angle && op() == CalcOp.DIVIDE && name(at - 1) in circles) {
                 at++
                 value = CalcValue(value.plain / ((sum(POWER) ?: return null).takeIf { it.isNumber && it.amount != 0.0 } ?: return null).amount, value.unit)
