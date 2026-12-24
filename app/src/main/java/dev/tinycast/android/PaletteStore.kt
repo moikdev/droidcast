@@ -72,6 +72,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     var focusEpoch by mutableIntStateOf(0)
     /** The window this palette opened over, kept until the palette leaves the screen. See [PasteIntoApp]. */
     internal var pasteTarget: Int? = null
+    var closing = false
     var extensionReturnTo: String? = null
     var extensionSetupFromRun = false
     internal var textReview by mutableStateOf<TextReviewFlow?>(null)
@@ -573,8 +574,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
     private fun read(key: String): List<SavedItem> = runCatching {
-        val array = JSONArray(prefs.getString(key, "[]"))
+        val raw = prefs.getString(key, "[]")!!
+        parsedCollections[key]?.takeIf { it.first == raw }?.let { return it.second }
+        val array = JSONArray(raw)
         (0 until array.length()).map { array.getJSONObject(it).let { o -> SavedItem(o.getString("id"), o.getString("title"), o.getString("body"), o.optString("alias")) } }
+            .also { parsedCollections[key] = raw to it }
     }.getOrDefault(emptyList())
     private fun write(key: String, items: List<SavedItem>) {
         if (key == "files") RecentDocumentGrants.referencesChanged()
@@ -590,4 +594,10 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
 
     private fun readMap(key: String): Map<String, Int> = runCatching { val o = JSONObject(prefs.getString(key, "{}")!!); o.keys().asSequence().associateWith { o.getInt(it) } }.getOrDefault(emptyMap())
     private fun readAliases(): Map<String, String> = PalettePreferences.decodeAliases(prefs.all["aliases"] as? String)
+
+    private companion object {
+        // The palette and Settings each create a store on the main thread. An unchanged
+        // collection is parsed once per process, not again while Settings is opening.
+        val parsedCollections = java.util.concurrent.ConcurrentHashMap<String, Pair<String, List<SavedItem>>>()
+    }
 }

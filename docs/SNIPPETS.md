@@ -61,6 +61,4 @@ A notice about the last command closes when another one opens. Before, “Snippe
 | --- | --- |
 | ![Notice over the form](screenshots/snippets/notice-before.png) | ![Form with no notice](screenshots/snippets/notice-after.png) |
 
-Known gap shared by every form: with the keyboard open, Back leaves the form instead of only hiding the keyboard ([#165](https://github.com/moikdev/droidcast/issues/165)).
-
 Snippets stay on the device and are included in [backups](BACKUP.md) when you select them.
