@@ -7,7 +7,7 @@ let cases = 0;
 function test(name, body) { body(); cases++; process.stdout.write(`PASS ${name}\n`); }
 function fixture(more = {}) {
   const Form = props => props;
-  for (const kind of ['TextField', 'PasswordField', 'DatePicker', 'Checkbox']) Form[kind] = props => props;
+  for (const kind of ['TextField', 'PasswordField', 'DatePicker', 'Checkbox', 'Dropdown', 'TagPicker', 'FilePicker']) Form[kind] = props => props;
   const refs = {}, react = {field: '', useReducer: () => [0, () => {}], cloneElement: (element, props) => ({...element, props: {...element.props, ...props}}), useRef: value => refs[react.field] ||= {current: value}};
   const calls = [], context = vm.createContext({window: {setTimeout, clearTimeout, setInterval, clearInterval}, AndroidHost: {focusField: id => calls.push(id)}});
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../../main/assets/android-runtime.js'), 'utf8'), context);
@@ -45,6 +45,17 @@ test('fields that do not ask or that the extension controls keep their own value
   delete f.refs.drafted; assert.equal(drafted(), 'own');
   start(f, {draftValues: {secret: 'x', held: 'draft'}}); delete f.refs.held;
   assert.equal(f.render('PasswordField', {id: 'secret'}).defaultValue, undefined); assert.equal(f.render('TextField', {id: 'held', value: ''}).defaultValue, undefined);
+});
+test('a value kept for another kind of field, as before an update of the extension, is ignored', () => {
+  const kept = {text: 'x', list: ['a'], on: true, day: {$date: '2027-01-09T00:00:00.001Z'}, none: null};
+  const suits = {TextField: ['text'], Dropdown: ['text'], Checkbox: ['on'], DatePicker: ['day', 'none'], TagPicker: ['list'], FilePicker: ['list']};
+  for (const [kind, names] of Object.entries(suits)) for (const from of ['draft', 'stored']) {
+    const f = fixture(); if (from === 'draft') start(f, {draftValues: kept}); else f.context.__androidFormStored(JSON.stringify(kept));
+    const filled = Object.keys(kept).filter(id => f.render(kind, {id, storeValue: true, defaultValue: 'own'}).defaultValue !== 'own');
+    assert.deepEqual(filled, names, `${kind} from ${from}`);
+  }
+  const both = fixture(); both.context.__androidFormStored('{"on":false}'); start(both, {draftValues: {on: 'yes'}});
+  assert.equal(both.render('Checkbox', {id: 'on', storeValue: true, defaultValue: true}).defaultValue, false);
 });
 test('focus() reaches Android and other commands do not', () => {
   const f = fixture(); f.context.__tinycastHost.fieldCommand('focus', 'name'); f.context.__tinycastHost.fieldCommand('other', 'name'); assert.deepEqual(f.calls, ['name']);
