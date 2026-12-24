@@ -54,7 +54,8 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     when (dialog) {
         "updates" -> UpdatesPalette(store.updates, close)
-        "note", "link", "clip" -> Editor(store, dialog, close)
+        "note", "link", "clip", "snippet" -> Editor(store, dialog, close)
+        "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, copy, close) }
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
             Text("IN DROIDCAST", color = ink, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 8.dp))
             listOf("Focus search" to "Ctrl + L", "Open actions" to "Ctrl + K", "Navigate results" to "↑ / ↓", "Run selected command" to "Enter", "Pin / unpin selected" to "Ctrl + D", "Create a note" to "Ctrl + N", "Switch category" to "Ctrl + 1…8", "Save an editor" to "Ctrl + S / Ctrl + Enter", "Clear, go back, dismiss" to "Esc").forEach { ShortcutRow(it.first, it.second) }
@@ -130,10 +131,11 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
     var title by draft::title
     var body by draft::body
     var alias by draft::alias
+    val snippetText = remember(draft) { SnippetText(draft.body) }
     var error by remember(draft) { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
     var fieldReady by remember { mutableStateOf(false) }
-    val type = when (kind) { "note" -> "note"; "link" -> "quicklink"; else -> "clip" }
+    val type = when (kind) { "note" -> "note"; "link" -> "quicklink"; "snippet" -> "snippet"; else -> "clip" }
     val savedMessage = "${type.replaceFirstChar { it.uppercase() }} saved"
     fun save() {
         runCatching { store.saveEditor(draft) }
@@ -143,7 +145,7 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
                 error = it.message ?: "Could not save"
             }
     }
-    Shell(if (old?.id.isNullOrEmpty()) "Create a $type" else "Edit $type", when (kind) { "note" -> "A place for the thought you don't want to lose."; "link" -> "Your favorite destination, one command away."; else -> "Keep useful text close. Stored only on this device." }, close,
+    Shell(if (old?.id.isNullOrEmpty()) "Create a $type" else "Edit $type", when (kind) { "note" -> "A place for the thought you don't want to lose."; "link" -> "Your favorite destination, one command away."; "snippet" -> "Text you reuse, with the parts that change filled in for you."; else -> "Keep useful text close. Stored only on this device." }, close,
         Modifier.onPreviewKeyEvent {
             if (it.type == KeyEventType.KeyDown && (it.isCtrlPressed xor it.isMetaPressed) && !it.isAltPressed && !it.isShiftPressed && (it.key == Key.S || it.key == Key.Enter)) { save(); true } else false
         }, footer = {
@@ -153,7 +155,8 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
                         modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    if(LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f) Text("Ctrl + S", color=muted,fontSize=11.sp)
+                    if(kind == "snippet") SnippetInsertButton(snippetText) { body = it; error = null }
+                    else if(LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f) Text("Ctrl + S", color=muted,fontSize=11.sp)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = close,modifier=Modifier.heightIn(min=48.dp).testTag("cancel-editor")) { Text("Cancel", color = muted) }
                     Spacer(Modifier.width(8.dp))
@@ -168,6 +171,10 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
             Field("URL", body, { body = it; error = null }, "https://example.com/search?q={query}", "editor-body", autoCorrect = false)
             Text("Add {query} for a search command. Use an alias like g, then type g android tablets in the palette.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
             Spacer(Modifier.height(16.dp)); Field("Alias (optional)", alias, { alias = it; error = null }, "e.g. g", "editor-alias", autoCorrect = false)
+        } else if (kind == "snippet") {
+            SnippetBodyField(snippetText) { body = it; error = null }
+            Spacer(Modifier.height(16.dp)); Field("Keyword (optional)", alias, { alias = it; error = null }, "e.g. !sig", "editor-alias", autoCorrect = false)
+            Text("Type the keyword in the palette to find this snippet. Droidcast does not watch what you type in other apps.", color = muted, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 10.dp))
         } else {
             OutlinedTextField(body, { body = it }, label = { Text(if (kind == "note") "Note" else "Text") }, placeholder = { Text(if (kind == "note") "Start writing…" else "Your saved text") },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 260.dp).testTag("editor-body"), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, lineHeight = 22.sp), shape = RoundedCornerShape(10.dp), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
@@ -191,21 +198,25 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             })
             add(Action("Copy Calculation", "Ctrl Shift Enter") { calculatorAction(calculator, CalculatorAction.COPY_CALCULATION) })
         } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
+        if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
         if (command.id !in listOf("result", "web")) {
             add(Action(if (command.id in store.pins) "Unpin command" else "Pin command", "Ctrl D") { store.togglePin(command.id); close() })
             add(Action("Configure command", "Ctrl Shift ,") { close(); run(Command("configure-command", "Configure command", "", payload = command.id)) })
             add(Action("Set alias", "") { close(); run(Command("configure-alias", "Set alias", "", payload = command.id)) })
             if (ShortcutRules.targetAllowed(command.id)) add(Action("Set keyboard shortcut", "") { close(); run(Command("configure-shortcut", "Set keyboard shortcut", "", payload = command.id)) })
         }
-        if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP)) {
+        if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET)) {
             add(Action("Edit ${command.kind.label.lowercase().removeSuffix("s")}", "") {
-                store.editing = (store.notes + store.links + store.clips).first { it.id == command.id }
-                store.dialog = when (command.kind) { Kind.NOTE -> "note"; Kind.LINK -> "link"; else -> "clip" }
+                // The item can be removed while its actions are open, for example by an import.
+                val item = (store.notes + store.links + store.clips + store.snippets).firstOrNull { it.id == command.id }
+                if (item == null) { close(); store.message = "This item was removed"; return@Action }
+                store.editing = item
+                store.dialog = when (command.kind) { Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.SNIPPET -> "snippet"; else -> "clip" }
             })
-            add(Action("Copy content", "") { copy(command.payload); close() })
+            add(Action(if (command.kind == Kind.SNIPPET) "Copy template" else "Copy content", "") { copy(command.payload); close() })
         }
         if (command.id.startsWith("files:index:")) add(Action("Manage search folder", "") { close(); run(Command("search-folders", "Search folders", "")) })
-        else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.FILE)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
+        else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET, Kind.FILE)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
     }
     PaletteChoiceMenu(true, close, actions.mapIndexed { index, action ->
         val chord=when(action.key) {
@@ -220,7 +231,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
                 action.label.contains("shortcut")->"keyboard"; action.label.contains("Pin")||action.label.startsWith("Unpin")->"star"; action.label.startsWith("Configure")->"settings"; else->"command" },
             separator=index==1,chord=chord,enabled=action.enabled,activateBeforeDismiss=calculator!=null,
             isCurrent={ calculator == null || (!store.backupBusy && store.textReview == null && ShortcutRuntime.recordingOwner == null && ownerView.hasWindowFocus() &&
-                calculator.isCurrent(store.currentCalculatorSelection()) && store.actionCommand == calculator.selection.command) }) { action.perform() }
+                calculator.isCurrent(store.currentCalculatorSelection()) && store.actionCommand == calculator.selection.command) }) { store.message = null; action.perform() }
     }, title = command.title, searchable = true)
 }
 
@@ -266,7 +277,7 @@ internal fun Shell(title: String, subtitle: String, close: () -> Unit, modifier:
 }
 
 @Composable
-private fun Field(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, modifier: Modifier = Modifier, autoCorrect: Boolean = true) {
+internal fun Field(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, modifier: Modifier = Modifier, autoCorrect: Boolean = true) {
     OutlinedTextField(value, change, label = { Text(label, fontSize = 12.sp) }, placeholder = { Text(placeholder, fontSize = 13.sp) }, singleLine = true,
         shape = RoundedCornerShape(10.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = autoCorrect), modifier = modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))

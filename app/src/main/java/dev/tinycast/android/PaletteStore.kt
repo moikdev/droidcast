@@ -40,6 +40,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     var notes by mutableStateOf(read("notes")); private set
     var links by mutableStateOf(read("links")); private set
     var clips by mutableStateOf(read("clips")); private set
+    var snippets by mutableStateOf(read("snippets")); private set
     var files by mutableStateOf(read("files")); private set
     var pins by mutableStateOf(readPins()); private set
     var usage by mutableStateOf(readMap("usage")); private set
@@ -86,6 +87,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     internal fun ownsEditorDraft(draft: PaletteEditorDraft) = retainedEditorDraft === draft &&
         dialog == draft.identity.kind && editing?.id == draft.identity.item && focusEpoch == draft.identity.epoch
     internal fun discardEditorDraft() { retainedEditorDraft = null }
+    /** An open snippet expansion. Held here so filled-in values survive rotation. */
+    internal var snippetSession by mutableStateOf<SnippetSession?>(null)
 
     var actionCommand by mutableStateOf<Command?>(null)
     var message by mutableStateOf<String?>(null)
@@ -111,6 +114,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (key == null || key == "notes") notes = read("notes")
         if (key == null || key == "links") links = read("links")
         if (key == null || key == "clips") clips = read("clips")
+        if (key == null || key == "snippets") snippets = read("snippets")
         if (key == null || key == "files") files = read("files")
         if (key == null || key == "pins") pins = readPins()
         if (key == null || key == "aliases") aliases = readAliases()
@@ -154,6 +158,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("search-folders", "Search folders", "Choose, refresh and manage searchable folders", icon = "folder", keywords = "directory scope grant index"),
         Command("folder-add", "Add search folder", "Choose a folder with Android's system picker", icon = "folder", keywords = "directory scope choose grant"),
         Command("new-link", "Create a quicklink", "Turn a website or search into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
+        Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),
+        Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
         Command("save-clip", "Save clipboard text", "Keep the current clip in your local collection", icon = "clipboard", keywords = "copy paste history save", alias = "clip"),
         Command("shortcuts", "Keyboard shortcuts", "Record global and per-command shortcuts", icon = "keyboard", keywords = "help hotkey keys ctrl space global configure bindings", alias = "keys"),
         Command("settings", "Android settings", "Open device settings", icon = "settings", keywords = "android system device configuration preferences", alias = "settings"),
@@ -167,6 +173,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
         clips.map { Command(it.id, it.title, "Saved text · Enter to copy", Kind.CLIP, "clipboard", it.body, it.body) } +
+        snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", "${it.alias} ${it.body}".trim(), it.body, keyword = it.alias) } +
         files.map { Command(it.id, it.title, "Recent document · permission granted by you", Kind.FILE, "folder", it.title, it.body) } +
         folderSearch.matches.map { it.command() } + folderSearch.retainedCommands(pins + aliases.keys)
     ).distinctBy { it.id }
@@ -228,15 +235,16 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
         clearTextReview()
         extensions.close()
+        snippetSession = null
         retainedEditorDraft = null
         editing = null
         if (ShortcutRuntime.recordingOwner === this) ShortcutRuntime.recordingOwner = null
         super.onCleared()
     }
 
-    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings())
+    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets)
     fun restorePlan(): RestorePlan = BackupPlanner.plan(backupSnapshot(), requireNotNull(backupDocument), restoreCategories, restorePolicy,
-        catalog().filter { it.kind !in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP) }.associate { it.id to it.alias } + aliases.filterKeys { it.startsWith("files:") }, shortcutConfiguration.bindings.filterKeys { it.startsWith("files:") })
+        catalog().filter { it.kind !in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET) }.associate { it.id to it.alias } + aliases.filterKeys { it.startsWith("files:") }, shortcutConfiguration.bindings.filterKeys { it.startsWith("files:") })
     fun beginBackup() { backupError = null; backupDocument = null; dialog = "backup" }
     fun discardImport() { if (!backupBusy) { backupDocument = null; backupError = null; dialog = "backup" } }
     fun prepareExport(ready: () -> Unit) {
@@ -298,6 +306,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 BackupCategory.NOTES -> put("notes", encodeItems(data.notes))
                 BackupCategory.LINKS -> put("links", encodeItems(data.links))
                 BackupCategory.CLIPS -> put("clips", encodeItems(data.clips))
+                BackupCategory.SNIPPETS -> put("snippets", encodeItems(data.snippets))
                 BackupCategory.PREFERENCES -> {
                     put("pins", data.pins + pins.filter { it.startsWith("files:") })
                     put("aliases", JSONObject(data.aliases + aliases.filterKeys { it.startsWith("files:") }).toString())
@@ -324,12 +333,17 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     }
 
     fun results(): List<Command> {
-        val prefixKind = when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
+        // Inside Snippets a first @, #, : or > belongs to the keyword.
+        val prefixKind = if (category == "Snippets") null else when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
         val q = if (prefixKind != null) query.drop(1).trimStart() else query
-        val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }
+        val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Snippets" -> Kind.SNIPPET; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }
         val all = commands().filter { filter == null || it.kind == filter }.filter { category != "Pinned" || it.id in pins }
             .filter { category != "Files" || folderSearch.type == FileSearchType.ALL || it.mimeType?.let(folderSearch.type::acceptsMime) == true }
         val result = CommandSearch.find(all, q, pins, usage).toMutableList()
+        // A keyword may start with one of those characters too, and typing it still has to find its snippet.
+        val typed = query.trim()
+        if (prefixKind != null && category == "All" && typed.length > 1) result.addAll(0, commands()
+            .filter { it.kind == Kind.SNIPPET && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
         if (filter == null && category != "Pinned") {
             val calculation = Calculator.evaluateSearch(q)
             calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.result)) }
@@ -372,7 +386,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         catch (e: Throwable) { extensions.error = e.message ?: "Uninstallation failed" }
     } }
     fun filter(value: String) { category = value; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
-    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); cancelShortcutRecording(toManager = false); category = "All"; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
+    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; cancelShortcutRecording(toManager = false); category = "All"; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
     fun used(id: String) { usage = usage + (id to ((usage[id] ?: 0).coerceAtMost(Int.MAX_VALUE - 1) + 1)); PalettePreferences.write(prefs, "usage", JSONObject(usage).toString()) }
     fun togglePin(id: String) { pins = if (id in pins) pins - id else pins + id; PalettePreferences.write(prefs, "pins", pins) }
     private fun aliasInUse(id: String?, alias: String, commands: List<Command>, overrides: Map<String, String>): Boolean =
@@ -389,7 +403,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
 
     internal fun saveEditor(draft: PaletteEditorDraft) {
         require(ownsEditorDraft(draft)) { "Reopen this editor to save your changes" }
-        val kind = when (draft.identity.kind) { "note" -> "notes"; "link" -> "links"; else -> "clips" }
+        val kind = when (draft.identity.kind) { "note" -> "notes"; "link" -> "links"; "snippet" -> "snippets"; else -> "clips" }
         val id = draft.identity.item?.takeIf { it.isNotEmpty() }
         var alias: String? = draft.alias
         if (kind == "links" && id != null) {
@@ -423,16 +437,18 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
-        val old = when (kind) { "notes" -> notes; "links" -> links; "clips" -> clips; else -> read("files") }
+        if (kind == "snippets") SnippetRules.validate(item)
+        val old = when (kind) { "notes" -> notes; "links" -> links; "clips" -> clips; "snippets" -> snippets; else -> read("files") }
         val next = (listOf(item) + old.filter { it.id != item.id }).let { if (kind == "clips") it.take(100) else it }
+        if (kind == "snippets") require(next.size <= SnippetRules.MAX_COUNT) { "Delete a snippet first. Droidcast keeps up to ${SnippetRules.MAX_COUNT}." }
         if (kind == "links" && alias != null) {
             PalettePreferences.writeLinkAlias(prefs, encodeItems(next), aliases, item.id)
         } else write(kind, next)
-        when (kind) { "notes" -> notes = next; "links" -> links = next; "clips" -> clips = next; else -> files = next }
+        when (kind) { "notes" -> notes = next; "links" -> links = next; "clips" -> clips = next; "snippets" -> snippets = next; else -> files = next }
         return item.id
     }
     fun delete(id: String) {
-        listOf("notes", "links", "clips", "files").forEach { key ->
+        listOf("notes", "links", "clips", "snippets", "files").forEach { key ->
             val old = read(key)
             val next = old.filter { it.id != id }
             if (next.size == old.size) return@forEach
@@ -441,7 +457,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 message = "Removed from recent files. Your original file was kept."
                 retryRecentDocumentCleanup()
             }
-            when (key) { "notes" -> notes = next; "links" -> links = next; "clips" -> clips = next; else -> files = next }
+            when (key) { "notes" -> notes = next; "links" -> links = next; "clips" -> clips = next; "snippets" -> snippets = next; else -> files = next }
         }
         pins = pins - id; PalettePreferences.write(prefs, "pins", pins)
         aliases = aliases - id; PalettePreferences.write(prefs, "aliases", JSONObject(aliases).toString())

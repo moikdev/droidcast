@@ -135,8 +135,11 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                     else if (firstFrameDone) when (activity.page) {
                         "shortcuts" -> SettingsShortcuts(activity)
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
-                        "backup" -> SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
-                            BackupDialog(store, activity::command, activity::back, embedded = true)
+                        // Each step of an import starts at its top.
+                        "backup" -> key(store.backupDocument != null, store.dialog == "backup-confirm") {
+                            SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
+                                BackupDialog(store, activity::command, activity::back, embedded = true)
+                            }
                         }
                         "updates" -> SettingsScrollPane("Updates", "Keep Droidcast up to date, without leaving the app to download an APK.") { UpdateContent(updates) }
                         "about" -> SettingsAbout(activity)
@@ -523,7 +526,7 @@ private fun ShortcutInspector(activity: SettingsActivity, row: ShortcutSettingsR
 }
 
 private fun shortcutIcon(row: ShortcutSettingsRow) = when (row.kind) {
-    Kind.APP -> "app"; Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.FILE -> "folder"; Kind.CLIP -> "clipboard"; Kind.EXTENSION -> "extension"; else -> if (row.id == ShortcutRules.PALETTE) "keyboard" else "command"
+    Kind.APP -> "app"; Kind.NOTE -> "note"; Kind.LINK -> "link"; Kind.FILE -> "folder"; Kind.CLIP -> "clipboard"; Kind.SNIPPET -> "snippet"; Kind.EXTENSION -> "extension"; else -> if (row.id == ShortcutRules.PALETTE) "keyboard" else "command"
 }
 private fun shortcutTint(row: ShortcutSettingsRow) = when (row.kind) {
     Kind.APP -> Color(0xFF88ADDB); Kind.NOTE -> Color(0xFFDDC68C); Kind.LINK -> Color(0xFFB6A1E5); Kind.FILE -> Color(0xFF8EBCCD); Kind.EXTENSION -> Color(0xFFE5A193); else -> PaletteTheme.secondary

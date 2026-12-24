@@ -17,7 +17,8 @@ import androidx.compose.ui.unit.sp
 internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: () -> Unit, embedded: Boolean = false) {
     val preview = store.backupDocument
     val busy = store.backupBusy
-    fun dismiss() { if (!busy) { if (embedded && preview != null) store.discardImport() else { store.discardImport(); close() } } }
+    // Escape and Back leave a preview for the backup page. Only the backup page itself closes.
+    fun dismiss() { if (!busy) { store.discardImport(); if (preview == null) close() } }
     fun command(id: String) = run(Command(id, "Backup", ""))
     if (store.dialog == "backup-confirm" && preview != null) {
         val plan = runCatching { store.restorePlan() }
@@ -36,7 +37,8 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
         return
     }
     val importing = preview != null && store.dialog == "backup-preview"
-    Shell(if (importing) "Preview backup" else "Backup and restore", if (importing) "Review categories and conflicts before applying." else "Portable collections and settings", ::dismiss, embedded = embedded) {
+    // A new page starts at its top, not where the last one was scrolled to.
+    key(importing) { Shell(if (importing) "Preview backup" else "Backup and restore", if (importing) "Review categories and conflicts before applying." else "Portable collections and settings", ::dismiss, embedded = embedded) {
         val available = if (importing) preview!!.categories else BackupCategory.entries.toSet()
         val selected = if (importing) store.restoreCategories else store.backupCategories
         val data = if (importing) preview!!.data else store.backupSnapshot()
@@ -53,7 +55,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
             }
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = PaletteTheme.separator)
-        Text("Backups contain readable text, including saved clips and notes. Choose a storage location you trust. Emoji copy history and its consent setting stay on this device. Extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+        Text("Backups contain readable text, including notes, saved clips and snippets. Choose a storage location you trust. Emoji copy history and its consent setting stay on this device. Extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
         if (importing) {
             var inspect by remember(preview) { mutableStateOf(false) }
             TextButton(onClick = { inspect = !inspect }, modifier = Modifier.testTag("backup-inspect")) { Text(if (inspect) "Hide backup contents" else "Inspect backup contents") }
@@ -62,6 +64,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                     if (BackupCategory.NOTES in selected) data.notes.forEach { add("Note · ${it.title}" to it.body.take(200)) }
                     if (BackupCategory.LINKS in selected) data.links.forEach { add("Quicklink · ${it.title}" to "${it.body}\nAlias: ${it.alias.ifEmpty { "None" }}") }
                     if (BackupCategory.CLIPS in selected) data.clips.forEach { add("Saved clip · ${it.title}" to it.body.take(200)) }
+                    if (BackupCategory.SNIPPETS in selected) data.snippets.forEach { add("Snippet · ${it.title}" to it.body.take(200) + if (it.alias.isEmpty()) "" else "\nKeyword: ${it.alias}") }
                     if (BackupCategory.PREFERENCES in selected) {
                         data.pins.sorted().forEach { add("Pin" to it) }
                         data.aliases.toSortedMap().forEach { (id, alias) -> add("Alias · $id" to alias.ifEmpty { "Disabled" }) }
@@ -76,11 +79,11 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                     }
                     if (BackupCategory.LEARNING in selected) data.usage.toSortedMap().forEach { (id, count) -> add("Usage · $id" to count.toString()) }
                     if (BackupCategory.SHORTCUTS in selected) data.shortcuts.bindings.toSortedMap().forEach { (id, chord) ->
-                        val name = (data.notes + data.links + data.clips).firstOrNull { it.id == id }?.title ?: store.shortcutTitle(id)
+                        val name = (data.notes + data.links + data.clips + data.snippets).firstOrNull { it.id == id }?.title ?: store.shortcutTitle(id)
                         add("Keyboard shortcut · $name" to chord.label())
                     }
                 } }
-                Text("All selected entries. Note and clip text previews show the first 200 characters.", fontSize = 11.sp, color = PaletteTheme.secondary)
+                Text("All selected entries. Note, clip and snippet previews show the first 200 characters.", fontSize = 11.sp, color = PaletteTheme.secondary)
                 LazyColumn(Modifier.fillMaxWidth().height(180.dp).testTag("backup-contents")) {
                     items(entries) { (title, detail) ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -110,5 +113,5 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
             OutlinedButton(onClick = { command("backup-read") }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("backup-import")) { Text("Choose backup to preview…") }
             TextButton(onClick = ::dismiss, enabled = !busy, modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) { Text("Done") }
         }
-    }
+    } }
 }

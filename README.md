@@ -11,7 +11,7 @@ This README follows the development branch. The downloadable tagged preview may 
 
 Nightly checkpoints are published manually. Hosted CI builds, tests and lints development changes; its debug artifacts are separate from the verified nightly update channel. Each release identifies its source commit, APK checksum, tested scope and known findings. The [readiness report](docs/PRODUCTION-READINESS.md) records current validation and remaining production gates.
 
-This preview covers the core palette workflow and a subset of Raycast extension APIs. **Window-snapping commands, automatic clipboard history and snippets remain unimplemented. Development builds add Android-native backup/restore, centralized settings and partial selected-folder metadata search; Tinycast/Raycast export-container import remains open.** See the parity matrix for the full scope. Droidcast is not affiliated with Tinycast's maintainers or Raycast.
+This preview covers the core palette workflow and a subset of Raycast extension APIs. **Window-snapping commands and automatic clipboard history remain unimplemented. Development builds add Android-native backup/restore, centralized settings and partial selected-folder metadata search; Tinycast/Raycast export-container import remains open.** See the parity matrix for the full scope. Droidcast is not affiliated with Tinycast's maintainers or Raycast.
 
 ![Droidcast floating command palette over Android Settings](docs/screenshots/palette.png)
 
@@ -43,13 +43,14 @@ The downloadable APK is a debug-signed preview, not a production-signed release.
 - A separate Raycast-inspired settings workspace with searchable command shortcuts and aliases, inline recording/conflicts, folder controls and backup. Open with Ctrl/Meta+,; Ctrl/Meta+Shift+, configures the selected command. See [Settings](docs/SETTINGS.md).
 - Adaptive palette fields, results, menus and primary actions for touch and large fonts, with wrapping, minimum touch sizes and scrolling in constrained windows. See [scope and validation](docs/TOUCH-READABILITY.md).
 - Dedicated Android settings commands: Wi-Fi, Bluetooth, display, sound, app notifications/info, installed apps, storage, accessibility, date/time and language. These open Android controls; they do not silently toggle hardware.
-- Prefixes: `@` apps, `#` notes, `:` quicklinks, `>` built-in commands, `=` calculator.
+- Prefixes: `@` apps, `#` notes, `:` quicklinks, `>` built-in commands, `=` calculator. A snippet keyword may start with one of them, such as `:shrug`, and is found first.
 - Plain numbers such as `123` and `12.5` stay in normal search. Local arithmetic accepts `12x3`, `12*3` and `12×3`, displaying multiplication as `×`. Operators (including unary `+`/`-`, powers and percentages), functions and unit conversions trigger calculation; select Calculator or prefix `=` to calculate a single number deliberately.
 - Local calculator and conversions: `200 * 15%`, `sqrt(81)`, `10 km to mi`, `32 f to c`, `1.5 h to min`, `1 gib to mib`. Constants `pi` and `e` remain available. Trigonometric inputs use radians. No currency rates.
 - Offline **Search Emoji & Symbols** palette screen with 4,042 entries, including mixed-tone sequences, offline search in your preferred supported languages, ordered favorites and opt-in recent copies. Keyboard navigation and Copy preserve complete Unicode strings; paste into the destination app yourself. See [Emoji & Symbols](docs/EMOJI.md) for scope and shortcuts.
 - Persistent plain-text/Markdown notes, custom HTTP/HTTPS quicklinks with `{query}` arguments, saved clips and shared/selected-text input.
+- Snippets with dates, clipboard text, arguments, choices and nested references, filled in and previewed before copying. Keywords find a snippet in the palette; they do not expand while you type in other apps. See [Snippets](docs/SNIPPETS.md).
 - Android document picker, searchable recent files and opt-in filename/path search inside selected folders using persisted read grants. Metadata index limits: 5,000 items, 8 folders, 16 levels; refresh explicitly. No whole-device storage permission or file-content index. See [Folder search](docs/FOLDER-SEARCH.md).
-- Backup and restore: select notes, quicklinks, saved clips, pins/aliases, usage ranking and keyboard bindings; export a Droidcast JSON file, preview its contents, then merge or replace selected categories. Imports leave document grants, accessibility consent and extension data untouched. This does not read Tinycast `.tinycast` or Raycast containers. See [Backup and restore](docs/BACKUP.md).
+- Backup and restore: select notes, quicklinks, saved clips, snippets, pins/aliases, usage ranking and keyboard bindings; export a Droidcast JSON file, preview its contents, then merge or replace selected categories. Imports leave document grants, accessibility consent and extension data untouched. This does not read Tinycast `.tinycast` or Raycast containers. See [Backup and restore](docs/BACKUP.md).
 
 ## Raycast Store extensions
 

@@ -116,8 +116,9 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 }
                 val command = store.command(request.target)
                 // A resumed palette may still be waiting for its window. Starting
-                // the MIME lookup here can discard a valid file launch at its focus check.
-                if (command?.kind == Kind.FILE && !windowFocused) return@LaunchedEffect
+                // the MIME lookup here can discard a valid file launch at its focus check,
+                // and Android hides the clipboard from a snippet until the window has focus.
+                if (command?.kind in setOf(Kind.FILE, Kind.SNIPPET) && !windowFocused) return@LaunchedEffect
                 store.pendingShortcut = null
                 if (command != null) execute(command)
                 else store.message = "This shortcut's command is unavailable. Clear or reassign it in Keyboard shortcuts."
@@ -238,6 +239,16 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (bindings.isNotEmpty()) data?.add(KeyboardShortcutGroup(if (store.shortcutConfiguration.bindings.size > 50) "Configured shortcuts (first 50)" else "Configured shortcuts", bindings))
         super.onProvideKeyboardShortcuts(data, menu, deviceId)
     }
+    /** Copies a snippet that needs no input; otherwise opens its fields and preview. */
+    private fun openSnippet(id: String, preview: Boolean) {
+        val item = store.snippets.firstOrNull { it.id == id } ?: run { store.message = "This snippet was removed"; return }
+        val session = SnippetSession(item, store.snippets, SnippetSession.capture(this, store.clips))
+        val expansion = session.expansion
+        if (!preview && !session.asksForInput && expansion is SnippetExpansion.Ready) { copyText(expansion.text); return }
+        store.snippetSession = session
+        store.focusEpoch++
+        store.dialog = "snippet-fill"
+    }
     private fun enableShortcut() { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
     fun copyText(text: String) {
         getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Droidcast", text))
@@ -267,9 +278,11 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     fun execute(command: Command) {
         if (store.backupBusy || store.textReview != null) return
         store.pendingShortcut = null
+        // A notice about the last command must not cover the controls this one opens.
+        store.message = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
-        if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read")) store.used(command.id)
+        if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
@@ -289,6 +302,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                     store.used(command.id)
                 }
             }
+            Kind.SNIPPET -> openSnippet(command.id, preview = false)
             Kind.FILE -> openRecentDocument(command)
             Kind.EXTENSION -> {
                 val parts = command.payload.split('/', limit = 2)
@@ -307,6 +321,9 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "emoji" -> { store.emoji.search(""); store.emoji.chooseFilter("All"); store.dialog = "emoji" }
                 "new-note" -> { store.editing = null; store.dialog = "note" }
                 "new-link" -> { store.editing = null; store.dialog = "link" }
+                "new-snippet" -> { store.discardEditorDraft(); store.editing = null; store.dialog = "snippet" }
+                "search-snippets" -> store.filter("Snippets")
+                "snippet-preview" -> openSnippet(command.payload, preview = true)
                 "browse-files" -> openDocument.launch(arrayOf("*/*"))
                 "search-files" -> store.filter("Files")
                 "search-folders" -> openSettings("folders")

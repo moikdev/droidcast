@@ -22,6 +22,20 @@ class BackupPlannerTest {
         assertEquals("Portable settings after restore · 4 emoji favorites, 4 grid columns", merged.reviewSummary())
     }
 
+    @Test fun snippetsMergeByIdentityThenContentAndRemapTheirReferences() {
+        val signature = SavedItem("snippets:sig", "Signature", "Regards, {argument}", "!sig")
+        val old = BackupData(snippets = listOf(signature))
+        val incoming = BackupData(snippets = listOf(signature.copy(id = "snippets:copy"), SavedItem("snippets:new", "New", "Text", "!sig")),
+            pins = setOf("snippets:copy"))
+        val merged = plan(old, incoming)
+        // Keywords are user text: a shared one is kept, unlike a colliding palette alias.
+        assertEquals(listOf("snippets:sig", "snippets:new"), merged.data.snippets.map { it.id })
+        assertEquals(setOf("snippets:sig"), merged.data.pins)
+        assertEquals(1, merged.added); assertEquals(1, merged.skipped)
+        assertEquals(old.snippets, plan(old, incoming, RestorePolicy.REPLACE, setOf(BackupCategory.NOTES)).data.snippets)
+        assertTrue(plan(old, BackupData(), RestorePolicy.REPLACE, setOf(BackupCategory.SNIPPETS)).data.snippets.isEmpty())
+    }
+
     @Test fun rankingFeedbackDescribesTheResultForMergeAndEmptyReplacement() {
         val selected = setOf(BackupCategory.LEARNING)
         val old = BackupData(usage = mapOf("calculator" to 3))

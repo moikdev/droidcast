@@ -56,7 +56,7 @@ class BackupDeviceTest {
             "emoji-inspect" -> By.textContains("grinning face with smiling eyes")
             "emoji-import-rejected" -> By.text("Unsupported backup version")
             "emoji-merge-preview", "emoji-replace-confirm" -> By.textContains("emoji favorites,")
-            "preview-cancel", "document-import-preview" -> By.text("Preview backup")
+            "preview-cancel", "document-import-opened", "document-import-preview" -> By.text("Preview backup")
             "export-categories", "export-import-complete" -> By.text("Backup and restore")
             "document-export-picker" -> By.text("SAVE")
             "document-import-picker" -> By.res("com.google.android.documentsui", "breadcrumb_text").text("Downloads")
@@ -132,15 +132,16 @@ class BackupDeviceTest {
         assertEquals(setOf(BackupCategory.NOTES), partial.categories)
         assertEquals(data.notes, partial.data.notes); assertTrue(partial.data.links.isEmpty()); assertTrue(partial.data.aliases.isEmpty())
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("accessibilityEnabled", true).toString()) }
-        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 3).toString()) }
+        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 4).toString()) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded + " trailing") }
-        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded.replace("\"version\": 2", "\"version\": 2, \"version\": 2")) }
+        assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(encoded.replace("\"version\": 3", "\"version\": 3, \"version\": 3")) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("[".repeat(20) + "0" + "]".repeat(20)) }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode("not a backup") }
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.read(ByteArrayInputStream(ByteArray(BackupCodec.MAX_BYTES + 1))) }
         assertThrows(Exception::class.java) { BackupCodec.read(ByteArrayInputStream(byteArrayOf(0xc3.toByte(), 0x28))) }
-        assertEquals(2, JSONObject(encoded).getInt("version"))
-        assertEquals(1, JSONObject(BackupCodec.encode(data, all - BackupCategory.EMOJI)).getInt("version"))
+        assertEquals(3, JSONObject(encoded).getInt("version"))
+        assertEquals(2, JSONObject(BackupCodec.encode(data, all - BackupCategory.SNIPPETS)).getInt("version"))
+        assertEquals(1, JSONObject(BackupCodec.encode(data, all - BackupCategory.SNIPPETS - BackupCategory.EMOJI)).getInt("version"))
         assertThrows(IllegalArgumentException::class.java) { BackupCodec.decode(JSONObject(encoded).put("version", 1).toString()) }
         fun invalidEmoji(edit: (JSONObject) -> Unit) {
             val root = JSONObject(encoded)
@@ -637,7 +638,8 @@ class BackupDeviceTest {
         assertTrue(incoming.data.notes.any { it.title == "Tablet backup note" })
         assertTrue(incoming.data.links.any { it.alias == "backupdocs" })
         assertTrue(incoming.data.clips.any { it.title == "Backup saved text" })
-        compose.onNodeWithText("Preview backup").assertIsDisplayed()
+        compose.onNodeWithText("Review categories and conflicts before applying.").assertIsDisplayed()
+        evidence("document-import-opened")
         compose.onNodeWithTag("backup-inspect").performScrollTo()
         compose.onNodeWithTag("backup-inspect").performClick()
         compose.onNodeWithTag("backup-contents").performScrollTo().assertIsDisplayed()
@@ -912,6 +914,14 @@ class BackupDeviceTest {
         compose.onNodeWithTag("editor-body").assertTextContains(urls.first())
         evidence("international-links")
     }
+    @Test fun previewStartsAtItsTopAfterTheBackupPageWasScrolled() {
+        compose.activityRule.scenario.onActivity { it.store.beginBackup() }
+        compose.onNodeWithTag("backup-import").performScrollTo().assertIsDisplayed()
+        load(BackupDocument(BackupData(notes = listOf(SavedItem("notes:top", "Preview top fixture", "Do not apply"))), setOf(BackupCategory.NOTES)))
+        compose.onNodeWithText("Review categories and conflicts before applying.").assertIsDisplayed()
+        compose.onNodeWithTag("backup-category-NOTES").assertIsDisplayed()
+    }
+
     @Test fun escapeCancelsPreviewWithoutApplying() {
         val before = compose.activity.store.backupSnapshot()
         load(BackupDocument(BackupData(notes = listOf(SavedItem("notes:keyboard", "Keyboard preview fixture", "Do not apply"))), setOf(BackupCategory.NOTES)))
