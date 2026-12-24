@@ -176,10 +176,14 @@ internal class NoteEditing(private val markdown: NoteLines) {
     }
     private fun wordAt(caret: Int, line: NoteLine): NoteSpan {
         var start = caret; var end = caret
-        while (start > line.contentStart && text[start - 1].isLetterOrDigit()) start--
-        while (end < line.contentEnd && text[end].isLetterOrDigit()) end++
+        while (start > line.contentStart && isWord(text.codePointBefore(start))) start -= Character.charCount(text.codePointBefore(start))
+        while (end < line.contentEnd && isWord(text.codePointAt(end))) end += Character.charCount(text.codePointAt(end))
+        // Marks after anything but a letter, as in an emoji, stay with what they change.
+        while (start < caret && !Character.isLetterOrDigit(text.codePointAt(start))) start += Character.charCount(text.codePointAt(start))
         return NoteSpan(start, end)
     }
+    /** The vowel signs and accents of a word are characters of their own in many scripts. */
+    private fun isWord(code: Int) = Character.isLetterOrDigit(code) || Character.getType(code).toByte().let { it == Character.NON_SPACING_MARK || it == Character.COMBINING_SPACING_MARK }
     /** The one line an inline style acts on, and the selection inside its text. */
     private fun styledLine(selection: NoteSpan): Pair<NoteLine, NoteSpan>? {
         val indexes = markdown.indexesOf(selection)
