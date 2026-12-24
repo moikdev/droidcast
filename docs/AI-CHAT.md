@@ -130,3 +130,31 @@ Replacing a selection in another app, here the search field in Android Settings.
 | Edit with AI | Result | Replaced |
 | --- | --- | --- |
 | ![Edit with AI in the selection menu](screenshots/ai-chat/tablet-selection.png) | ![Result with Replace selection](screenshots/ai-chat/tablet-replace.png) | ![Text replaced in Settings](screenshots/ai-chat/tablet-replaced.png) |
+
+### Web search and pinned chats
+
+Real app captures from API 36 tablet emulators, a debug build of `739368dd`, and `3c2438ed` for the "before" pictures. The phone pictures use the same emulators at 1080×2340 and 420 dpi.
+
+No real provider was contacted and no real search was made. Every reply, search and source comes from a mock server on the development computer, reached through `127.0.0.1`. The request formats were compared with the providers' documentation linked above, and unit tests hold them. How a real model searches, and what it costs, is not checked.
+
+A script wrote the provider settings and the light or dark setting into the debug app. It did everything else by tapping and typing in the app's own screens.
+
+| | Before | After |
+| --- | --- | --- |
+| Tablet, light | ![Chat without a web search button](screenshots/ai-documents-search/before-tablet-light-chat.png) | ![Web search on, with the line that says what can leave](screenshots/ai-documents-search/after-tablet-light-search-on.png) |
+| Tablet, dark | ![Chat without a web search button, dark](screenshots/ai-documents-search/before-tablet-dark-chat.png) | ![Web search on, dark](screenshots/ai-documents-search/after-tablet-dark-search-on.png) |
+| Phone, light | ![Chat without a web search button on a phone](screenshots/ai-documents-search/before-phone-light-chat.png) | ![Web search on, on a phone](screenshots/ai-documents-search/after-phone-light-search-on.png) |
+| Phone, dark | ![Chat without a web search button on a dark phone](screenshots/ai-documents-search/before-phone-dark-chat.png) | ![Web search on, on a dark phone](screenshots/ai-documents-search/after-phone-dark-search-on.png) |
+
+| Searching | Sources | Sources, dark | Phone, 200% font |
+| --- | --- | --- | --- |
+| ![Searching the web, with Stop](screenshots/ai-documents-search/after-phone-light-searching.png) | ![Mock answer with its search and two sources](screenshots/ai-documents-search/after-tablet-light-search-sources.png) | ![Mock answer with its sources, dark](screenshots/ai-documents-search/after-tablet-dark-search-sources.png) | ![Sources with large text](screenshots/ai-documents-search/after-phone200-light-search-sources.png) |
+
+| Saved chats | Before | After |
+| --- | --- | --- |
+| Tablet, light | ![Saved chats in one list](screenshots/ai-documents-search/before-tablet-light-saved.png) | ![Pinned and other chats](screenshots/ai-documents-search/after-tablet-light-saved.png) |
+| Tablet, dark | ![Saved chats in one list, dark](screenshots/ai-documents-search/before-tablet-dark-saved.png) | ![Pinned and other chats, dark](screenshots/ai-documents-search/after-tablet-dark-saved.png) |
+| Phone, light | ![Saved chats in one list on a phone](screenshots/ai-documents-search/before-phone-light-saved.png) | ![Pinned and other chats on a phone](screenshots/ai-documents-search/after-phone-light-saved.png) |
+| Phone, dark | ![Saved chats in one list on a dark phone](screenshots/ai-documents-search/before-phone-dark-saved.png) | ![Pinned and other chats on a dark phone](screenshots/ai-documents-search/after-phone-dark-saved.png) |
+
+![Delete all asks about every chat that isn't pinned](screenshots/ai-documents-search/after-tablet-light-delete-all.png)

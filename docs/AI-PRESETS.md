@@ -109,3 +109,22 @@ The pictures show the real app, built from commit `3f2c9605`, on Android 16 (API
 | Backup category | ![Backup and restore](screenshots/ai-presets/tablet-backup.png) |
 | Phone | ![Before and after on a phone](screenshots/ai-presets/phone-compare.png) |
 | Phone, 200% font | ![Before and after with large text](screenshots/ai-presets/phone200-compare.png) |
+
+### PDF files
+
+These pictures show build `739368dd`, and `3c2438ed` for "before", on the same kinds of emulator. The PDF was made for the test and chosen in Android's file picker. A script wrote the provider settings and the light or dark setting into the debug app. The reply comes from a mock server, so how well a real model reads a PDF is not checked.
+
+| | Before: the picker doesn't allow PDF files | After |
+| --- | --- | --- |
+| Tablet, light | ![PDF greyed out in the picker](screenshots/ai-documents-search/before-tablet-light-pdf-refused.png) | ![PDF attached, with pages and size](screenshots/ai-documents-search/after-tablet-light-pdf-attached.png) |
+| Tablet, dark | ![PDF greyed out in the picker, dark](screenshots/ai-documents-search/before-tablet-dark-pdf-refused.png) | ![PDF attached, dark](screenshots/ai-documents-search/after-tablet-dark-pdf-attached.png) |
+| Phone, light | ![PDF greyed out in the picker on a phone](screenshots/ai-documents-search/before-phone-light-pdf-refused.png) | ![PDF attached on a phone](screenshots/ai-documents-search/after-phone-light-pdf-attached.png) |
+| Phone, dark | ![PDF greyed out in the picker on a dark phone](screenshots/ai-documents-search/before-phone-dark-pdf-refused.png) | ![PDF attached on a dark phone](screenshots/ai-documents-search/after-phone-dark-pdf-attached.png) |
+
+| | |
+| --- | --- |
+| The reply keeps only the file's name | ![Mock reply about the PDF](screenshots/ai-documents-search/after-tablet-light-pdf-answer.png) |
+| A provider that takes no PDF files | ![Droidcast says which providers take PDF files](screenshots/ai-documents-search/after-tablet-light-pdf-unsupported.png) |
+| Phone, 200% font | ![PDF attached with large text](screenshots/ai-documents-search/after-phone200-light-pdf-attached.png) |
+| A preset that starts with web search | ![Web search switch in a new preset](screenshots/ai-documents-search/after-tablet-light-preset.png) |
+| A preset, phone, 200% font | ![Web search switch with large text](screenshots/ai-documents-search/after-phone200-light-preset.png) |
