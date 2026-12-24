@@ -156,10 +156,7 @@ object BackupCodec {
                         require(Regex("$prefix:[A-Za-z0-9_-]{1,80}").matches(it.id) && it.title.isNotBlank()) { "Invalid ${category.label} item" }
                         if (category == BackupCategory.SNIPPETS) SnippetRules.validate(it)
                         else require(it.alias.isEmpty() || (category == BackupCategory.LINKS && aliasPattern.matches(it.alias))) { "Invalid item alias" }
-                        if (category == BackupCategory.LINKS) {
-                            val uri = android.net.Uri.parse(it.body.replace("{query}", "test"))
-                            require(uri.scheme in listOf("https", "http") && !uri.host.isNullOrBlank()) { "Quicklinks must use complete HTTP or HTTPS URLs" }
-                        }
+                        if (category == BackupCategory.LINKS) LinkTarget.parse(it.body)
                     }
                 }.also { require(it.map(SavedItem::id).toSet().size == it.size) { "Duplicate item identities" } }
             }

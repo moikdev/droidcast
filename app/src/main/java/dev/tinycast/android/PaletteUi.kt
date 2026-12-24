@@ -72,7 +72,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         fun closeRoute() {
             // Queued Back/Cancel callbacks from an older surface cannot dismiss
             // a newer incoming review or a replacement command.
-            if (store.dialog != route || (route in setOf("link-query", "snippet-fill") && store.focusEpoch != routeEpoch)) return
+            if (store.dialog != route || (route == "snippet-fill" && store.focusEpoch != routeEpoch)) return
             if (route in setOf("extension-run", "extension-setup") && store.extensions.launchEpoch != extensionEpoch) return
             if (reviewOwner != null) {
                 if (store.textReview !== reviewOwner) return
@@ -81,7 +81,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             }
             if (store.textReview != null) return
             if (store.dialog == "snippet-fill") store.snippetSession = null
-            if (store.dialog in setOf("note", "link", "clip", "snippet", "link-query")) { store.discardEditorDraft(); store.editing = null }
+            if (store.dialog in setOf("note", "link", "clip", "snippet")) { store.discardEditorDraft(); store.editing = null }
             if (store.recordingTarget != null) { store.cancelShortcutRecording(); return }
             if (store.dialog?.startsWith("backup") == true) {
                 if (store.backupBusy) return

@@ -18,6 +18,8 @@ data class Command(
     val mimeType: String? = null,
     /** A snippet's own trigger word: found like an alias, but user text rather than a palette alias. */
     val keyword: String = "",
+    /** Text typed after a quicklink's alias, for its first field. */
+    val argument: String? = null,
     /** What a calculator card writes under the question and the answer. */
     val badges: Pair<String, String>? = null,
     /** Shown above a calculator answer: where its rates came from and their date. */

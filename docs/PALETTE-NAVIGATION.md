@@ -4,7 +4,7 @@ Issue [#56](https://github.com/moikdev/droidcast/issues/56) replaces app-owned p
 
 | Flow | Presentation |
 | --- | --- |
-| Note, quicklink and clip editors; aliases; delete/link-query review; help/notices | Same-window palette screen with Back and a mode title; fields own input |
+| Note, quicklink and clip editors; aliases; quicklink and snippet fill-in; delete review; help/notices | Same-window palette screen with Back and a mode title; fields own input |
 | Backup, selected folders and the legacy shortcut manager/recorder/reset | Same palette screen; existing embedded Settings presentation retained |
 | Store, extension arguments/preferences, List/Grid/Detail/Form | Same floating palette frame |
 | Store install/uninstall | Inline review, explicit confirmation, Back/Cancel |

@@ -60,14 +60,15 @@ internal object SnippetRules {
 internal sealed interface SnippetExpansion {
     class Ready(val result: TemplateEngine.Result) : SnippetExpansion { val text get() = result.text }
     class Incomplete(val result: TemplateEngine.Result) : SnippetExpansion
-    class Failed(val message: String) : SnippetExpansion
+    class Failed(val message: String, val result: TemplateEngine.Result? = null) : SnippetExpansion
 }
 
 /**
- * One use of a snippet. The clock, clipboard, UUIDs and library are captured when it opens,
+ * One use of a snippet, or of a quicklink when [link] is set. The clock, clipboard, UUIDs and library are captured when it opens,
  * so the preview, later edits to the fields and the copied text always agree.
  */
-internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, private val capture: Capture) {
+internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, private val capture: Capture,
+                              val link: Boolean = false, typed: String? = null) {
     class Capture(val now: ZonedDateTime, val locale: Locale, val timePattern: String?, val dateTimePattern: String?, clipboard: () -> List<String>) {
         val clipboard by lazy(LazyThreadSafetyMode.NONE, clipboard)
     }
@@ -76,40 +77,60 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
     val values = mutableStateMapOf<String, String>()
     var selection by mutableStateOf("")
     private val uuids = ArrayList<String>()
+    /** Some `{clipboard}` part, at whichever offset it asks for, has no text. Every expansion reads the same parts. */
+    var clipboardIsEmpty = false; private set
 
     val expansion: SnippetExpansion by derivedStateOf { expand(values.toMap(), selection) }
     val arguments: List<TemplateEngine.Argument>
     val readsSelection: Boolean
-    /** Something this snippet needs before it can be copied without asking. */
+    /** Something this needs before it can be copied or opened without asking. */
     val asksForInput: Boolean
 
     init {
         val first = when (val opened = expand(emptyMap(), "")) {
             is SnippetExpansion.Ready -> opened.result
             is SnippetExpansion.Incomplete -> opened.result
-            is SnippetExpansion.Failed -> null
+            is SnippetExpansion.Failed -> opened.result
         }
         arguments = first?.arguments.orEmpty()
         readsSelection = first?.readsSelection == true
-        asksForInput = first == null || first.missing.isNotEmpty() || first.readsSelection
         // A required choice starts on its first option, as upstream does.
         arguments.filter { it.required && it.options.isNotEmpty() }.forEach { values[it.name] = it.default ?: it.options.first() }
+        // Text typed after an alias answers the first text field, then opens if nothing else is owed.
+        val answered = typed?.takeIf(String::isNotBlank)?.let { text ->
+            val fields = arguments.filter { it.options.isEmpty() }
+            val field = fields.firstOrNull { it.required } ?: fields.firstOrNull()
+            if (field != null) values[field.name] = text else if (readsSelection) selection = text
+            field?.name
+        }
+        asksForInput = expansion !is SnippetExpansion.Ready || first?.missing.orEmpty().any { it != answered } ||
+            (readsSelection && selection.isEmpty()) ||
+            (link && ((arguments.isNotEmpty() && answered == null) || (first?.readsClipboard == true && clipboardIsEmpty)))
     }
 
     fun set(name: String, value: String) { if (value.isEmpty()) values.remove(name) else values[name] = value }
-    val clipboardIsEmpty: Boolean get() = capture.clipboard.firstOrNull().isNullOrEmpty()
 
     private fun expand(values: Map<String, String>, selection: String): SnippetExpansion {
         var used = 0
-        val context = TemplateEngine.Context({ capture.clipboard.getOrElse(it) { "" } }, selection, capture.now, capture.locale, {
+        val context = TemplateEngine.Context({ offset -> capture.clipboard.getOrElse(offset) { "" }.also { if (it.isBlank()) clipboardIsEmpty = true } }, selection, capture.now, capture.locale, {
             if (used == uuids.size) uuids += UUID.randomUUID().toString()
             uuids[used++]
         }, capture.timePattern, capture.dateTimePattern)
         return try {
-            val result = TemplateEngine.expand(item, library, context, values)
-            if (result.missing.isEmpty()) SnippetExpansion.Ready(result) else SnippetExpansion.Incomplete(result)
-        } catch (e: TemplateEngine.TooLarge) { SnippetExpansion.Failed(e.message!!) }
+            val result = if (link) TemplateEngine.expand(item.body, context, values, encode = true)
+                else TemplateEngine.expand(item, library, context, values)
+            when {
+                result.missing.isNotEmpty() || (link && result.readsSelection && selection.isEmpty()) -> SnippetExpansion.Incomplete(result)
+                link -> checked(result)
+                else -> SnippetExpansion.Ready(result)
+            }
+        } catch (e: TemplateEngine.TooLarge) { SnippetExpansion.Failed(if (link) LinkTarget.TOO_LONG else e.message!!) }
     }
+    private fun checked(result: TemplateEngine.Result): SnippetExpansion = try {
+        require(result.text.length <= LinkTarget.MAX_LENGTH) { LinkTarget.TOO_LONG }
+        LinkTarget.parse(result.text)
+        SnippetExpansion.Ready(result)
+    } catch (e: IllegalArgumentException) { SnippetExpansion.Failed(e.message!!, result) }
 
     companion object {
         fun capture(context: Context, clips: List<SavedItem>): Capture {
@@ -136,6 +157,7 @@ private val placeholders = listOf(
     "Custom date" to "{date format=\"yyyy-MM-dd\" offset=\"+1d\"}", "UUID" to "{uuid}",
     "Another snippet" to "{snippet:Name}", "Cursor position" to "{cursor}"
 )
+private val snippetOnly = setOf("{snippet:Name}", "{cursor}")
 
 /** The editor's text with its caret, shared by the field and the footer's Insert menu. */
 internal class SnippetText(body: String) {
@@ -157,14 +179,14 @@ internal fun SnippetBodyField(state: SnippetText, change: (String) -> Unit) {
 
 /** Lives in the footer so it stays in reach while the keyboard covers the rest of the form. */
 @Composable
-internal fun SnippetInsertButton(state: SnippetText, change: (String) -> Unit) {
+internal fun SnippetInsertButton(state: SnippetText, link: Boolean, change: (String) -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val modifier = Modifier.paletteFocusBookmark().testTag("snippet-insert")
     Box {
         if (LocalPaletteWide.current && LocalDensity.current.fontScale <= 1.3f)
             TextButton(onClick = { menu = true }, modifier = modifier.heightIn(min = 48.dp)) { Text("Insert placeholder…") }
         else IconButton(onClick = { menu = true }, modifier = modifier.size(48.dp).semantics { contentDescription = "Insert placeholder" }) { Glyph("snippet", PaletteTheme.ink, 22) }
-        PaletteChoiceMenu(menu, { menu = false }, placeholders.map { (label, token) ->
+        PaletteChoiceMenu(menu, { menu = false }, placeholders.filterNot { link && it.second in snippetOnly }.map { (label, token) ->
             PaletteChoice("placeholder-$label", label) { state.insert(token); change(state.value.text); menu = false }
         }, title = "Insert placeholder")
     }
@@ -173,12 +195,13 @@ internal fun SnippetInsertButton(state: SnippetText, change: (String) -> Unit) {
 private const val PREVIEW_LIMIT = 4000
 
 @Composable
-internal fun SnippetFill(session: SnippetSession, copy: (String) -> Unit, close: () -> Unit) {
+internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: () -> Unit) {
     val expansion = session.expansion
     val ready = expansion as? SnippetExpansion.Ready
-    fun submit() { (session.expansion as? SnippetExpansion.Ready)?.let { copy(it.text); close() } }
+    fun submit() { (session.expansion as? SnippetExpansion.Ready)?.let { use(it.text) } }
     val summary = when {
-        expansion is SnippetExpansion.Failed -> "This snippet can't be copied yet."
+        expansion is SnippetExpansion.Failed -> if (session.link) "This quicklink can't open yet." else "This snippet can't be copied yet."
+        session.link -> if (session.arguments.isEmpty() && !session.readsSelection) "Check the link before it opens." else "Fill in the parts that change, then open."
         session.asksForInput -> "Fill in the parts that change, then copy."
         else -> "This is the text that will be copied."
     }
@@ -189,12 +212,12 @@ internal fun SnippetFill(session: SnippetSession, copy: (String) -> Unit, close:
             Spacer(Modifier.weight(1f))
             TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-cancel")) { Text("Cancel", color = PaletteTheme.secondary) }
             Spacer(Modifier.width(8.dp))
-            Button(onClick = ::submit, enabled = ready != null, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-copy")) { Text("Copy snippet") }
+            Button(onClick = ::submit, enabled = ready != null, modifier = Modifier.heightIn(min = 48.dp).testTag("snippet-copy")) { Text(if (session.link) "Open quicklink" else "Copy snippet") }
         }) {
         val focus = remember { FocusRequester() }
         var fieldReady by remember { mutableStateOf(false) }
         LaunchedEffect(fieldReady) { if (fieldReady) focus.requestFocus() }
-        val firstField = if (session.readsSelection) null else session.arguments.firstOrNull { it.options.isEmpty() && it.required }
+        val firstField = if (session.readsSelection) null else session.arguments.firstOrNull { it.options.isEmpty() && (it.required || session.link) }
         fun Modifier.initial(first: Boolean) = if (first) focusRequester(focus).onGloballyPositioned { fieldReady = true } else this
         if (session.readsSelection) {
             OutlinedTextField(session.selection, { session.selection = it }, label = { Text("Selected text", fontSize = 12.sp) },
@@ -215,7 +238,7 @@ internal fun SnippetFill(session: SnippetSession, copy: (String) -> Unit, close:
                     }
                 }
             } else OutlinedTextField(session.values[argument.name].orEmpty(), { session.set(argument.name, it) },
-                label = { Text(argument.name, fontSize = 12.sp) }, singleLine = true,
+                label = { Text(if (session.link && argument.name == TemplateEngine.DEFAULT_ARGUMENT && "{query" in session.item.body) "Search terms" else argument.name, fontSize = 12.sp) }, singleLine = true,
                 supportingText = (if (argument.required) "Required" else argument.default?.takeIf(String::isNotEmpty)?.let { "Leave empty to use “$it”" })
                     ?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
                 keyboardOptions = KeyboardOptions(imeAction = if (argument == session.arguments.last()) ImeAction.Done else ImeAction.Next),
@@ -236,9 +259,9 @@ internal fun SnippetFill(session: SnippetSession, copy: (String) -> Unit, close:
             SelectionContainer { Text(result.text.take(PREVIEW_LIMIT), fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(12.dp).testTag("snippet-preview-text")) }
         }
         val notes = buildList {
-            if (result.text.length > PREVIEW_LIMIT) add("Showing the first $PREVIEW_LIMIT characters. The whole text is copied.")
-            if (result.readsClipboard && session.clipboardIsEmpty) add("The clipboard has no text right now, so that part is empty.")
-            if (result.cursor != null) add("Cursor position is left out. Android can't move the cursor after you paste.")
+            if (result.text.length > PREVIEW_LIMIT) add("Showing the first $PREVIEW_LIMIT characters. ${if (session.link) "The whole link is opened." else "The whole text is copied."}")
+            if (result.readsClipboard && session.clipboardIsEmpty) add("There is no clipboard text to fill in right now, so that part is empty.")
+            if (result.cursor != null && !session.link) add("Cursor position is left out. Android can't move the cursor after you paste.")
         }
         notes.forEach { Text(it, fontSize = 11.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp)) }
     }

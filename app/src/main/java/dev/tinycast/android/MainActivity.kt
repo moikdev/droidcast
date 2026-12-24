@@ -117,8 +117,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 val command = store.command(request.target)
                 // A resumed palette may still be waiting for its window. Starting
                 // the MIME lookup here can discard a valid file launch at its focus check,
-                // and Android hides the clipboard from a snippet until the window has focus.
-                if (command?.kind in setOf(Kind.FILE, Kind.SNIPPET) && !windowFocused) return@LaunchedEffect
+                // and Android hides the clipboard from a template until the window has focus.
+                if (command?.kind in setOf(Kind.FILE, Kind.SNIPPET, Kind.LINK) && !windowFocused) return@LaunchedEffect
                 store.pendingShortcut = null
                 if (command != null) execute(command)
                 else store.message = "This shortcut's command is unavailable. Clear or reassign it in Keyboard shortcuts."
@@ -247,9 +247,23 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         val session = SnippetSession(item, store.snippets, SnippetSession.capture(this, store.clips))
         val expansion = session.expansion
         if (!preview && !session.asksForInput && expansion is SnippetExpansion.Ready) { copyText(expansion.text); return }
+        fillIn(session)
+    }
+    private fun fillIn(session: SnippetSession) {
         store.snippetSession = session
         store.focusEpoch++
         store.dialog = "snippet-fill"
+    }
+    /** Opens a quicklink that needs no input; otherwise asks for its values first. */
+    private fun openLink(command: Command) {
+        val item = store.links.firstOrNull { it.id == command.id } ?: run { store.message = "This quicklink was removed"; return }
+        val session = SnippetSession(item, emptyList(), SnippetSession.capture(this, store.clips), link = true, typed = command.argument)
+        val expansion = session.expansion
+        if (!session.asksForInput && expansion is SnippetExpansion.Ready) openTarget(item.id, expansion.text) else fillIn(session)
+    }
+    private fun openTarget(id: String, link: String) {
+        val target = LinkTarget.parse(link)
+        if (open(target.intent(), target.unavailable)) store.used(id)
     }
     private fun enableShortcut() { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
     fun copyText(text: String) {
@@ -282,7 +296,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.message = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
-        if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview")) store.used(command.id)
+        if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-open")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
         }
@@ -292,18 +306,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             Kind.CLIP -> copyText(command.payload)
             Kind.APP -> open(Intent.makeMainActivity(ComponentName.unflattenFromString(command.payload)))
             Kind.NOTE -> { store.editing = store.notes.firstOrNull { it.id == command.id }; store.dialog = "note" }
-            Kind.LINK -> {
-                if (isFinishing) return
-                if (command.payload.contains("{query}")) {
-                    val link = store.links.firstOrNull { it.id == command.id } ?: return
-                    store.discardEditorDraft()
-                    store.editing = link
-                    store.focusEpoch++
-                    store.dialog = "link-query"
-                } else if (open(Intent(Intent.ACTION_VIEW, Uri.parse(command.payload)))) {
-                    store.used(command.id)
-                }
-            }
+            Kind.LINK -> if (!isFinishing) openLink(command)
             Kind.SNIPPET -> openSnippet(command.id, preview = false)
             Kind.FILE -> openRecentDocument(command)
             Kind.EXTENSION -> {
@@ -325,6 +328,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "new-note" -> { store.editing = null; store.dialog = "note" }
                 "new-link" -> { store.editing = null; store.dialog = "link" }
                 "new-snippet" -> { store.discardEditorDraft(); store.editing = null; store.dialog = "snippet" }
+                "link-open" -> store.snippetSession?.takeIf { it.link && !isFinishing }?.let { openTarget(it.item.id, command.payload) }
                 "search-snippets" -> store.filter("Snippets")
                 "snippet-preview" -> openSnippet(command.payload, preview = true)
                 "browse-files" -> openDocument.launch(arrayOf("*/*"))
