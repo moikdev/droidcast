@@ -6,9 +6,11 @@ import java.util.concurrent.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ExtensionWorkflowEvidenceTest {
+    @get:Rule val english = EnglishText()
     @Test fun weatherHistoricalSourceAndBothApksMatchTheCohortIdentity() {
         val identity = JSONObject(java.io.File("../docs/validation/extension-compatibility/fetch/identities/build-harness-v3.json").readText())
         val catalog = ExtensionWorkflowEvidence.parse(java.io.File("src/main/assets/extension-workflow-evidence-v1.json").readBytes())

@@ -3,10 +3,12 @@ package dev.tinycast.android
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import java.time.Instant
 
 class CalculatorHistoryTest {
+    @get:Rule val english = EnglishText()
     private val saved = Instant.parse("2026-12-23T09:30:15.250Z").toEpochMilli()
     private fun item(question: String, answer: String = "42", copy: String = answer, at: Long = saved, pinned: Boolean = false) = SavedCalculation(question, answer, copy, at, pinned)
     private fun many(count: Int, pinned: Boolean = false, prefix: String = "q") = (count downTo 1).map { item("$prefix$it", at = saved + it, pinned = pinned) }

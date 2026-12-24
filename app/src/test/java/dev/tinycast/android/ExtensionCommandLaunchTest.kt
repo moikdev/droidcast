@@ -4,9 +4,11 @@ import dev.tinycast.android.extensions.ExtensionCommandLaunch
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ExtensionCommandLaunchTest {
+    @get:Rule val english = EnglishText()
     private fun options() = JSONObject().put("name", "target").put("type", "userInitiated")
     private fun request(options: JSONObject = options()) = ExtensionCommandLaunch.parse(JSONArray().put(options).toString())
     private val noArguments get() = JSONObject()
