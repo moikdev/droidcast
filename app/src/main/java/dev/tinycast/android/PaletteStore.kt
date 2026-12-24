@@ -377,8 +377,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
 
     internal val calculations = CalculatorMemo { CalcClock(java.time.ZonedDateTime.now(), java.util.Locale.getDefault(), android.text.format.DateFormat.is24HourFormat(getApplication())) }
     fun results(): List<Command> {
-        // Inside Snippets a first @, #, : or > belongs to the keyword.
-        val prefixKind = if (category == "Snippets") null else when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
+        // Inside Snippets a first @, #, : or > belongs to the keyword, and inside Clips to the text, such as #FF5733.
+        val prefixKind = if (category == "Snippets" || category == "Clips") null else when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
         val q = if (prefixKind != null) query.drop(1).trimStart() else query
         val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Snippets" -> Kind.SNIPPET; CustomCommands.CATEGORY -> Kind.CUSTOM; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }
         fun row(event: MeetingEvent) = CalendarCommands.command(event, calendar.now, calendar.text())
