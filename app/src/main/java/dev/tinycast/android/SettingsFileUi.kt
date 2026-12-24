@@ -31,16 +31,14 @@ internal fun ColumnScope.SettingsFilePage(store: PaletteStore) {
     fun choose() = runCatching { open.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }.onFailure { store.message = "Android's file chooser is unavailable on this device." }
     fun createNew() = runCatching { create.launch("droidcast-settings.json") }.onFailure { store.message = "Android's file chooser is unavailable on this device." }
     LifecycleResumeEffect(file) { file.pageVisible = true; onPauseOrDispose { file.pageVisible = false } }
-    if (!file.loaded) { LinearProgressIndicator(Modifier.fillMaxWidth()); return }
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(file.busy) { slow = false; if (file.busy) { delay(500); slow = true } }
     val ready = !file.busy
     val status = file.status
 
-    if (slow) {
-        LinearProgressIndicator(Modifier.fillMaxWidth())
-        Note("Waiting for the app that stores the file…", Modifier.padding(bottom = 12.dp))
-    }
+    if (slow || !file.loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
+    if (slow) Note("Waiting for the app that stores the file…", Modifier.padding(bottom = 12.dp))
+    if (!file.loaded) return
     file.pickError?.let { SettingsCard { Problem(it, "settings-file-pick-error") } }
     val question = file.question
     if (question != null) QuestionCard(question, ready, file)

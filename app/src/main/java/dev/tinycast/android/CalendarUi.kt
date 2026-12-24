@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -97,8 +96,8 @@ private fun FlowActions(content: @Composable () -> Unit) {
 @Composable
 private fun Schedule(store: PaletteStore, run: (Command) -> Unit, close: () -> Unit) {
     val calendar = store.calendar
-    var query by rememberSaveable { mutableStateOf("") }
-    var selected by rememberSaveable { mutableIntStateOf(0) }
+    var query by calendar::query
+    var selected by calendar::selected
     var searching by remember { mutableStateOf(false) }
     val text = remember(calendar.now, calendar.zone) { calendar.text() }
     val events = remember(calendar.events, calendar.now, calendar.zone, query) {
@@ -153,7 +152,7 @@ private fun Schedule(store: PaletteStore, run: (Command) -> Unit, close: () -> U
             BasicTextField(query, { query = it; selected = 0 }, Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }
                 .semantics { contentDescription = "Search events" }.testTag("calendar-search"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, showKeyboardOnFocus = false), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = false), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
                     if (query.isEmpty()) Text("Search events…", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner()
                 } })
