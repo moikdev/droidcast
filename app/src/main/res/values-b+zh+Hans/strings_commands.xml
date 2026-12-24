@@ -86,8 +86,10 @@
     <string name="commands_installed">已安装 %1$s</string>
     <string name="commands_installation_failed">安装失败</string>
     <string name="commands_uninstallation_failed">卸载失败</string>
-    <string name="commands_is_signed_out_and_must_ask_again">%1$s 已退出登录，之后需再次请求授权</string>
-    <string name="commands_could_not_sign_out_of_try_again">无法退出 %1$s。请重试。</string>
+    <string name="commands_is_signed_out">%1$s 已退出登录</string>
+    <string name="commands_no_longer_sees_your_app_list">%1$s 无法再查看你的 App 列表</string>
+    <string name="commands_is_signed_out_and_no_longer_sees_your_apps">%1$s 已退出登录，且无法再查看你的 App 列表</string>
+    <string name="commands_could_not_take_back_what_was_given">无法收回授予 %1$s 的权限。请重试。</string>
     <string name="commands_use_one_word_letters_numbers_or">请使用一个单词：字母、数字、_ 或 -</string>
     <string name="commands_that_alias_is_already_in_use">该别名已被使用</string>
     <string name="commands_reopen_this_editor_to_save_your_changes">重新打开此编辑器以存储更改</string>

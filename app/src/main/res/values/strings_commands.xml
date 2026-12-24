@@ -86,8 +86,10 @@
     <string name="commands_installed">%1$s installed</string>
     <string name="commands_installation_failed">Installation failed</string>
     <string name="commands_uninstallation_failed">Uninstallation failed</string>
-    <string name="commands_is_signed_out_and_must_ask_again">%1$s is signed out and must ask again</string>
-    <string name="commands_could_not_sign_out_of_try_again">Could not sign out of %1$s. Try again.</string>
+    <string name="commands_is_signed_out">%1$s is signed out</string>
+    <string name="commands_no_longer_sees_your_app_list">%1$s no longer sees your app list</string>
+    <string name="commands_is_signed_out_and_no_longer_sees_your_apps">%1$s is signed out and no longer sees your app list</string>
+    <string name="commands_could_not_take_back_what_was_given">Could not take back what %1$s was given. Try again.</string>
     <string name="commands_use_one_word_letters_numbers_or">Use one word: letters, numbers, _ or -</string>
     <string name="commands_that_alias_is_already_in_use">That alias is already in use</string>
     <string name="commands_reopen_this_editor_to_save_your_changes">Reopen this editor to save your changes</string>

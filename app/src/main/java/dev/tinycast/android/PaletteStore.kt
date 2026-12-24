@@ -494,9 +494,15 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         catch (e: Throwable) { extensions.error = e.message ?: tr(R.string.commands_uninstallation_failed) }
     } }
     internal fun resetExtensionAccess(extension: InstalledExtension) { viewModelScope.launch {
-        try { extensions.access.reset(extension.listing.id); message = tr(R.string.commands_is_signed_out_and_must_ask_again, extension.listing.title) }
+        val given = extensions.access[extension.listing.id]
+        val ended = when {
+            given.signedIn && given.apps -> R.string.commands_is_signed_out_and_no_longer_sees_your_apps
+            given.signedIn -> R.string.commands_is_signed_out
+            else -> R.string.commands_no_longer_sees_your_app_list
+        }
+        try { extensions.access.reset(extension.listing.id); message = tr(ended, extension.listing.title) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { extensions.error = tr(R.string.commands_could_not_sign_out_of_try_again, extension.listing.title) }
+        catch (_: Exception) { extensions.error = tr(R.string.commands_could_not_take_back_what_was_given, extension.listing.title) }
     } }
     fun filter(value: String) { category = value; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
     fun reset() { noteFind.close(); clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; quicklinkArguments.clear(); quicklinkProblem = null; textAction?.stop(); textAction = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }

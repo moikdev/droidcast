@@ -105,7 +105,11 @@ class ExtensionAiDeviceTest {
     private fun values(): JSONArray = result().let { assertTrue(it, it.startsWith("done:")); JSONArray(it.removePrefix("done:")) }
     private fun failure(): String = result().let { assertTrue(it, it.startsWith("failed:")); it.removePrefix("failed:Error: ") }
     private fun awaitPrompt() = compose.waitUntil(30000) { compose.onAllNodesWithTag("extension-prompt").fetchSemanticsNodes().isNotEmpty() }
-    private fun prompt(button: String) { awaitPrompt(); compose.onNodeWithTag("extension-prompt-$button").performClick(); compose.waitForIdle() }
+    private fun prompt(button: String) {
+        awaitPrompt(); val asked = catalog.prompts.current
+        // A cautious question ignores an early yes.
+        compose.waitUntil(5000) { compose.onNodeWithTag("extension-prompt-$button").performClick(); compose.waitForIdle(); catalog.prompts.current !== asked }
+    }
     private fun body(index: Int) = JSONObject(requests[index].substringAfter("\n\n"))
     private val errors = "const errors=[];const attempt=async f=>{try{await f();errors.push('no error')}catch(e){errors.push(e.message)}};"
 

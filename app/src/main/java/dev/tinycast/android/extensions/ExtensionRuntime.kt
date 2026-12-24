@@ -9,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.PersistableBundle
 import android.util.Base64
 import android.webkit.*
 import androidx.compose.runtime.*
@@ -23,6 +24,7 @@ import kotlin.coroutines.resume
 import dev.tinycast.android.Ai
 import dev.tinycast.android.Appearance
 import dev.tinycast.android.PasteResult
+import dev.tinycast.android.CLIP_IS_SENSITIVE
 import dev.tinycast.android.TextInputProblem
 import dev.tinycast.android.TextInputRejected
 
@@ -44,6 +46,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private val saves = Dispatchers.IO.limitedParallelism(1)
     private var started = false
     private var watchdog: Job? = null
+    private var appsQuestion: Deferred<Boolean>? = null
     private val tokens = ExtensionTokens(context, extension.listing.id)
     private var calls = 0
     private var activeCalls = 0
@@ -155,10 +158,13 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private suspend fun allowApps() {
         val id = extension.listing.id
         if (catalog.access[id].apps) return
-        check(whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt("Share your app list?",
-            "${extension.listing.title} wants to see which apps are on this device. It can use the internet, so it could send the list elsewhere. You can undo this in Raycast Store, under Installed.",
-            "Share app list", "Don’t share", cautious = true)) }) { "You chose not to share your app list with this extension" }
-        catalog.access.allowApps(id)
+        // Calls made together share one question.
+        val question = appsQuestion ?: scope.async {
+            whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt("Share your app list?",
+                "${extension.listing.title} wants to see which apps are on this device. It can use the internet, so it could send the list elsewhere. You can undo this in Raycast Store, under Installed.",
+                "Share app list", "Don’t share", cautious = true)) }.also { if (it) catalog.access.allowApps(id) }
+        }.also { appsQuestion = it; it.invokeOnCompletion { appsQuestion = null } }
+        check(question.await()) { "You chose not to share your app list with this extension" }
     }
     /** Gives a command that is about to close 2 seconds for its last calls, and an open question all the time it needs. */
     private suspend fun untilQuiet() {
@@ -383,11 +389,16 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private fun requireForeground(what: String) = check(canUseForegroundActions()) { "$what needs the current command screen in the foreground" }
     private suspend fun asyncCall(api: String, method: String, a: JSONArray): Any? = when (api) {
         "clipboard" -> {
-            if (method == "readText" || method == "read") requireForeground("Reading the clipboard")
+            if (method == "readText" || method == "read") {
+                requireForeground("Reading the clipboard")
+                require((a.optJSONObject(0)?.optInt("offset") ?: 0) == 0) { "Clipboard.$method cannot read older items on Android. It has only the current one." }
+            }
             val clipboard = context.getSystemService(ClipboardManager::class.java)
             when (method) {
-                "copy" -> { val o = a.optJSONObject(0); val text = o?.optString("text") ?: a.optString(0)
-                    clipboard.setPrimaryClip(ClipData.newPlainText(extension.listing.title, text)); catalog.runtimeStatus = "Copied to clipboard"; null }
+                "copy" -> { val text = requireNotNull(a.optJSONObject(0)?.takeIf { !it.isNull("text") }?.optString("text")) { "Clipboard.copy supports only text on Android" }
+                    clipboard.setPrimaryClip(ClipData.newPlainText(extension.listing.title, text).apply {
+                        if (a.optJSONObject(1)?.opt("concealed") == true) description.extras = PersistableBundle().apply { putBoolean(CLIP_IS_SENSITIVE, true) }
+                    }); catalog.runtimeStatus = "Copied to clipboard"; null }
                 "readText" -> clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
                 "read" -> JSONObject().put("text", clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty())
                 "clear" -> { clipboard.setPrimaryClip(ClipData.newPlainText("", "")); null }
@@ -439,8 +450,11 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             }
             "getTokens" -> withContext(Dispatchers.IO) { tokens.get(a.getString(0)) }
             "setTokens" -> {
-                withContext(Dispatchers.IO) { tokens.set(a.getString(0), if (a.isNull(1)) null else a.getString(1), ::authorized) }
-                catalog.access.refresh(extension.listing.id); null
+                // Closing the command after the save must still show that there is something to sign out of.
+                withContext(NonCancellable) {
+                    withContext(Dispatchers.IO) { tokens.set(a.getString(0), if (a.isNull(1)) null else a.getString(1), ::authorized) }
+                    catalog.access.refreshSignIn(extension.listing.id)
+                }; null
             }
             else -> error(unsupportedApi(api, method))
         }
@@ -501,7 +515,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             "writeFile" -> { val f = safeFile(a.getString(0), true); val bytes = Base64.decode(a.getString(1), Base64.DEFAULT); require(bytes.size <= 4 * 1024 * 1024); f.parentFile!!.mkdirs(); if(a.optBoolean(2)) f.appendBytes(bytes) else f.writeBytes(bytes); null }
             "remove" -> safeFile(a.getString(0), true).deleteRecursively().let { null }
             "realpath" -> safeFile(a.getString(0)).canonicalPath
-            "rename" -> { val from = existing(safeFile(a.getString(0), true)); check(from.renameTo(safeFile(a.getString(1), true))) { "fs.rename could not move this file" }; null }
+            "rename" -> { val from = safeFile(a.getString(0), true); if (!from.exists()) throw java.io.FileNotFoundException(from.name)
+                check(from.renameTo(safeFile(a.getString(1), true))) { "fs.rename could not move this item" }; null }
             "copyFile" -> { val from = existing(safeFile(a.getString(0))); val to = safeFile(a.getString(1), true)
                 // copyTo deletes its target first, which here would be the file itself.
                 if (from != to) from.copyTo(to, overwrite = true); null }

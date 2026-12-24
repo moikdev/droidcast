@@ -86,8 +86,10 @@
     <string name="commands_installed">%1$s installée</string>
     <string name="commands_installation_failed">Échec de l’installation</string>
     <string name="commands_uninstallation_failed">Échec de la désinstallation</string>
-    <string name="commands_is_signed_out_and_must_ask_again">%1$s est déconnectée et doit redemander l’accès</string>
-    <string name="commands_could_not_sign_out_of_try_again">Impossible de se déconnecter de %1$s. Réessayez.</string>
+    <string name="commands_is_signed_out">%1$s est déconnectée</string>
+    <string name="commands_no_longer_sees_your_app_list">%1$s ne voit plus la liste de vos apps</string>
+    <string name="commands_is_signed_out_and_no_longer_sees_your_apps">%1$s est déconnectée et ne voit plus la liste de vos apps</string>
+    <string name="commands_could_not_take_back_what_was_given">Impossible de retirer les accès de %1$s. Réessayez.</string>
     <string name="commands_use_one_word_letters_numbers_or">Utilisez un seul mot : lettres, chiffres, _ ou -</string>
     <string name="commands_that_alias_is_already_in_use">Cet alias est déjà utilisé</string>
     <string name="commands_reopen_this_editor_to_save_your_changes">Rouvrez cet éditeur pour enregistrer vos modifications</string>

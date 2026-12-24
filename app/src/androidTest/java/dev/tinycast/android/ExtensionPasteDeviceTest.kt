@@ -70,6 +70,8 @@ class ExtensionPasteDeviceTest : PasteDeviceTestBase() {
     private fun question() {
         compose.waitUntil(30_000) { compose.onAllNodesWithTag("extension-prompt").fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
+        // This question ignores a yes in its first half second.
+        onMain { activity()!!.store.extensions.prompts.current!!.shownAt = 0 }
     }
     private fun copyOffer() {
         compose.waitUntil(30_000) { compose.onAllNodesWithTag("extension-paste-copy").fetchSemanticsNodes().isNotEmpty() }
