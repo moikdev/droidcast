@@ -57,6 +57,8 @@ internal fun quickLookDocument(filesDir: File, extensionId: String, path: String
 internal fun ExtensionQuickLookDialog(file: ExtensionQuickLook?, extensionId: String, toggle: KeyChord?, close: () -> Unit) {
     val context = LocalContext.current
     val focus = remember { FocusRequester() }
+    val tooltips = LocalExtensionTooltips.current
+    LaunchedEffect(Unit) { tooltips?.clear() }
     val (document, problem) = remember(file, extensionId) {
         if (file == null) null to "This item has no file to preview."
         else try { quickLookDocument(context.filesDir, extensionId, file.path) to null }

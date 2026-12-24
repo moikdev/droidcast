@@ -51,6 +51,7 @@ internal class ExtensionTooltips {
     var shown by mutableStateOf<Shown?>(null); private set
     fun show(owner: Any, text: String, anchor: Rect) { shown = Shown(owner, text, anchor) }
     fun hide(owner: Any) { if (shown?.owner === owner) shown = null }
+    fun clear() { shown = null }
 }
 internal val LocalExtensionTooltips = staticCompositionLocalOf<ExtensionTooltips?> { null }
 

@@ -73,7 +73,9 @@ class ExtensionViewGapsDeviceTest {
     private fun choose(option: String) {
         compose.onNodeWithTag("extension-choice-by").performScrollTo().performClick(); compose.onNodeWithText(option).performClick(); compose.waitForIdle()
     }
-    private fun act(title: String) { compose.onNodeWithTag("extension-actions").performClick(); compose.onNodeWithText(title).performClick(); compose.waitForIdle() }
+    private fun act(title: String) { compose.onNodeWithTag("extension-actions").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasText(title)); compose.onNodeWithText(title).performClick(); compose.waitForIdle()
+    }
     /** Submits the form and returns the values its own onSubmit received. */
     private fun submit(): JSONObject {
         fun clip(): String { var text = ""; compose.runOnUiThread { text = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text.toString() }; return text }
@@ -87,6 +89,10 @@ class ExtensionViewGapsDeviceTest {
         val dir = target.getExternalFilesDir("extension-gaps")!!.apply { mkdirs() }
         androidx.test.uiautomator.UiDevice.getInstance(instrumentation).takeScreenshot(File(dir, "$prefix-$name.png"))
     }
+    /** Waits for the file's own text, which the preview shows line by line. */
+    private fun previewed(line: String) = compose.waitUntil("the preview shows $line", 10_000) {
+        compose.onAllNodes(hasText(line, substring = true) and hasAnyAncestor(hasTestTag("file-stage")), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+    }
     private val row = "result-ext-draft:$ID/draft"
 
     @Test fun anUnsentFormComesBackFromItsOwnRowAndSubmittingRemovesIt() {
@@ -95,8 +101,10 @@ class ExtensionViewGapsDeviceTest {
         choose("Plane"); compose.onNodeWithTag("extension-checkbox-flag").performScrollTo().performClick(); compose.waitForIdle()
         back()
         assertFalse("A password is never stored", prefs.all.toString().contains("hunter2"))
+        compose.onNodeWithTag("results").performScrollToNode(hasText("Drafts")); compose.onNodeWithText("Drafts").assertIsDisplayed()
+        compose.onNodeWithTag("results").performScrollToNode(hasTestTag(row))
         compose.onNodeWithTag(row).assertIsDisplayed().assertContentDescriptionContains("Draft · Kyoto • Ryokan near the river", substring = true)
-        compose.onNodeWithText("Drafts").assertExists(); capture("draft-row")
+        capture("draft-row")
         compose.onNodeWithTag(row).performClick()
         compose.waitUntil(30_000) { shown("extension-field-place") }
         compose.onNodeWithText("Draft opened, date is a date").assertExists()
@@ -192,12 +200,12 @@ class ExtensionViewGapsDeviceTest {
         compose.onNodeWithTag("extension-grid-cell-1").performTouchInput { up() }; compose.waitForIdle()
         compose.onNodeWithTag("extension-grid-cell-0").assertIsSelected()
         key(KeyEvent.KEYCODE_Y, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON); compose.waitUntil(5_000) { shown("extension-quick-look") }
-        compose.waitUntil(10_000) { shown("file-preview-text") || shown("file-preview-picture") }
+        assertFalse("An open tooltip does not stay behind the preview", shown("extension-tooltip")); previewed("<svg")
         key(KeyEvent.KEYCODE_ESCAPE); compose.waitUntil(5_000) { !shown("extension-quick-look") }; assertEquals("extension-run", store.dialog)
     }
     @Test fun quickLookShowsTheItemsOwnFileAndRefusesOthers() {
         open("tips"); val keys = KeyEvent.META_CTRL_ON
-        key(KeyEvent.KEYCODE_Y, keys); compose.waitUntil(10_000) { shown("file-preview-text") }
+        key(KeyEvent.KEYCODE_Y, keys); previewed("Rain jacket")
         compose.onNodeWithTag("extension-quick-look-name").assertTextEquals("Packing list"); compose.onNodeWithText("Rain jacket").assertIsDisplayed(); capture("quick-look")
         key(KeyEvent.KEYCODE_Y, keys); compose.waitUntil(5_000) { !shown("extension-quick-look") }
         fun problem(expected: String) { key(KeyEvent.KEYCODE_DPAD_DOWN); key(KeyEvent.KEYCODE_Y, keys); compose.waitUntil(5_000) { shown("extension-quick-look-problem") }
@@ -207,6 +215,6 @@ class ExtensionViewGapsDeviceTest {
         problem("This file does not exist."); key(KeyEvent.KEYCODE_ESCAPE)
         problem("This item has no file to preview."); key(KeyEvent.KEYCODE_BACK); compose.waitUntil(5_000) { !shown("extension-quick-look") }
         assertEquals("Closing the preview leaves the command open", "extension-run", store.dialog)
-        row(0).performClick(); act("Quick Look"); compose.waitUntil(10_000) { shown("file-preview-text") }
+        row(0).performClick(); act("Quick Look"); previewed("Rain jacket")
     }
 }
