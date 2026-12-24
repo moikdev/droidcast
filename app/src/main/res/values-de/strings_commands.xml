@@ -132,17 +132,17 @@
     <string name="commands_previous_track">Vorheriger Titel</string>
     <string name="commands_skip_back_in_the_app_that_is_playing">In der spielenden App zum vorherigen Titel</string>
     <string name="commands_turn_volume_up">Lautstärke erhöhen</string>
-    <string name="commands_raise_the_media_volume_by_about_5">Medienlautstärke um etwa 5 % erhöhen</string>
+    <string name="commands_raise_the_media_volume_by_about_5" formatted="false">Medienlautstärke um etwa 5 % erhöhen</string>
     <string name="commands_turn_volume_down">Lautstärke verringern</string>
-    <string name="commands_lower_the_media_volume_by_about_5">Medienlautstärke um etwa 5 % verringern</string>
+    <string name="commands_lower_the_media_volume_by_about_5" formatted="false">Medienlautstärke um etwa 5 % verringern</string>
     <string name="commands_set_volume">Lautstärke festlegen …</string>
-    <string name="commands_choose_a_media_volume_from_0_to_100">Eine Medienlautstärke von 0 bis 100 % wählen</string>
-    <string name="commands_set_volume_to_0">Lautstärke auf 0 % setzen</string>
+    <string name="commands_choose_a_media_volume_from_0_to_100" formatted="false">Eine Medienlautstärke von 0 bis 100 % wählen</string>
+    <string name="commands_set_volume_to_0" formatted="false">Lautstärke auf 0 % setzen</string>
     <string name="commands_media_volume">Medienlautstärke</string>
-    <string name="commands_set_volume_to_25">Lautstärke auf 25 % setzen</string>
-    <string name="commands_set_volume_to_50">Lautstärke auf 50 % setzen</string>
-    <string name="commands_set_volume_to_75">Lautstärke auf 75 % setzen</string>
-    <string name="commands_set_volume_to_100">Lautstärke auf 100 % setzen</string>
+    <string name="commands_set_volume_to_25" formatted="false">Lautstärke auf 25 % setzen</string>
+    <string name="commands_set_volume_to_50" formatted="false">Lautstärke auf 50 % setzen</string>
+    <string name="commands_set_volume_to_75" formatted="false">Lautstärke auf 75 % setzen</string>
+    <string name="commands_set_volume_to_100" formatted="false">Lautstärke auf 100 % setzen</string>
     <string name="commands_toggle_mute">Stummschaltung umschalten</string>
     <string name="commands_silence_media_sound_or_bring_it_back">Medienton stummschalten oder wieder einschalten</string>
     <string name="commands_lock_screen">Bildschirm sperren</string>
@@ -173,7 +173,7 @@
     <string name="commands_this_device_does_not_let_apps_change_its">Auf diesem Gerät können Apps die Lautstärke nicht ändern.</string>
     <string name="commands_android_did_not_change_the_sound">Android hat den Ton nicht geändert.</string>
     <string name="commands_sound_muted">Ton stummgeschaltet</string>
-    <string name="commands_volume_is_at_0_turn_it_up_to_hear_sound">Die Lautstärke ist bei 0 %. Erhöhe sie, um etwas zu hören.</string>
+    <string name="commands_volume_is_at_0_turn_it_up_to_hear_sound" formatted="false">Die Lautstärke ist bei 0 %. Erhöhe sie, um etwas zu hören.</string>
     <string name="commands_sound_is_on_volume">Der Ton ist an. Lautstärke %1$s</string>
     <string name="commands_do_not_disturb_is_off">„Bitte nicht stören“ ist aus</string>
     <string name="commands_do_not_disturb_is_on">„Bitte nicht stören“ ist an</string>

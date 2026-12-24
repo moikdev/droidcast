@@ -66,7 +66,7 @@ private fun LinkQuestion(question: CommandLinks.Question, focused: Boolean, unsa
             if (decision.mayAlwaysAllow) TextButton(onClick = { approve(true) }, enabled = ready,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("link-always")) { Text(tr(R.string.always_allow)) }
             Button(onClick = { approve(false) }, enabled = ready, modifier = Modifier.heightIn(min = 48.dp).testTag("link-once")) {
-                Text(if (question.link.hasInput) tr(R.string.continue) else tr(R.string.launcher_open_once))
+                Text(if (question.link.hasInput) tr(R.string.continue_text) else tr(R.string.launcher_open_once))
             }
         }
     }) {

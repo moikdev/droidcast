@@ -2,9 +2,12 @@ package dev.tinycast.android
 
 import android.view.KeyEvent
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class BackupPlannerTest {
+    @get:Rule val english = EnglishText()
+
     private val note = SavedItem("notes:one", "Travel", "Tablet workflow")
     private val categories = BackupCategory.entries.toSet()
     private fun plan(old: BackupData, incoming: BackupData, policy: RestorePolicy = RestorePolicy.MERGE, selected: Set<BackupCategory> = categories, defaults: Map<String, String> = emptyMap()) = BackupPlanner.plan(old, BackupDocument(incoming, categories), selected, policy, defaults)

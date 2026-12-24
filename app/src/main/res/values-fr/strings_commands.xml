@@ -132,17 +132,17 @@
     <string name="commands_previous_track">Piste précédente</string>
     <string name="commands_skip_back_in_the_app_that_is_playing">Revenez au précédent dans l’app en cours de lecture</string>
     <string name="commands_turn_volume_up">Augmenter le volume</string>
-    <string name="commands_raise_the_media_volume_by_about_5">Augmentez le volume multimédia d’environ 5 %</string>
+    <string name="commands_raise_the_media_volume_by_about_5" formatted="false">Augmentez le volume multimédia d’environ 5 %</string>
     <string name="commands_turn_volume_down">Diminuer le volume</string>
-    <string name="commands_lower_the_media_volume_by_about_5">Diminuez le volume multimédia d’environ 5 %</string>
+    <string name="commands_lower_the_media_volume_by_about_5" formatted="false">Diminuez le volume multimédia d’environ 5 %</string>
     <string name="commands_set_volume">Régler le volume…</string>
-    <string name="commands_choose_a_media_volume_from_0_to_100">Choisissez un volume multimédia de 0 à 100 %</string>
-    <string name="commands_set_volume_to_0">Régler le volume à 0 %</string>
+    <string name="commands_choose_a_media_volume_from_0_to_100" formatted="false">Choisissez un volume multimédia de 0 à 100 %</string>
+    <string name="commands_set_volume_to_0" formatted="false">Régler le volume à 0 %</string>
     <string name="commands_media_volume">Volume multimédia</string>
-    <string name="commands_set_volume_to_25">Régler le volume à 25 %</string>
-    <string name="commands_set_volume_to_50">Régler le volume à 50 %</string>
-    <string name="commands_set_volume_to_75">Régler le volume à 75 %</string>
-    <string name="commands_set_volume_to_100">Régler le volume à 100 %</string>
+    <string name="commands_set_volume_to_25" formatted="false">Régler le volume à 25 %</string>
+    <string name="commands_set_volume_to_50" formatted="false">Régler le volume à 50 %</string>
+    <string name="commands_set_volume_to_75" formatted="false">Régler le volume à 75 %</string>
+    <string name="commands_set_volume_to_100" formatted="false">Régler le volume à 100 %</string>
     <string name="commands_toggle_mute">Activer ou désactiver le son</string>
     <string name="commands_silence_media_sound_or_bring_it_back">Coupez ou rétablissez le son multimédia</string>
     <string name="commands_lock_screen">Verrouiller l’écran</string>
@@ -173,7 +173,7 @@
     <string name="commands_this_device_does_not_let_apps_change_its">Cet appareil ne laisse pas les apps changer le volume.</string>
     <string name="commands_android_did_not_change_the_sound">Android n’a pas modifié le son.</string>
     <string name="commands_sound_muted">Son coupé</string>
-    <string name="commands_volume_is_at_0_turn_it_up_to_hear_sound">Le volume est à 0 %. Augmentez-le pour entendre le son.</string>
+    <string name="commands_volume_is_at_0_turn_it_up_to_hear_sound" formatted="false">Le volume est à 0 %. Augmentez-le pour entendre le son.</string>
     <string name="commands_sound_is_on_volume">Le son est activé. Volume %1$s</string>
     <string name="commands_do_not_disturb_is_off">Ne pas déranger est désactivé</string>
     <string name="commands_do_not_disturb_is_on">Ne pas déranger est activé</string>

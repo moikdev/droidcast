@@ -1,14 +1,17 @@
 package dev.tinycast.android
 
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class AppSwitchingTest {
+    @get:Rule val english = EnglishText()
+
     private val now = 1_800_000_000_000L
     private val hour = 3_600_000L
     private fun app(payload: String, title: String = payload) = Command("app:$payload", title, AppActions.OPEN, Kind.APP, "app", payload = payload)
     private fun order(apps: List<Command>, used: Map<String, Long>, main: (String) -> String? = { null }) =
-        RecentApps.order(apps, used, now, main) { "${(now - it) / hour} h ago" }
+        RecentApps.order(apps, used, now, main) { "Used ${(now - it) / hour} h ago" }
 
     @Test fun targetKeepsProfileApartFromComponent() {
         assertEquals(AppTarget("a.b/a.b.Main", null), AppTarget.parse("a.b/a.b.Main"))

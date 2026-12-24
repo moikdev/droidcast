@@ -2,9 +2,12 @@ package dev.tinycast.android
 
 import android.view.KeyEvent
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ModifierTapTest {
+    @get:Rule val english = EnglishText()
+
     private fun event(down: Boolean, time: Long, start: Long = time, key: Int = KeyEvent.KEYCODE_CTRL_LEFT,
                       device: Int = 7, modifiers: Int = ShortcutRules.modifierFamily(key) ?: 0, repeat: Int = 0,
                       received: Long = time, canceled: Boolean = false) =

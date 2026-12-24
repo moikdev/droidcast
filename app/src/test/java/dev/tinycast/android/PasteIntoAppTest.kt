@@ -2,9 +2,12 @@ package dev.tinycast.android
 
 import android.text.InputType.*
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class PasteIntoAppTest {
+    @get:Rule val english = EnglishText()
+
     @Test fun recognizesEveryPasswordInputTypeEvenWithOtherFlags() {
         listOf(TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_PASSWORD, TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
             TYPE_CLASS_TEXT or TYPE_TEXT_VARIATION_WEB_PASSWORD, TYPE_CLASS_NUMBER or TYPE_NUMBER_VARIATION_PASSWORD).forEach {

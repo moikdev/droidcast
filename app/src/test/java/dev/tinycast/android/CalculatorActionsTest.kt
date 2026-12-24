@@ -2,9 +2,12 @@ package dev.tinycast.android
 
 import android.view.KeyEvent
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class CalculatorActionsTest {
+    @get:Rule val english = EnglishText()
+
     private fun selection(query: String): CalculatorSelection {
         val calculation = Calculator.evaluateSearch(query)!!
         return CalculatorSelection(query, "All", 0, 4, 8, "actions",

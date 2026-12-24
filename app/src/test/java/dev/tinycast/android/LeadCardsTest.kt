@@ -4,9 +4,12 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class LeadCardsTest {
+    @get:Rule val english = EnglishText()
+
     private val rates = ExchangeRates(File("unused"), CoroutineScope(Dispatchers.Unconfined)).apply { fetch = { error("No request expected") } }
     private fun titles(query: String, vararg matches: String) =
         matches.map { Command(it, it, "", Kind.NOTE) }.toMutableList().also { LeadCards.add(it, query, rates) }.map { it.title }

@@ -15,7 +15,7 @@ import androidx.compose.ui.window.DialogProperties
 
 /** How large the palette and what floats with it are drawn. Values are Tinycast's InterfaceSize.swift. */
 internal enum class InterfaceSize(val id: String, @StringRes private val title: Int, val scale: Float) {
-    STANDARD("standard", R.string.default, 1f), LARGE("large", R.string.settings_large, 1.1f), LARGER("larger", R.string.settings_larger, 1.2f);
+    STANDARD("standard", R.string.default_text, 1f), LARGE("large", R.string.settings_large, 1.1f), LARGER("larger", R.string.settings_larger, 1.2f);
 
     val label get() = tr(title)
     companion object {

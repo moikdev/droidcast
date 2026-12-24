@@ -2,9 +2,12 @@ package dev.tinycast.android
 
 import android.view.KeyEvent
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ShortcutReadinessTest {
+    @get:Rule val english = EnglishText()
+
     private val chord = KeyChord(KeyEvent.KEYCODE_Q, ShortcutRules.ALT)
     @Test fun aSavedChordAndApprovalAloneDoNotClaimReadiness() {
         assertFalse(ShortcutReadiness(chord, KeyboardConsent.OFF, false).ready)

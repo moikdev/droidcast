@@ -132,17 +132,17 @@
     <string name="commands_previous_track">上一首</string>
     <string name="commands_skip_back_in_the_app_that_is_playing">在正在播放的 App 中后退</string>
     <string name="commands_turn_volume_up">提高音量</string>
-    <string name="commands_raise_the_media_volume_by_about_5">将媒体音量提高约 5%</string>
+    <string name="commands_raise_the_media_volume_by_about_5" formatted="false">将媒体音量提高约 5%</string>
     <string name="commands_turn_volume_down">降低音量</string>
-    <string name="commands_lower_the_media_volume_by_about_5">将媒体音量降低约 5%</string>
+    <string name="commands_lower_the_media_volume_by_about_5" formatted="false">将媒体音量降低约 5%</string>
     <string name="commands_set_volume">设定音量…</string>
-    <string name="commands_choose_a_media_volume_from_0_to_100">选取 0 到 100% 的媒体音量</string>
-    <string name="commands_set_volume_to_0">将音量设为 0%</string>
+    <string name="commands_choose_a_media_volume_from_0_to_100" formatted="false">选取 0 到 100% 的媒体音量</string>
+    <string name="commands_set_volume_to_0" formatted="false">将音量设为 0%</string>
     <string name="commands_media_volume">媒体音量</string>
-    <string name="commands_set_volume_to_25">将音量设为 25%</string>
-    <string name="commands_set_volume_to_50">将音量设为 50%</string>
-    <string name="commands_set_volume_to_75">将音量设为 75%</string>
-    <string name="commands_set_volume_to_100">将音量设为 100%</string>
+    <string name="commands_set_volume_to_25" formatted="false">将音量设为 25%</string>
+    <string name="commands_set_volume_to_50" formatted="false">将音量设为 50%</string>
+    <string name="commands_set_volume_to_75" formatted="false">将音量设为 75%</string>
+    <string name="commands_set_volume_to_100" formatted="false">将音量设为 100%</string>
     <string name="commands_toggle_mute">切换静音</string>
     <string name="commands_silence_media_sound_or_bring_it_back">将媒体静音或恢复声音</string>
     <string name="commands_lock_screen">锁定屏幕</string>
@@ -173,7 +173,7 @@
     <string name="commands_this_device_does_not_let_apps_change_its">此设备不允许 App 更改音量。</string>
     <string name="commands_android_did_not_change_the_sound">Android 未更改声音。</string>
     <string name="commands_sound_muted">已静音</string>
-    <string name="commands_volume_is_at_0_turn_it_up_to_hear_sound">音量为 0%。请调高以听到声音。</string>
+    <string name="commands_volume_is_at_0_turn_it_up_to_hear_sound" formatted="false">音量为 0%。请调高以听到声音。</string>
     <string name="commands_sound_is_on_volume">声音已开启。音量 %1$s</string>
     <string name="commands_do_not_disturb_is_off">勿扰模式已关闭</string>
     <string name="commands_do_not_disturb_is_on">勿扰模式已开启</string>

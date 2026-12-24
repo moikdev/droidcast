@@ -132,17 +132,17 @@
     <string name="commands_previous_track">前のトラック</string>
     <string name="commands_skip_back_in_the_app_that_is_playing">再生中のアプリで前へ戻る</string>
     <string name="commands_turn_volume_up">音量を上げる</string>
-    <string name="commands_raise_the_media_volume_by_about_5">メディアの音量を約5%上げる</string>
+    <string name="commands_raise_the_media_volume_by_about_5" formatted="false">メディアの音量を約5%上げる</string>
     <string name="commands_turn_volume_down">音量を下げる</string>
-    <string name="commands_lower_the_media_volume_by_about_5">メディアの音量を約5%下げる</string>
+    <string name="commands_lower_the_media_volume_by_about_5" formatted="false">メディアの音量を約5%下げる</string>
     <string name="commands_set_volume">ボリュームを設定…</string>
-    <string name="commands_choose_a_media_volume_from_0_to_100">メディアの音量を0〜100%で選択</string>
-    <string name="commands_set_volume_to_0">ボリュームを0%に設定</string>
+    <string name="commands_choose_a_media_volume_from_0_to_100" formatted="false">メディアの音量を0〜100%で選択</string>
+    <string name="commands_set_volume_to_0" formatted="false">ボリュームを0%に設定</string>
     <string name="commands_media_volume">メディアの音量</string>
-    <string name="commands_set_volume_to_25">ボリュームを25%に設定</string>
-    <string name="commands_set_volume_to_50">ボリュームを50%に設定</string>
-    <string name="commands_set_volume_to_75">ボリュームを75%に設定</string>
-    <string name="commands_set_volume_to_100">ボリュームを100%に設定</string>
+    <string name="commands_set_volume_to_25" formatted="false">ボリュームを25%に設定</string>
+    <string name="commands_set_volume_to_50" formatted="false">ボリュームを50%に設定</string>
+    <string name="commands_set_volume_to_75" formatted="false">ボリュームを75%に設定</string>
+    <string name="commands_set_volume_to_100" formatted="false">ボリュームを100%に設定</string>
     <string name="commands_toggle_mute">消音を切り替える</string>
     <string name="commands_silence_media_sound_or_bring_it_back">メディアの音を消す、または元に戻す</string>
     <string name="commands_lock_screen">画面をロック</string>
@@ -173,7 +173,7 @@
     <string name="commands_this_device_does_not_let_apps_change_its">このデバイスではアプリから音量を変更できません。</string>
     <string name="commands_android_did_not_change_the_sound">Androidが音を変更しませんでした。</string>
     <string name="commands_sound_muted">消音しました</string>
-    <string name="commands_volume_is_at_0_turn_it_up_to_hear_sound">音量は0%です。音を出すには音量を上げてください。</string>
+    <string name="commands_volume_is_at_0_turn_it_up_to_hear_sound" formatted="false">音量は0%です。音を出すには音量を上げてください。</string>
     <string name="commands_sound_is_on_volume">音が出ます。音量%1$s</string>
     <string name="commands_do_not_disturb_is_off">サイレント モードはオフです</string>
     <string name="commands_do_not_disturb_is_on">サイレント モードはオンです</string>

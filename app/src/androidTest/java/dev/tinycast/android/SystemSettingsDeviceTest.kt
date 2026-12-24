@@ -159,10 +159,10 @@ class SystemSettingsDeviceTest {
     @Test fun missingDestinationReportsErrorAndKeepsPaletteQuery() {
         compose.onNodeWithTag("search").performTextReplacement("unavailable settings test")
         compose.activityRule.scenario.onActivity {
-            it.openSystemSettings(SettingsDestination("test:unavailable", "Unavailable settings test", "", "dev.droidcast.NO_SETTINGS_HANDLER", ""))
+            it.openSystemSettings(SettingsDestination("test:unavailable", R.string.commands_bluetooth_settings, R.string.commands_open_android_bluetooth_controls, "dev.droidcast.NO_SETTINGS_HANDLER", ""))
         }
         compose.waitUntil(5000) {
-            runCatching { compose.onNodeWithText("This device can’t open Unavailable settings test.").assertIsDisplayed(); true }.getOrDefault(false)
+            runCatching { compose.onNodeWithText("This device can’t open Bluetooth settings.").assertIsDisplayed(); true }.getOrDefault(false)
         }
         compose.onNodeWithTag("search").assertTextContains("unavailable settings test")
         assertEquals(Lifecycle.State.RESUMED, compose.activityRule.scenario.state)

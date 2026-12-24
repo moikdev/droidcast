@@ -1,9 +1,12 @@
 package dev.tinycast.android
 
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class CommandLinksTest {
+    @get:Rule val english = EnglishText()
+
     private fun refused(vararg links: String?) = links.forEach { assertNull(it?.take(200), CommandLink.parse(it)) }
     private fun link(id: String, query: String) = CommandLink.parse("droidcast://${id.replaceFirst(':', '/')}?$query")
 

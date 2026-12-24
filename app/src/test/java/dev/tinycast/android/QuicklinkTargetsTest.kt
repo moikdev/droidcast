@@ -1,9 +1,12 @@
 package dev.tinycast.android
 
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class QuicklinkTargetsTest {
+    @get:Rule val english = EnglishText()
+
     private val app = "com.example.app"
     private fun link(id: String, title: String, body: String) = SavedItem("links:$id", title, body)
 

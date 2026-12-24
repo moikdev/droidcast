@@ -1,9 +1,12 @@
 package dev.tinycast.android
 
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class SystemSettingsTest {
+    @get:Rule val english = EnglishText()
+
     @Test fun searchFindsSpecificDestinations() {
         val commands = SystemSettings.commands() + Command("settings", "Android settings", "", keywords = "android system device configuration preferences", alias = "settings")
         listOf("wifi" to "system:wifi", "bluetooth" to "system:bluetooth", "brightness" to "system:display", "volume" to "system:sound",

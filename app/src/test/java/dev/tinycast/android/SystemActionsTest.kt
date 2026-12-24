@@ -1,10 +1,13 @@
 package dev.tinycast.android
 
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class SystemActionsTest {
-    private val commands = SystemActions.available(36).map(SystemAction::command)
+    @get:Rule val english = EnglishText()
+
+    private val commands get() = SystemActions.available(36).map(SystemAction::command)
 
     @Test fun volumeWalksTinycastsGridWhenAndroidHasAStepForEveryLine() {
         // Tinycast's own examples: from 37% up is 40% and down is 30%, and a level stored slightly off still moves.

@@ -132,17 +132,17 @@
     <string name="commands_previous_track">이전 트랙</string>
     <string name="commands_skip_back_in_the_app_that_is_playing">재생 중인 앱에서 이전으로</string>
     <string name="commands_turn_volume_up">음량 높이기</string>
-    <string name="commands_raise_the_media_volume_by_about_5">미디어 음량을 약 5% 높이기</string>
+    <string name="commands_raise_the_media_volume_by_about_5" formatted="false">미디어 음량을 약 5% 높이기</string>
     <string name="commands_turn_volume_down">음량 낮추기</string>
-    <string name="commands_lower_the_media_volume_by_about_5">미디어 음량을 약 5% 낮추기</string>
+    <string name="commands_lower_the_media_volume_by_about_5" formatted="false">미디어 음량을 약 5% 낮추기</string>
     <string name="commands_set_volume">음량 설정…</string>
-    <string name="commands_choose_a_media_volume_from_0_to_100">미디어 음량을 0~100%에서 선택</string>
-    <string name="commands_set_volume_to_0">음량을 0%로 설정</string>
+    <string name="commands_choose_a_media_volume_from_0_to_100" formatted="false">미디어 음량을 0~100%에서 선택</string>
+    <string name="commands_set_volume_to_0" formatted="false">음량을 0%로 설정</string>
     <string name="commands_media_volume">미디어 음량</string>
-    <string name="commands_set_volume_to_25">음량을 25%로 설정</string>
-    <string name="commands_set_volume_to_50">음량을 50%로 설정</string>
-    <string name="commands_set_volume_to_75">음량을 75%로 설정</string>
-    <string name="commands_set_volume_to_100">음량을 100%로 설정</string>
+    <string name="commands_set_volume_to_25" formatted="false">음량을 25%로 설정</string>
+    <string name="commands_set_volume_to_50" formatted="false">음량을 50%로 설정</string>
+    <string name="commands_set_volume_to_75" formatted="false">음량을 75%로 설정</string>
+    <string name="commands_set_volume_to_100" formatted="false">음량을 100%로 설정</string>
     <string name="commands_toggle_mute">음소거 켜기/끄기</string>
     <string name="commands_silence_media_sound_or_bring_it_back">미디어 소리를 끄거나 다시 켜기</string>
     <string name="commands_lock_screen">화면 잠금</string>
@@ -173,7 +173,7 @@
     <string name="commands_this_device_does_not_let_apps_change_its">이 기기에서는 앱이 음량을 변경할 수 없습니다.</string>
     <string name="commands_android_did_not_change_the_sound">Android가 소리를 변경하지 않았습니다.</string>
     <string name="commands_sound_muted">소리를 껐습니다</string>
-    <string name="commands_volume_is_at_0_turn_it_up_to_hear_sound">음량이 0%입니다. 소리를 들으려면 높이세요.</string>
+    <string name="commands_volume_is_at_0_turn_it_up_to_hear_sound" formatted="false">음량이 0%입니다. 소리를 들으려면 높이세요.</string>
     <string name="commands_sound_is_on_volume">소리가 켜졌습니다. 음량 %1$s</string>
     <string name="commands_do_not_disturb_is_off">방해 금지 모드가 꺼졌습니다</string>
     <string name="commands_do_not_disturb_is_on">방해 금지 모드가 켜졌습니다</string>

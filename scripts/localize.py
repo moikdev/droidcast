@@ -76,7 +76,9 @@ def write(path, entries):
         if isinstance(value, dict):
             lines += [f'    <plurals name="{name}">'] + [f'        <item quantity="{q}">{escape(t)}</item>' for q, t in value.items()] + ['    </plurals>']
         else:
-            lines.append(f'    <string name="{name}">{escape(value)}</string>')
+            # Without values the text is not a format, so lint must not read "5 % aproximadamente" as one.
+            plain = ' formatted="false"' if '%' in value and not PLACEHOLDER.search(value) else ''
+            lines.append(f'    <string name="{name}"{plain}>{escape(value)}</string>')
     path.write_text('\n'.join(lines + ['</resources>', '']), encoding='utf-8')
 
 

@@ -2,9 +2,12 @@ package dev.tinycast.android
 
 import android.view.KeyEvent
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class SettingsFileTest {
+    @get:Rule val english = EnglishText()
+
     private val ctrlAlt = ShortcutRules.CTRL or ShortcutRules.ALT
     private val palette = KeyChord(KeyEvent.KEYCODE_SPACE, ShortcutRules.CTRL)
     private val names = CommandNames(

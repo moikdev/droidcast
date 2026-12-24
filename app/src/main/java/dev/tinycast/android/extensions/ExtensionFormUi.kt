@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tinycast.android.PaletteChoice
+import dev.tinycast.android.MenuList
 import dev.tinycast.android.PaletteChoiceMenu
 import dev.tinycast.android.LONG_CHOICE_LIST
 import dev.tinycast.android.PaletteTheme
