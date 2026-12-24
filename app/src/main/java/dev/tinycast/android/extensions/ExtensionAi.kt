@@ -16,6 +16,7 @@ import dev.tinycast.android.AiConfig
 import dev.tinycast.android.AiFailure
 import dev.tinycast.android.AiFormat
 import dev.tinycast.android.AiTurn
+import dev.tinycast.android.CommandLinkPolicy
 import dev.tinycast.android.PaletteFooter
 import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
@@ -71,6 +72,14 @@ internal val AiConfig.consentId get() = "${provider.id} ${endpoint.base}"
 /** The name of a known service at its own address, otherwise the host the text goes to. */
 internal val AiConfig.receiver get() = if (URI(provider.address).host == endpoint.host) provider.label else endpoint.host
 
+/** The extension wrote its own [title], so characters in it that hide or reorder text are spelled out. */
+internal fun extensionAiQuestion(title: String, receiver: String): ExtensionPrompt {
+    val name = CommandLinkPolicy.visible(title.take(100))
+    return ExtensionPrompt("Let $name use your AI?",
+        "$name wants to send text to $receiver, with the key from your AI settings. The text can include what you type or select here, and each request can cost money. The extension can’t see your key or your chats. You can undo this in Raycast Store, under Installed.",
+        "Allow", "Cancel", cautious = true)
+}
+
 /** A failure in words for the extension: neither the provider's address nor its own message, which can name the account. */
 internal fun extensionAiProblem(failure: Exception, host: String) = aiProblem(failure).english.lineSequence().first().replace(host, "the AI provider")
 
@@ -83,8 +92,8 @@ internal class ExtensionAi(private val ai: Ai, private val catalog: ExtensionCat
     private val sending = Semaphore(MAX_SENDING)
     // Outlives the request that caused it: an extension that asks again on every keystroke must not make it flicker.
     private var question: Deferred<Boolean>? = null
-    @Volatile private var refused = false
     private var temperatureRefused = false
+    private val refused get() = extension.listing.id in catalog.aiRefused
 
     /** Whether asking can work in this run. */
     val available get() = ai.config != null && !refused
@@ -113,11 +122,8 @@ internal class ExtensionAi(private val ai: Ai, private val catalog: ExtensionCat
         if (catalog.access[id].ai == config.consentId) return config
         check(!refused) { REFUSED }
         val asked = question ?: scope.async {
-            val title = extension.listing.title
-            val yes = catalog.prompts.ask(ExtensionPrompt("Let ${title.take(100)} use your AI?",
-                "${title.take(100)} wants to send text to ${config.receiver}, with the key from your AI settings. The text can include what you type or select here, and each request can cost money. The extension can’t see your key or your chats. You can undo this in Raycast Store, under Installed.",
-                "Allow", "Cancel", cautious = true))
-            if (yes) catalog.access.setAi(id, config.consentId) else refused = true
+            val yes = catalog.prompts.ask(extensionAiQuestion(extension.listing.title, config.receiver))
+            if (yes) catalog.access.setAi(id, config.consentId) else catalog.aiRefused += id
             question = null
             yes
         }.also { question = it }
