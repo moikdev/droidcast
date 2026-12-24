@@ -3,6 +3,7 @@ package dev.tinycast.android
 import dev.tinycast.android.extensions.ExtensionPasteCopy
 import dev.tinycast.android.extensions.ExtensionPasteTurn
 import dev.tinycast.android.extensions.ExtensionPrompt
+import dev.tinycast.android.extensions.shownName
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -33,6 +34,10 @@ class ExtensionPasteTest {
         val question = ExtensionPrompt.paste("Trans\u202Elate", "No\u200Btes", "text")!!
         assertEquals("Paste into No[U+200B]tes?", question.title)
         assertEquals("Trans[U+202E]late wants to paste this text:", question.message)
+        val launch = ExtensionPrompt.launch("Trans\u202Elate", "No\u200Btes", "Op\u2066en", false)
+        assertEquals("Run “Op[U+2066]en”?", launch.title)
+        assertEquals("Trans[U+202E]late wants to run this command from No[U+200B]tes.", launch.message)
+        assertEquals("Übersetzer 翻訳", shownName("Übersetzer 翻訳"))
     }
     @Test fun aLongTextIsShownWholeButNotOneThatWouldFreezeTheQuestion() {
         assertNull(ExtensionPrompt.paste("Translate", "Notes", "\u202e".repeat(65_536)))

@@ -35,6 +35,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
+/** A name as a question shows it. Characters that hide or reorder text are spelled out, so it cannot pass for something else. */
+internal fun shownName(name: String) = CommandLinkPolicy.visible(name.take(100))
+
 /**
  * One native question from the running command. [answer] is true only when the person picks [confirm].
  * The command chooses when a question appears, so a [cautious] one must not take an Enter or a tap meant for something else.
@@ -61,15 +64,15 @@ internal class ExtensionPrompt(val title: String, val message: String, val confi
                 primary?.opt("style") == "destructive")
         }
         /** `launchCommand` for another extension. */
-        fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt("Run “${command.take(100)}”?",
-            "${source.take(100)} wants to run this command from ${target.take(100)}." + if (sendsData) " It also sends information to it." else "", "Run command", "Cancel", cautious = true)
+        fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt("Run “${shownName(command)}”?",
+            "${shownName(source)} wants to run this command from ${shownName(target)}." + if (sendsData) " It also sends information to it." else "", "Run command", "Cancel", cautious = true)
         /** Drawing takes seconds once spelled-out characters make the text much longer than a paste can be. */
         private const val SHOWN_MAX = 80_000
         /** `Clipboard.paste` that does not follow from the person's own action. Null when [text] is too much to show whole. */
         fun paste(source: String, app: String, text: String): ExtensionPrompt? {
             val shown = CommandLinkPolicy.visible(text, lines = true)
-            return if (shown.length > SHOWN_MAX) null else ExtensionPrompt("Paste into ${CommandLinkPolicy.visible(app.take(100))}?",
-                "${CommandLinkPolicy.visible(source.take(100))} wants to paste this text:", "Paste", "Cancel", cautious = true, text = shown)
+            return if (shown.length > SHOWN_MAX) null else ExtensionPrompt("Paste into ${shownName(app)}?",
+                "${shownName(source)} wants to paste this text:", "Paste", "Cancel", cautious = true, text = shown)
         }
     }
 }
@@ -113,7 +116,7 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
                     Text(prompt.title, fontSize = 18.sp, lineHeight = 26.sp, color = PaletteTheme.ink, modifier = Modifier.semantics { heading() })
                     if (prompt.message.isNotEmpty()) Text(prompt.message, fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.secondary)
                     prompt.text?.let { Text(it, Modifier.fillMaxWidth().background(PaletteTheme.control, RoundedCornerShape(10.dp)).padding(12.dp).testTag("extension-prompt-text"), fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.ink) }
-                    Text("From $extension", fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
+                    Text("From ${shownName(extension)}", fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
                 }
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {
