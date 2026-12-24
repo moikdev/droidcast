@@ -177,8 +177,13 @@ internal object CalcUnitExpression {
             at++
             if (unit == null || op != CalcOp.POWER) return unit
             at++
-            val sign = if (op == CalcOp.SUBTRACT) { at++; -1 } else 1
-            return tokens.getOrNull(at++).amount?.takeIf { it <= 16 }?.let { power(unit, it * sign) }
+            val bracket = op == CalcOp.OPEN
+            if (bracket) at++
+            val sign = if (op == CalcOp.SUBTRACT) -1 else 1
+            if (op == CalcOp.SUBTRACT || op == CalcOp.ADD) at++
+            val exponent = tokens.getOrNull(at++).amount?.takeIf { it <= 16 } ?: return null
+            if (bracket) { if (op != CalcOp.CLOSE) return null; at++ }
+            return power(unit, exponent * sign)
         }
     }
 }
@@ -195,7 +200,8 @@ internal object CalcMixedUnits {
     }
 
     fun format(amount: Double, from: CalcUnit, larger: CalcUnit, smaller: CalcUnit): String? {
-        val ratio = larger.factor / smaller.factor
+        // 0.3048 / 0.0254 is 12.000000000000002 in a double.
+        val ratio = (larger.factor / smaller.factor).let { if (abs(it - Math.rint(it)) < it * 1e-12) Math.rint(it) else it }
         var total = abs(amount) * from.factor / smaller.factor
         if (!total.isFinite()) return null
         if (from.kind == UnitKind.TIME) total = Math.rint(total)
