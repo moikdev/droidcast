@@ -17,10 +17,10 @@ internal data class CalcValue(val amount: Double, val unit: CalcUnit? = null, va
 internal object CalcMath {
     private val single: Map<String, (Double) -> Double> = mapOf(
         "sqrt" to ::sqrt, "cbrt" to Math::cbrt, "exp" to Math::exp, "log" to Math::log10, "ln" to { kotlin.math.ln(it) }, "log2" to { kotlin.math.log2(it) },
-        "sin" to Math::sin, "cos" to Math::cos, "tan" to Math::tan, "cot" to { 1 / Math.tan(it) }, "sec" to { 1 / Math.cos(it) }, "csc" to { 1 / Math.sin(it) },
+        "sin" to ::sine, "cos" to ::cosine, "tan" to { sine(it) / cosine(it) }, "cot" to { cosine(it) / sine(it) }, "sec" to { 1 / cosine(it) }, "csc" to { 1 / sine(it) },
         "asin" to Math::asin, "acos" to Math::acos, "atan" to Math::atan, "arcsin" to Math::asin, "arccos" to Math::acos, "arctan" to Math::atan,
         "sinh" to Math::sinh, "cosh" to Math::cosh, "tanh" to Math::tanh, "asinh" to { kotlin.math.asinh(it) }, "acosh" to { kotlin.math.acosh(it) }, "atanh" to { kotlin.math.atanh(it) },
-        "abs" to { abs(it) }, "floor" to Math::floor, "ceil" to Math::ceil, "round" to { round(it) }, "trunc" to { kotlin.math.truncate(it) }, "sign" to { kotlin.math.sign(it) })
+        "abs" to { abs(it) }, "floor" to { Math.floor(settled(it)) }, "ceil" to { Math.ceil(settled(it)) }, "round" to ::round, "trunc" to { kotlin.math.truncate(settled(it)) }, "sign" to { kotlin.math.sign(it) })
     val constants = mapOf("pi" to PI, "π" to PI, "e" to Math.E, "tau" to 2 * PI, "τ" to 2 * PI, "phi" to (1 + sqrt(5.0)) / 2, "half" to .5)
     /** Of an angle, these read its size rather than its number: `sin 30°`. */
     val ofAngles = setOf("sin", "cos", "tan", "cot", "sec", "csc")
@@ -32,7 +32,18 @@ internal object CalcMath {
     fun function(name: String?) = single[name]
     fun isFunction(name: String?) = name in single || name in lists
 
-    private fun round(value: Double) = if (value < 0) -Math.floor(-value + .5) else Math.floor(value + .5)
+    /** Halves go away from zero. */
+    fun round(value: Double): Double = settled(value).let { if (it == Math.rint(it)) it else if (it < 0) -Math.floor(-it + .5) else Math.floor(it + .5) }
+    /** The whole or half number that [value] misses only by binary rounding: `1.005 * 100` is 100.49999999999999 in a double, and `0.29 * 100` 28.999999999999996. */
+    fun settled(value: Double): Double = (Math.rint(value * 2) / 2).let { if (it.isFinite() && abs(value - it) <= 2 * Math.ulp(value)) it else value }
+
+    /** π cannot be written exactly, so `sin(pi)` comes out as 1.2e-16 rather than 0, and `tan(90°)` as 1.6e16 rather than undefined. */
+    private fun sine(angle: Double) = zeroed(Math.sin(angle), angle)
+    private fun cosine(angle: Double) = zeroed(Math.cos(angle), angle)
+    private fun zeroed(value: Double, angle: Double) = if (abs(value) < minOf(Math.ulp(angle), 1e-9)) 0.0 else value
+
+    /** [a] + [b], where what is left of `0.1 + 0.2 - 0.3` is only binary rounding and counts as nothing. */
+    fun sum(a: Double, b: Double): Double = (a + b).let { if (abs(it) < 1e-9 && abs(it) < 5e-16 * maxOf(abs(a), abs(b))) 0.0 else it }
 
     /** 170 is the last factorial a double can hold. */
     fun factorial(value: Double): Double? = if (value == Math.rint(value) && value in 0.0..170.0) (2..value.toInt()).fold(1.0) { product, next -> product * next } else null
@@ -98,6 +109,8 @@ internal class CalcParser(private val tokens: CalcTokens) {
     var units = 0; private set
     /** Set when amounts of different kinds are combined or converted. There is no answer, however else the query could be read. */
     var mismatch = false; private set
+    /** Unset when a whole number may have lost its last digits, as doubles do from 2^53 on. */
+    var exact = true; private set
 
     fun parse(): CalcValue? {
         val value = sum(0)?.takeIf { at == tokens.size && it.plain.isFinite() } ?: return null
@@ -130,6 +143,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
                 operations++
                 val right = sum(next.right) ?: return null
                 left = apply(next, left, right)?.takeIf { it.plain.isFinite() } ?: return null
+                if (abs(left.plain) >= CalcFormat.EXACT) exact = false
             }
         } finally { depth-- }
     }
@@ -165,7 +179,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
             CalcOp.POWER -> if (right.unit == null) power(left, right.plain) else null
             else -> if (op.compares) {
                 val other = comparable(right, left) ?: return null
-                val order = if (left.plain < other) -1 else if (left.plain > other) 1 else 0
+                val order = CalcMath.sum(left.plain, -other).compareTo(0.0)
                 val holds = when (op) {
                     CalcOp.EQUAL -> order == 0; CalcOp.NOT_EQUAL -> order != 0; CalcOp.LESS -> order < 0
                     CalcOp.GREATER -> order > 0; CalcOp.LESS_EQUAL -> order <= 0; else -> order >= 0
@@ -181,10 +195,10 @@ internal class CalcParser(private val tokens: CalcTokens) {
         if (right.isPercent) return CalcValue(left.plain * (1 + sign * right.amount / 100), left.unit)
         val a = left.unit
         val b = right.unit
-        if (a == null || b == null) return if (written) CalcValue(left.plain + sign * right.plain, a ?: b) else null
+        if (a == null || b == null) return if (written) CalcValue(CalcMath.sum(left.plain, sign * right.plain), a ?: b) else null
         if (!a.fits(b) || (a.kind == UnitKind.TEMPERATURE && a.symbol != b.symbol)) return fail()
         // `5 ft 3 in` is one amount, written largest unit first and answered in it. A sum is answered in its last unit.
-        if (written) return CalcUnits.convert(left.amount, a, b)?.let { CalcValue(it + sign * right.amount, b) }
+        if (written) return CalcUnits.convert(left.amount, a, b)?.let { CalcValue(CalcMath.sum(it, sign * right.amount), b) }
         return if (b.factor >= a.factor) null else CalcUnits.convert(right.amount, b, a)?.let { CalcValue(left.amount + it, a) }
     }
 
@@ -231,7 +245,14 @@ internal class CalcParser(private val tokens: CalcTokens) {
             val op = op()
             val unit = CalcUnits.byName[name()]
             when {
-                unit != null -> { if (!value.isNumber) return value; value = value.copy(unit = unit); units++; at++ }
+                unit != null -> {
+                    if (!value.isNumber) return value
+                    // The exponent belongs to the unit: `5 m^2` is five square meters, and `(5 m)^2` twenty-five.
+                    val (read, end) = CalcUnitExpression.factor(tokens, at) ?: if (op(at + 1) == CalcOp.POWER && tokens.getOrNull(at + 2) is CalcToken.Number) return null else unit to at + 1
+                    value = value.copy(unit = read)
+                    units++
+                    at = end
+                }
                 (op == CalcOp.MULTIPLY || op == CalcOp.DIVIDE) && value.unit != null && name(at + 1) != null -> {
                     val (factor, end) = CalcUnitExpression.factor(tokens, at + 1) ?: return value
                     if (tokens.getOrNull(end) is CalcToken.Number) return value
@@ -248,8 +269,8 @@ internal class CalcParser(private val tokens: CalcTokens) {
 
     private fun prefix(): CalcValue? {
         when (val token = tokens.getOrNull(at)) {
-            is CalcToken.Number -> { at++; return CalcValue(token.value) }
-            is CalcToken.Radix -> { at++; return CalcValue(token.value.toDouble()) }
+            is CalcToken.Number -> { at++; exact = exact && !token.rounded; return CalcValue(token.value) }
+            is CalcToken.Radix -> { at++; exact = exact && token.value <= CalcFormat.EXACT.toULong(); return CalcValue(token.value.toDouble()) }
             is CalcToken.Sign -> return when (token.op) {
                 CalcOp.OPEN -> grouped()
                 CalcOp.ADD -> { at++; sum(UNARY)?.takeIf { !it.isTruth } }
@@ -338,6 +359,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
             operations += parser.operations
             units += parser.units
             mismatch = mismatch || parser.mismatch
+            exact = exact && parser.exact
             read
         }
         if (value == null || target == null) return value
