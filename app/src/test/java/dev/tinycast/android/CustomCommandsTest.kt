@@ -85,9 +85,38 @@ class CustomCommandsTest {
         assertTrue("Action: android.intent.action.VIEW" in text)
     }
 
+    private fun session(spec: CustomSpec, vararg clips: String) = CustomSession(SavedItem("custom:a", "A", ""), spec,
+        SnippetSession.Capture(ZonedDateTime.of(2026, 12, 23, 9, 5, 0, 0, ZoneOffset.UTC), Locale.US, null, null) { clips.toList() })
+
+    @Test fun anEmptyChoiceCanBeChosenAgain() {
+        val session = session(intent.copy(data = "tel:{argument name=\"N\" default=\"\" options=\"1, 2\"}", extras = listOf(CustomExtra("n", ExtraType.TEXT, "{argument name=\"N\"}"))))
+        assertTrue(session.expansion.ready); assertEquals("tel:", session.expansion.spec.data)
+        session.choose("N", "2"); assertEquals("tel:2", session.expansion.spec.data)
+        session.choose("N", ""); assertTrue("The empty choice counted as unanswered", session.expansion.ready); assertEquals("tel:", session.expansion.spec.data)
+    }
+
+    @Test fun oneCommandCannotAskForMoreThanOneFormHolds() {
+        fun asks(count: Int, options: String = "") = intent.copy(extras = List(20) { extra ->
+            CustomExtra("e$extra", ExtraType.TEXT, (0 until count).joinToString("") { "{argument name=\"${extra * count + it}\"$options}" }) })
+        assertEquals(40, asks(2).fill().arguments.size); assertNull(asks(2).fill().problem)
+        val many = asks(3).fill()
+        assertEquals("This asks for too many values. Use up to 40 arguments and 200 choices.", many.problem)
+        assertTrue(many.arguments.isEmpty()); assertFalse(many.ready)
+        assertEquals(many.problem, asks(1, " options=\"${(0..10).joinToString()}\"").fill().problem)
+        // One template over the limit used to say the text was too long.
+        assertEquals(many.problem, intent.copy(data = "tel:" + (0..40).joinToString("") { "{argument name=\"$it\"}" }).fill().problem)
+    }
+
+    @Test fun aReviewSpellsOutWhatHidesOrReordersText() {
+        assertEquals("https://[U+202E]moc.elpmaxe@evil.test/", spellHidden("https://\u202Emoc.elpmaxe@evil.test/"))
+        assertEquals("[U+200B][U+FEFF][U+2028][U+000D][U+E0041][U+D800]", spellHidden("\u200B\uFEFF\u2028\r\uDB40\uDC41\uD800"))
+        assertEquals("[U+3164][U+115F][U+2800][U+034F][U+E0100]", spellHidden("\u3164\u115F\u2800\u034F\uDB40\uDD00"))
+        assertEquals("a[U+000A]b", spellHidden("a\nb")); assertEquals("a\n\tb", spellHidden("a\n\tb", lines = true))
+        listOf("می\u200Cخواهم", "👩\u200D💻", "❤\uFE0F", "日本 é שלום").forEach { assertEquals(it, spellHidden(it)) }
+    }
+
     @Test fun missingClipboardTextIsShownBeforeAnythingRuns() {
-        fun session(text: String, vararg clips: String) = CustomSession(SavedItem("custom:a", "A", ""), CustomSpec(CustomAction.SEND, text = text),
-            SnippetSession.Capture(ZonedDateTime.of(2026, 12, 23, 9, 5, 0, 0, ZoneOffset.UTC), Locale.US, null, null) { clips.toList() })
+        fun session(text: String, vararg clips: String) = session(CustomSpec(CustomAction.SEND, text = text), *clips)
         assertTrue(session("{clipboard}").asksFirst); assertTrue(session("{clipboard offset=1}", "now").asksFirst)
         assertFalse(session("{clipboard}", "now").asksFirst); assertFalse(session("Hi").asksFirst)
     }
