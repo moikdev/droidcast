@@ -56,7 +56,7 @@ class BackupDeviceTest {
             "emoji-inspect" -> By.textContains("grinning face with smiling eyes")
             "emoji-import-rejected" -> By.text("Unsupported backup version")
             "emoji-merge-preview", "emoji-replace-confirm" -> By.textContains("emoji favorites,")
-            "preview-cancel", "document-import-preview" -> By.text("Preview backup")
+            "preview-cancel", "document-import-opened", "document-import-preview" -> By.text("Preview backup")
             "export-categories", "export-import-complete" -> By.text("Backup and restore")
             "document-export-picker" -> By.text("SAVE")
             "document-import-picker" -> By.res("com.google.android.documentsui", "breadcrumb_text").text("Downloads")
@@ -640,7 +640,8 @@ class BackupDeviceTest {
         assertTrue(incoming.data.notes.any { it.title == "Tablet backup note" })
         assertTrue(incoming.data.links.any { it.alias == "backupdocs" })
         assertTrue(incoming.data.clips.any { it.title == "Backup saved text" })
-        compose.onNodeWithText("Preview backup").assertIsDisplayed()
+        compose.onNodeWithText("Review categories and conflicts before applying.").assertIsDisplayed()
+        evidence("document-import-opened")
         compose.onNodeWithTag("backup-inspect").performScrollTo()
         compose.onNodeWithTag("backup-inspect").performClick()
         compose.onNodeWithTag("backup-contents").performScrollTo().assertIsDisplayed()
@@ -915,6 +916,14 @@ class BackupDeviceTest {
         compose.onNodeWithTag("editor-body").assertTextContains(urls.first())
         evidence("international-links")
     }
+    @Test fun previewStartsAtItsTopAfterTheBackupPageWasScrolled() {
+        compose.activityRule.scenario.onActivity { it.store.beginBackup() }
+        compose.onNodeWithTag("backup-import").performScrollTo().assertIsDisplayed()
+        load(BackupDocument(BackupData(notes = listOf(SavedItem("notes:top", "Preview top fixture", "Do not apply"))), setOf(BackupCategory.NOTES)))
+        compose.onNodeWithText("Review categories and conflicts before applying.").assertIsDisplayed()
+        compose.onNodeWithTag("backup-category-NOTES").assertIsDisplayed()
+    }
+
     @Test fun escapeCancelsPreviewWithoutApplying() {
         val before = compose.activity.store.backupSnapshot()
         load(BackupDocument(BackupData(notes = listOf(SavedItem("notes:keyboard", "Keyboard preview fixture", "Do not apply"))), setOf(BackupCategory.NOTES)))
