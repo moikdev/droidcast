@@ -20,8 +20,17 @@ class CurrencyConversionTest {
             "400Kxof to eur" to "609.80 EUR", "xof 400K to €" to "609.80 EUR", "400K xof in €" to "609.80 EUR", "-5 pounds to euros" to "-5.82 EUR", "0 usd to eur" to "0.00 EUR",
             "13 million idr to usd" to "720.10 USD", "\$2M to eur" to "1,840,000.00 EUR", "€1.5bn to usd" to "1,630,434,782.61 USD", "1,000.50 usd to eur" to "920.46 EUR", ".5 usd to eur" to "0.46 EUR",
             "2*50 usd to eur" to "92.00 EUR", "1000*2000 usd to eur" to "1,840,000.00 EUR", "100/4 usd to eur" to "23.00 EUR", "(2+3) usd to eur" to "4.60 EUR", "= 100 usd to eur" to "92.00 EUR", "10 usd to usd" to "10.00 USD",
-            "1 idr to usd" to "0.00005539 USD", "1 jpy to usd" to "0.006369 USD", "10krw to krw" to "10.00 KRW"
+            "1 idr to usd" to "0.00005539 USD", "1 jpy to usd" to "0.006369 USD", "10krw to krw" to "10.00 KRW",
+            "what is 100 usd in eur?" to "92.00 EUR", "How much is 100 usd in eur" to "92.00 EUR", "convert 100 usd eur" to "92.00 EUR", "100 usd to eur =" to "92.00 EUR",
+            "-0 usd to eur" to "0.00 EUR", "12345678901.55+1 usd to usd" to "12,345,678,902.55 USD", "100+20% usd to usd" to "120.00 USD"
         ).forEach { (query, expected) -> assertEquals(query, expected, answer(query)) }
+    }
+    @Test fun theAmountIsShownAsItWasTyped() {
+        mapOf("1234567890.12 usd to eur" to "1234567890.12 USD to EUR", "0.1+0.2 usd to eur" to "0.3 USD to EUR", "0.00001 btc to usd" to "0.00001 BTC to USD", "2*50 usd to eur" to "100 USD to EUR", "0 usd to eur" to "0 USD to EUR",
+            "5000 trillion idr to usd" to "5000000000000000 IDR to USD").forEach { (query, expected) ->
+            assertEquals(query, expected, CurrencyConversion.parse(query)!!.expression)
+            assertEquals("The question shown can be asked again", answer(query), answer(expected))
+        }
     }
     @Test fun convertsCoins() {
         mapOf("1 btc to usd" to "60,000.00 USD", "1 bitcoin to usd" to "60,000.00 USD", "0.5 sol to eur" to "46.00 EUR", "2 eth to gbp" to "3,160.00 GBP", "100XRP to usd" to "50.00 USD",
@@ -43,7 +52,7 @@ class CurrencyConversionTest {
         assertNull(CurrencyConversion.parse("1 doge to usd")!!.convert(::tables))
     }
     @Test fun ordinarySearchesUnitsAndBrokenInputAreNotConversions() {
-        listOf("", "usd", "btc", "100", "100 usd", "$10", "usd eur", "try all", "top gear", "photos to pdf", "100 photos to eur", "10 usd to kg", "10 pounds to kg", "1 cup to ml",
+        listOf("", "usd", "btc", "all in all", "gold to gold", "what is usd", "convert usd eur", "?", "=?", "100", "100 usd", "$10", "usd eur", "try all", "top gear", "photos to pdf", "100 photos to eur", "10 usd to kg", "10 pounds to kg", "1 cup to ml",
             "10 km to mi", "32 f to c", "10 usd to", "to eur", "10 usd to nonsense", "1 krona to usd", "50 quid to usd", "100 usd to eur to gbp", "1,00 usd to eur", "1.2.3 usd to eur",
             "\$5mb to eur", "hello 5 usd to eur", "1/0 usd to eur", "9".repeat(400) + " usd to eur", "1+".repeat(40) + " usd to eur", "5+ usd to eur", "5 * usd to eur", "=", "= to eur", "- usd to eur"
         ).forEach { assertNull(it, CurrencyConversion.parse(it)) }
