@@ -51,7 +51,7 @@ A call Droidcast does not support fails with a message naming that API. It does 
 | `open` when no app fits | `No app on this device can open this kind of file` |
 | `new WebSocket("ws://…")` | An `error` event with `WebSocket needs a secure wss:// address on Android`, then `close` with code 1006 |
 | `zlib.brotliCompressSync` | Throws `zlib brotli is not supported in Tinycast extensions.` |
-| Damaged or oversized `zlib` data | Throws with `code` set to `Z_DATA_ERROR`, `Z_BUF_ERROR` or `ERR_BUFFER_TOO_LARGE` |
+| `zlib` data that is damaged, too large or needs a preset dictionary | Throws with `code` set to `Z_DATA_ERROR`, `Z_BUF_ERROR`, `ERR_BUFFER_TOO_LARGE` or `Z_NEED_DICT` |
 | `getSelectedFinderItems`, `child_process` and the other rows Android receives | `getSelectedFinderItems is not supported on Android`, and a short reason |
 | `dns.lookup` and other modules the upstream runtime leaves out | `dns.lookup is not supported in Tinycast extensions (no Node runtime).` |
 | `AI.ask` | Rejected by the upstream runtime. It waits for [#178](https://github.com/moikdev/droidcast/pull/178) |
@@ -66,7 +66,9 @@ The target starts as a new command with only what the launch carried. Text you a
 
 ## Files and folders
 
-An extension can open a file or folder in its own package or data folder. The app that opens it gets a read-only `content://` address for that one item, and loses it when the extension is uninstalled. Android's Files app shows a folder. It lists only folders opened since Droidcast started, up to 1,000 items in each. `~/Downloads` and other paths under the home folder are inside the extension's data folder, not the device's Downloads.
+An extension can open a file or folder in its own package or data folder. The app that opens a file gets a read-only `content://` address for that one item. It loses it when it closes the screen that opened the file, or when the extension is uninstalled.
+
+Opening a folder shares more. Android's Files app then lists the extension's whole data folder, or its whole package folder if that is where the folder is, until Droidcast's process ends. In Files you can open or copy anything in it. Files shows up to 1,000 items in each folder, and nobody can change them there. `~/Downloads` and other paths under the home folder are inside the extension's data folder, not the device's Downloads.
 
 Android app packages are refused, because Droidcast may be allowed to install its own updates and an extension must not borrow that.
 
@@ -99,7 +101,7 @@ Installed apps can say a lot about a person and an extension can use the interne
 
 ## Questions
 
-An extension decides when a question appears, so it can appear just as you press or tap something else. A key that was already down when the question appeared does not answer it. A question about your app list, or about something destructive, also starts on its safe button and ignores **Share app list** or the destructive button for its first half second.
+An extension decides when a question appears, so it can appear just as you press or tap something else. A key that was already down when the question appeared does not answer it. A question about your app list, about running another extension, or about something destructive also starts on its safe button and ignores the other one for its first half second.
 
 ## Checked with Store extensions
 
