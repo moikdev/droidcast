@@ -80,10 +80,10 @@ Also different, outside those counts:
 - What follows the brackets of a function is not in them: `sqrt(16) m` is `4 m`, `sqrt(9)!` is 6 and `100 + sqrt(16)%` is 104. Tinycast takes the root of the unit, the factorial or the percentage too. `sin(30) deg` is 0.5 in both.
 - `2 min(3, 5)` and `2 sec(0)` are functions. Tinycast reads minutes and seconds. `3 min (2)`, with a space, is 6 minutes.
 - `log(1,234)` is the logarithm of 1,234. In Tinycast it is 0, the logarithm of 1 to the base 234. `log(8,2)` is 3 in both.
-- `10 m / s + 5 s` has no answer, as in Tinycast.
+- `10 m / s + 5 s` and `10 m / 2 s + 5 s` have no answer, as in Tinycast.
 - `10 / 2/5` is 1, also with `in hex` or `as %` after it. Tinycast then reads 10 divided by two fifths.
-- `12 % 5 % 2`, `12 % -5` and `12 % sqrt(25)`, with a space before the `%`, are remainders. Tinycast answers only the last two, as percentages. `12% -5` is -4.88 in both.
-- `sum(1,234,5, 6)` can be read two ways and has no answer. In Tinycast it is 246.
+- `12 % 5 % 2`, `12 % -5`, `12 % pi` and `12 % sqrt(25)`, with a space before the `%`, are remainders. Tinycast answers only the last three, as percentages. `12% -5` is -4.88 in both.
+- `sum(1,234,5, 6)`, `average of 3,4,100`, `average of 100,200 and 300` and `average of 5,10,100 and 200` can be read two ways and have no answer. In Tinycast they are 246, no answer, 50,250 and 255,150. `average of 3, 4, 100`, with spaces, is 35.66666667.
 - `-7 mod 3` is -1, with the sign of the first number. This is the same in Tinycast.
 - `90 min to days and hours` is `1.5 hr`. Tinycast rounds to whole hours. `1e-10 in to ft and in` is `1e-10 in`, not 0.
 - `average of 10 km and 20 km in miles` converts the average. Tinycast ignores `in miles`.
