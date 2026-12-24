@@ -2,7 +2,6 @@
 
 package dev.tinycast.android
 
-import android.content.ComponentName
 import android.graphics.Bitmap
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
@@ -209,7 +208,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             val ctrl = (event.isCtrlPressed xor event.isMetaPressed) && !event.isShiftPressed && !event.isAltPressed
             val preferencesKey = event.keyCode == KeyEvent.KEYCODE_COMMA && (event.isCtrlPressed xor event.isMetaPressed) && !event.isAltPressed && store.dialog == null
             if (event.action == KeyEvent.ACTION_DOWN && preferencesKey) {
-                val target = currentSelected?.takeIf { ShortcutRules.targetAllowed(it.id) }
+                val target = currentSelected?.takeIf { !it.isTransient && ShortcutRules.targetAllowed(it.id) }
                 run(if (event.isShiftPressed && target != null) Command("configure-command", "Configure command", "", payload = target.id) else Command("app-settings", "Settings", "")); true
             }
             else if (configured.consumed) true
@@ -229,7 +228,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 ctrl && event.keyCode == KeyEvent.KEYCODE_L -> { keyboardRequested = true; focus.requestFocus(); keyboard?.show(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_K -> { if(currentSelected != null) { store.actionCommand = currentSelected; store.dialog = "actions" }; true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_N -> { store.editing = null; store.dialog = "note"; true }
-                ctrl && event.keyCode == KeyEvent.KEYCODE_D -> { currentSelected?.takeUnless { it.id in listOf("result", "web") }?.let { store.togglePin(it.id) }; true }
+                ctrl && event.keyCode == KeyEvent.KEYCODE_D -> { currentSelected?.takeUnless { it.isTransient }?.let { store.togglePin(it.id) }; true }
                 ctrl && event.keyCode in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_8 -> { store.filter(categories[event.keyCode-KeyEvent.KEYCODE_1]); true }
                 event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> { store.selected=(store.selected+1).coerceAtMost((currentResults.size-1).coerceAtLeast(0)); true }
                 event.keyCode == KeyEvent.KEYCODE_DPAD_UP -> { store.selected=(store.selected-1).coerceAtLeast(0); true }
@@ -324,8 +323,8 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     // text and full-size footer controls.
                     if(!compactEmpty) { Glyph("search",PaletteTheme.tertiary,28);Spacer(Modifier.height(12.dp)) }
                     val loadingExtensions = store.category in setOf("Extensions", "Pinned", "All") && !store.extensions.inventoryReady
-                    Text(if (loadingExtensions) "Loading installed extensions…" else if (store.category == "Clips" && store.query.isBlank()) store.clipType.emptyLabel else "No matching commands",fontSize=14.sp,lineHeight=if(compactEmpty)18.sp else TextUnit.Unspecified)
-                    if(!compactEmpty && !loadingExtensions) Text(if(store.category=="Clips" && store.query.isBlank()) "Copy text or an image, then choose Save clipboard. You can also share it to Droidcast." else "Try another name or category.",fontSize=12.sp,color=PaletteTheme.secondary)
+                    Text(if (loadingExtensions) "Loading installed extensions…" else if (store.category == "Clips" && store.query.isBlank()) store.clipType.emptyLabel else if (store.shownAppView != null) "Nothing to show" else "No matching commands",fontSize=14.sp,lineHeight=if(compactEmpty)18.sp else TextUnit.Unspecified)
+                    if(!compactEmpty && !loadingExtensions) Text(if(store.category=="Clips" && store.query.isBlank()) "Copy text or an image, then choose Save clipboard. You can also share it to Droidcast." else store.shownAppView?.empty?.takeIf { store.query.isBlank() } ?: "Try another name or category.",fontSize=12.sp,color=PaletteTheme.secondary)
                     if(store.category=="Files") TextButton(onClick={run(Command("search-folders","Search folders",""))}){Text("Choose search folders")}
                     if(store.category=="Snippets") TextButton(onClick={run(Command("new-snippet","Create a snippet",""))},modifier=Modifier.testTag("empty-new-snippet")){Text("Create a snippet")}
                     if(store.category==CustomCommands.CATEGORY) TextButton(onClick={run(Command("new-custom-command","Create a custom command",""))},modifier=Modifier.testTag("empty-new-custom")){Text("Create a custom command")}
@@ -377,6 +376,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
 
 private fun sectionTitle(command:Command,store:PaletteStore):String = fileSection(command,store) ?: when {
     command.kind==Kind.CALC -> listOf("Calculator",command.note).filter(String::isNotEmpty).joinToString(" · ")
+    store.shownAppView!=null -> store.shownAppView!!.title
     store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))"Selected folders" else "Recent documents"
     store.query.isBlank() && command.id in store.pins -> "Favorites"
     store.query.isNotBlank() -> "Results"
@@ -384,7 +384,7 @@ private fun sectionTitle(command:Command,store:PaletteStore):String = fileSectio
 }
 
 internal fun primaryActionTitle(command:Command):String = when(command.kind) {
-    Kind.APP -> "Open Application"
+    Kind.APP -> if(command.id.startsWith(AppActions.PAIR))"Open Side by Side" else "Open Application"
     Kind.CALC -> LeadCards.actionTitle(command)
     Kind.CLIP -> "Copy to Clipboard"
     Kind.SNIPPET -> "Copy Snippet"
@@ -404,7 +404,7 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val shortcutHint=LocalDensity.current.fontScale<=1.3f &&
         (!compact || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=360)
-    val kind=when(command.kind){Kind.APP->"Application";Kind.COMMAND->"Command";Kind.EXTENSION,Kind.CUSTOM,Kind.EVENT->command.subtitle;Kind.CLIP->remember(command) { ClipType.of(command).rowLabel };else->command.kind.label.removeSuffix("s")}
+    val kind=command.rowNote ?: when(command.kind){Kind.APP->"Application";Kind.COMMAND->"Command";Kind.EXTENSION,Kind.CUSTOM,Kind.EVENT->command.subtitle;Kind.CLIP->remember(command) { ClipType.of(command).rowLabel };else->command.kind.label.removeSuffix("s")}
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else if(hovered)PaletteTheme.hover else Color.Transparent)
         .hoverable(interaction).combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button).padding(horizontal=8.dp,vertical=6.dp)
@@ -479,7 +479,7 @@ private fun CommandIcon(command:Command){
     if(command.kind==Kind.CLIP) { ClipIcon(command); return }
     val context=LocalContext.current
     val appIcon=remember(command.id){if(command.kind==Kind.APP) runCatching {
-        val icon=context.packageManager.getActivityIcon(ComponentName.unflattenFromString(command.payload)!!)
+        val icon=ProfileApps.icon(context,command.payload)!!
         val bitmap=Bitmap.createBitmap(80,80,Bitmap.Config.ARGB_8888)
         icon.setBounds(0,0,80,80);icon.draw(android.graphics.Canvas(bitmap));bitmap.asImageBitmap()
     }.getOrNull() else null}
@@ -530,6 +530,7 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "sound" -> { line(4f,10f,4f,14f); line(8f,7f,8f,17f); line(12f,4f,12f,20f); line(16f,8f,16f,16f); line(20f,10f,20f,14f) }
             "pin" -> { line(8f,3f,16f,3f); line(9f,3f,9f,10f); line(15f,3f,15f,10f); line(9f,10f,6f,14f); line(15f,10f,18f,14f); line(6f,14f,18f,14f); line(12f,14f,12f,22f) }
             "link" -> { line(8f,16f,16f,8f); val p=Path().apply { moveTo(7f*scale,12f*scale); cubicTo(-1f*scale,16f*scale,8f*scale,25f*scale,13f*scale,17f*scale); moveTo(11f*scale,7f*scale); cubicTo(16f*scale,-1f*scale,25f*scale,8f*scale,17f*scale,12f*scale) }; drawPath(p,tint,style=Stroke(1.7f*scale,cap=StrokeCap.Round)) }
+            "split" -> { rect(3f,5f,18f,14f); line(12f,5f,12f,19f) }
             "settings" -> { drawCircle(tint,7.5f*scale,style=Stroke(1.6f*scale)); drawCircle(tint,2.5f*scale,style=Stroke(1.6f*scale)); for(i in 0..7) { val a=i*Math.PI/4; line((12+8*kotlin.math.cos(a)).toFloat(),(12+8*kotlin.math.sin(a)).toFloat(),(12+10*kotlin.math.cos(a)).toFloat(),(12+10*kotlin.math.sin(a)).toFloat()) } }
             else -> { line(5f,12f,19f,12f); line(12f,5f,12f,19f) }
         }

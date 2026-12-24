@@ -55,5 +55,11 @@
             android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:taskAffinity="dev.tinycast.android.test.actions"
             android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity android:name="dev.tinycast.android.AppFixtureActivity" android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:taskAffinity="dev.tinycast.android.test.app" />
+        <activity android:name="dev.tinycast.android.AppFixtureActivity$Fixed" android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" android:resizeableActivity="false"
+            android:taskAffinity="dev.tinycast.android.test.fixedapp" />
     </application>
 </manifest>

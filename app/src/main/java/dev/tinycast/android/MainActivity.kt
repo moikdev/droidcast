@@ -3,7 +3,6 @@ package dev.tinycast.android
 import android.app.Application
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.ComponentName
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -137,6 +136,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         ShortcutRuntime.resumed(this)
         store.folderSearch.revalidate()
         SettingsFile.get(this).resumed(store)
+        resumeAppAccess()
         if (store.dialog == "updates") store.updates.refresh()
         if (store.dialog == null) store.calculations.refresh()
         if (store.dialog == null) store.rates.recheck()
@@ -320,6 +320,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (executeFile(command)) return
         if (noteDocuments.run(command)) return
         if (executeClip(command)) return
+        if (runAppCommand(command)) return
         if (command.kind !in setOf(Kind.LINK, Kind.CUSTOM) && command.id !in setOf("custom-command-run", "backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-fill", "link-open")) store.used(command.id)
         if (calendar.run(command)) return
         if (command.kind == Kind.COMMAND) {
@@ -329,7 +330,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         when (command.kind) {
             Kind.CALC -> if (command.payload.isEmpty()) LeadCards.retry(store.query, store.rates) else copyText(command.payload)
             Kind.CLIP -> copyText(command.payload)
-            Kind.APP -> open(Intent.makeMainActivity(ComponentName.unflattenFromString(command.payload)))
+            Kind.APP -> openApp(command)
             Kind.NOTE -> { store.editing = store.notes.firstOrNull { it.id == command.id }; store.dialog = "note" }
             Kind.LINK -> if (!isFinishing) openLink(command)
             Kind.SNIPPET -> openSnippet(command.id, preview = false)
