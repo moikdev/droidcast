@@ -38,7 +38,9 @@ Nothing is sent until you press **Send**, run a text action, or ask for the mode
 
 ## Chat
 
-Run **AI chat**. Replies stream in and can be stopped, retried and copied. If you scroll up, the text you are reading stays in place while the reply grows. **Try again** removes the last reply before asking again, so the old one is gone even if the new one fails. Enter sends and Shift+Enter adds a line on a hardware keyboard. A reply continues through rotation and while the palette is closed. If Android ends the app, the reply keeps the text saved so far and is marked as interrupted.
+Run **AI chat**. Replies stream in and can be stopped, retried and copied. If you scroll up, the text you are reading stays in place while the reply grows. **Try again** removes the last reply before asking again, so the old one is gone even if the new one fails. Enter sends and Shift+Enter adds a line on a hardware keyboard. A reply continues through rotation and while the palette is closed. If Android ends the app, the reply keeps the text saved so far and is marked as interrupted. A message you were still writing is kept too, in app-private storage, until you send or clear it.
+
+A reply with thousands of list items or other parts is shown as plain text, without formatting. A very long formatted reply can make the app pause for about a second when it finishes.
 
 Pictures in a reply are shown as text. Loading one would contact an address chosen by the model.
 
