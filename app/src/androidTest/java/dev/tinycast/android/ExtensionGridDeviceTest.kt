@@ -447,8 +447,7 @@ class ExtensionGridDeviceTest {
         compose.onNodeWithTag("extension-grid-image-error-2", useUnmergedTree = true).assertExists()
         capture("native-grid", "Landscape 00")
         compose.onNodeWithTag("extension-grid").performScrollToIndex(4)
-        compose.waitUntil(10000) { compose.onAllNodesWithTag("extension-grid-image-error-3", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("extension-grid-image-error-4", useUnmergedTree = true).assertExists()
+        for (index in listOf(3, 4)) compose.waitUntil(10000) { compose.onAllNodesWithTag("extension-grid-image-error-$index", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         capture("image-errors", "Image unavailable")
     }
     @Test fun typingFourWaySelectionAndSameTurnActivationUseCurrentItem() {
@@ -651,7 +650,7 @@ class ExtensionGridDeviceTest {
             show("uninstall-$name"); capture("store-inline-return", "Color Hunt")
             compose.onNodeWithTag("uninstall-$name").performClick()
             compose.onNodeWithTag("confirm-uninstall").assertIsDisplayed(); sameWindow()
-            capture("store-inline-uninstall-review", "Its commands, preferences and local extension data")
+            capture("store-inline-uninstall-review", "Its commands, preferences, sign-ins and local extension data")
             compose.onNodeWithTag("extension-back").performClick()
             assertTrue(catalog.installed.any { it.listing.name == name })
             show("uninstall-$name"); compose.onNodeWithTag("uninstall-$name").performClick()
@@ -739,6 +738,7 @@ class ExtensionGridDeviceTest {
         fun pictures() = activeRoot(compose.activity.store.extensions.runtimeTree)?.nodes("Grid.Item")?.map { it.props().opt("content").toString() }.orEmpty()
         compose.waitUntil(30000) { pictures().isNotEmpty() }
         val newest = pictures()
+        compose.waitUntil("the palettes are drawn", 30000) { compose.onAllNodesWithTag("extension-grid-image-0", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         capture("store-color-hunt", "Color Hunt")
         compose.onNodeWithTag("extension-grid-filter").performClick(); compose.onNodeWithTag("extension-grid-filter-5").performClick()
         compose.onNodeWithTag("extension-grid-filter").assertTextContains("All")
