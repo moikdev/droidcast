@@ -31,7 +31,7 @@ Copying puts a link on the clipboard. Android grants the app you paste into perm
 
 ## Text
 
-A clip is one type at a time, using Tinycast's rules: a color before a link, a link before plain text. `#RGB`, `#RRGGBB`, `rgb()` and `hsl()` with or without alpha are colors. Six bare hex digits count only when they contain a letter. Email addresses are listed as text.
+A clip is one type at a time, using Tinycast's rules: a color before a link, a link before plain text. `#RGB`, `#RRGGBB`, `rgb()`, `hsl()` and `oklch()` with or without alpha are colors, the same as in search. Six bare hex digits count only when they mix letters and numbers, so `facade` stays text. Email addresses are listed as text.
 
 Droidcast keeps 100 text clips of up to 131,072 characters. When it is full you are asked to delete one. Earlier versions silently dropped the oldest.
 
@@ -43,7 +43,7 @@ Text clips are in [backups](BACKUP.md). Images are not: the backup is one readab
 
 - Automatic history and pasting into other apps. Android does not offer either to an ordinary app.
 - Sharing several images at once, and saving files other than images.
-- Text recognition in images, `oklch()` colors, sequential paste and deleting all clips at once.
+- Text recognition in images, sequential paste and deleting all clips at once.
 
 ## Verified on Android
 
