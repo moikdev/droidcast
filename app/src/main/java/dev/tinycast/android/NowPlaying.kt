@@ -28,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.awaitCancellation
 
 /**
@@ -40,7 +39,7 @@ class MediaAccessService : NotificationListenerService() {
 
     companion object {
         fun component(context: Context) = ComponentName(context, MediaAccessService::class.java)
-        fun granted(context: Context) = context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
+        fun granted(context: Context) = listenerAllowed(context, MediaAccessService::class.java)
         /** Android's screen for this one permission, or the full list on versions without it. */
         fun settings(context: Context) = listOfNotNull(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)

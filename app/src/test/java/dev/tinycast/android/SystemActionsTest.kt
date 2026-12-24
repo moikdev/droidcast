@@ -51,6 +51,7 @@ class SystemActionsTest {
             .map { "system-action:$it" }, commands.map { it.id })
         assertTrue(commands.all { ShortcutRules.targetAllowed(it.id) && it.kind == Kind.COMMAND && it.alias.isEmpty() && it.subtitle.isNotBlank() })
         assertTrue(commands.all { it.icon in systemGlyphs })
+        assertTrue("The palette draws its own outline for these names", systemGlyphs.none { it in setOf("play", "pause", "sound") })
         assertTrue(commands.none { action -> SystemSettings.commands().any { it.id == action.id } })
     }
 
