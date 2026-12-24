@@ -5,6 +5,8 @@ import java.io.File
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -142,6 +144,16 @@ class ExchangeRatesTest {
         first.join(); second.join()
         assertEquals("18000.00 EUR", card("1 btc to eur", rates).payload)
         assertEquals(2, requests.size)
+    }
+    @Test fun aStuckRequestIsNotWaitedFor() = runBlocking {
+        val release = CountDownLatch(1)
+        val rates = ExchangeRates(directory, this, Dispatchers.IO).apply { now = { time }; timeout = 50; fetch = { release.await(5, TimeUnit.SECONDS); fiat } }
+        val started = System.nanoTime()
+        assertEquals("Couldn’t get rates. Check your connection.", rates.ask("1 usd to eur").title)
+        assertTrue((System.nanoTime() - started) / 1_000_000 < 4_000)
+        release.countDown()
+        Thread.sleep(100)
+        assertFalse("A late response is not saved", File(directory, "rates-fiat").exists())
     }
     @Test fun responsesHaveASizeLimit() = runBlocking {
         assertEquals("ok", ExchangeRates.readLimited(ByteArrayInputStream("ok".toByteArray())))
