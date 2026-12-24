@@ -24,41 +24,55 @@ data class CalcClock(val now: ZonedDateTime, val locale: Locale, val use24Hour: 
     }
 }
 
-/** An answer with the two labels its card shows; [copy] leaves out notes such as "(tomorrow)". */
-internal data class CalcAnswer(val result: String, val source: String, val target: String, val copy: String = result)
-
-/**
- * Dates, time zones, percent phrases, number bases and named units.
- * Adapted from Tinycast's CalculatorEngine (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar).
- */
+/** One query read as arithmetic, units and worded sums, and with a clock as dates and time zones. Adapted from Tinycast's CalculatorEngine (AGPL-3.0). */
 internal object CalcForms {
-    private val isoDate = Regex("\\d{4}-\\d{2}-\\d{2}")
-    private val question = Regex("^(?:what is|what's|whats|how much is|calculate|convert) ")
+    private val spaces = Regex("[\\s\\p{Z}]+")
+    private val question = Regex("^(?:what is|what's|whats|how much is|calculate|compute|evaluate) ", RegexOption.IGNORE_CASE)
+    /** `5pm + 20%` is an unfinished time and not a sum of picometers, which `5 pm to nm` still converts. */
+    private val afternoon = Regex("(?<![\\d.])(?:1[0-2]|[1-9]) ?pm(?! +(?:to|in|as) )\\b", RegexOption.IGNORE_CASE)
+    /** `555-123-4567`, `1-800-555-0199`, `+62-812-3456-7890` and `0812-3456-7890`. */
+    private val phone = Regex("\\+?(?:\\d{1,3}-)?\\d{3}-\\d{3}-\\d{4}|\\+\\d{1,3}(?:-\\d{2,4}){2,4}|0\\d{1,4}(?:-\\d{3,4}){2}|0\\d{1,4}[-/]\\d{5,8}")
+    /** `25/12/2026 - 24/7/2026` and `12/25/26 - 7/24/26`: two dates in an order or with a year that is not read, and no divisions. */
+    private val slashes = Regex("\\d{1,2}/\\d{1,2}/(?:\\d{2}|(?:19|20)\\d{2}) ?[-−] ?\\d{1,2}/\\d{1,2}/(?:\\d{2}|(?:19|20)\\d{2})")
+    private val times = Regex("\\s*×\\s*")
+    /** `8207.7 hours`, but not a date. */
+    private val counted = Regex("(-?\\d+(?:\\.\\d+)?)((?: [a-z]+)?)")
+    // `2026-08-01 - 2026-07-24` is two dates, not five subtractions, and `3pm` is no length in picometers.
+    private val dated = Regex("\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}/(?:19|20)\\d{2}|\\p{L}|\\d:\\d")
 
-    /** Arithmetic keeps its answers, except that `2026-08-01 - 2026-07-24` is two dates, not five subtractions. */
-    fun evaluate(input: String, clock: CalcClock, arithmetic: () -> Calculation?): Calculation? =
-        if (isoDate.containsMatchIn(input)) worded(input, clock) ?: arithmetic() else arithmetic() ?: worded(input, clock)
-
-    private fun worded(input: String, clock: CalcClock): Calculation? {
+    fun evaluate(input: String, clock: CalcClock?, explicit: Boolean): Calculation? {
         val source = input.trim()
         if (source.length > 256) return null
-        val explicit = source.startsWith('=')
-        val typed = source.removePrefix("=").replace('’', '\'').replace('−', '-').replace('÷', '/').replace('×', '*').trim().split(Regex("[\\s\\p{Z}]+")).joinToString(" ").trimEnd('?', ' ')
-        val text = typed.lowercase(Locale.ROOT)
-        val asked = text.replace(question, "")
+        val typed = source.removePrefix("=").replace('’', '\'').trim().split(spaces).joinToString(" ").trimEnd('?', ' ')
+        val asked = typed.replace(question, "")
+        if (asked.isEmpty() || (!explicit && phone.matches(asked))) return null
         // A lone word is a search, even when it names a moment.
-        if (asked.isEmpty() || (!explicit && ' ' !in asked)) return null
-        val answer = attempt { CalcDates(clock, explicit).evaluate(asked) }
-            ?: attempt { CalcZones(clock).evaluate(text) ?: CalcZones(clock).evaluate(asked) }
-            ?: attempt { CalcPhrases.evaluate(asked) }
-            ?: attempt { CalcUnits.evaluate(typed.drop(text.length - asked.length)) }
-            ?: return null
-        return Calculation(source, answer.result, "Computed on device", answer.copy, answer.source to answer.target)
+        val moment = { text: String -> if (clock == null || (!explicit && ' ' !in text)) null else moment(text.lowercase(Locale.ROOT), clock, explicit) }
+        val engine = CalcEngine(explicit, source, moment)
+        val sums = clock == null || explicit || !(afternoon.containsMatchIn(asked) || slashes.matches(asked))
+        val sum = { if (sums) attempt { engine.evaluate(asked) } else null }
+        val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: sum() else sum() ?: moment(typed)) ?: return null
+        val shown = StringBuilder(typed)
+        for (at in engine.multiplications) shown[typed.length - asked.length + at] = '×'
+        val question = if (engine.readsText) source.removePrefix("=").trim().trimEnd('?', ' ') else shown.replace(times, " × ").trimEnd()
+        return Calculation((if (source.startsWith('=')) "= " else "") + question, answer.result, "Computed on device", answer.copy, answer.source to answer.target)
     }
 
-    /** Out-of-range dates and numbers throw from java.time and BigDecimal; they are simply not answers. */
+    private fun moment(written: String, clock: CalcClock, explicit: Boolean): CalcAnswer? {
+        val typed = written.replace('−', '-')
+        val asked = typed.replace(question, "").removePrefix("convert ")
+        val answer = attempt { CalcDates(clock, explicit).evaluate(asked) } ?: attempt { CalcZones(clock).evaluate(typed) ?: CalcZones(clock).evaluate(asked) } ?: return null
+        val result = counted.matchEntire(answer.result)?.let { CalcFormat.grouped(it.groupValues[1]) + it.groupValues[2] } ?: answer.result
+        return answer.copy(result = if (CalcHolidays.mayMove(asked)) "$result (±1 day)" else result)
+    }
+
+    /** Tests set this, so that a bug fails them. Someone typing in the launcher only gets no answer. */
+    internal var throwsBugs = false
+
+    /** Dates and numbers out of range throw from java.time and BigDecimal; they are simply not answers. */
     private fun attempt(read: () -> CalcAnswer?): CalcAnswer? =
         try { read() } catch (_: java.time.DateTimeException) { null } catch (_: ArithmeticException) { null } catch (_: NumberFormatException) { null }
+        catch (bug: RuntimeException) { if (throwsBugs) throw bug else null }
 }
 
 /** Keeps one query's answer, so the clock cannot change it between the card, its Actions menu and the copy. */

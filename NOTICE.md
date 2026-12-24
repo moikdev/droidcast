@@ -15,3 +15,5 @@ Tinycast Copyright (C) 2026 Abue Ammar. Android implementation and modifications
 Android/Compose dependencies and the Gradle wrapper retain their own upstream licenses. No upstream copyright or license notice is replaced by the Droidcast branding.
 
 The Android emoji picker also includes Unicode Emoji 18.0 and CLDR 49 data under Unicode-3.0. The full notice is bundled as `UNICODE-LICENSE`.
+
+The calculator's country names and time zones are adapted from CLDR, under Unicode-3.0, and the public domain IANA time zone database. Its ingredient weights are from USDA FoodData Central, which is in the public domain.

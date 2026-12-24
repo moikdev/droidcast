@@ -1,229 +1,253 @@
 package dev.tinycast.android
 
-import java.math.BigDecimal
-import java.math.MathContext
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.sqrt
 
-/** Unit names and sums the short conversion table lacks. Factors and names adapted from Tinycast's CalcUnitCatalog (AGPL-3.0-or-later, Copyright (C) 2026 Abue Ammar). */
+// Units, their dimensions and conversions. Ported from Tinycast's CalcUnits, UnitCategory, CalcDimension, CalcUnitExpression, CalcMixedUnits and
+// CalcPixelDensity (AGPL-3.0).
+
+/** Powers of length, mass, time, data, electric current, pixels and amount of substance. */
+internal data class CalcDimension(private val powers: List<Double>) {
+    fun times(other: CalcDimension, scale: Double = 1.0) = CalcDimension(powers.zip(other.powers) { a, b -> a + b * scale })
+    // Adding zero turns -0.0, which is not equal to 0.0 here, back into 0.0.
+    fun raised(power: Double) = CalcDimension(powers.map { it * power + 0.0 })
+    val time get() = powers[2]
+    companion object {
+        fun of(vararg powers: Double) = CalcDimension(List(7) { powers.getOrElse(it) { 0.0 } })
+        val NONE = of()
+    }
+}
+
+internal enum class UnitKind(vararg powers: Double) {
+    LENGTH(1.0), WEIGHT(0.0, 1.0), TEMPERATURE, TIME(0.0, 0.0, 1.0), AREA(2.0), VOLUME(3.0), DIGITAL_STORAGE(0.0, 0.0, 0.0, 1.0), ANGLE,
+    SPEED(1.0, 0.0, -1.0), PRESSURE(-1.0, 1.0, -2.0), DATA_RATE(0.0, 0.0, -1.0, 1.0), ACCELERATION(1.0, 0.0, -2.0), FORCE(1.0, 1.0, -2.0),
+    ENERGY(2.0, 1.0, -2.0), POWER(2.0, 1.0, -3.0), FREQUENCY(0.0, 0.0, -1.0), ELECTRIC_CURRENT(0.0, 0.0, 0.0, 0.0, 1.0),
+    VOLTAGE(2.0, 1.0, -3.0, 0.0, -1.0), RESISTANCE(2.0, 1.0, -3.0, 0.0, -2.0), ELECTRIC_CHARGE(0.0, 0.0, 1.0, 0.0, 1.0), VOLUME_FLOW(3.0, 0.0, -1.0),
+    CAPACITANCE(-2.0, -1.0, 4.0, 0.0, 2.0), INDUCTANCE(2.0, 1.0, -2.0, 0.0, -2.0), CONDUCTANCE(-2.0, -1.0, 3.0, 0.0, 2.0),
+    MAGNETIC_FLUX(2.0, 1.0, -2.0, 0.0, -1.0), MAGNETIC_FLUX_DENSITY(0.0, 1.0, -2.0, 0.0, -1.0), TORQUE(2.0, 1.0, -2.0),
+    SUBSTANCE(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0), FUEL_ECONOMY(-2.0), FUEL_CONSUMPTION(2.0), PIXELS(0.0, 0.0, 0.0, 0.0, 0.0, 1.0),
+    PIXEL_AREA(0.0, 0.0, 0.0, 0.0, 0.0, 2.0), PIXEL_DENSITY(-1.0, 0.0, 0.0, 0.0, 0.0, 1.0), COMPOUND;
+    val dimension = if (powers.isEmpty()) null else CalcDimension.of(*powers)
+}
+
+/** One [factor] base units, after adding [offset], which only temperatures have. */
+internal class CalcUnit(val symbol: String, val name: String, val kind: UnitKind, val factor: Double, val offset: Double = 0.0, val dimension: CalcDimension? = kind.dimension) {
+    /** A workday is eight hours of work, so it measures hours. A calendar week does not hold 21 of them. */
+    val isWorkday get() = symbol == "workdays"
+    fun fits(other: CalcUnit) = if (kind != UnitKind.COMPOUND && kind == other.kind) true else dimension != null && dimension == other.dimension
+}
+
 internal object CalcUnits {
-    private class Named(val symbol: String, val label: String, val dimension: String, val factor: BigDecimal, val origin: BigDecimal)
-    private class Term(val amount: BigDecimal, val unit: Named, val leads: Boolean = true)
-
-    /** symbol | label | factor | names. Symbols Droidcast already had keep their spelling, so an answer can be reused. */
-    private val table = """
-        length
-        nm|Nanometers|1e-9|nanometer nanometers nanometre nanometres
-        µm|Micrometers|1e-6|um μm micron microns micrometer micrometers micrometre micrometres
-        mm|Millimeters|.001|millimeter millimeters millimetre millimetres
-        cm|Centimeters|.01|centimeter centimeters centimetre centimetres
-        m|Meters|1|meter meters metre metres
-        km|Kilometers|1000|kilometer kilometers kilometre kilometres
-        in|Inches|.0254|inch inches
-        ft|Feet|.3048|foot feet
-        yd|Yards|.9144|yard yards
-        mi|Miles|1609.344|mile miles
-        nmi|Nautical miles|1852|nauticalmile nauticalmiles
-        ly|Light years|9460730472580800|lightyear lightyears
-        mass
-        mg|Milligrams|.001|milligram milligrams
-        g|Grams|1|gram grams
-        kg|Kilograms|1000|kilogram kilograms kilo kilos
-        t|Tonnes|1e6|ton tons tonne tonnes
-        oz|Ounces|28.349523125|ounce ounces
-        lb|Pounds|453.59237|lbs pound pounds
-        st|Stone|6350.29318|stone
-        time
-        ns|Nanoseconds|1e-9|nanosecond nanoseconds
-        µs|Microseconds|1e-6|us μs microsecond microseconds
-        ms|Milliseconds|.001|millisecond milliseconds
-        s|Seconds|1|sec secs second seconds
-        min|Minutes|60|mins minute minutes
-        h|Hours|3600|hr hrs hour hours
-        workday|Workdays of 8 hours|28800|workdays
-        day|Days|86400|days
-        week|Weeks|604800|wk weeks
-        mo|Months|2629746|month months
-        yr|Years|31556952|year years
-        temperature
-        c|Celsius|9|celsius centigrade
-        f|Fahrenheit|5|fahrenheit
-        k|Kelvin|9|kelvin
-        data
-        bit|Bits|.125|bits
-        b|Bytes|1|byte bytes
-        kb|Kilobytes|1e3|kilobyte kilobytes
-        mb|Megabytes|1e6|megabyte megabytes
-        gb|Gigabytes|1e9|gigabyte gigabytes
-        tb|Terabytes|1e12|terabyte terabytes
-        pb|Petabytes|1e15|petabyte petabytes
-        kib|Kibibytes|1024|kibibyte kibibytes
-        mib|Mebibytes|1048576|mebibyte mebibytes
-        gib|Gibibytes|1073741824|gibibyte gibibytes
-        tib|Tebibytes|1099511627776|tebibyte tebibytes
-        data rate
-        kbps|Kilobits per second|1e3|
-        Mbps|Megabits per second|1e6|mbps Mb/s mb/s
-        Gbps|Gigabits per second|1e9|gbps Gb/s gb/s
-        MB/s|Megabytes per second|8e6|MBps
-        GB/s|Gigabytes per second|8e9|GBps
-        area
-        mm²|Square millimeters|1e-6|mm2
-        cm²|Square centimeters|1e-4|cm2
-        m²|Square meters|1|m2 sqm
-        km²|Square kilometers|1e6|km2
-        in²|Square inches|.00064516|in2
-        ft²|Square feet|.09290304|ft2 sqft
-        yd²|Square yards|.83612736|yd2
-        mi²|Square miles|2589988.110336|mi2
-        acre|Acres|4046.8564224|acres
-        ha|Hectares|1e4|hectare hectares
-        volume
-        mL|Milliliters|1e-6|ml milliliter milliliters millilitre millilitres
-        cL|Centiliters|1e-5|cl
-        dL|Deciliters|1e-4|dl
-        L|Liters|.001|l liter liters litre litres
-        cm³|Cubic centimeters|1e-6|cm3 cc
-        m³|Cubic meters|1|m3
-        in³|Cubic inches|.000016387064|in3
-        ft³|Cubic feet|.028316846592|ft3
-        tsp|US teaspoons|.00000492892159375|teaspoon teaspoons
-        tbsp|US tablespoons|.00001478676478125|tablespoon tablespoons
-        fl oz|US fluid ounces|.0000295735295625|floz
-        cup|US cups|.0002365882365|cups
-        pt|US pints|.000473176473|pint pints
-        qt|US quarts|.000946352946|quart quarts
-        gal|US gallons|.003785411784|gallon gallons
-        speed
-        m/s|Meters per second|1|mps
-        km/h|Kilometers per hour|.2777777777777777777777777777777778|kmh kph
-        mph|Miles per hour|.44704|mi/h
-        ft/s|Feet per second|.3048|fps
-        kn|Knots|.5144444444444444444444444444444444|knot knots
-        angle
-        deg|Degrees|1|° degree degrees
-        rad|Radians|57.29577951308232087679815481410517|radian radians
-        turn|Turns|360|turns
-        pressure
-        Pa|Pascals|1|pa pascal pascals
-        kPa|Kilopascals|1000|kpa
-        bar|Bar|1e5|bars
-        psi|Pounds per square inch|6894.757293168|
-        atm|Atmospheres|101325|atmosphere atmospheres
-        mmHg|Millimeters of mercury|133.322387415|mmhg
-        energy
-        J|Joules|1|j joule joules
-        kJ|Kilojoules|1000|kj kilojoule kilojoules
-        cal|Calories|4.184|calorie calories
-        kcal|Kilocalories|4184|kilocalorie kilocalories
-        Wh|Watt hours|3600|wh
-        kWh|Kilowatt hours|3.6e6|kwh
-        BTU|British thermal units|1055.05585262|btu
-        power
-        W|Watts|1|w watt watts
-        kW|Kilowatts|1000|kw kilowatt kilowatts
-        hp|Horsepower|745.6998715822702|horsepower
-    """.trimIndent()
-
-    private val units: Map<String, Named> by lazy {
+    val byName: Map<String, CalcUnit> by lazy {
         buildMap {
-            var dimension = ""
-            for (line in table.lines()) {
+            var kind = UnitKind.LENGTH
+            for (line in CALC_UNIT_TABLE.trim().lines()) {
                 val fields = line.split('|')
-                if (fields.size == 1) { dimension = line; continue }
-                val origin = when (fields[0]) { "f" -> "32"; "k" -> "273.15"; else -> "0" }
-                val unit = Named(fields[0], fields[1], dimension, BigDecimal(fields[2]), BigDecimal(origin))
-                for (name in fields[3].split(' ') + fields[0]) if (name.isNotEmpty()) put(name, unit)
+                if (fields.size == 1) { kind = UnitKind.valueOf(line); continue }
+                val unit = CalcUnit(fields[0], fields[1], kind, fields[2].toDouble(), fields.getOrNull(4)?.toDouble() ?: 0.0)
+                for (name in fields[3].split(',')) put(name, unit)
             }
-        }
-    }
-    /** `MB/s` and `mbps` differ only by case, so the typed spelling is tried first. */
-    private fun unit(name: String): Named? = units[name] ?: name.lowercase(Locale.ROOT).let { units[it] ?: units[it.removePrefix("°")] }
-
-    private val spelled = listOf("square millimeters?|sq mm" to "mm2", "square centimeters?|sq cm" to "cm2", "square (?:meters?|metres?)|sq m" to "m2",
-        "square (?:kilometers?|kilometres?)|sq km" to "km2", "square (?:inch|inches)|sq in" to "in2", "square (?:foot|feet)|sq ft" to "ft2",
-        "square yards?|sq yd" to "yd2", "square miles?|sq mi" to "mi2", "cubic (?:meters?|metres?)" to "m3", "cubic (?:centimeters?|centimetres?)" to "cm3",
-        "cubic (?:foot|feet)|cu ft" to "ft3", "cubic (?:inch|inches)|cu in" to "in3", "fluid ounces?|fl oz" to "floz", "nautical miles?" to "nmi", "light years?" to "ly",
-        "miles per hour" to "mph", "(?:kilometers?|kilometres?) per hour|km/hr" to "kmh", "(?:meters?|metres?) per second" to "mps",
-        "(?:business|working|work) days?" to "workdays").map { (words, name) -> Regex("\\b(?:$words)\\b", RegexOption.IGNORE_CASE) to name }
-    private const val NAME = "[\\p{L}°][\\p{L}°²³]*(?:/\\p{L}+)?(?:[23](?![\\d\\p{L}]))?"
-    private const val NUMBER = "\\d{1,18}(?:\\.\\d{1,18})?|\\.\\d{1,18}"
-    private val feetAndInches = Regex("(\\d+)['′] ?(\\d+(?:\\.\\d+)?)[\"″]")
-    private val conversion = Regex("(.+) (?:to|in|into|as) ($NAME)", RegexOption.IGNORE_CASE)
-    private val counted = Regex("(?:how many )?($NAME) (?:are )?in (an?|$NUMBER) ?($NAME)", RegexOption.IGNORE_CASE)
-    private val term = Regex("\\s*([+-])?\\s*(?:($NUMBER) ?% ?(?:[*x×]|of) ?)?($NUMBER) ?($NAME)", RegexOption.IGNORE_CASE)
-    private val percentage = Regex("\\s*([-+*x×/])\\s*($NUMBER) ?%", RegexOption.IGNORE_CASE)
-    private val marked = Regex("^($NUMBER) ?% (off of|off|on) (.+)", RegexOption.IGNORE_CASE)
-
-    fun evaluate(raw: String): CalcAnswer? {
-        val text = spelled.fold(raw.replace(feetAndInches, "$1 ft $2 in")) { value, (words, name) -> value.replace(words, name) }
-        counted.matchEntire(text)?.destructured?.let { (to, amount, from) ->
-            val target = unit(to); val source = unit(from)
-            if (target != null && source != null) return convert(listOf(Term(amount.toBigDecimalOrNull() ?: BigDecimal.ONE, source)), target)
-        }
-        val match = conversion.matchEntire(text)
-        val terms = terms(match?.groupValues?.get(1) ?: text, converts = match != null) ?: return null
-        if (match == null) {
-            // A lone quantity such as `5 km` is a search. The last amount written after `+` or `-` names the answer's unit.
-            return if (terms.size > 1 || '%' in text) convert(terms, terms.last { it.leads }.unit) else null
-        }
-        val name = match.groupValues[2]
-        if (name.lowercase(Locale.ROOT) in setOf("timespan", "duration")) {
-            if (terms[0].unit.dimension != "time" || terms.any { it.unit.symbol == "workday" }) return null
-            val seconds = terms.sumOf { it.amount * it.unit.factor }
-            if (seconds.abs() >= BigDecimal(1L shl 53)) return null
-            return CalcAnswer(CalcDates.timespan(seconds.toDouble()), terms[0].unit.label, "Duration")
-        }
-        return convert(terms, unit(name) ?: return null)
-    }
-
-    /** `5 ft 3 in + 2 m - 10%`: amounts of one kind, or null. */
-    private fun terms(raw: String, converts: Boolean): List<Term>? {
-        val text = marked.replace(raw) { "${it.groupValues[3]} ${if (it.groupValues[2].equals("on", ignoreCase = true)) "+" else "-"} ${it.groupValues[1]}%" }
-        // Beside another time unit, `m` is minutes rather than meters.
-        val timed = term.findAll(text).any { unit(it.groupValues[4])?.dimension == "time" }
-        val terms = mutableListOf<Term>()
-        var negative = false
-        var share = BigDecimal.ONE
-        var last = ' '
-        var at = 0
-        while (at < text.length) {
-            val percent = percentage.matchAt(text, at)
-            if (percent != null) {
-                val (operator, number) = percent.destructured
-                val rate = BigDecimal(number).movePointLeft(2)
-                // Added or subtracted, a percentage is of everything before it. Multiplied or divided, only of the amount beside it.
-                val whole = operator in "+-"
-                if (terms.isEmpty() || (!whole && last in "+-")) return null
-                val factor = when (operator) { "+" -> BigDecimal.ONE + rate; "-" -> BigDecimal.ONE - rate; "/" -> BigDecimal.ONE.divide(rate, MathContext.DECIMAL128); else -> rate }
-                for (i in (if (whole) 0 else terms.indexOfLast { it.leads })..terms.lastIndex) terms[i] = terms[i].run { Term(amount * factor, unit, leads) }
-                last = operator[0]
-                at = percent.range.last + 1
-                continue
+            for ((prefix, label, factor) in listOf(Triple("p", "Pico", 1e-12), Triple("n", "Nano", 1e-9), Triple("µ", "Micro", 1e-6), Triple("m", "Milli", 1e-3),
+                Triple("c", "Centi", 1e-2), Triple("d", "Deci", 1e-1), Triple("k", "Kilo", 1e3), Triple("M", "Mega", 1e6), Triple("G", "Giga", 1e9),
+                Triple("T", "Tera", 1e12), Triple("P", "Peta", 1e15))) {
+                for (key in listOf("m", "g", "s", "hz", "n", "j", "w", "pa")) {
+                    val base = getValue(key)
+                    val noun = (label + base.name).lowercase(Locale.ROOT)
+                    val unit = CalcUnit(prefix + base.symbol, noun.replaceFirstChar(Char::uppercase), base.kind, base.factor * factor)
+                    for (name in listOf(unit.symbol, noun, noun.removeSuffix("s")) + if (prefix == "µ") listOf("u" + base.symbol, "μ" + base.symbol) else emptyList()) putIfAbsent(name, unit)
+                }
             }
-            val next = term.matchAt(text, at) ?: return null
-            val (sign, part, amount, name) = next.destructured
-            // `5k` is five thousand to a reader; `5 k` and `300k to celsius` can be kelvin.
-            if (!converts && name.equals("k", ignoreCase = true) && next.value.endsWith(amount + name)) return null
-            val unit = unit(if (timed && name.equals("m", ignoreCase = true)) "min" else name) ?: return null
-            val leads = sign.isNotEmpty() || terms.isEmpty()
-            if (leads) { negative = sign == "-"; share = if (part.isEmpty()) BigDecimal.ONE else BigDecimal(part).movePointLeft(2) }
-            // `5 ft 3 in` is one amount, written largest unit first. In `3 in 5 cm` the `in` is a word.
-            else if (last != ' ' || part.isNotEmpty() || unit.factor >= terms.last().unit.factor || terms.last().unit.symbol == "in") return null
-            terms += Term((BigDecimal(amount) * share).let { if (negative) it.negate() else it }, unit, leads)
-            last = ' '
-            at = next.range.last + 1
+            for ((prefix, label, factor) in listOf(Triple("", "", 1.0), Triple("k", "Kilo", 1e3), Triple("M", "Mega", 1e6), Triple("G", "Giga", 1e9), Triple("T", "Tera", 1e12),
+                Triple("Ki", "Kibi", 1024.0), Triple("Mi", "Mebi", 1048576.0), Triple("Gi", "Gibi", 1073741824.0), Triple("Ti", "Tebi", 1099511627776.0))) {
+                put("${prefix}B/s", CalcUnit("${prefix}B/s", "${label}bytes per second".replaceFirstChar(Char::uppercase), UnitKind.DATA_RATE, factor))
+                if (prefix.isEmpty()) continue
+                put("${prefix}bit", CalcUnit("${prefix}bit", "${label}bits", UnitKind.DIGITAL_STORAGE, factor / 8))
+                // `Mb` are megabits, as in `Mb/s`. `kb` is far more often kilobytes.
+                put(prefix.replaceFirstChar(Char::uppercase) + "b", getValue("${prefix}bit"))
+                if (prefix.length == 1) put("${prefix.uppercase()}B/S", getValue("${prefix}B/s"))
+                put("${prefix}bit/s", CalcUnit("${prefix}bit/s", "${label}bits per second", UnitKind.DATA_RATE, factor / 8))
+            }
+            put("KB/s", getValue("kB/s"))
         }
-        val dimension = terms.firstOrNull()?.unit?.dimension
-        return terms.takeIf { dimension != null && terms.all { it.unit.dimension == dimension } && (terms.size == 1 || dimension != "temperature") }
     }
 
-    private fun convert(terms: List<Term>, target: Named): CalcAnswer? {
-        if (terms[0].unit.dimension != target.dimension) return null
-        // A workday is eight hours of work, so it measures hours. A calendar week does not hold 21 of them.
-        val units = terms.map { it.unit } + target
-        if (units.any { it.symbol == "workday" } && units.any { it.dimension == "time" && it.factor >= BigDecimal(86400) }) return null
-        val base = terms.sumOf { (it.amount - it.unit.origin) * it.unit.factor } + target.origin * target.factor
-        val value = base.divide(target.factor, MathContext.DECIMAL128).toDouble()
-        return CalcAnswer("${Calculator.format(value)} ${target.symbol}", terms[0].unit.label, target.label)
+    /** `MW` and `mw` differ only by case, so the typed spelling is tried first. */
+    fun named(name: String): CalcUnit? = byName[name] ?: byName[name.lowercase(Locale.ROOT)]
+
+    /** The unit an answer is given in when none was asked for. */
+    val base: Map<CalcDimension?, CalcUnit> by lazy {
+        "m kg s m2 m3 b m/s pa bps m/s2 n j w hz a v ohm as m3/s px px2 ppi farad henry siemens wb tesla mol".split(' ').map(byName::getValue).associateBy { it.kind.dimension }
+    }
+
+    /** Null when the answer is too large, or so small that it would read as zero. */
+    fun convert(amount: Double, from: CalcUnit, to: CalcUnit): Double? {
+        if ((from.isWorkday && !to.isWorkday && to.factor >= 86400) || (to.isWorkday && !from.isWorkday && from.factor >= 86400)) return null
+        // `-459.67 f to k` is zero, without the last binary digits of 255.37.
+        if (from.offset != to.offset) return (amount * from.factor + from.offset - to.offset).let { if (abs(it) < 1e-12) 0.0 else it / to.factor }.takeIf(Double::isFinite)
+        val direct = amount * from.factor / to.factor
+        if (direct.isFinite() && (direct != 0.0 || amount == 0.0)) return direct
+        return (amount * (from.factor / to.factor)).takeIf { it.isFinite() && it != 0.0 }
+    }
+
+    /** `60 mph * 2 h` is miles and `100 W * 10 h` watt hours, rather than meters and joules. */
+    fun product(a: CalcUnit, b: CalcUnit): CalcUnit? {
+        val (rate, time) = if (a.kind == UnitKind.TIME) b to a else a to b
+        if (time.kind != UnitKind.TIME) return null
+        val symbol = CalcTokenizer.superscripts(rate.symbol)
+        val counted = when (symbol) { "mph" -> "mi"; "kn" -> "nmi"; else -> symbol.substringBefore('/') }
+        if (counted != symbol) named(counted)?.takeIf { it.dimension != null && it.dimension == rate.dimension?.times(UnitKind.TIME.dimension!!) }?.let { return it }
+        return if (time.factor < 60) null else when (rate.kind) {
+            UnitKind.POWER -> byName[if (rate.factor >= 1000) "kwh" else "wh"]
+            UnitKind.ELECTRIC_CURRENT -> byName[if (rate.factor <= .001) "mah" else "ah"]
+            else -> null
+        }
+    }
+
+    /** `30 mpg to l/100km` and `10 km/h to min/km` turn the amount over. Area shares fuel's dimension, so fuel goes by name. */
+    fun turnsOver(from: CalcUnit, to: CalcUnit, fuelRatio: Boolean = false): Boolean {
+        val a = from.dimension ?: return false
+        val b = to.dimension ?: return false
+        if (to.kind.isFuel && (from.kind.isFuel || fuelRatio)) return a.times(b) == CalcDimension.NONE
+        return (a == UnitKind.SPEED.dimension || b == UnitKind.SPEED.dimension) && a.times(b) == CalcDimension.NONE
+    }
+    private val UnitKind.isFuel get() = this == UnitKind.FUEL_ECONOMY || this == UnitKind.FUEL_CONSUMPTION
+    fun turnedOver(amount: Double, from: CalcUnit, to: CalcUnit): Double? = (1 / (amount * from.factor) / to.factor).takeIf(Double::isFinite)
+
+    /** A nautical mile is an arcminute of latitude: `4° in nmi`. */
+    fun alongLatitude(amount: Double, from: CalcUnit, to: CalcUnit): Double? {
+        val metersPerRadian = 1852 * 10800 / PI
+        return if (from.kind == UnitKind.ANGLE && to.symbol == "nmi") amount * from.factor * metersPerRadian / to.factor
+        else if (from.symbol == "nmi" && to.kind == UnitKind.ANGLE) amount * from.factor / metersPerRadian / to.factor else null
+    }
+
+    /** What `= 5 ft` converts to. */
+    fun companion(unit: CalcUnit): CalcUnit? = companions[unit.symbol]?.let(byName::get)
+    private val companions by lazy {
+        ("mm=in|cm=in|m=ft|km=mi|dm=cm|in=cm|ft=m|yd=m|mi=km|mg=g|g=oz|kg=lb|oz=g|lb=kg|°C=f|°F=c|K=c|ms=s|s=ms|min=s|hr=min|day=hr|week=day|mo=day|" +
+        "yr=day|workdays=hr|mm²=in2|cm²=in2|m²=ft2|km²=mi2|in²=cm2|ft²=m2|yd²=m2|mi²=km2|acre=m2|ha=acre|dm²=cm2|mL=floz|L=gal|cup=ml|tbsp=ml|tsp=ml|" +
+        "gal=l|qt=l|pt=ml|fl oz=ml|cL=ml|dL=ml|mm³=ml|cm³=ml|dm³=l|m³=l|in³=ml|ft³=l|yd³=l|L/s=l/min|L/min=l/h|L/h=l/min|m³/s=l/s|m³/h=l/min|" +
+        "gal/min=l/min|mpg=km/l|km/L=mpg|bit=b|B=bit|kB=kib|MB=mib|GB=gib|TB=tib|PB=tb|KiB=kb|MiB=mb|GiB=gb|TiB=tb|deg=rad|rad=deg|grad=deg|turn=deg|" +
+        "arcmin=deg|arcsec=deg|km/h=mph|mph=kmh|m/s=kmh|kn=kmh|ft/s=mph|bar=psi|psi=bar|atm=psi|mbar=psi|kPa=psi|hPa=psi|mmHg=psi|Torr=psi|Mbps=kbps|" +
+        "Gbps=mbps|Kbps=bps|bps=kbps|Tbps=gbps|Bps=bps|kBps=kbps|MBps=mbps|GBps=gbps|TBps=tbps|Wh=kwh|mWh=wh|kWh=wh|MWh=kwh|W=kw|mW=w|kW=w|MW=kw|A=ma|" +
+        "mA=a|µA=ma|MA=a|V=mv|mV=v|kV=v|MV=kv|Ω=kohm|mΩ=ohm|kΩ=ohm|MΩ=kohm|As=ah|Ah=mah|mAh=ah|MAh=ah|px=rem|rem=px|em=px|ppi=px/cm|px/cm=ppi|" +
+        "px/mm=ppi|px/m=ppi")
+            .split('|').associate { it.substringBefore('=') to it.substringAfter('=') }
+    }
+}
+
+/** Units written as a sum: `kg·m/s²`. */
+internal object CalcUnitExpression {
+    fun parse(tokens: CalcTokens): CalcUnit? = prefix(tokens, 0)?.takeIf { it.second == tokens.size }?.first
+    /** The unit starting at [from], and where it ends. */
+    fun prefix(tokens: CalcTokens, from: Int): Pair<CalcUnit, Int>? = Reader(tokens, from).run { product()?.let { it to at } }
+    fun factor(tokens: CalcTokens, from: Int): Pair<CalcUnit, Int>? = Reader(tokens, from).run { factor()?.let { it to at } }
+
+    fun combine(a: CalcUnit, b: CalcUnit, dividing: Boolean): CalcUnit? {
+        val dimension = (a.dimension ?: return null).times(b.dimension ?: return null, if (dividing) -1.0 else 1.0)
+        val right = if (dividing && b.symbol.any { it in "/·" }) "(${b.symbol})" else b.symbol
+        return compound(a.symbol + (if (dividing) "/" else "·") + right, if (dividing) a.factor / b.factor else a.factor * b.factor, dimension)
+    }
+
+    fun power(unit: CalcUnit, exponent: Double): CalcUnit? {
+        val symbol = if (unit.symbol.any { it in "/·" }) "(${unit.symbol})" else unit.symbol
+        val suffix = when (exponent) { 2.0 -> "²"; 3.0 -> "³"; else -> "^" + CalcFormat.copy(exponent) }
+        CalcUnits.byName[CalcTokenizer.superscripts(symbol + suffix)]?.let { return it }
+        return compound(symbol + suffix, unit.factor.pow(exponent), (unit.dimension ?: return null).raised(exponent))
+    }
+
+    private fun compound(symbol: String, factor: Double, dimension: CalcDimension) =
+        if (factor.isFinite() && factor > 0) CalcUnit(symbol, "Compound units", UnitKind.COMPOUND, factor, dimension = dimension) else null
+
+    private class Reader(private val tokens: CalcTokens, var at: Int) {
+        private val op get() = (tokens.getOrNull(at) as? CalcToken.Sign)?.op
+
+        fun product(): CalcUnit? {
+            var left = factor() ?: return null
+            while (op == CalcOp.MULTIPLY || op == CalcOp.DIVIDE) {
+                val before = at
+                val dividing = op == CalcOp.DIVIDE
+                at++
+                left = factor()?.let { combine(left, it, dividing) } ?: run { at = before; return left }
+            }
+            return left
+        }
+
+        fun factor(): CalcUnit? {
+            val unit = if (op == CalcOp.OPEN) { at++; product()?.takeIf { op == CalcOp.CLOSE } } else if (CalcMath.isCall(tokens, at)) null else CalcUnits.byName[tokens.getOrNull(at).name]
+            at++
+            if (unit == null || op != CalcOp.POWER) return unit
+            at++
+            val bracket = op == CalcOp.OPEN
+            if (bracket) at++
+            val sign = if (op == CalcOp.SUBTRACT) -1 else 1
+            if (op == CalcOp.SUBTRACT || op == CalcOp.ADD) at++
+            val exponent = tokens.getOrNull(at++).amount?.takeIf { it <= 16 } ?: return null
+            if (bracket) { if (op != CalcOp.CLOSE) return null; at++ }
+            return power(unit, exponent * sign)
+        }
+    }
+}
+
+/** An amount in two units of one kind: `1.75 m to feet and inches`. */
+internal object CalcMixedUnits {
+    /** The larger unit first, or null when [target] is not two such units. */
+    fun pair(target: String): Pair<CalcUnit, CalcUnit>? {
+        val names = target.split(' ').filter { it != "and" && it != "&" }
+        if (names.size != 2) return null
+        val (a, b) = names.map { CalcUnits.named(it) ?: return null }
+        if (a.kind != b.kind || a.factor == b.factor || a.kind == UnitKind.TEMPERATURE) return null
+        return if (a.factor > b.factor) a to b else b to a
+    }
+
+    fun format(amount: Double, from: CalcUnit, larger: CalcUnit, smaller: CalcUnit): String? {
+        // 0.3048 / 0.0254 is 12.000000000000002 in a double.
+        val ratio = (larger.factor / smaller.factor).let { if (abs(it - Math.rint(it)) < it * 1e-12) Math.rint(it) else it }
+        var total = abs(amount) * from.factor / smaller.factor
+        // Workdays have no days and weeks.
+        if (!total.isFinite() || CalcUnits.convert(amount, from, larger) == null || CalcUnits.convert(1.0, larger, smaller) == null) return null
+        // To the second, so that 90 minutes in days and hours are 1.5 hours and not 2.
+        if (from.kind == UnitKind.TIME) total = minOf(1.0, smaller.factor).let { step -> (Math.rint(total * smaller.factor / step) * step / smaller.factor).takeIf { it > 0 } ?: total }
+        var whole = kotlin.math.floor(total / ratio)
+        var rest = total - whole * ratio
+        if (whole > 0 && rest < ratio * 1e-10) rest = 0.0
+        // Writing the rest with ten digits can round it up to a whole larger unit: 11.9999999999 in is a foot.
+        if (CalcFormat.copy(rest).toDouble() >= ratio) { whole++; rest = 0.0 }
+        val parts = listOfNotNull(if (whole > 0) "${CalcFormat.display(whole)} ${larger.symbol}" else null,
+            if (rest > 0 || whole == 0.0) "${CalcFormat.display(rest)} ${smaller.symbol}" else null)
+        return (if (amount < 0 && (whole > 0 || rest > 0)) "-" else "") + parts.joinToString(" ")
+    }
+}
+
+/** Pixels against physical size: `3000 px to inches at 300 ppi`, `ppi of 27 inch display at 3840x2160`. */
+internal object CalcPixelDensity {
+    private val density = patterns("ppi of _ at _ * _", "density of _ at _ * _")
+    private val screens = setOf("display", "screen", "monitor", "device")
+
+    fun evaluate(tokens: CalcTokens): CalcAnswer? {
+        val at = tokens.indexOfLast { it.name == "at" || it.name == "with" }
+        return if (at < 1) null else converted(tokens, at) ?: ofScreen(tokens)
+    }
+
+    private fun converted(tokens: CalcTokens, at: Int): CalcAnswer? {
+        val connector = at - 2
+        if (connector < 1 || !tokens[connector].isConnector) return null
+        val density = tokens.drop(at + 1)
+        if (CalcParser.value(density)?.unit?.kind != UnitKind.PIXEL_DENSITY) return null
+        val source = tokens.take(connector)
+        val op = when (CalcParser.value(source)?.unit?.kind) { UnitKind.PIXELS -> CalcOp.DIVIDE; UnitKind.LENGTH -> CalcOp.MULTIPLY; else -> return null }
+        return CalcQuantity.evaluate(combined(source, op, density) + tokens.subList(connector, at))
+    }
+
+    private fun ofScreen(tokens: CalcTokens): CalcAnswer? {
+        val (size, across, down) = density.match(tokens) ?: return null
+        val diagonal = CalcParser.value(if (size.last().name in screens) size.dropLast(1) else size) ?: return null
+        val inch = CalcUnits.byName.getValue("in")
+        val inches = if (diagonal.unit == null) diagonal.amount else if (diagonal.unit.kind == UnitKind.LENGTH) diagonal.amount * diagonal.unit.factor / inch.factor else return null
+        val width = CalcParser.scalar(across) ?: return null
+        val height = CalcParser.scalar(down) ?: return null
+        return if (inches <= 0) null else CalcAnswer.of(CalcValue(sqrt(width * width + height * height) / inches, CalcUnits.byName.getValue("ppi")))
     }
 }
