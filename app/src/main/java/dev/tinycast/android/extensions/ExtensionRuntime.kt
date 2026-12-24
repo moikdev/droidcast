@@ -56,7 +56,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private var pasting: Pair<String, Deferred<PasteResult>>? = null // The one paste of this run.
     private var nextToast = 1
     // A large view takes megabytes, so trees that a newer one replaced must not wait in a queue.
-    private val newestTree = AtomicReference<String?>()
+    private var newestTree = AtomicReference<String?>()
     private var waiting = 0
     private val webSockets = ExtensionWebSockets()
     private val openFiles = ExtensionOpenFiles()
@@ -333,11 +333,16 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private fun post(block: () -> Unit) { if (authorized()) scope.launch { if (authorized()) block() } }
     inner class Bridge {
         @JavascriptInterface fun render(tree: String) {
-            if (newestTree.getAndSet(tree) != null) return
-            post { ready(); catalog.runtimeTree = JSONObject(newestTree.getAndSet(null)!!).also(forms::published); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
+            val newest = newestTree
+            if (newest.getAndSet(tree) != null) return
+            post { ready(); catalog.runtimeTree = JSONObject(newest.getAndSet(null)!!).also(forms::published); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
         }
         /** Runs after the tree with the submitted values was drawn and before the extension receives them. */
-        @JavascriptInterface fun formSubmitted() = post { forms.submitted(catalog.runtimeTree)?.let { evaluate("__androidFormStored(${quote(it)})") } }
+        @JavascriptInterface fun formSubmitted() {
+            // What the extension draws next must not replace the submitted tree.
+            newestTree = AtomicReference()
+            post { forms.submitted(catalog.runtimeTree)?.let { evaluate("__androidFormStored(${quote(it)})") } }
+        }
         @JavascriptInterface fun focusField(id: String) = post {
             fieldFocus = activeRoot(catalog.runtimeTree)?.takeIf { it.optString("type") == "Form" }?.let(::formFields)?.firstOrNull { it.first.logicalId == id }?.first
         }
