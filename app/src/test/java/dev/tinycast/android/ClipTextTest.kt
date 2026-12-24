@@ -27,7 +27,9 @@ class ClipTextTest {
 
     @Test fun onlyWebLinksCanBeOpened() {
         assertEquals("https://apple.com/store", ClipText.webLink("apple.com/store"))
-        assertEquals("HTTP://apple.com", ClipText.webLink(" HTTP://apple.com "))
+        // Android compares schemes exactly, so no browser is found for `HTTPS:`.
+        assertEquals("http://Apple.com/Store", ClipText.webLink(" HTTP://Apple.com/Store "))
+        assertEquals("https://apple.com", ClipText.webLink("Https://apple.com"))
         listOf("intent://scan#Intent;end", "file:///data/data/x", "javascript:alert(1)", "vscode://file/x", "hello", "a@b.com").forEach { assertNull(it, ClipText.webLink(it)) }
     }
 
