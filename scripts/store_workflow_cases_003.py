@@ -134,7 +134,10 @@ def youtube_quick(screen, extension, command, name):
     screen.shot(name)
     clip = copied(screen, 'Copy URL')
     check(urllib.parse.urlsplit(clip).hostname == 'www.youtube.com' and query(clip)['search_query'] == 'tokyo tower', f'unexpected: {clip!r}')
-    for _ in range(2):  # On its first start the YouTube app can end on its own home page.
+    for _ in range(3):
+        # The first start of the YouTube app can end on its home page. While it stays open, Android only shows
+        # that page again for the same address.
+        screen.shell('am force-stop com.google.android.youtube')
         start(screen, extension, command)
         screen.enter('extension-search', 'tokyo tower')
         screen.wait('extension-row-0')
