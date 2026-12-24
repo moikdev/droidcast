@@ -15,6 +15,16 @@
     const value = new WebAssembly.Memory({initial: 0, maximum: 0, shared: true}).buffer.constructor;
     if (value !== ArrayBuffer) Object.defineProperty(globalThis, "SharedArrayBuffer", {value, writable: true, configurable: true});
   } catch {} // An older WebView without shared memory.
+  // Node may wait on its main thread and a web page may not. One thread runs everything here, so
+  // nothing can end a wait early: it lasts until its time is over.
+  if (typeof Atomics !== "undefined") Atomics.wait = (array, index, value, timeout) => {
+    if (Atomics.load(array, index) !== value) return "not-equal";
+    const limit = timeout === undefined ? NaN : Number(timeout);
+    if (!Number.isFinite(limit)) throw new Error("Atomics.wait needs a time limit on Android");
+    const end = performance.now() + limit;
+    while (performance.now() < end) {}
+    return "timed-out";
+  };
   const timers = new Map();
   const later = window.setTimeout.bind(window), cancel = window.clearTimeout.bind(window);
   const every = window.setInterval.bind(window), cancelEvery = window.clearInterval.bind(window);
