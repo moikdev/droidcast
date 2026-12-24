@@ -422,6 +422,12 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
     }
 }
 
+/** What a screen reader says for the card. "Expression" and "Result" under the two sides add nothing to hear. */
+internal fun spokenCalculation(command:Command):String {
+    val (source,target)=command.badges ?: ("Expression" to "Result")
+    return "${command.subtitle}${if(source=="Expression") "" else ", $source"}. Result ${command.title}${if(target=="Result" || target==source) "" else ", $target"}"
+}
+
 @Composable
 private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:()->Unit,compact:Boolean){
     val conversion=if(command.badges!=null)null else Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
@@ -430,12 +436,11 @@ private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:(
     val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: command.badges?.first ?: "Expression"
     // The card scrolls with the list, so six places at a large font stay readable.
     val lines=if(command.badges!=null)Int.MAX_VALUE else 2
-    val spoken=command.badges?.let{(source,target)->"${command.subtitle}${if(source=="Expression") "" else ", $source"}. Result ${command.title}, $target"} ?: "${command.subtitle}. Result ${command.title}"
     val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: command.badges?.second ?: "Result"
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))
         .combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel="Open actions",role=Role.Button)
-        .semantics{selected=active;contentDescription=spoken}.testTag("result-${command.id}")
+        .semantics{selected=active;contentDescription=spokenCalculation(command)}.testTag("result-${command.id}")
     if(reflow) Column(card.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
         CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
         HorizontalDivider(color=PaletteTheme.separator)
