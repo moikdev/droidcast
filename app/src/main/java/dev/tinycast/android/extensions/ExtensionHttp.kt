@@ -85,7 +85,8 @@ internal class ExtensionHttpClient(
                             current.instanceFollowRedirects = false; current.useCaches = false; current.requestMethod = method
                             current.setRequestProperty("User-Agent", EXTENSION_USER_AGENT)
                             current.setRequestProperty("Cache-Control", "no-cache")
-                            headers.forEach { (key, value) -> current.setRequestProperty(key, value) }
+                            // Extensions expect a body that is already unpacked. Android only does that when it asks for gzip itself.
+                            headers.forEach { (key, value) -> if (!key.equals("Accept-Encoding", true)) current.setRequestProperty(key, value) }
                             if (body != null && method !in listOf("GET", "HEAD")) {
                                 current.doOutput = true
                                 current.outputStream.use { it.write(body) }

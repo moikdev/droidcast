@@ -57,6 +57,11 @@ class ExtensionWorkflowFixesDeviceTest {
                 const node=url=>new Promise((done,fail)=>https.get(url,r=>{r.resume();r.on('end',()=>done('node '+r.statusCode))}).on('error',e=>fail(e)));
                 module.exports.default=async()=>{const send=typeof XMLHttpRequest!=='undefined'?browser:node;
                   await api.showHUD(await send('https://www.raycast.com/robots.txt').catch(e=>e.message))};""")
+            // What axios asks for. Its answer must arrive unpacked, because the runtime hides Content-Encoding.
+            File(directory, "compressed.js").writeText("""
+                const api=require('@raycast/api'),https=require('https');
+                module.exports.default=async()=>api.showHUD(await new Promise(done=>https.get('https://www.raycast.com/',{headers:{'Accept-Encoding':'gzip, compress, deflate, br'}},r=>{
+                  let text='';r.setEncoding('utf8');r.on('data',part=>text+=part);r.on('end',()=>done(r.statusCode+' '+text.slice(0,15).toLowerCase()))}).on('error',e=>done(e.message))));""")
             File(directory, "address.js").writeText("""
                 const api=require('@raycast/api'),net=require('net');
                 module.exports.default=()=>api.showHUD(['8.8.8.8','256.1.1.1','2001:db8::1','::ffff:1.2.3.4','1:2','example.com','']
@@ -73,7 +78,7 @@ class ExtensionWorkflowFixesDeviceTest {
             File(directory, "package.json").writeText("""{"name":"$ID","preferences":[
                 {"name":"language","type":"dropdown","title":"Language","required":true,"data":[${options(30)}]},
                 {"name":"size","type":"dropdown","title":"Size","required":false,"default":"value-1","data":[${options(3)}]}],
-                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"},{"name":"request","title":"Request","mode":"no-view"},{"name":"address","title":"Address","mode":"no-view"},{"name":"large","title":"Large","mode":"view"}]}""")
+                "commands":[{"name":"form","title":"Form","mode":"view"},{"name":"ai","title":"Ai","mode":"no-view"},{"name":"plain","title":"Plain","mode":"no-view"},{"name":"files","title":"Files","mode":"no-view"},{"name":"request","title":"Request","mode":"no-view"},{"name":"address","title":"Address","mode":"no-view"},{"name":"compressed","title":"Compressed","mode":"no-view"},{"name":"large","title":"Large","mode":"view"}]}""")
             File(directory, ".tinycast-store.json").writeText(StoreExtension(ID, ID, "Workflow fixes", "", "Test", "test", "https://example.com", "", "", 6).json().toString())
         }
         @AfterClass @JvmStatic fun remove() {
@@ -140,6 +145,14 @@ class ExtensionWorkflowFixesDeviceTest {
         assertEquals("node 200", catalog.runtimeStatus)
     }
 
+    @Test fun aCompressedAnswerArrivesUnpackedWhenALibraryAsksForCompression() {
+        target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
+        open("compressed")
+        compose.waitUntil(30000) { catalog.runtimeReady || catalog.runtimeError != null }
+        assertNull(catalog.runtimeError, catalog.runtimeError)
+        assertEquals("200 <!doctype html>", catalog.runtimeStatus)
+    }
+
     @Test fun addressesAreToldFromHostNamesAsInNode() {
         target.getSharedPreferences("extension-$ID", Context.MODE_PRIVATE).edit().putString("preferences", """{"language":"value-1"}""").commit()
         open("address")
@@ -153,8 +166,12 @@ class ExtensionWorkflowFixesDeviceTest {
         open("large")
         compose.waitUntil(120000) { catalog.runtimeError != null || activeRoot(catalog.runtimeTree)?.nodes("Grid.Item")?.firstOrNull()?.props()?.optString("title") == "Change 40" }
         assertNull(catalog.runtimeError, catalog.runtimeError)
-        android.util.Log.i("LargeView", "tree ${catalog.runtimeTree.toString().length}, heap ${Runtime.getRuntime().run { totalMemory() - freeMemory() } / 1_000_000} of ${Runtime.getRuntime().maxMemory() / 1_000_000}")
-        compose.onNodeWithText("Change 40", useUnmergedTree = true).assertExists()
+        compose.onAllNodesWithText("Change 40", useUnmergedTree = true).onFirst().assertExists()
+        // The panel of an item travels as text in a view this large, and is complete when opened.
+        compose.onNodeWithTag("extension-actions").performClick(); compose.waitForIdle()
+        compose.onNodeWithTag("inline-menu-search").performTextInput("version 9"); compose.waitForIdle()
+        compose.onNodeWithTag("inline-menu").assertExists()
+        compose.onAllNodesWithText("Copy version 9…", useUnmergedTree = true).onFirst().assertExists()
     }
 
     @Test fun aCommandThatWantsAiSaysWhyItCannotHaveIt() {

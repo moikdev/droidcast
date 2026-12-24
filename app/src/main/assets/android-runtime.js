@@ -142,6 +142,19 @@
       return {session, revision, rootId: String(root.id), type: root.type, owners, errors};
     } catch { return null; }
   }
+  // Parsed on Android, the panels of a long list take ten times the memory of their text, and
+  // people open one of them. A large view therefore sends the panel of each item as text.
+  function packActions(encodedTree) {
+    if (encodedTree.length < 500000) return encodedTree;
+    const tree = JSON.parse(encodedTree);
+    const visit = node => {
+      if (node.type === "List.Item" || node.type === "Grid.Item") {
+        if (node.props?.actions) node.props.actions = JSON.stringify(node.props.actions);
+      } else node.children?.forEach(visit);
+    };
+    visit(tree);
+    return JSON.stringify(tree);
+  }
   function cancelSubmit(owner) {
     const ticket = owner.pending;
     owner.pending = null; pendingSubmits.delete(owner);
@@ -348,7 +361,7 @@
     invokeSync: (api, method, args) => AndroidHost.invokeSync(api, method, args),
     render: (id, tree) => {
       submitView = readSubmitView(id, tree);
-      AndroidHost.render(tree);
+      AndroidHost.render(packActions(tree));
       queueSubmitDrain();
     },
     failed: (id, error) => {

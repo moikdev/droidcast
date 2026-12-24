@@ -14,7 +14,7 @@ import zoneinfo
 from xml.etree import ElementTree
 
 from store_workflow_cases import SENTINEL, case, device_ms, wait_text
-from store_workflows import FAILED, WORKING, WorkflowError, check
+from store_workflows import FAILED, PARTIAL, WORKING, WorkflowError, check
 
 
 def public(url):
@@ -24,7 +24,7 @@ def public(url):
         return response.read(4_000_000)
 
 
-def start(screen, extension, command, arguments=None, preferences=None):
+def start(screen, extension, command, arguments=None, preferences=None, choices=None):
     """Open a command. Its setup screen, when there is one, gets the given values and Run."""
     screen.set_clipboard(SENTINEL)
     screen.open_command(extension, command)
@@ -34,6 +34,8 @@ def start(screen, extension, command, arguments=None, preferences=None):
         if screen.find('extension-configuration', nodes):
             for name, value in (preferences or {}).items():
                 screen.enter('preference-' + name, value)
+            for name, title in (choices or {}).items():
+                choose(screen, 'preference-choice-' + name, title)
             screen.run_with(arguments or {})
             return
         if screen.find('extension-back', nodes):
@@ -269,7 +271,7 @@ def qr_code(screen, extension, command, name):
     value = 'https://example.com/droidcast?batch=3'
     start(screen, extension, command)
     screen.enter('extension-field-url', value)
-    choose(screen, 'format', 'PNG (w/BG)')
+    choose(screen, 'extension-choice-format', 'PNG (w/BG)')
     screen.primary()
     screen.wait('extension-detail', 30)
     screen.wait('extension-detail-image-content', 30)
@@ -279,8 +281,8 @@ def qr_code(screen, extension, command, name):
 
 
 def choose(screen, field, title):
-    screen.reveal('extension-choice-' + field)
-    screen.tap('extension-choice-' + field)
+    screen.reveal(field)
+    screen.tap(field)
     if screen.find('inline-menu-search'):
         screen.tap('inline-menu-search')
         screen.type(title)
@@ -292,7 +294,7 @@ def ray_so(screen, extension, command, name):
     code = 'print("Tokyo", 2 + 2)'
     start(screen, extension, command)
     screen.enter('extension-field-snippet', code)
-    choose(screen, 'language', 'Python')
+    choose(screen, 'extension-choice-language', 'Python')
     screen.shot(name)
     screen.primary()
     shown = address(screen, 'ray.so/')
@@ -390,7 +392,10 @@ def iconify(screen, extension, command, name):
     screen.wait('extension-grid-cell-3', 60)
     time.sleep(3)
     screen.shot(name)
-    check('Image unavailable' not in screen.texts(), 'icons are unavailable')
+    missing = 0
+    for _ in range(4):
+        missing = max(missing, screen.texts().count('Image unavailable'))
+        scroll(screen, 'extension-grid')
     svg = copied(screen, 'Copy SVG String')
     start(screen, extension, command)
     screen.enter('extension-search', 'home')
@@ -400,6 +405,8 @@ def iconify(screen, extension, command, name):
     shapes = lambda text: [sorted(node.attrib.items()) for node in ElementTree.fromstring(text).iter() if node.tag.endswith('path')]
     expected = shapes(public(f'https://api.iconify.design/{label.replace(":", "/")}.svg'))
     check(expected and shapes(svg) == expected, f'{label} is another picture')
+    if missing:
+        return {'status': PARTIAL, 'observed': f'{label} is right. Animated icons, such as those of Line-MD, say “Image unavailable”'}
     return {'status': WORKING, 'observed': label}
 
 
@@ -408,16 +415,20 @@ def reddit(screen, extension, command, name):
     start(screen, extension, command)
     screen.enter('extension-search', 'android')
     screen.primary()
-    screen.wait('extension-row-1', 60)
+    refusal = lambda node: re.match('Reddit (responded with|blocked|is rate limiting)', node.get('text', ''))
+    screen.wait(lambda node: screen.matches(node, 'extension-row-1') or refusal(node), 60)
     screen.shot(name)
+    answer = screen.find(refusal)
+    if answer:
+        return {'status': FAILED, 'observed': f'The command says “{answer["text"]}”'}
     clip = copied(screen, 'Copy Post URL')
     check(re.match(r'https://(www\.)?reddit\.com/r/\w+/comments/', clip), f'unexpected: {clip!r}')
     return {'status': WORKING, 'observed': 'The copied address is a Reddit post'}
 
 
-@case('raycast-timezone-converter', 'index', 'Add Asia/Tokyo and America/New York: both show the time computed separately; open the command again: they are kept')
+@case('raycast-timezone-converter', 'index', 'Choose a sort order. Add Asia/Tokyo and America/New York: both show the time computed separately; open the command again: they are kept')
 def timezones(screen, extension, command, name):
-    start(screen, extension, command, {})
+    start(screen, extension, command, choices={'sortTimezones': 'Sort Alphabetically'})
     zones = {'Asia/Tokyo': 'Asia - Tokyo', 'America/New_York': 'America - New York'}
     for title in zones.values():
         screen.tap('extension-actions')

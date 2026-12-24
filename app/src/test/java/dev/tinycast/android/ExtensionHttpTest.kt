@@ -89,6 +89,11 @@ class ExtensionHttpTest {
         started.close()
         Unit
     }
+    @Test fun androidChoosesTheCompressionSoThatItCanUndoIt() = runBlocking {
+        val connection=Connection(ByteArrayInputStream("body".toByteArray()))
+        ExtensionHttpClient(connect={connection}).use { client -> get(client,mapOf("accept-encoding" to "gzip, br","Accept" to "text/plain")) }
+        assertNull(connection.getRequestProperty("Accept-Encoding")); assertEquals("text/plain",connection.getRequestProperty("Accept"))
+    }
     @Test fun aRequestForEveryItemOfALongListIsAnsweredAndExcessIsExplained() = runBlocking {
         val open=CountDownLatch(1)
         val client=ExtensionHttpClient(connect={ Connection(object:InputStream() {
