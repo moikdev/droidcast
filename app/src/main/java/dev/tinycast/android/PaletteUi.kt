@@ -121,7 +121,12 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         var searchFocused by remember { mutableStateOf(false) }
         var keyboardRequested by launcherKeyboard
         val list = launcherList
-        val results by remember(store) { derivedStateOf { store.results() } }
+        val results by remember(store) {
+            var shown = emptyList<Command>()
+            // Running a command changes its rank. A closing palette keeps the list it shows:
+            // sorting it again would only hold up the screen that is opening.
+            derivedStateOf { if (store.closing && shown.isNotEmpty()) shown else store.results().also { shown = it } }
+        }
         val resultSelected = results.getOrNull(store.selected.coerceIn(0, (results.size - 1).coerceAtLeast(0)))
         val selected = if (store.dialog in setOf("actions", "alias", "delete")) store.actionCommand ?: resultSelected else resultSelected
         val shortcutEngine = remember { ShortcutEngine() }

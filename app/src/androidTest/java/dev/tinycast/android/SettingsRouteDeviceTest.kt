@@ -9,6 +9,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.ui.test.*
@@ -127,6 +128,71 @@ class SettingsRouteDeviceTest {
         compose.waitUntil(5000) { activity.isDestroyed }
         evidence("palette-return", "Search for apps")
     }
+    private fun seed(usage: String = "{}") {
+        val note = JSONObject().put("id", "notes:opening").put("title", "Droidcast preferencex").put("body", "Fixture").put("alias", "")
+        assertTrue(context.getSharedPreferences("palette", Context.MODE_PRIVATE).edit()
+            .putString("notes", JSONArray().put(note).toString()).putString("usage", usage).commit())
+        compose.waitUntil(5000) { var ready = false; main!!.onActivity { ready = it.store.notes.singleOrNull()?.id == "notes:opening" }; ready }
+    }
+
+    // Android cannot focus Settings before its first frame is drawn. Until then a key release waits
+    // without a focused window, so that frame must not include work that grows with the page or user data.
+    @Test fun settingsDrawsItsFirstFrameBeforeBuildingThePage() {
+        seed()
+        lateinit var paletteStore: PaletteStore
+        main!!.onActivity { paletteStore = it.store }
+        val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+        var firstDraw: Map<String, Float>? = null
+        val callback = androidx.test.runner.lifecycle.ActivityLifecycleCallback { activity, stage ->
+            if (stage == Stage.CREATED && activity is SettingsActivity) activity.window.decorView.viewTreeObserver.addOnDrawListener {
+                if (firstDraw == null) firstDraw = testTags(activity.window.decorView)
+            }
+        }
+        instrumentation.runOnMainSync { monitor.addLifecycleCallback(callback) }
+        try {
+            key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
+            val workspace = settings()
+            compose.onNodeWithTag("settings-edit-global").assertExists()
+            instrumentation.runOnMainSync {
+                val drawn = requireNotNull(firstDraw) { "Settings never drew" }.keys
+                assertTrue("The first frame shows the workspace: $drawn", "settings-workspace" in drawn)
+                assertFalse("The first frame must not wait for the page", "settings-edit-global" in drawn)
+                assertSame("Settings must not parse collections the palette already parsed", paletteStore.notes, workspace.store.notes)
+            }
+        } finally { instrumentation.runOnMainSync { monitor.removeLifecycleCallback(callback) } }
+    }
+
+    @Test fun closingPaletteDoesNotRankItsResultsAgain() {
+        // One more use of "Droidcast preferences" would move it above this note.
+        seed(usage = """{"notes:opening":1}""")
+        compose.onNodeWithTag("search").performTextReplacement("Droidcast preference")
+        compose.waitForIdle()
+        val note = "result-notes:opening"; val command = "result-app-settings"
+        val orders = mutableListOf<Boolean>()
+        main!!.onActivity { activity ->
+            val decor = activity.window.decorView
+            decor.viewTreeObserver.addOnDrawListener {
+                val tags = testTags(decor)
+                if (note in tags && command in tags) orders += tags.getValue(note) < tags.getValue(command)
+            }
+            decor.invalidate()
+        }
+        compose.waitUntil(5000) { compose.runOnUiThread { orders.isNotEmpty() } }
+        key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
+        assertEquals("The run is still counted", 1, settings().store.usage["app-settings"])
+        assertTrue("A closing palette must keep the list it shows: $orders", compose.runOnUiThread { orders.all { it } })
+    }
+
+    /** Test tags in the window, with the vertical position of each. */
+    private fun testTags(view: android.view.View): Map<String, Float> = buildMap {
+        fun visit(node: androidx.compose.ui.semantics.SemanticsNode) {
+            node.config.getOrNull(SemanticsProperties.TestTag)?.let { put(it, node.positionInRoot.y) }
+            node.children.forEach(::visit)
+        }
+        if (view is androidx.compose.ui.node.RootForTest) visit(view.semanticsOwner.unmergedRootSemanticsNode)
+        else if (view is android.view.ViewGroup) for (i in 0 until view.childCount) putAll(testTags(view.getChildAt(i)))
+    }
+
     @Test fun configureSelectedCommandAndActionRouteOpenInlineInspector() {
         compose.onNodeWithTag("search").performTextReplacement("Create a note")
         key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
