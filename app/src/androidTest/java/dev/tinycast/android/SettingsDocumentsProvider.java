@@ -30,6 +30,7 @@ import java.nio.file.Files;
  */
 public final class SettingsDocumentsProvider extends DocumentsProvider {
     private static volatile long slowMillis;
+    private static volatile long slowWriteMillis;
     private static volatile int cutAfter = -1;
     private static volatile int writes;
 
@@ -54,7 +55,7 @@ public final class SettingsDocumentsProvider extends DocumentsProvider {
         return cursor;
     }
     @Override public ParcelFileDescriptor openDocument(String id, String mode, CancellationSignal signal) throws FileNotFoundException {
-        long until = System.currentTimeMillis() + slowMillis;
+        long until = System.currentTimeMillis() + (mode.contains("w") ? Math.max(slowMillis, slowWriteMillis) : slowMillis);
         while (System.currentTimeMillis() < until) try { Thread.sleep(20); } catch (InterruptedException ignored) { /* Model an app that ignores cancellation. */ }
         File file = body(getContext(), id);
         if (!file.isFile()) throw new FileNotFoundException("Missing document");
@@ -100,9 +101,10 @@ public final class SettingsDocumentsProvider extends DocumentsProvider {
                     case "grant": context.grantUriPermission(extras.getString("package"), uri, ACCESS | (extras.getBoolean("lasting") ? Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION : 0)); break;
                     case "revoke": context.revokeUriPermission(uri, ACCESS); break;
                     case "slow": slowMillis = extras.getLong("millis"); break;
+                    case "slowWrites": slowWriteMillis = extras.getLong("millis"); break;
                     case "cut": cutAfter = extras.getInt("bytes"); break;
                     case "writes": result.putInt("count", writes); break;
-                    case "clear": slowMillis = 0; cutAfter = -1; File[] files = folder(context).listFiles(); if (files != null) for (File file : files) file.delete(); break;
+                    case "clear": slowMillis = 0; slowWriteMillis = 0; cutAfter = -1; File[] files = folder(context).listFiles(); if (files != null) for (File file : files) file.delete(); break;
                     default: throw new IllegalArgumentException(method);
                 }
             } catch (IOException e) { throw new IllegalStateException(e); }

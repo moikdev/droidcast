@@ -58,7 +58,7 @@ Anyone who can edit the file can change these settings, including which shortcut
 ## Limits
 
 - 1 MB, 5,000 entries for each list or map, 32 levels of nesting, and 10 seconds for each request to the app that stores the file.
-- Android documents cannot be swapped atomically. Droidcast checks the file just before it writes and reads it back afterwards. A write that stopped partway is finished at the next check. An edit saved by another app in the instant between the check and the write can still be lost.
+- Android documents cannot be swapped atomically. Droidcast checks the file just before it writes and reads it back afterwards. A write that stopped partway is finished at the next check. If the app that stores the file opens it for writing only after the 10 seconds are over, Droidcast no longer writes that older text. The file can then be left empty; Droidcast keeps its settings and offers **Replace the file…**. An edit saved by another app in the instant between the check and the write can still be lost.
 - Nothing syncs while Droidcast is not running.
 
 ## Not implemented

@@ -355,7 +355,11 @@ internal class SettingsFile(private val context: Context, private val directory:
         val bytes = text.toByteArray()
         if (bytes.size > SettingsFileFormat.MAX_BYTES) throw SettingsFileUnavailable("Your settings are too large for one settings file.")
         save(saved.copy(writing = text))
-        open(name) { signal -> resolver.openAssetFileDescriptor(uri, "wt", signal)!!.createOutputStream().use { it.write(bytes) } }
+        open(name) { signal -> resolver.openAssetFileDescriptor(uri, "wt", signal)!!.createOutputStream().use {
+            // Opening can outlast the time limit. By then newer settings may be in the file, and this text would undo them.
+            signal.throwIfCanceled()
+            it.write(bytes)
+        } }
         if (read(uri) != text) throw SettingsFileUnavailable("Droidcast wrote to $name, but the app that stores it does not show the change yet. Try again in a moment.")
     }
     private suspend fun <T> open(called: String, operation: (CancellationSignal) -> T): T = try { documents.query(operation) }

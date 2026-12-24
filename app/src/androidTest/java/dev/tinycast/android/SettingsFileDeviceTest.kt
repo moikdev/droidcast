@@ -107,6 +107,23 @@ class SettingsFileDeviceTest {
         assertTrue("Unknown keys survive a write", text("one").contains("\"mine\": ["))
     }
 
+    @Test fun aWriteThatArrivesTooLateDoesNotUndoNewerSettings() {
+        enable()
+        val before = writes()
+        // Longer than the ten seconds one request may take, and the provider ignores the cancellation.
+        call("slowWrites") { putLong("millis", 14_000) }
+        grid(5)
+        compose.waitUntil(20_000) { !file.busy && file.status is SettingsFileStatus.Unavailable }
+        call("slowWrites") { putLong("millis", 0) }
+        grid(7)
+        compose.waitUntil(10_000) { text("one").contains("\"gridColumns\": 7") }; upToDate()
+        assertEquals("Only the newer write has reached the file", before + 1, writes())
+        compose.waitUntil(20_000) { writes() == before + 2 }
+        settle(); returnToApp(); settle()
+        assertEquals(7, store.emoji.defaultGridColumns)
+        assertFalse("The late text is dropped", text("one").contains("\"gridColumns\": 5"))
+    }
+
     @Test fun aProviderNotificationIsReadWithoutLeavingTheApp() {
         val first = enable()
         put("one", first.replace("\"gridColumns\": 6", "\"gridColumns\": 3")); call("notify", "one")
