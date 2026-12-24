@@ -149,4 +149,26 @@ class CalcMathTest {
         val each = (System.nanoTime() - start) / 1e6 / (20 * questions.sumOf { it.length })
         assertTrue("$each ms for each key", each < 20)
     }
+
+    /** What the first audit of this change found. */
+    @Test fun answersTheAuditFoundWrong() {
+        fun check(vararg answers: Pair<String, String?>) = answers.forEach { (query, expected) -> assertEquals(query, expected, Calculator.evaluateSearch(query, clock)?.result) }
+        // Exact multiples in two units.
+        check("12 in to ft and in" to "1 ft", "24 in to ft and in" to "2 ft", "72 inches to feet and inches" to "6 ft", "11.9999999999 in to ft and in" to "1 ft", "3 tsp to tbsp and tsp" to "1 tbsp", "25 in to ft and in" to "2 ft 1 in",
+            "6 ft to yd and ft" to "2 yd", "5280 ft to mi and ft" to "1 mi", "32 oz to lb and oz" to "2 lb", "= 0.609599999999 m" to "2 feet 0 inches")
+        // Commas in the brackets of a function.
+        check("log(1,000)" to "3", "log(10,000)" to "4", "sqrt(1,000,000)" to "1,000", "sum(1,000, 2,000)" to "3,000", "avg(1,000, 3,000)" to "2,000", "max(1,000, 2,000)" to "2,000", "min(1,500, 2,500)" to "1,500", "gcd(1,000, 2,000)" to "1,000", "round(1,234)" to "1,234",
+            "max(5,100)" to "100", "pow(2,100)" to "1.2676506e+30", "gcd(12,180)" to "12", "sum(100,200,300)" to "600", "sum(1,000,2,000)" to null, "sum(1,234,1,000)" to null, "max(sqrt(1,000,000),5)" to "1,000", "sum(1, 2, 3)" to "6", "log(8,2)" to "3")
+        // A constant is one value.
+        check("speed of light^2" to "8.987551787e+16 (m/s)²", "1 kg * speed of light^2" to "8.987551787e+16 J", "10 * earth radius^2" to "405,896,410,000,000 m²", "1 / avogadro constant" to "1.660539067e-24 mol", "speed of light in km/s" to "299,792.458 km/s", "planck constant * 5" to "3.313035075e-33 J·s")
+        // Units that cancel leave a number.
+        check("10 km / m" to "10,000", "10 km / m + 1" to "10,001", "(10 km / m) + 1" to "10,001", "10 km / m - 1" to "9,999", "10 km / m + 5000" to "15,000", "round(10.0005 km / m)" to "10,001", "10 km / m * 2" to "20,000", "max(10 km / m, 5)" to "10,000")
+        check("log(10, 0)" to null, "log base 0 of 10" to null, "0 to what power is 10" to null, "10 is 0 to what power" to null, "root(0.5, 0)" to null)
+        check("12 % (3 + 2)" to "2", "(10 + 2) % (3 + 2)" to "2", "10 % (2 + 1)" to "1", "12 % 5" to "2", "10% (2 + 1)" to "0.3", "10 % (2 + 1)%" to "0.003")
+        check("investment required for 50000 at 5%" to null, "investment required for 50000/year at 5%" to "1,000,000", "investment required for 100 kg at 5%" to null)
+        check("5 m^(2)" to null, "5 m^+2 + 1 m^2" to "6 m²", "5 m^(2) + 1 m^2" to "6 m²", "5 m^-17" to null, "(5 m)^2" to "25 m²")
+        check("9007199254740993.0 - 1 to hex" to null, "255.0 to hex" to "0xFF", "halfway between jan 1 and mar 1 to days" to null)
+        assertEquals("1 hour at 2x speed", Calculator.evaluateSearch("1 hour at 2x speed", clock)?.expression)
+        check("1 hour at 2x speed" to "0.5 hr", "0x12" to "18", "0b1010" to "10", "0o17" to "15")
+    }
 }
