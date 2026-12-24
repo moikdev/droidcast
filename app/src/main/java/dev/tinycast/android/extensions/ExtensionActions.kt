@@ -13,9 +13,11 @@ import dev.tinycast.android.LocalPaletteMenus
 import dev.tinycast.android.PaletteChoice
 import dev.tinycast.android.PaletteChoiceMenu
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.ShortcutRules
 import dev.tinycast.android.asChord
 import dev.tinycast.android.label
+import dev.tinycast.android.tr
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -141,12 +143,12 @@ internal fun ExtensionActionMenu(state: ExtensionActionMenuState, scope: Extensi
         PaletteChoiceMenu(open, { if (path.isNotEmpty() && window.isWindowFocused) state.path = path.dropLast(1) else state.close() },
             entries.mapIndexed { index, entry ->
                 val node = entry.node; val props = node.props()
-                val name = props.optString("title", "Action")
+                val name = props.optString("title", tr(R.string.extensions_action))
                 val stopped = blocked(node)
                 val chord = chords[node]
                 val visual = props.opt("icon")?.takeIf { it != JSONObject.NULL }
                 PaletteChoice("extension-action-${node.optString("id", index.toString())}",
-                    if (stopped) "$name · Correct highlighted fields" else if (isSubmenu(node)) "$name…" else name, enabled = !stopped,
+                    if (stopped) tr(R.string.extensions_correct_highlighted_fields, name) else if (isSubmenu(node)) "$name…" else name, enabled = !stopped,
                     tag = "extension-action-$index", shortcut = if (index == 0 && submenu == null) listOf("↵") else chord?.label()?.split(" + ").orEmpty(),
                     icon = "command", separator = entry.startsSection, chord = chord, labelLines = if (stopped) Int.MAX_VALUE else 3,
                     iconContent = visual?.let { value -> {
@@ -157,7 +159,7 @@ internal fun ExtensionActionMenu(state: ExtensionActionMenuState, scope: Extensi
                     if (isSubmenu(node)) { state.path = path + node.optString("id"); state.open = true; dispatch(node.handle("onOpen"), JSONArray()) }
                     else { state.close(); run(node, scope) }
                 }
-            }.ifEmpty { listOf(PaletteChoice("extension-action-none", if (submenu?.props()?.optBoolean("isLoading") == true) "Loading…" else "No actions here", enabled = false) {}) },
+            }.ifEmpty { listOf(PaletteChoice("extension-action-none", if (submenu?.props()?.optBoolean("isLoading") == true) tr(R.string.loading) else tr(R.string.extensions_no_actions_here), enabled = false) {}) },
             title = submenu?.props()?.optString("title") ?: title, returnFocus = returnFocus ?: home, searchable = true)
     }
     state.preview?.let { (node, opened) -> ExtensionQuickLookDialog(opened.quickLook, images.extensionId, extensionShortcut(node.props().opt("shortcut"))) { state.preview = null } }
@@ -165,7 +167,7 @@ internal fun ExtensionActionMenu(state: ExtensionActionMenuState, scope: Extensi
         val pick = node.props().optJSONObject("pickDate") ?: JSONObject()
         val form = remember(node) {
             val field = JSONObject().put("type", "Form.DatePicker").put("id", node.optString("id")).put("props", JSONObject(pick.toString())
-                .put("id", "action").put("title", node.props().optString("title", "Choose date")))
+                .put("id", "action").put("title", node.props().optString("title", tr(R.string.extensions_choose_date))))
             JSONObject().put("type", "Form").put("id", "action-date").put("props", JSONObject()).put("children", JSONArray().put(field))
         }
         val field = form.children().single()

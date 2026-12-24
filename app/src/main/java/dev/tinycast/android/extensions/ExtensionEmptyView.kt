@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tinycast.android.BoxWithConstraints
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
+import dev.tinycast.android.tr
 import org.json.JSONObject
 
 /** An override is hidden during initial loading, but can describe a filtered empty result. */
@@ -40,7 +42,7 @@ internal fun extensionActionScope(root: JSONObject?, selected: JSONObject?, visi
 internal fun NativeExtensionEmptyView(node: JSONObject?, initialLoading: Boolean, images: ExtensionDetailImages,
                                      tag: String, modifier: Modifier = Modifier) {
     val title = (node?.props()?.opt("title") as? String)?.takeIf { it.isNotBlank() }
-        ?: if (initialLoading) "Loading…" else "No results"
+        ?: if (initialLoading) tr(R.string.loading) else tr(R.string.extensions_no_results)
     val description = (node?.props()?.opt("description") as? String)?.takeIf { it.isNotBlank() }
     val icon = node?.props()?.opt("icon")?.takeUnless { it == JSONObject.NULL }
     key(node?.optString("id"), title, description, initialLoading) {
@@ -49,7 +51,7 @@ internal fun NativeExtensionEmptyView(node: JSONObject?, initialLoading: Boolean
             Column(Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = maxHeight).padding(24.dp)
                 .testTag("$tag-scroll"), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)) {
-                if (icon != null) NativeDetailIcon(icon, images, Modifier.testTag("$tag-icon"), 64.dp, "Extension icon")
+                if (icon != null) NativeDetailIcon(icon, images, Modifier.testTag("$tag-icon"), 64.dp, tr(R.string.extensions_extension_icon))
                 Text(title, color = PaletteTheme.ink, fontSize = 16.sp, lineHeight = 24.sp,
                     textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth().testTag("$tag-title"))
                 if (description != null) Text(description, color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp,

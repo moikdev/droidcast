@@ -251,7 +251,7 @@ private fun NoteBody(draft: NoteDraft, formats: Boolean, modifier: Modifier, sho
 private fun openNoteLink(context: android.content.Context, store: PaletteStore, target: String) {
     try { openExtensionLink(context, target) }
     catch (_: IllegalArgumentException) { store.message = tr(R.string.files_droidcast_cant_open_this_kind_of_link) }
-    catch (e: IllegalStateException) { store.message = e.message }
+    catch (e: IllegalStateException) { store.message = e.said()?.text }
 }
 
 @Composable

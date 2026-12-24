@@ -51,17 +51,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.tinycast.android.Glyph
+import dev.tinycast.android.KeptText
 import dev.tinycast.android.MenuList
 import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.PaletteChoice
 import dev.tinycast.android.PaletteChoiceMenu
 import dev.tinycast.android.LONG_CHOICE_LIST
+import dev.tinycast.android.R
 import dev.tinycast.android.paletteHeaderSurface
 import dev.tinycast.android.paletteFooterSurface
 import dev.tinycast.android.paletteFocusBookmark
 import dev.tinycast.android.isConverting
 import dev.tinycast.android.LocalPaletteMenus
+import dev.tinycast.android.tr
+import dev.tinycast.android.trCount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -90,7 +94,7 @@ private fun CompletionReturn(isCurrent: () -> Boolean, close: () -> Unit) {
         }
     }, enabled = isCurrent() && windowInfo.isWindowFocused,
         modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 112.dp).testTag("extension-completion-return")) {
-        Text("Return")
+        Text(tr(R.string.extensions_return_text))
     }
 }
 
@@ -99,7 +103,7 @@ private class StoreBrowserState {
     val installedTab = mutableStateOf(false)
     val found = mutableStateOf<List<StoreExtension>>(emptyList())
     val loading = mutableStateOf(false)
-    val error = mutableStateOf<String?>(null)
+    val error = mutableStateOf<KeptText?>(null)
     val pending = mutableStateOf<StoreExtension?>(null)
     val removing = mutableStateOf<InstalledExtension?>(null)
     val page = mutableIntStateOf(1)
@@ -151,7 +155,7 @@ fun ExtensionDialogs(store: PaletteStore, close: () -> Unit) {
 @Composable
 private fun ExtensionSession(store: PaletteStore, extension: InstalledExtension, command: ExtensionCommand, close: () -> Unit) {
     if(command.mode !in listOf("view","no-view")) {
-        ExtensionWindow(command.title,extension.listing.title,close){Text("This command needs a desktop menu bar. It can be installed, but cannot run on Android.",color=muted,fontSize=15.sp,modifier=Modifier.padding(24.dp))}
+        ExtensionWindow(command.title,extension.listing.title,close){Text(tr(R.string.extensions_this_command_needs_a_desktop_menu_bar_it_can),color=muted,fontSize=15.sp,modifier=Modifier.padding(24.dp))}
         return
     }
     val context = LocalContext.current
@@ -210,7 +214,7 @@ internal fun ExtensionWindow(title: String, subtitle: String, close: () -> Unit,
         }, tag = "extension-palette") {
         if (!headerless) {
             Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onEscape, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back" }.testTag("extension-back")) { Glyph("back",PaletteTheme.ink,24) }
+                IconButton(onClick = onEscape, modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.back) }.testTag("extension-back")) { Glyph("back",PaletteTheme.ink,24) }
                 Spacer(Modifier.width(2.dp))
                 Text(title, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 headerActions?.invoke(this)
@@ -242,7 +246,7 @@ private fun ExtensionSearchHeader(value: TextFieldValue, change: (TextFieldValue
         }
     }
     Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically) {
-        IconButton(onClick=back,modifier=Modifier.size(48.dp).semantics{contentDescription="Back"}.testTag("extension-back")){Glyph("back",PaletteTheme.ink,24)}
+        IconButton(onClick=back,modifier=Modifier.size(48.dp).semantics{contentDescription=tr(R.string.back)}.testTag("extension-back")){Glyph("back",PaletteTheme.ink,24)}
         Spacer(Modifier.width(2.dp))
         BasicTextField(value,change,singleLine=true,textStyle=TextStyle(color=ink,fontSize=20.sp,lineHeight=26.sp),cursorBrush=SolidColor(PaletteTheme.accent),
             keyboardOptions=KeyboardOptions(autoCorrectEnabled=false,showKeyboardOnFocus=!wide || requested),
@@ -254,7 +258,7 @@ private fun ExtensionSearchHeader(value: TextFieldValue, change: (TextFieldValue
                 requested=false; keyboard?.hide()
                 androidx.core.view.ViewCompat.getWindowInsetsController(view)?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
             } else { requested=true;focus.requestFocus();keyboard?.show() }
-        },modifier=Modifier.size(48.dp).semantics{contentDescription=if(ime)"Hide on-screen keyboard" else "Show on-screen keyboard"}){Glyph("keyboard",muted,16)}
+        },modifier=Modifier.size(48.dp).semantics{contentDescription=if(ime)tr(R.string.extensions_hide_on_screen_keyboard) else tr(R.string.extensions_show_on_screen_keyboard)}){Glyph("keyboard",muted,16)}
         trailing()
     }
     HorizontalDivider(color=line)
@@ -286,7 +290,7 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
             if(state.lastRequest == request) return@LaunchedEffect
             loading=true;error=null
             try { delay(250); val next=catalog.search(query,page); found=if(page==1)next else (found+next).distinctBy{it.id}; state.lastRequest=request }
-            catch(e:CancellationException){throw e}catch(e:Throwable){error=e.message ?: "Could not reach Raycast Store"}finally{loading=false}
+            catch(e:CancellationException){throw e}catch(e:Throwable){error=storeProblem(e) ?: KeptText(R.string.extensions_could_not_reach_raycast_store)}finally{loading=false}
         }
     }
     if (recorded != null) {
@@ -299,25 +303,25 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
     if (pending != null || removing != null) {
         val installing = pending
         val uninstalling = removing
-        val title = if (installing != null) "Install ${installing.title}?" else "Uninstall ${uninstalling!!.listing.title}?"
+        val title = if (installing != null) tr(R.string.extensions_install, installing.title) else tr(R.string.extensions_uninstall, uninstalling!!.listing.title)
         val review = remember(installing, uninstalling) { StoreSurfaceLifetime() }
         DisposableEffect(review) { onDispose { review.active = false } }
         fun currentReview() = review.active && store.dialog == "extensions" && recorded == null &&
             window.isWindowFocused && view.isAttachedToWindow && view.hasWindowFocus() &&
             pending === installing && removing === uninstalling
         fun cancelReview() { if (currentReview()) { pending = null; removing = null } }
-        ExtensionWindow(title, "Review extension access", ::cancelReview) {
+        ExtensionWindow(title, tr(R.string.extensions_review_extension_access), ::cancelReview) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp).testTag("extension-review")) {
-                Text(if (installing != null) "This installs third-party JavaScript from Raycast Store. When you run its commands it can use HTTPS, access the foreground clipboard and save its own data. If you turned on Paste into apps, choosing one of its actions can paste text into the app behind Droidcast. It asks before it opens a sign-in page, sees your apps or runs another extension. Desktop-specific commands may not work on Android."
-                    else "Its commands, preferences, sign-ins and local extension data will be removed.", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
+                Text(if (installing != null) tr(R.string.extensions_this_installs_third_party_javascript_from)
+                    else tr(R.string.extensions_its_commands_preferences_sign_ins_and_local), color = muted, fontSize = 13.sp, lineHeight = 20.sp)
             }
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = ::cancelReview) { Text("Cancel") }
+                TextButton(onClick = ::cancelReview) { Text(tr(R.string.cancel)) }
                 Button(onClick = {
                     if (!currentReview() || catalog.busy != null || store.backupBusy) return@Button
                     if (installing != null) { pending = null; installTarget = installing.id; store.installExtension(installing) }
                     else uninstalling?.let { removing = null; store.uninstallExtension(it) }
-                }, enabled = catalog.busy == null && !store.backupBusy, modifier = Modifier.testTag(if(installing!=null) "confirm-install" else "confirm-uninstall")) { Text(if(installing!=null) "Install extension" else "Uninstall") }
+                }, enabled = catalog.busy == null && !store.backupBusy, modifier = Modifier.testTag(if(installing!=null) "confirm-install" else "confirm-uninstall")) { Text(if(installing!=null) tr(R.string.extensions_install_extension) else tr(R.string.extensions_uninstall_2)) }
             }
         }
         return
@@ -328,35 +332,35 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
         window.isWindowFocused && view.isAttachedToWindow && view.hasWindowFocus()
     fun extensionCurrent(extension: InstalledExtension) = listCurrent() && catalog.busy == null && !store.backupBusy && catalog.installed.any { it === extension }
     fun closeList() { if (listCurrent()) close() }
-    ExtensionWindow("Raycast Store","Install real Store bundles. Android compatibility varies by command.",::closeList,headerless=true){
-        ExtensionSearchHeader(storeSearch, { next -> if(listCurrent()) { if(next.text != query) page=1; storeSearch=next } }, if(installedTab) "Search installed extensions…" else "Search Raycast Store…", "store-search", ::closeList) {
+    ExtensionWindow("Raycast Store",tr(R.string.extensions_install_real_store_bundles_android),::closeList,headerless=true){
+        ExtensionSearchHeader(storeSearch, { next -> if(listCurrent()) { if(next.text != query) page=1; storeSearch=next } }, if(installedTab) tr(R.string.extensions_search_installed_extensions) else tr(R.string.extensions_search_raycast_store), "store-search", ::closeList) {
             if(loading) CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp)
-            TextButton(onClick={if(listCurrent())installedTab=false},modifier=Modifier.heightIn(min=48.dp).testTag("store-browse")){Text("Store",fontSize=11.sp,color=if(!installedTab)ink else muted)}
-            TextButton(onClick={if(listCurrent())installedTab=true},modifier=Modifier.heightIn(min=48.dp).testTag("store-installed")){Text("Installed",fontSize=11.sp,color=if(installedTab)ink else muted)}
+            TextButton(onClick={if(listCurrent())installedTab=false},modifier=Modifier.heightIn(min=48.dp).testTag("store-browse")){Text(tr(R.string.extensions_store),fontSize=11.sp,color=if(!installedTab)ink else muted)}
+            TextButton(onClick={if(listCurrent())installedTab=true},modifier=Modifier.heightIn(min=48.dp).testTag("store-installed")){Text(tr(R.string.extensions_installed),fontSize=11.sp,color=if(installedTab)ink else muted)}
         }
-        val visibleError=error ?: catalog.error
-        if(visibleError!=null) Row(Modifier.fillMaxWidth().padding(18.dp),verticalAlignment=Alignment.CenterVertically){Text(visibleError,color=MaterialTheme.colorScheme.error,fontSize=12.sp,modifier=Modifier.weight(1f));TextButton(onClick={if(listCurrent())retry++}){Text("Retry")}}
+        val visibleError=(error ?: catalog.failure)?.text
+        if(visibleError!=null) Row(Modifier.fillMaxWidth().padding(18.dp),verticalAlignment=Alignment.CenterVertically){Text(visibleError,color=MaterialTheme.colorScheme.error,fontSize=12.sp,modifier=Modifier.weight(1f));TextButton(onClick={if(listCurrent())retry++}){Text(tr(R.string.extensions_retry))}}
         LazyColumn(state=storeScroll,modifier=Modifier.weight(1f).fillMaxWidth().testTag("store-results"),contentPadding=PaddingValues(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             if (!catalog.inventoryReady) {
-                item { Text("Loading installed extensions…", color = muted, modifier = Modifier.padding(16.dp)) }
+                item { Text(tr(R.string.loading_installed_extensions), color = muted, modifier = Modifier.padding(16.dp)) }
             } else if(installedTab){
-                if(catalog.installed.isEmpty())item{Text("Installed extensions will appear here. Browse the Store to add your first one.",color=muted,modifier=Modifier.padding(16.dp))}
+                if(catalog.installed.isEmpty())item{Text(tr(R.string.extensions_installed_extensions_will_appear_here_browse),color=muted,modifier=Modifier.padding(16.dp))}
                 items(catalog.installed.filter { query.isBlank() || (it.listing.title+" "+it.listing.author+" "+it.commands.joinToString { c->c.title }).contains(query,true) },key={it.listing.id}){ext->
                     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(card).padding(16.dp)){
                         Text(ext.listing.title,fontSize=17.sp,fontWeight=FontWeight.Medium)
-                        Text("${ext.listing.author} · ${ext.commands.size} commands",color=muted,fontSize=11.sp)
+                        Text(trCount(R.plurals.extensions_commands, ext.commands.size, ext.listing.author),color=muted,fontSize=11.sp)
                         FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                            TextButton(onClick={if(extensionCurrent(ext))pending=ext.listing},enabled=extensionCurrent(ext),modifier=Modifier.heightIn(min=48.dp)){Text("Update from Store",fontSize=14.sp,lineHeight=20.sp)}
-                            TextButton(onClick={if(extensionCurrent(ext))removing=ext},enabled=extensionCurrent(ext),modifier=Modifier.heightIn(min=48.dp).testTag("uninstall-${ext.listing.name}")){Text("Uninstall",color=muted,fontSize=14.sp,lineHeight=20.sp)}
+                            TextButton(onClick={if(extensionCurrent(ext))pending=ext.listing},enabled=extensionCurrent(ext),modifier=Modifier.heightIn(min=48.dp)){Text(tr(R.string.extensions_update_from_store),fontSize=14.sp,lineHeight=20.sp)}
+                            TextButton(onClick={if(extensionCurrent(ext))removing=ext},enabled=extensionCurrent(ext),modifier=Modifier.heightIn(min=48.dp).testTag("uninstall-${ext.listing.name}")){Text(tr(R.string.extensions_uninstall_2),color=muted,fontSize=14.sp,lineHeight=20.sp)}
                             ExtensionAccessButton(store,ext){extensionCurrent(ext)}
                             ExtensionAiAccessButton(store,ext){extensionCurrent(ext)}
                             OutlinedButton(onClick={if(extensionCurrent(ext)){storeSearch=storeSearch.copy(composition=null);recorded=ext}},enabled=extensionCurrent(ext),
-                                shape=RoundedCornerShape(10.dp),modifier=Modifier.heightIn(min=48.dp).testTag("recorded-tests-${ext.listing.name}")){Text("Recorded tests",fontSize=14.sp,lineHeight=20.sp)}
+                                shape=RoundedCornerShape(10.dp),modifier=Modifier.heightIn(min=48.dp).testTag("recorded-tests-${ext.listing.name}")){Text(tr(R.string.extensions_recorded_tests),fontSize=14.sp,lineHeight=20.sp)}
                         }
                         ext.commands.forEach{command->
                             Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable(enabled=extensionCurrent(ext),role=Role.Button){if(extensionCurrent(ext))store.openExtension(ext,command)}.padding(vertical=10.dp).testTag("extension-command-${command.name}"),verticalAlignment=Alignment.CenterVertically){
                                 Glyph("terminal",ink,17);Spacer(Modifier.width(10.dp));Text(command.title,fontSize=14.sp,lineHeight=22.sp,modifier=Modifier.weight(1f))
-                                Spacer(Modifier.width(8.dp));Text(if(command.mode=="menu-bar")"Desktop only" else if(dev.tinycast.android.LocalPaletteWide.current)"Run ↵" else "Run",fontSize=12.sp,lineHeight=18.sp,color=muted)
+                                Spacer(Modifier.width(8.dp));Text(if(command.mode=="menu-bar")tr(R.string.extensions_desktop_only) else if(dev.tinycast.android.LocalPaletteWide.current)tr(R.string.extensions_run_2) else tr(R.string.run),fontSize=12.sp,lineHeight=18.sp,color=muted)
                             }
                         }
                     }
@@ -369,21 +373,21 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
                             Box(Modifier.size(38.dp).background(ink.copy(alpha=.1f),RoundedCornerShape(10.dp)),contentAlignment=Alignment.Center){Glyph("extension",ink,22)}
                             Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){
                                 Text(ext.title,fontSize=16.sp,fontWeight=FontWeight.Medium)
-                                Text("${ext.author} · ${ext.commandCount} commands",color=muted,fontSize=11.sp,lineHeight=17.sp)
+                                Text(trCount(R.plurals.extensions_commands, ext.commandCount, ext.author),color=muted,fontSize=11.sp,lineHeight=17.sp)
                             }
                             Button(onClick={if(listCurrent()&&catalog.busy==null&&!store.backupBusy)pending=ext},enabled=catalog.busy==null&&!store.backupBusy,modifier=Modifier.testTag("install-${ext.name}")){
-                                Text(if(catalog.busy==ext.id)"Installing…" else if(installed)"Update" else "Install",fontSize=12.sp)
+                                Text(if(catalog.busy==ext.id)tr(R.string.extensions_installing) else if(installed)tr(R.string.extensions_update) else tr(R.string.extensions_install_2),fontSize=12.sp)
                             }
                         }
                         Text(ext.description,color=muted,fontSize=12.sp,lineHeight=18.sp,maxLines=3,overflow=TextOverflow.Ellipsis,modifier=Modifier.padding(top=10.dp))
                     }
                 }
-                if(found.isNotEmpty())item{TextButton(onClick={if(listCurrent())page++},enabled=!loading){Text("Load more")}}
-                if(!loading&&found.isEmpty()&&error==null)item{Text("No extensions found. Try another search.",color=muted)}
+                if(found.isNotEmpty())item{TextButton(onClick={if(listCurrent())page++},enabled=!loading){Text(tr(R.string.load_more))}}
+                if(!loading&&found.isEmpty()&&error==null)item{Text(tr(R.string.extensions_no_extensions_found_try_another_search),color=muted)}
             }
         }
         HorizontalDivider(color=line)
-        Text("Native lists, grids, details, forms, clipboard, local storage & HTTPS are supported. OAuth sign-in opens your browser. Mac apps, shell commands and menu-bar integrations need desktop APIs.",color=muted,fontSize=10.sp,lineHeight=15.sp,modifier=Modifier.padding(18.dp,12.dp))
+        Text(tr(R.string.extensions_native_lists_grids_details_forms_clipboard),color=muted,fontSize=10.sp,lineHeight=15.sp,modifier=Modifier.padding(18.dp,12.dp))
     }
 
 }
@@ -402,13 +406,13 @@ private fun CommandSetup(store:PaletteStore,extension:InstalledExtension,command
     val args=command.definition.optJSONArray("arguments").objects()
     var preferences by remember{mutableStateOf(store.extensions.preferences(extension,command))}
     var arguments by remember{mutableStateOf(store.extensions.arguments)}
-    var message by remember{mutableStateOf<String?>(null)}
+    var message by remember{mutableStateOf<KeptText?>(null)}
     var missing by remember { mutableStateOf(emptySet<String>()) }
-    ExtensionWindow(command.title,"${extension.listing.title} · arguments & preferences",{ if (currentSetup()) close() }){
+    ExtensionWindow(command.title,tr(R.string.extensions_arguments_preferences, extension.listing.title),{ if (currentSetup()) close() }){
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp).testTag("extension-configuration"),verticalArrangement=Arrangement.spacedBy(16.dp)){
             args.forEach { f -> val name = f.getString("name")
                 key("argument", name) { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val fieldError = if ("argument:$name" in missing) "This field is required." else ""
+                    val fieldError = if ("argument:$name" in missing) tr(R.string.extensions_this_field_is_required) else ""
                     ExtensionFieldLabel(name, "argument-title-$name")
                     OutlinedTextField(arguments[name].orEmpty(), { next ->
                         if (currentSetup() && command.definition.optJSONArray("arguments").objects().any { it.optString("name") == name }) {
@@ -425,7 +429,7 @@ private fun CommandSetup(store:PaletteStore,extension:InstalledExtension,command
                 fun currentField() = if (currentSetup()) extension.fields(command).firstOrNull { it.optString("name") == name && it.optString("type") == type } else null
                 fun change(v:Any){if (currentField() != null) { preferences=JSONObject(preferences.toString()).put(name,v); missing=missing-"preference:$name"; message=null }}
                 key("preference", name, type) { Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val fieldError = if ("preference:$name" in missing) "This field is required." else ""
+                    val fieldError = if ("preference:$name" in missing) tr(R.string.extensions_this_field_is_required) else ""
                     when(type){
                         "checkbox"->{
                             val checkboxLabel = f.optString("label", label)
@@ -439,7 +443,7 @@ private fun CommandSetup(store:PaletteStore,extension:InstalledExtension,command
                             DisposableEffect(Unit) { onDispose { menuOwner = null } }
                             val options = f.optJSONArray("data").objects().mapIndexedNotNull { index, option ->
                                 val optionValue = option.opt("value") as? String ?: return@mapIndexedNotNull null
-                                FormChoice("preference-$name-$index", optionValue, (option.opt("title") as? String).orEmpty().ifBlank { "Untitled option" })
+                                FormChoice("preference-$name-$index", optionValue, (option.opt("title") as? String).orEmpty().ifBlank { tr(R.string.extensions_untitled_option) })
                             }
                             val selected = if (value == null || value == JSONObject.NULL) "" else value.toString()
                             val selectedTitle = formChoiceTitle(selected, options)
@@ -455,14 +459,14 @@ private fun CommandSetup(store:PaletteStore,extension:InstalledExtension,command
                                         checked = selected == option.value, labelLines = Int.MAX_VALUE, activateBeforeDismiss = true) choose@{
                                         if (menu == null || menuOwner !== menu) return@choose
                                         val current = currentField()?.optJSONArray("data").objects().any {
-                                            it.opt("value") == option.value && (it.opt("title") as? String).orEmpty().ifBlank { "Untitled option" } == option.title
+                                            it.opt("value") == option.value && (it.opt("title") as? String).orEmpty().ifBlank { tr(R.string.extensions_untitled_option) } == option.title
                                         }
                                         menuOwner = null
                                         if (current) change(option.value)
                                     }
                                 }, title = label, searchable = options.size > LONG_CHOICE_LIST, list = MenuList.OPTIONS)
                             }
-                            if (options.isEmpty()) Text("No choices available", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
+                            if (options.isEmpty()) Text(tr(R.string.extensions_no_choices_available), color = muted, fontSize = 13.sp, lineHeight = 20.sp)
                         }
                         else->{
                             ExtensionFieldLabel(label, "preference-title-$name")
@@ -477,7 +481,7 @@ private fun CommandSetup(store:PaletteStore,extension:InstalledExtension,command
                     ExtensionFieldFeedback(fieldError, (f.opt("description") as? String).orEmpty(), "preference-$name")
                 } }
             }
-            message?.let{Text(it,color=MaterialTheme.colorScheme.error,fontSize=13.sp,lineHeight=20.sp,modifier=Modifier.testTag("extension-configuration-error"))}
+            message?.let{Text(it.text,color=MaterialTheme.colorScheme.error,fontSize=13.sp,lineHeight=20.sp,modifier=Modifier.testTag("extension-configuration-error"))}
         }
         Button(onClick={
             if (!currentSetup()) return@Button
@@ -487,13 +491,13 @@ private fun CommandSetup(store:PaletteStore,extension:InstalledExtension,command
                 it.optBoolean("required")&&it.optString("type")!="checkbox"&&(value==null||value==JSONObject.NULL||value.toString().isBlank())
             }
             missing = missingArgs.map { "argument:${it.getString("name")}" }.toSet() + missingPrefs.map { "preference:${it.getString("name")}" }
-            if(missing.isNotEmpty())message="Complete the required arguments and preferences."
+            if(missing.isNotEmpty())message=KeptText(R.string.extensions_complete_the_required_arguments_and)
             else try {
                 if(store.extensions.launchConfigured(extension,command,preferences,arguments,setupEpoch)) {
                     store.extensionSetupFromRun=false;store.dialog="extension-run"
                 }
-            } catch(failure:Exception) { message="Could not start this command. Check its configuration and try again." }
-        },modifier=Modifier.fillMaxWidth().paletteFooterSurface().padding(20.dp).heightIn(min=48.dp).testTag("run-extension-setup")){Text("Run command",fontSize=14.sp,lineHeight=20.sp)}
+            } catch(failure:Exception) { message=KeptText(R.string.extensions_could_not_start_this_command_check_its) }
+        },modifier=Modifier.fillMaxWidth().paletteFooterSurface().padding(20.dp).heightIn(min=48.dp).testTag("run-extension-setup")){Text(tr(R.string.extensions_run_command),fontSize=14.sp,lineHeight=20.sp)}
     }
 }
 
@@ -552,14 +556,14 @@ private fun ColumnScope.PasteCopyFallback(catalog: ExtensionCatalog, offer: Exte
         view.isAttachedToWindow && view.hasWindowFocus() &&
         isCurrent() && catalog.isCurrentPasteCopy(offer)
     val title = when (offer.status) {
-        ExtensionCatalog.PasteCopyStatus.READY -> "Paste is unavailable"
-        ExtensionCatalog.PasteCopyStatus.COPIED -> "Result copied"
-        ExtensionCatalog.PasteCopyStatus.FAILED -> "Couldn’t copy this result"
+        ExtensionCatalog.PasteCopyStatus.READY -> tr(R.string.extensions_paste_is_unavailable)
+        ExtensionCatalog.PasteCopyStatus.COPIED -> tr(R.string.extensions_result_copied)
+        ExtensionCatalog.PasteCopyStatus.FAILED -> tr(R.string.extensions_couldnt_copy_this_result)
     }
     val message = when (offer.status) {
-        ExtensionCatalog.PasteCopyStatus.READY -> "Copy the result, then return to your app and paste it yourself."
-        ExtensionCatalog.PasteCopyStatus.COPIED -> "Return to your app and paste it yourself."
-        ExtensionCatalog.PasteCopyStatus.FAILED -> "Return to your app. You can run the command again to try another copy."
+        ExtensionCatalog.PasteCopyStatus.READY -> tr(R.string.extensions_copy_the_result_then_return_to_your_app_and)
+        ExtensionCatalog.PasteCopyStatus.COPIED -> tr(R.string.extensions_return_to_your_app_and_paste_it_yourself)
+        ExtensionCatalog.PasteCopyStatus.FAILED -> tr(R.string.extensions_return_to_your_app_you_can_run_the_command)
     }
     Column(Modifier.weight(1f).fillMaxWidth().testTag("extension-paste-fallback")) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -578,13 +582,13 @@ private fun ColumnScope.PasteCopyFallback(catalog: ExtensionCatalog, offer: Exte
                 }
             }, enabled = current(), shape = RoundedCornerShape(10.dp),
                 modifier = modifier.heightIn(min = 48.dp).testTag("extension-paste-copy")) {
-                Text("Copy result instead", fontSize = 14.sp, lineHeight = 20.sp)
+                Text(tr(R.string.extensions_copy_result_instead), fontSize = 14.sp, lineHeight = 20.sp)
             }
         }
         val returnButton: @Composable (Modifier) -> Unit = { modifier ->
             OutlinedButton(onClick = { if (current()) { lifetime.consumed = true; close() } }, enabled = current(), shape = RoundedCornerShape(10.dp),
                 modifier = modifier.heightIn(min = 48.dp).testTag("extension-paste-return")) {
-                Text("Return", fontSize = 14.sp, lineHeight = 20.sp)
+                Text(tr(R.string.extensions_return_text), fontSize = 14.sp, lineHeight = 20.sp)
             }
         }
         val ready = offer.status == ExtensionCatalog.PasteCopyStatus.READY
@@ -620,7 +624,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         }
     }
     if(command.mode !in listOf("view","no-view")){
-        ExtensionWindow(command.title,extension.listing.title,close){Text("This command needs a desktop menu bar. It can be installed, but cannot run on Android.",color=muted,fontSize=15.sp,modifier=Modifier.padding(24.dp))}
+        ExtensionWindow(command.title,extension.listing.title,close){Text(tr(R.string.extensions_this_command_needs_a_desktop_menu_bar_it_can),color=muted,fontSize=15.sp,modifier=Modifier.padding(24.dp))}
         return
     }
     fun canReturnCompletedCommand(): Boolean {
@@ -744,10 +748,10 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
             else if (shortcut != null) { shortcutPresses[pressed] = press.downTime; action(shortcut, live); true }
             else if (frameFocused || (event.isCtrlPressed && event.key in listOf(Key.K, Key.P))) defaultKeys(event) else false
         },headerActions={
-        if(failed || pasteCopy!=null)TextButton(onClick=close,modifier=Modifier.testTag("extension-error-close")){Text("Close",fontSize=11.sp)}
+        if(failed || pasteCopy!=null)TextButton(onClick=close,modifier=Modifier.testTag("extension-error-close")){Text(tr(R.string.close),fontSize=11.sp)}
         else {
-            if(catalog.navigationDepth>1)TextButton(onClick={if(currentChrome())runtime.back()}){Text("Back",fontSize=11.sp)}
-            TextButton(onClick=::configure, modifier=Modifier.testTag("extension-preferences")){Text("Preferences",fontSize=11.sp)}
+            if(catalog.navigationDepth>1)TextButton(onClick={if(currentChrome())runtime.back()}){Text(tr(R.string.back),fontSize=11.sp)}
+            TextButton(onClick=::configure, modifier=Modifier.testTag("extension-preferences")){Text(tr(R.string.preferences),fontSize=11.sp)}
         }
     }){
         if(pasteCopy!=null){
@@ -755,7 +759,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         }else if(catalog.runtimeError!=null){
             val engineProblem = catalog.runtimeEngineProblem
             if (engineProblem != null) EngineRecovery(catalog, engineProblem, { currentChrome() && !store.backupBusy }, close)
-            else Column(Modifier.weight(1f).padding(24.dp).verticalScroll(rememberScrollState())){Text("This command stopped",fontSize=17.sp,color=ink);Text(catalog.runtimeError!!,color=muted,fontSize=12.sp,lineHeight=19.sp,modifier=Modifier.padding(top=15.dp).testTag("extension-error"))}
+            else Column(Modifier.weight(1f).padding(24.dp).verticalScroll(rememberScrollState())){Text(tr(R.string.extensions_this_command_stopped),fontSize=17.sp,color=ink);Text(catalog.runtimeError!!,color=muted,fontSize=12.sp,lineHeight=19.sp,modifier=Modifier.padding(top=15.dp).testTag("extension-error"))}
         }else if(root==null){
             Column(Modifier.weight(1f).fillMaxWidth().testTag("extension-completion")) {
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
@@ -763,10 +767,10 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
                     if(!catalog.runtimeReady)CircularProgressIndicator(Modifier.size(30.dp))else if(unsupported==null)Glyph("extension",ink,36)
                     Text(catalog.runtimeStatus,fontSize=16.sp,color=ink,textAlign=TextAlign.Center,modifier=Modifier.padding(top=20.dp).testTag("extension-status"))
                     unsupported?.let {
-                        Text("Droidcast cannot show this command’s $it view.",color=muted,fontSize=13.sp,lineHeight=20.sp,textAlign=TextAlign.Center,modifier=Modifier.padding(top=10.dp).testTag("extension-unsupported-view"))
+                        Text(tr(R.string.extensions_droidcast_cannot_show_this_commands_view, it),color=muted,fontSize=13.sp,lineHeight=20.sp,textAlign=TextAlign.Center,modifier=Modifier.padding(top=10.dp).testTag("extension-unsupported-view"))
                     }
                     if(catalog.runtimeReady && command.mode != "no-view")
-                        Text("Escape to return to the palette",color=muted,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
+                        Text(tr(R.string.extensions_escape_to_return_to_the_palette),color=muted,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
                 }
                 if(catalog.runtimeReady && command.mode == "no-view") {
                     Row(Modifier.fillMaxWidth().padding(horizontal=24.dp,vertical=12.dp),horizontalArrangement=Arrangement.Center) {
@@ -790,16 +794,16 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
                         val current = currentRows.indexOfFirst { it.optString("id") == expected.optString("id") &&
                             it.props().opt("title") == expected.props().opt("title") }
                         if (current < 0) false else { listState.choose(current, currentRows); notifyCurrentSelection(); true }
-                    }, dispatch = { handle, args -> runtime.dispatch(handle, args) }, status = { if(currentChrome())catalog.runtimeStatus = it },
+                    }, dispatch = { handle, args -> runtime.dispatch(handle, args) }, status = { if(currentChrome())catalog.runtimeSaid = it },
                     empty = { modifier -> NativeExtensionEmptyView(extensionEmptyView(root,0,query),root.props().optBoolean("isLoading") && query.isEmpty(),detailImages,
                         "extension-list-empty", modifier) }, modifier = Modifier.weight(1f).fillMaxWidth(), searchHeader = {
                 ExtensionSearchHeader(listSearch,{next->
                     val current = liveRoot()?.takeIf { it.optString("type") == "List" && it.optString("id") == root.optString("id") }
                     if(current != null && next.text != query){listState.echo.sent(next.text);listState.startOver();listState.detailRowId=null;runtime.dispatch(current.handle("onSearchTextChange"),JSONArray().put(next.text))}
                     listSearch=next
-                },root.props().optString("searchBarPlaceholder","Search extension…"),"extension-search",::back,keys=::defaultKeys) {
+                },root.props().optString("searchBarPlaceholder",tr(R.string.extensions_search_extension)),"extension-search",::back,keys=::defaultKeys) {
                     if(roomy) filter()
-                    IconButton(onClick=::configure,modifier=Modifier.size(48.dp).semantics{contentDescription="Extension preferences"}){Glyph("settings",muted,16)}
+                    IconButton(onClick=::configure,modifier=Modifier.size(48.dp).semantics{contentDescription=tr(R.string.extensions_extension_preferences)}){Glyph("settings",muted,16)}
                 }
                 if(!roomy && searchDropdown(root)!=null) Row(Modifier.fillMaxWidth().padding(horizontal=8.dp)) { filter() }
                 })
@@ -807,13 +811,13 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
             "Detail"->NativeExtensionDetail(root,
                 { liveRoot()?.takeIf { it.optString("type") == "Detail" && it.optString("id") == root.optString("id") } },
                 runtime, detailImages,
-                { handle, args -> runtime.dispatch(handle, args) }, { if(currentChrome())catalog.runtimeStatus = it },
+                { handle, args -> runtime.dispatch(handle, args) }, { if(currentChrome())catalog.runtimeSaid = it },
                 detailStates.getOrPut(root.optString("id")) { ScrollState(0) }, Modifier.weight(1f).fillMaxWidth())
             "Form"->NativeExtensionForm(root, { liveRoot()?.takeIf { it.optString("type") == "Form" } },
                 { handle, args -> runtime.dispatch(handle, args) },
                 { handle, id, focused, value -> runtime.dispatchFormFocus(handle, id, focused, value) }, formSubmission,
                 { runtime.formFileStorage() }, detailImages, runtime.forms::edited, runtime.fieldFocus, { if (runtime.fieldFocus == it) runtime.fieldFocus = null }, Modifier.weight(1f))
-            else->Text("Unsupported extension view",modifier=Modifier.weight(1f).padding(20.dp))
+            else->Text(tr(R.string.extensions_unsupported_extension_view),modifier=Modifier.weight(1f).padding(20.dp))
         }
         if (pasteCopy==null) ExtensionAiSetupBar(store)
         if (pasteCopy==null && !failed) ExtensionToastBar(catalog.runtimeToast, runtime::runToastAction)
@@ -822,7 +826,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         dev.tinycast.android.PaletteFooter(metadata={ modifier ->
             Column(modifier) {
                 if (root?.optString("type") == "Form" && formHasErrors(root) && actionScope.nodes.any(::isFormSubmit)) {
-                    Text("Correct the highlighted fields before submitting.", color = MaterialTheme.colorScheme.error,
+                    Text(tr(R.string.extensions_correct_the_highlighted_fields_before), color = MaterialTheme.colorScheme.error,
                         fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.testTag("extension-form-validation-summary"))
                 }
                 Text(extension.listing.title,color=muted,fontSize=12.sp,lineHeight=16.sp,maxLines=2,overflow=TextOverflow.Ellipsis)
@@ -831,7 +835,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         },showActions=primary!=null) {
             if(primary!=null){
                 Box {
-                    dev.tinycast.android.PaletteActionCapsule(primary.props().optString("title","Run action"),{
+                    dev.tinycast.android.PaletteActionCapsule(primary.props().optString("title",tr(R.string.extensions_run_action)),{
                         if (root?.optString("type") == "Form") action(primary, actionScope) else action(liveActionScope().primary)
                     },::showActions, "extension-primary","extension-actions",compact=!dev.tinycast.android.LocalPaletteWide.current,
                         enabled = !formSubmitBlocked(root, primary), actionsEnabled = true)

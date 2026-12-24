@@ -6,12 +6,9 @@ import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
 
 /** Why a file from another app was refused. The message is shown as it is. */
-internal class ImportFailure(val said: KeptText) : IllegalArgumentException() {
+internal class ImportFailure(override val said: KeptText) : IllegalArgumentException(), Said {
     override val message get() = said.text
 }
-
-/** Why something failed, for people. A failure that Droidcast wrote for them follows the language. */
-internal fun Throwable.said(): KeptText? = (this as? ImportFailure)?.said ?: message?.let(KeptText::raw)
 
 /** Like [require], with a [reason] that follows the language. */
 @OptIn(ExperimentalContracts::class)

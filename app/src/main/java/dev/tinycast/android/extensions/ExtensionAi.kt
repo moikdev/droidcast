@@ -16,11 +16,14 @@ import dev.tinycast.android.AiConfig
 import dev.tinycast.android.AiFailure
 import dev.tinycast.android.AiFormat
 import dev.tinycast.android.AiTurn
+import dev.tinycast.android.KeptText
 import dev.tinycast.android.PaletteFooter
 import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.aiProblem
 import dev.tinycast.android.runAiCommand
+import dev.tinycast.android.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -44,7 +47,7 @@ internal class ExtensionAiRequest(val id: String, val prompt: String, val creati
         fun parse(a: JSONArray): ExtensionAiRequest {
             val prompt = a.opt(1) as? String
             require(!prompt.isNullOrBlank()) { "AI.ask needs a prompt" }
-            require(prompt.length <= MAX_PROMPT) { "This prompt is too long. AI.ask takes up to ${"%,d".format(MAX_PROMPT)} characters on Android." }
+            requireSaid(prompt.length <= MAX_PROMPT) { KeptText(R.string.extensions_this_prompt_is_too_long_ai_ask_takes_up_to, "%,d".format(MAX_PROMPT)) }
             return ExtensionAiRequest(a.getString(0), prompt, when (val value = a.opt(2)) {
                 is Number -> value.toDouble().takeIf(Double::isFinite)?.coerceIn(0.0, 2.0)
                 is String -> names.indexOf(value).takeIf { it >= 0 }?.div(2.0)
@@ -93,14 +96,14 @@ internal class ExtensionAi(private val ai: Ai, private val catalog: ExtensionCat
 
     /** Returns once the whole reply has gone to [data]. */
     suspend fun ask(request: ExtensionAiRequest, data: (String) -> Unit) = coroutineScope {
-        check(request.id !in asks && asks.size < MAX_OPEN) { "Too many AI requests at once. Wait for one to finish." }
+        checkSaid(request.id !in asks && asks.size < MAX_OPEN) { KeptText(R.string.extensions_too_many_ai_requests_at_once_wait_for_one_to) }
         asks[request.id] = coroutineContext.job
         try {
             val config = allowed()
             sending.withPermit {
                 // Both can change while this waits for an answer or for its turn.
-                check(ai.config == config && catalog.access[extension.listing.id].ai == config.consentId) { "The AI settings changed. Run this command again." }
-                withTimeoutOrNull(REPLY_MILLIS) { reply(config, request, ExtensionAiChunks(data)); true } ?: error("This reply took too long, so Droidcast stopped it.")
+                checkSaid(ai.config == config && catalog.access[extension.listing.id].ai == config.consentId) { KeptText(R.string.extensions_the_ai_settings_changed_run_this_command) }
+                withTimeoutOrNull(REPLY_MILLIS) { reply(config, request, ExtensionAiChunks(data)); true } ?: throw HostFailure(KeptText(R.string.ai_this_reply_took_too_long_so_droidcast))
             }
         } finally { asks.remove(request.id) }
     }
@@ -108,20 +111,20 @@ internal class ExtensionAi(private val ai: Ai, private val catalog: ExtensionCat
 
     private suspend fun allowed(): AiConfig {
         val config = ai.config
-        if (config == null) { offerSetup(); error("No AI provider is set up. Choose Set up AI in Droidcast.") }
+        if (config == null) { offerSetup(); throw HostFailure(KeptText(R.string.extensions_no_ai_provider_is_set_up_choose_set_up_ai_in)) }
         val id = extension.listing.id
         if (catalog.access[id].ai == config.consentId) return config
-        check(!refused) { REFUSED }
+        checkSaid(!refused) { REFUSED }
         val asked = question ?: scope.async {
             val title = extension.listing.title
-            val yes = catalog.prompts.ask(ExtensionPrompt("Let ${title.take(100)} use your AI?",
-                "${title.take(100)} wants to send text to ${config.receiver}, with the key from your AI settings. The text can include what you type or select here, and each request can cost money. The extension can’t see your key or your chats. You can undo this in Raycast Store, under Installed.",
-                "Allow", "Cancel", cautious = true))
+            val yes = catalog.prompts.ask(ExtensionPrompt(KeptText(R.string.extensions_let_use_your_ai, title.take(100)),
+                KeptText(R.string.extensions_wants_to_send_text_to_with_the_key_from_your, title.take(100), config.receiver),
+                KeptText(R.string.extensions_allow), KeptText(R.string.cancel), cautious = true))
             if (yes) catalog.access.setAi(id, config.consentId) else refused = true
             question = null
             yes
         }.also { question = it }
-        check(asked.await()) { REFUSED }
+        checkSaid(asked.await()) { REFUSED }
         return config
     }
 
@@ -136,12 +139,12 @@ internal class ExtensionAi(private val ai: Ai, private val catalog: ExtensionCat
                 check(ai.config == config)
                 ai.ask(turns, null, null, null, chunks::accept)
             }
-        } catch (failure: Exception) { error(extensionAiProblem(failure, config.endpoint.host)) }
-        check(outcome.complete && chunks.sent > 0) { outcome.note?.english ?: "The provider sent an empty reply." }
+        } catch (failure: Exception) { val forCode = extensionAiProblem(failure, config.endpoint.host); throw HostFailure(aiProblem(failure), forCode) }
+        checkSaid(outcome.complete && chunks.sent > 0) { outcome.note ?: KeptText(R.string.extensions_the_provider_sent_an_empty_reply) }
     }
 
     private companion object {
-        const val REFUSED = "You chose not to let this extension use AI"
+        val REFUSED = KeptText(R.string.extensions_you_chose_not_to_let_this_extension_use_ai)
         const val MAX_SENDING = 3
         const val MAX_OPEN = 32
         const val REPLY_MILLIS = 5 * 60_000L
@@ -157,14 +160,14 @@ internal fun ExtensionAiSetupBar(store: PaletteStore) {
         HorizontalDivider(color = PaletteTheme.separator)
         PaletteFooter(metadata = { modifier ->
             Column(modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-                Text("This command can use AI", fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.ink)
-                Text("Droidcast has no AI provider yet.", fontSize = 12.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
+                Text(tr(R.string.extensions_this_command_can_use_ai), fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.ink)
+                Text(tr(R.string.extensions_droidcast_has_no_ai_provider_yet), fontSize = 12.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
             }
         }) {
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)) {
-                TextButton({ catalog.needsAi = false }, Modifier.heightIn(min = 48.dp).testTag("extension-ai-dismiss")) { Text("Not now", fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.secondary) }
-                TextButton({ catalog.close(); store.extensionReturnTo = null; store.runAiCommand("ai-setup") }, Modifier.heightIn(min = 48.dp).testTag("extension-ai-open-setup")) { Text("Set up AI", fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.ink) }
+                TextButton({ catalog.needsAi = false }, Modifier.heightIn(min = 48.dp).testTag("extension-ai-dismiss")) { Text(tr(R.string.extensions_not_now), fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.secondary) }
+                TextButton({ catalog.close(); store.extensionReturnTo = null; store.runAiCommand("ai-setup") }, Modifier.heightIn(min = 48.dp).testTag("extension-ai-open-setup")) { Text(tr(R.string.extensions_set_up_ai), fontSize = 13.sp, lineHeight = 18.sp, color = PaletteTheme.ink) }
             }
         }
     }
@@ -175,6 +178,6 @@ internal fun ExtensionAiSetupBar(store: PaletteStore) {
 internal fun ExtensionAiAccessButton(store: PaletteStore, extension: InstalledExtension, isCurrent: () -> Boolean) {
     val access = store.extensions.access
     if (access[extension.listing.id].ai == null) return
-    TextButton({ if (isCurrent()) { access.setAi(extension.listing.id, null); store.message = "${extension.listing.title} must ask before it uses AI again" } },
-        Modifier.heightIn(min = 48.dp).testTag("reset-ai-${extension.listing.name}"), enabled = isCurrent()) { Text("Stop AI access", fontSize = 14.sp, lineHeight = 20.sp) }
+    TextButton({ if (isCurrent()) { access.setAi(extension.listing.id, null); store.message = tr(R.string.extensions_must_ask_before_it_uses_ai_again, extension.listing.title) } },
+        Modifier.heightIn(min = 48.dp).testTag("reset-ai-${extension.listing.name}"), enabled = isCurrent()) { Text(tr(R.string.extensions_stop_ai_access), fontSize = 14.sp, lineHeight = 20.sp) }
 }

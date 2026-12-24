@@ -1,5 +1,7 @@
 package dev.tinycast.android.extensions
 
+import dev.tinycast.android.KeptText
+import dev.tinycast.android.R
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -29,7 +31,7 @@ internal class ExtensionCommandLaunch private constructor(
         requireNotNull(ownerName) { "Launching another extension needs its ownerOrAuthorName" }
         val named = installed.filter { name(it) == extensionName }
         return named.singleOrNull(::listed) ?: source.takeIf { self && owned(it) } ?: named.singleOrNull(::owned)
-            ?: throw IllegalArgumentException("$ownerName/$extensionName is not installed. Install it from Raycast Store first.")
+            ?: throw HostRefusal(KeptText(R.string.extensions_is_not_installed_install_it_from_raycast, ownerName, extensionName))
     }
 
     fun argumentsFor(definition: JSONObject): Map<String, String> {
@@ -40,8 +42,8 @@ internal class ExtensionCommandLaunch private constructor(
             "This command has unsupported argument definitions"
         }
         require(arguments.keys.all { it in names }) { "The launch contains an undeclared command argument" }
-        require(fields.none { it.optBoolean("required") && arguments[it.getString("name")].isNullOrBlank() }) {
-            "Complete the target command's required arguments before launching it"
+        requireSaid(fields.none { it.optBoolean("required") && arguments[it.getString("name")].isNullOrBlank() }) {
+            KeptText(R.string.extensions_complete_the_target_commands_required)
         }
         return LinkedHashMap(arguments)
     }
@@ -170,13 +172,13 @@ internal class ExtensionCommandLaunch private constructor(
             fields.forEach { field ->
                 val name = field.getString("name")
                 val value = preferences.opt(name)
-                require(!field.optBoolean("required") || field.optString("type") == "checkbox" ||
+                requireSaid(!field.optBoolean("required") || field.optString("type") == "checkbox" ||
                     value != null && value != JSONObject.NULL && value.toString().isNotBlank()) {
-                    "Configure the target command from the launcher before launching it here"
+                    KeptText(R.string.extensions_configure_the_target_command_from_the)
                 }
                 if (field.optString("type") == "dropdown" && value != null && value != JSONObject.NULL && value.toString().isNotBlank()) {
-                    require(field.optJSONArray("data").objects().any { it.optString("value") == value.toString() }) {
-                        "Choose an available target-command preference before launching it here"
+                    requireSaid(field.optJSONArray("data").objects().any { it.optString("value") == value.toString() }) {
+                        KeptText(R.string.extensions_choose_an_available_target_command)
                     }
                 }
             }

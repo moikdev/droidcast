@@ -1,6 +1,7 @@
 package dev.tinycast.android.extensions
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -27,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.Appearance
 import dev.tinycast.android.BoxWithConstraints
+import dev.tinycast.android.R
 import dev.tinycast.android.themedVariant
+import dev.tinycast.android.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -43,7 +46,7 @@ internal sealed interface GridVisual {
     data class Icon(val name: String) : GridVisual
     data class Symbol(val value: String) : GridVisual
     data class Swatch(val value: String) : GridVisual
-    data class Unsupported(val reason: String = "No preview") : GridVisual
+    data class Unsupported(@StringRes val reason: Int = R.string.extensions_no_preview) : GridVisual
 }
 private val builtInName = Regex("[a-z0-9]+(?:-[a-z0-9]+)*-16")
 
@@ -52,7 +55,7 @@ internal fun gridVisual(value: Any?, depth: Int = 0): GridVisual {
     if (value is JSONObject) {
         fun adaptive(name: String): Any? = value.opt(name).let { if (it is JSONObject) themedVariant(it) else it }
         if (value.has("value")) return gridVisual(value.opt("value"), depth + 1)
-        if (value.has("fileIcon")) return GridVisual.Unsupported("File icons are unavailable on Android")
+        if (value.has("fileIcon")) return GridVisual.Unsupported(R.string.extensions_file_icons_are_unavailable_on_android)
         if (value.has("color")) return GridVisual.Swatch(metadataColorName(value.opt("color")))
         val fallback = adaptive("fallback")?.let { gridVisual(it, depth + 1) }?.takeUnless { it is GridVisual.Unsupported }
         return when (val visual = gridVisual(adaptive("source"), depth + 1)) {
@@ -174,7 +177,7 @@ internal fun BuiltInIcon(name: String, tint: Color, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun UnavailableIcon() = Canvas(Modifier.size(18.dp).semantics { contentDescription = "Icon unavailable" }) {
+private fun UnavailableIcon() = Canvas(Modifier.size(18.dp).semantics { contentDescription = tr(R.string.extensions_icon_unavailable) }) {
     // An empty frame with a line through it, so it cannot be taken for one of the extension's own icons.
     val line = 1.5.dp.toPx(); val edge = line / 2
     drawRoundRect(PaletteTheme.secondary, Offset(edge, edge), Size(size.width - line, size.height - line), CornerRadius(3.dp.toPx()), Stroke(line))
@@ -184,7 +187,7 @@ private fun UnavailableIcon() = Canvas(Modifier.size(18.dp).semantics { contentD
 /** Any extension image position: built-in icon, emoji, color, package file, data or HTTPS image, with its fallback. */
 @Composable
 internal fun NativeDetailIcon(value: Any?, images: ExtensionDetailImages, modifier: Modifier = Modifier, size: Dp = 24.dp,
-                              description: String = "Metadata icon") {
+                              description: String = tr(R.string.extensions_metadata_icon)) {
     VisualIcon(gridVisual(value), visualTint(value), images, modifier.size(size), size, description)
 }
 
@@ -202,7 +205,7 @@ internal fun VisualIcon(visual: GridVisual, tint: Color?, images: ExtensionDetai
             val font = with(LocalDensity.current) { (size * .72f).toSp() }
             Text(visual.value, fontSize = font, lineHeight = font, maxLines = 1, softWrap = false, color = tint ?: PaletteTheme.ink)
         }
-        is GridVisual.Swatch -> Canvas(modifier.semantics { contentDescription = "Color icon" }) {
+        is GridVisual.Swatch -> Canvas(modifier.semantics { contentDescription = tr(R.string.extensions_color_icon) }) {
             drawCircle(extensionColor(visual.value) ?: PaletteTheme.control, this.size.minDimension * .4f)
         }
         is GridVisual.Unsupported -> Box(modifier, contentAlignment = Alignment.Center) { UnavailableIcon() }

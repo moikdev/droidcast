@@ -16,7 +16,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tinycast.android.LocalPaletteWide
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.paletteFooterSurface
+import dev.tinycast.android.tr
 
 private class EngineRecoveryLifetime { var active = true; var returned = false }
 
@@ -47,26 +49,26 @@ internal fun ColumnScope.EngineRecovery(catalog: ExtensionCatalog, problem: Exte
     Column(Modifier.weight(1f).fillMaxWidth().testTag("extension-engine-problem")) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(if (unsupported) "WebView update needed" else "Couldn’t check WebView",
+            Text(if (unsupported) tr(R.string.extensions_webview_update_needed) else tr(R.string.extensions_couldnt_check_webview),
                 fontSize = 18.sp, lineHeight = 26.sp, color = PaletteTheme.ink,
                 modifier = Modifier.testTag("extension-engine-title"))
             Text(problem.engine.display, fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary,
                 modifier = Modifier.testTag("extension-engine-provider"))
             Text(when (problem.failure) {
-                ExtensionEngineFailure.SYNTAX -> "This WebView cannot parse the bundled JavaScript runtime. The command was not started."
-                ExtensionEngineFailure.MISSING_APIS -> "This WebView is missing JavaScript features required by the bundled runtime. The command was not started."
-                ExtensionEngineFailure.CHECK_UNAVAILABLE -> "The startup check did not return a valid result. The command was not started."
-                ExtensionEngineFailure.CHECK_TIMED_OUT -> "The startup check did not finish in time. The command was not started."
+                ExtensionEngineFailure.SYNTAX -> tr(R.string.extensions_this_webview_cannot_parse_the_bundled)
+                ExtensionEngineFailure.MISSING_APIS -> tr(R.string.extensions_this_webview_is_missing_javascript_features)
+                ExtensionEngineFailure.CHECK_UNAVAILABLE -> tr(R.string.extensions_the_startup_check_did_not_return_a_valid)
+                ExtensionEngineFailure.CHECK_TIMED_OUT -> tr(R.string.extensions_the_startup_check_did_not_finish_in_time_the)
             }, fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.secondary,
                 modifier = Modifier.testTag("extension-engine-explanation"))
-            if (problem.missingApis.isNotEmpty()) Text("Missing: ${problem.missingApis.joinToString(", ")}",
+            if (problem.missingApis.isNotEmpty()) Text(tr(R.string.extensions_missing, problem.missingApis.joinToString(", ")),
                 fontSize = 12.sp, lineHeight = 19.sp, color = PaletteTheme.secondary)
-            Text("Update Android System WebView or Chrome through your device’s app store. Engine settings shows the provider used here. On older Android versions, an adequate update may be unavailable.",
+            Text(tr(R.string.extensions_update_android_system_webview_or_chrome),
                 fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.secondary,
                 modifier = Modifier.testTag("extension-engine-guidance"))
-            Text("Return, then run the command again after updating. Any selected text needs a new review.",
+            Text(tr(R.string.extensions_return_then_run_the_command_again_after),
                 fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.secondary)
-            if (settingsError) Text("Couldn’t open engine settings. Open your device’s Settings app to manage WebView or Chrome.",
+            if (settingsError) Text(tr(R.string.extensions_couldnt_open_engine_settings_open_your),
                 color = MaterialTheme.colorScheme.error, fontSize = 14.sp, lineHeight = 22.sp,
                 modifier = Modifier.testTag("extension-engine-settings-error"))
         }
@@ -80,13 +82,13 @@ internal fun ColumnScope.EngineRecovery(catalog: ExtensionCatalog, problem: Exte
                 }
             }, enabled = current() && !settingsOpened, shape = RoundedCornerShape(10.dp),
                 modifier = modifier.heightIn(min = 48.dp).testTag("extension-engine-settings")) {
-                Text("Engine settings", fontSize = 14.sp, lineHeight = 20.sp)
+                Text(tr(R.string.extensions_engine_settings), fontSize = 14.sp, lineHeight = 20.sp)
             }
         }
         val back: @Composable (Modifier) -> Unit = { modifier ->
             Button(onClick = { if (current()) { lifetime.returned = true; close() } }, enabled = current(),
                 shape = RoundedCornerShape(10.dp), modifier = modifier.heightIn(min = 48.dp).testTag("extension-engine-return")) {
-                Text("Return", fontSize = 14.sp, lineHeight = 20.sp)
+                Text(tr(R.string.extensions_return_text), fontSize = 14.sp, lineHeight = 20.sp)
             }
         }
         if (LocalPaletteWide.current) {

@@ -1,17 +1,22 @@
 package dev.tinycast.android.extensions
 
+import androidx.annotation.StringRes
+import dev.tinycast.android.R
+import dev.tinycast.android.tr
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 import java.util.Collections
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal enum class RecordedWorkflowOutcome(val wire: String, val label: String) {
-    WORKED("worked_for_workflow", "Worked in recorded test"),
-    PARTIAL("partial", "Partly worked in recorded test"),
-    FAILED("observed_failure", "Failed in recorded test"),
-    ENTRY_UNAVAILABLE("entry_unavailable", "Entry unavailable in recorded test"),
-    CONFIGURATION_REQUIRED("configuration_required", "Configuration was required"),
+internal enum class RecordedWorkflowOutcome(val wire: String, @StringRes private val title: Int) {
+    WORKED("worked_for_workflow", R.string.extensions_worked_in_recorded_test),
+    PARTIAL("partial", R.string.extensions_partly_worked_in_recorded_test),
+    FAILED("observed_failure", R.string.extensions_failed_in_recorded_test),
+    ENTRY_UNAVAILABLE("entry_unavailable", R.string.extensions_entry_unavailable_in_recorded_test),
+    CONFIGURATION_REQUIRED("configuration_required", R.string.extensions_configuration_was_required);
+
+    val label get() = tr(title)
 }
 internal enum class RecordedPhaseResult(val wire: String) {
     PASSED("passed"), FAILED("failed"), BLOCKED("blocked"), NOT_EXERCISED("not_exercised")

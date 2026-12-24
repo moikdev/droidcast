@@ -15,8 +15,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.ScaledDialog
 import dev.tinycast.android.ofWindow
+import dev.tinycast.android.tr
+import dev.tinycast.android.trCount
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -30,17 +33,17 @@ internal fun NativeFormTagPicker(root: JSONObject, field: JSONObject, owner: For
                                  modifier: Modifier, onOpen: () -> Unit, currentValue: () -> Any?, change: (List<String>) -> Boolean) {
     val p = field.props()
     val id = p.optString("id")
-    val title = (p.opt("title") as? String).orEmpty().ifBlank { "Choose categories" }
+    val title = (p.opt("title") as? String).orEmpty().ifBlank { tr(R.string.extensions_choose_categories) }
     val choices = formTagChoices(field)
     var selected by remember(owner, root) { mutableStateOf(tagValues(p.opt("value"))) }
     var opening by remember(owner) { mutableStateOf<Any?>(null) }
     DisposableEffect(owner) { onDispose { opening = null } }
     val values = selected.orEmpty()
     val label = when {
-        selected == null -> "Selection unavailable"
-        values.isEmpty() -> "Choose categories"
-        values.size > 2 -> "${values.size} categories selected"
-        else -> values.joinToString(", ") { value -> choices.firstOrNull { it.value == value }?.title ?: "Unavailable selection" }
+        selected == null -> tr(R.string.extensions_selection_unavailable)
+        values.isEmpty() -> tr(R.string.extensions_choose_categories)
+        values.size > 2 -> trCount(R.plurals.extensions_categories_selected, values.size)
+        else -> values.joinToString(", ") { value -> choices.firstOrNull { it.value == value }?.title ?: tr(R.string.extensions_unavailable_selection) }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedButton(onClick = {
@@ -57,9 +60,9 @@ internal fun NativeFormTagPicker(root: JSONObject, field: JSONObject, owner: For
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(title, fontSize = 18.sp, lineHeight = 26.sp, color = PaletteTheme.ink)
                 val unavailable = values.filter { value -> choices.none { it.value == value } }
-                if (selected == null) Text("This selection cannot be displayed. Clear it to choose again.", color = MaterialTheme.colorScheme.error,
+                if (selected == null) Text(tr(R.string.extensions_this_selection_cannot_be_displayed_clear_it), color = MaterialTheme.colorScheme.error,
                     fontSize = 13.sp, lineHeight = 20.sp)
-                if (choices.isEmpty() && unavailable.isEmpty()) Text("No categories available", color = PaletteTheme.secondary,
+                if (choices.isEmpty() && unavailable.isEmpty()) Text(tr(R.string.extensions_no_categories_available), color = PaletteTheme.secondary,
                     fontSize = 13.sp, lineHeight = 20.sp)
                 else LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).testTag("extension-tags-options-$id"),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -72,7 +75,7 @@ internal fun NativeFormTagPicker(root: JSONObject, field: JSONObject, owner: For
                                 if (change(next)) selected = next
                             }
                         }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("extension-tags-unavailable-$id-$index")) {
-                            Text("Remove unavailable selection", fontSize = 14.sp, lineHeight = 20.sp)
+                            Text(tr(R.string.extensions_remove_unavailable_selection), fontSize = 14.sp, lineHeight = 20.sp)
                         }
                     }
                     itemsIndexed(choices, key = { _, choice -> choice.nativeId }) { index, choice ->
@@ -89,9 +92,9 @@ internal fun NativeFormTagPicker(root: JSONObject, field: JSONObject, owner: For
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = {
                         if (opening === token && owner != null && liveFormField(owner, liveRoot()) != null && change(emptyList())) selected = emptyList()
-                    }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("extension-tags-clear-$id")) { Text("Clear all") }
+                    }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("extension-tags-clear-$id")) { Text(tr(R.string.extensions_clear_all)) }
                     Button(onClick = { if (opening === token) opening = null }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                        .testTag("extension-tags-done-$id")) { Text("Done") }
+                        .testTag("extension-tags-done-$id")) { Text(tr(R.string.done)) }
                 }
             }
         }

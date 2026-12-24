@@ -23,10 +23,15 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 import dev.tinycast.android.Ai
 import dev.tinycast.android.Appearance
+import dev.tinycast.android.KeptText
 import dev.tinycast.android.PasteResult
 import dev.tinycast.android.CLIP_IS_SENSITIVE
+import dev.tinycast.android.R
+import dev.tinycast.android.Said
 import dev.tinycast.android.TextInputProblem
 import dev.tinycast.android.TextInputRejected
+import dev.tinycast.android.said
+import dev.tinycast.android.tr
 
 @SuppressLint("SetJavaScriptEnabled")
 class ExtensionRuntime internal constructor(private val context: Context, private val catalog: ExtensionCatalog,
@@ -36,7 +41,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         this(context, catalog, extension, command, { false }, null)
     private val textContext = catalog.captureText(extension,command)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, error ->
-        fail(error.message ?: "Could not start this extension")
+        fail(error.said() ?: KeptText(R.string.extensions_could_not_start_this_extension))
     })
     private val session = UUID.randomUUID().toString()
     private val storage = context.getSharedPreferences("extension-${extension.listing.id}", Context.MODE_PRIVATE)
@@ -50,6 +55,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private val tokens = ExtensionTokens(context, extension.listing.id)
     private var calls = 0
     private var activeCalls = 0
+    private val failures = HostFailures()
     private var popToRoot: Boolean? = null // Whether to also clear the search, once requested.
     private var lastFeedback: String? = null
     private val pasteTurn = ExtensionPasteTurn()
@@ -92,7 +98,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?) = WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(byteArrayOf()))
             override fun onPageFinished(view: WebView?, url: String?) { if(started && active())boot() }
             override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
-                fail("The JavaScript engine stopped. Close this command and try again.")
+                fail(KeptText(R.string.extensions_the_javascript_engine_stopped_close_this))
                 destroyEngine(); return true
             }
         }
@@ -110,17 +116,17 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     }
     /** Raycast neither keeps nor changes a draft once the command asked to return to the root. */
     internal fun keepDraft(last: Boolean) {
-        if (popToRoot == null && !forms.leave(last)) screen?.tell("This draft is too long to keep.")
+        if (popToRoot == null && !forms.leave(last)) screen?.tell(tr(R.string.extensions_this_draft_is_too_long_to_keep))
     }
     private fun active() = !destroyed && scope.isActive && catalog.ownsRuntime(textContext.owner,extension,command) && catalog.runtimeError == null
     private fun authorized() = engineGate.approved && active()
     internal fun isCurrentInvocation(): Boolean = authorized()
     internal fun formFileStorage(): FormFileStorage? = if (authorized()) FormFileStorage(context.filesDir, extension.listing.id) else null
-    private fun fail(message: String) {
+    private fun fail(message: KeptText) {
         if (!active()) return
         engineGate.block()
         ready()
-        catalog.runtimeError = message
+        catalog.runtimeFailure = message
         scope.cancel()
     }
     private fun showToast(toast: ExtensionToast) {
@@ -148,7 +154,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         webView.loadDataWithBaseURL("https://tinycast.invalid/", "<html><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'\"></head><body></body></html>", "text/html", "UTF-8", null)
     }
     private fun startWatchdog() {
-        watchdog = scope.launch { delay(20000); if (active() && !catalog.runtimeReady) fail("This command did not respond. It may require unsupported desktop APIs.") }
+        watchdog = scope.launch { delay(20000); if (active() && !catalog.runtimeReady) fail(KeptText(R.string.extensions_this_command_did_not_respond_it_may_require)) }
     }
     /** A person, or an AI model, may take minutes to answer. That is not a command that stopped responding. */
     private suspend fun <T> whilePersonAnswers(block: suspend () -> T): T {
@@ -160,11 +166,11 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         if (catalog.access[id].apps) return
         // Calls made together share one question.
         val question = appsQuestion ?: scope.async {
-            whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt("Share your app list?",
-                "${extension.listing.title} wants to see which apps are on this device. It can use the internet, so it could send the list elsewhere. You can undo this in Raycast Store, under Installed.",
-                "Share app list", "Don’t share", cautious = true)) }.also { if (it) catalog.access.allowApps(id) }
+            whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt(KeptText(R.string.extensions_share_your_app_list),
+                KeptText(R.string.extensions_wants_to_see_which_apps_are_on_this_device, extension.listing.title),
+                KeptText(R.string.extensions_share_app_list), KeptText(R.string.extensions_dont_share), cautious = true)) }.also { if (it) catalog.access.allowApps(id) }
         }.also { appsQuestion = it; it.invokeOnCompletion { appsQuestion = null } }
-        check(question.await()) { "You chose not to share your app list with this extension" }
+        checkSaid(question.await()) { KeptText(R.string.extensions_you_chose_not_to_share_your_app_list_with) }
     }
     /** Gives a command that is about to close 2 seconds for its last calls, and an open question all the time it needs. */
     private suspend fun untilQuiet() {
@@ -258,18 +264,18 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     }
     private fun inForeground() = canUseForegroundActions() && webView.isAttachedToWindow && webView.hasWindowFocus()
     private suspend fun launchCommand(id: String, raw: String) {
-        check(inForeground()) { "Command handoff needs the current command screen in the foreground" }
+        checkSaid(inForeground()) { KeptText(R.string.extensions_command_handoff_needs_the_current_command) }
         val request = ExtensionCommandLaunch.parse(raw)
         var prepared = catalog.prepareCommandLaunch(textContext.owner, extension, command, request)
         if (prepared.targetExtension !== extension) {
             val asked = prepared
-            check(whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt.launch(extension.listing.title, asked.targetExtension.listing.title, asked.target.title, request.sendsData)) }) {
-                "You chose not to run this command"
+            checkSaid(whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt.launch(extension.listing.title, asked.targetExtension.listing.title, asked.target.title, request.sendsData)) }) {
+                KeptText(R.string.extensions_you_chose_not_to_run_this_command)
             }
             // The question had its own window. Focus comes back a moment after it closes.
             withTimeoutOrNull(3000) { while (!inForeground()) delay(20) }
             prepared = catalog.prepareCommandLaunch(textContext.owner, extension, command, request)
-            check(prepared.targetExtension === asked.targetExtension && prepared.targetDefinition == asked.targetDefinition) { "The target command has changed" }
+            checkSaid(prepared.targetExtension === asked.targetExtension && prepared.targetDefinition == asked.targetDefinition) { KeptText(R.string.extensions_the_target_command_has_changed) }
         }
         check(canUseForegroundActions() && webView.hasWindowFocus()) { "This command screen is no longer current" }
         val token = Any()
@@ -298,10 +304,10 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         requirePasteFocus()
         val target = screen?.pasteTarget() ?: rejectPasteWithCopyOffer(raw)
         val text = ExtensionPasteCopy.parse(raw).take().orEmpty()
-        require(text.isNotEmpty()) { "There is no text to paste" }
+        requireSaid(text.isNotEmpty()) { KeptText(R.string.extensions_there_is_no_text_to_paste) }
         if (!pasteTurn.take()) {
-            check(whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt.paste(extension.listing.title, target.app.await().orEmpty(), text)) }) {
-                "You chose not to paste this text"
+            checkSaid(whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt.paste(extension.listing.title, target.app.await().orEmpty(), text)) }) {
+                KeptText(R.string.extensions_you_chose_not_to_paste_this_text)
             }
             withTimeoutOrNull(3000) { while (!inForeground()) delay(20) }
             if (screen.pasteTarget() !== target) rejectPasteWithCopyOffer(raw)
@@ -315,19 +321,19 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private suspend fun alreadyPasting(raw: String): Boolean {
         val (text, result) = pasting ?: return false
         // A second Enter can arrive while the palette is closing. It shares the first one's ending.
-        check(!result.isCompleted && ExtensionPasteCopy.parse(raw).take() == text) { "This command has already pasted" }
+        checkSaid(!result.isCompleted && ExtensionPasteCopy.parse(raw).take() == text) { KeptText(R.string.extensions_this_command_has_already_pasted) }
         requirePasted(result.await())
         return true
     }
-    private fun requirePasted(result: PasteResult) = check(result == PasteResult.PASTED) { result.notice.orEmpty() }
-    private fun requirePasteFocus() = check(inForeground()) { "Clipboard paste needs the current command screen in the foreground" }
+    private fun requirePasted(result: PasteResult) = checkSaid(result == PasteResult.PASTED) { result.said ?: KeptText.raw("") }
+    private fun requirePasteFocus() = checkSaid(inForeground()) { KeptText(R.string.extensions_clipboard_paste_needs_the_current_command) }
     private fun rejectPasteWithCopyOffer(raw: String): Nothing {
         requirePasteFocus()
         val registration = checkNotNull(runtimeRegistration) { "This command session has ended" }
         catalog.clearPasteCopy(producer = registration)
         val output = ExtensionPasteCopy.parse(raw)
         check(catalog.offerPasteCopy(registration, textContext.owner, extension, command, output)) { "This command session has ended" }
-        error("Clipboard paste into another app is unavailable. Use Copy result instead in Droidcast.")
+        throw HostFailure(KeptText(R.string.extensions_clipboard_paste_into_another_app_is))
     }
     private fun quote(s: String) = JSONObject.quote(s)
     private fun post(block: () -> Unit) { if (authorized()) scope.launch { if (authorized()) block() } }
@@ -341,12 +347,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         @JavascriptInterface fun focusField(id: String) = post {
             fieldFocus = activeRoot(catalog.runtimeTree)?.takeIf { it.optString("type") == "Form" }?.let(::formFields)?.firstOrNull { it.first.logicalId == id }?.first
         }
-        @JavascriptInterface fun failed(message: String) = post {
-            // Your own Cancel is no crash, so it is shown without a stack trace.
-            val first = message.lineSequence().first().removePrefix("Error: ")
-            fail(if (first.startsWith("You chose not to ")) first.take(300) else message.take(3000))
-        }
-        @JavascriptInterface fun finished() = post { ready(); if(command.mode=="no-view")catalog.releaseText(textContext.owner); catalog.runtimeStatus = if (catalog.runtimeStatus.isBlank() || catalog.runtimeStatus == "Starting extension…") "Command completed" else catalog.runtimeStatus
+        @JavascriptInterface fun failed(message: String) = post { fail(failures.explain(message)) }
+        @JavascriptInterface fun finished() = post { ready(); if(command.mode=="no-view")catalog.releaseText(textContext.owner); if (catalog.runtimeStatus.isBlank() || catalog.runtimeSaid == ExtensionCatalog.STARTING) catalog.runtimeSaid = KeptText(R.string.extensions_command_completed)
             if (popToRoot != null) scope.launch {
                 // Leaving ends the command, and with it a save that was not awaited.
                 untilQuiet()
@@ -372,7 +374,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                     // A server chooses the size of these, up to 8 MB each, and a WebSocket can send them without a pause.
                     evaluate(if (api == "websocket" || api == "fetch") withContext(Dispatchers.Default) { settle() } else settle())
                 } catch (e: CancellationException) { throw e } catch (e: Throwable) {
-                    catalog.releaseText(textContext.owner)
+                    catalog.releaseText(textContext.owner); failures.remember(e)
                     evaluate("$answer(${quote(id)},false,${quote(e.message ?: "$api.$method failed on Android")})")
                 } finally { activeCalls -= busy }
             }
@@ -381,16 +383,16 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             check(authorized()) { "This command session has ended" }
             JSONObject().put("ok", true).put("value", syncCall(api, method, JSONArray(raw)) ?: JSONObject.NULL).toString()
         } catch (e: Throwable) {
-            post { catalog.releaseText(textContext.owner) }
+            post { catalog.releaseText(textContext.owner) }; failures.remember(e)
             JSONObject().put("ok", false).put("error", e.message).put("code", when (e) { is java.io.FileNotFoundException -> "ENOENT"; is NodeError -> e.code; else -> "ENOTSUP" }).toString()
         }
     }
     /** Android 8 and 9 let an app read the clipboard and open links from behind another one. */
-    private fun requireForeground(what: String) = check(canUseForegroundActions()) { "$what needs the current command screen in the foreground" }
+    private fun requireForeground(what: KeptText) = checkSaid(canUseForegroundActions()) { what }
     private suspend fun asyncCall(api: String, method: String, a: JSONArray): Any? = when (api) {
         "clipboard" -> {
             if (method == "readText" || method == "read") {
-                requireForeground("Reading the clipboard")
+                requireForeground(KeptText(R.string.extensions_reading_the_clipboard_needs_the_current))
                 require((a.optJSONObject(0)?.optInt("offset") ?: 0) == 0) { "Clipboard.$method cannot read older items on Android. It has only the current one." }
             }
             val clipboard = context.getSystemService(ClipboardManager::class.java)
@@ -398,7 +400,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                 "copy" -> { val text = requireNotNull(a.optJSONObject(0)?.takeIf { !it.isNull("text") }?.optString("text")) { "Clipboard.copy supports only text on Android" }
                     clipboard.setPrimaryClip(ClipData.newPlainText(extension.listing.title, text).apply {
                         if (a.optJSONObject(1)?.opt("concealed") == true) description.extras = PersistableBundle().apply { putBoolean(CLIP_IS_SENSITIVE, true) }
-                    }); catalog.runtimeStatus = "Copied to clipboard"; null }
+                    }); catalog.runtimeSaid = KeptText(R.string.copied_to_clipboard); null }
                 "readText" -> clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
                 "read" -> JSONObject().put("text", clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty())
                 "clear" -> { clipboard.setPrimaryClip(ClipData.newPlainText("", "")); null }
@@ -435,7 +437,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             else -> error(unsupportedApi(api, method))
         }
         "window" -> { when (method) {
-            "close" -> { catalog.runtimeStatus = catalog.runtimeStatus.ifBlank { "Command completed" }
+            "close" -> { if (catalog.runtimeStatus.isBlank()) catalog.runtimeSaid = KeptText(R.string.extensions_command_completed)
                 if (a.optJSONObject(0)?.opt("popToRootType") == "immediate") requestPopToRoot(a.getJSONObject(0).optBoolean("clearRootSearch")) }
             "popToRoot" -> requestPopToRoot(a.optJSONObject(0)?.optBoolean("clearSearchBar") == true)
             "clearSearchBar" -> screen?.clearSearch(activeRoot(catalog.runtimeTree))?.let { dispatch(it, JSONArray().put("")) }
@@ -445,7 +447,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         "oauth" -> when (method) {
             "authorize" -> {
                 val request = ExtensionSignInRequest.parse(a.getString(0), a.getString(1))
-                requireForeground("Sign-in")
+                requireForeground(KeptText(R.string.extensions_sign_in_needs_the_current_command_screen_in))
                 whilePersonAnswers { ExtensionSignIn.authorize(catalog.prompts, extension.listing.title, request) { ExtensionSignIn.openBrowser(context, it) } }
             }
             "getTokens" -> withContext(Dispatchers.IO) { tokens.get(a.getString(0)) }
@@ -484,8 +486,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     }
     /** Extensions rarely wait for `open`, so say on screen why nothing opened. */
     private fun opening(open: () -> Unit): Any? {
-        requireForeground("Opening")
-        try { open() } catch (failure: Exception) { catalog.runtimeStatus = failure.message.orEmpty().take(300); throw failure }
+        requireForeground(KeptText(R.string.extensions_opening_needs_the_current_command_screen_in))
+        try { open() } catch (failure: Exception) { catalog.runtimeSaid = (failure as? Said)?.said ?: KeptText.raw(failure.message.orEmpty().take(300)); throw failure }
         return null
     }
     private fun safeFile(path: String, write: Boolean = false): File {
