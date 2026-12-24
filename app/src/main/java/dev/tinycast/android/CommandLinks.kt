@@ -327,7 +327,8 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
 
     companion object {
         const val KEY = "allowedLinks"
-        private val typed get() = listOf(LinkField(tr(R.string.text)))
+        // Links name this field, so it is not translated.
+        private val typed = listOf(LinkField("Text"))
         // A note is not here, because it saves itself.
         private val forms = setOf("link", "clip", "clip-image", "snippet", "snippet-fill", "custom-edit", "custom-run", "ai-setup", "ai-library", "ai-chat", "ai-text", "dictate")
         private val textCommands = setOf("calculator", "emoji", "search-files", "search-snippets", "new-note", "new-link", "new-snippet")

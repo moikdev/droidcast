@@ -82,7 +82,7 @@ private fun LinkQuestion(question: CommandLinks.Question, focused: Boolean, unsa
         }
         // Before the notes, so large text sizes don't push what the link brought out of sight.
         decision.values.forEach { (name, value) ->
-            Text(CommandLinkPolicy.visible(name), color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+            Text(if (question.command == null || question.command.kind == Kind.COMMAND) tr(R.string.text) else CommandLinkPolicy.visible(name), color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
             LinkCard {
                 Text(CommandLinkPolicy.visible(value.take(SHOWN), lines = true).ifEmpty { tr(R.string.empty) }, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.testTag("link-value-$name"))
             }

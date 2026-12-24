@@ -74,7 +74,7 @@ It cannot find text that is still written in Kotlin. `python3 scripts/localize.p
 - What the user wrote or named: notes, clips, snippets, aliases, folders, custom commands.
 - App names, product names (Droidcast, Raycast Store, GitHub), model names, and key names (Ctrl, Alt, Shift, Enter, Esc).
 - Anything an extension supplies, and errors that an extension's code receives.
-- Identifiers: command IDs, categories such as `"Clips"`, test tags, preference keys, file names. If one of them is shown, map it to a text where it is drawn, as `categoryLabel` does.
+- Identifiers: command IDs, categories such as `"Clips"`, test tags, preference keys, file names, the names of fields in links. If one of them is shown, map it to a text where it is drawn, as `categoryLabel` does.
 - Everything that is stored, backed up or exported, such as the title `Document` of a file without a name.
 - Log text and error text that nobody sees.
 - Prompts and tool descriptions that go to a model.

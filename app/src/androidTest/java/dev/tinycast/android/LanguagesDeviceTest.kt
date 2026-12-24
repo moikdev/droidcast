@@ -1,6 +1,8 @@
 package dev.tinycast.android
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -59,6 +61,18 @@ class LanguagesDeviceTest {
             search(it)
             compose.onNodeWithTag("result-system:bluetooth").assertTextContains("Bluetooth設定")
         }
+    }
+
+    /** Links are written once and name the field in English. */
+    @Test fun aLinkFillsItsFieldInEveryLanguage() {
+        choose(AppLanguage.GERMAN)
+        val store = launch<MainActivity>().store
+        compose.waitUntil(20_000) { !store.loading }
+        val arguments = Uri.encode("""{"Text":"2 + 2"}""")
+        compose.runOnUiThread { store.commandLinks.receive(store, Intent(Intent.ACTION_VIEW, Uri.parse("droidcast://command/calculator?arguments=$arguments"))) }
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("link-value-Text").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("link-value-Text").assertTextEquals("2 + 2")
+        compose.runOnUiThread { store.commandLinks.clear() }
     }
 
     @Test fun settingsOffersTheLanguagesAndGoesBackToTheSystem() {
