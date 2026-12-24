@@ -62,8 +62,8 @@ internal class Ai private constructor(private val app: Application) {
     var chat by mutableStateOf(AiChat()); private set
     /** The message being written. [keepDraft] lets it outlive this process. */
     var draft by mutableStateOf(prefs.getString("draft", null).orEmpty())
-    /** The preset the next new chat starts with. */
-    private var presetId by mutableStateOf<String?>(null)
+    /** The preset the next new chat starts with. Kept like [draft], which was written for a chat with it. */
+    private var presetId by mutableStateOf(prefs.getString("preset", null))
     val preset get() = library.content.presets.firstOrNull { it.id == presetId }
     /** Attached to the message being written. */
     val files = mutableStateListOf<AiFile>()
@@ -87,7 +87,8 @@ internal class Ai private constructor(private val app: Application) {
             scope.launch { if (found.await() != null) hasChats = true }
             opening = scope.launch {
                 val (recent, content) = found.await() ?: return@launch
-                if (content != null) show(recent, content.first, content.second)
+                // A chosen preset means a new chat was being started. Its draft must not land in the last one.
+                if (content != null && preset == null) show(recent, content.first, content.second)
             }
         }
     }
@@ -251,7 +252,8 @@ internal class Ai private constructor(private val app: Application) {
     /** A chat keeps its model only at the address it started with, because another provider has other models. */
     fun use(settings: AiChatSettings?, config: AiConfig): AiModelUse = settings?.takeIf { it.address == config.endpoint.base }?.use ?: config.use
     /** Only a chat without messages can change its preset. */
-    fun choosePreset(id: String?) { if (chat.messages.isEmpty()) { opening?.cancel(); presetId = id; problem = null } }
+    fun choosePreset(id: String?) { if (chat.messages.isEmpty()) { opening?.cancel(); keepPreset(id); problem = null } }
+    private fun keepPreset(id: String?) { if (id != presetId) { presetId = id; prefs.edit().putString("preset", id).apply() } }
 
     /** Reads files into the message box. Sending them is a separate step. */
     fun attach(uris: List<Uri>) {
@@ -277,8 +279,12 @@ internal class Ai private constructor(private val app: Application) {
     }
     private fun imageProblem(): String? {
         val model = config?.let { use(settings(), it).model } ?: return null
-        return if (model.images == false) "${model.id} doesn't accept images. Choose another model in AI settings or a preset." else null
+        return if (model.images != false) null
+            else if (keepsModel(chat)) "${model.id} doesn't accept images, and this chat keeps its model. Start a new chat with another one."
+            else "${model.id} doesn't accept images. Choose another model in AI settings or a preset."
     }
+    /** Another choice in AI settings or a preset doesn't reach this chat. */
+    private fun keepsModel(chat: AiChat) = chat.messages.isNotEmpty() && chat.settings != null && chat.settings.address == config?.endpoint?.base
 
     fun send() {
         val text = draft.trim()
@@ -290,7 +296,7 @@ internal class Ai private constructor(private val app: Application) {
             else -> null
         }
         if (problem != null) return
-        if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }, settings = settings())
+        if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }, settings = settings()).also { keepPreset(null) }
         // Only the newest message can be tried again, so older files can go.
         chat.messages.forEach { it.files = emptyList() }
         chat.messages += AiMessage(true, text, files = files.toList())
@@ -333,7 +339,7 @@ internal class Ai private constructor(private val app: Application) {
             } catch (failure: Exception) {
                 ensureActive() // A failure that arrives after Stop or Delete must not be shown or saved.
                 message.note = (if ((failure as? AiFailure)?.refused == true && files.any { it.jpeg != null })
-                    "The provider refused this message. This model may not accept images. Choose another model, or send the message without images.\n" else "") + aiProblem(failure)
+                    "The provider refused this message. This model may not accept images. ${if (keepsModel(current)) "Start a new chat with another model" else "Choose another model"}, or send the message without images.\n" else "") + aiProblem(failure)
                 message.state = AiMessageState.FAILED
             }
             save(current, position)
@@ -348,7 +354,7 @@ internal class Ai private constructor(private val app: Application) {
         save(chat, chat.messages.lastIndex)
     }
 
-    fun newChat() { opening?.cancel(); stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); presetId = null; problem = null }
+    fun newChat() { opening?.cancel(); stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); keepPreset(null); problem = null }
 
     fun open(id: String) {
         opening?.cancel()
@@ -364,6 +370,7 @@ internal class Ai private constructor(private val app: Application) {
     }
     private fun show(summary: AiSavedChat, messages: List<AiSavedMessage>, settings: AiChatSettings?) {
         chat = AiChat(summary.id, summary.title, messages.map { AiMessage(it.user, it.text, it.state, it.note, fileNames = it.files) }, settings)
+        keepPreset(null)
         problem = null
     }
 
