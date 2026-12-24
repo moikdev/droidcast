@@ -5,6 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CalculatorActionsTest {
+    init { CalcForms.throwsBugs = true }
     private fun selection(query: String): CalculatorSelection {
         val calculation = Calculator.evaluateSearch(query)!!
         return CalculatorSelection(query, "All", 0, 4, 8, "actions",
