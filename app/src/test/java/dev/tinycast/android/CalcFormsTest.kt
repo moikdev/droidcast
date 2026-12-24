@@ -60,16 +60,16 @@ class CalcFormsTest {
         badges("10pm to 2am", "Friday, 24 July at 10:00 PM", "Saturday, 25 July at 2:00 AM")
         silent("5/2 to 1/2")
     }
-    /** Not upstream: Tinycast reads `today - 9am` with tomorrow's 9 AM once today's has passed. */
     @Test fun aDayIsNotTheIslandNamedAfterIt() {
         check("christmas at 5pm in tokyo" to "Saturday, 26 December at 2:00 AM", "easter 5pm in tokyo" to "Monday, 6 April at 2:00 AM", "easter sunday at 5pm in tokyo" to "Monday, 6 April at 2:00 AM", "easter monday 5pm in tokyo" to "Tuesday, 7 April at 2:00 AM",
             "london christmas 5pm in tokyo" to "Saturday, 26 December at 2:00 AM", "5pm london christmas" to "Friday, 25 December at 5:00 PM", "5pm christmas island in tokyo" to "7:00 PM", "5pm in easter island" to "11:00 AM", "time in christmas" to "7:18 AM")
         badges("christmas at 5pm in tokyo", "UTC", "Tokyo")
-        silent("christmas 5pm", "easter sunday 5pm", "5pm at christmas", "difference between christmas and easter")
+        silent("christmas 5pm", "easter sunday 5pm", "5pm at christmas", "difference between christmas and easter", "diff christmas easter", "5pm london in christmas, tokyo")
         // Everyday words name a place only beside a destination.
         silent("7am wake", "5pm nice", "nice time to london"); check("5pm nice in london" to "4:00 PM", "5pm pt" to "12:00 AM (tomorrow)", "pt time to london" to "1:18 AM (tomorrow)")
-        check("today − 3 days" to "21 July", "time in tokyo − 2h" to "7:18 AM", "450 × 20 percent" to "90")
+        check("today − 3 days" to "21 July", "time in tokyo − 2h" to "7:18 AM", "450 × 20 percent" to "90", "10kg − 20%" to "8 kg", "10kg ÷ 25%" to "40 kg")
     }
+    /** Not upstream: Tinycast reads `today - 9am` with tomorrow's 9 AM once today's has passed. */
     @Test fun aClockInADifferenceIsTodaysOrOnItsOwnDay() {
         for (now in listOf("2026-07-24T00:18:00Z", "2026-07-24T12:00:00Z")) check(clock(now), "today - 9am" to "-9 hr", "9am - today" to "9 hr", "tomorrow - 9am" to "15 hr", "tomorrow - 9am to hours" to "15 hr",
             "jul 24 - jul 24 at 9am" to "-9 hr", "jul 24 at 9am - jul 24" to "9 hr", "today - friday at 9am" to "-9 hr", "jan 5 - jan 4 at 9am" to "15 hr", "2026-07-25 - noon" to "12 hr", "today - 9/4" to "-42 days")
@@ -82,6 +82,11 @@ class CalcFormsTest {
             "monday in 3 weeks" to "10 August", "monday in 2 weeks" to "3 August", "monday in 1 week" to "27 July", "friday in 2 weeks" to "7 August")
         badges("monday in 3 weeks", "Friday, 24 July", "Monday")
         silent("monday in 3 kg", "5 from 10")
+    }
+    @Test fun aWorkdayMeasuresHoursAndNotCalendarTime() {
+        // Not upstream: Tinycast divides a week by eight hours and answers 21.
+        silent("how many business days in a week", "how many workdays in a year", "1 week to business days", "2 days in workdays", "3 workdays in days", "1 day + 1 workday", "3 workdays to timespan")
+        check("working days in march" to "22 workdays", "working days left in july" to "5 workdays", "hours until friday" to null, "hours until saturday" to "23.7 hours", "days until friday" to "0 days", "450 x 20 percent" to "90")
     }
     @Test fun workdaysSkipWeekends() {
         check("today + 1 business day" to "27 July", "today - 3 business days" to "21 July", "tomorrow + 10 work days" to "7 August", "tomorrow - 5 weekdays" to "20 July",
