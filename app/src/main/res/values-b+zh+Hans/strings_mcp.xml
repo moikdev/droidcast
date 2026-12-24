@@ -46,6 +46,7 @@
     <string name="mcp_encrypted_on_this_device">在此设备上加密。</string>
     <string name="mcp_clear_saved_client_secret">清除已存储的客户端密钥</string>
     <string name="mcp_saving_this_change_signs_you_out">存储此更改会使你退出登录。</string>
+    <string name="mcp_saving_this_change_deletes_the_saved">存储此更改会删除已存储的标头值。</string>
     <string name="mcp_header_name">标头名称</string>
     <string name="mcp_header_value">标头值</string>
     <string name="mcp_address_changed_saved_credential_will_not_be">地址已更改：不会发送已存储的凭证。请输入新地址的凭证。</string>
@@ -272,6 +273,7 @@
     <string name="mcp_this_device_couldnt_store_the_server">此设备无法安全地保存服务器凭证。</string>
     <string name="mcp_couldnt_save_the_server_credential_check">无法存储服务器凭证。请检查可用储存空间。</string>
     <string name="mcp_the_saved_mcp_credential_cant_be_read_for">无法读取此地址的已存储 MCP 凭证。请在 AI 设置中重新输入。</string>
+    <string name="mcp_the_saved_client_secret_cant_be_read_on">此设备已无法读取已存储的客户端密钥。请编辑此服务器并重新输入。</string>
     <string name="mcp_tap">轻点</string>
     <string name="mcp_run_app_action">运行 App 操作</string>
 </resources>
