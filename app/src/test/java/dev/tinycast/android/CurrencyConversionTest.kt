@@ -62,7 +62,7 @@ class CurrencyConversionTest {
     }
     @Test fun ordinarySearchesUnitsAndBrokenInputAreNotConversions() {
         listOf("", "usd", "btc", "all in all", "gold to gold", "what is usd", "convert usd eur", "?", "=?", "100", "100 usd", "$10", "usd eur", "try all", "top gear", "photos to pdf", "100 photos to eur", "10 usd to kg", "10 pounds to kg", "1 cup to ml",
-            "10 km to mi", "32 f to c", "10 usd to", "to eur", "10 usd to nonsense", "1 krona to usd", "50 quid to usd", "100 usd to eur to gbp", "1,00 usd to eur", "1.2.3 usd to eur",
+            "10 km to mi", "32 f to c", "10 usd to", "to eur", "10 usd to nonsense", "1 krona to usd", "50 quid to usd", "100 usd to eur to gbp", "1,00 usd to eur", "0,500 btc to usd", "0,001 btc to usd", "\$0,500 to eur", "€0,250 to usd", "00,500 usd to eur", "0,500.25 usd to eur", "-0,500 usd to eur", "usd 0,500 to eur", "0,500k usd to eur", "0,500 usd eur", "000,500 usd to eur", "1.2.3 usd to eur",
             "\$5mb to eur", "hello 5 usd to eur", "1/0 usd to eur", "9".repeat(400) + " usd to eur", "1+".repeat(40) + " usd to eur", "5+ usd to eur", "5 * usd to eur", "=", "= to eur", "- usd to eur"
         ).forEach { assertNull(it, CurrencyConversion.parse(it)) }
     }
@@ -70,6 +70,8 @@ class CurrencyConversionTest {
         val yen = Currencies.find("jpy")!!
         assertEquals("15700.00 JPY", CurrencyConversion.format(15_700.0, yen, false))
         assertEquals("-0.0000000001234 JPY", CurrencyConversion.format(-1.2341e-10, yen, false))
+        assertEquals("9.2e+299 EUR", answer("10^300 usd to eur"))
+        assertEquals("92,000,000,000,000,000,000.00 EUR", answer("10^20 usd to eur"))
         assertNull(CurrencyConversion.parse("9e307 usd to idr"))
         assertNull(CurrencyConversion(1e308, Currencies.find("usd")!!, Currencies.find("idr")!!).convert(::tables))
     }
