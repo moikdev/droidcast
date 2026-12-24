@@ -293,7 +293,9 @@ internal class AiReply(private val format: AiFormat, private val key: String?, p
                     "web_search_tool_result" -> log.finish(block.optString("tool_use_id"), failed = block.opt("content") !is JSONArray)
                 }
                 if (block.optString("type") == "tool_use") {
-                    val idx = json.optInt("index", pendingCalls.size).coerceIn(0, MAX_TOOL_CALLS)
+                    // Counts every block, so after a few searches and their citations it can be far above the number of calls.
+                    val idx = json.optInt("index", pendingCalls.size)
+                    if (idx !in pendingCalls && pendingCalls.size >= MAX_TOOL_CALLS) throw AiFailure("The model asked for too many tools at once.")
                     val entry = PendingCall(
                         id = (block.opt("id") as? String).orEmpty(),
                         name = (block.opt("name") as? String).orEmpty()
