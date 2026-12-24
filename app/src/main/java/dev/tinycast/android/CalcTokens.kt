@@ -109,6 +109,7 @@ internal class CalcTokenizer(private val text: String) {
             val c = text[at]
             if (blank(c)) { at++; continue }
             if (radix()) continue
+            if (radixTooLong()) return null
             if (digit(c) || (c == '.' && digit(peek(1)))) { if (number(grouping.lastOrNull() ?: true)) continue else return null }
             if ((c == 'x' || c == 'X') && isTimes()) { multiply(1); continue }
             if (c.isLetter() || c == '°') { words(); continue }
@@ -151,6 +152,9 @@ internal class CalcTokenizer(private val text: String) {
         return true
     }
 
+    /** Not zero times the digits. */
+    private fun radixTooLong(): Boolean = text[at] == '0' && longRadix.matchesAt(text, at)
+
     /** `sum(1,000, 2,000)`: with a space after the commas that part a list, the others group thousands. In `pow(2,100)` the comma parts. */
     private fun spacedCommas(): Boolean {
         var open = 0
@@ -171,10 +175,10 @@ internal class CalcTokenizer(private val text: String) {
         fraction?.takeUnless { follows }?.let { (value, end) -> tokens += CalcToken.Number(value); at = end; return true }
         val digits = StringBuilder()
         // `1,5` is a list or a decimal in another language, never fifteen.
-        // `log(1,000)` holds one number, because nobody writes a second one as 000.
-        thousands.matchAt(text, at)?.takeIf { grouped || (",0" in it.value && text[at - 1] == '(' && text.getOrNull(it.range.last + 1) == ')') }?.let { digits.append(it.value.replace(",", "")); at = it.range.last + 1 }
-        // `sum(1,000,2,000)` can be read in more than one way.
-        if (!grouped && digits.isEmpty() && at > 0 && text[at - 1] == ',' && text[at] == '0' && digit(peek(1))) return false
+        // `log(1,000)` holds one number, because nobody writes a second one as 000, and a logarithm's base rarely has three digits.
+        thousands.matchAt(text, at)?.takeIf { grouped || ((",0" in it.value || tokens.getOrNull(tokens.size - 2).name == "log") && text[at - 1] == '(' && text.getOrNull(it.range.last + 1) == ')') }?.let { digits.append(it.value.replace(",", "")); at = it.range.last + 1 }
+        // `sum(1,000,2,000)` and `sum(1,234,5, 6)` can be read in more than one way.
+        if (digits.isEmpty() && at > 1 && text[at - 1] == ',' && digit(text[at - 2]) && ((text[at] == '0' && digit(peek(1))) || (grouped && digitsFrom(at) == at + 3))) return false
         while (at < text.length) {
             val c = text[at]
             if (digit(c) || (c == '.' && '.' !in digits)) digits.append(c) else break
@@ -182,6 +186,7 @@ internal class CalcTokenizer(private val text: String) {
         }
         // Only an exponent that touches its number: `2 e` is 2 × e.
         var compact = false
+        var scaled = false
         if (peek(0) == 'e' || peek(0) == 'E') {
             val start = at + if (peek(1) == '+' || peek(1) == '-') 2 else 1
             val end = digitsFrom(start)
@@ -191,13 +196,13 @@ internal class CalcTokenizer(private val text: String) {
         // `1e-999` is not zero.
         if (value == 0.0 && digits.takeWhile { it != 'e' && it != 'E' }.any { it in '1'..'9' }) return false
         if (isMillions()) return false
-        if ((peek(0) == 'k' || peek(0) == 'K') && isThousands()) { value *= 1000; compact = true; at++ } else {
+        if ((peek(0) == 'k' || peek(0) == 'K') && isThousands()) { value *= 1000; compact = true; scaled = true; at++ } else {
             val start = skipBlanks(at)
             val end = lettersFrom(start)
             val scale = magnitudes[text.substring(start, end).lowercase(Locale.ROOT)]
-            if (scale != null && !numeric(text.getOrElse(end) { ' ' })) { value *= scale; compact = true; at = end }
+            if (scale != null && !numeric(text.getOrElse(end) { ' ' })) { value *= scale; compact = true; scaled = true; at = end }
         }
-        tokens += CalcToken.Number(value, compact, rounded = !compact && digits.length > 15 && value.isFinite() && (value >= CalcFormat.EXACT || '.' !in digits) && java.math.BigDecimal(value) != java.math.BigDecimal(digits.toString()))
+        tokens += CalcToken.Number(value, compact, rounded = !scaled && digits.length > 15 && value.isFinite() && value != 0.0 && (value >= CalcFormat.EXACT || '.' !in digits) && java.math.BigDecimal(value).compareTo(java.math.BigDecimal(digits.toString())) != 0)
         return value.isFinite()
     }
 
@@ -217,7 +222,7 @@ internal class CalcTokenizer(private val text: String) {
         val (numerator, slash) = if (next == first.second) first else integer(next) ?: return null
         if (text.getOrNull(slash) != '/') return null
         val (denominator, end) = integer(slash + 1) ?: return null
-        if (denominator == 0.0 || !namesUnit(end)) return null
+        if (denominator == 0.0 || !namesUnit(end) || (next == first.second && connects(end))) return null
         return (if (next == first.second) 0.0 else first.first) + numerator / denominator to end
     }
     private fun integer(from: Int): Pair<Double, Int>? {
@@ -232,6 +237,13 @@ internal class CalcTokenizer(private val text: String) {
         return end > start && (CalcUnits.named(text.substring(start, end)) != null || twoWordUnit(start, end) != null)
     }
 
+    /** The `in` of `10 / 2/5 in hex` is no inch, and the `as` of `10 / 2/5 as %` no ampere second. */
+    private fun connects(from: Int): Boolean {
+        val word = following("in", from) ?: following("as", from) ?: return false
+        val next = skipBlanks(word)
+        return text.getOrNull(next) == '%' || (next < text.length && text[next].isLetter() && text.substring(next, lettersFrom(next)).lowercase(Locale.ROOT) !in afterUnit)
+    }
+
     /** `3x4`, `3 x 4` and `2xpi`, but not the `x` of `12x` or `5 xor 3`. */
     private fun isTimes(): Boolean {
         if (at == 0 || text[at - 1].isLetter() || !endsOperand(tokens.lastOrNull())) return false
@@ -242,18 +254,26 @@ internal class CalcTokenizer(private val text: String) {
         return if (next == text.length) blank(text[at - 1]) else text[next] !in ")!%^/,=*×÷−→"
     }
 
-    /** `12 % 5` and `12 % (3 + 2)` are remainders; `12% 5` and `12 % 5%` are percentages. */
+    /** `12 % 5`, `12 % (3 + 2)` and `12 % 5 % 2` are remainders; `12% 5` and `12 % 5%` are percentages. */
     private fun isRemainder(): Boolean {
         val last = tokens.lastOrNull()
         if (at == 0 || !blank(text[at - 1]) || !(last is CalcToken.Number || last is CalcToken.Radix || last == sign(CalcOp.CLOSE))) return false
-        val start = skipBlanks(at + 1)
-        var end = start
-        if (text.getOrNull(start) == '(') {
+        val end = divisorEnd(skipBlanks(at + 1)) ?: return false
+        val next = skipBlanks(end)
+        return text.getOrNull(next) != '%' || (next > end && divisorEnd(skipBlanks(next + 1)) != null)
+    }
+
+    /** Where the number, bracket or function that may follow a remainder's `%` ends. */
+    private fun divisorEnd(from: Int): Int? {
+        val start = if (text.getOrNull(from) == '-') from + 1 else from
+        val letters = lettersFrom(start)
+        var end = if (letters > start && CalcMath.isFunction(text.substring(start, letters).lowercase(Locale.ROOT)) && text.getOrNull(letters) == '(') letters else start
+        if (text.getOrNull(end) == '(') {
             var open = 0
             do { when (text[end++]) { '(' -> open++; ')' -> open-- } } while (open > 0 && end < text.length)
-        } else if (!digit(text.getOrElse(start) { ' ' })) return false
+        } else if (!digit(text.getOrElse(end) { ' ' })) return null
         while (end < text.length && (digit(text[end]) || text[end] == '.')) end++
-        return text.getOrNull(skipBlanks(end)) != '%'
+        return end
     }
 
     private fun words() {
@@ -271,6 +291,8 @@ internal class CalcTokenizer(private val text: String) {
         if (root != null && following("root", at) != null) { tokens += word(root); return }
         val unit = twoWordUnit(start, at)
         if (unit != null) { tokens += word(unit.first); at = unit.second; return }
+        // `3 min (2)` are minutes, and `3 min(2)` asks for the smallest.
+        if (lower in spacedUnits && tokens.lastOrNull() is CalcToken.Number && blank(peek(0)) && peek(skipBlanks(at) - at) == '(') { tokens += word(spacedUnits.getValue(lower)); return }
         tokens += word(superscripts(typed).let { if (CalcUnits.byName.containsKey(it)) it else it.lowercase(Locale.ROOT) })
     }
 
@@ -325,6 +347,9 @@ internal class CalcTokenizer(private val text: String) {
         fun superscripts(text: String) = text.replace('²', '2').replace('³', '3')
         private val hours = setOf("h", "hr", "hrs")
         /** `1,234,567`, and `12,34,567` as in India. */
+        private val afterUnit = "to in as per of and plus minus times x over at divided multiplied squared cubed mod for".split(' ').toSet()
+        private val spacedUnits = mapOf("min" to "minute", "sec" to "second")
+        private val longRadix = Regex("0(?:[xX]0*[1-9a-fA-F][\\da-fA-F]{16,}|[bB]0*1[01]{64,}|[oO]0*[1-7][0-7]{21,})")
         private val thousands = Regex("[1-9](?:\\d{0,2}(?:,\\d{3})+|\\d?(?:,\\d{2})+,\\d{3})(?![\\d]|,\\d)")
         private val opening = setOf("to", "in", "of", "mod", "power", "and")
         private val magnitudes = mapOf("thousand" to 1e3, "million" to 1e6, "billion" to 1e9, "trillion" to 1e12, "quadrillion" to 1e15)
