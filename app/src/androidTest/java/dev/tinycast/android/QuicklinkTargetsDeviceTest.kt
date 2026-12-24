@@ -136,6 +136,7 @@ class QuicklinkTargetsDeviceTest {
         focusedField("Words").assertContentDescriptionEquals("Words, required")
         field("Page").assertContentDescriptionEquals("Page, optional, uses 1 when empty")
         for (tag in listOf("Words", "Sort", "Page")) field(tag).assertHeightIsAtLeast(48.dp)
+        assertEquals(field("Words").fetchSemanticsNode().size.height, field("Sort").fetchSemanticsNode().size.height)
         field("Sort").performScrollTo().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Nothing chosen"))
         field("Sort").performClick(); click("quicklink-option-old")
         focusedField("Sort").assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "old"))
@@ -254,7 +255,7 @@ class QuicklinkTargetsDeviceTest {
     }
     /** The picker opens wherever it was last used, so go to Downloads until [text] is listed. */
     private fun tapInDownloads(text: String) {
-        assertTrue(device.wait(Until.hasObject(By.pkg(picker)), 10_000))
+        assertTrue("Android's file picker opens", device.wait(Until.hasObject(By.pkg(picker)), 20_000))
         val end = android.os.SystemClock.uptimeMillis() + 20_000
         while (true) {
             device.waitForIdle()

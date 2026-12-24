@@ -228,7 +228,9 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
     val requester = state.requester(item.id, field.name)
     val edge = when { focused -> PaletteTheme.accent; missing -> MaterialTheme.colorScheme.error; else -> PaletteTheme.border }
     // The minimum includes the padding, so rounding never makes a field taller than the search row.
-    val box = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 5.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
+    // Large text raises it for every field alike, so a typed field and a choice stay the same height.
+    val least = with(LocalDensity.current) { maxOf(48.dp, 20.sp.toDp() + 18.dp) }
+    val box = Modifier.fillMaxWidth().heightIn(min = least).padding(vertical = 5.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(PaletteTheme.control).border(1.dp, edge, RoundedCornerShape(PaletteTheme.rowRadius)).padding(horizontal = 10.dp, vertical = 4.dp)
     val described = when {
         field.required -> "$label, required"
