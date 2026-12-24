@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -94,7 +95,7 @@ internal fun ExtensionRecordedTests(store: PaletteStore, extension: InstalledExt
     }
     ExtensionWindow("Recorded tests", extension.listing.title, ::close, onEscape = ::close) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp).background(PaletteTheme.control, RoundedCornerShape(10.dp)).padding(start = 12.dp, end = 4.dp)) {
-            BasicTextField(query, { if (routeCurrent()) query = it }, singleLine = true,
+            BasicTextField(query, { if (routeCurrent()) query = it }, singleLine = true, keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 16.sp, lineHeight = 24.sp),
                 cursorBrush = SolidColor(PaletteTheme.accent),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).padding(vertical = 12.dp).focusRequester(focusRequester).testTag("recorded-tests-search"),
