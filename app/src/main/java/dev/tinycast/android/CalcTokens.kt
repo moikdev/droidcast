@@ -71,14 +71,13 @@ internal class CalcTokenizer(private val text: String) {
 
     /** Null on any character that cannot be calculator input. */
     fun read(): CalcTokens? {
-        var depth = 0
-        // Inside a function a comma always parts the arguments, elsewhere it can also group thousands.
-        var function: Int? = null
+        // For each open bracket, whether `1,234` in it is one number.
+        val grouping = ArrayDeque<Boolean>()
         while (at < text.length) {
             val c = text[at]
             if (blank(c)) { at++; continue }
             if (radix()) continue
-            if (digit(c) || (c == '.' && digit(peek(1)))) { if (number(grouped = function == null)) continue else return null }
+            if (digit(c) || (c == '.' && digit(peek(1)))) { if (number(grouping.lastOrNull() ?: true)) continue else return null }
             if ((c == 'x' || c == 'X') && isTimes()) { multiply(1); continue }
             if (c.isLetter() || c == '°') { words(); continue }
             val mark = lengthMark(c)
@@ -87,8 +86,8 @@ internal class CalcTokenizer(private val text: String) {
             if (pair != null) { tokens += pair; at += 2; continue }
             when (c) {
                 '%' -> tokens += if (isRemainder()) word("mod") else sign(CalcOp.PERCENT)
-                '(' -> { if (function == null && CalcMath.isFunction(tokens.lastOrNull().name)) function = depth; depth++; tokens += sign(CalcOp.OPEN) }
-                ')' -> { depth--; if (function == depth) function = null; tokens += sign(CalcOp.CLOSE) }
+                '(' -> { grouping.addLast(!CalcMath.takesNumbers(tokens.lastOrNull().name) || spacedCommas()); tokens += sign(CalcOp.OPEN) }
+                ')' -> { grouping.removeLastOrNull(); tokens += sign(CalcOp.CLOSE) }
                 '*', '×' -> { multiply(1); continue }
                 '·' -> tokens += sign(CalcOp.MULTIPLY)
                 '/', '÷' -> tokens += sign(CalcOp.DIVIDE)
@@ -120,11 +119,25 @@ internal class CalcTokenizer(private val text: String) {
         return true
     }
 
+    /** `sum(1,000, 2,000)`: with a space after the commas that part a list, the others group thousands. In `pow(2,100)` the comma parts. */
+    private fun spacedCommas(): Boolean {
+        var open = 0
+        for (i in at + 1 until text.length) when (text[i]) {
+            '(' -> open++
+            ')' -> if (open-- == 0) return false
+            ',' -> if (open == 0 && blank(text.getOrElse(i + 1) { 'x' })) return true
+        }
+        return false
+    }
+
     private fun number(grouped: Boolean): Boolean {
         unitFraction()?.let { (value, end) -> tokens += CalcToken.Number(value); at = end; return true }
         val digits = StringBuilder()
         // `1,5` is a list or a decimal in another language, never fifteen.
-        if (grouped) thousands.matchAt(text, at)?.let { digits.append(it.value.replace(",", "")); at = it.range.last + 1 }
+        // `log(1,000)` holds one number, because nobody writes a second one as 000.
+        thousands.matchAt(text, at)?.takeIf { grouped || (",0" in it.value && text[at - 1] == '(' && text.getOrNull(it.range.last + 1) == ')') }?.let { digits.append(it.value.replace(",", "")); at = it.range.last + 1 }
+        // `sum(1,000,2,000)` can be read in more than one way.
+        if (!grouped && digits.isEmpty() && at > 0 && text[at - 1] == ',' && text[at] == '0' && digit(peek(1))) return false
         while (at < text.length) {
             val c = text[at]
             if (digit(c) || (c == '.' && '.' !in digits)) digits.append(c) else break
@@ -146,7 +159,7 @@ internal class CalcTokenizer(private val text: String) {
             val scale = magnitudes[text.substring(start, end).lowercase(Locale.ROOT)]
             if (scale != null && !numeric(text.getOrElse(end) { ' ' })) { value *= scale; compact = true; at = end }
         }
-        tokens += CalcToken.Number(value, compact, rounded = !compact && '.' !in digits && digits.length > 15 && value.isFinite() && java.math.BigDecimal(value) != java.math.BigDecimal(digits.toString()))
+        tokens += CalcToken.Number(value, compact, rounded = !compact && digits.length > 15 && value.isFinite() && (value >= CalcFormat.EXACT || '.' !in digits) && java.math.BigDecimal(value) != java.math.BigDecimal(digits.toString()))
         return value.isFinite()
     }
 
@@ -183,16 +196,21 @@ internal class CalcTokenizer(private val text: String) {
         if (at == 0 || text[at - 1].isLetter() || !endsOperand(tokens.lastOrNull())) return false
         if (text.substring(at, lettersFrom(at)).equals("xor", ignoreCase = true)) return false
         val next = skipBlanks(at + 1)
+        // `1 hour at 2x speed`.
+        if (text.substring(next).trimEnd().equals("speed", ignoreCase = true)) return false
         return if (next == text.length) blank(text[at - 1]) else text[next] !in ")!%^/,=*×÷−→"
     }
 
-    /** `12 % 5` is a remainder; `12% 5` and `12 % 5%` are percentages. */
+    /** `12 % 5` and `12 % (3 + 2)` are remainders; `12% 5` and `12 % 5%` are percentages. */
     private fun isRemainder(): Boolean {
         val last = tokens.lastOrNull()
         if (at == 0 || !blank(text[at - 1]) || !(last is CalcToken.Number || last is CalcToken.Radix || last == sign(CalcOp.CLOSE))) return false
         val start = skipBlanks(at + 1)
-        if (!digit(text.getOrElse(start) { ' ' })) return false
         var end = start
+        if (text.getOrNull(start) == '(') {
+            var open = 0
+            do { when (text[end++]) { '(' -> open++; ')' -> open-- } } while (open > 0 && end < text.length)
+        } else if (!digit(text.getOrElse(start) { ' ' })) return false
         while (end < text.length && (digit(text[end]) || text[end] == '.')) end++
         return text.getOrNull(skipBlanks(end)) != '%'
     }

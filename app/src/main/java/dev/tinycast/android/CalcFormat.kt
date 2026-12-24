@@ -55,8 +55,10 @@ internal object CalcFormat {
 
     /** `5 feet 7.5 inches`. */
     fun feetAndInches(feet: Double): String {
-        val whole = floor(abs(feet))
-        val inches = display((abs(feet) - whole) * 12)
+        var whole = floor(abs(feet))
+        var inches = display((abs(feet) - whole) * 12)
+        // Ten digits can round 11.99999999999 inches up to a foot.
+        if (inches == "12") { whole++; inches = "0" }
         return (if (feet < 0) "-" else "") + (if (whole == 0.0) "" else "${display(whole)} ${if (whole == 1.0) "foot" else "feet"} ") + "$inches ${if (inches == "1") "inch" else "inches"}"
     }
 }
