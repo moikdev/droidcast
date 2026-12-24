@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.tinycast.android.extensions.*
 import java.io.File
 import java.time.Year
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -209,6 +210,11 @@ class ExtensionViewsDeviceTest {
             androidx.test.uiautomator.UiDevice.getInstance(instrumentation).takeScreenshot(File(instrumentation.targetContext.filesDir, "fail.png")); throw error }
         compose.onNodeWithText("Ink").assertExists()
         capture("detail-math-meta")
+    }
+    @Test fun onceOneIconIsReadEveryOtherIsReadyWithoutWaiting() {
+        runBlocking { assertNotNull(ExtensionIcons.load(instrumentation.targetContext, "compass-16")) }
+        assertNotNull(ExtensionIcons.cached("airplane-16"))
+        assertNull(ExtensionIcons.cached("not-an-icon-16"))
     }
     @Test fun formDescriptionLinkAndCtrlEnterWork() {
         open("fields"); clearClipboard()

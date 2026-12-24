@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,6 +68,8 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
         OutlinedTextField(draft, { draft = it }, label = { Text("Keywords") },
             supportingText = { Text(error ?: "One word or phrase per line. Clear all lines to remove the keywords.") },
             isError = error != null, minLines = 2, maxLines = 5,
+            // Keywords are often not words, such as "lgtm", and a keyboard would rewrite them.
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth().paletteFocusBookmark(focus).testTag("emoji-keywords-field"))
         if (conflict) {
             // Save is off now, and with the keyboard open the reason could be below the visible part of the form.
