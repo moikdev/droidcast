@@ -213,6 +213,9 @@ class Screen:
         self.shell(f'am force-stop {APP}')
         self.caller(text)
         if paste:
+            # Android selects no field by itself after a touch, so tap it as a person does.
+            self.tap('edit')
+            self.combo('CTRL_LEFT', 'A')
             self.paste_service()
         self.tap_with_service('button1') if paste else self.tap('button1')
         self.tap('text-input-choose')
@@ -222,15 +225,17 @@ class Screen:
         self.tap_with_service('text-input-run') if paste else self.tap('text-input-run')
 
     # Reading the screen with uiautomator switches every accessibility service off while it runs, so a step that
-    # needs Droidcast's own service waits until Android has started it again.
+    # needs Droidcast's own service waits until Android has started it again, and nothing reads the screen right after.
     def tap_with_service(self, selector):
         x, y = self.center(self.wait(selector))
         time.sleep(4)
         self.shell(f'input tap {x} {y}')
+        time.sleep(3)
 
     def paste_service(self):
         """Stopping the app also takes its service out of Android's Accessibility settings."""
         self.shell(f'settings put secure enabled_accessibility_services {PASTE_SERVICE}; settings put secure accessibility_enabled 1')
+        time.sleep(4)
 
     def allow_paste(self):
         """Turn on Settings, General, Paste into apps, once."""
@@ -242,25 +247,24 @@ class Screen:
         self.tap(self.result('Droidcast preferences', 'Global shortcut, privacy & app information'))
         time.sleep(2)
         width, height = map(int, re.findall(r'(\d+)x(\d+)', self.shell('wm size').splitlines()[-1])[0])
-        for _ in range(12):
-            if self.find('settings-paste'):
-                break
-            self.shell(f'input swipe {width * 6 // 10} {height * 7 // 10} {width * 6 // 10} {height * 4 // 10} 400')
-            time.sleep(.7)
+        def scroll_to(tag):
+            for _ in range(12):
+                if self.find(tag):
+                    return True
+                self.shell(f'input swipe {width * 6 // 10} {height * 7 // 10} {width * 6 // 10} {height * 4 // 10} 400')
+                time.sleep(.7)
+        scroll_to('settings-paste')
         self.tap('settings-paste')
-        check(self.find('settings-paste-service'), 'the paste switch did not turn on')
+        check(scroll_to('settings-paste-service'), 'the paste switch did not turn on')
         self.paste_ready = True
 
-    def accept_paste(self, extension, name, seconds=20):
-        """Answer the question a command has to ask before it pastes by itself. Returns the question."""
-        time.sleep(seconds)
-        self.wait('extension-prompt')
-        words = [text for text in self.texts() if text.startswith('Paste into ') or text.startswith(extension['title'])]
-        check(self.find('extension-prompt-text'), 'the question does not show the text')
-        self.shot(name)
-        self.tap_with_service('extension-prompt-confirm')
-        time.sleep(4)
-        return ' '.join(words[:2])
+    def paste_question(self, extension, text):
+        """The question a command has to ask before it pastes by itself. Looking sooner would switch the service off."""
+        time.sleep(20)
+        title = self.wait(lambda node: node.get('text', '').startswith('Paste into '))['text']
+        words = self.texts()
+        check(f'{extension["title"]} wants to paste this text:' in words and text in words, f'unexpected question: {words}')
+        return title
 
     def completion(self, seconds=45):
         """The final words of a no-view command, or its error."""

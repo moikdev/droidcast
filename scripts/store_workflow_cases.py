@@ -285,18 +285,28 @@ def instant_copy(screen, extension, command, name):
 
 
 def pasted_over(screen, extension, command, name, text, expected):
-    """With Paste into apps on, the command asks, pastes over the selection and closes the palette."""
+    """With Paste into apps on, the command asks. Cancel leaves the clipboard alone; Paste replaces the selection."""
     screen.allow_paste()
     screen.set_clipboard(SENTINEL)
     screen.run_selected(extension, command, text, paste=True)
-    question = screen.accept_paste(extension, name)
-    value = screen.text('edit')
+    title = screen.paste_question(extension, expected)
+    screen.shot(name)
+    screen.tap('Cancel')
+    refused = screen.completion()
+    screen.shot(name + '-cancelled')
+    clip = screen.clipboard()
+    check(clip == SENTINEL, f'after Cancel the clipboard holds {clip!r}')
+    screen.run_selected(extension, command, text, paste=True)
+    screen.paste_question(extension, expected)
+    screen.tap_with_service('Paste')
     screen.shot(name + '-pasted')
+    screen.wait(expected)
+    value = screen.text('edit')
     check(value == expected, f'the other app holds {value!r}')
-    return {'status': WORKING, 'observed': f'{question} The other app then holds {value}'}
+    return {'status': WORKING, 'observed': f'{title} Cancel: {refused}. Paste: the other app holds {value}'}
 
 
-@case('translate', 'instant-translate-paste', 'Turn on Paste into apps. Select “hello” in another app, review it, run, choose Paste in the question: the Japanese greeting replaces the selection')
+@case('translate', 'instant-translate-paste', 'Turn on Paste into apps. Select “hello” in another app, review it, run, choose Cancel in the question: nothing is copied. Run it again and choose Paste: the Japanese greeting replaces the selection')
 def instant_paste(screen, extension, command, name):
     japanese_first(screen, extension, command)
     return pasted_over(screen, extension, command, name, 'hello', HELLO)
@@ -369,7 +379,7 @@ def wait_text(screen, part, seconds=20):
     return screen.wait(lambda node: part in node.get('text', ''), seconds)['text']
 
 
-@case('change-case', 'convert-kebab-case', 'Turn on Paste into apps. Select “Hello Big World” in another app, review it, run with the default Paste action, choose Paste in the question: the converted text replaces the selection')
+@case('change-case', 'convert-kebab-case', 'Turn on Paste into apps. Select “Hello Big World” in another app, review it, run with the default Paste action, choose Cancel in the question: nothing is copied. Run it again and choose Paste: the converted text replaces the selection')
 def kebab_case(screen, extension, command, name):
     return pasted_over(screen, extension, command, name, 'Hello Big World', 'hello-big-world')
 

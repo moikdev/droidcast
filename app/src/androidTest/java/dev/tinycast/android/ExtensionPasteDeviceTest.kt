@@ -123,6 +123,17 @@ class ExtensionPasteDeviceTest : PasteDeviceTestBase() {
         closed(); assertField(0, "PASTED"); assertEquals("done:", ended()); destroyed()
     }
 
+    @Test fun aCommandOnSelectedTextPastesOverThatText() {
+        openFixture("plain", "--es text Hello_world --ei from 0 --ei until 5")
+        shell("am broadcast -a dev.tinycast.android.test.CHANGE_PASTE --es to process")
+        until("palette over the selected text") { activity()?.let { it.store.textReview != null && !it.store.loading && !it.isTaskRoot && it.window.decorView.hasWindowFocus() } == true }
+        onMain { activity()!!.store.clearTextReview() }
+        run("quiet", "await api.Clipboard.paste('PASTED')"); question()
+        compose.onNodeWithTag("extension-prompt-confirm").performClick()
+        compose.waitUntil(15_000) { onMain { activity() } == null }
+        assertField(0, "PASTED_world"); destroyed()
+    }
+
     @Test fun anActionThatTakesLongAsksFirst() {
         openFixture("plain"); openPalette()
         run("list", "await new Promise(r=>setTimeout(r,${ExtensionPasteTurn.MILLIS + 500}));await api.Clipboard.paste('PASTED')")

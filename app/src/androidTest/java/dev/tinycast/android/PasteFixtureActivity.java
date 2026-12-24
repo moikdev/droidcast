@@ -29,6 +29,9 @@ public class PasteFixtureActivity extends Activity {
         @Override public void onReceive(Context context, Intent intent) {
             switch (String.valueOf(intent.getStringExtra("to"))) {
                 case "close": finish(); break;
+                // As Android's selection menu does it, which opens the palette inside this app's task.
+                case "process": startActivityForResult(new Intent(Intent.ACTION_PROCESS_TEXT).setClassName("dev.tinycast.android", "dev.tinycast.android.MainActivity")
+                    .setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, "Hello"), 1); break;
                 case "dialog":
                     EditText other = new EditText(PasteFixtureActivity.this);
                     other.setHint("Dialog field");

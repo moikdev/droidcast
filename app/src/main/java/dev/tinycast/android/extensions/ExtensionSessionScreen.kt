@@ -49,8 +49,9 @@ internal class ExtensionSessionScreen(private val store: PaletteStore, private v
     override suspend fun paste(target: PasteTarget, label: String, text: String, finished: suspend () -> Unit): PasteResult {
         val palette = checkNotNull(activity) { "This command screen is no longer current" }
         palette.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, text))
-        // Closing the palette now would end the command before it hears how the paste went.
-        palette.moveTaskToBack(true)
+        // Closing the palette can end the command before it hears how the paste went. But opened from selected text,
+        // the palette is part of the other app's task, and stepping back would take that app along.
+        if (palette.isTaskRoot) palette.moveTaskToBack(true) else palette.finish()
         val result = CompletableDeferred<PasteResult>()
         PasteIntoApp.start(palette.applicationContext, target.window) { result.complete(it) }
         palette.lifecycleScope.launch {
