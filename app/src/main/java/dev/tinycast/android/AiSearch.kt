@@ -136,7 +136,7 @@ internal class AiSearchLog {
 internal fun AiChatOptions(ai: Ai, config: AiConfig) {
     val offered = AiSearch.offered(config)
     if (!offered) { if (ai.chat.messages.isNotEmpty()) AiChatCaption(ai, config); return }
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AiChip(if (ai.searching) "Web search: on" else "Web search: off", ai.searching, "ai-search-toggle") { ai.searchWeb(!ai.searching) }
         Column(Modifier.weight(1f)) {
             if (ai.chat.messages.isNotEmpty()) AiChatCaption(ai, config)

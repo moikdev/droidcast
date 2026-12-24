@@ -274,13 +274,17 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
     var clearing by remember { mutableStateOf(false) }
     LaunchedEffect(query) { ai.find(query) }
     val chats = ai.chats
+    val list = rememberLazyListState()
+    // The list keeps its place when a chat moves to the pinned section, which would hide that section from someone at the top.
+    var atTop by remember { mutableStateOf(false) }
+    LaunchedEffect(chats) { if (atTop) { atTop = false; list.scrollToItem(0) } }
     AiFrame("Saved chats", backLabel, close, { AiIcon("plus", "New chat", "ai-new") { ai.newChat(); open() } }) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
             Field("Search chats", query, { query = it }, "Words in a title or message", "ai-chats-search", Modifier.padding(top = 8.dp), autoCorrect = false)
             when {
                 chats == null -> Text("Loading chats…", fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp))
                 chats.isEmpty() -> Text(if (query.isBlank()) "No saved chats yet." else "No chats match “${query.trim()}”.", fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp).testTag("ai-chats-empty"))
-                else -> LazyColumn(Modifier.weight(1f).testTag("ai-chats"), contentPadding = PaddingValues(vertical = 8.dp)) {
+                else -> LazyColumn(Modifier.weight(1f).testTag("ai-chats"), list, contentPadding = PaddingValues(vertical = 8.dp)) {
                     val (pinned, others) = chats.partition { it.pinned }
                     @Composable fun ChatRow(chat: AiSavedChat) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -289,7 +293,7 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
                                 Text(chat.title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(if (System.currentTimeMillis() - chat.updated < 60_000) "Just now" else DateUtils.getRelativeTimeSpanString(chat.updated).toString(), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
                             }
-                            AiIcon("pin", if (chat.pinned) "Unpin ${chat.title}" else "Pin ${chat.title}", "ai-chat-pin") { ai.setPinned(chat.id, !chat.pinned, query) }
+                            AiIcon("pin", if (chat.pinned) "Unpin ${chat.title}" else "Pin ${chat.title}", "ai-chat-pin") { atTop = !list.canScrollBackward; ai.setPinned(chat.id, !chat.pinned, query) }
                             AiIcon("trash", "Delete ${chat.title}", "ai-chat-delete") { deleting = chat }
                         }
                     }
