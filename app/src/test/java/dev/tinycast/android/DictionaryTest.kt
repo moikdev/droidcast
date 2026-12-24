@@ -137,6 +137,13 @@ class DictionaryTest {
         for (query in listOf("define", "define ", "defined run", "d run", "", " run")) assertNull(query, wordToDefine(query, ""))
     }
 
+    @Test fun theEnglishNameOfTheCommandFindsItInEveryLanguage() {
+        val define = Command("define", "Wort definieren", "", englishName = "Define word", alias = "d")
+        for (query in listOf("Define word", " define word ", "wort definieren", "define")) assertNull(query, wordToDefine(query, define))
+        assertEquals("words", wordToDefine("define words", define))
+        assertEquals("word", wordToDefine("d word", define))
+    }
+
     @Test fun theEntryCopiesAsPlainText() {
         val entry = DictionaryEntry("run", "ran", listOf(WordPart.VERB to listOf(DictionarySense("move fast", listOf("Don't run"), listOf("sprint", "dash")), DictionarySense("flee", emptyList(), emptyList()))))
         assertEquals("run\nverb\n1. move fast\n   “Don't run”\n   Similar: sprint, dash\n2. flee", DictionaryResult.Found("ran", listOf(entry)).text())

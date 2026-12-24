@@ -65,7 +65,7 @@ To change an English text later, edit `values/`, then change or delete the eight
 - code keeps the result of `tr` in a top-level value, an object or an enum constant,
 - Android's list of languages differs from `AppLanguage`.
 
-It cannot find text that is still written in Kotlin. `python3 scripts/localize.py left` counts what looks like it.
+It also finds English text that code passes straight to the screen or to a screen reader, such as `Text("Open")` or `contentDescription = "Close"`, in files that are not listed under [Still in English](#still-in-english). It cannot find text that takes another way there. `python3 scripts/localize.py left` counts what looks like it.
 
 ## Rules
 

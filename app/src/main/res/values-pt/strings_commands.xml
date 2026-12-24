@@ -235,6 +235,9 @@
     <string name="commands_this_device_cant_uninstall_apps_from_here">Este dispositivo não pode desinstalar apps daqui.</string>
     <string name="commands_opening_two_apps_side_by_side_needs_android">Abrir dois apps lado a lado requer Android 12L ou posterior e tela dividida.</string>
     <string name="commands_open_beside">Abrir ao lado de %1$s</string>
+    <string name="commands_opening_side_by_side">Abrindo lado a lado…</string>
+    <string name="commands_one_of_these_apps_could_not_be_opened">Não foi possível abrir um destes apps.</string>
+    <string name="commands_split_screen_did_not_open_so_each_app">A tela dividida não abriu, então cada app foi aberto separadamente.</string>
     <string name="commands_no_other_apps_to_choose">Não há outros apps para escolher.</string>
     <string name="commands_turn_on_or_unlock_this_profile_first">Ative ou desbloqueie este perfil primeiro.</string>
     <string name="commands_recently_used">Usados recentemente</string>
@@ -254,7 +257,7 @@
     <string name="commands_copy_details">Copiar detalhes</string>
     <string name="commands_copy_meeting_link">Copiar link da reunião</string>
     <string name="commands_install_a_calendar_app_to_create_events">Instale um app de calendário para criar eventos</string>
-    <string name="commands_open_android_settings_and_allow_calendar_for">Abra as configurações do Android e permita o Calendário para o Droidcast</string>
+    <string name="commands_open_android_settings_and_allow_calendar_for">Abra as configurações do Android e permita Agenda para o Droidcast</string>
     <string name="commands_this_event_is_no_longer_available">Este evento não está mais disponível</string>
     <string name="commands_no_calendar_app_can_open_this_event">Nenhum app de calendário pode abrir este evento</string>
     <string name="commands_no_app_can_open_this_meeting_link">Nenhum app pode abrir este link de reunião</string>

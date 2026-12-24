@@ -28,7 +28,7 @@ internal fun SearchClearButton(
     Box(Modifier.size(48.dp)) {
         if (visible) IconButton(
             onClick = { if (lifetime.active && current()) clear() },
-            modifier = Modifier.size(48.dp).semantics { contentDescription = "Clear search" }.testTag(tag)
+            modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.clear_search) }.testTag(tag)
         ) { Glyph("close", PaletteTheme.secondary, 18) }
     }
 }
