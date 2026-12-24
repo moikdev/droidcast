@@ -185,7 +185,8 @@ class McpDeviceTest {
         openCmd("ai-setup")
         compose.onNodeWithTag("mcp-enabled-toggle").performScrollTo().performClick()
         compose.onNodeWithTag("mcp-add-server").performScrollTo().performClick()
-        compose.onNodeWithTag("mcp-field-name").performClick()
+        // The name becomes the server's handle.
+        compose.onNodeWithTag("mcp-field-name").assertAutoCorrect("Server name", false)
         assertAboveKeyboard("mcp-editor-save")
         // A password keyboard can have another row, so it grows while it is open.
         compose.onNodeWithTag("mcp-field-secret").performScrollTo().performClick()

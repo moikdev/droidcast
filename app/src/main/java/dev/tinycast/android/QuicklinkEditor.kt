@@ -104,7 +104,7 @@ private fun OpenWith(store: PaletteStore, draft: PaletteEditorDraft, target: Qui
                 val type = try { DocumentProviderQueries(context.applicationContext.contentResolver).indexedMimeType(uri) }
                     catch (e: CancellationException) { throw e } catch (_: Exception) { throw IllegalArgumentException("Droidcast can't reach ${file.name}. Choose it again first.") }
                 Intent(Intent.ACTION_VIEW).setDataAndType(uri, type)
-            } ?: LinkTarget.parse(QuicklinkDraft("").body(draft.body)).intent()
+            } ?: LinkTarget.parse(QuicklinkDraft("").body(draft.body)).intent().addCategory(Intent.CATEGORY_BROWSABLE) // As a chosen app is opened, also for a website.
             val found = withContext(Dispatchers.IO) { QuicklinkApps.accepting(context, intent) }
             if (found.isEmpty()) problem = "No installed app opens this." else { problem = null; apps = found }
         } catch (e: IllegalArgumentException) { problem = e.message }
