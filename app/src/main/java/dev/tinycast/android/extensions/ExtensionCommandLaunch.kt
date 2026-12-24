@@ -16,13 +16,19 @@ internal class ExtensionCommandLaunch private constructor(
     /** Whether the target receives anything besides being started. */
     val sendsData get() = arguments.isNotEmpty() || contextJson != null || fallbackText != null
 
-    /** The installed extension this launch names. Raycast needs the owner too, because names repeat across owners. */
+    /**
+     * The installed extension this launch names. Raycast needs the owner too, because names repeat across owners.
+     * The first of [owners] is the Store's own and wins over what a package says about its author.
+     */
     fun <T> target(source: T, installed: List<T>, name: (T) -> String, owners: (T) -> List<String>): T {
         if (extensionName == null) return source
+        fun listed(extension: T) = owners(extension).first().equals(ownerName, true)
         fun owned(extension: T) = owners(extension).any { it.equals(ownerName, true) }
-        if (extensionName == name(source) && (ownerName == null || owned(source))) return source
+        val self = extensionName == name(source)
+        if (self && (ownerName == null || listed(source))) return source
         requireNotNull(ownerName) { "Launching another extension needs its ownerOrAuthorName" }
-        return installed.singleOrNull { name(it) == extensionName && owned(it) }
+        val named = installed.filter { name(it) == extensionName }
+        return named.singleOrNull(::listed) ?: source.takeIf { self && owned(it) } ?: named.singleOrNull(::owned)
             ?: throw IllegalArgumentException("$ownerName/$extensionName is not installed. Install it from Raycast Store first.")
     }
 
