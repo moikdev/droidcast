@@ -78,7 +78,7 @@ class DictationDeviceTest {
 
     @Before fun reset() {
         // Android also asks this of whichever app hosts the recognizer.
-        instrumentation.uiAutomation.grantRuntimePermission(instrumentation.context.packageName, Manifest.permission.RECORD_AUDIO)
+        allowMicrophone(instrumentation.context.packageName)
         clean()
     }
     @After fun removeFixtures() = clean()
@@ -106,6 +106,10 @@ class DictationDeviceTest {
             shell(if (constants == "null") "settings delete global app_ops_constants" else "settings put global app_ops_constants $constants")
         }
     }
+    private fun allowMicrophone(app: String) {
+        if (Build.VERSION.SDK_INT >= 28) instrumentation.uiAutomation.grantRuntimePermission(app, Manifest.permission.RECORD_AUDIO)
+        else shell("pm grant $app ${Manifest.permission.RECORD_AUDIO}")
+    }
     private fun microphoneAllowed() = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     private fun open(language: String = ScriptedSpeechService.UNTIL_STOPPED, allow: Boolean = true) {
         compose.onNodeWithTag("search").performTextReplacement("Dictate")
@@ -115,7 +119,7 @@ class DictationDeviceTest {
         compose.waitForIdle()
     }
     private fun listen(language: String = ScriptedSpeechService.UNTIL_STOPPED) {
-        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.RECORD_AUDIO)
+        allowMicrophone(context.packageName)
         if (store.dialog != "dictate") open(language)
         compose.onNodeWithTag("dictate-start").performClick()
     }
@@ -151,12 +155,22 @@ class DictationDeviceTest {
             assertTrue(device.wait(Until.hasObject(choice), 8000))
             device.findObject(choice).click()
         }
+        // Closing Android's question without an answer: Android will ask again, so app settings are not the only way.
+        // Android 8's question can't be closed that way.
+        if (Build.VERSION.SDK_INT >= 30) {
+            compose.onNodeWithTag("dictate-start").performClick()
+            assertTrue(device.wait(Until.hasObject(By.res(Pattern.compile(".*:id/permission_deny_button"))), 8000))
+            device.pressBack()
+            compose.waitUntil(8000) { dictation.notice != null }
+            compose.onNodeWithTag("dictate-notice").assertTextContains("Press Start listening. If Android doesn't ask", substring = true)
+            compose.onNodeWithTag("dictate-app-settings").assertExists()
+        }
         answer("permission_deny_button")
-        compose.waitUntil(8000) { dictation.notice != null }
+        compose.waitUntil(8000) { dictation.notice?.text?.contains("asked again") == true }
         assertFalse(dictation.busy)
         compose.onNodeWithTag("dictate-notice").assertTextContains("Press Start listening to be asked again", substring = true)
         compose.onNodeWithTag("dictate-app-settings").assertDoesNotExist()
-        answer("permission_allow_foreground_only_button")
+        answer(if (Build.VERSION.SDK_INT >= 29) "permission_allow_foreground_only_button" else "permission_allow_button")
         // Allowing it is part of the same request, so listening starts without another press.
         // The refusal's message stays until Android reports the new answer.
         compose.waitUntil(20_000) { dictation.phase == Phase.LISTENING || dictation.notice?.text?.contains("asked again") == false }
@@ -215,7 +229,7 @@ class DictationDeviceTest {
     }
 
     @Test fun enterStartsAndStopsAndCtrlEnterCopies() {
-        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.RECORD_AUDIO)
+        allowMicrophone(context.packageName)
         open()
         device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
         compose.waitUntil(8000) { dictation.phase == Phase.LISTENING }
@@ -249,7 +263,8 @@ class DictationDeviceTest {
     @Test fun rotationKeepsListeningButLeavingTheScreenStopsAndKeepsTheWords() {
         listen(); heard()
         try {
-            compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            // Android 8 refuses this for a see-through activity. Recreating it below is what rotation does.
+            if (Build.VERSION.SDK_INT > 27) compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
             compose.activityRule.scenario.recreate()
             compose.waitForIdle()
             assertEquals(Phase.LISTENING, dictation.phase)
@@ -260,7 +275,7 @@ class DictationDeviceTest {
             compose.onNodeWithTag("dictate-text").assertTextContains(spoken)
             compose.onNodeWithTag("dictate-notice").assertTextContains("you left this screen", substring = true)
         } finally {
-            compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+            if (Build.VERSION.SDK_INT > 27) compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
         }
     }
 
@@ -352,7 +367,7 @@ class DictationDeviceTest {
         compose.waitUntil(Dictation.CHECK_LIMIT + 2000) { !dictation.checking }
         assertEquals(SpeechRoute.DEVICE, dictation.route)
         assumeTrue("English is not on this device", dictation.language.second == DictationLanguages.Status.INSTALLED)
-        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.RECORD_AUDIO)
+        allowMicrophone(context.packageName)
     }
 
     /** The device's own recognizer with an emulator's silent microphone. */
