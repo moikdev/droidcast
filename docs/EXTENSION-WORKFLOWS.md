@@ -45,6 +45,7 @@ Each change is general. Nothing in the app knows the name of an extension, and e
 - **Iconify showed a Java error.** It asks for up to 100 icons with one request per icon set, and Droidcast refused more than 36 requests at once. It now takes 264.
 - **Easy Dictionary showed an error for one of its services.** When an extension's `fetch` chose the compression, the answer arrived packed. Android now chooses, and unpacks it.
 - **IP Geolocation stopped on `net.isIP`.** That call and its two relatives now work. The command still fails, for the reason below.
+- **Requests that no recorded workflow needed.** Addresses with characters such as `|` are accepted, and a redirect to another host is followed even when the request has headers. [Details](EXTENSION-FETCH-ROUTING.md#redirects-and-addresses-since-223).
 - **Cheatsheets showed HTML comments as code.** Comments are now left out.
 - **Timezone Converter drew its world map as small as a letter.** A picture with a line to itself now gets its own size.
 
