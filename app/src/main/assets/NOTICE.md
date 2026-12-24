@@ -19,3 +19,5 @@ The `.tinycast` importer's decompressor follows Apple's [LZFSE reference decoder
 The Android emoji picker also includes Unicode Emoji 18.0 and CLDR 49 data under Unicode-3.0. The full notice is bundled as `UNICODE-LICENSE`.
 
 The calculator's country names and time zones are adapted from CLDR, under Unicode-3.0, and the public domain IANA time zone database. Its ingredient weights are from USDA FoodData Central, which is in the public domain.
+
+The Weather widget rounds and formats [MET Norway forecasts](https://api.met.no/weatherapi/locationforecast/2.0/documentation) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No forecast data is bundled.
