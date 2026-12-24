@@ -57,12 +57,14 @@ class KeyboardStallDeviceTest {
         assertTrue(armed, armed.contains("result=${StallingTestIme.ARMED}"))
         press("Show on-screen keyboard")
     }
+    /** The retry's timer runs on Compose's test clock and Android's keyboard on real time, so both have to pass. */
+    private fun pass(ms: Long) = repeat((ms / 100).toInt()) { Thread.sleep(100); compose.mainClock.advanceTimeBy(100) }
     private fun staysHidden(reason: String) {
-        repeat(30) { Thread.sleep(100); assertFalse(reason, visible()) }
+        repeat(30) { pass(100); assertFalse(reason, visible()) }
     }
     @Test fun aPressThatAndroidDropsIsAskedAgain() {
         stall()
-        Thread.sleep(1000)
+        pass(1000)
         assertFalse("The first request must stall for this test to mean anything", visible())
         compose.waitUntil("The keyboard appears without another press", 5000) { visible() }
     }
@@ -73,7 +75,7 @@ class KeyboardStallDeviceTest {
         while (!visible() && SystemClock.uptimeMillis() - start < 4500) {
             compose.onAllNodesWithContentDescription("Show on-screen keyboard").fetchSemanticsNodes().firstOrNull()
                 ?.config?.getOrNull(SemanticsActions.OnClick)?.action?.let { compose.runOnUiThread { it() } }
-            Thread.sleep(500)
+            pass(500)
         }
         compose.waitUntil(1000) { visible() }
     }
@@ -83,11 +85,13 @@ class KeyboardStallDeviceTest {
         compose.waitUntil(1000) { runCatching { compose.onNodeWithTag("search").assertIsNotFocused() }.isSuccess }
         staysHidden("The keyboard must not open once focus has left the search field")
     }
-    @Test fun openingAMenuCancelsTheRetry() {
+    @Test fun theKeyboardWaitsUntilAMenuCloses() {
         stall()
         compose.onNodeWithTag("palette-menu").performClick()
-        compose.waitForIdle()
+        compose.onNodeWithTag("inline-menu").assertIsDisplayed()
+        staysHidden("The keyboard must not open over a menu")
+        // Closing the menu returns to the search field, where the keyboard that was asked for belongs.
         device.pressKeyCode(KeyEvent.KEYCODE_ESCAPE)
-        staysHidden("The keyboard must not open after a menu was used")
+        compose.waitUntil(5000) { visible() }
     }
 }
