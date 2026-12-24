@@ -18,13 +18,14 @@ internal data class AiConfig(val provider: AiProvider, val endpoint: AiEndpoint,
 }
 
 internal class AiMessage(val user: Boolean, text: String, state: AiMessageState = AiMessageState.COMPLETE, note: String? = null,
-                         var files: List<AiFile> = emptyList(), val fileNames: List<String> = files.map { it.name }) {
+                         var files: List<AiFile> = emptyList(), val fileNames: List<String> = files.map { it.name }, tools: List<AiSavedTool> = emptyList()) {
     var text by mutableStateOf(text)
     var state by mutableStateOf(state)
     var note by mutableStateOf(note)
-    /** Render-only MCP call rows from this live turn; raw tool outputs never enter saved chat history. */
-    val toolUses = mutableStateListOf<McpToolUse>()
-    fun saved() = AiSavedMessage(user, text, state, note, fileNames)
+    /** Rows that show which MCP tools ran. They never go back to a provider, and what a tool returned is not saved. */
+    val toolUses = mutableStateListOf<McpToolUse>().apply { addAll(tools.map(McpToolUse::of)) }
+    fun saved() = AiSavedMessage(user, text, state, note, fileNames, toolUses.take(MAX_SAVED_TOOLS).map(McpToolUse::saved))
+    private companion object { const val MAX_SAVED_TOOLS = 500 }
 }
 internal class AiChat(val id: String = UUID.randomUUID().toString(), val title: String? = null, messages: List<AiMessage> = emptyList(), val settings: AiChatSettings? = null) {
     val messages = mutableStateListOf<AiMessage>().apply { addAll(messages) }
@@ -161,7 +162,7 @@ internal class Ai private constructor(private val app: Application) {
 
     private fun request(use: AiModelUse, turns: List<AiTurn>, instructions: String?) = AiRequest(use.model.id, turns, instructions, use.model.maxOutput, effort = use.effort)
 
-    private suspend fun askWithTools(turns: List<AiTurn>, chatId: String, settings: AiChatSettings?, message: AiMessage, update: (String) -> Unit): AiOutcome {
+    private suspend fun askWithTools(turns: List<AiTurn>, chatId: String, settings: AiChatSettings?, message: AiMessage, save: () -> Unit, update: (String) -> Unit): AiOutcome {
         val config = config ?: throw AiFailure("Add a provider in AI settings first.")
         val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
         val client = AiClient(config.endpoint, key)
@@ -206,6 +207,7 @@ internal class Ai private constructor(private val app: Application) {
                 val serverLabel = tool?.serverName ?: "MCP"
                 val toolLabel = tool?.name ?: call.wireName
                 message.toolUses += McpToolUse(call.id, serverLabel, toolLabel, "Running…", "", running = true)
+                save() // A tool can change something, so its row must outlive this process.
                 val res = if (tool == null) {
                     McpToolResult(call.id, "Unknown tool: ${call.wireName}", isError = true)
                 } else if (resultBytes >= McpProtocol.MAX_TURN_RESULT_BYTES) {
@@ -213,7 +215,7 @@ internal class Ai private constructor(private val app: Application) {
                 } else {
                     val remaining = (McpProtocol.MAX_TURN_RESULT_BYTES - resultBytes).coerceAtMost(McpProtocol.MAX_RESULT_BYTES)
                     try { mcp.invoke(chatId, tool, call.argumentsJson, remaining).copy(callId = call.id) }
-                    finally { message.toolUses[useIndex] = message.toolUses[useIndex].copy(status = "Stopped", running = false) }
+                    finally { message.toolUses[useIndex] = message.toolUses[useIndex].copy(status = McpToolUse.STOPPED, running = false) }
                 }
                 val contentSize = res.content.toByteArray(Charsets.UTF_8).size
                 resultBytes += contentSize
@@ -225,6 +227,7 @@ internal class Ai private constructor(private val app: Application) {
                     running = false,
                     failed = res.isError
                 )
+                save()
                 results += res
             }
             exchanges += AiToolExchange(roundText, outcome.toolCalls, results)
@@ -319,7 +322,7 @@ internal class Ai private constructor(private val app: Application) {
         reply = scope.launch {
             var checkpoint = System.nanoTime()
             try {
-                val outcome = askWithTools(turns, current.id, current.settings, message) {
+                val outcome = askWithTools(turns, current.id, current.settings, message, { save(current, position) }) {
                     message.text = it
                     if (System.nanoTime() - checkpoint > CHECKPOINT_NANOS) { checkpoint = System.nanoTime(); save(current, position) }
                 }
@@ -358,7 +361,7 @@ internal class Ai private constructor(private val app: Application) {
         }
     }
     private fun show(summary: AiSavedChat, messages: List<AiSavedMessage>, settings: AiChatSettings?) {
-        chat = AiChat(summary.id, summary.title, messages.map { AiMessage(it.user, it.text, it.state, it.note, fileNames = it.files) }, settings)
+        chat = AiChat(summary.id, summary.title, messages.map { AiMessage(it.user, it.text, it.state, it.note, fileNames = it.files, tools = it.tools) }, settings)
         problem = null
     }
 

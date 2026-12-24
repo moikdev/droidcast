@@ -198,6 +198,7 @@ internal class NoteDocuments(private val activity: ComponentActivity, private va
         when (command.id) {
             // Many providers report Markdown as a generic file, so the name decides what is accepted.
             "search-notes" -> store.filter("Notes")
+            "deleted-notes" -> store.dialog = "notes-deleted"
             "import-notes" -> pick { importFiles.launch(arrayOf("text/*", "application/octet-stream")) }
             "export-notes" -> if (store.notes.isEmpty()) store.message = "There are no notes to export."
                 else pick { exportAll.launch("Droidcast notes ${LocalDate.now()}.zip") }

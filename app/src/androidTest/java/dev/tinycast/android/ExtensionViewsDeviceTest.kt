@@ -177,6 +177,17 @@ class ExtensionViewsDeviceTest {
         compose.onNodeWithTag("extension-grid-cell-14").assertExists()
         compose.onNodeWithText("File icons are unavailable on Android", useUnmergedTree = true).assertExists()
     }
+    @Test fun picturesAnExtensionDrawsInItsDataFolderAreShownAndAnothersAreNot() {
+        val other = File(instrumentation.targetContext.filesDir, "extension-data/other-fixture").apply { mkdirs() }
+        try {
+            File(other, "drawn.svg").writeText("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>""")
+            open("drawn")
+            compose.waitUntil(10_000) { shown("extension-grid-image-0") && shown("extension-grid-image-error-1") }
+            assertEquals(0xff1e5096.toInt(), pixel(compose.onNodeWithTag("extension-grid-image-0", useUnmergedTree = true)))
+        } finally {
+            other.deleteRecursively(); File(other.parentFile, "view-fixture").deleteRecursively()
+        }
+    }
     @Test fun gridPagesArriveByScrollingAndDownKeepsItsPlaceBetweenSections() {
         open("cells")
         repeat(10) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }; clearClipboard(); key(KeyEvent.KEYCODE_ENTER); copied("cell:Filled")
@@ -193,7 +204,9 @@ class ExtensionViewsDeviceTest {
         compose.onNodeWithText("It costs $5 and $6.", substring = true).assertExists()
         compose.onNodeWithTag("extension-markdown-formula-source").assertTextContains("pmatrix", substring = true)
         compose.onNodeWithTag("extension-link-title").assertTextEquals("reference link: Circle geometry, chapter 2")
-        compose.waitUntil(10_000) { shown("icon-check-circle-16") && shown("icon-compass-16") }
+        try { compose.waitUntil(10_000) { shown("icon-check-circle-16") && shown("icon-compass-16") } } catch (error: Throwable) {
+            File(instrumentation.targetContext.filesDir, "fail.txt").writeText(compose.onRoot(useUnmergedTree = true).printToString() + "\n" + root().toString(1))
+            androidx.test.uiautomator.UiDevice.getInstance(instrumentation).takeScreenshot(File(instrumentation.targetContext.filesDir, "fail.png")); throw error }
         compose.onNodeWithText("Ink").assertExists()
         capture("detail-math-meta")
     }

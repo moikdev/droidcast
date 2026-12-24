@@ -97,6 +97,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     private var retainedEditorDraft: PaletteEditorDraft? = null
     internal val noteDrafts = NoteDrafts.get(application)
     internal val noteTransfer = NoteTransfer(this)
+    internal val noteFind = NoteFind()
+    internal val deletedNotes = DeletedNotes(this)
     internal fun editorDraft(kind: String): PaletteEditorDraft {
         if (kind == "note") return noteDrafts.open(editing?.id)
         val identity = EditorIdentity(kind, editing?.id, focusEpoch)
@@ -165,6 +167,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     init {
         prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
         retryRecentDocumentCleanup()
+        deletedNotes.purge()
         viewModelScope.launch { extensions.loadInstalled() }
         refreshApps()
     }
@@ -196,6 +199,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("new-note", "Create a note", "Capture a thought without breaking your flow", icon = "note", keywords = "write markdown new memo", alias = "note"),
         Command("note-window", "Open the note window", "Write in a separate window beside your other apps", icon = "note", keywords = "floating scratchpad split screen resize companion"),
         Command("search-notes", "Search notes", "Find a note by its name or text", icon = "note", keywords = "browse list markdown memo"),
+        Command("deleted-notes", "Recently deleted notes", "Restore a note, or erase it now", icon = "trash", keywords = "trash bin recover undelete removed markdown"),
         Command("import-notes", "Import notes", "Add Markdown and text files to your notes", icon = "folder", keywords = "md markdown txt file open add"),
         Command("export-notes", "Export all notes", "Save every note as a Markdown file in one ZIP", icon = "folder", keywords = "md markdown zip file share save"),
         Command("browse-files", "Open a document", "Browse device & connected storage", icon = "folder", keywords = "file document storage picker", alias = "files"),
@@ -429,8 +433,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (category == "All" && (prefixKind == null || prefixKind == Kind.NOTE)) LeadCards.add(result, query, rates)
         // A keyword may start with one of those characters too, and typing it still has to find its snippet.
         val typed = query.trim()
-        if (prefixKind != null && category == "All" && typed.length > 1) result.addAll(0, commands()
-            .filter { it.kind == Kind.SNIPPET && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
+        if (prefixKind != null && category in setOf("All", "Pinned") && typed.length > 1) result.addAll(0, commands()
+            .filter { it.kind == Kind.SNIPPET && (category == "All" || it.id in pins) && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
         if (filter == null && category != "Pinned") {
             val calculation = calculations.answer(q)
             calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
@@ -484,7 +488,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         catch (_: Exception) { extensions.error = "Could not sign out of ${extension.listing.title}. Try again." }
     } }
     fun filter(value: String) { category = value; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
-    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; quicklinkArguments.clear(); quicklinkProblem = null; textAction?.stop(); textAction = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
+    fun reset() { noteFind.close(); clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; quicklinkArguments.clear(); quicklinkProblem = null; textAction?.stop(); textAction = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
     fun used(id: String) { if (id.startsWith(MeetingEvent.PREFIX)) return; usage = usage + (id to ((usage[id] ?: 0).coerceAtMost(Int.MAX_VALUE - 1) + 1)); PalettePreferences.write(prefs, "usage", JSONObject(usage).toString()) }
     fun togglePin(row: String) { val id = QuicklinkFallbacks.linkId(row); if (id.startsWith(MeetingEvent.PREFIX)) return; pins = if (id in pins) pins - id else pins + id; PalettePreferences.write(prefs, "pins", pins) }
     private fun aliasInUse(id: String?, alias: String, commands: List<Command>, overrides: Map<String, String>): Boolean =

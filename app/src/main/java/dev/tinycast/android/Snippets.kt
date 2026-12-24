@@ -201,13 +201,15 @@ internal fun SnippetInsertButton(state: SnippetText, link: Boolean, change: (Str
 private const val PREVIEW_LIMIT = 4000
 
 @Composable
-internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: () -> Unit) {
+internal fun SnippetFill(session: SnippetSession, current: () -> Boolean, use: (String) -> Unit, close: () -> Unit) {
     val expansion = session.expansion
     val ready = expansion as? SnippetExpansion.Ready
     val palette = LocalActivity.current as? MainActivity
     // Turning the service off while this is open leaves an ordinary copy.
     val paste = session.paste && palette != null && PasteIntoApp.active(palette)
     fun submit(paste: Boolean) {
+        // A press can still arrive after text shared by another app has replaced this screen.
+        if (!current()) return
         val text = (session.expansion as? SnippetExpansion.Ready)?.text ?: return
         if (!paste) use(text)
         else { palette?.pasteText(text); if (palette?.isFinishing != true) close() }
@@ -215,7 +217,7 @@ internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: 
     val summary = when {
         expansion is SnippetExpansion.Failed -> if (session.link) "This quicklink can't open yet." else if (paste) "This snippet can't be pasted yet." else "This snippet can't be copied yet."
         session.link -> if (session.arguments.isEmpty() && !session.readsSelection) "Check the link before it opens." else "Fill in the parts that change, then open."
-        session.asksForInput -> if (paste) "Fill in the parts that change, then paste." else "Fill in the parts that change, then copy."
+        session.arguments.isNotEmpty() || session.readsSelection -> if (paste) "Fill in the parts that change, then paste." else "Fill in the parts that change, then copy."
         else -> if (paste) "This is the text that will be pasted." else "This is the text that will be copied."
     }
     Shell(session.item.title, summary, close,

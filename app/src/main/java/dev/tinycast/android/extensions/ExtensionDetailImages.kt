@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
 
 /** Command-owned static images for every extension view; parsing, network and rasterization never run on Main. */
-internal class ExtensionDetailImages(private val directory: File) : Closeable {
+internal class ExtensionDetailImages(private val directory: File, private val data: File? = null) : Closeable {
     companion object {
         const val MAX_BYTES = 2 * 1024 * 1024
         const val MAX_EDGE = 1024
@@ -55,8 +55,12 @@ internal class ExtensionDetailImages(private val directory: File) : Closeable {
                     fun active() { check(!closed && continuation.isActive && !Thread.currentThread().isInterrupted) }
                     try {
                         active()
+                        val file = if (source.startsWith("data:", true) || source.startsWith("https:", true)) null
+                            else darkVariant(directory, detailImageAsset(directory, source, data))
+                        // An extension can draw a file again under the same name.
+                        val version = file?.let { ":${it.lastModified()}:${it.length()}" }.orEmpty()
                         val key = MessageDigest.getInstance("SHA-256").digest(source.toByteArray(Charsets.UTF_8))
-                            .joinToString("") { "%02x".format(it) } + ":$edge"
+                            .joinToString("") { "%02x".format(it) } + "$version:$edge"
                         val cached = synchronized(cache) { cache[key] }
                         if (cached != null) {
                             active(); continuation.resumeWith(Result.success(cached)); return@submit
@@ -65,8 +69,7 @@ internal class ExtensionDetailImages(private val directory: File) : Closeable {
                             source.startsWith("data:", true) -> data(source)
                             source.startsWith("https:", true) -> download(source, requests, ::active)
                             else -> {
-                                val file = darkVariant(directory, detailImageAsset(directory, source))
-                                require(file.isFile && file.length() in 1L..MAX_BYTES.toLong())
+                                require(file!!.isFile && file.length() in 1L..MAX_BYTES.toLong())
                                 file.inputStream().use { boundedRead(it, ::active) }
                             }
                         }
