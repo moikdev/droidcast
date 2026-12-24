@@ -130,7 +130,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         val resultSelected = results.getOrNull(store.selected.coerceIn(0, (results.size - 1).coerceAtLeast(0)))
         val selected = if (store.dialog in setOf("actions", "alias", "delete")) store.actionCommand ?: resultSelected else resultSelected
         val shortcutEngine = remember { ShortcutEngine() }
-        val quicklinkStrip = rememberQuicklinkStrip(store, resultSelected, focus) { results.getOrNull(store.selected)?.let(run) }
+        val quicklinkStrip = rememberQuicklinkStrip(store, resultSelected, focus, run)
         val calculatorKeys = remember { ShortcutEngine() }
         var calculatorTypingRequest by remember { mutableStateOf<CalculatorSelection?>(null) }
         DisposableEffect(windowFocused) {
@@ -242,6 +242,9 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 event.keyCode == KeyEvent.KEYCODE_DPAD_UP -> { store.selected=(store.selected-1).coerceAtLeast(0); true }
                 ctrl && event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) && currentSelected != null && PasteIntoApp.handles(view.context, currentSelected) -> {
                     if (!searchValue.isConverting(view)) run(PasteIntoApp.copyCommand(currentSelected)); true
+                }
+                ctrl && event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) && currentSelected != null && quicklinkActions(store, currentSelected, run).any { it.key == "Ctrl Enter" } -> {
+                    if (!searchValue.isConverting(view)) quicklinkActions(store, currentSelected, run).first { it.key == "Ctrl Enter" }.perform(); true
                 }
                 event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) -> { activateCurrent(); true }
                 else -> false
