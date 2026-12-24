@@ -128,7 +128,7 @@ internal fun nowPlayingFace(scope: WidgetScope): WidgetFace {
         Playback.Idle -> return WidgetFace("Nothing is playing", listOf(settings)) { WidgetStatus("music", "Now Playing", "Nothing is playing") }
         is Playback.Track -> playback
     }
-    val app = scope.store.apps.firstOrNull { it.keywords == track.app }
+    val app = scope.store.apps.ofThisProfile().firstOrNull { it.keywords == track.app }
     val open = app?.let { WidgetAction("Open ${it.title}", "app") { scope.run(it) } }
     val toggle = WidgetAction(if (track.playing) "Pause" else "Play", "command") { track.toggle() }.takeIf { track.canToggle }
     val actions = listOfNotNull(toggle, WidgetAction("Next track", "arrow") { track.skip() }.takeIf { track.canSkip },
