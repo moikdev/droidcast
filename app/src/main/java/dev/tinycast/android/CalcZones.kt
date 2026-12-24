@@ -164,7 +164,8 @@ internal class CalcZones(private val clock: CalcClock) {
         private val offsetPattern = Regex("(?:utc|gmt)([+-])(\\d{1,2})(?::([0-5]\\d))?")
 
         /** Places that are also everyday words: read after `in`, but `nice time` stays a search. */
-        private val everyday = setOf("nice", "hue", "goa", "kota", "cali", "essen", "mobile", "center", "easter", "christmas", "midway", "wake", "troll", "davis", "victoria", "salvador")
+        private val everyday = setOf("nice", "hue", "goa", "kota", "cali", "essen", "mobile", "center", "easter", "christmas", "midway", "wake", "troll", "davis", "victoria", "salvador",
+            "canary", "dub", "marengo", "oral", "palmer", "resolute", "reunion", "virgin")
         /** `5pm pt` is a time, but `pt time` stays a search. */
         private val initials = setOf("ct", "mt", "pt")
 
@@ -279,6 +280,8 @@ internal class CalcZones(private val clock: CalcClock) {
         America/Edmonton|calgary
         Indian/Christmas|christmas island
         Pacific/Easter|easter island
+        Pacific/Apia|samoa
+        Pacific/Pago_Pago|american samoa
             """.trim().lines().flatMap { line -> line.substringAfter('|').split(',').map { it to line.trim().substringBefore('|') } }.toMap()
         }
 
