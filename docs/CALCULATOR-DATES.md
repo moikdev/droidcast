@@ -23,7 +23,7 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - Anywhere else it means this year's date, even if that has passed: `jan 5 - 3 days`, `weekday on jan 5`, `jan 5 1pm ET`. `feb 29 + 1 day` has no answer in a year without that day.
 - `(tomorrow)` beside a converted time is a note, counted from today in the place the question starts from. Copying gives only the time. `diff London Tokyo` copies only the difference, `+8h`. A list of places copies each name with its time. `(±1 day)` beside a holiday is not copied either.
 - An answer keeps the moment it was asked at, so the card, its menu and the copy agree. It is read again when Droidcast returns to the front.
-- Time zones and daylight saving come from Android's own zone data. Places are its zone cities plus a small table of other cities, countries and abbreviations.
+- Time zones and daylight saving come from Android's own zone data. Places are its zone cities plus a small table of other cities, countries and abbreviations. A name that is also a day is the day beside a clock: `christmas at 5pm in tokyo` is 25 December, and `christmas island` is the place. Everyday words such as `wake` or `nice` need a destination: `5pm nice in london`.
 - A clock that daylight saving skips on the day you name has no answer: `march 8 2026 at 2:30am` in New York. Neither has a bare clock on such a day, as in `2:30am + 1 hour`. `until 2:30am` and `since 2:30am` pass over today if it skips that clock, and have no answer if the next or last day does.
 - A shift after a list of places, as in `1pm ET in London, Tokyo + 2h`, moves every time in the list.
 - Durations have ten significant digits, like other answers: `hrs till 9am` can be `8.696388889 hours`.
