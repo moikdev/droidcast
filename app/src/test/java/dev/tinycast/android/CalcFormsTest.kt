@@ -138,7 +138,7 @@ class CalcFormsTest {
     @Test fun daysStayWholeWhereDaylightSavingSkipsMidnight() {
         val havana = clock("2026-03-01T12:00:00Z", "America/Havana")
         check(havana, "2026-03-09 - 2026-03-08 to days" to "1 day", "2026-03-08 - 2026-03-07 to days" to "1 day", "2026-03-15 - 2026-03-08 to weeks" to "1 week", "2026-03-08 + 1 day to iso" to "2026-03-09T00:00:00-04:00",
-            "2026-03-08 at 6pm - 2026-03-08 to days" to "0.75 day", "hours from 2026-03-08 through 2026-03-09" to "47 hours")
+            "2026-03-08 at 6pm - 2026-03-08 to days" to "0.75 day", "hours from 2026-03-07 through 2026-03-08" to "47 hours", "hours from 2026-03-08 through 2026-03-09" to "47 hours")
         check(clock("2026-09-01T12:00:00Z", "America/Santiago"), "2026-09-07 - 2026-09-06 to days" to "1 day")
         check(clock("2026-03-01T12:00:00Z", "Asia/Beirut"), "2026-03-30 - 2026-03-29 to days" to "1 day")
     }
