@@ -278,6 +278,38 @@ class SnippetDeviceTest {
         }
     }
 
+    @Test fun keywordsThatStartWithASearchPrefixAreStillFound() {
+        for (prefix in listOf("@", "#", ":", ">")) {
+            val keyword = "${prefix}zq$owned".filterNot(Char::isWhitespace)
+            val id = add("prefix $prefix", "Found by $prefix", keyword)
+            for (category in listOf("All", "Snippets")) {
+                compose.runOnUiThread { store.category = category }
+                search(keyword)
+                assertEquals("$keyword in $category", id, store.results().first().id)
+                search(keyword.dropLast(1))
+                assertTrue("The start of $keyword in $category", store.results().any { it.id == id })
+            }
+        }
+        // The prefix alone still means what it did.
+        compose.runOnUiThread { store.category = "All" }
+        search(":"); assertTrue(store.results().all { it.kind == Kind.LINK })
+    }
+
+    @Test fun aSnippetWithNothingOnTheClipboardSaysSoInsteadOfCopying() {
+        val id = add("quote", "Quote: {clipboard}")
+        clipboard("")
+        search("$owned quote"); open(id)
+        compose.onNodeWithText("There is no clipboard text to fill in right now, so that part is empty.").performScrollTo().assertIsDisplayed()
+        assertEquals("Nothing is copied yet", "", copied())
+        compose.onNodeWithTag("snippet-copy").performClick(); compose.waitForIdle()
+        assertEquals("Quote: ", copied())
+        // With text there, it is copied at once again.
+        clipboard("words")
+        search("$owned quote"); open(id)
+        compose.onNodeWithTag("snippet-copy").assertDoesNotExist()
+        assertEquals("Quote: words", copied())
+    }
+
     @Test fun searchSnippetsBrowsesOnlySnippetsAndOffersTheFirstOne() {
         val id = add("template", "Kept {date} as written")
         compose.runOnUiThread { compose.activity.execute(store.command("search-snippets")!!) }; compose.waitForIdle()
