@@ -513,6 +513,7 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "switch-camera" -> { line(4f,9f,20f,9f); line(16f,5f,20f,9f); line(20f,15f,4f,15f); line(4f,15f,8f,19f) }
             "mirror" -> { line(12f,3f,12f,21f); line(9f,6f,3f,18f); line(3f,18f,9f,18f); line(9f,18f,9f,6f); line(15f,6f,21f,18f); line(21f,18f,15f,18f); line(15f,18f,15f,6f) }
             "share" -> { line(12f,15f,12f,3f); line(8f,7f,12f,3f); line(12f,3f,16f,7f); line(5f,12f,5f,21f); line(5f,21f,19f,21f); line(19f,21f,19f,12f) }
+            "microphone" -> { rect(9f, 2f, 6f, 12f, 3f); drawArc(tint, 0f, 180f, false, androidx.compose.ui.geometry.Offset(5f * scale, 5f * scale), androidx.compose.ui.geometry.Size(14f * scale, 13f * scale), style = Stroke(1.6f * scale, cap = StrokeCap.Round)); line(12f, 18f, 12f, 22f); line(8f, 22f, 16f, 22f) }
             "calculator" -> { rect(5f, 2f, 14f, 20f); rect(8f, 5f, 8f, 4f, .5f); listOf(12f, 16f, 19f).forEach { y -> line(8f, y, 10f, y); line(14f, y, 16f, y) } }
             "folder" -> { val p = Path().apply { moveTo(3f*scale,7f*scale); lineTo(3f*scale,5f*scale); lineTo(10f*scale,5f*scale); lineTo(12f*scale,8f*scale); lineTo(21f*scale,8f*scale); lineTo(21f*scale,20f*scale); lineTo(3f*scale,20f*scale); close() }; drawPath(p,tint,style=Stroke(1.6f*scale)) }
             "clipboard" -> { rect(5f, 5f, 14f, 17f); rect(9f, 2f, 6f, 5f, 1f); line(9f,12f,15f,12f); line(9f,16f,14f,16f) }

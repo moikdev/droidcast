@@ -4,6 +4,8 @@
     <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner" />
     <instrumentation android:name="dev.tinycast.android.KeyboardObservationInstrumentation"
         android:targetPackage="${applicationId}" />
+    <!-- For ScriptedSpeechService. Android refuses a recognizer without it, although this one never records. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <queries>
         <intent><action android:name="android.intent.action.PROCESS_TEXT"/><data android:mimeType="text/plain"/></intent>
     </queries>
@@ -13,6 +15,10 @@
             android:process=":owned_native_input_ime">
             <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
             <meta-data android:name="android.view.im" android:resource="@xml/native_input_test_ime" />
+        </service>
+        <service android:name="dev.tinycast.android.ScriptedSpeechService" android:label="Scripted test speech (fake)"
+            android:exported="true">
+            <intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter>
         </service>
         <provider android:name="dev.tinycast.android.OwnedFormDocumentsProvider"
             android:authorities="${applicationId}.formdocuments" android:exported="true"

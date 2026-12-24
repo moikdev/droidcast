@@ -319,7 +319,7 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
     companion object {
         const val KEY = "allowedLinks"
         private val typed = listOf(LinkField("Text"))
-        private val forms = setOf("note", "link", "clip", "clip-image", "snippet", "snippet-fill", "custom-edit", "custom-run")
+        private val forms = setOf("note", "link", "clip", "clip-image", "snippet", "snippet-fill", "custom-edit", "custom-run", "dictate")
         private val textCommands = setOf("calculator", "emoji", "search-files", "search-snippets", "new-note", "new-link", "new-snippet")
         fun hasForm(store: PaletteStore) = store.dialog in forms
         fun isLink(intent: Intent) = intent.action == Intent.ACTION_VIEW || intent.action == PinnedCommands.ACTION

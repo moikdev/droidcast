@@ -102,6 +102,10 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     internal var snippetSession by mutableStateOf<SnippetSession?>(null)
 
     internal val dictionary by lazy(LazyThreadSafetyMode.NONE) { DictionarySession(application, viewModelScope) }
+    internal val dictation = Dictation(AndroidSpeechEngine(application), DictationPreferences(application.getSharedPreferences("dictation", Context.MODE_PRIVATE))) { delay, action ->
+        val job = viewModelScope.launch { kotlinx.coroutines.delay(delay); action() }
+        ({ job.cancel() })
+    }
 
     var actionCommand by mutableStateOf<Command?>(null)
     var message by mutableStateOf<String?>(null)
@@ -189,6 +193,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("search-custom-commands", "Search custom commands", "Run, edit or turn on your saved commands", icon = "terminal", keywords = "automation library browse intent"),
         Command("save-clip", "Save clipboard", "Keep the text or image you just copied", icon = "clipboard", keywords = "copy paste history save text image picture", alias = "clip"),
         Command("search-clips", "Search saved clips", "Find text, links, images and colors you saved", icon = "clipboard", keywords = "clipboard history paste image link color browse"),
+        Command("dictate", "Dictate", "Turn speech into text you can edit, copy or save", icon = "microphone", keywords = "dictation voice speech microphone transcribe talk speak"),
         Command("shortcuts", "Keyboard shortcuts", "Record global and per-command shortcuts", icon = "keyboard", keywords = "help hotkey keys ctrl space global configure bindings", alias = "keys"),
         Command("widgets", "Manage widgets", "Choose the cards shown above the results", icon = "app", keywords = "cards clock weather memory network now playing row"),
         Command("settings", "Android settings", "Open device settings", icon = "settings", keywords = "android system device configuration preferences", alias = "settings"),
@@ -266,6 +271,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
         clearTextReview()
+        dictation.close()
         extensions.close()
         snippetSession = null
         closeClipImage()

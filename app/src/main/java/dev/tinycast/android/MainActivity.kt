@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         shortcutEnabled = KeyboardServiceConsent.read(this) == KeyboardConsent.APPROVED
     }
     override fun onPause() {
+        if (!isChangingConfigurations) store.dictation.leave()
         store.pendingShortcut = null
         cancelDocumentOpen()
         modifierShortcuts.clear()
@@ -189,6 +190,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (store.backupBusy || ShortcutRuntime.recordingOwner != null) { store.message = "Finish the current operation before running a shortcut."; return }
         store.pendingShortcut = null
         store.commandLinks.clear()
+        // On the open Dictate screen its own shortcut starts and stops, and keeps the text.
+        if (request.target == "dictate" && store.dialog == "dictate") { store.dictation.run { if (busy) stop() else requestStart?.invoke() }; return }
         TextReviewOwnership.revoke()
         if (request.target == ShortcutRules.PALETTE) { if (toggleExisting) finish() else store.reset() }
         else if (toggleExisting && request.target == "calculator" && store.dialog == null && store.category == "All" && store.query.trimStart().startsWith("=")) finish()
@@ -356,6 +359,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 }
                 "link-open" -> store.snippetSession?.takeIf { it.link && !isFinishing }?.let { openTarget(it.item.id, command.payload) }
                 "open-camera" -> { store.camera.open(); store.focusEpoch++; store.dialog = "camera" }
+                "dictate" -> store.dialog = "dictate"
                 "search-snippets" -> store.filter("Snippets")
                 "snippet-preview" -> openSnippet(command.payload, preview = true)
                 "new-custom-command" -> editCustomCommand(store, null)
