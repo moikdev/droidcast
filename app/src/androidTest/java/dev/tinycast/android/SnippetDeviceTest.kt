@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -289,10 +290,26 @@ class SnippetDeviceTest {
                 search(keyword.dropLast(1))
                 assertTrue("The start of $keyword in $category", store.results().any { it.id == id })
             }
+            compose.runOnUiThread { store.category = "Pinned" }
+            search(keyword); assertTrue("$keyword is no favorite yet", store.results().none { it.id == id })
+            compose.runOnUiThread { store.togglePin(id) }
+            assertEquals("$keyword in Favorites", id, store.results().first().id)
+            compose.runOnUiThread { store.togglePin(id) }
         }
         // The prefix alone still means what it did.
         compose.runOnUiThread { store.category = "All" }
         search(":"); assertTrue(store.results().all { it.kind == Kind.LINK })
+    }
+
+    @Test fun aLatePressCopiesNothingOnceAnotherScreenIsOpen() {
+        val id = add("late", "Late {argument name=\"Who\"}")
+        clipboard("kept")
+        search("$owned late"); open(id)
+        compose.onNodeWithTag("snippet-argument-Who").performTextReplacement("words")
+        val press = compose.onNodeWithTag("snippet-copy").assertIsEnabled().fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { store.dialog = "shortcut-help"; press() }
+        compose.waitForIdle()
+        assertEquals("kept", copied())
     }
 
     @Test fun aSnippetWithNothingOnTheClipboardSaysSoInsteadOfCopying() {
@@ -300,6 +317,7 @@ class SnippetDeviceTest {
         clipboard("")
         search("$owned quote"); open(id)
         compose.onNodeWithText("There is no clipboard text to fill in right now, so that part is empty.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("This is the text that will be copied.").assertExists()
         assertEquals("Nothing is copied yet", "", copied())
         compose.onNodeWithTag("snippet-copy").performClick(); compose.waitForIdle()
         assertEquals("Quote: ", copied())

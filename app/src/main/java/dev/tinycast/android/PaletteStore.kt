@@ -433,8 +433,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (category == "All" && (prefixKind == null || prefixKind == Kind.NOTE)) LeadCards.add(result, query, rates)
         // A keyword may start with one of those characters too, and typing it still has to find its snippet.
         val typed = query.trim()
-        if (prefixKind != null && category == "All" && typed.length > 1) result.addAll(0, commands()
-            .filter { it.kind == Kind.SNIPPET && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
+        if (prefixKind != null && category in setOf("All", "Pinned") && typed.length > 1) result.addAll(0, commands()
+            .filter { it.kind == Kind.SNIPPET && (category == "All" || it.id in pins) && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
         if (filter == null && category != "Pinned") {
             val calculation = calculations.answer(q)
             calculation?.let { result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
