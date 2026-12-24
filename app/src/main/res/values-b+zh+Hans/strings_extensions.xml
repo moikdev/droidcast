@@ -317,4 +317,13 @@
     <string name="extensions_app_source_app_apk_test_source_test_apk">App 源代码：%1$s\nApp APK：%2$s\n测试源代码：%3$s\n测试 APK：%4$s\n源归档：%5$s</string>
     <string name="extensions_no_preview">无预览</string>
     <string name="extensions_file_icons_are_unavailable_on_android">文件图标在 Android 上不可用</string>
+    <string name="extensions_paste_in_active_app">粘贴到活跃的 App</string>
+    <string name="extensions_action_open_in_browser">在浏览器中打开</string>
+    <string name="extensions_action_open_with">打开方式</string>
+    <string name="extensions_show_in_finder">在访达中显示</string>
+    <string name="extensions_move_to_trash">移到废纸篓</string>
+    <string name="extensions_submit_form">提交表单</string>
+    <string name="extensions_action_create_snippet">创建文本片段</string>
+    <string name="extensions_action_create_quicklink">创建快速链接</string>
+    <string name="extensions_install_mcp_server">安装 MCP 服务器</string>
 </resources>

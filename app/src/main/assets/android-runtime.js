@@ -42,7 +42,7 @@
   const httpStatusCodes = {"100":"Continue","101":"Switching Protocols","102":"Processing","103":"Early Hints","200":"OK","201":"Created","202":"Accepted","203":"Non-Authoritative Information","204":"No Content","205":"Reset Content","206":"Partial Content","207":"Multi-Status","208":"Already Reported","226":"IM Used","300":"Multiple Choices","301":"Moved Permanently","302":"Found","303":"See Other","304":"Not Modified","305":"Use Proxy","307":"Temporary Redirect","308":"Permanent Redirect","400":"Bad Request","401":"Unauthorized","402":"Payment Required","403":"Forbidden","404":"Not Found","405":"Method Not Allowed","406":"Not Acceptable","407":"Proxy Authentication Required","408":"Request Timeout","409":"Conflict","410":"Gone","411":"Length Required","412":"Precondition Failed","413":"Payload Too Large","414":"URI Too Long","415":"Unsupported Media Type","416":"Range Not Satisfiable","417":"Expectation Failed","418":"I'm a Teapot","421":"Misdirected Request","422":"Unprocessable Entity","423":"Locked","424":"Failed Dependency","425":"Too Early","426":"Upgrade Required","428":"Precondition Required","429":"Too Many Requests","431":"Request Header Fields Too Large","451":"Unavailable For Legal Reasons","500":"Internal Server Error","501":"Not Implemented","502":"Bad Gateway","503":"Service Unavailable","504":"Gateway Timeout","505":"HTTP Version Not Supported","506":"Variant Also Negotiates","507":"Insufficient Storage","508":"Loop Detected","509":"Bandwidth Limit Exceeded","510":"Not Extended","511":"Network Authentication Required"};
   const hydratedHttp = new WeakSet();
   const nativeApis = new WeakMap(), nativeForms = new WeakMap(), nativeFields = new WeakMap();
-  const nativeActions = new WeakMap(), nativeSubmits = new WeakMap(), nativeSearches = new WeakMap(), nativeQuickLooks = new WeakMap();
+  const nativeActions = new WeakMap(), nativeSubmits = new WeakMap(), nativeSearches = new WeakMap(), nativeQuickLooks = new WeakMap(), nativeLabels = new WeakMap();
   const inputFields = new Set(["TextField", "PasswordField", "TextArea", "Checkbox", "Dropdown", "DatePicker", "TagPicker", "FilePicker"]);
   let focusEvent = null;
   // Values that fields with storeValue asked to keep, and the draft this run was opened from.
@@ -257,10 +257,24 @@
     }));
     return nativeQuickLooks.get(action);
   }
+  // The generated runtime writes an English title when the extension gives an action none. Name the
+  // action, so that Android can show the title in the language of the launcher.
+  const labelledActions = ["CopyToClipboard", "Paste", "OpenInBrowser", "OpenWith", "ShowInFinder", "Trash", "SubmitForm",
+    "CreateSnippet", "CreateQuicklink", "ToggleQuickLook", "InstallMCPServer"];
+  function nativeLabel(action, react, name) {
+    if (!labelledActions.includes(name) || typeof action !== "function") return action;
+    if (!nativeLabels.has(action)) nativeLabels.set(action, new Proxy(action, {
+      apply(target, receiver, args) {
+        const element = Reflect.apply(target, receiver, args);
+        return args[0]?.title == null ? react.cloneElement(element, {__androidDefaultTitle: name}) : element;
+      }
+    }));
+    return nativeLabels.get(action);
+  }
   function nativeAction(action, react) {
     if (!nativeActions.has(action)) nativeActions.set(action, new Proxy(action, {
       get(target, name, receiver) {
-        const value = Reflect.get(target, name, receiver);
+        const value = nativeLabel(Reflect.get(target, name, receiver), react, name);
         if (name === "ToggleQuickLook" && typeof value === "function") return nativeQuickLook(value, react);
         return name === "SubmitForm" && typeof value === "function" ? nativeSubmit(value, react) : value;
       }
@@ -327,7 +341,8 @@
         if (name === "environment" && value) return nativeEnvironment(value, target);
         if (name === "Action" && typeof value === "function") return nativeAction(value, react);
         if ((name === "List" || name === "Grid") && typeof value === "function") return nativeSearch(value, react);
-        if (name === "SubmitFormAction" && typeof value === "function") return nativeSubmit(value, react);
+        if (name === "SubmitFormAction" && typeof value === "function") return nativeSubmit(nativeLabel(value, react, "SubmitForm"), react);
+        if (typeof name === "string" && name.endsWith("Action")) return nativeLabel(value, react, name.slice(0, -6));
         if (typeof name === "string" && name.startsWith("Form") && inputFields.has(name.slice(4)) && typeof value === "function")
           return nativeField(value, react, name.slice(4));
         if (name !== "Form" || typeof value !== "function") return value;

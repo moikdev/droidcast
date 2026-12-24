@@ -329,4 +329,13 @@
     <string name="extensions_app_source_app_apk_test_source_test_apk">Исходники приложения: %1$s\nAPK приложения: %2$s\nИсходники теста: %3$s\nAPK теста: %4$s\nАрхив исходников: %5$s</string>
     <string name="extensions_no_preview">Нет предпросмотра</string>
     <string name="extensions_file_icons_are_unavailable_on_android">Значки файлов недоступны на Android</string>
+    <string name="extensions_paste_in_active_app">Вставить в активное приложение</string>
+    <string name="extensions_action_open_in_browser">Открыть в браузере</string>
+    <string name="extensions_action_open_with">Открыть с помощью</string>
+    <string name="extensions_show_in_finder">Показать в Finder</string>
+    <string name="extensions_move_to_trash">Переместить в Корзину</string>
+    <string name="extensions_submit_form">Отправить форму</string>
+    <string name="extensions_action_create_snippet">Создать сниппет</string>
+    <string name="extensions_action_create_quicklink">Создать быструю ссылку</string>
+    <string name="extensions_install_mcp_server">Установить сервер MCP</string>
 </resources>

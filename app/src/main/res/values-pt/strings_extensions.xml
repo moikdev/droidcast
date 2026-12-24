@@ -325,4 +325,13 @@
     <string name="extensions_app_source_app_apk_test_source_test_apk">Origem do app: %1$s\nAPK do app: %2$s\nOrigem do teste: %3$s\nAPK do teste: %4$s\nArquivo de origem: %5$s</string>
     <string name="extensions_no_preview">Sem prévia</string>
     <string name="extensions_file_icons_are_unavailable_on_android">Ícones de arquivo não estão disponíveis no Android</string>
+    <string name="extensions_paste_in_active_app">Colar no app ativo</string>
+    <string name="extensions_action_open_in_browser">Abrir no navegador</string>
+    <string name="extensions_action_open_with">Abrir com</string>
+    <string name="extensions_show_in_finder">Mostrar no Finder</string>
+    <string name="extensions_move_to_trash">Mover para o Lixo</string>
+    <string name="extensions_submit_form">Enviar formulário</string>
+    <string name="extensions_action_create_snippet">Criar trecho</string>
+    <string name="extensions_action_create_quicklink">Criar link rápido</string>
+    <string name="extensions_install_mcp_server">Instalar servidor MCP</string>
 </resources>

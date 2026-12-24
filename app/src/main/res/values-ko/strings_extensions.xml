@@ -317,4 +317,13 @@
     <string name="extensions_app_source_app_apk_test_source_test_apk">앱 소스: %1$s\n앱 APK: %2$s\n테스트 소스: %3$s\n테스트 APK: %4$s\n소스 아카이브: %5$s</string>
     <string name="extensions_no_preview">미리보기 없음</string>
     <string name="extensions_file_icons_are_unavailable_on_android">파일 아이콘은 Android에서 사용할 수 없습니다</string>
+    <string name="extensions_paste_in_active_app">활성 앱에 붙여넣기</string>
+    <string name="extensions_action_open_in_browser">웹 브라우저에서 열기</string>
+    <string name="extensions_action_open_with">다음으로 열기</string>
+    <string name="extensions_show_in_finder">Finder에서 보기</string>
+    <string name="extensions_move_to_trash">휴지통으로 이동</string>
+    <string name="extensions_submit_form">양식 제출</string>
+    <string name="extensions_action_create_snippet">스니펫 생성</string>
+    <string name="extensions_action_create_quicklink">빠른 링크 생성</string>
+    <string name="extensions_install_mcp_server">MCP 서버 설치</string>
 </resources>

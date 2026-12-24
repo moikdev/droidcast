@@ -294,7 +294,7 @@ internal fun NativeExtensionGrid(
             }) {
                 Box {
                     val primary = actionScope.primary
-                    dev.tinycast.android.PaletteActionCapsule(primary?.props()?.optString("title", tr(R.string.extensions_run_action)) ?: tr(R.string.extensions_run_action),
+                    dev.tinycast.android.PaletteActionCapsule(primary?.actionTitle(R.string.extensions_run_action) ?: tr(R.string.extensions_run_action),
                         { action(currentActionScope().primary) }, menu::show, "extension-primary", "extension-actions", compact=!wide, enabled=primary != null)
                     ExtensionActionMenu(menu, actionScope, selected?.title ?: tr(R.string.actions), images, ::currentActionScope, dispatch, ::action, returnFocus = focus)
                 }

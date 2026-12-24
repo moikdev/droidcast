@@ -835,7 +835,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         },showActions=primary!=null) {
             if(primary!=null){
                 Box {
-                    dev.tinycast.android.PaletteActionCapsule(primary.props().optString("title",tr(R.string.extensions_run_action)),{
+                    dev.tinycast.android.PaletteActionCapsule(primary.actionTitle(R.string.extensions_run_action),{
                         if (root?.optString("type") == "Form") action(primary, actionScope) else action(liveActionScope().primary)
                     },::showActions, "extension-primary","extension-actions",compact=!dev.tinycast.android.LocalPaletteWide.current,
                         enabled = !formSubmitBlocked(root, primary), actionsEnabled = true)

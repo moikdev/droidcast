@@ -317,4 +317,13 @@
     <string name="extensions_app_source_app_apk_test_source_test_apk">アプリのソース: %1$s\nアプリのAPK: %2$s\nテストのソース: %3$s\nテストのAPK: %4$s\nソースアーカイブ: %5$s</string>
     <string name="extensions_no_preview">プレビューなし</string>
     <string name="extensions_file_icons_are_unavailable_on_android">ファイルのアイコンはAndroidでは使えません</string>
+    <string name="extensions_paste_in_active_app">使用中のアプリにペースト</string>
+    <string name="extensions_action_open_in_browser">ブラウザで開く</string>
+    <string name="extensions_action_open_with">アプリで開く</string>
+    <string name="extensions_show_in_finder">Finderに表示</string>
+    <string name="extensions_move_to_trash">ゴミ箱に入れる</string>
+    <string name="extensions_submit_form">フォームを送信</string>
+    <string name="extensions_action_create_snippet">スニペットを作成</string>
+    <string name="extensions_action_create_quicklink">クイックリンクを作成</string>
+    <string name="extensions_install_mcp_server">MCPサーバをインストール</string>
 </resources>
