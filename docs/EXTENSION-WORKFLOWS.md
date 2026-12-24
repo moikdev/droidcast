@@ -12,53 +12,53 @@ This batch gives every command left in [#95](https://github.com/moikdev/droidcas
 
 ### The twenty commands from #95
 
-| Command | Tablet / phone | With #181 and #198 | What was done, and what happened |
+| Command | Tablet | Phone | What was done, and what had to happen |
 | --- | --- | --- | --- |
-| `uuid-generator/generateV7` | Working | — | Type a count of 3, run, read the clipboard: three distinct UUIDs with version 7, the RFC variant and a time inside the run. |
-| `uuid-generator/generateUlid` | Working | — | Type a count of 3, run, read the clipboard: three distinct, increasing ULIDs with a time inside the run. |
-| `uuid-generator/generateTypeID` | Working | — | Type the prefix “user” and a count of 2, run, read the clipboard: two TypeIDs whose suffix decodes to a UUID v7 made during the run. |
-| `uuid-generator/parseTypeID` | Working | — | Type the example from the TypeID specification, run, read the clipboard: the UUID the specification gives. |
-| `uuid-generator/formatUuid` | Working | — | Type a UUID in capitals without hyphens, run, read the clipboard: the same digits with hyphens. |
-| `uuid-generator/packTypeID` | Working | — | Type the prefix “order” and a UUID, run, read the clipboard: the TypeID computed from the specification. |
-| `json-format/formatSelection` | Working | — | Select Unicode JSON in another app, review it, run, read the clipboard: the exact text indented with tabs; the source is unchanged. |
-| `json-format/formatJsonLines` | Working | — | Paste a Unicode JSON array into the form, choose View Result, copy it: one compact JSON value on each line. |
+| `uuid-generator/generateV7` | Working | Working | Type a count of 3, run, read the clipboard: three distinct UUIDs with version 7, the RFC variant and a time inside the run. |
+| `uuid-generator/generateUlid` | Working | Working | Type a count of 3, run, read the clipboard: three distinct, increasing ULIDs with a time inside the run. |
+| `uuid-generator/generateTypeID` | Working | Working | Type the prefix “user” and a count of 2, run, read the clipboard: two TypeIDs whose suffix decodes to a UUID v7 made during the run. |
+| `uuid-generator/parseTypeID` | Working | Working | Type the example from the TypeID specification, run, read the clipboard: the UUID the specification gives. |
+| `uuid-generator/formatUuid` | Working | Working | Type a UUID in capitals without hyphens, run, read the clipboard: the same digits with hyphens. |
+| `uuid-generator/packTypeID` | Working | Working | Type the prefix “order” and a UUID, run, read the clipboard: the TypeID computed from the specification. |
+| `json-format/formatSelection` | Working | Working | Select Unicode JSON in another app, review it, run, read the clipboard: the exact text indented with tabs; the source is unchanged. |
+| `json-format/formatJsonLines` | Working | Working | Paste a Unicode JSON array into the form, choose View Result, copy it: one compact JSON value on each line. |
 | `json-format/formatToJsonValue` | Working | Working | Paste text with quotes, a backslash, a line break and Japanese, copy it: the exact JSON string. Open the command again: the text is still there. |
-| `lorem-ipsum/paragraphs` | Working | — | Type 3, run, read the clipboard: three paragraphs of 4 to 8 sentences. |
-| `lorem-ipsum/sentences` | Working | — | Type 5, run, read the clipboard: five sentences of 4 to 16 words. |
-| `lorem-ipsum/ai-generate` | Failed | Failed | Type a topic and run. AI is not available to extensions, so the command must say so and leave the clipboard alone. **Result:** “You don't have access to AI.”, and now Droidcast's reason under it. The clipboard is unchanged. |
+| `lorem-ipsum/paragraphs` | Working | Working | Type 3, run, read the clipboard: three paragraphs of 4 to 8 sentences. |
+| `lorem-ipsum/sentences` | Working | Working | Type 5, run, read the clipboard: five sentences of 4 to 16 words. |
+| `lorem-ipsum/ai-generate` | Failed | Failed | Type a topic and run. AI is not available to extensions, so the command must say so and leave the clipboard alone. **Result:** “You don't have access to AI.”, with Droidcast's reason under it. The clipboard is unchanged. |
+| `weather/menubar` | Unsupported | Unsupported | Open the command from search: Droidcast must explain that it cannot run. **Result:** “This command needs a desktop menu bar. It can be installed, but cannot run on Android.” |
 | `translate/translate-form` | Working | Working | Choose Japanese in the preferences, type “hello”, wait for the translation, copy it. |
-| `translate/instant-translate-copy` | Working | — | Select “hello” in another app, review it, run, read the clipboard: the Japanese greeting; the source is unchanged. |
-| `translate/instant-translate-paste` | Partial | — | Select “hello” in another app, review it, run. Android cannot paste into that app, so Droidcast offers a copy; copy and return. **Result:** the translation arrives by Copy, not by the paste the command promises. |
-| `translate/instant-translate-view` | Working | — | Select “hello” in another app, review it, run: the Japanese greeting is shown; the source is unchanged. |
-| `translate/translate` | Working | — | Type “hello” in the search field, wait for the Japanese row, copy it. |
-| `translate/quick-translate-view` | Working | — | Type “hello” in the search field, wait for the Japanese and English rows, copy the first. |
-| `translate/quick-translate` | Partial | Working | Select “hello” in another app, review it, run: the results command opens with the text already filled in; copy the Japanese row. **Result:** both rows show and copy, but the search field stays empty. #181 fills it. |
-| `weather/menubar` | Unsupported | — | Open the command from search: Droidcast must explain that it cannot run. **Result:** “This command needs a desktop menu bar. It can be installed, but cannot run on Android.” |
+| `translate/instant-translate-copy` | Working | Working | Select “hello” in another app, review it, run, read the clipboard: the Japanese greeting; the source is unchanged. |
+| `translate/instant-translate-paste` | Partial | Partial | Select “hello” in another app, review it, run. Android cannot paste into that app, so Droidcast offers a copy; copy and return. **Result:** the translation arrives by Copy, not by the paste the command promises. |
+| `translate/instant-translate-view` | Working | Working | Select “hello” in another app, review it, run: the Japanese greeting is shown; the source is unchanged. |
+| `translate/translate` | Working | Working | Type “hello” in the search field, wait for the Japanese row, copy it. |
+| `translate/quick-translate-view` | Working | Working | Type “hello” in the search field, wait for the Japanese and English rows, copy the first. |
+| `translate/quick-translate` | Working | Working | Select “hello” in another app, review it, run: the results command opens with the text already filled in; copy the Japanese row. |
 
 ### Popular extensions
 
-| Command | Tablet / phone | With #181 and #198 | What was done, and what happened |
+| Command | Tablet | Phone | What was done, and what had to happen |
 | --- | --- | --- | --- |
-| `change-case/convert-kebab-case` | Partial | — | Select “Hello Big World” in another app, review it, run with the default Paste action. Android cannot paste into that app, so Droidcast offers a copy; copy and return. **Result:** `hello-big-world` arrives by Copy, not by paste. |
-| `change-case/change-case` | Working | — | Copy “hello big world”, open the list, find Constant Case, copy it. |
-| `word-count/count` | Working | — | Copy two lines of text, open the form: characters, words, sentences and paragraphs match a hand count. Turn off whitespace: the characters without spaces. |
-| `unix-timestamp/current-timestamp` | Working | — | Run, read the clipboard: the time of the run in seconds. |
-| `unix-timestamp/timestamp-to-date` | Working | — | Type 1700000000, convert: 14 November 2023, 10:13:20 PM UTC. |
-| `unix-timestamp/date-to-timestamp` | Working | — | Type 2026-02-03 04:05:06 into six fields, convert, read the clipboard: the UTC time in seconds. |
-| `password-generator/copy-random-password` | Working | — | Run twice, read the clipboard: two different 16-character passwords with a digit and a special character. |
-| `password-generator/generate-random-password` | Working | — | Type a length of 24, turn off special characters, generate, read the clipboard: 24 letters and digits. |
-| `cron-description/index` | Working | Working | Type “30 4 * * 1”: the description and the next Monday at 4:30; copy the description. Then a wrong expression shows an error. Quick typing was mixed up here; see below. |
-| `diff-checker/check-diff` | Working | Working | Type two three-line texts that differ in the second line, find the difference: one removed and one added line. Quick typing was mixed up here; see below. |
-| `hacker-news/frontpage` | Failed | Working | Open the front page: the listed stories are those of the same public feed; copy the first link. **Result:** “No results”. The command waits for its List dropdown, which this branch does not draw. With #181 the stories match the feed. |
-| `unicode-symbols/index` | Partial | Partial | Search “snowman” in the grid, copy the first symbol: U+2603. Open the command again: it comes first, as a recently used symbol. **Result:** the right symbol is copied and remembered, but every picture says “Image unavailable”. |
-| `todo-list/index` | Working | Working | Type “Buy tea”, create it, stop the app and open the command again: the item is still there; mark it as completed and open the command once more: it is still completed. It stopped while loading before this change. |
+| `change-case/convert-kebab-case` | Partial | Partial | Select “Hello Big World” in another app, review it, run with the default Paste action. Android cannot paste into that app, so Droidcast offers a copy; copy and return. **Result:** `hello-big-world` arrives by Copy, not by paste. |
+| `change-case/change-case` | Working | Working | Copy “hello big world”, open the list, find Constant Case, copy it. |
+| `word-count/count` | Working | Working | Copy two lines of text, open the form: characters, words, sentences and paragraphs match a hand count. Turn off whitespace: the characters without spaces. |
+| `unix-timestamp/current-timestamp` | Working | Working | Run, read the clipboard: the time of the run in seconds. |
+| `unix-timestamp/timestamp-to-date` | Working | Working | Type 1700000000, convert: 14 November 2023, 10:13:20 PM UTC. |
+| `unix-timestamp/date-to-timestamp` | Working | Working | Type 2026-02-03 04:05:06 into six fields, convert, read the clipboard: the UTC time in seconds. |
+| `password-generator/copy-random-password` | Working | Working | Run twice, read the clipboard: two different 16-character passwords with a digit and a special character. |
+| `password-generator/generate-random-password` | Working | Working | Type a length of 24, turn off special characters, generate, read the clipboard: 24 letters and digits. |
+| `cron-description/index` | Working | Working | Type “30 4 * * 1”: the description and the next Monday at 4:30; copy the description. Then a wrong expression shows an error. |
+| `diff-checker/check-diff` | Working | Working | Type two three-line texts that differ in the second line, find the difference: one removed and one added line. |
+| `hacker-news/frontpage` | Working | Working | Open the front page: the listed stories are those of the same public feed; copy the first link. |
+| `unicode-symbols/index` | Working | Working | Search “snowman” in the grid, copy the first symbol: U+2603. Open the command again: it comes first, as a recently used symbol. |
+| `todo-list/index` | Working | Working | Type “Buy tea”, create it, stop the app and open the command again: the item is still there; mark it as completed and open the command once more: it is still completed. |
 | `xkcd/index` | Working | Working | Find comic 2347: its title, text and picture; open the command again: Last Viewed shows the same comic. |
 
 ### How it was run
 
 [`scripts/store_workflows.py`](../scripts/store_workflows.py) works the screen the way a person does. It installs the extension from Raycast Store inside the app, checks that the installed files are the frozen ones, finds the command by search, types, taps, and reads the clipboard by pasting into a separate test app. Selected text comes from that app too, through the review screen and its Run button. Expected values are computed in [`store_workflow_cases.py`](../scripts/store_workflow_cases.py), not taken from the extension: the TypeID specification's own example, a separate port of js-beautify, hand-counted text, or the public feed a list is built from.
 
-The app is commit `bce83bb2ecd6` on Android 16 (API 36, arm64) emulators with WebView 133.0.6943.137: tablet 1920x1200 and phone 1080x2340. The column “With #181 and #198” is a local merge of this branch with those two open pull requests, on tablet, run only where they matter. It is not a published build.
+The app is commit `b4411f6a6e18` on Android 16 (API 36, arm64) emulators with WebView 133.0.6943.137: tablet 1920x1200 and phone 1080x2340.
 
 ```sh
 python3 scripts/extension_bundle_snapshot.py --limit 15 \
@@ -74,8 +74,8 @@ The script needs the debug app and its test app installed. It stops the app and 
 - **Todo List stopped while loading.** Android's WebView hides `SharedArrayBuffer`, which Node always has, and its lock file needs `fs.openSync`. Both now work.
 - **Translate lists about 240 languages with no way to search them.** Option lists longer than ten, in preferences and in forms, now have a search field.
 - **“You don't have access to AI.” reads like a missing subscription.** Under it, Droidcast now says that it does not offer AI to extensions yet.
-- **Quick typing can get mixed up in forms** when an extension answers late. The two rows marked above pass when typed one key at a time. [#198](https://github.com/moikdev/droidcast/pull/198) fixes this, and with it both pass at full speed. `quick_typing_failed_in` in the results names every field that needed slow typing; where only one layout has it, a busy emulator may have dropped the keys instead.
-- **Unicode Symbols shows no pictures**, also with #181. Its SVG text uses `alignment-baseline`, and the SVG check in #181 refuses a whole picture over an attribute it does not know. Without that attribute the same picture passes the check.
+- **Unicode Symbols showed “Image unavailable” for every character.** The SVG check refused a whole picture over `alignment-baseline`. It now ignores that attribute, which only shifts text a little.
+- **Hacker News and Quick Translate needed the List dropdown and controlled search text** from [#181](https://github.com/moikdev/droidcast/pull/181). Before that work reached this branch, Hacker News stayed empty and Quick Translate left the search field blank.
 
 ### Not tested
 

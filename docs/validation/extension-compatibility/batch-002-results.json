@@ -7,34 +7,23 @@
     "tablet": {
       "abi": "arm64-v8a",
       "api": "36",
-      "app_sha256": "c5a833854f1691954c9d29138ecd1207a7208a58afc5e8eddd86867c165686e6",
+      "app_sha256": "8ca1bb9606fb9966f56b04290a3316bed76396e1364e98b60fee167ea8010fd8",
       "density": "240",
       "size": "1920x1200",
-      "test_app_sha256": "74f42b4fa18d607cc95ba135e753faf57742cb11c0e461ded16de82fe70ad615",
+      "test_app_sha256": "88102da49d2f1452cf4e31891e06efc0f7243150ebc665044f4f01665126b023",
       "webview": "133.0.6943.137",
-      "app_build_commit": "bce83bb2ecd6fd9fba57fcdf03cb23a581421315",
+      "app_build_commit": "b4411f6a6e185022817d096414232d530904ed3e",
       "date": "2026-12-24"
     },
     "phone": {
       "abi": "arm64-v8a",
       "api": "36",
-      "app_sha256": "c5a833854f1691954c9d29138ecd1207a7208a58afc5e8eddd86867c165686e6",
+      "app_sha256": "8ca1bb9606fb9966f56b04290a3316bed76396e1364e98b60fee167ea8010fd8",
       "density": "420",
       "size": "1080x2340",
-      "test_app_sha256": "74f42b4fa18d607cc95ba135e753faf57742cb11c0e461ded16de82fe70ad615",
+      "test_app_sha256": "88102da49d2f1452cf4e31891e06efc0f7243150ebc665044f4f01665126b023",
       "webview": "133.0.6943.137",
-      "app_build_commit": "bce83bb2ecd6fd9fba57fcdf03cb23a581421315",
-      "date": "2026-12-24"
-    },
-    "tablet-with-181-and-198": {
-      "abi": "arm64-v8a",
-      "api": "36",
-      "app_sha256": "41e597c175ff6c30cdea94a9588c4f77ebc8d14d9ae78213bf4f17c237bd2f17",
-      "density": "240",
-      "size": "1920x1200",
-      "test_app_sha256": "4f5604da2ca938fed4c512b13ab61ef59366e11eaafc7e862c6a2f217f7e29c1",
-      "webview": "133.0.6943.137",
-      "app_build_commit": "9413a3e4eb517ad7663c6fdbc9f78983b31034bd",
+      "app_build_commit": "b4411f6a6e185022817d096414232d530904ed3e",
       "date": "2026-12-24"
     }
   },
@@ -216,10 +205,6 @@
         "phone": {
           "status": "tested-working-for-listed-workflow",
           "observed": "Copied the JSON string; it was kept after the app was stopped and opened again"
-        },
-        "tablet-with-181-and-198": {
-          "status": "tested-working-for-listed-workflow",
-          "observed": "Copied the JSON string; it was kept after the app was stopped and opened again"
         }
       }
     },
@@ -280,10 +265,26 @@
         "phone": {
           "status": "observed-failed",
           "observed": "You don't have access to AI."
+        }
+      }
+    },
+    {
+      "extension": "weather",
+      "handle": "tonka3000",
+      "command": "menubar",
+      "mode": "menu-bar",
+      "archive_sha256": "afc715bd444bf54d3e6c66a61d0ae55227f9107de62cf7e161736a9eaef69e29",
+      "command_sha256": "c726744da2edf2cee6987ef86f0a4496a1311c7498df700a75f96a33e3bf6907",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Open the command from search: Droidcast must explain that it cannot run",
+      "results": {
+        "tablet": {
+          "status": "platform-unsupported-with-specific-reason",
+          "observed": "This command needs a desktop menu bar. It can be installed, but cannot run on Android."
         },
-        "tablet-with-181-and-198": {
-          "status": "observed-failed",
-          "observed": "You don't have access to AI."
+        "phone": {
+          "status": "platform-unsupported-with-specific-reason",
+          "observed": "This command needs a desktop menu bar. It can be installed, but cannot run on Android."
         }
       }
     },
@@ -299,16 +300,9 @@
       "results": {
         "tablet": {
           "status": "tested-working-for-listed-workflow",
-          "observed": "こんにちは",
-          "quick_typing_failed_in": [
-            "extension-field-text"
-          ]
-        },
-        "phone": {
-          "status": "tested-working-for-listed-workflow",
           "observed": "こんにちは"
         },
-        "tablet-with-181-and-198": {
+        "phone": {
           "status": "tested-working-for-listed-workflow",
           "observed": "こんにちは"
         }
@@ -425,36 +419,12 @@
       "workflow": "Select “hello” in another app, review it, run: the results command opens with the text already filled in; copy the Japanese row",
       "results": {
         "tablet": {
-          "status": "tested-partial",
-          "observed": "こんにちは shown and copied, but the search field shows '' instead of the selected text"
-        },
-        "phone": {
-          "status": "tested-partial",
-          "observed": "こんにちは shown and copied, but the search field shows '' instead of the selected text"
-        },
-        "tablet-with-181-and-198": {
           "status": "tested-working-for-listed-workflow",
           "observed": "こんにちは"
-        }
-      }
-    },
-    {
-      "extension": "weather",
-      "handle": "tonka3000",
-      "command": "menubar",
-      "mode": "menu-bar",
-      "archive_sha256": "afc715bd444bf54d3e6c66a61d0ae55227f9107de62cf7e161736a9eaef69e29",
-      "command_sha256": "c726744da2edf2cee6987ef86f0a4496a1311c7498df700a75f96a33e3bf6907",
-      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
-      "workflow": "Open the command from search: Droidcast must explain that it cannot run",
-      "results": {
-        "tablet": {
-          "status": "platform-unsupported-with-specific-reason",
-          "observed": "This command needs a desktop menu bar. It can be installed, but cannot run on Android."
         },
         "phone": {
-          "status": "platform-unsupported-with-specific-reason",
-          "observed": "This command needs a desktop menu bar. It can be installed, but cannot run on Android."
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
         }
       }
     },
@@ -550,10 +520,7 @@
       "results": {
         "tablet": {
           "status": "tested-working-for-listed-workflow",
-          "observed": "Nov 14, 2023, 10:13:20 PM UTC (3y ago)",
-          "quick_typing_failed_in": [
-            "extension-field-timestamp"
-          ]
+          "observed": "Nov 14, 2023, 10:13:20 PM UTC (3y ago)"
         },
         "phone": {
           "status": "tested-working-for-listed-workflow",
@@ -577,10 +544,7 @@
         },
         "phone": {
           "status": "tested-working-for-listed-workflow",
-          "observed": "1770091506",
-          "quick_typing_failed_in": [
-            "extension-field-year"
-          ]
+          "observed": "1770091506"
         }
       }
     },
@@ -636,19 +600,9 @@
       "results": {
         "tablet": {
           "status": "tested-working-for-listed-workflow",
-          "observed": "At 04:30 AM, only on Monday; next run 2026-12-28 4:30; an invalid expression says so",
-          "quick_typing_failed_in": [
-            "extension-field-cron"
-          ]
+          "observed": "At 04:30 AM, only on Monday; next run 2026-12-28 4:30; an invalid expression says so"
         },
         "phone": {
-          "status": "tested-working-for-listed-workflow",
-          "observed": "At 04:30 AM, only on Monday; next run 2026-12-28 4:30; an invalid expression says so",
-          "quick_typing_failed_in": [
-            "extension-field-cron"
-          ]
-        },
-        "tablet-with-181-and-198": {
           "status": "tested-working-for-listed-workflow",
           "observed": "At 04:30 AM, only on Monday; next run 2026-12-28 4:30; an invalid expression says so"
         }
@@ -666,21 +620,9 @@
       "results": {
         "tablet": {
           "status": "tested-working-for-listed-workflow",
-          "observed": "One removed and one added line",
-          "quick_typing_failed_in": [
-            "extension-field-changed",
-            "extension-field-original"
-          ]
+          "observed": "One removed and one added line"
         },
         "phone": {
-          "status": "tested-working-for-listed-workflow",
-          "observed": "One removed and one added line",
-          "quick_typing_failed_in": [
-            "extension-field-changed",
-            "extension-field-original"
-          ]
-        },
-        "tablet-with-181-and-198": {
           "status": "tested-working-for-listed-workflow",
           "observed": "One removed and one added line"
         }
@@ -697,16 +639,12 @@
       "workflow": "Open the front page: the listed stories are those of the same public feed; copy the first link",
       "results": {
         "tablet": {
-          "status": "observed-failed",
-          "observed": "Search extension… / No results / Hacker News"
-        },
-        "phone": {
-          "status": "observed-failed",
-          "observed": "Search extension… / No results / Hacker News"
-        },
-        "tablet-with-181-and-198": {
           "status": "tested-working-for-listed-workflow",
           "observed": "5 visible stories match the feed"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "3 visible stories match the feed"
         }
       }
     },
@@ -721,16 +659,12 @@
       "workflow": "Search “snowman” in the grid, copy the first symbol: U+2603. Open the command again: it comes first, as a recently used symbol",
       "results": {
         "tablet": {
-          "status": "tested-partial",
-          "observed": "Copied U+2603; listed first after the app was opened again, but every symbol says “Image unavailable”"
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied U+2603; listed first after the app was opened again"
         },
         "phone": {
-          "status": "tested-partial",
-          "observed": "Copied U+2603; listed first after the app was opened again, but every symbol says “Image unavailable”"
-        },
-        "tablet-with-181-and-198": {
-          "status": "tested-partial",
-          "observed": "Copied U+2603; listed first after the app was opened again, but every symbol says “Image unavailable”"
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied U+2603; listed first after the app was opened again"
         }
       }
     },
@@ -751,10 +685,6 @@
         "phone": {
           "status": "tested-working-for-listed-workflow",
           "observed": "The item and its completion were kept each time the app was stopped"
-        },
-        "tablet-with-181-and-198": {
-          "status": "tested-working-for-listed-workflow",
-          "observed": "The item and its completion were kept each time the app was stopped"
         }
       }
     },
@@ -773,10 +703,6 @@
           "observed": "Dependency, kept as Last Viewed after the app was stopped"
         },
         "phone": {
-          "status": "tested-working-for-listed-workflow",
-          "observed": "Dependency, kept as Last Viewed after the app was stopped"
-        },
-        "tablet-with-181-and-198": {
           "status": "tested-working-for-listed-workflow",
           "observed": "Dependency, kept as Last Viewed after the app was stopped"
         }
