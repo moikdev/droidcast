@@ -107,7 +107,7 @@ class NoteActivity : ComponentActivity() {
     private val documents = NoteDocuments(this) { store }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        Appearance.follow(this, R.style.SettingsTheme, R.style.SettingsTheme_Light)
         setContent { NoteWindow(store, { documents.run(it) }, ::finish) }
     }
 }
@@ -134,9 +134,7 @@ private fun NoteWindow(store: PaletteStore, run: (Command) -> Unit, close: () ->
     val opening = openings.show(draft)
     val screen = remember(draft) { NoteScreen(store, draft, leaves = false) { openings.saved = it; drafts.showInWindow(it) } }
     var switching by remember { mutableStateOf(false) }
-    MaterialTheme(colorScheme = darkColorScheme(primary = PaletteTheme.ink, onPrimary = PaletteTheme.background,
-        surface = PaletteTheme.surface, background = PaletteTheme.background, onSurface = PaletteTheme.ink,
-        onBackground = PaletteTheme.ink, outline = PaletteTheme.border, secondary = PaletteTheme.secondary, surfaceContainer = PaletteTheme.surface)) {
+    MaterialTheme(colorScheme = PaletteTheme.materialColors()) {
         CompositionLocalProvider(LocalContentColor provides PaletteTheme.ink) {
             PaletteMenuHost(store, feedback = true) {
                 BackHandler(onBack = close)

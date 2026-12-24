@@ -413,13 +413,13 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
     val opening = menus.activation
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.matchParentSize().then(if(sheet) Modifier.background(androidx.compose.ui.graphics.Color.Black.copy(alpha=.5f)) else Modifier)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menus.dismiss() })
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { menus.dismiss() }.semantics { role = Role.Button; contentDescription = "Close menu" })
         Layout(modifier = Modifier.fillMaxSize(), content = {
             Surface(color = PaletteTheme.surface, shape = if(sheet) RoundedCornerShape(20.dp,20.dp,PaletteTheme.radius,PaletteTheme.radius) else RoundedCornerShape(12.dp),
                 border = BorderStroke(1.dp, PaletteTheme.border),
                 shadowElevation = 12.dp, modifier = (if(request.searchable) Modifier else Modifier.focusRequester(focus).focusable())
                     .pointerInput(Unit) { detectTapGestures {} }
-                    .semantics { testTagsAsResourceId = true }.testTag("inline-menu")) {
+                    .semantics { testTagsAsResourceId = true; paneTitle = heading ?: "Menu" }.testTag("inline-menu")) {
                 Column(Modifier.fillMaxWidth().padding(padding)) {
                     if(sheet && roomy) {
                         Box(Modifier.fillMaxWidth().height(16.dp),contentAlignment=Alignment.Center) {
@@ -444,7 +444,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                             Row(Modifier.fillMaxWidth().heightIn(min=if(sheet) 52.dp else 48.dp).background(if (choice.id == menus.selectedId) PaletteTheme.selection else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(8.dp))
                                 .focusProperties { canFocus = false }.clickable(enabled = choice.enabled,role=Role.Button) { menus.choose(request, opening, choice) }
                                 .semantics { selected = choice.id == menus.selectedId; contentDescription=choice.label+
-                                    if(choice.shortcut.isEmpty())"" else ". Shortcut ${choice.shortcut.joinToString(" ")}"; if (!choice.enabled) disabled() }
+                                    if(choice.shortcut.isEmpty())"" else ". Shortcut ${choice.shortcut.joinToString(" ") { if(it=="↵") "Enter" else it }}"; if (choice.checked) stateDescription = "Checked"; if (!choice.enabled) disabled() }
                                 .testTag(choice.tag).padding(horizontal = 10.dp,vertical=8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 choice.icon?.let { Glyph(it,PaletteTheme.secondary,if(sheet) 20 else 17); Spacer(Modifier.width(if(sheet) 14.dp else 10.dp)) }
                                 Text(choice.label, fontSize = if(sheet) 16.sp else 13.sp, lineHeight=if(sheet) 22.sp else 18.sp, maxLines = choice.labelLines.coerceAtLeast(1), overflow = TextOverflow.Ellipsis, color = if (choice.enabled) PaletteTheme.ink else PaletteTheme.tertiary, modifier = Modifier.weight(1f))

@@ -72,7 +72,7 @@ private fun Choices(cancel: () -> Unit, label: String, tag: String, destructive:
     FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
         TextButton(cancel, Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
         Button(confirm, Modifier.heightIn(min = 48.dp).testTag(tag),
-            colors = if (destructive) ButtonDefaults.buttonColors(containerColor = Color(0xFFEBABAA)) else ButtonDefaults.buttonColors()) { Text(label) }
+            colors = if (destructive) ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive) else ButtonDefaults.buttonColors()) { Text(label) }
     }
 }
 
