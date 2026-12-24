@@ -8,6 +8,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,8 +35,8 @@ private fun RuleSwitch(title: String, detail: String, checked: Boolean, enabled:
 internal fun FileRulesSection(model: FolderSearch) {
     val rules = model.rules
     val ready = !model.loading && !model.changing
-    var open by remember { mutableStateOf(false) }
-    var draft by remember { mutableStateOf("") }
+    var open by rememberSaveable { mutableStateOf(false) }
+    var draft by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     RuleSwitch("Search inside text files", "Reads the first ${FileTextIndex.MAX_FILE_BYTES / 1024} KB of each text file on this device and keeps a private copy to search. Turning this off deletes the copy.",
         model.searchText, ready && model.enabled, "folder-text", model::changeSearchText)

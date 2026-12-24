@@ -19,11 +19,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -76,7 +78,7 @@ internal fun Choices(cancel: () -> Unit, label: String, tag: String, destructive
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -> Unit, show: (String) -> Unit) {
     val history = store.calculatorHistory
@@ -130,7 +132,9 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
     // Closing the keyboard makes room and must not undo the reader's own scrolling.
     LaunchedEffect(height) { if (viewport.viewportMeasured(height, visible())) reveal() }
 
-    PaletteFrame(::back, Modifier.onPreviewKeyEvent { key ->
+    PaletteFrame(::back, Modifier.onPreInterceptKeyBeforeSoftKeyboard {
+        input.takesEscapeFromKeyboard(it.nativeKeyEvent, view).also { taken -> if (taken) { menus.claimPress(it.nativeKeyEvent); back() } }
+    }.onPreviewKeyEvent { key ->
         val event = key.nativeKeyEvent
         val control = (event.isCtrlPressed xor event.isMetaPressed) && !event.isAltPressed
         val ctrl = control && !event.isShiftPressed
@@ -144,7 +148,7 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
             ctrl && event.keyCode == KeyEvent.KEYCODE_L -> { focus.requestFocus(); true }
             ctrl && event.keyCode == KeyEvent.KEYCODE_K -> once { menu = true }
             ctrl && event.keyCode == KeyEvent.KEYCODE_D -> once(::pin)
-            !searching || input.composition != null -> false
+            !searching || input.isConverting(view) -> false
             plain && event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> { history.selected = (history.selected + 1).coerceIn(0, history.results.lastIndex.coerceAtLeast(0)); true }
             plain && event.keyCode == KeyEvent.KEYCODE_DPAD_UP -> { history.selected = (history.selected - 1).coerceAtLeast(0); true }
             event.keyCode in setOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DPAD_CENTER) -> when {
