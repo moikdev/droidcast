@@ -52,7 +52,7 @@ As in Tinycast, a tap in the line that has the cursor moves the cursor, so a lin
 - Enter goes to the next match and Shift+Enter to the previous one. After the last match it starts again at the first.
 - Upper and lower case are the same. Accents are not: "creme" does not find "crème".
 - The arrows button in the bar shows **Replace with**. **Replace** changes the current match and goes to the next one. **Replace all** is one step for Undo. While this row is open, the formatting bar is hidden.
-- Escape or Back closes the bar first, and then the note. The last match stays selected.
+- Escape or Back closes the bar first, and then the note. The last match stays selected. With the keyboard open, the first Back hides the keyboard. On Android 8 it then takes one Back more, here and in the note itself, because Android 8 reports a hidden keyboard as still shown.
 - The bar is for writing. From Preview, Ctrl+F goes back to the text.
 
 Tinycast shows the find bar of macOS, which also has Replace.
@@ -103,6 +103,8 @@ Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, t
 
 Typing in a note of the largest size took 18 to 52 ms of main-thread work for each key in the middle of the text, and 5 to 20 ms at its end. A note of 1,000 characters took 7 to 17 ms. Notes over 16,384 characters took 85 ms before. These are debug builds on a shared, busy tablet emulator, so they show the size of the difference and not the speed of a real device. Only the lines on and near the screen are styled.
 
+In a note of the largest size, with the find bar open and thousands of matches, a key took about 52 ms of main-thread work, a new search about 34 ms, the next match about 15 ms and Replace all about 140 ms. The text itself is searched in the background.
+
 A line over 4,096 characters is not styled, because Android measures the whole line again for each style.
 
 A file that matches an existing note's name and text is skipped. A different note with the same name gets a number. Files that cannot be imported are listed with the reason, and the others are still added. A note saved before these limits can be shortened but not extended past them.
@@ -119,7 +121,27 @@ Compared with Tinycast's notes on macOS:
 
 ## Verified on Android
 
-Real captures of the debug build at `ba88e462`. The tablet is an API 36 emulator, the phone is the same emulator at 1080×2340 and 420 dpi, and Android 8 is an API 26 phone emulator, captured with the earlier build `b11fa857`. "Weekend trip" was imported through the system file picker and "Shopping" was typed, not seeded.
+Find, replace, Switch note and Recently deleted notes are real captures of the debug build at `60703922`. The tablet is an API 36 emulator, and the phone is the same emulator at 1080×2340 and 420 dpi. Android 8 is an API 26 phone emulator. The notes were typed in the app, not seeded.
+
+| Find | Replace | After Replace all |
+| --- | --- | --- |
+| ![Find bar with marked matches](screenshots/notes-find-restore/tablet-find.png) | ![Replace row](screenshots/notes-find-restore/tablet-replace.png) | ![Three replaced](screenshots/notes-find-restore/tablet-replaced.png) |
+
+| Note window | Switch note finds a word in the text | Light |
+| --- | --- | --- |
+| ![Find in the note window](screenshots/notes-find-restore/tablet-window.png) | ![Switch note](screenshots/notes-find-restore/tablet-switch.png) | ![Find bar in light mode](screenshots/notes-find-restore/light-find.png) |
+
+| Phone, find | Phone, replace | Phone, 200% font | Replace, 200% font | Deleted notes, 200% font | Android 8 |
+| --- | --- | --- | --- | --- | --- |
+| ![Find on a phone](screenshots/notes-find-restore/phone-find.png) | ![Replace on a phone](screenshots/notes-find-restore/phone-replace.png) | ![Find in large text](screenshots/notes-find-restore/phone-200-find.png) | ![Replace in large text](screenshots/notes-find-restore/phone-200-replace.png) | ![Deleted notes in large text](screenshots/notes-find-restore/phone-200-deleted.png) | ![Find on Android 8](screenshots/notes-find-restore/api26-find.png) |
+
+| Delete | Recently deleted notes | Actions | Erase now |
+| --- | --- | --- | --- |
+| ![Delete question](screenshots/notes-find-restore/tablet-delete.png) | ![Deleted notes](screenshots/notes-find-restore/tablet-deleted.png) | ![Actions for a deleted note](screenshots/notes-find-restore/tablet-actions.png) | ![Erase question](screenshots/notes-find-restore/tablet-erase.png) |
+
+A note saved by the build before this one opened unchanged after the update.
+
+The writing captures are of the debug build at `ba88e462`. The tablet is an API 36 emulator, the phone is the same emulator at 1080×2340 and 420 dpi, and Android 8 is an API 26 phone emulator, captured with the earlier build `b11fa857`. "Weekend trip" was imported through the system file picker and "Shopping" was typed, not seeded.
 
 | Tablet | A list typed with Enter and Tab | The same note after a forced stop |
 | --- | --- | --- |

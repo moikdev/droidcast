@@ -98,8 +98,8 @@ class NoteFindDeviceTest {
         // The bar remembers what was looked for, and does not move before someone asks.
         field().let { ui { it.setSelection(0) } }; click("note-menu"); click("note-find-open"); focused("note-find-query"); counts("No matches")
         find("needle"); counts("1 of 4")
-        // The first press can belong to the keyboard.
-        repeat(2) { if (exists("note-find")) { device.pressBack(); SystemClock.sleep(600); compose.waitForIdle() } }
+        // The first press can belong to the keyboard. Android 8 reports a hidden keyboard as shown and spends a second one.
+        repeat(if (android.os.Build.VERSION.SDK_INT < 30) 3 else 2) { if (exists("note-find")) { device.pressBack(); SystemClock.sleep(600); compose.waitForIdle() } }
         assertFalse(exists("note-find")); assertEquals("note", store.dialog)
         key(KeyEvent.KEYCODE_ESCAPE); assertNull(store.dialog); assertEquals(body, store.notes.first().body)
     }
