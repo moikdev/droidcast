@@ -345,7 +345,9 @@ class AiLibraryDeviceTest {
         assertEquals("high", sent().get("reasoning_effort")); shows("ai-chat-settings", "gpt-5.6, high effort")
         run("ai-setup"); field("ai-model").performTextReplacement("gpt-4o")
         compose.onNodeWithTag("ai-effort-high").assertDoesNotExist()
-        tap("ai-save"); compose.onNodeWithTag("ai-new").performClick()
+        tap("ai-save")
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-new").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("ai-new").performClick()
         answer("Plain"); send("Go"); shows("ai-answer", "Plain")
         assertFalse(sent().has("reasoning_effort"))
     }
