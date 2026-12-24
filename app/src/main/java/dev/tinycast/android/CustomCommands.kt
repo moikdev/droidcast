@@ -95,11 +95,13 @@ internal data class CustomSpec(
             TemplateEngine.expand(template, context(uri), values).also { results += it }.text
         val filled = try {
             copy(data = fill(data, uri = true), text = fill(text), extras = extras.map { it.copy(value = fill(it.value)) })
-        } catch (_: TemplateEngine.TooLarge) { return CustomExpansion(this, emptyList(), emptySet(), false, TOO_LONG) }
+        } catch (error: TemplateEngine.TooLarge) { return failed(if (error is TemplateEngine.TooManyFields) TOO_MANY_FIELDS else TOO_LONG) }
         val arguments = results.flatMap { it.arguments }.groupBy { it.name }.map { (name, uses) ->
             TemplateEngine.Argument(name, uses.firstOrNull { it.options.isNotEmpty() }?.options.orEmpty(),
                 uses.firstNotNullOfOrNull { it.default }, uses.any { it.required })
         }
+        // The engine's own limits cover one template, and a command can have 21.
+        if (arguments.size > TemplateEngine.MAX_ARGUMENTS || arguments.sumOf { it.options.size } > TemplateEngine.MAX_CHOICES) return failed(TOO_MANY_FIELDS)
         val missing = results.flatMap { it.missing }.toSet()
         val problem = when {
             missing.isNotEmpty() -> null
@@ -108,6 +110,8 @@ internal data class CustomSpec(
         }
         return CustomExpansion(filled, arguments, missing, results.any { it.readsSelection }, problem)
     }
+
+    private fun failed(problem: String) = CustomExpansion(this, emptyList(), emptySet(), false, problem)
 
     fun details(appName: (String) -> String = { it }): List<Pair<String, String>> = buildList {
         add("Does" to action.label)
@@ -138,6 +142,7 @@ internal data class CustomSpec(
         // Android rejects an intent near 1 MB; this leaves room for two-byte text and overhead.
         private const val MAX_SENT = 100_000
         private const val TOO_LONG = "This is too much text to send. Shorten it to $MAX_SENT characters."
+        private const val TOO_MANY_FIELDS = "This asks for too many values. Use up to ${TemplateEngine.MAX_ARGUMENTS} arguments and ${TemplateEngine.MAX_CHOICES} choices."
         private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*")
         private val CLASS = Regex("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*")
         private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
@@ -171,6 +176,21 @@ internal class CustomExpansion(val spec: CustomSpec, val arguments: List<Templat
     val ready get() = missing.isEmpty() && problem == null
 }
 
+/** Spells out characters that hide or reorder text, so a review reads the way the command is stored. */
+internal fun spellHidden(text: String, lines: Boolean = false): String = buildString {
+    text.codePoints().forEach { c ->
+        val hidden = when (Character.getType(c).toByte()) {
+            // Persian, Indic scripts and emoji need the two joiners.
+            Character.CONTROL, Character.FORMAT, Character.SURROGATE, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR ->
+                c != 0x200C && c != 0x200D && !(lines && (c == '\n'.code || c == '\t'.code))
+            // Letters and marks that draw nothing.
+            else -> c in BLANK || c in 0xE0100..0xE01EF
+        }
+        if (hidden) append("[U+%04X]".format(Locale.ROOT, c)) else appendCodePoint(c)
+    }
+}
+private val BLANK = setOf(0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180C, 0x180D, 0x180F, 0x2800, 0x3164, 0xFFA0)
+
 internal fun SavedItem.customSpec(): CustomSpec? = runCatching { CustomSpec.decode(JSONObject(body)) }.getOrNull()
 
 /** One use of a command. Everything it reads is captured when it opens, so what is shown is what is sent. */
@@ -195,6 +215,8 @@ internal class CustomSession(val item: SavedItem, spec: CustomSpec, private val 
 
     init { arguments.filter { it.required && it.options.isNotEmpty() }.forEach { values[it.name] = it.default ?: it.options.first() } }
     fun set(name: String, value: String) { failure = null; if (value.isEmpty()) values.remove(name) else values[name] = value }
+    /** A choice may be empty text, which is a value here and not a cleared field. */
+    fun choose(name: String, option: String) { failure = null; values[name] = option }
 }
 
 internal class ExtraDraft(extra: CustomExtra = CustomExtra("", ExtraType.TEXT, "")) {
