@@ -243,8 +243,7 @@ class Screen:
         self.combo('CTRL_LEFT', 'L')
         self.type('Raycast Store')
         self.tap(self.result('Raycast Store', 'Find, install & manage extensions'))
-        self.tap('store-search')
-        self.type(extension['title'])
+        self.enter('store-search', extension['title'])
         # The previous list stays until the answer arrives. Scrolling that one would pass the match.
         try:
             self.wait('install-' + extension['store_name'], 30)
