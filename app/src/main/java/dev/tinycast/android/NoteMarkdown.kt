@@ -39,6 +39,9 @@ internal object NoteMarkdown {
     // Text layout happens on the main thread, so no single row may hold a whole long note.
     private const val ROW_LINES = 40
     private const val ROW_CHARS = 4000
+    // Each link is its own touch target and each table cell its own text, which cost far more than characters.
+    private const val ROW_LINKS = 40
+    private const val MAX_COLUMNS = 40
     private val taskMarker = Regex("""^\[([ xX])](?:\s+|$)""")
     private val bareUrl = Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE)
 
@@ -126,19 +129,20 @@ internal object NoteMarkdown {
 
         private fun words(lines: List<List<MarkdownInline>>, frames: String, level: Int = 0) {
             var first = true
-            var lineCount = 0; var chars = 0
+            var lineCount = 0; var chars = 0; var links = 0
             var row = ArrayList<MarkdownInline>()
             fun flush() {
                 if (row.isEmpty() && !first) return
                 add(NoteBlock.Words(row, level), frames, first)
-                first = false; row = ArrayList(); lineCount = 0; chars = 0
+                first = false; row = ArrayList(); lineCount = 0; chars = 0; links = 0
             }
             for (line in lines) {
                 if (lineCount == ROW_LINES) flush()
                 if (lineCount > 0) row += plain("\n")
                 for (part in line.flatMap(::pieces)) {
-                    if (chars > 0 && chars + part.value.length > ROW_CHARS) flush()
+                    if (chars > 0 && chars + part.value.length > ROW_CHARS || part.link != null && links == ROW_LINKS) flush()
                     row += part; chars += part.value.length
+                    if (part.link != null) links++
                 }
                 lineCount++
             }
@@ -159,13 +163,13 @@ internal object NoteMarkdown {
             }
             flush()
         }
-        /** A cell cannot continue in another row, so a very long one is cut. */
+        /** A cell cannot continue in another row, so a very long one is cut and only its first links can be tapped. */
         private fun cell(content: List<MarkdownInline>): List<MarkdownInline> {
-            val shown = ArrayList<MarkdownInline>(); var chars = 0
+            val shown = ArrayList<MarkdownInline>(); var chars = 0; var links = 0
             for (part in content.flatMap(::pieces)) {
                 chars += part.value.length
                 if (chars > ROW_CHARS) return shown + plain("…")
-                shown += part
+                shown += if (part.link != null && ++links > ROW_LINKS) part.copy(link = null) else part
             }
             return shown
         }
@@ -181,6 +185,7 @@ internal object NoteMarkdown {
                 }
             } }
             val columns = lines.maxOf { it.second.size }.coerceAtLeast(1)
+            if (columns > MAX_COLUMNS) return code(node.sourceSpans.joinToString("\n") { source.substring(it.inputIndex, it.inputIndex + it.length) }, "", frames)
             tables++
             lines.forEachIndexed { index, (header, cells) -> add(NoteBlock.Cells(cells, columns, tables, header), frames, index == 0) }
         }

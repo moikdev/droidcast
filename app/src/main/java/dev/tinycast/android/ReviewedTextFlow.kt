@@ -53,6 +53,7 @@ internal fun PaletteStore.receiveTextReview(origin: TextInputOrigin, decode: () 
     textAction?.stop(); textAction = null
     extensionReturnTo = null; extensionSetupFromRun = false
     discardEditorDraft(); editing = null; actionCommand = null; message = null; snippetSession = null
+    closeClipImage()
     val flow = TextReviewFlow(origin)
     textReview = flow
     try {
@@ -79,7 +80,7 @@ internal fun PaletteStore.clearTextReview() {
 }
 
 internal fun PaletteStore.expireTextReview(origin: TextInputOrigin = textReview?.origin ?: TextInputOrigin.SELECTION) {
-    clearTextReview()
+    clearTextReview(); closeClipImage()
     textReview = TextReviewFlow(origin).apply { problem = TextInputProblem.EXPIRED.message }
     dialog = "text-input"; focusEpoch++
 }
