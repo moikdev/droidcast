@@ -260,7 +260,9 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
         Row(box, verticalAlignment = Alignment.CenterVertically) {
             Text(value.text.ifEmpty { label }, color = if (value.text.isEmpty()) PaletteTheme.secondary else PaletteTheme.ink, fontSize = 14.sp, lineHeight = 20.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).clearAndSetSemantics { })
-            Text("▾", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 4.dp).clearAndSetSemantics { })
+            // Its font has taller lines, which would make a choice taller than a typed field at large text sizes.
+            Text("▾", color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp).height(20.dp)
+                .wrapContentHeight(unbounded = true).clearAndSetSemantics { })
         }
         // Before Android 9 a closing menu gives focus to the first field on screen, so ask for this one again.
         PaletteChoiceMenu(state.choosing == field.name, { state.choosing = null; state.wanted = field.name }, (listOfNotNull(field.default) + field.options).distinct().map { option ->

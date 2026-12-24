@@ -92,6 +92,26 @@ Quicklinks are included in [backups](BACKUP.md). The format is unchanged and old
 
 ## Verified on Android
 
+### Apps, files and argument fields
+
+Real captures from the API 36 tablet emulators, debug build of `b02dad75`. Phone captures use the same emulators at 1080×2340 and 420 dpi. The quicklinks were made in the editor. "Old reader" names an app that was never installed, to show a missing app.
+
+| Fields in the search row | Choose an app | Missing app |
+| --- | --- | --- |
+| ![Two fields beside the search](screenshots/quicklink-targets/tablet-filled.png) | ![List of apps](screenshots/quicklink-targets/tablet-open-with.png) | ![Missing app message](screenshots/quicklink-targets/tablet-missing-app.png) |
+
+| A file as the target | The file was deleted | Typed text |
+| --- | --- | --- |
+| ![Chosen file in the editor](screenshots/quicklink-targets/tablet-file.png) | ![Droidcast asks for the file again](screenshots/quicklink-targets/tablet-file-lost.png) | ![Quicklinks under the results](screenshots/quicklink-targets/tablet-typed-text.png) |
+
+| Phone fields | Phone fields, 200% text | Missing app, 200% text |
+| --- | --- | --- |
+| ![Fields under the search](screenshots/quicklink-targets/phone-fields.png) | ![Fields at 200%](screenshots/quicklink-targets/phone200-fields.png) | ![Missing app at 200%](screenshots/quicklink-targets/phone200-missing-app.png) |
+
+### Placeholders and links
+
+These are older captures, from before the fields moved beside the search. Quicklinks with `{selection}` and short screens still use the fill-in screen shown here.
+
 Real captures from `Tinycast_Tablet_API_36_C` (API 36), debug build of `86a1f939`. Phone captures use the same emulator at 1080×2340 and 420 dpi.
 
 | Insert a placeholder | Refused when saving | No app for the link |
