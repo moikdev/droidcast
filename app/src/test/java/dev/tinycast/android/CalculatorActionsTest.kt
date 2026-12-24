@@ -19,6 +19,13 @@ class CalculatorActionsTest {
             assertEquals("36", snapshot(query).answer)
         }
     }
+    @Test fun aScreenReaderHearsResultOnce() {
+        fun spoken(query: String) = Calculator.evaluateSearch(query)!!.let { spokenCalculation(Command("result", it.result, it.expression, Kind.CALC, "calculator", badges=it.badges)) }
+        assertEquals("20% of 450. Result 90", spoken("20% of 450"))
+        assertEquals("= 5 km, Kilometers. Result 5 km", spoken("= 5 km"))
+        assertEquals("10 km to mi, Kilometers. Result 6.213711922 mi, Miles", spoken("10 km to mi"))
+        assertEquals("17 rounded to nearest 5. Result 15, Rounded", spoken("17 rounded to nearest 5"))
+    }
     @Test fun functionsAndUnitsRetainTheirExpressionAndAnswer() {
         assertEquals("sqrt(81)+log(1000) = 12", snapshot("= sqrt(81)+log(1000)").calculation)
         assertEquals("1 m to in = 39.37007874 in", snapshot("1 m to in").calculation)

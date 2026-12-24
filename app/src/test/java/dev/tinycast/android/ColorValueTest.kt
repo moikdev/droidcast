@@ -25,6 +25,7 @@ class ColorValueTest {
         assertColor("hsl(-120, 100%, 50%)", 0.0, 0.0, 1.0)
         assertColor("oklch(62.7955% 0.257683 29.2338)", 1.0, 0.0, 0.0)
         assertColor("oklch(0.627955 64.42% 29.2338deg / 0.5)", 1.0, 0.0, 0.0, .5)
+        assertColor("oklch(50% -0.1 20)", 99 / 255.0, 99 / 255.0, 99 / 255.0)
         assertColor("rgb(999, -5, 0)", 1.0, 0.0, 0.0)
         assertColor("rgb(255,\n87,\n51)", 1.0, 87 / 255.0, 51 / 255.0)
     }
