@@ -32,6 +32,7 @@ The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown
 | `files` | Excluded: recent/indexed-document URIs, folder scopes/indexes and grants are device-specific |
 | Saved images and their pins, aliases, ranking and shortcuts | Excluded: they do not fit the 5 MiB limit. Merge and Replace keep the images on the device. See [Saved clips](CLIPBOARD.md#backup) |
 | Extension preferences, credentials, code and storage | Separate store, never read by backup |
+| [Settings file](SETTINGS-FILE.md) switch, chosen file and earlier settings | Separate private storage, never read or turned on by backup |
 | Accessibility consent and other Android permissions | Android-owned state, never read or written by import |
 
 This is an Android-native format. The same preview also reads Tinycast `.tinycast` and Raycast 2 `.rayconfig` files, with the limits listed in [Import from Tinycast or Raycast](FOREIGN-IMPORT.md). Droidcast writes only its own format. A JSON backup is not encrypted. It contains no filesystem archive entries to extract and cannot grant file access or enable a service.

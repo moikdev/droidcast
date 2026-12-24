@@ -32,7 +32,7 @@ private object RecentDocumentWorkers {
 /** getType has no provider cancellation API; abandoned calls still occupy bounded workers. */
 internal class DocumentProviderQueries(private val resolver: ContentResolver, private val timeoutMillis: Long = 3_000) : RecentDocumentReader {
     private data class Value<T>(val value: T)
-    private suspend fun <T> query(operation: (CancellationSignal) -> T): T {
+    internal suspend fun <T> query(operation: (CancellationSignal) -> T): T {
         val result = withTimeoutOrNull(timeoutMillis) {
             suspendCancellableCoroutine<Value<T>> { continuation ->
                 val signal = CancellationSignal()
