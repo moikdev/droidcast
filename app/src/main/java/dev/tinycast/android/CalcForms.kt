@@ -39,7 +39,7 @@ internal object CalcForms {
     fun evaluate(input: String, clock: CalcClock?, explicit: Boolean): Calculation? {
         val source = input.trim()
         if (source.length > 256) return null
-        val typed = source.removePrefix("=").replace('’', '\'').trim().split(spaces).joinToString(" ").removeSuffix("?").trimEnd()
+        val typed = source.removePrefix("=").replace('’', '\'').trim().split(spaces).joinToString(" ").trimEnd('?', ' ')
         val asked = typed.replace(question, "")
         if (asked.isEmpty()) return null
         // A lone word is a search, even when it names a moment.
