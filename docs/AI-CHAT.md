@@ -24,7 +24,7 @@ Run **Set up AI**, or open Settings → AI.
 
 Nothing is sent until you press **Send**, run a text action, or ask for the model list.
 
-- Chat sends your message and earlier turns of the same chat, up to about 100,000 bytes, dropping the oldest first. Partial and failed replies are never sent back. Droidcast adds no hidden instructions to a chat.
+- Chat sends your message and earlier turns of the same chat, up to about 100,000 bytes, dropping the oldest first. Partial and failed replies are never sent back. Droidcast adds no hidden instructions to a chat. Your own [custom instructions, preset and attached files](AI-PRESETS.md) are sent when you use them.
 - A text action sends the text and a short instruction for that action.
 - Requests go straight to the address you set. Redirects are not followed.
 
@@ -67,13 +67,13 @@ Pictures in a reply are shown as text. Loading one would contact an address chos
 
 ## Backups
 
-Chats, provider settings and keys are not in Droidcast backups. Tinycast leaves them out too: a backup is a readable file, and chats often hold private text. Android's own backup is off for the whole app.
+Chats, provider settings and keys are not in Droidcast backups. The [prompts, presets and instructions](AI-PRESETS.md#backups) you write are. Tinycast leaves them out too: a backup is a readable file, and chats often hold private text. Android's own backup is off for the whole app.
 
 ## Not implemented
 
-- Tinycast's Apple Intelligence and installed command-line providers, web search, attachments, tools (MCP), presets, custom instructions, reasoning controls, pinned chats, retention settings and suggested replies.
+- Tinycast's Apple Intelligence and installed command-line providers, web search, pinned chats, retention settings and suggested replies.
 - Chat titles come from your first message. Tinycast asks the model for one.
-- Custom text actions, editable prompts, a model per action, and the before-and-after comparison.
+- Limits of custom actions, presets and attachments are listed in [Your own AI actions, presets and attachments](AI-PRESETS.md).
 - Translation uses your AI provider. Tinycast uses Apple's on-device translator.
 - Anthropic keys that cover a whole organization need a workspace header that Droidcast does not send. Use a key for one workspace.
 

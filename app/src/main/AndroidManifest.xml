@@ -38,6 +38,11 @@
         <!-- Not exported: only Droidcast's own home screen shortcuts can start it. -->
         <activity android:name=".PinnedCommandActivity" android:exported="false" android:noHistory="true"
             android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay"/>
+        <!-- Enabled only while an AI provider is set up. -->
+        <activity-alias android:name=".AiShareActivity" android:targetActivity=".MainActivity" android:label="Ask AI" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="android.intent.action.SEND"/><action android:name="android.intent.action.SEND_MULTIPLE"/><category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="image/*"/><data android:mimeType="text/*"/><data android:mimeType="application/json"/></intent-filter>
+        </activity-alias>
         <activity android:name=".EmojiSelectionActivity" android:label="Replace with emoji" android:exported="true"
             android:excludeFromRecents="true" android:taskAffinity="" android:theme="@style/SettingsTheme"
             android:windowSoftInputMode="adjustResize">

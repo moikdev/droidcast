@@ -57,7 +57,7 @@ private val settingsPages = listOf(
     SettingsPage("shortcuts", "Shortcuts", "keyboard", "commands apps hotkeys aliases bindings reset"),
     SettingsPage("widgets", "Widgets", "app", "cards row launcher clock time zone weather city memory network now playing"),
     SettingsPage("folders", "Folders", "folder", "search files directory index scope permission refresh"),
-    SettingsPage("ai", "AI", "command", "provider model api key chat text actions openai anthropic privacy"),
+    SettingsPage("ai", "AI", "command", "provider model api key chat text actions prompts presets instructions openai anthropic privacy"),
     SettingsPage("backup", "Backup", "clipboard", "import export restore notes links clips preferences"),
     SettingsPage("settings-file", "Settings file", "note", "sync json edit mirror history restore earlier"),
     SettingsPage("updates", "Updates", "command", "ota nightly version download install upgrade"),
@@ -135,6 +135,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
                         "ai" -> SettingsScrollPane("AI", "Optional chat, text actions and MCP servers.") {
                             AiSetupForm(store.ai) { store.message = "AI is on" }
+                            AiLibrarySection(store, embedded = true) {}
                             McpSettingsSection(store.ai.mcp, store.ai.config != null)
                         }
                         "backup" -> SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {

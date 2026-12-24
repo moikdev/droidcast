@@ -76,7 +76,7 @@ internal class AiClient(private val endpoint: AiEndpoint, private val key: Strin
                 if (status != 200) {
                     val detail = try { String(read(connection.errorStream, MAX_ERROR_BYTES, System.nanoTime() + ERROR_NANOS, cut = true), Charsets.UTF_8) }
                         catch (_: IOException) { "" }
-                    throw AiFailure(AiErrors.http(status, connection.getHeaderField("Retry-After"), detail, key))
+                    throw AiFailure(AiErrors.http(status, connection.getHeaderField("Retry-After"), detail, key), refused = status in setOf(400, 404, 413, 415, 422))
                 }
                 receive(connection, deadline)
             }

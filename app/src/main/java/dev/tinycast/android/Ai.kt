@@ -5,21 +5,28 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteException
+import android.net.Uri
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
+import org.json.JSONObject
 import java.util.UUID
 
-internal data class AiConfig(val provider: AiProvider, val endpoint: AiEndpoint, val model: String, val maxOutput: Int?, val hasKey: Boolean)
+internal data class AiConfig(val provider: AiProvider, val endpoint: AiEndpoint, val use: AiModelUse, val hasKey: Boolean) {
+    val model get() = use.model.id
+    /** The model picked for an action or preset, unless it belongs to a provider that is no longer set up. */
+    fun use(choice: AiModelChoice?): AiModelUse = choice?.takeIf { it.provider == provider.id }?.use ?: use
+}
 
-internal class AiMessage(val user: Boolean, text: String, state: AiMessageState = AiMessageState.COMPLETE, note: String? = null) {
+internal class AiMessage(val user: Boolean, text: String, state: AiMessageState = AiMessageState.COMPLETE, note: String? = null,
+                         var files: List<AiFile> = emptyList(), val fileNames: List<String> = files.map { it.name }) {
     var text by mutableStateOf(text)
     var state by mutableStateOf(state)
     var note by mutableStateOf(note)
     /** Render-only MCP call rows from this live turn; raw tool outputs never enter saved chat history. */
     val toolUses = mutableStateListOf<McpToolUse>()
-    fun saved() = AiSavedMessage(user, text, state, note)
+    fun saved() = AiSavedMessage(user, text, state, note, fileNames)
 }
-internal class AiChat(val id: String = UUID.randomUUID().toString(), val title: String? = null, messages: List<AiMessage> = emptyList()) {
+internal class AiChat(val id: String = UUID.randomUUID().toString(), val title: String? = null, messages: List<AiMessage> = emptyList(), val settings: AiChatSettings? = null) {
     val messages = mutableStateListOf<AiMessage>().apply { addAll(messages) }
     val replying get() = this.messages.lastOrNull()?.state == AiMessageState.REPLYING
 }
@@ -43,12 +50,19 @@ internal class Ai private constructor(private val app: Application) {
     private val keys = AiKeyStore(prefs)
     private val saved = AiChatStore(app)
     val mcp = McpManager.get(app)
+    val library = AiLibrary(app)
     private var reply: Job? = null
     private var search: Job? = null
 
     var config by mutableStateOf(load()); private set
     var chat by mutableStateOf(AiChat()); private set
     var draft by mutableStateOf("")
+    /** The preset the next new chat starts with. */
+    private var presetId by mutableStateOf<String?>(null)
+    val preset get() = library.content.presets.firstOrNull { it.id == presetId }
+    /** Attached to the message being written. */
+    val files = mutableStateListOf<AiFile>()
+    var attaching by mutableStateOf(false); private set
     var chats by mutableStateOf<List<AiSavedChat>?>(null); private set
     var hasChats by mutableStateOf(false); private set
     var problem by mutableStateOf<String?>(null)
@@ -63,12 +77,12 @@ internal class Ai private constructor(private val app: Application) {
             val recent = saved.chats("").firstOrNull() ?: return@store null
             val age = System.currentTimeMillis() - recent.updated
             // Come back to a chat that was cut off, not to one from another day.
-            recent to if (age in 0 until RESUME_MILLIS) saved.messages(recent.id) else null
+            recent to if (age in 0 until RESUME_MILLIS) saved.messages(recent.id) to saved.settings(recent.id) else null
         }.let { found ->
             scope.launch {
-                val (recent, messages) = found.await() ?: return@launch
+                val (recent, content) = found.await() ?: return@launch
                 hasChats = true
-                if (messages != null && chat.messages.isEmpty()) show(recent, messages)
+                if (content != null && chat.messages.isEmpty()) show(recent, content.first, content.second)
             }
         }
     }
@@ -77,7 +91,10 @@ internal class Ai private constructor(private val app: Application) {
         val provider = AiProvider.entries.firstOrNull { it.id == prefs.getString("provider", null) } ?: return null
         val endpoint = try { AiEndpoint.parse(provider.format, prefs.getString("address", "")!!, prefs.getBoolean("localHttp", false)) } catch (_: AiFailure) { return null }
         val model = prefs.getString("model", "")!!.takeIf(AiProtocol::validModel) ?: return null
-        return AiConfig(provider, endpoint, model, prefs.getInt("maxOutput", 0).takeIf { it > 0 }, prefs.contains(AiKeyStore.PREFERENCE))
+        // "maxOutput" is from before the model's other details were kept.
+        val use = runCatching { AiLibraryCodec.use(JSONObject(prefs.getString("use", null)!!)) }.getOrNull()?.takeIf { it.model.id == model }
+            ?: AiModelUse(AiModel(model, model, prefs.getInt("maxOutput", 0).takeIf { it > 0 }))
+        return AiConfig(provider, endpoint, use, prefs.contains(AiKeyStore.PREFERENCE))
     }
 
     /** The key to use for [endpoint]: the one just typed, or the saved one if it belongs to this address. */
@@ -91,13 +108,13 @@ internal class Ai private constructor(private val app: Application) {
 
     suspend fun models(endpoint: AiEndpoint, typed: String): List<AiModel> = AiClient(endpoint, key(endpoint, typed)).models()
 
-    suspend fun configure(provider: AiProvider, endpoint: AiEndpoint, typed: String, model: AiModel) {
+    suspend fun configure(provider: AiProvider, endpoint: AiEndpoint, typed: String, model: AiModel, effort: String? = null) {
         if (!AiProtocol.validModel(model.id)) throw AiFailure("Enter a model name.")
         val key = key(endpoint, typed)
         // Finishes even if the screen closes: a saved address with the old one still in memory couldn't use its key.
-        withContext(NonCancellable) { save(provider, endpoint, key, model) }
+        withContext(NonCancellable) { save(provider, endpoint, key, model, effort) }
     }
-    private suspend fun save(provider: AiProvider, endpoint: AiEndpoint, key: String?, model: AiModel) {
+    private suspend fun save(provider: AiProvider, endpoint: AiEndpoint, key: String?, model: AiModel, effort: String?) {
         val stored = withContext(Dispatchers.IO) {
             val encrypted = key?.let {
                 // A damaged Keystore entry can be replaced, because the key it protected is being replaced too.
@@ -105,9 +122,9 @@ internal class Ai private constructor(private val app: Application) {
                     .getOrElse { throw AiFailure("This device couldn't store the API key safely, so it wasn't saved.") }
             }
             val edit = prefs.edit().putString("provider", provider.id).putString("address", endpoint.base).putBoolean("localHttp", endpoint.local)
-                .putString("model", model.id).putInt("maxOutput", model.maxOutput ?: 0)
+                .putString("model", model.id).putString("use", AiLibraryCodec.encode(AiModelUse(model, effort)).toString())
             if (encrypted != null) edit.putString(AiKeyStore.PREFERENCE, encrypted) else edit.remove(AiKeyStore.PREFERENCE)
-            edit.commit().also { if (it) offerTextActions(true) }
+            edit.commit().also { if (it) offerIntents(true) }
         }
         if (!stored) throw AiFailure("Couldn't save. Check available storage and try again.")
         if (config?.endpoint != endpoint) stop()
@@ -119,30 +136,37 @@ internal class Ai private constructor(private val app: Application) {
     suspend fun remove() {
         stop()
         config = null
+        files.clear()
         mcp.syncAiActive(false)
         withContext(NonCancellable + Dispatchers.IO) {
             prefs.edit().clear().commit()
             keys.destroy()
-            offerTextActions(false)
+            offerIntents(false)
         }
     }
 
-    /** Android's text selection menu lists the action only while a provider is set up. */
-    private fun offerTextActions(on: Boolean) = app.packageManager.setComponentEnabledSetting(ComponentName(app, TextActionActivity::class.java),
-        if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
-
-    suspend fun ask(turns: List<AiTurn>, instructions: String?, update: (String) -> Unit): AiOutcome {
-        val config = config ?: throw AiFailure("Add a provider in AI settings first.")
-        val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
-        return AiClient(config.endpoint, key).reply(AiRequest(config.model, turns, instructions, config.maxOutput)) { withContext(Dispatchers.Main) { update(it) } }
+    /** Android's text selection menu and share sheet list Droidcast's AI only while a provider is set up. */
+    private fun offerIntents(on: Boolean) = listOf(TextActionActivity::class.java.name, AiFiles.SHARE_ALIAS).forEach {
+        app.packageManager.setComponentEnabledSetting(ComponentName(app, it),
+            if (on) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
     }
 
-    private suspend fun askWithTools(turns: List<AiTurn>, chatId: String, message: AiMessage, update: (String) -> Unit): AiOutcome {
+    suspend fun ask(turns: List<AiTurn>, instructions: String?, choice: AiModelChoice?, update: (String) -> Unit): AiOutcome {
+        val config = config ?: throw AiFailure("Add a provider in AI settings first.")
+        val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
+        return AiClient(config.endpoint, key).reply(request(config.use(choice), turns, instructions)) { withContext(Dispatchers.Main) { update(it) } }
+    }
+
+    private fun request(use: AiModelUse, turns: List<AiTurn>, instructions: String?) = AiRequest(use.model.id, turns, instructions, use.model.maxOutput, effort = use.effort)
+
+    private suspend fun askWithTools(turns: List<AiTurn>, chatId: String, settings: AiChatSettings?, message: AiMessage, update: (String) -> Unit): AiOutcome {
         val config = config ?: throw AiFailure("Add a provider in AI settings first.")
         val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
         val client = AiClient(config.endpoint, key)
+        val use = use(settings, config)
+        val instructions = settings?.instructions
         if (!mcp.enabled) {
-            return client.reply(AiRequest(config.model, turns, null, config.maxOutput)) { withContext(Dispatchers.Main) { update(it) } }
+            return client.reply(request(use, turns, instructions)) { withContext(Dispatchers.Main) { update(it) } }
         }
         val last = turns.lastOrNull() ?: return AiOutcome(false, "Enter a message.")
         val mention = McpMentions.parse(last.text, mcp.activeSlugs())
@@ -151,7 +175,7 @@ internal class Ai private constructor(private val app: Application) {
         val byWireName = tools.associateBy { it.wireName }
         val connectNote = connectNotes.takeIf { it.isNotEmpty() }?.joinToString("\n")
         if (tools.isEmpty()) {
-            val outcome = client.reply(AiRequest(config.model, scopedTurns, null, config.maxOutput)) { withContext(Dispatchers.Main) { update(it) } }
+            val outcome = client.reply(request(use, scopedTurns, instructions)) { withContext(Dispatchers.Main) { update(it) } }
             return if (connectNote != null && outcome.note == null) outcome.copy(note = "MCP unavailable: $connectNote") else outcome
         }
 
@@ -163,7 +187,7 @@ internal class Ai private constructor(private val app: Application) {
         while (true) {
             round++
             var roundText = ""
-            val outcome = client.reply(AiRequest(config.model, scopedTurns, null, config.maxOutput, tools, exchanges)) {
+            val outcome = client.reply(request(use, scopedTurns, instructions).copy(tools = tools, toolExchanges = exchanges)) {
                 roundText = it
                 withContext(Dispatchers.Main) { update(it) }
             }
@@ -210,23 +234,71 @@ internal class Ai private constructor(private val app: Application) {
 
     // Chat
 
+    /** What the open chat uses, or what it would start with. Null for a chat saved before chats kept their settings. */
+    fun settings(): AiChatSettings? {
+        if (chat.messages.isNotEmpty()) return chat.settings
+        val config = config ?: return null
+        val preset = preset
+        return AiChatSettings(preset?.name, preset?.text ?: library.content.instructions.ifBlank { null }, config.endpoint.base, config.use(preset?.choice))
+    }
+    /** A chat keeps its model only at the address it started with, because another provider has other models. */
+    fun use(settings: AiChatSettings?, config: AiConfig): AiModelUse = settings?.takeIf { it.address == config.endpoint.base }?.use ?: config.use
+    /** Only a chat without messages can change its preset. */
+    fun choosePreset(id: String?) { if (chat.messages.isEmpty()) { presetId = id; problem = null } }
+
+    /** Reads files into the message box. Sending them is a separate step. */
+    fun attach(uris: List<Uri>) {
+        if (config == null) return
+        if (attaching) { problem = "Still reading the last files. Add these again in a moment."; return }
+        attaching = true; problem = null
+        scope.launch {
+            val problems = mutableListOf<String>()
+            for (uri in uris) {
+                if (files.size >= AiFiles.MAX_FILES) { problems += "You can attach up to ${AiFiles.MAX_FILES} files to a message."; break }
+                try {
+                    // A storage app can hang. The read is left behind rather than waited for.
+                    val reading = scope.async(Dispatchers.IO) { runCatching { AiFiles.read(app, uri) } }
+                    val file = (withTimeoutOrNull(ATTACH_MILLIS) { reading.await() } ?: throw AiFailure("A file took too long to read. Choose it again.")).getOrThrow()
+                    if (config == null) break // AI was turned off while this file was read.
+                    if (file.jpeg != null) imageProblem()?.let { throw AiFailure(it) }
+                    files += file
+                } catch (failure: Exception) { problems += aiProblem(failure) }
+            }
+            attaching = false
+            if (problems.isNotEmpty()) problem = problems.distinct().joinToString("\n")
+        }
+    }
+    private fun imageProblem(): String? {
+        val model = config?.let { use(settings(), it).model } ?: return null
+        return if (model.images == false) "${model.id} doesn't accept images. Choose another model in AI settings or a preset." else null
+    }
+
     fun send() {
         val text = draft.trim()
-        if (text.isEmpty() || chat.replying) return
+        if (text.isEmpty() || chat.replying || attaching) return
         problem = when {
             text.length > MAX_MESSAGE -> "This message is too long. Use up to ${"%,d".format(MAX_MESSAGE)} characters."
             chat.messages.size + 2 > MAX_MESSAGES -> "This chat is full. Start a new chat."
+            files.any { it.jpeg != null } -> imageProblem()
             else -> null
         }
         if (problem != null) return
-        if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it })
-        chat.messages += AiMessage(true, text)
-        draft = ""
+        if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }, settings = settings())
+        // Only the newest message can be tried again, so older files can go.
+        chat.messages.forEach { it.files = emptyList() }
+        chat.messages += AiMessage(true, text, files = files.toList())
+        draft = ""; files.clear()
         answer(1)
     }
 
     fun retry() {
         if (chat.replying || chat.messages.lastOrNull()?.user != false) return
+        val question = chat.messages.lastOrNull { it.user }
+        if (question != null && question.files.size < question.fileNames.size) {
+            problem = "Attached files aren't kept once a chat closes. Attach them again and send a new message."
+            return
+        }
+        problem = null
         chat.messages.removeAt(chat.messages.lastIndex)
         answer(0)
     }
@@ -234,7 +306,9 @@ internal class Ai private constructor(private val app: Application) {
     /** [unsaved] messages before the new reply are written along with it. */
     private fun answer(unsaved: Int) {
         val current = chat
+        val files = current.messages.last { it.user }.files
         val turns = AiProtocol.history(current.messages.filter { it.user || it.state == AiMessageState.COMPLETE }.map { AiTurn(it.user, it.text) })
+            .let { it.dropLast(1) + it.last().copy(files = files) }
         val message = AiMessage(false, "", AiMessageState.REPLYING)
         current.messages += message
         val position = current.messages.lastIndex
@@ -242,7 +316,7 @@ internal class Ai private constructor(private val app: Application) {
         reply = scope.launch {
             var checkpoint = System.nanoTime()
             try {
-                val outcome = askWithTools(turns, current.id, message) {
+                val outcome = askWithTools(turns, current.id, current.settings, message) {
                     message.text = it
                     if (System.nanoTime() - checkpoint > CHECKPOINT_NANOS) { checkpoint = System.nanoTime(); save(current, position) }
                 }
@@ -250,7 +324,8 @@ internal class Ai private constructor(private val app: Application) {
                 message.note = outcome.note
             } catch (failure: Exception) {
                 ensureActive() // A failure that arrives after Stop or Delete must not be shown or saved.
-                message.note = aiProblem(failure)
+                message.note = (if ((failure as? AiFailure)?.refused == true && files.any { it.jpeg != null })
+                    "The provider refused this message. This model may not accept images. Choose another model, or send the message without images.\n" else "") + aiProblem(failure)
                 message.state = AiMessageState.FAILED
             }
             save(current, position)
@@ -265,21 +340,21 @@ internal class Ai private constructor(private val app: Application) {
         save(chat, chat.messages.lastIndex)
     }
 
-    fun newChat() { stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); problem = null }
+    fun newChat() { stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); presetId = null; problem = null }
 
     fun open(id: String) {
         if (id == chat.id) return
         stop()
-        val found = store { saved.messages(id) }
+        val found = store { saved.messages(id) to saved.settings(id) }
         scope.launch {
-            val messages = found.await()
+            val (messages, settings) = found.await() ?: (null to null)
             val summary = chats?.firstOrNull { it.id == id }
             if (messages.isNullOrEmpty() || summary == null) problem = "This chat couldn't be opened."
-            else show(summary, messages)
+            else show(summary, messages, settings)
         }
     }
-    private fun show(summary: AiSavedChat, messages: List<AiSavedMessage>) {
-        chat = AiChat(summary.id, summary.title, messages.map { AiMessage(it.user, it.text, it.state, it.note) })
+    private fun show(summary: AiSavedChat, messages: List<AiSavedMessage>, settings: AiChatSettings?) {
+        chat = AiChat(summary.id, summary.title, messages.map { AiMessage(it.user, it.text, it.state, it.note, fileNames = it.files) }, settings)
         problem = null
     }
 
@@ -308,7 +383,7 @@ internal class Ai private constructor(private val app: Application) {
         val row = AiSavedChat(chat.id, chat.title.orEmpty(), System.currentTimeMillis())
         val messages = chat.messages.drop(from).map(AiMessage::saved)
         hasChats = true
-        store { saved.put(row, from, messages) }
+        store { saved.put(row, from, messages, chat.settings) }
     }
 
     private fun <T> store(work: () -> T): Deferred<T?> = scope.async(disk) {
@@ -322,6 +397,7 @@ internal class Ai private constructor(private val app: Application) {
         /** Upstream's limit for one selection, used for one message too. */
         const val MAX_MESSAGE = 32_768
         const val MAX_MESSAGES = 400
+        private const val ATTACH_MILLIS = 30_000L
         private const val RESUME_MILLIS = 10 * 60_000L
         private const val CHECKPOINT_NANOS = 2_000_000_000L
         private const val SEARCH_DELAY_MILLIS = 150L

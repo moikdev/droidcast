@@ -13,6 +13,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+private fun describe(item: AiPrompt) = item.text.take(200).ifEmpty { "Original prompt" } + (item.choice?.let { "\nModel: ${it.use.model.id}" }.orEmpty())
+
 @Composable
 internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: () -> Unit, embedded: Boolean = false) {
     val preview = store.backupDocument
@@ -55,7 +57,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
             }
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = PaletteTheme.separator)
-        Text("Backups contain readable text, including notes, saved clips, snippets, custom commands and calculator history. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history and its consent setting stay here too. Extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+        Text("Backups contain readable text, including notes, saved clips, snippets, custom commands, calculator history and AI prompts. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history and its consent setting stay here too. AI keys, addresses and chats, extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
         if (importing) {
             ForeignImportSummary(preview!!, store.clips, store.restorePolicy)
             var inspect by remember(preview) { mutableStateOf(false) }
@@ -68,6 +70,11 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                     if (BackupCategory.SNIPPETS in selected) data.snippets.forEach { add("Snippet · ${it.title}" to it.body.take(200) + if (it.alias.isEmpty()) "" else "\nKeyword: ${it.alias}") }
                     if (BackupCategory.CUSTOM in selected) data.custom.forEach { item -> add("Custom command · ${item.title}" to item.customSpec()?.preview().orEmpty()) }
                     if (BackupCategory.CALCULATIONS in selected) data.calculations.forEach { add("Saved answer · ${it.asked}" to it.answer.take(200) + if (it.copy == it.answer) "" else "\nCopies: ${it.copy.take(200)}") }
+                    if (BackupCategory.AI in selected) {
+                        data.ai.actions.forEach { add("Text action · ${it.name}" to describe(it)) }
+                        data.ai.presets.forEach { add("Chat preset · ${it.name}" to describe(it)) }
+                        if (data.ai.instructions.isNotEmpty()) add("Custom instructions" to data.ai.instructions.take(200))
+                    }
                     if (BackupCategory.PREFERENCES in selected) {
                         data.pins.sorted().forEach { add("Pin" to it) }
                         data.widgets?.let { layout ->
@@ -91,11 +98,11 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                     }
                     if (BackupCategory.LEARNING in selected) data.usage.toSortedMap().forEach { (id, count) -> add("Usage · $id" to count.toString()) }
                     if (BackupCategory.SHORTCUTS in selected) data.shortcuts.bindings.toSortedMap().forEach { (id, chord) ->
-                        val name = (data.notes + data.links + data.clips + data.snippets + data.custom).firstOrNull { it.id == id }?.title ?: store.shortcutTitle(id)
+                        val name = (data.notes + data.links + data.clips + data.snippets + data.custom).firstOrNull { it.id == id }?.title ?: data.ai.actions.firstOrNull { it.id == id }?.name ?: store.shortcutTitle(id)
                         add("Keyboard shortcut · $name" to chord.label())
                     }
                 } }
-                Text("All selected entries. Note, clip, snippet and custom command previews show the first 200 characters of each text.", fontSize = 11.sp, color = PaletteTheme.secondary)
+                Text("All selected entries. Note, clip, snippet, custom command and prompt previews show the first 200 characters of each text.", fontSize = 11.sp, color = PaletteTheme.secondary)
                 LazyColumn(Modifier.fillMaxWidth().height(180.dp).testTag("backup-contents")) {
                     items(entries) { (title, detail) ->
                         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {

@@ -217,13 +217,15 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (!isTextIntent(intent) && !link) store.reset()
         receive(intent)
     }
-    private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT) && !isImageShare(value)
+    private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT) && !AiFiles.isShare(value) && !isImageShare(value)
     private fun scrubTextIntent(value: Intent) {
         // Keep neither extras nor ClipData on this Activity's retained intent.
         runCatching { value.removeExtra(Intent.EXTRA_TEXT); value.removeExtra(Intent.EXTRA_PROCESS_TEXT); value.clipData = null }
         setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
     }
     private fun receive(intent: Intent) {
+        // Both share targets take images. The one the user picked decides.
+        if (AiFiles.isShare(intent)) { TextReviewOwnership.revoke(); store.receiveAiShare(intent); scrubTextIntent(intent); return }
         if (isImageShare(intent)) { receiveImageShare(intent); return }
         if (!isTextIntent(intent)) TextReviewOwnership.revoke()
         if (isTextIntent(intent) && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
