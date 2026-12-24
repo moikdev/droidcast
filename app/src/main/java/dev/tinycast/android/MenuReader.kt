@@ -100,6 +100,8 @@ internal class MenuReader(private val now: () -> Long) {
         val from = found.size
         if (node.element.isEnabled) {
             fun add(title: String, detail: String, kind: MenuActionKind, id: Int = 0) {
+                // The list is searched on every key press, so an app cannot make it longer than a screen could need.
+                if (found.size >= MAX_ELEMENTS) { truncated = true; return }
                 found += Triple(MenuAction(title, detail, kind, id, node.checked, node.path, node.element.type), node.element, 0)
             }
             if (title != null) {
@@ -131,7 +133,9 @@ internal class MenuReader(private val now: () -> Long) {
 
         /** Asks the app for this one element again, right before it is activated. */
         fun stillOffers(element: ScreenElement, action: MenuAction): Boolean = element.refresh() && !element.isPrivate &&
-            element.isVisible && element.isEnabled && (element.checked == null || element.checked == action.checked) && element.type == action.type && when (action.kind) {
+            element.isVisible && element.isEnabled && (element.checked == null || element.checked == action.checked) && element.type == action.type &&
+            // The app may have put something else in this element since it was found. Without a text of its own its name came from inside it.
+            (action.kind == MenuActionKind.CUSTOM || clean(element.label).let { it == null || it == action.title }) && when (action.kind) {
                 MenuActionKind.TAP -> element.isClickable
                 MenuActionKind.HOLD -> element.isLongClickable
                 MenuActionKind.CUSTOM -> element.customActions.any { it.first == action.customId && clean(it.second) == action.title }
