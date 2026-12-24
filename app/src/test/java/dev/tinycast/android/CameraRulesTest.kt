@@ -23,6 +23,17 @@ class CameraRulesTest {
         assertEquals(CameraIssue.DISABLED, before(off = true))
     }
 
+    @Test fun closingTheQuestionIsNotARefusalForGood() {
+        fun stopped(granted: Boolean = false, rationale: Boolean = false, refusedBefore: Boolean = false, unanswered: Boolean = false) =
+            CameraRules.stoppedAsking(granted, rationale, refusedBefore, unanswered)
+        assertFalse("closed without a choice", stopped())
+        assertFalse("refused once", stopped(rationale = true))
+        assertTrue("refused twice", stopped(refusedBefore = true))
+        // Refused in Android settings, where Droidcast never saw it: the second silent answer settles it.
+        assertTrue(stopped(unanswered = true))
+        assertFalse(stopped(granted = true, refusedBefore = true, unanswered = true))
+    }
+
     @Test fun everyCameraErrorHasItsOwnExplanation() {
         val opening = CameraState.Type.OPENING
         assertEquals(CameraIssue.IN_USE, CameraRules.whileOpen(opening, CameraState.ERROR_CAMERA_IN_USE))
