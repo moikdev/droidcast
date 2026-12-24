@@ -114,20 +114,6 @@ class PaletteStabilityDeviceTest {
         keyboard(false)
         assertOrigin(origin, "search")
     }
-    @Test fun keyboardRetryStopsWhenTheUserHidesTheKeyboard() {
-        org.junit.Assume.assumeTrue("The control is on wide screens", compose.activity.resources.configuration.screenWidthDp >= 700)
-        fun visible() = compose.runOnUiThread { androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)!!.isVisible(WindowInsetsCompat.Type.ime()) }
-        fun press(label: String) {
-            compose.waitUntil(5000) { compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().size == 1 }
-            compose.onNodeWithContentDescription(label).performClick()
-        }
-        press("Show on-screen keyboard")
-        compose.waitUntil(10000) { visible() }
-        press("Hide on-screen keyboard")
-        compose.waitUntil(5000) { !visible() }
-        android.os.SystemClock.sleep(2500)
-        assertFalse("A pending retry must not bring the keyboard back", visible())
-    }
     @Test fun emojiDoesNotRequestTabletKeyboardOnEntry() {
         if (compose.activity.resources.configuration.screenWidthDp < 700) return
         keyboard(true)

@@ -40,12 +40,14 @@ class KeyboardStallDeviceTest {
         assumeTrue("The retry needs Android 11", Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         assumeTrue("The keyboard button is on wide screens", compose.activity.resources.configuration.screenWidthDp >= 700)
         previous = device.executeShellCommand("settings get secure default_input_method").trim()
+        // A run that was killed can leave the test keyboard selected.
+        if (previous == ime || previous == "null") previous = device.executeShellCommand("ime list -s").lines().map { it.trim() }.first { it.isNotEmpty() && it != ime }
         device.executeShellCommand("ime enable $ime")
         assertTrue(device.executeShellCommand("ime set $ime").contains("selected"))
         compose.waitUntil(15000) { !compose.activity.store.loading }
     }
     @After fun restoreTheKeyboard() {
-        if (previous.isNotEmpty()) device.executeShellCommand("ime set $previous")
+        if (previous.isNotEmpty()) assertTrue(device.executeShellCommand("ime set $previous").contains("selected"))
         device.executeShellCommand("ime disable $ime")
     }
     /** Presses Show while the test keyboard ignores the request. */
@@ -77,7 +79,27 @@ class KeyboardStallDeviceTest {
                 ?.config?.getOrNull(SemanticsActions.OnClick)?.action?.let { compose.runOnUiThread { it() } }
             pass(500)
         }
-        compose.waitUntil(1000) { visible() }
+        assertTrue("Repeated presses must not keep postponing the retry", visible())
+    }
+    @Test fun hidingTheKeyboardCancelsARetryThatIsStillWaiting() {
+        compose.waitUntil(10000) { compose.activity.hasWindowFocus() && !visible() &&
+            compose.onAllNodesWithContentDescription("Show on-screen keyboard").fetchSemanticsNodes().size == 1 }
+        // Compose's clock only moves when told to, so the retry is certainly still waiting when Hide is pressed.
+        compose.mainClock.autoAdvance = false
+        fun shown(label: String) = compose.onAllNodesWithContentDescription(label).fetchSemanticsNodes().size == 1
+        /** Real time for Android's keyboard, and as few frames as the button needs to change its label. */
+        fun until(expected: Boolean, label: String) {
+            val end = SystemClock.uptimeMillis() + 10000
+            while (visible() != expected && SystemClock.uptimeMillis() < end) Thread.sleep(20)
+            assertEquals(expected, visible())
+            repeat(40) { if (!shown(label)) { compose.mainClock.advanceTimeByFrame(); Thread.sleep(50) } }
+        }
+        fun tap(label: String) = compose.onNodeWithContentDescription(label).performSemanticsAction(SemanticsActions.OnClick)
+        val start = compose.mainClock.currentTime
+        tap("Show on-screen keyboard"); until(true, "Hide on-screen keyboard")
+        assertTrue("The retry must still be waiting", compose.mainClock.currentTime - start < 1400)
+        tap("Hide on-screen keyboard"); until(false, "Show on-screen keyboard")
+        staysHidden("A pending retry must not bring the keyboard back")
     }
     @Test fun leavingTheSearchFieldCancelsTheRetry() {
         stall()
@@ -93,5 +115,12 @@ class KeyboardStallDeviceTest {
         // Closing the menu returns to the search field, where the keyboard that was asked for belongs.
         device.pressKeyCode(KeyEvent.KEYCODE_ESCAPE)
         compose.waitUntil(5000) { visible() }
+        compose.onNodeWithTag("search").assertIsFocused()
+    }
+    @Test fun theRetryDoesNotOpenTheKeyboardOverASearchableMenu() {
+        stall()
+        compose.onNodeWithTag("actions-button").performClick()
+        compose.onNodeWithTag("inline-menu-search").assertIsFocused()
+        staysHidden("The keyboard must not open over the actions menu")
     }
 }

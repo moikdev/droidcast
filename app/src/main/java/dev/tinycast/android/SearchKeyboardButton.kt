@@ -59,7 +59,8 @@ internal fun SearchKeyboardButton(
     } }
     DisposableEffect(owner) { onDispose { retry.job?.cancel() } }
     LaunchedEffect(editing) { if (!editing) retry.job?.cancel() }
-    fun hidden() = editing && view.hasWindowFocus() &&
+    // A menu can open after the last frame, so the owner is asked again and not only the composed state.
+    fun hidden() = editing && current() && view.hasWindowFocus() &&
         ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == false
     val activate: () -> Boolean = {
         val insets = ViewCompat.getRootWindowInsets(view)
