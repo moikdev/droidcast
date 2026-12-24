@@ -257,4 +257,5 @@
     <string name="launcher_use_a_name_of_up_to_512_characters">Use um nome com até 512 caracteres</string>
     <string name="launcher_add_the_text_you_want_to_keep">Adicione o texto que você quer guardar</string>
     <string name="launcher_this_clip_is_too_long_use_up_to_characters">Este clipe é longo demais. Use até %1$s caracteres.</string>
+    <string name="launcher_droidcast_could_not_open_use_the_app_icon">Não foi possível abrir o Droidcast. Use o ícone do app ou o bloco das Configurações rápidas.</string>
 </resources>

@@ -19,6 +19,14 @@ class MenuReaderTest {
     private fun read(vararg children: Fake?, now: () -> Long = { 0 }) = MenuReader(now).read(Fake(null, *children))
     private fun ScreenReading.rows() = found.map { (action, _) -> "${action.title}|${action.detail}|${action.kind}" }
 
+    /** The menu entry a person has to find in Android 16. */
+    @Test fun theStepsNameTheAndroidMenuThatAllowsTheService() = listOf("Allow restricted settings", "Eingeschränkte Einstellungen zulassen", "Permitir ajustes restringidos",
+        "Autoriser les paramètres restreints", "制限付き設定を許可", "제한된 설정 허용", "Permitir configurações restritas", "Разрешить доступ к настройкам", "允许受限制的设置")
+        .zip(listOf("en", "de", "es", "fr", "ja", "ko", "pt", "ru", "zh-Hans")).forEach { (name, tag) ->
+            val shown = StringFiles.entries(tag).single { it.name == "mcp_in_android_settings_choose_droidcast_app" }.forms.values.single()
+            assertTrue("$tag: $shown", name in shown)
+        }
+
     @Test fun namesAControlFromItselfThenFromTheTextInsideIt() {
         val row = button(null, Fake("Network"), Fake(null, Fake("Mobile, Wi-Fi")), button("More"))
         assertEquals(listOf("Save||TAP", "Network|Mobile, Wi-Fi|TAP", "More|Network|TAP"), read(button(" Save\n"), row).rows())
