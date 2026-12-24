@@ -94,7 +94,7 @@ internal object NoteSearch {
         if (words.isEmpty()) return emptyList()
         return notes.mapNotNull { note ->
             currentCoroutineContext().ensureActive()
-            val title = plain(NoteTitles.display(note))
+            val title = plain(NoteTitles.shown(NoteTitles.display(note)))
             val missing = words.filterNot { title.contains(it, ignoreCase = true) }
             val body = if (missing.isEmpty()) "" else plain(note.body)
             if (missing.any { !body.contains(it, ignoreCase = true) }) null
