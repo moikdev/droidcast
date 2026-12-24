@@ -118,6 +118,19 @@ class AiClientTest {
         assertEquals("The provider sent too much data, so Droidcast stopped it.", failure())
     }
 
+    @Test fun aModelListIsNotWaitedForAsLongAsAReply() {
+        fun client() = AiClient(AiEndpoint.parse(AiFormat.OPENAI, "http://127.0.0.1:${server.localPort}/v1", true), "secret-key", 2000, 60_000, 60_000, listMillis = 300)
+        val hold = CountDownLatch(1)
+        val works = listOf<(OutputStream) -> Unit>({ hold.await(10, TimeUnit.SECONDS) }, { out -> while (true) { out.send(" "); Thread.sleep(10) } })
+        for (work in works) {
+            respond { out, _ -> out.head(type = "application/json"); work(out) }
+            val started = System.nanoTime()
+            assertEquals("127.0.0.1 took too long to answer. Try again.", assertThrows(AiFailure::class.java) { runBlocking { client().models() } }.message)
+            assertTrue((System.nanoTime() - started) / 1_000_000 < 5000)
+        }
+        hold.countDown()
+    }
+
     @Test fun anUnreachableServerIsExplained() {
         val client = client(); server.close()
         assertEquals("Couldn't reach 127.0.0.1. Check your connection and the address.", failure(client))
