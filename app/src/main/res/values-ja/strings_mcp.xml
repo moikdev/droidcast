@@ -46,6 +46,7 @@
     <string name="mcp_encrypted_on_this_device">このデバイスで暗号化されます。</string>
     <string name="mcp_clear_saved_client_secret">保存済みのクライアントシークレットを消去</string>
     <string name="mcp_saving_this_change_signs_you_out">この変更を保存するとサインアウトされます。</string>
+    <string name="mcp_saving_this_change_deletes_the_saved">この変更を保存すると、保存済みのヘッダの値が削除されます。</string>
     <string name="mcp_header_name">ヘッダ名</string>
     <string name="mcp_header_value">ヘッダの値</string>
     <string name="mcp_address_changed_saved_credential_will_not_be">アドレスが変更されました。保存済みの認証情報は送信されません。新しいアドレスの認証情報を入力してください。</string>
@@ -272,6 +273,7 @@
     <string name="mcp_this_device_couldnt_store_the_server">このデバイスでは、サーバの認証情報を安全に保管できませんでした。</string>
     <string name="mcp_couldnt_save_the_server_credential_check">サーバの認証情報を保存できませんでした。空き容量を確認してください。</string>
     <string name="mcp_the_saved_mcp_credential_cant_be_read_for">保存済みのMCP認証情報を、このアドレス用に読み取れません。AI設定でもう一度入力してください。</string>
+    <string name="mcp_the_saved_client_secret_cant_be_read_on">保存済みのクライアントシークレットを、このデバイスで読み取れなくなりました。このサーバを編集して、もう一度入力してください。</string>
     <string name="mcp_tap">タップ</string>
     <string name="mcp_run_app_action">アプリの操作を実行</string>
 </resources>

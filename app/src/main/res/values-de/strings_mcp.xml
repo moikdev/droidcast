@@ -47,6 +47,7 @@
     <string name="mcp_encrypted_on_this_device">Auf diesem Gerät verschlüsselt.</string>
     <string name="mcp_clear_saved_client_secret">Gesichertes Client-Secret löschen</string>
     <string name="mcp_saving_this_change_signs_you_out">Wenn du diese Änderung sicherst, wirst du abgemeldet.</string>
+    <string name="mcp_saving_this_change_deletes_the_saved">Wenn du diese Änderung sicherst, wird der gesicherte Header-Wert gelöscht.</string>
     <string name="mcp_header_name">Header-Name</string>
     <string name="mcp_header_value">Header-Wert</string>
     <string name="mcp_address_changed_saved_credential_will_not_be">Adresse geändert: Die gesicherten Zugangsdaten werden nicht gesendet. Gib Zugangsdaten für die neue Adresse ein.</string>
@@ -275,6 +276,7 @@
     <string name="mcp_this_device_couldnt_store_the_server">Dieses Gerät konnte die Zugangsdaten des Servers nicht sicher speichern.</string>
     <string name="mcp_couldnt_save_the_server_credential_check">Die Zugangsdaten des Servers konnten nicht gesichert werden. Prüfe den verfügbaren Speicherplatz.</string>
     <string name="mcp_the_saved_mcp_credential_cant_be_read_for">Die gesicherten MCP-Zugangsdaten können für diese Adresse nicht gelesen werden. Gib sie in den KI-Einstellungen erneut ein.</string>
+    <string name="mcp_the_saved_client_secret_cant_be_read_on">Das gesicherte Client-Secret kann auf diesem Gerät nicht mehr gelesen werden. Bearbeite diesen Server und gib es erneut ein.</string>
     <string name="mcp_tap">Tippen</string>
     <string name="mcp_run_app_action">App-Aktion ausführen</string>
 </resources>
