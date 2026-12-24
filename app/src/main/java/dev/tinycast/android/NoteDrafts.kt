@@ -156,6 +156,14 @@ internal class NoteDrafts(context: Context) {
         return fresh ?: NoteDraft(this, newId(), null).also { fresh = it; live[it.key] = it }
     }
 
+    /** A new note that begins with this text and saves itself like a typed one. Undo takes the text out again. */
+    fun start(body: String): NoteDraft {
+        flush()
+        // A new note that could not be saved stays among the drafts, which are tried again.
+        if (fresh?.dirty == true) fresh = null
+        return open(null).also { it.title = ""; it.body = body }
+    }
+
     /** A note as last typed, including text that could not be saved. */
     fun latest(id: String): SavedItem? {
         val draft = live[id] ?: return NoteStorage.readOrNull(palette)?.firstOrNull { it.id == id }?.let { it.copy(title = NoteTitles.display(it)) }

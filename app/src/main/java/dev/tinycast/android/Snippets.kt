@@ -239,8 +239,7 @@ internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: 
         if (session.readsSelection) {
             OutlinedTextField(session.selection, { session.selection = it }, label = { Text("Selected text", fontSize = 12.sp) },
                 supportingText = { Text("Android doesn't share another app's selection. Type or paste the text here.") },
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = !session.link),
-                shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp), maxLines = 5,
+                shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp), maxLines = 5, keyboardOptions = KeyboardOptions(autoCorrectEnabled = !session.link),
                 modifier = Modifier.paletteFocusBookmark().initial(true).fillMaxWidth().testTag("snippet-selection"))
             Spacer(Modifier.height(12.dp))
         }

@@ -288,6 +288,7 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
                 "calculator" -> store.search("= $line")
                 "emoji" -> store.emoji.search(line)
                 "search-files", "search-snippets" -> store.search(line)
+                "new-note" -> store.editing = SavedItem(store.noteDrafts.start(text).key, "", "")
                 else -> store.editing = SavedItem("", "", text)
             }
         }
@@ -324,7 +325,8 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
     companion object {
         const val KEY = "allowedLinks"
         private val typed = listOf(LinkField("Text"))
-        private val forms = setOf("note", "link", "clip", "clip-image", "snippet", "snippet-fill", "custom-edit", "custom-run", "ai-setup", "ai-library", "ai-chat", "ai-text", "dictate")
+        // A note is not here, because it saves itself.
+        private val forms = setOf("link", "clip", "clip-image", "snippet", "snippet-fill", "custom-edit", "custom-run", "ai-setup", "ai-library", "ai-chat", "ai-text", "dictate")
         private val textCommands = setOf("calculator", "emoji", "search-files", "search-snippets", "new-note", "new-link", "new-snippet")
         /** A finished quicklink form can wait under the screen that says its app is missing. */
         fun hasForm(store: PaletteStore) = store.dialog in forms || (store.dialog == "link-problem" && store.snippetSession != null)
