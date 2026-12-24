@@ -6,7 +6,7 @@ import java.io.InputStream
 
 enum class BackupCategory(val label: String) {
     NOTES("Notes"), LINKS("Quicklinks"), CLIPS("Saved clips"), SNIPPETS("Snippets"), PREFERENCES("Pins and aliases"), LEARNING("Usage ranking"), SHORTCUTS("Keyboard shortcuts"), EMOJI("Emoji favorites and grid"), CUSTOM("Custom commands"),
-    CALCULATIONS("Calculator history")
+    CALCULATIONS("Calculator history"), FILE_RULES("File search rules")
 }
 
 data class PortableEmojiSettings(val favorites: List<String> = emptyList(), val gridColumns: Int? = null)
@@ -19,7 +19,8 @@ data class BackupData(
     val custom: List<SavedItem> = emptyList(),
     val calculations: List<SavedCalculation> = emptyList(),
     /** Carried by [BackupCategory.PREFERENCES]. Null when the backup has no widget layout. */
-    val widgets: WidgetLayout? = null
+    val widgets: WidgetLayout? = null,
+    val fileRules: FileSearchRules = FileSearchRules()
 ) {
     fun count(category: BackupCategory): Int = when (category) {
         BackupCategory.NOTES -> notes.size; BackupCategory.LINKS -> links.size; BackupCategory.CLIPS -> clips.size; BackupCategory.SNIPPETS -> snippets.size
@@ -27,6 +28,7 @@ data class BackupData(
         BackupCategory.CUSTOM -> custom.size
         BackupCategory.EMOJI -> emoji.favorites.size + if (emoji.gridColumns == null) 0 else 1
         BackupCategory.CALCULATIONS -> calculations.size
+        BackupCategory.FILE_RULES -> fileRules.added.size + fileRules.removedDefaults.size + if (fileRules.includeHidden) 1 else 0
     }
 }
 
@@ -54,6 +56,7 @@ data class RestorePlan(
                 add(count(data.emoji.favorites.size, "emoji favorite", "emoji favorites"))
                 add(data.emoji.gridColumns?.let { "$it grid columns" } ?: "automatic grid size")
             }
+            if (BackupCategory.FILE_RULES in categories) add(count(data.fileRules.patterns.size, "file search rule", "file search rules"))
             if (BackupCategory.LEARNING in categories) add(count(data.usage.size, "usage ranking entry", "usage ranking entries"))
             if (BackupCategory.SHORTCUTS in categories) add(count(data.shortcuts.bindings.size, "keyboard shortcut", "keyboard shortcuts"))
         }
@@ -143,7 +146,7 @@ object BackupCodec {
             keys(root, setOf("format", "version", "categories"))
             require(root.get("format") == "dev.droidcast.backup") { "Choose a Droidcast JSON backup" }
             val version = root.get("version")
-            require(version is Int && version in 1..5) { "Unsupported backup version" }
+            require(version is Int && version in 1..7) { "Unsupported backup version" }
             val sections = root.getJSONObject("categories")
             val names = sections.keys().asSequence().toSet()
             require(names.isNotEmpty() && names.all { name -> BackupCategory.entries.any { it.name == name } }) { "Unknown or empty backup categories" }
@@ -152,6 +155,7 @@ object BackupCodec {
             require(version >= 3 || BackupCategory.SNIPPETS !in categories) { "Snippets require backup version 3" }
             require(version >= 4 || BackupCategory.CUSTOM !in categories) { "Custom commands require backup version 4" }
             require(version >= 5 || BackupCategory.CALCULATIONS !in categories) { "Calculator history requires backup version 5" }
+            require(version >= 7 || BackupCategory.FILE_RULES !in categories) { "File search rules require backup version 7" }
             fun items(category: BackupCategory, prefix: String): List<SavedItem> {
                 if (category !in categories) return emptyList()
                 val array = sections.getJSONArray(category.name)
@@ -209,9 +213,10 @@ object BackupCodec {
                 require(ids.distinct().size == ids.size) { "Duplicate emoji favorite" }
                 PortableEmojiSettings(ids, columns.takeIf { it > 0 })
             } else PortableEmojiSettings()
+            val fileRules = if (BackupCategory.FILE_RULES in categories) FileSearchRules.decode(sections.getJSONObject("FILE_RULES")) else FileSearchRules()
             val calculations = if (BackupCategory.CALCULATIONS in categories) CalculationRules.decodeBackup(sections.getJSONArray("CALCULATIONS")) else emptyList()
             return BackupDocument(BackupData(items(BackupCategory.NOTES, "notes"), items(BackupCategory.LINKS, "links"), items(BackupCategory.CLIPS, "clips"), pins, aliases, usage, shortcuts, emoji, items(BackupCategory.SNIPPETS, "snippets"),
-                if (BackupCategory.CUSTOM in categories) CustomCommands.decodeBackup(sections.getJSONArray("CUSTOM")) else emptyList(), calculations, widgets), categories)
+                if (BackupCategory.CUSTOM in categories) CustomCommands.decodeBackup(sections.getJSONArray("CUSTOM")) else emptyList(), calculations, widgets, fileRules), categories)
         } catch (e: IllegalArgumentException) { throw e }
         catch (_: Exception) { throw IllegalArgumentException("Invalid Droidcast backup") }
     }
@@ -231,11 +236,12 @@ object BackupCodec {
                 BackupCategory.LEARNING -> sections.put(category.name, JSONObject(data.usage.filterKeys { !it.startsWith("files:") }))
                 BackupCategory.EMOJI -> sections.put(category.name, JSONObject()
                     .put("favorites", JSONArray(data.emoji.favorites)).put("gridColumns", data.emoji.gridColumns ?: 0))
+                BackupCategory.FILE_RULES -> sections.put(category.name, data.fileRules.encode())
                 BackupCategory.CALCULATIONS -> sections.put(category.name, CalculationRules.encode(data.calculations))
                 BackupCategory.SHORTCUTS -> sections.put(category.name, ShortcutCodec.encode(ShortcutConfiguration(data.shortcuts.bindings.filterKeys { !it.startsWith("files:") })))
             }
         }
-        val text = JSONObject().put("format", "dev.droidcast.backup").put("version", if (BackupCategory.CALCULATIONS in categories) 5 else if (BackupCategory.CUSTOM in categories) 4 else if (BackupCategory.SNIPPETS in categories) 3 else if (BackupCategory.EMOJI in categories) 2 else 1).put("categories", sections).toString(2)
+        val text = JSONObject().put("format", "dev.droidcast.backup").put("version", if (BackupCategory.FILE_RULES in categories) 7 else if (BackupCategory.CALCULATIONS in categories) 5 else if (BackupCategory.CUSTOM in categories) 4 else if (BackupCategory.SNIPPETS in categories) 3 else if (BackupCategory.EMOJI in categories) 2 else 1).put("categories", sections).toString(2)
         decode(text) // Export must meet the same limits and schema as import.
         return text
     }
@@ -298,8 +304,9 @@ object BackupPlanner {
                 current.emoji.gridColumns ?: document.data.emoji.gridColumns)
         }
         require(emoji.favorites.size <= 5000 || BackupCategory.EMOJI !in selected) { "Too many emoji favorites after merge" }
+        val fileRules = if (BackupCategory.FILE_RULES !in selected) current.fileRules else FileSearchRules.restore(current.fileRules, document.data.fileRules, policy)
         val calculations = if (BackupCategory.CALCULATIONS !in selected) current.calculations
             else CalculationRules.restore(current.calculations, document.data.calculations, policy) { new, same, dropped -> added += new; skipped += same; removed += dropped }
-        return RestorePlan(BackupData(notes, links, clips, pins, aliases, usage, shortcuts, emoji, snippets, custom, calculations, widgets), added, skipped, removed, selected.toSet())
+        return RestorePlan(BackupData(notes, links, clips, pins, aliases, usage, shortcuts, emoji, snippets, custom, calculations, widgets, fileRules), added, skipped, removed, selected.toSet())
     }
 }

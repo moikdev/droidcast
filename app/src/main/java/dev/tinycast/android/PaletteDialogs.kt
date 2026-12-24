@@ -56,6 +56,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     when (dialog) {
         "updates" -> UpdatesPalette(store.updates, close)
+        "file-preview" -> provided?.let { FilePreviewScreen(store, it, run, close) }
         "calculator-history" -> CalculatorHistoryScreen(store, copy, close)
         "note" -> NoteEditor(store, run, close)
         "note-import" -> NoteImportReport(store.noteTransfer, close)
@@ -194,6 +195,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             add(Action("Copy $format", if (index == 0) "Enter" else "") { copy(format); close() })
         } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
+        fileActions(store, command).forEach { (label, action) -> add(Action(label, "") { close(); run(action) }) }
         clipActions(command).forEach { (label, action) -> add(Action(label, "") { close(); run(action) }) }
         if (command.kind == Kind.CUSTOM) customCommandActions(store, command).forEach { (label, perform) -> add(Action(label, "", perform = perform)) }
         if (command.kind == Kind.EVENT) store.calendar.event(command.id)?.let { event ->

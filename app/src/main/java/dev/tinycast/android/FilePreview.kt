@@ -1,0 +1,230 @@
+package dev.tinycast.android
+
+import android.annotation.SuppressLint
+import android.app.ActivityManager
+import android.content.Context
+import android.content.ContentResolver
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Matrix
+import android.graphics.pdf.PdfRenderer
+import android.media.ExifInterface
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Build
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.os.Process
+import android.provider.DocumentsContract.Document
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import kotlinx.coroutines.CancellationException
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
+import java.io.IOException
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+
+/** Where a file comes from decides whether looking at it could download it. */
+internal data class FileDetails(val name: String, val where: String?, val mime: String, val size: Long?, val modified: Long?, val onDevice: Boolean) {
+    val directory get() = mime == Document.MIME_TYPE_DIR
+}
+
+internal sealed interface FileContent {
+    /** [page] and [pages] are set for a PDF. */
+    class Picture(val bitmap: Bitmap, val page: Int = 0, val pages: Int = 0) : FileContent
+    class Text(val lines: List<String>, val truncated: Boolean) : FileContent
+    class Media(val video: Boolean, val poster: Bitmap?, val duration: Int) : FileContent
+    /** Folders and types with no viewer show their icon. */
+    data object Icon : FileContent
+}
+
+internal class FilePreviewFailure(message: String, val retry: Boolean = false) : IOException(message)
+
+internal enum class FilePreviewKind {
+    ICON, PICTURE, PDF, MEDIA, TEXT;
+    companion object {
+        fun of(name: String, mime: String): FilePreviewKind {
+            val extension = name.substringAfterLast('.', "").lowercase()
+            return when {
+                mime == Document.MIME_TYPE_DIR -> ICON
+                // Android calls TypeScript files MPEG video, and an SVG is a drawing written as text.
+                extension in setOf("ts", "mts") || mime == "image/svg+xml" -> TEXT
+                mime.startsWith("image/") -> PICTURE
+                mime == "application/pdf" || extension == "pdf" -> PDF
+                mime.startsWith("audio/") || mime.startsWith("video/") -> MEDIA
+                else -> TEXT
+            }
+        }
+    }
+}
+
+/** Reads one file at a time for its preview. Every read is bounded, off the main thread and cancelled with its caller. */
+internal class FilePreviews(private val context: Context, private val resolver: ContentResolver = context.contentResolver, timeout: Long = 10_000,
+                            private val memoryLeft: () -> Long = {
+                                ActivityManager.MemoryInfo().also(context.getSystemService(ActivityManager::class.java)::getMemoryInfo).let { it.availMem - it.threshold }
+                            },
+                            private val canRead: (Uri) -> Boolean = {
+                                context.checkUriPermission(it, Process.myPid(), Process.myUid(), android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED
+                            }) {
+    companion object {
+        const val TEXT_BYTES = 256 * 1024
+        const val MAX_SIDE = 1600
+        const val LINE = 1000
+        private const val MAX_PIXELS = 200_000_000L
+        private const val MAX_COPY = 64L * 1024 * 1024
+        private val workers = ThreadPoolExecutor(2, 2, 10, TimeUnit.SECONDS, ArrayBlockingQueue(4), { task -> Thread(task, "Droidcast-file-preview").apply { isDaemon = true } })
+
+        fun sampleSize(width: Int, height: Int, maxSide: Int = MAX_SIDE): Int {
+            var sample = 1
+            while (maxOf(width, height) / sample > maxSide) sample *= 2
+            return sample
+        }
+        /** Very long lines are cut into rows, because one endless line would freeze the text layout. */
+        fun lines(text: String): List<String> = text.split('\n').flatMap { line -> line.removeSuffix("\r").let { if (it.length <= LINE) listOf(it) else it.chunked(LINE) } }
+    }
+    private val queries = DocumentProviderQueries(resolver, timeout, workers)
+
+    suspend fun details(command: Command): FileDetails = read(command) { uri, signal ->
+        resolver.query(uri, arrayOf(Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED), null, null, null, signal)?.use { row ->
+            if (!row.moveToFirst()) return@use null
+            fun <T> value(column: String, get: (Int) -> T): T? = row.getColumnIndex(column).takeIf { it >= 0 && !row.isNull(it) }?.let(get)
+            val mime = value(Document.COLUMN_MIME_TYPE, row::getString) ?: resolver.getType(uri) ?: "application/octet-stream"
+            FileDetails(value(Document.COLUMN_DISPLAY_NAME, row::getString)?.replace(Regex("[\\p{Cntrl}]"), " ")?.take(512) ?: command.title,
+                fileFolder(command) ?: filePath(command)?.substringBeforeLast('/'), mime.lowercase(),
+                value(Document.COLUMN_SIZE, row::getLong)?.takeIf { it >= 0 }, value(Document.COLUMN_LAST_MODIFIED, row::getLong)?.takeIf { it > 0 },
+                uri.authority in FileTextIndex.DEVICE_STORAGE)
+        } ?: throw FileNotFoundException()
+    }
+
+    suspend fun content(command: Command, details: FileDetails, page: Int = 0): FileContent = read(command) { uri, signal ->
+        when (FilePreviewKind.of(details.name, details.mime)) {
+            FilePreviewKind.ICON -> FileContent.Icon
+            FilePreviewKind.PICTURE -> open(uri, signal).use(::picture)
+            FilePreviewKind.PDF -> open(uri, signal).use { pdf(it, page) }
+            FilePreviewKind.MEDIA -> open(uri, signal).use(::media)
+            FilePreviewKind.TEXT -> text(uri, signal) ?: if (details.mime.startsWith("video/")) open(uri, signal).use(::media) else FileContent.Icon
+        }
+    }
+
+    private suspend fun <T> read(command: Command, block: (Uri, CancellationSignal) -> T): T = try {
+        val uri = Uri.parse(command.payload)
+        queries.query { signal ->
+            try { block(uri, signal) }
+            catch (failure: FilePreviewFailure) { throw failure }
+            catch (_: OutOfMemoryError) { throw FilePreviewFailure("This file is too large to preview.") }
+            catch (failure: Exception) {
+                signal.throwIfCanceled()
+                // Providers answer a missing file and a missing permission with the same exceptions.
+                if (!canRead(uri)) throw FilePreviewFailure("Droidcast can no longer read this file. Choose it or its folder again.")
+                if (failure is FileNotFoundException || failure is IllegalArgumentException || failure is SecurityException)
+                    throw FilePreviewFailure("This file was moved or deleted." + if (fileFolder(command) != null) " Refresh the index in Search folders." else "", retry = true)
+                throw FilePreviewFailure("This file could not be read.", retry = true)
+            }
+        }
+    } catch (cancelled: CancellationException) { throw cancelled }
+    catch (failure: FilePreviewFailure) { throw failure }
+    catch (_: Exception) { throw FilePreviewFailure("The storage app did not answer.", retry = true) }
+
+    /** Decoders need to move around in the file. A provider that only streams it gets a short-lived private copy. */
+    private fun open(uri: Uri, signal: CancellationSignal): ParcelFileDescriptor {
+        val source = resolver.openFileDescriptor(uri, "r", signal) ?: throw FileNotFoundException()
+        try { Os.lseek(source.fileDescriptor, 0, OsConstants.SEEK_CUR); return source } catch (_: ErrnoException) { }
+        val copy = File.createTempFile("preview", null, context.cacheDir)
+        try {
+            ParcelFileDescriptor.AutoCloseInputStream(source).use { input -> FileOutputStream(copy).use { output ->
+                val buffer = ByteArray(65_536); var total = 0L
+                while (true) {
+                    signal.throwIfCanceled()
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    if (total > MAX_COPY) throw FilePreviewFailure("This file is too large to preview.")
+                    output.write(buffer, 0, count)
+                }
+            } }
+            return ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY)
+        } finally { copy.delete() }
+    }
+
+    private fun picture(file: ParcelFileDescriptor): FileContent {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFileDescriptor(file.fileDescriptor, null, options)
+        val damaged = "This image can't be shown. It may be damaged, or Android can't read its format."
+        if (options.outWidth <= 0 || options.outHeight <= 0) throw FilePreviewFailure(damaged)
+        val pixels = options.outWidth.toLong() * options.outHeight
+        // Interlaced and progressive files can be held whole, at 4 bytes a pixel, however small the result and the file are.
+        if (pixels > MAX_PIXELS || pixels * 4 > memoryLeft()) throw FilePreviewFailure("This image is too large to preview.")
+        val format = options.outMimeType
+        options.inSampleSize = sampleSize(options.outWidth, options.outHeight)
+        options.inJustDecodeBounds = false
+        val bitmap = BitmapFactory.decodeFileDescriptor(file.fileDescriptor, null, options) ?: throw FilePreviewFailure(damaged)
+        return FileContent.Picture(upright(bitmap, file, format))
+    }
+    // The platform reader covers these formats from API 26, so no AndroidX dependency is needed.
+    @SuppressLint("ExifInterface")
+    private fun upright(bitmap: Bitmap, file: ParcelFileDescriptor, format: String?): Bitmap {
+        // These decoders already apply the rotation stored in the file.
+        if (format == "image/heif" || format == "image/avif") return bitmap
+        val orientation = runCatching { ExifInterface(file.fileDescriptor).getAttributeInt(ExifInterface.TAG_ORIENTATION, 1) }.getOrDefault(1)
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.setScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.setRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.setScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> { matrix.setRotate(90f); matrix.postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.setRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.setRotate(-90f); matrix.postScale(-1f, 1f) }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.setRotate(-90f)
+            else -> return bitmap
+        }
+        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+    }
+
+    private fun pdf(file: ParcelFileDescriptor, page: Int): FileContent {
+        val renderer = try { PdfRenderer(file) }
+            catch (_: SecurityException) { throw FilePreviewFailure("This PDF needs a password. Open it in a PDF app.") }
+            catch (_: IOException) { throw FilePreviewFailure("This PDF can't be shown. It may be damaged.") }
+        return renderer.use {
+            if (it.pageCount == 0) throw FilePreviewFailure("This PDF has no pages.")
+            val index = page.coerceIn(0, it.pageCount - 1)
+            it.openPage(index).use { sheet ->
+                val scale = MAX_SIDE.toFloat() / maxOf(sheet.width, sheet.height, 1)
+                val bitmap = Bitmap.createBitmap((sheet.width * scale).toInt().coerceIn(1, MAX_SIDE), (sheet.height * scale).toInt().coerceIn(1, MAX_SIDE), Bitmap.Config.ARGB_8888)
+                bitmap.eraseColor(Color.WHITE)
+                sheet.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                FileContent.Picture(bitmap, index, it.pageCount)
+            }
+        }
+    }
+
+    private fun text(uri: Uri, signal: CancellationSignal): FileContent? {
+        val source = resolver.openFileDescriptor(uri, "r", signal) ?: throw FileNotFoundException()
+        val bytes = ParcelFileDescriptor.AutoCloseInputStream(source).use { FileText.prefix(it, TEXT_BYTES + 1, signal::throwIfCanceled) }
+        val truncated = bytes.size > TEXT_BYTES
+        return FileText.decode(if (truncated) bytes.copyOf(TEXT_BYTES) else bytes, !truncated)?.let { FileContent.Text(lines(it), truncated) }
+    }
+
+    private fun media(file: ParcelFileDescriptor): FileContent {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(file.fileDescriptor)
+            fun number(key: Int) = retriever.extractMetadata(key)?.toIntOrNull() ?: 0
+            val video = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO) != null
+            val width = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH); val height = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+            // Android 8.0 can only return a frame at full size, which a 4K video would make too large.
+            val poster = if (video && Build.VERSION.SDK_INT >= 27 && width > 0 && height > 0) {
+                val sample = sampleSize(width, height, 960)
+                val turned = number(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION) % 180 != 0
+                retriever.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, (if (turned) height else width) / sample, (if (turned) width else height) / sample)
+            } else null
+            return FileContent.Media(video, poster, number(MediaMetadataRetriever.METADATA_KEY_DURATION))
+        } catch (_: RuntimeException) { throw FilePreviewFailure("This file can't be played. It may be damaged, or Android can't read its format.") }
+        finally { retriever.release() }
+    }
+}
