@@ -50,7 +50,8 @@ internal object CalcForms {
         val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: if (sums) sum() else null else sum() ?: moment(typed)) ?: return null
         val shown = StringBuilder(typed)
         for (at in engine.multiplications) shown[typed.length - asked.length + at] = '×'
-        return Calculation((if (source.startsWith('=')) "= " else "") + shown.replace(times, " × ").trimEnd(), answer.result, "Computed on device", answer.copy, answer.source to answer.target)
+        val question = if (engine.readsText) source.removePrefix("=").trim().trimEnd('?', ' ') else shown.replace(times, " × ").trimEnd()
+        return Calculation((if (source.startsWith('=')) "= " else "") + question, answer.result, "Computed on device", answer.copy, answer.source to answer.target)
     }
 
     private fun moment(typed: String, clock: CalcClock, explicit: Boolean): CalcAnswer? {
