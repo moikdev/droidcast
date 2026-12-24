@@ -21,7 +21,7 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | `getSelectedText` | Partial | Only [text you select or share and approve](REVIEWED-TEXT-INPUT.md) |
 | `getPreferenceValues`, `environment` | Yes | `environment.canAccess` is true only for `AI`, while a provider is set up |
 | `AI.ask`, `useAI` | Partial | Through [the provider you set up](EXTENSION-AI.md), after you agree for that extension. Streaming, `signal` and `creativity` work. Always your chosen model, whatever `model` says |
-| `fetch`, `http`, `https` | Partial | HTTPS only, 8 MB replies, no streaming. Eight requests run at once and 256 more wait, each for up to 45 seconds. Answers arrive unpacked: Android chooses the compression, whatever `Accept-Encoding` says. `XMLHttpRequest` is absent, as in Node, so libraries such as axios use `http` |
+| `fetch`, `http`, `https` | Partial | HTTPS only, 8 MB replies, no streaming. Eight requests run at once and 256 more wait, each for up to 45 seconds. Answers arrive unpacked: Android chooses the compression, whatever `Accept-Encoding` says. `XMLHttpRequest` is absent, as in Node, so libraries such as axios use `http`. After a redirect to another host, headers that can hold a key stay behind |
 | `net` | Partial | `isIP`, `isIPv4` and `isIPv6`. No sockets |
 | `fs` | Partial | The extension's own package (read) and data folder. 64 open file descriptors for each command, closed with it. No permissions or `watch` |
 | `SharedArrayBuffer` | Yes | The type and its memory. `Atomics.wait` needs a time limit, and keeps the processor busy while it waits |
