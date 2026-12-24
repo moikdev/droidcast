@@ -89,6 +89,18 @@ class ShortcutTest {
         clock += 10_001
         assertNull(queue.consume(expired))
     }
+    @Test fun onlyAFreshPaletteTokenOpensThePaletteAndOnlyOnce() {
+        var clock = 100L
+        val queue = ShortcutInvocationQueue { clock }
+        assertFalse(queue.opensPalette(null)); assertFalse(queue.opensPalette("forged"))
+        val token = queue.issue(ShortcutRules.PALETTE, chord)
+        assertTrue(queue.opensPalette(token)); assertFalse(queue.opensPalette(token)); assertNull(queue.consume(token))
+        val other = queue.issue("calculator", chord)
+        assertFalse(queue.opensPalette(other)); assertEquals("Another shortcut still runs", "calculator", queue.consume(other)!!.target)
+        val expired = queue.issue(ShortcutRules.PALETTE, chord)
+        clock += 10_001
+        assertFalse(queue.opensPalette(expired))
+    }
     @Test fun outstandingInvocationTokensAreBounded() {
         val queue = ShortcutInvocationQueue { 10L }
         val first = queue.issue("calculator", chord)
