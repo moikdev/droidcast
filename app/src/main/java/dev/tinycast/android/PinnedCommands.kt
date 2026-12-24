@@ -1,7 +1,6 @@
 package dev.tinycast.android
 
 import android.app.Activity
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ShortcutInfo
@@ -36,9 +35,9 @@ internal object PinnedCommands {
                 .setIntent(Intent(context, PinnedCommandActivity::class.java).setAction(ACTION).putExtra(COMMAND, command.id)).build(), null)
     }.getOrDefault(false)
 
-    private fun icon(context: Context, command: Command): Icon {
+    internal fun icon(context: Context, command: Command): Icon {
         val app = if (command.kind != Kind.APP) null
-            else runCatching { context.packageManager.getActivityIcon(ComponentName.unflattenFromString(command.payload)!!) }.getOrNull()
+            else runCatching { ProfileApps.icon(context, command.payload) }.getOrNull()
         if (app == null) return Icon.createWithResource(context, R.drawable.ic_launcher)
         val bitmap = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888)
         app.setBounds(0, 0, 192, 192); app.draw(Canvas(bitmap))

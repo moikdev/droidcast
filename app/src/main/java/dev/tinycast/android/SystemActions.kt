@@ -13,10 +13,14 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.view.KeyEvent
 import android.widget.Toast
-import androidx.core.app.NotificationManagerCompat
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import kotlin.math.roundToInt
+
+/** Droidcast has two of these services, and the user allows each on its own. */
+internal fun listenerAllowed(context: Context, service: Class<out NotificationListenerService>) =
+    Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners").orEmpty().split(':')
+        .any { ComponentName.unflattenFromString(it) == ComponentName(context, service) }
 
 /** Access that only the user can give, on one of Android's own pages. Asked for when the action is first run. */
 internal enum class ActionAccess {
@@ -30,7 +34,7 @@ internal enum class ActionAccess {
         override fun settings(context: Context) = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
     },
     NOTIFICATIONS {
-        override fun granted(context: Context) = context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
+        override fun granted(context: Context) = listenerAllowed(context, NotificationDismissService::class.java)
         override fun settings(context: Context) = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
     };
     abstract fun granted(context: Context): Boolean
@@ -42,7 +46,7 @@ internal enum class SystemAction(
     val key: String, val title: String, val subtitle: String, val icon: String, val keywords: String,
     val access: ActionAccess? = null, val minSdk: Int = 26, val percent: Int? = null
 ) {
-    PLAY_PAUSE("play-pause", "Play / pause", "Start or pause the app that is playing", "play", "media music video audio resume stop"),
+    PLAY_PAUSE("play-pause", "Play / pause", "Start or pause the app that is playing", "play-pause", "media music video audio resume stop"),
     NEXT_TRACK("next-track", "Next track", "Skip forward in the app that is playing", "next", "media music song skip forward"),
     PREVIOUS_TRACK("previous-track", "Previous track", "Skip back in the app that is playing", "previous", "media music song skip back"),
     VOLUME_UP("volume-up", "Turn volume up", "Raise the media volume by about 5%", "volume", "increase louder sound audio"),
@@ -124,12 +128,18 @@ internal object SystemActions {
     private fun show(activity: MainActivity, action: SystemAction, message: String?) {
         if (message == null) { activity.finish(); return }
         if (activity.store.dialog == action.id) { activity.store.dialog = null; activity.store.focusEpoch++ }
-        activity.store.message = message
+        // Something else was opened during the wait. A notice inside the palette could cover its controls.
+        if (activity.store.dialog != null) toast(activity.applicationContext, message) else activity.store.message = message
+    }
+
+    private fun toast(context: Context, message: String) {
+        toast?.cancel()
+        toast = Toast.makeText(context, message, Toast.LENGTH_SHORT).also(Toast::show)
     }
 
     /**
-     * Runs a recorded shortcut while the palette is closed. Opening the palette for it would pause a video or
-     * take the keyboard away from the app in front. False when the action has something to ask first.
+     * Runs a recorded shortcut without the palette. Opening the palette for it would pause a video or take the
+     * keyboard away from the app in front, and resetting an open one would lose a half-filled form. False when the action has something to ask first.
      */
     fun runShortcut(context: Context, id: String): Boolean {
         val action = find(id) ?: return false
@@ -139,8 +149,7 @@ internal object SystemActions {
         start(context, action, AudioManager.FLAG_SHOW_UI) { message ->
             // Android's volume panel already shows the level that was reached.
             if (message == null || action.changesVolume && !audio(context).isVolumeFixed) return@start
-            toast?.cancel()
-            toast = Toast.makeText(context, message, Toast.LENGTH_SHORT).also(Toast::show)
+            toast(context, message)
         }
         return true
     }
@@ -186,7 +195,8 @@ internal object SystemActions {
         audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
     }
 
-    // Which app gets the key, and whether it obeys, is not reported to ordinary apps. Whether media sound plays is.
+    // Which app gets the key, and whether it obeys, is not reported to ordinary apps. Whether media sound plays on this
+    // device is, but not on a TV or speaker it casts to, and an app that has to start first can take longer than this.
     private suspend fun playPause(context: Context): String {
         val audio = audio(context)
         val playing = audio.isMusicActive
@@ -195,7 +205,7 @@ internal object SystemActions {
         return when {
             changed -> if (playing) "Paused" else "Playing"
             playing -> "Sent play / pause, but sound is still playing."
-            else -> "Nothing started playing. Open a media app first."
+            else -> "No sound on this device yet. If nothing plays, open a media app first."
         }
     }
 
@@ -203,7 +213,7 @@ internal object SystemActions {
         val audio = audio(context)
         val playing = audio.isMusicActive
         sendKey(audio, code)
-        return if (playing || until(1000) { audio.isMusicActive }) "Sent “$name”" else "Sent “$name”, but nothing is playing."
+        return if (playing || until(1000) { audio.isMusicActive }) "Sent “$name”" else "Sent “$name”, but nothing is playing on this device."
     }
 
     private fun volume(context: Context, flags: Int, asked: Int?, target: (max: Int) -> Int): String {

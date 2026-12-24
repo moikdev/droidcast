@@ -120,6 +120,23 @@ class TypedCommandDeviceTest {
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
         assertEquals(second, copied())
     }
+    @Test fun typedHistorySearchIsNavigatedCopiedAndClearedAtOnce() {
+        val saved = compose.activity.getSharedPreferences("palette", Context.MODE_PRIVATE)
+        val before = saved.getString(CalculatorHistory.ITEMS, null)
+        try {
+            saved.edit().putString(CalculatorHistory.ITEMS, CalculationRules.encode(listOf(SavedCalculation("5 cm to mm", "50 mm", "50", 2),
+                SavedCalculation("3 cm to mm", "30 mm", "30", 1))).toString()).commit()
+            compose.runOnUiThread { store.dialog = "calculator-history" }
+            compose.onNodeWithTag("calc-history-search").performClick()
+            type("calc-history-search", "cm")
+            key(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(1, store.calculatorHistory.selected)
+            key(KeyEvent.KEYCODE_ENTER); assertEquals("30", copied())
+            assertEquals("cm", store.calculatorHistory.query)
+            key(KeyEvent.KEYCODE_ESCAPE)
+            assertEquals("", store.calculatorHistory.query); assertEquals("calculator-history", store.dialog)
+            key(KeyEvent.KEYCODE_ESCAPE); assertNull(store.dialog)
+        } finally { saved.edit().putString(CalculatorHistory.ITEMS, before).commit() }
+    }
     @Test fun typedKeywordsCanBeSavedWithoutLeavingTheWord() {
         openEmoji()
         val id = emoji.results()[0].id
