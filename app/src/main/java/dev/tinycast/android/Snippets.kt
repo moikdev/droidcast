@@ -73,6 +73,8 @@ internal class SnippetSession(val item: SavedItem, private val library: List<Sav
     val values = mutableStateMapOf<String, String>()
     var selection by mutableStateOf("")
     private val uuids = ArrayList<String>()
+    /** Some `{clipboard}` part, at whichever offset it asks for, has no text. Every expansion reads the same parts. */
+    var clipboardIsEmpty = false; private set
 
     val expansion: SnippetExpansion by derivedStateOf { expand(values.toMap(), selection) }
     val arguments: List<TemplateEngine.Argument>
@@ -106,11 +108,10 @@ internal class SnippetSession(val item: SavedItem, private val library: List<Sav
 
     fun set(name: String, value: String) { if (value.isEmpty()) values.remove(name) else values[name] = value }
     val opensNow: Boolean get() = (expansion as? SnippetExpansion.Ready)?.let { !it.result.readsClipboard || !clipboardIsEmpty } == true
-    val clipboardIsEmpty: Boolean get() = capture.clipboard.firstOrNull().isNullOrEmpty()
 
     private fun expand(values: Map<String, String>, selection: String): SnippetExpansion {
         var used = 0
-        val context = TemplateEngine.Context({ capture.clipboard.getOrElse(it) { "" } }, selection, capture.now, capture.locale, {
+        val context = TemplateEngine.Context({ offset -> capture.clipboard.getOrElse(offset) { "" }.also { if (it.isBlank()) clipboardIsEmpty = true } }, selection, capture.now, capture.locale, {
             if (used == uuids.size) uuids += UUID.randomUUID().toString()
             uuids[used++]
         }, capture.timePattern, capture.dateTimePattern)
@@ -256,7 +257,7 @@ internal fun SnippetFill(session: SnippetSession, use: (String) -> Unit, close: 
         }
         val notes = buildList {
             if (result.text.length > PREVIEW_LIMIT) add("Showing the first $PREVIEW_LIMIT characters. ${if (session.link) "The whole link is opened." else "The whole text is copied."}")
-            if (result.readsClipboard && session.clipboardIsEmpty) add("The clipboard has no text right now, so that part is empty.")
+            if (result.readsClipboard && session.clipboardIsEmpty) add("There is no clipboard text to fill in right now, so that part is empty.")
             if (result.cursor != null && !session.link) add("Cursor position is left out. Android can't move the cursor after you paste.")
         }
         notes.forEach { Text(it, fontSize = 11.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp)) }

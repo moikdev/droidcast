@@ -40,10 +40,12 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
         // These reach files, app data or code instead of a screen that expects links.
         private val blocked = setOf("android-app", "android.resource", "blob", "content", "data", "file", "filesystem", "jar", "javascript", "vbscript", "view-source")
         private val schemePattern = Regex("[A-Za-z][A-Za-z0-9+.-]+")
+        /** Longer than any package Android installs, so a hostile link cannot exhaust the pattern's stack. */
+        private const val MAX_PACKAGE = 255
         private val packagePattern = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
         private val hostAndPort = Regex("\\d{1,5}([/?#].*)?", RegexOption.DOT_MATCHES_ALL)
 
-        fun isPackage(value: String) = packagePattern.matches(value)
+        fun isPackage(value: String) = value.length <= MAX_PACKAGE && packagePattern.matches(value)
 
         fun parse(link: String): LinkTarget {
             val written = link.substringBefore(':', "")
@@ -76,7 +78,7 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
                 val value = field.substringAfter('=', "")
                 when {
                     field.startsWith("scheme=") -> scheme = value
-                    field.startsWith("package=") && packagePattern.matches(value) -> app = value
+                    field.startsWith("package=") && isPackage(value) -> app = value
                     field == "action=${Intent.ACTION_VIEW}" || field == "category=${Intent.CATEGORY_BROWSABLE}" -> Unit
                     else -> throw IllegalArgumentException("An intent: link can only set a scheme, a package and the view action")
                 }

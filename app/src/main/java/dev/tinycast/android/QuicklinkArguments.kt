@@ -228,9 +228,7 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
     val requester = state.requester(item.id, field.name)
     val edge = when { focused -> PaletteTheme.accent; missing -> MaterialTheme.colorScheme.error; else -> PaletteTheme.border }
     // The minimum includes the padding, so rounding never makes a field taller than the search row.
-    // Large text raises it for every field alike, so a typed field and a choice stay the same height.
-    val least = with(LocalDensity.current) { maxOf(48.dp, 20.sp.toDp() + 18.dp) }
-    val box = Modifier.fillMaxWidth().heightIn(min = least).padding(vertical = 5.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
+    val box = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 5.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(PaletteTheme.control).border(1.dp, edge, RoundedCornerShape(PaletteTheme.rowRadius)).padding(horizontal = 10.dp, vertical = 4.dp)
     val described = when {
         field.required -> "$label, required"
@@ -262,7 +260,7 @@ private fun ArgumentField(strip: QuicklinkStrip, item: SavedItem, field: Templat
         Row(box, verticalAlignment = Alignment.CenterVertically) {
             Text(value.text.ifEmpty { label }, color = if (value.text.isEmpty()) PaletteTheme.secondary else PaletteTheme.ink, fontSize = 14.sp, lineHeight = 20.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).clearAndSetSemantics { })
-            Text("▾", color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp).clearAndSetSemantics { })
+            Text("▾", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 20.sp, modifier = Modifier.padding(start = 4.dp).clearAndSetSemantics { })
         }
         // Before Android 9 a closing menu gives focus to the first field on screen, so ask for this one again.
         PaletteChoiceMenu(state.choosing == field.name, { state.choosing = null; state.wanted = field.name }, (listOfNotNull(field.default) + field.options).distinct().map { option ->

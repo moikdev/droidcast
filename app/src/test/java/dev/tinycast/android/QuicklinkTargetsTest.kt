@@ -49,6 +49,7 @@ class QuicklinkTargetsTest {
         assertEquals("%zz", QuicklinkFile.parse("droidcast-file:%zz")!!.name)
         assertEquals(512, QuicklinkFile.parse("droidcast-file:" + "a".repeat(5000))!!.name.length)
         assertNull(QuicklinkFile.parse("droidcast-file:a#a.b;component=x")!!.app)
+        assertNull("A long package from a backup is ignored", QuicklinkFile.parse("droidcast-file:a#a${".a".repeat(65_000)}")!!.app)
         assertNull("A folder has no app", QuicklinkFile.parse("droidcast-folder:a#$app")!!.app)
     }
 
