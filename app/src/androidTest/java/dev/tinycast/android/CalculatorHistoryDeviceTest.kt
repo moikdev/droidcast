@@ -78,6 +78,18 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         search("Calculator history"); assertEquals(4, history.entries.size)
     }
 
+    @Test fun copyingAColorSavesItFromTheCardAndFromActions() {
+        search("rgb(255, 87, 51)")
+        compose.onNodeWithTag("actions-button").performClick(); compose.waitForIdle()
+        pick("action-Copy hsl(10.6deg, 100%, 60%)")
+        assertClipboard("hsl(10.6deg, 100%, 60%)"); assertEquals(emptyList<String>(), questions())
+        compose.onNodeWithTag("actions-button").performClick(); compose.waitForIdle()
+        pick("action-Copy #FF5733")
+        assertClipboard("#FF5733"); assertEquals(listOf("rgb(255, 87, 51)"), questions())
+        search("#0f0"); compose.onNodeWithTag("result-result").performClick(); compose.waitForIdle()
+        assertEquals(listOf("#0f0", "rgb(255, 87, 51)"), questions())
+    }
+
     @Test fun tinyAnswersStayExactFromTheCalculatorToTheClipboard() {
         search("1 / 3000000000000")
         val exact = store.results().first().payload
