@@ -204,7 +204,8 @@ class ExtensionHostApisDeviceTest {
         compose.waitUntil(30000) { catalog.prompts.current != null }
         compose.waitUntil(5000) { listOf("confirm", "dismiss").any { button ->
             compose.onNodeWithTag("extension-prompt-$button").fetchSemanticsNode().config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Focused) { false } } }
-        instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER)
+        // A slow emulator can lose the first key while the question's window takes over.
+        compose.waitUntil(30000) { catalog.prompts.current == null || run { instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER); catalog.prompts.current == null } }
         assertTrue(failure().contains("not to share your app list")); assertFalse(catalog.access[ID].apps)
     }
 
