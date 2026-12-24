@@ -100,7 +100,7 @@ internal fun FileMedia(command: Command, media: FileContent.Media, frame: Modifi
     Column(frame.testTag("file-preview-media")) {
         Box(Modifier.fillMaxWidth().height(pictureHeight), contentAlignment = Alignment.Center) {
             val poster = remember(media) { media.poster?.asImageBitmap() }
-            val ratio = poster?.let { it.width.toFloat() / it.height } ?: (16f / 9)
+            val ratio = poster?.let { it.width.toFloat() / it.height } ?: media.ratio
             if (media.video) AndroidView(factory = { TextureView(it).apply { isOpaque = false; surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                 private var surface: Surface? = null
                 override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) { surface = Surface(texture).also(player::show) }
