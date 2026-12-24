@@ -132,6 +132,7 @@ internal class ExchangeRates(private val directory: File, private val scope: Cor
                 val body = fetch(feed)
                 val time = now()
                 val quotes = feed.parse(body, day(time))
+                check(quotes.size * 2 >= previous.quotes.orEmpty().size) { "Most rates are missing" }
                 ensureActive()
                 write(feed, time, body)
                 Entry(quotes, time)

@@ -38,6 +38,6 @@ At large text, Copy and Actions now stay in view after copying an emoji with a l
 
 ## Not implemented
 
-- Extension lists still ignore Enter, and extension grids ignore arrows and Enter, while a word is composing. Android 8.0's own WebView 58 cannot run extensions ([#68](https://github.com/moikdev/droidcast/issues/68)); Droidcast says "WebView update needed" and does not start the command. A device with a newer WebView does run them and has this gap.
+- Extension lists and grids use the same rule, but it was not run there: Android 8.0's own WebView 58 cannot run extensions ([#68](https://github.com/moikdev/droidcast/issues/68)); Droidcast says "WebView update needed" and does not start the command.
 
 Screenshots: [`docs/screenshots/android-8-input`](screenshots/android-8-input).
