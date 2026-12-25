@@ -13,6 +13,7 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.view.KeyEvent
 import android.widget.Toast
+import androidx.annotation.StringRes
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import kotlin.math.roundToInt
@@ -43,30 +44,31 @@ internal enum class ActionAccess {
 
 /** The Tinycast system actions Android lets an ordinary app do. [key] is Tinycast's id, so it must never change. */
 internal enum class SystemAction(
-    val key: String, val title: String, val subtitle: String, val icon: String, val keywords: String,
+    val key: String, @StringRes private val titleId: Int, @StringRes private val subtitleId: Int, val icon: String, val keywords: String,
     val access: ActionAccess? = null, val minSdk: Int = 26, val percent: Int? = null
 ) {
-    PLAY_PAUSE("play-pause", "Play / pause", "Start or pause the app that is playing", "play-pause", "media music video audio resume stop"),
-    NEXT_TRACK("next-track", "Next track", "Skip forward in the app that is playing", "next", "media music song skip forward"),
-    PREVIOUS_TRACK("previous-track", "Previous track", "Skip back in the app that is playing", "previous", "media music song skip back"),
-    VOLUME_UP("volume-up", "Turn volume up", "Raise the media volume by about 5%", "volume", "increase louder sound audio"),
-    VOLUME_DOWN("volume-down", "Turn volume down", "Lower the media volume by about 5%", "volume", "decrease quieter sound audio"),
-    SET_VOLUME("set-volume", "Set volume…", "Choose a media volume from 0 to 100%", "volume", "sound audio level percent"),
-    VOLUME_0("volume-0", "Set volume to 0%", "Media volume", "mute", "sound audio silent", percent = 0),
-    VOLUME_25("volume-25", "Set volume to 25%", "Media volume", "volume", "sound audio", percent = 25),
-    VOLUME_50("volume-50", "Set volume to 50%", "Media volume", "volume", "sound audio half", percent = 50),
-    VOLUME_75("volume-75", "Set volume to 75%", "Media volume", "volume", "sound audio", percent = 75),
-    VOLUME_100("volume-100", "Set volume to 100%", "Media volume", "volume", "sound audio full maximum", percent = 100),
-    TOGGLE_MUTE("toggle-mute", "Toggle mute", "Silence media sound or bring it back", "mute", "unmute silence sound audio volume"),
-    LOCK_SCREEN("lock-screen", "Lock screen", "Turn the screen off and lock it", "lock", "sleep displays off", ActionAccess.SERVICE, minSdk = 28),
-    POWER_MENU("power-menu", "Power menu", "Restart or shut down from Android’s own menu", "power", "restart reboot shut down turn off power off", ActionAccess.SERVICE),
-    DO_NOT_DISTURB("toggle-do-not-disturb", "Toggle Do Not Disturb", "Silence calls and notifications, or stop silencing them", "moon", "dnd quiet focus silent", ActionAccess.DO_NOT_DISTURB),
-    DISMISS_NOTIFICATIONS("dismiss-notifications", "Dismiss notifications", "Clear every notification that can be cleared", "bell", "clear all alerts", ActionAccess.NOTIFICATIONS);
+    PLAY_PAUSE("play-pause", R.string.commands_play_pause, R.string.commands_start_or_pause_the_app_that_is_playing, "play-pause", "media music video audio resume stop"),
+    NEXT_TRACK("next-track", R.string.commands_next_track, R.string.commands_skip_forward_in_the_app_that_is_playing, "next", "media music song skip forward"),
+    PREVIOUS_TRACK("previous-track", R.string.commands_previous_track, R.string.commands_skip_back_in_the_app_that_is_playing, "previous", "media music song skip back"),
+    VOLUME_UP("volume-up", R.string.commands_turn_volume_up, R.string.commands_raise_the_media_volume_by_about_5, "volume", "increase louder sound audio"),
+    VOLUME_DOWN("volume-down", R.string.commands_turn_volume_down, R.string.commands_lower_the_media_volume_by_about_5, "volume", "decrease quieter sound audio"),
+    SET_VOLUME("set-volume", R.string.commands_set_volume, R.string.commands_choose_a_media_volume_from_0_to_100, "volume", "sound audio level percent"),
+    VOLUME_0("volume-0", R.string.commands_set_volume_to_0, R.string.commands_media_volume, "mute", "sound audio silent", percent = 0),
+    VOLUME_25("volume-25", R.string.commands_set_volume_to_25, R.string.commands_media_volume, "volume", "sound audio", percent = 25),
+    VOLUME_50("volume-50", R.string.commands_set_volume_to_50, R.string.commands_media_volume, "volume", "sound audio half", percent = 50),
+    VOLUME_75("volume-75", R.string.commands_set_volume_to_75, R.string.commands_media_volume, "volume", "sound audio", percent = 75),
+    VOLUME_100("volume-100", R.string.commands_set_volume_to_100, R.string.commands_media_volume, "volume", "sound audio full maximum", percent = 100),
+    TOGGLE_MUTE("toggle-mute", R.string.commands_toggle_mute, R.string.commands_silence_media_sound_or_bring_it_back, "mute", "unmute silence sound audio volume"),
+    LOCK_SCREEN("lock-screen", R.string.commands_lock_screen, R.string.commands_turn_the_screen_off_and_lock_it, "lock", "sleep displays off", ActionAccess.SERVICE, minSdk = 28),
+    POWER_MENU("power-menu", R.string.commands_power_menu, R.string.commands_restart_or_shut_down_from_androids_own_menu, "power", "restart reboot shut down turn off power off", ActionAccess.SERVICE),
+    DO_NOT_DISTURB("toggle-do-not-disturb", R.string.commands_toggle_do_not_disturb, R.string.commands_silence_calls_and_notifications_or_stop, "moon", "dnd quiet focus silent", ActionAccess.DO_NOT_DISTURB),
+    DISMISS_NOTIFICATIONS("dismiss-notifications", R.string.commands_dismiss_notifications, R.string.commands_clear_every_notification_that_can_be_cleared, "bell", "clear all alerts", ActionAccess.NOTIFICATIONS);
 
     val id get() = SystemActions.PREFIX + key
     val changesVolume get() = this in VOLUME_UP..TOGGLE_MUTE
     val worksWhileLocked get() = this in PLAY_PAUSE..TOGGLE_MUTE
-    fun command() = Command(id, title, subtitle, icon = icon, keywords = keywords)
+    val title get() = tr(titleId)
+    fun command() = builtIn(id, titleId, subtitleId, icon = icon, keywords = keywords)
 }
 
 /** Android's own volume steps, moved along Tinycast's 5% grid (VolumeLevel.swift). */
@@ -89,9 +91,13 @@ internal object VolumeLevel {
     /** [asked] is the exact percentage the user chose, if any. */
     fun report(before: Int, wanted: Int, now: Int, max: Int, asked: Int? = null): String {
         val level = "${percent(now, max)}%"
-        if (now != wanted) return "Android kept the volume at $level" + if (wanted > now) ". Its own volume buttons may go higher." else ""
-        val nearest = if (asked != null && asked != percent(now, max)) ", the closest step to $asked%" else ""
-        return (if (now == before) "Volume is already at $level" else "Volume $level") + nearest
+        val nearest = "$asked%".takeIf { asked != null && asked != percent(now, max) }
+        return when {
+            wanted > now -> tr(R.string.commands_android_kept_the_volume_at_its_own_volume, level)
+            wanted < now -> tr(R.string.commands_android_kept_the_volume_at, level)
+            now == before -> if (nearest == null) tr(R.string.commands_volume_is_already_at, level) else tr(R.string.commands_volume_is_already_at_the_closest_step_to, level, nearest)
+            else -> if (nearest == null) tr(R.string.commands_volume, level) else tr(R.string.commands_volume_the_closest_step_to, level, nearest)
+        }
     }
 }
 
@@ -166,17 +172,17 @@ internal object SystemActions {
         running = scope.launch { done(attempt { perform(context, action, volumeFlags) }) }
     }
 
-    private inline fun attempt(block: () -> String?): String? = try { block() } catch (_: SecurityException) { "Android did not allow this." }
+    private inline fun attempt(block: () -> String?): String? = try { block() } catch (_: SecurityException) { tr(R.string.commands_android_did_not_allow_this) }
 
     /** Null means the effect is visible by itself and the palette should get out of its way. */
     private suspend fun perform(context: Context, action: SystemAction, flags: Int): String? = when (action) {
         SystemAction.PLAY_PAUSE -> playPause(context)
-        SystemAction.NEXT_TRACK -> skip(context, KeyEvent.KEYCODE_MEDIA_NEXT, "next track")
-        SystemAction.PREVIOUS_TRACK -> skip(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS, "previous track")
+        SystemAction.NEXT_TRACK -> skip(context, KeyEvent.KEYCODE_MEDIA_NEXT, R.string.commands_sent_next_track, R.string.commands_sent_next_track_but_nothing_is_playing)
+        SystemAction.PREVIOUS_TRACK -> skip(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS, R.string.commands_sent_previous_track, R.string.commands_sent_previous_track_but_nothing_is_playing)
         SystemAction.VOLUME_UP, SystemAction.VOLUME_DOWN -> step(context, action == SystemAction.VOLUME_UP, flags)
         SystemAction.TOGGLE_MUTE -> toggleMute(context, flags)
-        SystemAction.LOCK_SCREEN -> global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, "Android did not lock the screen.")
-        SystemAction.POWER_MENU -> global(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG, "Android did not open its power menu.")
+        SystemAction.LOCK_SCREEN -> global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, tr(R.string.commands_android_did_not_lock_the_screen))
+        SystemAction.POWER_MENU -> global(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG, tr(R.string.commands_android_did_not_open_its_power_menu))
         SystemAction.DO_NOT_DISTURB -> toggleDoNotDisturb(context)
         SystemAction.DISMISS_NOTIFICATIONS -> dismissNotifications(context)
         else -> volume(context, flags, action.percent) { max -> VolumeLevel.index(action.percent!!, max) }
@@ -203,23 +209,23 @@ internal object SystemActions {
         sendKey(audio, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
         val changed = until(2000) { audio.isMusicActive != playing }
         return when {
-            changed -> if (playing) "Paused" else "Playing"
-            playing -> "Sent play / pause, but sound is still playing."
-            else -> "No sound on this device yet. If nothing plays, open a media app first."
+            changed -> if (playing) tr(R.string.commands_paused) else tr(R.string.commands_playing)
+            playing -> tr(R.string.commands_sent_play_pause_but_sound_is_still_playing)
+            else -> tr(R.string.commands_no_sound_on_this_device_yet)
         }
     }
 
-    private suspend fun skip(context: Context, code: Int, name: String): String {
+    private suspend fun skip(context: Context, code: Int, @StringRes sent: Int, @StringRes silent: Int): String {
         val audio = audio(context)
         val playing = audio.isMusicActive
         sendKey(audio, code)
-        return if (playing || until(1000) { audio.isMusicActive }) "Sent “$name”" else "Sent “$name”, but nothing is playing on this device."
+        return if (playing || until(1000) { audio.isMusicActive }) tr(sent) else tr(silent)
     }
 
     private fun volume(context: Context, flags: Int, asked: Int?, target: (max: Int) -> Int): String {
         val audio = audio(context)
         val max = audio.getStreamMaxVolume(STREAM)
-        if (audio.isVolumeFixed || max <= 0) return "This device does not let apps change its volume."
+        if (audio.isVolumeFixed || max <= 0) return tr(R.string.commands_this_device_does_not_let_apps_change_its)
         val before = audio.getStreamVolume(STREAM)
         val wanted = target(max)
         audio.setStreamVolume(STREAM, wanted, flags)
@@ -235,15 +241,15 @@ internal object SystemActions {
 
     private fun toggleMute(context: Context, flags: Int): String {
         val audio = audio(context)
-        if (audio.isVolumeFixed) return "This device does not let apps change its volume."
+        if (audio.isVolumeFixed) return tr(R.string.commands_this_device_does_not_let_apps_change_its)
         val muted = audio.isStreamMute(STREAM)
         audio.adjustStreamVolume(STREAM, AudioManager.ADJUST_TOGGLE_MUTE, flags)
         val level = audio.getStreamVolume(STREAM)
         return when {
-            audio.isStreamMute(STREAM) == muted -> "Android did not change the sound."
-            !muted -> "Sound muted"
-            level == 0 -> "Volume is at 0%. Turn it up to hear sound."
-            else -> "Sound is on. Volume ${VolumeLevel.percent(level, audio.getStreamMaxVolume(STREAM))}%"
+            audio.isStreamMute(STREAM) == muted -> tr(R.string.commands_android_did_not_change_the_sound)
+            !muted -> tr(R.string.commands_sound_muted)
+            level == 0 -> tr(R.string.commands_volume_is_at_0_turn_it_up_to_hear_sound)
+            else -> tr(R.string.commands_sound_is_on_volume, "${VolumeLevel.percent(level, audio.getStreamMaxVolume(STREAM))}%")
         }
     }
 
@@ -256,10 +262,10 @@ internal object SystemActions {
         manager.setInterruptionFilter(if (wasOn) NotificationManager.INTERRUPTION_FILTER_ALL else NotificationManager.INTERRUPTION_FILTER_PRIORITY)
         val changed = until(2000) { on() != wasOn }
         return when {
-            changed -> if (wasOn) "Do Not Disturb is off" else "Do Not Disturb is on"
+            changed -> if (wasOn) tr(R.string.commands_do_not_disturb_is_off) else tr(R.string.commands_do_not_disturb_is_on)
             // Since Android 15 an app can end only the Do Not Disturb it started itself.
-            wasOn -> "Do Not Disturb is still on. Android lets Droidcast turn it off only if Droidcast turned it on. Use Quick Settings."
-            else -> "Android did not turn on Do Not Disturb."
+            wasOn -> tr(R.string.commands_do_not_disturb_is_still_on_android_lets)
+            else -> tr(R.string.commands_android_did_not_turn_on_do_not_disturb)
         }
     }
 
@@ -272,11 +278,11 @@ internal object SystemActions {
             // Null means that Android did not answer, which is not the same as no notifications.
             fun left() = service?.activeNotifications?.count { it.isClearable }
             when (left()) {
-                null -> return "Android did not answer. Turn notification access for Droidcast off and on again."
-                0 -> return "No notifications to dismiss"
+                null -> return tr(R.string.commands_android_did_not_answer_turn_notification)
+                0 -> return tr(R.string.commands_no_notifications_to_dismiss)
             }
             service!!.cancelAllNotifications()
-            return if (until(2000) { left() == 0 }) "Notifications dismissed" else "Some notifications could not be dismissed."
+            return if (until(2000) { left() == 0 }) tr(R.string.commands_notifications_dismissed) else tr(R.string.commands_some_notifications_could_not_be_dismissed)
         } finally {
             if (NotificationDismissService.waiting === waiting) NotificationDismissService.waiting = null
             if (waiting.isCompleted) runCatching { waiting.getCompleted().requestUnbind() }

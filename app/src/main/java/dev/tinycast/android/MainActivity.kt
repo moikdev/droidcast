@@ -14,7 +14,6 @@ import android.view.KeyboardShortcutInfo
 import android.view.Menu
 import android.view.WindowManager
 import android.hardware.input.InputManager
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -26,7 +25,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
+class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
     val store: PaletteStore by viewModels()
     var shortcutEnabled by mutableStateOf(false)
     private val customCommands by lazy { CustomCommandRunner(this) }
@@ -50,7 +49,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         // Track the granted URI immediately. A cancelled metadata lookup must not
         // leave an untracked permission or discard the user's selected document.
         val id = store.save("files", existing?.title ?: "Document", uri.toString(), id = existing?.id)
-        store.message = "Document added to recent files"
+        store.message = tr(R.string.commands_document_added_to_recent_files)
         store.acquireRecentDocumentGrant(uri)
         documentNameJob = lifecycleScope.launch {
             try {
@@ -60,7 +59,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                     if (title != null) store.save("files", title, saved.body, saved.alias, saved.id)
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { store.message = "Document saved. Its name could not be read; choose it again to retry." }
+            catch (_: Exception) { store.message = tr(R.string.commands_document_saved_its_name_could_not_be_read) }
         }
     }
     internal fun openRecentDocument(command: Command, reader: RecentDocumentReader = documentReader) {
@@ -85,11 +84,11 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: DocumentProviderTimeout) {
-                if (current()) store.message = "Storage provider timed out. Select the document again to retry."
+                if (current()) store.message = tr(R.string.commands_storage_provider_timed_out_select_the)
             }
             catch (_: Exception) {
-                if (current()) store.message = if (indexed) "Item unavailable. Refresh the index in Search folders."
-                    else "Document access expired. Choose it again with Open a document."
+                if (current()) store.message = if (indexed) tr(R.string.commands_item_unavailable_refresh_the_index_in_search)
+                    else tr(R.string.commands_document_access_expired_choose_it_again_with)
             }
         }
     }
@@ -104,7 +103,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             store.expireTextReview(store.textReview?.origin ?: if (savedInstanceState.getBoolean("text-review-shared")) TextInputOrigin.SHARE else TextInputOrigin.SELECTION)
             scrubTextIntent(intent)
         } else if (isTextIntent(intent)) scrubTextIntent(intent)
-        if (savedInstanceState?.getBoolean("clip-image-new") == true && store.clipImage == null) store.message = "The image was not saved. Share or copy it again."
+        if (savedInstanceState?.getBoolean("clip-image-new") == true && store.clipImage == null) store.message = tr(R.string.commands_the_image_was_not_saved_share_or_copy_it)
         savedInstanceState?.getString("note")?.takeIf { store.dialog == null && store.textReview == null }?.let { id ->
             // A restore in Settings can have removed the note meanwhile. An empty new one in its place would only confuse.
             if (savedInstanceState.getBoolean("note-saved") && store.notes.none { it.id == id }) return@let
@@ -118,7 +117,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 if (store.loading || store.folderSearch.loading) return@LaunchedEffect
                 if (!ShortcutRuntime.requests.isFresh(request) || store.shortcutConfiguration.bindings[request.target] != request.chord) {
                     store.pendingShortcut = null
-                    store.message = "Shortcut changed or expired. Try again."
+                    store.message = tr(R.string.commands_shortcut_changed_or_expired_try_again)
                     return@LaunchedEffect
                 }
                 val command = store.command(request.target)
@@ -129,7 +128,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 if ((command?.kind in setOf(Kind.FILE, Kind.SNIPPET, Kind.LINK, Kind.CUSTOM) || command?.id in setOf("save-clip", CalendarCommands.JOIN_NEXT)) && !windowFocused) return@LaunchedEffect
                 store.pendingShortcut = null
                 if (command != null) execute(command)
-                else store.message = "This shortcut's command is unavailable. Clear or reassign it in Keyboard shortcuts."
+                else store.message = tr(R.string.commands_this_shortcuts_command_is_unavailable_clear)
             }
             InterfaceScale { TinycastApp(store, shortcutEnabled, ::execute, ::copyText, ::enableShortcut, { finish() }, { target, chord -> ShortcutRuntime.dispatch(this, target, chord) }) }
         }
@@ -194,8 +193,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     fun acceptShortcut(token: String?, toggleExisting: Boolean = false) {
         val request = ShortcutRuntime.requests.consume(token)
         cancelDocumentOpen()
-        if (request == null || !ShortcutRuntime.requests.isFresh(request) || store.shortcutConfiguration.bindings[request.target] != request.chord) { store.message = "Shortcut changed or expired. Try again."; return }
-        if (store.backupBusy || ShortcutRuntime.recordingOwner != null) { store.message = "Finish the current operation before running a shortcut."; return }
+        if (request == null || !ShortcutRuntime.requests.isFresh(request) || store.shortcutConfiguration.bindings[request.target] != request.chord) { store.message = tr(R.string.commands_shortcut_changed_or_expired_try_again); return }
+        if (store.backupBusy || ShortcutRuntime.recordingOwner != null) { store.message = tr(R.string.commands_finish_the_current_operation_before_running); return }
         store.pendingShortcut = null
         store.commandLinks.clear()
         // On the open Dictate screen its own shortcut starts and stops, and keeps the text.
@@ -216,7 +215,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             TextReviewOwnership.revoke()
             store.clearTextReview()
             if (isTextIntent(intent)) scrubTextIntent(intent)
-            store.message = "Backup in progress. Please try again when it finishes."; return
+            store.message = tr(R.string.commands_backup_in_progress_please_try_again_when_it); return
         }
         store.pendingShortcut = null
         val link = CommandLinks.isLink(intent)
@@ -266,20 +265,20 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     }
     override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>?, menu: Menu?, deviceId: Int) {
         data?.add(KeyboardShortcutGroup("Droidcast", listOf(
-            KeyboardShortcutInfo("Focus search", KeyEvent.KEYCODE_L, KeyEvent.META_CTRL_ON),
-            KeyboardShortcutInfo("Actions", KeyEvent.KEYCODE_K, KeyEvent.META_CTRL_ON),
-            KeyboardShortcutInfo("New note", KeyEvent.KEYCODE_N, KeyEvent.META_CTRL_ON),
-            KeyboardShortcutInfo("Pin or unpin", KeyEvent.KEYCODE_D, KeyEvent.META_CTRL_ON)
+            KeyboardShortcutInfo(tr(R.string.commands_focus_search), KeyEvent.KEYCODE_L, KeyEvent.META_CTRL_ON),
+            KeyboardShortcutInfo(tr(R.string.actions), KeyEvent.KEYCODE_K, KeyEvent.META_CTRL_ON),
+            KeyboardShortcutInfo(tr(R.string.commands_new_note), KeyEvent.KEYCODE_N, KeyEvent.META_CTRL_ON),
+            KeyboardShortcutInfo(tr(R.string.commands_pin_or_unpin), KeyEvent.KEYCODE_D, KeyEvent.META_CTRL_ON)
         )))
-        val titles = store.commands().associate { it.id to it.title } + (ShortcutRules.PALETTE to "Show or hide Droidcast")
+        val titles = store.commands().associate { it.id to it.title } + (ShortcutRules.PALETTE to tr(R.string.commands_show_or_hide_droidcast))
         val bindings = store.shortcutConfiguration.bindings.entries.filter { it.value.trigger == ShortcutTrigger.CHORD }.take(50)
-            .map { (id, chord) -> KeyboardShortcutInfo(titles[id] ?: "Unavailable command · $id", chord.keyCode, chord.nativeModifiers()) }
-        if (bindings.isNotEmpty()) data?.add(KeyboardShortcutGroup(if (store.shortcutConfiguration.bindings.size > 50) "Configured shortcuts (first 50)" else "Configured shortcuts", bindings))
+            .map { (id, chord) -> KeyboardShortcutInfo(titles[id] ?: tr(R.string.commands_unavailable_command, id), chord.keyCode, chord.nativeModifiers()) }
+        if (bindings.isNotEmpty()) data?.add(KeyboardShortcutGroup(if (store.shortcutConfiguration.bindings.size > 50) tr(R.string.commands_configured_shortcuts_first_50) else tr(R.string.commands_configured_shortcuts), bindings))
         super.onProvideKeyboardShortcuts(data, menu, deviceId)
     }
     /** Uses a snippet that needs no input; otherwise opens its fields and preview. */
     private fun openSnippet(id: String, preview: Boolean, paste: Boolean = PasteIntoApp.active(this)) {
-        val item = store.snippets.firstOrNull { it.id == id } ?: run { store.message = "This snippet was removed"; return }
+        val item = store.snippets.firstOrNull { it.id == id } ?: run { store.message = tr(R.string.commands_this_snippet_was_removed); return }
         val session = SnippetSession(item, store.snippets, SnippetSession.capture(this, store.clips), paste = paste)
         val expansion = session.expansion
         if (!preview && !session.asksForInput && expansion is SnippetExpansion.Ready) { if (paste) pasteText(expansion.text) else copyText(expansion.text); return }
@@ -292,7 +291,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     }
     /** Opens a quicklink that needs no input; otherwise asks for its values first. */
     private fun openLink(command: Command, defaultApp: Boolean = false) {
-        val item = store.links.firstOrNull { it.id == QuicklinkFallbacks.linkId(command.id) } ?: run { store.message = "This quicklink was removed"; return }
+        val item = store.links.firstOrNull { it.id == QuicklinkFallbacks.linkId(command.id) } ?: run { store.message = tr(R.string.commands_this_quicklink_was_removed); return }
         QuicklinkFile.parse(item.body)?.let { openLinkFile(item, it, defaultApp); return }
         val session = SnippetSession(item, emptyList(), SnippetSession.capture(this, store.clips), link = true, typed = command.argument)
         session.defaultApp = defaultApp
@@ -317,12 +316,12 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             if (place() != asked || isFinishing) return@launch
             val app = file.app.takeUnless { defaultApp }
             when (found) {
-                QuicklinkFiles.Found.Busy -> store.message = "Storage provider timed out. Open the quicklink again to retry."
+                QuicklinkFiles.Found.Busy -> store.message = tr(R.string.commands_storage_provider_timed_out_open_the)
                 QuicklinkFiles.Found.Lost, QuicklinkFiles.Found.NeverChosen ->
                     showProblem(QuicklinkProblem(item, neverChosen = found is QuicklinkFiles.Found.NeverChosen))
                 is QuicklinkFiles.Found.Ready -> if (file.folder) { store.used(item.id); browseFolder(found.uri) }
                     else if (open(Intent(Intent.ACTION_VIEW).setDataAndType(found.uri, found.type).setPackage(app)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_CLEAR_TOP), "No app on this device opens this kind of file.")) store.used(item.id)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_CLEAR_TOP), tr(R.string.commands_no_app_on_this_device_opens_this_kind_of))) store.used(item.id)
                     else if (app != null) showProblem(QuicklinkProblem(item, app))
             }
         }
@@ -341,7 +340,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private fun enableShortcut() { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
     fun copyText(text: String) {
         getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Droidcast", text))
-        store.message = "Copied to clipboard"
+        store.message = tr(R.string.copied_to_clipboard)
     }
     /** Copies, closes the palette and pastes into the app behind it. Only copies while pasting is off. */
     fun pasteText(text: String) {
@@ -350,7 +349,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         copyText(text)
         if (!PasteIntoApp.active(this)) return
         val target = store.pasteTarget
-        if (target == null) { store.message = "Copied. Droidcast could not tell which app is behind it."; return }
+        if (target == null) { store.message = tr(R.string.commands_copied_droidcast_could_not_tell_which_app_is); return }
         finish()
         PasteIntoApp.start(applicationContext, target.window)
     }
@@ -359,7 +358,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.used(id)
         store.clips.firstOrNull { it.id == id }?.let { copyText(it.body) } ?: openSnippet(id, preview = false, paste = false)
     }
-    internal fun open(intent: Intent, unavailableMessage: String = "No available app can open this item"): Boolean {
+    internal fun open(intent: Intent, unavailableMessage: String = tr(R.string.commands_no_available_app_can_open_this_item)): Boolean {
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             store.closing = true
@@ -372,7 +371,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         }
         return false
     }
-    fun openSystemSettings(destination: SettingsDestination) = open(destination.intent(packageName), "This device can’t open ${destination.title}.")
+    fun openSystemSettings(destination: SettingsDestination) = open(destination.intent(packageName), tr(R.string.commands_this_device_cant_open, destination.title))
     private fun openSettings(page: String = "general", command: String? = null, editor: String = "", operation: String? = null) {
         if (store.backupBusy) return
         startActivity(Intent(this, SettingsActivity::class.java).putExtra("page", page).putExtra("command", command)
@@ -412,7 +411,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 val parts = command.payload.split('/', limit = 2)
                 val extension = store.extensions.installed.firstOrNull { it.listing.id == parts[0] }
                 val entry = extension?.commands?.firstOrNull { it.name == parts.getOrNull(1) }
-                if (extension != null && entry != null) store.openExtension(extension, entry, draft = dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id)) else store.message = "This extension is no longer installed"
+                if (extension != null && entry != null) store.openExtension(extension, entry, draft = dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id)) else store.message = tr(R.string.commands_this_extension_is_no_longer_installed)
             }
             Kind.COMMAND -> if (!store.runAiCommand(command.id)) when (command.id) {
                 "check-updates" -> { store.updates.check(); store.dialog = "updates" }

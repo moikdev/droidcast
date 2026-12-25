@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import android.content.Context
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.runtime.*
@@ -13,8 +14,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
 /** How large the palette and what floats with it are drawn. Values are Tinycast's InterfaceSize.swift. */
-internal enum class InterfaceSize(val id: String, val label: String, val scale: Float) {
-    STANDARD("standard", "Default", 1f), LARGE("large", "Large", 1.1f), LARGER("larger", "Larger", 1.2f);
+internal enum class InterfaceSize(val id: String, @StringRes private val title: Int, val scale: Float) {
+    STANDARD("standard", R.string.default_text, 1f), LARGE("large", R.string.settings_large, 1.1f), LARGER("larger", R.string.settings_larger, 1.2f);
+
+    val label get() = tr(title)
     companion object {
         const val KEY = "interfaceSize"
         /** One choice for every window in the process. [Appearance.follow] loads it. */

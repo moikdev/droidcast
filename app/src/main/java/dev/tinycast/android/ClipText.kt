@@ -1,15 +1,20 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /** The kinds are exclusive: a saved URL is a link, not a narrower kind of text. */
-internal enum class ClipType(val label: String, val rowLabel: String, val emptyLabel: String) {
-    ALL("All types", "Saved clip", "No saved clips yet"),
-    TEXT("Text", "Saved text", "No saved text yet"),
-    LINK("Links", "Saved link", "No saved links yet"),
-    IMAGE("Images", "Saved image", "No saved images yet"),
-    COLOR("Colors", "Saved color", "No saved colors yet");
+internal enum class ClipType(@StringRes private val many: Int, @StringRes private val one: Int, @StringRes private val none: Int) {
+    ALL(R.string.launcher_all_types, R.string.saved_clip, R.string.launcher_no_saved_clips_yet),
+    TEXT(R.string.text, R.string.launcher_saved_text, R.string.launcher_no_saved_text_yet),
+    LINK(R.string.links, R.string.launcher_saved_link, R.string.launcher_no_saved_links_yet),
+    IMAGE(R.string.images, R.string.launcher_saved_image, R.string.launcher_no_saved_images_yet),
+    COLOR(R.string.colors, R.string.launcher_saved_color, R.string.launcher_no_saved_colors_yet);
+
+    val label get() = tr(many)
+    val rowLabel get() = tr(one)
+    val emptyLabel get() = tr(none)
 
     fun accepts(command: Command) = this == ALL || of(command) == this
 
@@ -35,9 +40,9 @@ internal object ClipText {
 
     /** The backup reader's limits, so a saved clip can always be exported. */
     fun validate(item: SavedItem) {
-        require(item.title.length <= 512) { "Use a name of up to 512 characters" }
-        require(item.body.isNotBlank()) { "Add the text you want to keep" }
-        require(item.body.length <= MAX_BODY) { "This clip is too long. Use up to $MAX_BODY characters." }
+        require(item.title.length <= 512) { tr(R.string.launcher_use_a_name_of_up_to_512_characters) }
+        require(item.body.isNotBlank()) { tr(R.string.launcher_add_the_text_you_want_to_keep) }
+        require(item.body.length <= MAX_BODY) { tr(R.string.launcher_this_clip_is_too_long_use_up_to_characters, MAX_BODY) }
     }
 
     fun type(text: String): ClipType = when {

@@ -11,7 +11,6 @@ import android.os.Bundle
 import android.view.Gravity
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -28,7 +27,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * other, and has each open an app opposite itself. Every step waits for what is on screen, because a busy device can
  * take several seconds for each. Neither half closes before its app was started.
  */
-class AppPairActivity : ComponentActivity() {
+class AppPairActivity : LocalizedActivity() {
     private var entered = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,7 +35,7 @@ class AppPairActivity : ComponentActivity() {
         Appearance.follow(this, R.style.SettingsTheme, R.style.SettingsTheme_Light, edgeToEdge = false)
         if (savedInstanceState != null) { finishAndRemoveTask(); return }
         // A plain view: composing here would hold up the palette's thread while Android waits for it.
-        setContentView(TextView(this).apply { text = "Opening side by side…"; gravity = Gravity.CENTER; setTextColor(PaletteTheme.secondary.toArgb()) })
+        setContentView(TextView(this).apply { text = tr(R.string.commands_opening_side_by_side); gravity = Gravity.CENTER; setTextColor(PaletteTheme.secondary.toArgb()) })
         val first = intent.getStringExtra(FIRST)
         val second = intent.getStringExtra(SECOND)
         if (first == null || second == null) { placeholder = this; return }
@@ -44,7 +43,7 @@ class AppPairActivity : ComponentActivity() {
         lifecycleScope.launch {
             try { open(first, second) }
             catch (e: CancellationException) { throw e }
-            catch (_: RuntimeException) { say("One of these apps could not be opened.") } // Removed a moment ago.
+            catch (_: RuntimeException) { say(tr(R.string.commands_one_of_these_apps_could_not_be_opened)) } // Removed a moment ago.
             close(MainActivity::class.java, AppPairActivity::class.java)
         }
     }
@@ -73,7 +72,7 @@ class AppPairActivity : ComponentActivity() {
         if (firstStarted && !visible && placeholder?.visible != true) return startActivity(app(first))
         if (!firstStarted) startActivity(app(first))
         startActivity(app(second))
-        say("Split screen did not open, so each app opened on its own.")
+        say(tr(R.string.commands_split_screen_did_not_open_so_each_app))
         withTimeoutOrNull(COVER_LIMIT) { until { !visible && placeholder?.visible != true } }
     }
 

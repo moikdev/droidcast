@@ -61,19 +61,20 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNotNull(
-    Command("ai-setup", "Set up AI", "Chat and text actions with a provider you choose", icon = "command", keywords = "ai chat provider api key openai anthropic claude gemini openrouter assistant"),
-    if (ai.hasChats) Command("ai-chats", "Saved AI chats", "Read, search or delete saved chats", icon = "note", keywords = "ai history conversations") else null
+    builtIn("ai-setup", R.string.commands_set_up_ai, R.string.commands_chat_and_text_actions_with_a_provider_you, icon = "command", keywords = "ai chat provider api key openai anthropic claude gemini openrouter assistant"),
+    if (ai.hasChats) builtIn("ai-chats", R.string.commands_saved_ai_chats, R.string.commands_read_search_or_delete_saved_chats, icon = "note", keywords = "ai history conversations") else null
 ) else listOf(
-    Command("ai-chat", "AI chat", "Ask ${ai.config!!.provider.label.takeIf { ai.config!!.provider != AiProvider.CUSTOM } ?: ai.config!!.endpoint.host}", icon = "command", keywords = "ask assistant conversation model gpt claude gemini"),
-    Command("ai-chats", "Saved AI chats", "Read, search or delete saved chats", icon = "note", keywords = "ai history conversations"),
-    Command(TextAction.FIX.id, "Fix grammar", "Correct spelling and punctuation with AI", icon = "note", keywords = "ai text proofread spelling"),
-    Command(TextAction.REWRITE.id, "Rewrite text", "Make text clearer with AI", icon = "note", keywords = "ai improve rephrase"),
-    Command(TextAction.TRANSLATE.id, "Translate text", "Translate with AI", icon = "note", keywords = "ai language"),
-    Command(TextAction.SUMMARIZE.id, "Summarize text", "Shorten text to its main points with AI", icon = "note", keywords = "ai summary tldr"),
-    *ai.library.actions.filter { it.builtIn == null }.map { Command(it.id, it.name, "Your text action", icon = "note", keywords = "ai text prompt") }.toTypedArray(),
-    Command("ai-new-action", "Create a text action", "Save a prompt you can run on any text", icon = "note", keywords = "new text action ai prompt custom quick"),
-    Command("ai-library", "AI actions and presets", "Edit prompts, chat presets and custom instructions", icon = "settings", keywords = "ai prompt model edit system instructions"),
-    Command("ai-setup", "AI settings", "Provider, model and API key", icon = "settings", keywords = "ai provider key model openai anthropic remove")
+    ai.config!!.let { config -> Command("ai-chat", tr(R.string.commands_ai_chat), tr(R.string.commands_ask, config.provider.label.takeIf { config.provider != AiProvider.CUSTOM } ?: config.endpoint.host),
+        keywords = "ask assistant conversation model gpt claude gemini", englishName = Languages.englishName(R.string.commands_ai_chat)) },
+    builtIn("ai-chats", R.string.commands_saved_ai_chats, R.string.commands_read_search_or_delete_saved_chats, icon = "note", keywords = "ai history conversations"),
+    builtIn(TextAction.FIX.id, R.string.commands_fix_grammar, R.string.commands_correct_spelling_and_punctuation_with_ai, icon = "note", keywords = "ai text proofread spelling"),
+    builtIn(TextAction.REWRITE.id, R.string.commands_rewrite_text, R.string.commands_make_text_clearer_with_ai, icon = "note", keywords = "ai improve rephrase"),
+    builtIn(TextAction.TRANSLATE.id, R.string.commands_translate_text, R.string.commands_translate_with_ai, icon = "note", keywords = "ai language"),
+    builtIn(TextAction.SUMMARIZE.id, R.string.commands_summarize_text, R.string.commands_shorten_text_to_its_main_points_with_ai, icon = "note", keywords = "ai summary tldr"),
+    *ai.library.actions.filter { it.builtIn == null }.map { Command(it.id, it.name, tr(R.string.commands_your_text_action), icon = "note", keywords = "ai text prompt") }.toTypedArray(),
+    builtIn("ai-new-action", R.string.commands_create_a_text_action, R.string.commands_save_a_prompt_you_can_run_on_any_text, icon = "note", keywords = "new text action ai prompt custom quick"),
+    builtIn("ai-library", R.string.commands_ai_actions_and_presets, R.string.commands_edit_prompts_chat_presets_and_custom, icon = "settings", keywords = "ai prompt model edit system instructions"),
+    builtIn("ai-setup", R.string.commands_ai_settings, R.string.commands_provider_model_and_api_key, icon = "settings", keywords = "ai provider key model openai anthropic remove")
 )
 
 /** Returns false for a command that isn't an AI command. */
@@ -462,7 +463,7 @@ internal fun AiSetupForm(ai: Ai, open: () -> Boolean, saved: (String) -> Unit) {
     }
     PaletteChoiceMenu(form.choosing, { form.choosing = false }, form.models.map {
         PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == form.model) { form.model = it.id; form.choosing = false }
-    }, title = "Choose a model", searchable = true, noun = "models")
+    }, title = "Choose a model", searchable = true, list = MenuList.MODELS)
     AiEffortChips(form.efforts, form.effort, "ai-effort") { form.effort = it }
     form.busy?.let { AiNote(it, false, "ai-setup-busy") }
     form.error?.let { AiNote(it, true, "ai-setup-error") }

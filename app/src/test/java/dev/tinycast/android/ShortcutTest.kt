@@ -2,9 +2,12 @@ package dev.tinycast.android
 
 import android.view.KeyEvent
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ShortcutTest {
+    @get:Rule val english = EnglishText()
+
     private val chord = KeyChord(KeyEvent.KEYCODE_W, ShortcutRules.CTRL or ShortcutRules.ALT)
     private val bindings = mapOf(chord to "system:wifi")
     private fun down(key: Int = chord.keyCode, modifiers: Int = chord.modifiers, repeat: Int = 0, device: Int = 1) = ShortcutEngine.Input(true, key, modifiers, repeat, device)

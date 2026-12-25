@@ -6,9 +6,12 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class CalendarModelTest {
+    @get:Rule val english = EnglishText()
+
     private val jakarta = ZoneId.of("Asia/Jakarta")
     private val newYork = ZoneId.of("America/New_York")
     private val zoom = "https://zoom.us/j/8901234567"

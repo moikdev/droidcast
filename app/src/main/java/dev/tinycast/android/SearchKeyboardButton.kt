@@ -115,7 +115,7 @@ internal fun SearchKeyboardButton(
     // a retained action must instead keep this visibility/owner snapshot.
     IconButton(onClick = { activate() }, modifier = Modifier.size(48.dp).testTag(tag).clearAndSetSemantics {
         role = Role.Button
-        contentDescription = if (imeVisible) "Hide on-screen keyboard" else "Show on-screen keyboard"
+        contentDescription = if (imeVisible) tr(R.string.launcher_hide_on_screen_keyboard) else tr(R.string.launcher_show_on_screen_keyboard)
         onClick { activate() }
     }) {
         Glyph(if (imeVisible) "keyboard-hide" else "keyboard", PaletteTheme.tertiary, 20)

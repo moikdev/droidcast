@@ -5,10 +5,12 @@ import java.time.ZoneId
 import java.util.Locale
 import java.util.Random
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 /** What Tinycast's own cases, in CalcUpstreamTest, do not say: which text stays a search, and that no text can stall or crash. */
 class CalcMathTest {
+    @get:Rule val english = EnglishText()
     init { CalcForms.throwsBugs = true }
     private val clock = CalcClock(Instant.parse("2026-07-24T00:18:00Z").atZone(ZoneId.of("UTC")), Locale.US, false)
     private fun ask(query: String) = Calculator.evaluateSearch(query, clock)

@@ -129,7 +129,7 @@ class FolderSearch internal constructor(
     var selecting by mutableStateOf(false); private set
     private var reauthorizing: String? = null
     val count get() = entries.size
-    val countLabel get() = app.resources.getQuantityString(R.plurals.folder_index_count, count, count)
+    val countLabel get() = trCount(R.plurals.settings_indexed_items, count)
 
     init {
         prefs.registerOnSharedPreferenceChangeListener(rulesListener)

@@ -103,9 +103,9 @@ internal fun PaletteStore.rankResults(all: List<Command>, query: String): Mutabl
 internal fun fileSection(command: Command, store: PaletteStore): String? {
     if (command.kind != Kind.FILE || store.query.isBlank()) return null
     return when {
-        command.id in store.folderSearch.textMatches -> "Found in text"
-        store.category == "Files" -> "Results"
-        command.id.startsWith("files:index:") && command.id !in store.pins && command.alias.isBlank() -> "Files"
+        command.id in store.folderSearch.textMatches -> tr(R.string.launcher_found_in_text)
+        store.category == "Files" -> tr(R.string.results)
+        command.id.startsWith("files:index:") && command.id !in store.pins && command.alias.isBlank() -> tr(R.string.files)
         else -> null
     }
 }

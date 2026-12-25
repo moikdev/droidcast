@@ -81,7 +81,7 @@ internal class Ai private constructor(private val app: Application) {
     var hasChats by mutableStateOf(false); private set
     var problem by mutableStateOf<String?>(null)
     var language: String
-        get() = prefs.getString("language", null) ?: java.util.Locale.getDefault().getDisplayLanguage(java.util.Locale.ENGLISH)
+        get() = prefs.getString("language", null) ?: Languages.device.first().getDisplayLanguage(java.util.Locale.ENGLISH)
         set(value) { prefs.edit().putString("language", value).apply() }
 
     init {

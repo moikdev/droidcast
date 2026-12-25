@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_ask_ai">询问 AI</string>
+    <string name="android_replace_with_emoji">替换为表情</string>
+    <string name="android_edit_with_ai">用 AI 编辑</string>
+    <string name="android_note_window">Droidcast 笔记</string>
+    <string name="android_keyboard_service">Droidcast 键盘快捷键</string>
+    <string name="android_media_access">Droidcast 正在播放</string>
+    <string name="android_app_actions_service">Droidcast App 操作</string>
+    <string name="android_dismiss_service">Droidcast 清除通知</string>
+    <string name="android_search_tile">Droidcast 搜索</string>
+    <string name="shortcut_description">可选的键盘快捷键：使用你配置的组合键显示或隐藏 Droidcast 并运行命令。此服务只筛选匹配的实体按键组合，不会获取窗口内容、检查屏幕文本或存储按键。仅当你想在其他 App 中使用快捷键时才需启用。</string>
+    <string name="menu_search_description">可选。让“搜索 App 操作”列出 Droidcast 后面 App 的按钮和控件，并按下你选择的一个。如果你还在 Droidcast 设置中开启了粘贴，它会在后面的 App 中找到所选文本栏并粘贴你选择的项目。在你开启之前，粘贴处于关闭状态。此服务可以读取屏幕，但仅用于这两个用途。“锁定屏幕”和“电源菜单”也使用此服务，但不读取任何内容。标记为密码的栏会被跳过，也不会向其中粘贴任何内容。读取的内容不会被存储、记录或发送。它独立于“Droidcast 键盘快捷键”。</string>
+</resources>

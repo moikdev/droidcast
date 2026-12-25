@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_ask_ai">Спросить ИИ</string>
+    <string name="android_replace_with_emoji">Заменить на эмодзи</string>
+    <string name="android_edit_with_ai">Править с помощью ИИ</string>
+    <string name="android_note_window">Заметка Droidcast</string>
+    <string name="android_keyboard_service">Сочетания клавиш Droidcast</string>
+    <string name="android_media_access">Droidcast: сейчас играет</string>
+    <string name="android_app_actions_service">Действия Droidcast в приложениях</string>
+    <string name="android_dismiss_service">Droidcast: скрытие уведомлений</string>
+    <string name="android_search_tile">Поиск Droidcast</string>
+    <string name="shortcut_description">Необязательные сочетания клавиш: показывайте и скрывайте Droidcast и запускайте команды заданными сочетаниями. Служба отслеживает только совпадающие сочетания физической клавиатуры. Она не получает содержимое окон, не изучает текст на экране и не сохраняет нажатия. Включайте её, только если нужны сочетания в других приложениях.</string>
+    <string name="menu_search_description">Необязательно. Позволяет команде «Поиск действий приложения» показать кнопки и элементы приложения позади Droidcast и нажать выбранный. Если включить вставку в настройках Droidcast, служба найдёт выбранное текстовое поле в приложении позади и вставит выбранный объект. Вставка выключена, пока вы не включите её там. Служба может читать экран, но делает это только для этих двух задач. «Заблокировать экран» и «Меню питания» тоже используют её и ничего не читают. Поля, помеченные как пароль, пропускаются, в них ничего не вставляется. Прочитанное не сохраняется, не записывается и не отправляется. Это отдельная служба от «Сочетания клавиш Droidcast».</string>
+</resources>

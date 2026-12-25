@@ -1,9 +1,12 @@
 package dev.tinycast.android
 
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ClipTextTest {
+    @get:Rule val english = EnglishText()
+
     @Test fun textIsFiledUnderOneTypeLikeTinycast() {
         mapOf(
             ClipType.LINK to listOf("https://apple.com", "http://apple.com/path?q=1", "apple.com", "apple.com/store", "www.Apple.com",

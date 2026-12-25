@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_ask_ai">KI fragen</string>
+    <string name="android_replace_with_emoji">Durch Emoji ersetzen</string>
+    <string name="android_edit_with_ai">Mit KI bearbeiten</string>
+    <string name="android_note_window">Droidcast-Notiz</string>
+    <string name="android_keyboard_service">Droidcast-Tastaturkurzbefehle</string>
+    <string name="android_media_access">Droidcast „Jetzt läuft“</string>
+    <string name="android_app_actions_service">Droidcast-App-Aktionen</string>
+    <string name="android_dismiss_service">Droidcast-Benachrichtigungen schließen</string>
+    <string name="android_search_tile">Droidcast-Suche</string>
+    <string name="shortcut_description">Optionale Tastaturkurzbefehle: Blende Droidcast ein oder aus und führe Befehle mit selbst festgelegten Tastenkombinationen aus. Dieser Dienst filtert passende Tastenpaare der Hardwaretastatur. Er liest keine Fensterinhalte, untersucht keinen Bildschirmtext und speichert keine Tastenanschläge. Schalte ihn nur ein, wenn du Kurzbefehle aus anderen Apps verwenden möchtest.</string>
+    <string name="menu_search_description">Optional. Damit kann „App-Aktionen durchsuchen“ die Tasten und Bedienelemente der App hinter Droidcast auflisten und das gewählte Element drücken. Wenn du außerdem das Einsetzen in den Droidcast-Einstellungen einschaltest, findet der Dienst das ausgewählte Textfeld in der App hinter Droidcast und setzt das gewählte Objekt ein. Das Einsetzen ist aus, bis du es dort einschaltest. Dieser Dienst kann den Bildschirm lesen. Er tut das nur für diese beiden Zwecke. „Bildschirm sperren“ und „Ein/Aus-Menü“ verwenden den Dienst ebenfalls und lesen nichts. Als Passwort gekennzeichnete Felder werden übersprungen, und es wird nichts in sie eingesetzt. Gelesenes wird nicht gesichert, protokolliert oder gesendet. Der Dienst ist unabhängig von „Droidcast-Tastaturkurzbefehle“.</string>
+</resources>

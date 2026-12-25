@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.tinycast.android.Glyph
+import dev.tinycast.android.MenuList
 import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.PaletteChoice
@@ -459,7 +460,7 @@ private fun CommandSetup(store:PaletteStore,extension:InstalledExtension,command
                                         menuOwner = null
                                         if (current) change(option.value)
                                     }
-                                }, title = label, searchable = options.size > LONG_CHOICE_LIST, noun = "options")
+                                }, title = label, searchable = options.size > LONG_CHOICE_LIST, list = MenuList.OPTIONS)
                             }
                             if (options.isEmpty()) Text("No choices available", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
                         }

@@ -8,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.KeyEvent
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -19,7 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class SettingsActivity : ComponentActivity(), android.hardware.input.InputManager.InputDeviceListener {
+class SettingsActivity : LocalizedActivity(), android.hardware.input.InputManager.InputDeviceListener {
     val store: PaletteStore by viewModels()
     var page by mutableStateOf("general"); private set
     var requestedCommand by mutableStateOf<String?>(null); private set
@@ -126,7 +125,7 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == ExtensionSignIn.RETURN) return // Back from the browser: stay on the page that started it.
-        if (store.backupBusy) { store.message = "Finish the backup operation first."; return }
+        if (store.backupBusy) { store.message = tr(R.string.settings_finish_the_backup_operation_first); return }
         cancelShortcutProbe(); store.cancelShortcutRecording(toManager = false); receive(intent)
     }
     private fun receive(intent: Intent) {
@@ -137,13 +136,13 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
         if (page == "backup") store.beginBackup()
     }
     fun selectPage(value: String) {
-        if (store.backupBusy) { store.message = "Finish the backup operation first."; return }
+        if (store.backupBusy) { store.message = tr(R.string.settings_finish_the_backup_operation_first); return }
         cancelShortcutProbe(); store.cancelShortcutRecording(toManager = false)
         page = value; requestedEditor = ""; requestedCommand = null
         if (value == "backup") store.beginBackup() else { store.discardImport(); store.dialog = null }
     }
     fun configure(target: String, editor: String = "") {
-        if (store.backupBusy) { store.message = "Finish the backup operation first."; return }
+        if (store.backupBusy) { store.message = tr(R.string.settings_finish_the_backup_operation_first); return }
         cancelShortcutProbe(); store.cancelShortcutRecording(toManager = false)
         page = "shortcuts"; requestedCommand = target; requestedEditor = editor
     }
@@ -160,21 +159,21 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
         }
     }
     fun chooseAssistant() {
-        runCatching { chooseAssistantRole.launch(AssistantActivation.selectionIntent()) }.onFailure { store.message = "Assistant selection is unavailable on this device. Use the app icon or Quick Settings tile." }
+        runCatching { chooseAssistantRole.launch(AssistantActivation.selectionIntent()) }.onFailure { store.message = tr(R.string.settings_assistant_selection_is_unavailable_on_this) }
     }
     fun openNavigationSettings() = navigationFeedback(AssistantActivation.openNavigationSettings(::startActivity))
     internal fun navigationFeedback(result: AssistantActivation.NavigationLaunch) {
         when (result) {
             AssistantActivation.NavigationLaunch.NAVIGATION -> Unit
-            AssistantActivation.NavigationLaunch.ANDROID_SETTINGS -> store.message = "Open System → Gestures or Navigation mode. Labels vary by device."
-            AssistantActivation.NavigationLaunch.UNAVAILABLE -> store.message = "Navigation settings could not open. Open Android Settings → System → Gestures or Navigation mode manually."
+            AssistantActivation.NavigationLaunch.ANDROID_SETTINGS -> store.message = tr(R.string.settings_open_system_gestures_or_navigation_mode)
+            AssistantActivation.NavigationLaunch.UNAVAILABLE -> store.message = tr(R.string.settings_navigation_settings_could_not_open_open)
         }
     }
     fun enableService() = openAndroidSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     fun openAppInfo() = openAndroidSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
     private fun openAndroidSettings(intent: Intent) {
         runCatching { startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onFailure { store.message = "This Android settings page is unavailable. Open Android Settings → Apps → Droidcast manually." }
+            .onFailure { store.message = tr(R.string.settings_this_android_settings_page_is_unavailable) }
     }
     fun beginShortcutProbe() {
         refreshServiceConsent()
@@ -216,9 +215,9 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
             "folder-add", "folder-reauthorize" -> {
                 val root = command.payload.takeIf { it.isNotBlank() }
                 if (store.folderSearch.beginSelection(root)) runCatching { chooseFolder.launch(root?.let(Uri::parse)) }
-                    .onFailure { store.folderSearch.selected(null); store.message = "Folder chooser is unavailable." }
+                    .onFailure { store.folderSearch.selected(null); store.message = tr(R.string.settings_folder_chooser_is_unavailable) }
             }
-            "web" -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(command.payload))) }.onFailure { store.message = "No browser is available." }
+            "web" -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(command.payload))) }.onFailure { store.message = tr(R.string.settings_no_browser_is_available) }
         }
     }
 }

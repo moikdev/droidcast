@@ -73,7 +73,7 @@ internal object DictationLanguages {
 
     enum class Status { INSTALLED, PENDING, DOWNLOADABLE, UNSUPPORTED, UNKNOWN }
 
-    fun device(): String = Locale.getDefault().stripExtensions().toLanguageTag()
+    fun device(): String = Languages.device.first().stripExtensions().toLanguageTag()
 
     private fun family(tag: String) = Locale.forLanguageTag(tag.replace('_', '-')).language.let { if (it == "cmn") "zh" else it }
     private fun same(a: String, b: String) = a.replace('_', '-').equals(b.replace('_', '-'), true)
@@ -87,7 +87,7 @@ internal object DictationLanguages {
         return wanted to Status.UNSUPPORTED
     }
 
-    fun name(tag: String, locale: Locale = Locale.getDefault()): String =
+    fun name(tag: String, locale: Locale = Languages.locale): String =
         Locale.forLanguageTag(tag.replace('_', '-')).getDisplayName(locale).replaceFirstChar { it.titlecase(locale) }.ifBlank { tag }
 }
 

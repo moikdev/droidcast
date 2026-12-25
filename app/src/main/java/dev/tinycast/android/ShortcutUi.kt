@@ -31,7 +31,7 @@ internal fun ShortcutDialogs(store: PaletteStore, enabled: Boolean, enable: () -
                 if (store.recordingError != null) errorVisibility.bringIntoView()
                 else if (store.recordingCandidate != null) candidateVisibility.bringIntoView()
             }
-            Shell("Record a shortcut", store.shortcutTitle(target), { store.cancelShortcutRecording() }, Modifier.onPreviewKeyEvent { composeEvent ->
+            Shell(tr(R.string.settings_record_a_shortcut), store.shortcutTitle(target), { store.cancelShortcutRecording() }, Modifier.onPreviewKeyEvent { composeEvent ->
                 val event = composeEvent.nativeKeyEvent
                 val key = event.deviceId to event.keyCode
                 if (event.action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) store.observeRecordingKey(event.asShortcutInput())
@@ -49,67 +49,67 @@ internal fun ShortcutDialogs(store: PaletteStore, enabled: Boolean, enable: () -
                 }
             }, embedded = embedded) {
                 Surface(border = BorderStroke(1.dp, PaletteTheme.border), modifier = Modifier.fillMaxWidth().bringIntoViewRequester(candidateVisibility).testTag("shortcut-candidate")) {
-                    Text(store.recordingCandidate?.label() ?: store.recordingTap?.label() ?: "Press a shortcut…", fontSize = if (embedded) 18.sp else 21.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(if (embedded) 14.dp else 20.dp))
+                    Text(store.recordingCandidate?.label() ?: store.recordingTap?.label() ?: tr(R.string.settings_press_a_shortcut), fontSize = if (embedded) 18.sp else 21.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(if (embedded) 14.dp else 20.dp))
                 }
-                Text("Use Ctrl, Alt or Meta with a key, F1–F12, or quickly tap the same Ctrl, Alt, Shift or Meta key twice. Release between taps; holding or using another key cancels a tap sequence. Tab / Shift+Tab move focus; Escape cancels.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 14.dp).testTag("shortcut-record-help"))
+                Text(tr(R.string.settings_use_ctrl_alt_or_meta_with_a_key_f1_f12_or), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 14.dp).testTag("shortcut-record-help"))
                 store.recordingTap?.let { tap ->
-                    Text("MODIFIER SIDE", color = PaletteTheme.secondary, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp))
+                    Text(tr(R.string.settings_modifier_side), color = PaletteTheme.secondary, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ModifierSide.entries.forEach { side ->
                             FilterChip(selected = tap.side == side, onClick = { store.setRecordingModifierSide(side) },
                                 colors = FilterChipDefaults.filterChipColors(selectedContainerColor = PaletteTheme.control, selectedLabelColor = PaletteTheme.ink),
-                                label = { Text(when (side) { ModifierSide.ANY -> "Either"; ModifierSide.LEFT -> "Left"; ModifierSide.RIGHT -> "Right" }, fontSize = 12.sp) },
+                                label = { Text(when (side) { ModifierSide.ANY -> tr(R.string.settings_either); ModifierSide.LEFT -> tr(R.string.settings_left); ModifierSide.RIGHT -> tr(R.string.settings_right) }, fontSize = 12.sp) },
                                 modifier = Modifier.testTag("shortcut-side-${side.name}"))
                         }
                     }
                 }
-                Text("Global shortcuts are paused until you save or cancel.", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp))
+                Text(tr(R.string.settings_global_shortcuts_are_paused_until_you_save), fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp))
                 store.recordingError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp).bringIntoViewRequester(errorVisibility).testTag("shortcut-record-error")) }
                 FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
-                    if (target in store.shortcutConfiguration.bindings) TextButton(onClick = { store.setShortcut(target, null); store.cancelShortcutRecording() }, modifier = Modifier.testTag("shortcut-clear")) { Text(if (embedded) "Clear" else "Clear binding", fontSize = 12.sp) }
-                    TextButton(onClick = { store.cancelShortcutRecording() }) { Text("Cancel", fontSize = 12.sp) }
-                    Button(onClick = store::saveRecordedShortcut, enabled = store.recordingCandidate != null && store.recordingError == null, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), modifier = Modifier.testTag("shortcut-save")) { Text("Save shortcut", fontSize = 12.sp) }
+                    if (target in store.shortcutConfiguration.bindings) TextButton(onClick = { store.setShortcut(target, null); store.cancelShortcutRecording() }, modifier = Modifier.testTag("shortcut-clear")) { Text(if (embedded) tr(R.string.clear) else tr(R.string.settings_clear_binding), fontSize = 12.sp) }
+                    TextButton(onClick = { store.cancelShortcutRecording() }) { Text(tr(R.string.cancel), fontSize = 12.sp) }
+                    Button(onClick = store::saveRecordedShortcut, enabled = store.recordingCandidate != null && store.recordingError == null, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), modifier = Modifier.testTag("shortcut-save")) { Text(tr(R.string.settings_save_shortcut), fontSize = 12.sp) }
                 }
             }
         }
-        "shortcut-reset" -> Shell("Reset all shortcuts?", "Restore the original keyboard configuration.", { store.dialog = "shortcut-settings" }, embedded = embedded) {
-            Text("This removes all command bindings and restores Ctrl + Space for showing or hiding Droidcast. Your notes, links, pins and Android service consent stay unchanged.", fontSize = 13.sp)
+        "shortcut-reset" -> Shell(tr(R.string.settings_reset_all_shortcuts), tr(R.string.settings_restore_the_original_keyboard_configuration), { store.dialog = "shortcut-settings" }, embedded = embedded) {
+            Text(tr(R.string.settings_this_removes_all_command_bindings_and), fontSize = 13.sp)
             FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { store.dialog = "shortcut-settings" }) { Text("Cancel", fontSize = 12.sp) }
-                Button(onClick = { store.resetShortcuts(); store.dialog = "shortcut-settings" }, modifier = Modifier.testTag("shortcut-reset-confirm")) { Text("Reset shortcuts") }
+                TextButton(onClick = { store.dialog = "shortcut-settings" }) { Text(tr(R.string.cancel), fontSize = 12.sp) }
+                Button(onClick = { store.resetShortcuts(); store.dialog = "shortcut-settings" }, modifier = Modifier.testTag("shortcut-reset-confirm")) { Text(tr(R.string.settings_reset_shortcuts_2)) }
             }
         }
-        "shortcut-settings" -> Shell("Keyboard shortcuts", "Your commands, one key combination away.", close, embedded = embedded) {
-            Text("SHOW OR HIDE DROIDCAST", fontSize = 11.sp, color = PaletteTheme.secondary)
-            Text(store.shortcutConfiguration.bindings[ShortcutRules.PALETTE]?.label() ?: "Not assigned", fontSize = 20.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp).testTag("shortcut-global-value"))
+        "shortcut-settings" -> Shell(tr(R.string.keyboard_shortcuts), tr(R.string.settings_your_commands_one_key_combination_away), close, embedded = embedded) {
+            Text(tr(R.string.settings_show_or_hide_droidcast_2), fontSize = 11.sp, color = PaletteTheme.secondary)
+            Text(store.shortcutConfiguration.bindings[ShortcutRules.PALETTE]?.label() ?: tr(R.string.not_assigned), fontSize = 20.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp).testTag("shortcut-global-value"))
             FlowRow(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                Button(onClick = { store.beginShortcutRecording(ShortcutRules.PALETTE) }, modifier = Modifier.testTag("shortcut-global-record")) { Text("Change global shortcut") }
-                TextButton(onClick = { runCatching { store.setShortcut(ShortcutRules.PALETTE, ShortcutConfiguration().bindings.getValue(ShortcutRules.PALETTE)) }.onFailure { store.shortcutError = it.message } }) { Text("Restore default") }
+                Button(onClick = { store.beginShortcutRecording(ShortcutRules.PALETTE) }, modifier = Modifier.testTag("shortcut-global-record")) { Text(tr(R.string.settings_change_global_shortcut)) }
+                TextButton(onClick = { runCatching { store.setShortcut(ShortcutRules.PALETTE, ShortcutConfiguration().bindings.getValue(ShortcutRules.PALETTE)) }.onFailure { store.shortcutError = it.message } }) { Text(tr(R.string.restore_default)) }
             }
-            Text(if (enabled) "Android approval is enabled. Check service connection and delivery in Settings → General." else "Bindings work in the main palette. Enable the optional keyboard service to use them from other apps.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 14.dp))
-            TextButton(onClick = enable, modifier = Modifier.testTag("shortcut-enable-service")) { Text(if (enabled) "Manage keyboard service" else "Open accessibility settings") }
+            Text(if (enabled) tr(R.string.settings_android_approval_is_enabled_check_service) else tr(R.string.settings_bindings_work_in_the_main_palette_enable_the), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 14.dp))
+            TextButton(onClick = enable, modifier = Modifier.testTag("shortcut-enable-service")) { Text(if (enabled) tr(R.string.settings_manage_keyboard_service) else tr(R.string.open_accessibility_settings)) }
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 14.dp))
-            Text("COMMAND BINDINGS", fontSize = 11.sp, color = PaletteTheme.secondary)
-            Text("Select a command, open Actions (Ctrl + K), then choose Set keyboard shortcut. Unavailable commands stay listed here so their bindings can be cleared.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp))
+            Text(tr(R.string.settings_command_bindings), fontSize = 11.sp, color = PaletteTheme.secondary)
+            Text(tr(R.string.settings_select_a_command_open_actions_ctrl_k_then), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp))
             val titles = store.commands().associate { it.id to it.title }
             val bindings = store.shortcutConfiguration.bindings.filterKeys { it != ShortcutRules.PALETTE }.entries.sortedBy { titles[it.key] ?: it.key }
-            if (bindings.isEmpty()) Text("No command shortcuts assigned", fontSize = 13.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 12.dp))
+            if (bindings.isEmpty()) Text(tr(R.string.settings_no_command_shortcuts_assigned), fontSize = 13.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 12.dp))
             else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp).testTag("shortcut-bindings")) {
                 items(bindings, key = { it.key }) { (id, chord) ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                        Text(titles[id] ?: "Unavailable command · $id", fontSize = 13.sp)
+                        Text(titles[id] ?: tr(R.string.settings_unavailable_command_2, id), fontSize = 13.sp)
                         Text(chord.label(), fontSize = 12.sp, color = PaletteTheme.secondary)
                         Row {
-                            TextButton(onClick = { store.beginShortcutRecording(id) }) { Text("Change") }
-                            TextButton(onClick = { store.setShortcut(id, null) }, modifier = Modifier.testTag("shortcut-remove-$id")) { Text("Clear") }
+                            TextButton(onClick = { store.beginShortcutRecording(id) }) { Text(tr(R.string.change)) }
+                            TextButton(onClick = { store.setShortcut(id, null) }, modifier = Modifier.testTag("shortcut-remove-$id")) { Text(tr(R.string.clear)) }
                         }
                     }
                 }
             }
             store.shortcutError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.testTag("shortcut-settings-error")) }
-            TextButton(onClick = { store.dialog = "shortcut-reset" }, modifier = Modifier.testTag("shortcut-reset")) { Text("Reset all shortcuts…") }
-            TextButton(onClick = { store.dialog = "shortcut-help" }) { Text("In-palette keyboard help") }
-            Text("The service filters configured key pairs only. It does not retrieve screen content or save keystrokes. Android/OEM shortcuts may affect which combinations reach the app.", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp))
+            TextButton(onClick = { store.dialog = "shortcut-reset" }, modifier = Modifier.testTag("shortcut-reset")) { Text(tr(R.string.settings_reset_all_shortcuts_2)) }
+            TextButton(onClick = { store.dialog = "shortcut-help" }) { Text(tr(R.string.settings_in_palette_keyboard_help)) }
+            Text(tr(R.string.settings_the_service_filters_configured_key_pairs), fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp))
         }
     }
 }

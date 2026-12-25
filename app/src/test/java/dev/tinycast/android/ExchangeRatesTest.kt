@@ -14,9 +14,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.After
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ExchangeRatesTest {
+    @get:Rule val english = EnglishText()
+
     private val directory = File.createTempFile("rates", "").apply { delete() }
     private val start = Instant.parse("2026-12-23T10:00:00Z").toEpochMilli()
     private val hour = 3_600_000L

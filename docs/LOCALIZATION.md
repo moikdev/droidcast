@@ -1,0 +1,134 @@
+# Languages
+
+Droidcast ships the languages Tinycast ships: English, German, Spanish, French, Japanese, Korean, Portuguese, Russian and Simplified Chinese. It follows the system, or the choice in **Settings > General > Language**. If the system uses none of these, Droidcast shows English.
+
+The launcher, the built-in commands and the main Settings pages are translated. [Still in English](#still-in-english) lists the rest.
+
+## How it works
+
+Text lives in ordinary Android string resources, and code reads it with one function:
+
+```kotlin
+Text(tr(R.string.done))
+store.message = tr(R.string.commands_this_device_cant_open, name)
+trCount(R.plurals.settings_commands, commands.size)
+```
+
+`tr` works everywhere: in a composable, in the store, in a service, on any thread. In a composable it also follows a change of language, so the screen redraws in place and keeps what was typed. [`Languages.kt`](../app/src/main/java/dev/tinycast/android/Languages.kt) holds all of it.
+
+Why resources, and not a catalog keyed by the English text as in Tinycast:
+
+- Android already picks the language, including the plural form and a fallback to English for each text. A catalog needs its own code for each of these.
+- Lint, Android Studio and translation tools read resources. The names Android draws itself (the tile, the widgets, the share sheet) must be resources anyway.
+- Android 13 lists the languages in its own App languages screen from the same tags.
+- A text used in two meanings can have two translations. A catalog keyed by the text cannot do that. Tinycast's "Show" is both a verb and a heading.
+
+What spoke for a catalog was a small change to the code on many open branches, and the use of Tinycast's translations. `scripts/localize.py` gives both: you write `tr("Copy $name")` around the English text, and the tool moves it to a resource and copies Tinycast's translation where the English is the same.
+
+On Android 13 and later the system stores the choice, so Droidcast's setting and Android's always agree. On Android 8 to 12 it is stored with the other preferences. It is not part of a backup or of the settings file, because it belongs to the device.
+
+## Convert a file
+
+1. Pick a slice from [the table](#still-in-english). Every slice has its own `strings_<slice>.xml`, so people who work on different slices do not touch the same files.
+2. In the Kotlin files, put `tr(…)` around each text that people read:
+
+   | English now | Mark it like this |
+   | --- | --- |
+   | `Text("Delete “$name”?")` | `Text(tr("Delete “$name”?"))` |
+   | `"$n clip${if (n == 1) "" else "s"}"` | `trCount(n, "$n clip", "$n clips")` |
+   | `enum class Kind(val label: String) { NOTE("Note") }` | `enum class Kind(@StringRes private val title: Int) { NOTE(R.string("Note")); val label get() = tr(title) }` |
+   | `Command("new-note", "New note", "Write a note", icon = "note")` | `builtIn("new-note", R.string("New note"), R.string("Write a note"), icon = "note")` |
+
+   Inside `trCount`, use the same expression in the text as for the count. A second argument to `tr` chooses the name: `tr("Show", "show_heading")`.
+3. Run `python3 scripts/localize.py extract <slice> <files>`. It writes the English resources and turns the marks into `tr(R.string.<slice>_…, …)`. Read the diff.
+4. Run `python3 scripts/localize.py fill --tinycast <folder of a Tinycast checkout>`. Read what it filled in: the same English word can mean something else here.
+5. Run `python3 scripts/localize.py todo <slice> > sheet.txt`, write the missing translations into the sheet, then run `python3 scripts/localize.py apply sheet.txt`. An entry looks like this, and `\n` stands for a new line:
+
+   ```
+   # clips_delete	Delete “%1$s”?
+   de „%1$s“ löschen?
+   fr Supprimer « %1$s » ?
+   ```
+6. Add `@get:Rule val english = EnglishText()` to each unit test that now fails with "use the EnglishText rule".
+7. Run `./gradlew testDebugUnitTest lintDebug`, then look at the screens in German and Russian (the longest texts) at phone size with 200% text, and in Japanese. On Android 13 and later, `adb shell cmd locale set-app-locales dev.tinycast.android --locales de` switches the language, and `SettingsWordsDeviceTest` then finds words that are cut in two on the Settings pages. It does not suit Japanese and Chinese, where a line may end anywhere.
+
+To change an English text later, edit `values/`, then change or delete the eight translations. `todo` lists the deleted ones. The check cannot know that a translation is out of date.
+
+## What the check finds
+
+`LocalizationTest` runs with the unit tests, so CI fails when
+
+- a language lacks a text, has an empty one, or has one that English no longer has,
+- a language lacks a plural form that it needs: `one` and `other` in German, also `many` in Spanish, French and Portuguese, `one`, `few`, `many` and `other` in Russian, only `other` in Japanese, Korean and Chinese,
+- the values (`%1$s`) differ from the English text,
+- code gives a text too many or too few values,
+- code keeps the result of `tr` in a top-level value, an object or an enum constant,
+- Android's list of languages differs from `AppLanguage`.
+
+It also finds English text that code passes straight to the screen or to a screen reader, such as `Text("Open")` or `contentDescription = "Close"`, in files that are not listed under [Still in English](#still-in-english). It cannot find text that takes another way there. `python3 scripts/localize.py left` counts what looks like it.
+
+## Rules
+
+**Leave these in English or as they are:**
+
+- What the user wrote or named: notes, clips, snippets, aliases, folders, custom commands.
+- App names, product names (Droidcast, Raycast Store, GitHub), model names, and key names (Ctrl, Alt, Shift, Enter, Esc).
+- Anything an extension supplies, and errors that an extension's code receives.
+- Identifiers: command IDs, categories such as `"Clips"`, test tags, preference keys, file names, the names of fields in links. If one of them is shown, map it to a text where it is drawn, as `categoryLabel` does.
+- Everything that is stored, backed up or exported, such as the title `Document` of a file without a name.
+- Log text and error text that nobody sees.
+- Prompts and tool descriptions that go to a model.
+- Words that the calculator reads, and its answers, which can be typed, copied and saved in its history.
+- `keywords`. They are English search words. A built-in command is found by its shown name, by its English name and by its keywords.
+
+**Writing code:**
+
+- Call `tr` where the text is drawn or sent. Never keep the result in a `val` of a file, an object, an enum constant or `remember` without `Languages.shown` as a key. It would stay in the old language.
+- One sentence is one text. Never join parts, and never put a translated noun into another text ("Search for $noun"): other languages change the sentence around it. Write the whole sentences instead, as `MenuList` does.
+- Never compare against a shown text. Compare an ID.
+- A number of things is a plural, also when English looks the same.
+- Test code may look for English text, because test devices run in English. Prefer a test tag.
+- `Languages.locale` is for dates and names that Droidcast shows. `Languages.device` is for what people type and for their region: first day of the week, date order, units, dictation. Use `Languages.ago(…)` for "5 minutes ago" and `Languages.byName()` to sort names.
+- A new window extends `LocalizedActivity` and has `android:configChanges="locale|layoutDirection|screenLayout"`. Without the last one Android starts the window again on the first change.
+- Let text wrap. German and Russian are often half as long again.
+
+**Writing translations:**
+
+- Write what an app of that language would say, not word for word. Labels are short, sentences are complete and end with a full stop.
+- Address people with *du* in German, *tú* in Spanish, *vous* in French, *você* in Portuguese, *вы* in Russian, and politely in Japanese and Korean.
+- Follow the punctuation of the language: „…“, « … », 「…」, “…”, and a space before `…` in German.
+- For something in Android's own settings, use the name that Android shows in that language.
+- Use these terms, which are Tinycast's:
+
+| English | German | Spanish | French | Japanese | Korean | Portuguese | Russian | Chinese |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| palette, launcher | Launcher | lanzador | lanceur | ランチャー | 런처 | iniciador | лаунчер | 启动器 |
+| keyboard shortcut | Kurzbefehl | atajo | raccourci | ショートカット | 단축키 | atalho | сочетание клавиш | 快捷键 |
+| app shortcuts (Android) | Verknüpfungen | accesos directos | raccourcis | ショートカット | 바로가기 | atalhos | ярлыки | 快捷方式 |
+| alias | Alias | alias | alias | エイリアス | 별칭 | apelido | псевдоним | 别名 |
+| snippet | Textbaustein | fragmento | extrait | スニペット | 스니펫 | trecho | сниппет | 文本片段 |
+| paste | einsetzen | pegar | coller | ペースト | 붙여넣기 | colar | вставить | 粘贴 |
+| save | sichern | guardar | enregistrer | 保存 | 저장 | salvar | сохранить | 存储 |
+| pin, unpin | anheften, loslösen | fijar | épingler | ピンで固定 | 고정 | fixar | закрепить | 置顶 |
+| saved clip | gesicherter Clip | clip guardado | clip enregistré | 保存したクリップ | 저장된 클립 | clipe salvo | сохранённый клип | 已存剪贴内容 |
+
+Right-to-left languages are not included, because Tinycast has none. The layouts have not been checked for them.
+
+## Still in English
+
+The number is what `localize.py left` counts. It is a guess: it includes identifiers and errors that nobody sees, and it misses single lower-case words.
+
+| Slice | About | Files |
+| --- | ---: | --- |
+| `calculator` | 303 | Calculator history and labels, currencies, emoji. Units and answers stay as they are, so much of `Calc…` needs nothing. Files: `EmojiUi`, `CalculatorHistoryUi`, `CalcUnits`, `CalcDates`, `CalcFacts`, `Currencies`, `CalcFormat`, `CalcZones`, `EmojiCatalog`, `EmojiSelectionActivity`, `CalculatorHistory`, `EmojiKeywordEditor`, `ExchangeRates`, `EmojiStore`, `CalcEngine`, `ColorValue`, `CalcForms` |
+| `ai` | 358 | AI chat, prompts and Edit with AI. Leave everything that goes to a model. Files: `AiUi`, `AiLibraryUi`, `TextActions`, `AiProvider`, `Ai`, `AiLibrary`, `ReviewedTextUi`, `AiStorage`, `AiFiles`, `AiSearch`, `AiDocuments`, `AiClient`, `ReviewedTextInput`, `ReviewedTextFlow`, `AiResponses` |
+| `mcp` | 324 | MCP servers, dictation, dictionary, menu search. Leave protocol errors that only a server receives. Files: `McpUi`, `McpClient`, `DictationUi`, `Dictionary`, `MenuSearchService`, `MenuSearchUi`, `Mcp`, `Dictation`, `McpOAuth`, `McpSessions`, `DictionaryFile`, `McpStorage`, `MenuReader` |
+| `custom` | 386 | Custom commands, snippets, quicklinks, shortcuts on the Home screen, updates. Files: `CustomCommandUi`, `CustomCommands`, `Snippets`, `AppUpdates`, `UpdateUi`, `QuicklinkEditor`, `AndroidShortcuts`, `UpdatePolicy`, `UpdateSource`, `Quicklinks`, `QuicklinkArguments`, `QuicklinkTargets`, `TemplateEngine` |
+| `backup` | 319 | Backup, import from other apps, settings file. Keys and stored titles stay English. Files: `ForeignImport`, `Backup`, `SettingsFileUi`, `BackupUi`, `SettingsFile`, `SettingsFileSchema`, `SettingsFileFormat`, `ForeignImportUi`, `AppleArchive`, `RaycastContainer`, `SettingsFilePlan`, `Lzfse` |
+| `files` | 297 | Notes, clips, folder search, file previews. Files: `FolderSearch`, `NoteTrash`, `NoteTransfer`, `ClipUi`, `NoteFormatBar`, `NoteUi`, `FilePreviewUi`, `FileRulesUi`, `NoteFind`, `ClipImages`, `FilePreview`, `FileSearchRules`, `NoteDrafts`, `FileMedia`, `FileTextIndex`, `FolderSearchUi`, `RecentDocumentQueries`, `NoteField`, `RecentDocumentGrants`, `NoteTitles`, `FolderGrantTransaction` |
+| `widgets` | 336 | Widgets, weather, calendar, camera, now playing, volume dialog. Files: `CalendarUi`, `WidgetSettings`, `Weather`, `WidgetSources`, `CameraUi`, `Widgets`, `SystemActionsUi`, `CalendarModel`, `WidgetCards`, `NowPlaying`, `Camera`, `CalendarStore` |
+| `extensions` | 665 | Everything around an extension: store, permissions, loading, forms, sign-in. The count is large because errors that extension code reads and evidence for tests are in it; both stay English. Files: the `extensions` package: `ExtensionUi`, `ExtensionRuntime`, `ExtensionWorkflowEvidence`, `ExtensionCommandLaunch`, `ExtensionWebSocket`, `ExtensionWorkflowUi`, `ExtensionFormFileUi`, `ExtensionCatalog`, `ExtensionFormFileImport`, `ExtensionAi`, `ExtensionSignIn`, `ExtensionDetailUi`, `ExtensionFormDateUi`, `ExtensionHostApis`, `ExtensionPasteCopy`, `ExtensionSvgPolicy`, `ExtensionFormDocuments`, `ExtensionGridUi`, `ExtensionHttp`, `ExtensionFiles`, `ExtensionPrompts`, `ExtensionEngineUi`, `ExtensionFormTagUi`, `ExtensionActions` and smaller ones |
+
+These files keep English words on purpose: `CalcWords`, `CalcParser` and `CalcTokens` hold what the calculator reads. What `left` still counts in `PaletteUi`, `PaletteStore`, `PaletteMenus`, `PaletteDialogs`, `SettingsUi`, `Shortcuts` and `MainActivity` is identifiers, key names and product names.
+
+Until a slice is done, its screens are English in every language, and a message from it can appear in the translated launcher.

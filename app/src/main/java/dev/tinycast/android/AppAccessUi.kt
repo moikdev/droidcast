@@ -14,16 +14,16 @@ import androidx.compose.ui.unit.sp
 internal fun AppAccessDialog(dialog: String, run: (Command) -> Unit, close: () -> Unit) {
     val usage = dialog == "usage-access"
     val text = if (usage) listOf(
-        "Android can tell Droidcast when you last used each app. Turn on usage access for Droidcast to see that list here.",
-        "Droidcast reads it only when you open that list, and when you choose an app to open beside another, to put recent apps first. It is not saved or sent anywhere. You can turn access off in Android settings at any time.",
-        "The list shows recent use. Android does not tell apps what is running now.",
-        "If the switch is blocked, open Droidcast app info, choose the menu at the top, then Allow restricted settings."
+        tr(R.string.launcher_android_can_tell_droidcast_when_you_last),
+        tr(R.string.launcher_droidcast_reads_it_only_when_you_open_that),
+        tr(R.string.launcher_the_list_shows_recent_use_android_does_not),
+        tr(R.string.launcher_if_the_switch_is_blocked_open_droidcast_app)
     ) else listOf(
-        "Android shares an app’s shortcuts only with the Home app and the selected digital assistant.",
-        "Choose Droidcast as the digital assistant to see them here. This also makes the assistant gesture open Droidcast, and replaces your current assistant.")
-    Shell(if (usage) "Usage access is off" else "Shortcuts need assistant access", if (usage) "Recently used apps" else "App shortcuts", close) {
+        tr(R.string.launcher_android_shares_an_apps_shortcuts_only_with),
+        tr(R.string.launcher_choose_droidcast_as_the_digital_assistant_to))
+    Shell(if (usage) tr(R.string.launcher_usage_access_is_off) else tr(R.string.launcher_shortcuts_need_assistant_access), if (usage) tr(R.string.launcher_recently_used_apps) else tr(R.string.launcher_app_shortcuts), close) {
         text.forEach { Text(it, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(bottom = 12.dp)) }
         Button(onClick = { run(Command("$dialog-settings", "Open Android settings", "")) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("$dialog-settings")) { Text(if (usage) "Open usage access settings" else "Choose digital assistant") }
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("$dialog-settings")) { Text(if (usage) tr(R.string.launcher_open_usage_access_settings) else tr(R.string.launcher_choose_digital_assistant)) }
     }
 }

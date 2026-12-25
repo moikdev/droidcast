@@ -63,7 +63,7 @@ private fun PrimaryControl(title:String,description:String,click:()->Unit,tag:St
 private fun ActionsControl(click:()->Unit,tag:String,enabled:Boolean,hints:Boolean,modifier:Modifier) {
     Row(modifier.clickable(enabled=enabled,role=Role.Button,onClick=click).testTag(tag)
         .padding(horizontal=14.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically) {
-        Text("Actions",color=if(enabled)PaletteTheme.secondary else PaletteTheme.tertiary,fontSize=13.sp,lineHeight=20.sp,maxLines=1)
+        Text(tr(R.string.actions),color=if(enabled)PaletteTheme.secondary else PaletteTheme.tertiary,fontSize=13.sp,lineHeight=20.sp,maxLines=1)
         if(hints) { Spacer(Modifier.width(6.dp));KeyCap("Ctrl");Spacer(Modifier.width(2.dp));KeyCap("K") }
     }
 }

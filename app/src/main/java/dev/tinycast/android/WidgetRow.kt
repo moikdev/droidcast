@@ -73,10 +73,10 @@ private fun WidgetCard(slot: WidgetSlot, width: Dp, scale: Float, store: Palette
         .background(if (active) PaletteTheme.selection else PaletteTheme.hover)
         .border(1.dp, if (active) PaletteTheme.secondary else PaletteTheme.separator, shape)
         .combinedClickable(role = Role.Button, onClickLabel = face.actions.first().label, onClick = { widgets.runPrimary(slot.id) },
-            onLongClickLabel = "Open actions", onLongClick = scope::openActions)
+            onLongClickLabel = tr(R.string.open_actions), onLongClick = scope::openActions)
         .semantics {
             selected = active
-            contentDescription = "${kind.title}. ${face.description}" + if (face.pages > 1) ". Page ${page + 1} of ${face.pages}" else ""
+            contentDescription = "${kind.title}. ${face.description}" + if (face.pages > 1) ". " + tr(R.string.launcher_page_of, page + 1, face.pages) else ""
         }.testTag("widget-${slot.id}")) {
         Box(Modifier.fillMaxSize().clearAndSetSemantics {}.padding(start = 12.dp, end = if (face.pages > 1) 18.dp else 12.dp, top = 9.dp, bottom = 9.dp), content = face.content)
         if (face.pages > 1) Column(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -107,14 +107,14 @@ private fun widgetChoices(widgets: Widgets, id: String, face: WidgetFace): List<
     fun arrange(label: String, icon: String, separator: Boolean = false, enabled: Boolean = true, shortcut: List<String> = emptyList(), change: (WidgetLayout) -> WidgetLayout) =
         add(PaletteChoice("widget-$label", label, enabled = enabled, icon = icon, separator = separator, shortcut = shortcut) { widgets.edit(change) })
     if (layout.slots.size > 1) {
-        arrange("Move left", "back", separator = true, enabled = layout.index(id) > 0) { it.move(id, -1) }
-        arrange("Move right", "arrow", enabled = layout.index(id) < layout.slots.lastIndex) { it.move(id, 1) }
+        arrange(tr(R.string.launcher_move_left), "back", separator = true, enabled = layout.index(id) > 0) { it.move(id, -1) }
+        arrange(tr(R.string.launcher_move_right), "arrow", enabled = layout.index(id) < layout.slots.lastIndex) { it.move(id, 1) }
     }
     val wider = layout.nextSpan(id, wider = true); val narrower = layout.nextSpan(id, wider = false)
     layout.sizes.filter { it != slot.span }.forEach { span ->
-        arrange("Width ${widthLabel(span)}", "app", shortcut = when (span) { wider -> listOf("Ctrl", "+"); narrower -> listOf("Ctrl", "−"); else -> emptyList() }) { it.resize(id, span) }
+        arrange(tr(R.string.launcher_width, widthLabel(span)), "app", shortcut = when (span) { wider -> listOf("Ctrl", "+"); narrower -> listOf("Ctrl", "−"); else -> emptyList() }) { it.resize(id, span) }
     }
-    arrange("Remove widget", "trash", separator = true) { it.remove(id) }
+    arrange(tr(R.string.launcher_remove_widget), "trash", separator = true) { it.remove(id) }
 }
 
 internal fun widthLabel(span: Int) = "${Math.round(span * 100f / 12)}%"

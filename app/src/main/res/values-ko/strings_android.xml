@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="android_ask_ai">AI에게 물어보기</string>
+    <string name="android_replace_with_emoji">이모티콘으로 대치</string>
+    <string name="android_edit_with_ai">AI로 편집</string>
+    <string name="android_note_window">Droidcast 메모</string>
+    <string name="android_keyboard_service">Droidcast 키보드 단축키</string>
+    <string name="android_media_access">Droidcast 지금 재생 중</string>
+    <string name="android_app_actions_service">Droidcast 앱 동작</string>
+    <string name="android_dismiss_service">Droidcast 알림 닫기</string>
+    <string name="android_search_tile">Droidcast 검색</string>
+    <string name="shortcut_description">선택 사항인 키보드 단축키: 설정한 조합으로 Droidcast를 보거나 가리고 명령을 실행합니다. 이 서비스는 일치하는 하드웨어 키 조합만 걸러냅니다. 윈도우 내용을 가져오거나 화면 텍스트를 살피거나 키 입력을 저장하지 않습니다. 다른 앱에서 단축키를 쓰려는 경우에만 켜세요.</string>
+    <string name="menu_search_description">선택 사항입니다. ‘앱 동작 검색’이 Droidcast 뒤에 있는 앱의 버튼과 제어 항목을 나열하고 선택한 항목을 누를 수 있게 합니다. Droidcast 설정에서 붙여넣기도 켜면 뒤에 있는 앱에서 선택된 텍스트 필드를 찾아 선택한 항목을 붙여넣습니다. 붙여넣기는 그곳에서 켤 때까지 꺼져 있습니다. 이 서비스는 화면을 읽을 수 있지만 이 두 가지 용도로만 읽습니다. ‘화면 잠금’과 ‘전원 메뉴’도 이 서비스를 사용하지만 아무것도 읽지 않습니다. 암호로 표시된 필드는 건너뛰며 붙여넣지도 않습니다. 읽은 내용은 저장, 기록, 전송되지 않습니다. ‘Droidcast 키보드 단축키’와는 별개입니다.</string>
+</resources>

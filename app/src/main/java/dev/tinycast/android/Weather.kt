@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -232,7 +231,7 @@ internal fun weatherFace(scope: WidgetScope): WidgetFace {
         Weather.Failure.SERVICE -> WidgetFace("Forecast unavailable", listOf(retry, settings)) { WidgetStatus("cloud-sun", place.city, "Forecast unavailable. Tap to try again.") }
         Weather.Failure.THROTTLED -> WidgetFace("The service is busy. Droidcast will try again later", listOf(settings, source)) { WidgetStatus("cloud-sun", place.city, "The service is busy. Trying again later.") }
     }
-    val fahrenheit = usesFahrenheit(LocalConfiguration.current.locales[0])
+    val fahrenheit = usesFahrenheit(Languages.device.first())
     val capacity = 1 + ((scope.room - 164.dp) / 56.dp).toInt().coerceIn(0, 8)
     val pages = scope.pages(hours.size, capacity).coerceAtMost(4)
     val page = scope.page(pages)

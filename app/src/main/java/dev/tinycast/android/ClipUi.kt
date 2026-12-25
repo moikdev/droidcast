@@ -193,8 +193,8 @@ private fun MainActivity.leaveFor(intent: Intent, failure: String) {
 internal fun clipActions(command: Command): List<Pair<String, Command>> {
     if (command.kind != Kind.CLIP) return emptyList()
     fun action(label: String, id: String, payload: String = command.id) = label to Command(id, label, "", payload = payload)
-    return if (command.mimeType != null) listOf(action("Preview image", "clip-preview"), action("Rename image", "clip-rename"), action("Share image", "clip-share"))
-    else listOfNotNull(ClipText.webLink(command.payload)?.let { action("Open link", "clip-open-link", it) }, action("Share text", "clip-share"))
+    return if (command.mimeType != null) listOf(action(tr(R.string.launcher_preview_image), "clip-preview"), action(tr(R.string.launcher_rename_image), "clip-rename"), action(tr(R.string.launcher_share_image), "clip-share"))
+    else listOfNotNull(ClipText.webLink(command.payload)?.let { action(tr(R.string.launcher_open_link_2), "clip-open-link", it) }, action(tr(R.string.launcher_share_text), "clip-share"))
 }
 
 /** A thumbnail, a swatch, or the plain clipboard glyph. */
@@ -227,10 +227,10 @@ internal fun ClipToolbar(store: PaletteStore, run: (Command) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
             TextButton(onClick = { filter = true }, modifier = Modifier.heightIn(min = 48.dp).paletteFocusBookmark().testTag("clip-type")
-                .semantics { contentDescription = "Show: ${store.clipType.label}" }) { Text("${store.clipType.label} ▾", fontSize = 13.sp) }
+                .semantics { contentDescription = tr(R.string.launcher_show, store.clipType.label) }) { Text("${store.clipType.label} ▾", fontSize = 13.sp) }
             PaletteChoiceMenu(filter, { filter = false }, ClipType.entries.map { type ->
                 PaletteChoice("clip-type-${type.name}", type.label, checked = store.clipType == type) { store.clipType = type; store.selected = 0; filter = false }
-            }, title = "Show")
+            }, title = tr(R.string.launcher_show_2))
         }
         Spacer(Modifier.weight(1f))
         TextButton(onClick = { run(Command("save-clip", "Save clipboard", "")) }, modifier = Modifier.heightIn(min = 48.dp).testTag("clip-save-clipboard")) { Text("Save clipboard", fontSize = 13.sp) }

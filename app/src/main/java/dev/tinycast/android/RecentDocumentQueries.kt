@@ -47,7 +47,7 @@ internal suspend fun <T> readDocument(resolver: ContentResolver, uri: Uri, read:
     val signal = CancellationSignal()
     val task = FutureTask<Unit> {
         val result = runCatching {
-            val document = resolver.openAssetFileDescriptor(uri, "r", signal) ?: throw IOException("Cannot read this document")
+            val document = resolver.openAssetFileDescriptor(uri, "r", signal) ?: throw IOException(tr(R.string.commands_cannot_read_this_document))
             document.use { InterruptibleInput(it.fileDescriptor, it.createInputStream()).use(read) }
         }
         if (continuation.isActive) continuation.resumeWith(result)
