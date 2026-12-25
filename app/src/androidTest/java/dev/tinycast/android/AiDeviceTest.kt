@@ -136,6 +136,7 @@ class AiDeviceTest {
         compose.onNodeWithTag("ai-new").performClick()
         compose.onNodeWithTag("ai-disclosure").assertIsDisplayed()
         compose.onNodeWithTag("ai-open-chats").performClick()
+        compose.onNodeWithTag("ai-chats-search").assertAutoCorrect("Chat search", false)
         compose.onNodeWithTag("ai-chats-search").performTextReplacement("100%")
         shows("ai-chats-empty", "No chats match")
         compose.onNodeWithTag("ai-chats-search").performTextReplacement("MILLION")

@@ -163,6 +163,7 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         // The pinned entry moves to the top and stays selected.
         assertEquals(listOf("1 + 1", "5", "6 × 7"), questions())
         compose.onNodeWithTag("calc-history-0").assertIsSelected(); compose.onNodeWithText("Pinned").assertIsDisplayed()
+        compose.onNodeWithTag("calc-history-search").assertAutoCorrect("History search", false)
         compose.onNodeWithTag("calc-history-search").performTextInput("6*7"); compose.waitForIdle()
         assertEquals(listOf("6 × 7"), questions())
         key(KeyEvent.KEYCODE_ESCAPE)

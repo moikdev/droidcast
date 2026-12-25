@@ -205,6 +205,8 @@ internal fun SavedItem.customSpec(): CustomSpec? = runCatching { CustomSpec.deco
 
 /** One use of a command. Everything it reads is captured when it opens, so what is shown is what is sent. */
 internal class CustomSession(val item: SavedItem, spec: CustomSpec, private val capture: SnippetSession.Capture) {
+    /** Only sent text is prose. An intent's values are addresses, searches and names. */
+    val prose = spec.action == CustomAction.SEND
     val values = mutableStateMapOf<String, String>()
     var selection by mutableStateOf("")
     var failure by mutableStateOf<String?>(null)

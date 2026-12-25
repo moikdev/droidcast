@@ -288,7 +288,7 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
     val chats = ai.chats
     AiFrame("Saved chats", backLabel, close, { AiIcon("plus", "New chat", "ai-new") { ai.newChat(); open() } }) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)) {
-            Field("Search chats", query, { query = it }, "Words in a title or message", "ai-chats-search", Modifier.padding(top = 8.dp))
+            Field("Search chats", query, { query = it }, "Words in a title or message", "ai-chats-search", Modifier.padding(top = 8.dp), autoCorrect = false)
             when {
                 chats == null -> Text("Loading chats…", fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp))
                 chats.isEmpty() -> Text(if (query.isBlank()) "No saved chats yet." else "No chats match “${query.trim()}”.", fontSize = 14.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(12.dp).testTag("ai-chats-empty"))

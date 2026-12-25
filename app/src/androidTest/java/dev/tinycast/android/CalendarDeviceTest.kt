@@ -205,6 +205,7 @@ class CalendarDeviceTest {
         assertEquals(tomorrow, java.time.Instant.ofEpochMilli(holiday.start).atZone(store.calendar.zone).toLocalDate())
         assertTrue(holiday.allDay)
 
+        compose.onNodeWithTag("calendar-search").assertAutoCorrect("Event search", false)
         // The list covers a week and the search a month, by event or calendar name.
         fun listed(title: String) = runCatching { compose.onNodeWithTag("calendar-events").performScrollToNode(hasTestTag("schedule-${find(title).id}")) }.isSuccess
         assertTrue(listed("Dentist")); assertFalse("twelve days away", listed("School play"))
