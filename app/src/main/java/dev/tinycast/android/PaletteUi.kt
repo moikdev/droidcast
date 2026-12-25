@@ -95,6 +95,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             }
             store.dialog = null; store.actionCommand = null; store.focusEpoch++
         }
+        if (commandLinkHost(store, run, dismiss)) return@PaletteMenuHost
         if (store.dialog != null && store.dialog !in setOf("emoji", "actions")) {
             val selected = store.actionCommand ?: store.results().getOrNull(store.selected)
             PaletteDialogs(store, selected, globalEnabled, enableGlobal, run, copy, ::closeRoute)
