@@ -104,7 +104,7 @@ class AppSwitchingDeviceTest {
     }
 
     @Test fun recentAppsAskFirstThenListRealUseAndStopWhenRevoked() {
-        shell("am start -W -n $settings"); shell("am start -W -n $clock")
+        shell("am start -W -S -n $settings"); shell("am start -W -S -n $clock")
         palette()
         search("Recently used apps")
         compose.onNodeWithTag("result-${AppActions.RECENT}").performClick()
