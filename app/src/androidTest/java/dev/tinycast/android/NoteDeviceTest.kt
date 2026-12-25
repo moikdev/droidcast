@@ -21,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import java.util.zip.ZipInputStream
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -220,6 +221,59 @@ class NoteDeviceTest {
         assertTrue(names.toString(), names.containsAll(listOf("Imported $stamp.md", "$owned kept.md")))
         ui { store.message = null; store.noteTransfer.exportNote(existing, Uri.parse("content://dev.droidcast.missing/x")) }
         compose.waitUntil(10000) { store.message?.startsWith("The file could not be written") == true }
+    }
+
+    @Test fun aStalledFileIsSkippedAndTheOthersArrive() {
+        val stamp = SystemClock.elapsedRealtime()
+        val good = context.contentResolver.insert(downloads, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, "Imported good $stamp.md") })!!.also { files += it }
+        context.contentResolver.openOutputStream(good)!!.use { it.write("here".toByteArray()) }
+        ui {
+            store.noteTransfer.readTimeoutMillis = 1_000
+            store.noteTransfer.import(listOf(Uri.parse("content://dev.tinycast.android.test.filefixture/stall.md"), good))
+        }
+        compose.waitUntil(10_000) { store.dialog == "note-import" }
+        compose.onNodeWithTag("note-import-problem").assertTextContains("stall.md").assertTextContains("The storage provider took too long. Try again.")
+        assertEquals("here", store.notes.single { it.title == "Imported good $stamp" }.body)
+    }
+
+    @Test fun keysPreviewAndLeaveAndAnUnsavedNoteIsExported() {
+        val id = add("keys", "saved")
+        show(id)
+        compose.onNodeWithTag("editor-body").performTextReplacement("typed")
+        compose.onNodeWithTag("editor-body").requestFocus(); compose.waitForIdle()
+        fun key(code: Int, meta: Int = 0) { device.pressKeyCode(code, meta); compose.waitForIdle() }
+        key(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON)
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-rows").fetchSemanticsNodes().isNotEmpty() }
+        // The preview has no text field, and the keys still reach the note.
+        key(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON)
+        assertEquals("typed", editable("editor-body"))
+        key(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON); compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-rows").fetchSemanticsNodes().isNotEmpty() }
+        key(KeyEvent.KEYCODE_ESCAPE)
+        assertNull(store.dialog); assertEquals("saved", body(id))
+        val target = context.contentResolver.insert(downloads, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, "Imported keys ${SystemClock.elapsedRealtime()}.md") })!!.also { files += it }
+        ui { store.message = null; store.noteTransfer.exportNote(id, target) }
+        compose.waitUntil(10000) { store.message == "Note exported" }
+        assertEquals("typed", context.contentResolver.openInputStream(target)!!.use { it.readBytes() }.toString(Charsets.UTF_8))
+        show(null); click("note-preview")
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-empty").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("note-preview-empty").assertTextEquals("Nothing to preview yet.")
+        ui { store.editorDraft("note").body = "x".repeat(NoteRules.MAX_BODY + 1) }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("This note is too long to preview. You can still edit it.").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun savingWhileABackupIsRestoredKeepsTheSavedTextInTheEditor() {
+        val id = add("during restore", "before")
+        show(id); compose.onNodeWithTag("editor-body").performTextReplacement("typed")
+        val prefs = context.getSharedPreferences("palette", 0); val checkpoints = prefs.all.keys.toSet()
+        var seen = ""; val restore = kotlinx.coroutines.MainScope()
+        val job = instrumentation.run { lateinit var job: kotlinx.coroutines.Job; ui {
+            job = restore.launch(kotlinx.coroutines.Dispatchers.Main.immediate) { PalettePreferences.restore(prefs, emptyMap()) }
+            assertTrue(PalettePreferences.restoring)
+            store.saveNote(store.editorDraft("note") as NoteDraft); seen = store.editorDraft("note").body
+        }; job }
+        compose.waitUntil(5000) { job.isCompleted }
+        ui { prefs.edit().apply { (prefs.all.keys - checkpoints).forEach(::remove) }.apply() }
+        assertEquals("typed", seen); assertEquals("typed", body(id)); assertEquals("typed", editable("editor-body"))
     }
 
     @Test fun theNoteWindowSharesDraftsAndKeepsNotesApart() {
