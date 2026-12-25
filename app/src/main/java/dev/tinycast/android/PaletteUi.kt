@@ -20,7 +20,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -273,9 +273,10 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 val index = store.selected.coerceIn(0, (layout.totalItemsCount - 1).coerceAtLeast(0))
                 val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
                 val visible = item != null && item.offset >= layout.viewportStartOffset && item.offset + item.size <= layout.viewportEndOffset
-                Triple(layout.viewportEndOffset - layout.viewportStartOffset, index, visible)
-            }.collect { (height, index, visible) ->
-                if (scrollHistory.viewportMeasured(height, visible)) list.requestScrollToItem(index)
+                Triple(layout.viewportEndOffset - layout.viewportStartOffset, index, visible) to list.isScrollInProgress
+            }.collectLatest { (measured, scrolling) ->
+                val (height, index, visible) = measured
+                if (scrollHistory.viewportMeasured(height, visible, scrolling)) { awaitSettledViewport(); list.requestScrollToItem(index) }
             }
         }
         PaletteViewport(Modifier.onPreInterceptKeyBeforeSoftKeyboard {
@@ -310,7 +311,8 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         val keepMenuRange = paletteMenus.current != null && current.text == store.query && next.text == current.text &&
                             !current.selection.collapsed && next.selection == TextRange(current.selection.max)
                         searchValue = if(keepMenuRange) next.copy(selection=current.selection) else next
-                        if (next.text != store.query) store.search(next.text)
+                        // Typing moves on from the last action, and its notice could cover what the search shows.
+                        if (next.text != store.query) { store.message = null; store.search(next.text) }
                     },modifier=Modifier.weight(1f).heightIn(min=48.dp).paletteFocusBookmark(focus).onFocusChanged { searchFocused = it.isFocused }.testTag("search"),
                         textStyle=TextStyle(color=PaletteTheme.ink,fontSize=20.sp,lineHeight=26.sp),singleLine=true,cursorBrush=SolidColor(PaletteTheme.accent),
                         keyboardOptions=KeyboardOptions(autoCorrectEnabled=false,imeAction=ImeAction.Search,showKeyboardOnFocus=!wide || keyboardRequested),keyboardActions=KeyboardActions(onSearch={activateCurrent()}),
