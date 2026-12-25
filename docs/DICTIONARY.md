@@ -6,7 +6,7 @@ Look up English words without a network connection. Tracked in [#12](https://git
 - The page shows each spelling, its parts of speech, numbered senses, examples and similar words. The word stays in the search field, so another word is one edit away.
 - A different form leads to its base word and says so: `children` shows child, `gave up` shows give up. A form that is also a word of its own, such as `running`, shows both.
 - Case, accents, hyphens, extra spaces and surrounding punctuation do not matter: `co-operate` shows cooperate.
-- A word that is not found lists close matches, starting with its likely base word. Choose one to look it up.
+- A word that is not found lists close matches, starting with its likely base word. Choose one to look it up. A contraction leads to its full word only: `can't` offers can, `won't` offers will.
 
 | Key | Touch | Does |
 | --- | --- | --- |
