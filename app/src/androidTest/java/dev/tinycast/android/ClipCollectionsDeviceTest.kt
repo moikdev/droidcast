@@ -229,21 +229,43 @@ class ClipCollectionsDeviceTest {
         assertTrue(ClipImages(app).items.isEmpty())
     }
 
-    @Test fun startupRemovesLeftoversButNeverTrustsAnUnreadableList() {
+    @Test fun startupRemovesFilesThatHaveNoEntry() = withFolder { folder, prefs, open ->
+        val kept = ClipImage(ClipImageRules.PREFIX + UUID.randomUUID(), "Kept", "image/png", 1, 1, 1)
+        val lost = kept.copy(id = ClipImageRules.PREFIX + UUID.randomUUID())
+        File(folder, kept.fileName).writeText("x"); File(folder, "half-received").writeText("x")
+        prefs.edit().putString("items", ClipImageRules.encode(listOf(kept, lost))).commit()
+        assertEquals(listOf(kept), open().items)
+        compose.waitUntil(5_000) { folder.list()!!.toList() == listOf(kept.fileName) }
+    }
+
+    @Test fun aDamagedListIsRebuiltFromTheFilesAndNoImageIsLost() = withFolder { folder, prefs, open ->
+        fun file(asset: String, mime: String, title: String) = ClipImage(ClipImageRules.PREFIX + UUID.randomUUID(), title, mime, 0, 0, 0)
+            .also { File(folder, it.fileName).writeBytes(asset(asset)) }
+        val named = file("landscape.png", "image/png", "Named"); val turned = file("rotated.jpg", "image/jpeg", "Lost name")
+        // Only the second entry is damaged, then the whole list is.
+        for ((stored, names) in listOf(ClipImageRules.encode(listOf(named)).dropLast(1) + ",{}]" to setOf("Named", "Recovered image"), "[{broken" to setOf("Recovered image"))) {
+            prefs.edit().putString("items", stored).commit()
+            val images = open()
+            // Saving before the rebuild is done must not turn the other files into leftovers.
+            val added = file("picture.gif", "image/gif", "")
+            compose.runOnUiThread { images.add(added, "New") }
+            compose.waitUntil(10_000) { compose.runOnUiThread { images.items.size == 3 } }
+            assertEquals(names + "New", images.items.map { it.title }.toSet())
+            val recovered = images.items.single { it.id == turned.id }
+            assertTrue("The size counts the camera's orientation", recovered.width < recovered.height); assertTrue(recovered.bytes > 0)
+            val again = open(); Thread.sleep(500)
+            assertEquals(images.items, again.items)
+            assertEquals(again.items.map { it.fileName }.toSet(), folder.list()!!.toSet())
+            compose.runOnUiThread { again.delete(added.id) }
+            compose.waitUntil(5_000) { folder.list()!!.size == 2 }
+        }
+    }
+
+    private fun withFolder(test: (File, android.content.SharedPreferences, () -> ClipImages) -> Unit) {
         val name = "clip-images-test"
         val folder = File(app.filesDir, name).apply { deleteRecursively(); mkdirs() }
-        val prefs = app.getSharedPreferences(name, Context.MODE_PRIVATE)
-        try {
-            val kept = ClipImage(ClipImageRules.PREFIX + UUID.randomUUID(), "Kept", "image/png", 1, 1, 1)
-            val lost = kept.copy(id = ClipImageRules.PREFIX + UUID.randomUUID())
-            File(folder, kept.fileName).writeText("x"); File(folder, "half-received").writeText("x")
-            prefs.edit().putString("items", "[{broken").commit()
-            assertTrue(ClipImages(app, name).items.isEmpty()); Thread.sleep(300)
-            assertEquals("An unreadable list deletes nothing", 2, folder.list()!!.size)
-            prefs.edit().putString("items", ClipImageRules.encode(listOf(kept, lost))).commit()
-            assertEquals(listOf(kept), ClipImages(app, name).items)
-            compose.waitUntil(5_000) { folder.list()!!.toList() == listOf(kept.fileName) }
-        } finally { folder.deleteRecursively(); app.deleteSharedPreferences(name) }
+        try { test(folder, app.getSharedPreferences(name, Context.MODE_PRIVATE)) { compose.runOnUiThread { ClipImages(app, name) } } }
+        finally { folder.deleteRecursively(); app.deleteSharedPreferences(name) }
     }
 
     @Test fun savedTextFiltersByTypeSearchesEditsAndStopsAtItsLimit() {
