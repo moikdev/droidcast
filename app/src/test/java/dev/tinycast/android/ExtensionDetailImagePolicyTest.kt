@@ -31,6 +31,18 @@ class ExtensionDetailImagePolicyTest {
         val request = detailImageRequest("$source?raycast-height=90&raycast-width=120")
         assertEquals(source, request.source); assertEquals(90, request.height); assertEquals(120, request.width)
     }
+    @Test fun inlineImagesAreReadTheWayExtensionsWriteThem() {
+        val svg = "<svg width='50%'>\n\t<path fill='#fff' d='M0+1'/></svg>"
+        for (header in listOf("", ";utf8", ";charset=utf-8", "; charset=UTF-8")) {
+            val source = detailImageRequest("data:image/svg+xml$header,$svg").source
+            assertEquals(header, svg, detailImageData(source, 1000).toString(Charsets.UTF_8))
+        }
+        assertEquals("<svg/>", detailImageData("data:image/svg+xml,%3Csvg/%3E", 6).toString(Charsets.UTF_8))
+        for (header in listOf("svg+xml;base64", "svg+xml;charset=utf-8;base64", "png;base64")) assertEquals("<svg/>", detailImageData("data:image/$header,PHN2\r\nZy8+", 6).toString(Charsets.UTF_8))
+        for (bad in listOf("data:text/html,<p>", "data:image/png,raw", "data:image/svg+xml;charset=utf-16,<svg/>", "data:image/svg+xml;base64;x,PHN2Zy8+",
+            "data:image/svg+xml,", "data:image/svg+xml,<svg />", "data:image/svg+xml")) rejected { detailImageData(bad, 6) }
+        rejected { detailImageRequest("image\n.png") }; rejected { detailImageRequest("https://example.com/a\t.png") }; rejected { detailImageRequest("data:image/svg+xml,\u0000") }
+    }
     @Test fun invalidOrAmbiguousHintsAreRejected() {
         for (query in listOf("raycast-width=0", "raycast-height=2049", "raycast-width=NaN", "raycast-width=-1",
             "raycast-width=12.5", "raycast-width=2&raycast-width=3", "raycast-tintColor=blue&raycast-tint-color=red")) {
@@ -93,6 +105,45 @@ class ExtensionDetailImagePolicyTest {
         rejected { ExtensionSvgPolicy.inspect("<svg><path d='" + "M1 2 ".repeat(7000) + "'/></svg>") }
         rejected { ExtensionSvgPolicy.inspect("<svg><rect width='1e99'/></svg>") }
         rejected { ExtensionSvgPolicy.inspect("<svg><rect width='NaN'/></svg>") }
+    }
+    @Test fun svgAcceptsWhatDrawingToolsExport() {
+        val source = """<?xml version="1.0" encoding="utf-8"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+            <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:tool="urn:tool" viewBox="0 0 24 24" class="icon" aria-hidden="true" data-name="Layer 1" tool:zoom="2">
+            <style type="text/css">.a{fill:url(#a);stroke-width:2}</style><tool:view><tool:grid/></tool:view><metadata><tool:note>Made here</tool:note></metadata>
+            <defs><clipPath id="c"><rect width="24" height="24"/></clipPath><mask id="m" style="mask-type:luminance;flex:none"><circle r="9" fill="#fff"/></mask><symbol id="s"><path d="M1 1h2"/></symbol>
+            <linearGradient id="a"><stop offset="0"/></linearGradient><linearGradient id="b" xlink:href="#a"/></defs>
+            <g clip-path="url(#c)" mask="url(#m)"><use xlink:href="#s"/><path class="a" d="M0 0h9" fill="url(#b)"/></g><text x="1" y="2" font-size="8">Badge</text></svg>"""
+        val safe = ExtensionSvgPolicy.inspect("\uFEFF" + source)
+        assertFalse(safe.contains("DOCTYPE")); assertTrue(safe.startsWith("<?xml"))
+    }
+    @Test fun svgReferencesCannotLoopOrMultiplyWithoutLimit() {
+        rejected { ExtensionSvgPolicy.inspect("<svg><g id='a'><use href='#a'/></g></svg>") }
+        rejected { ExtensionSvgPolicy.inspect("<svg><g id='a'><use href='#b'/></g><g id='b'><use href='#a'/></g></svg>") }
+        val doubling = (1..20).joinToString("") { "<g id='n$it'><use href='#n${it - 1}'/><use href='#n${it - 1}'/></g>" }
+        rejected { ExtensionSvgPolicy.inspect("<svg><path id='n0' d='M0 0h1'/>$doubling</svg>") }
+        val chain = (1..200).joinToString("") { "<g id='n$it'><use href='#n${it - 1}'/></g>" }
+        rejected { ExtensionSvgPolicy.inspect("<svg><path id='n0' d='M0 0h1'/>$chain</svg>") }
+        rejected { ExtensionSvgPolicy.inspect("<svg><mask id='m'/>" + "<g mask='url(#m)'/>".repeat(40) + "</svg>") }
+    }
+    @Test fun svgCountsRepeatedTextAndTransparentLayersAsWork() {
+        fun repeated(body: String) = "<svg><g id='a'>$body</g><g id='b'>${"<use href='#a'/>".repeat(30)}</g>${"<use href='#b'/>".repeat(30)}</svg>"
+        rejected { ExtensionSvgPolicy.inspect(repeated("<text>${"words ".repeat(2000)}</text>")) }
+        rejected { ExtensionSvgPolicy.inspect(repeated("<rect opacity='.5'/>")) }
+        rejected { ExtensionSvgPolicy.inspect(repeated("<rect style='opacity:.5'/>")) }
+        rejected { ExtensionSvgPolicy.inspect("<svg><style>.a{fill:red;opacity:.5}</style></svg>".replace("</svg>", "${"<rect class='a'/>".repeat(400)}</svg>")) }
+        ExtensionSvgPolicy.inspect(repeated("<rect opacity='1' fill-opacity='.5'/>"))
+        ExtensionSvgPolicy.inspect("<svg><style>.a{opacity:.5}.b{fill-opacity:.5}</style><text>Badge</text>${"<rect class='a' opacity='.2'/>".repeat(60)}</svg>")
+        // Gradients are not drawn themselves, so a petal logo with a gradient for each petal stays cheap.
+        ExtensionSvgPolicy.inspect("<svg><style>.a{opacity:.65}</style><linearGradient id='g'>${"<stop/>".repeat(3)}</linearGradient>" +
+            (1..24).joinToString("") { "<linearGradient id='g$it' href='#g'/><path class='a' opacity='.65' fill='url(#g$it)' d='${"M0 0h1".repeat(40)}'/>" } + "</svg>")
+    }
+    @Test fun svgHidesNothingBehindOtherVocabulariesOrStylesheets() {
+        for (source in listOf("<svg xmlns:x='urn:x'><x:a><image href='file:///outside'/></x:a></svg>", "<svg><metadata><image href='a.png'/></metadata></svg>",
+            "<svg><style>.a{fill:url(https://example.com/a)}</style></svg>", "<svg><style>.a{mask:url(#m)}</style><mask id='m'/></svg>", "<svg><style>.a{fill:url(#missing)}</style></svg>", "<svg><mask id='m' style='mask-type:alpha'/></svg>", "<svg><style>@im\\port 'x';</style></svg>",
+            "<svg><use href='other.svg#a'/></svg>", "<svg><rect filter='url(#f)'/></svg>", "<svg><animate/></svg>", "<svg><rect clip-path='url(#r)'/><rect id='r'/></svg>",
+            "<svg><style>" + ".a{}".repeat(129) + "</style></svg>", "<!DOCTYPE svg [<!ENTITY a 'b'>]><svg/>", "<svg xmlns:x='urn:x'><rect x:width='1e99'/></svg>")) {
+            rejected { ExtensionSvgPolicy.inspect(source) }
+        }
     }
     @Test fun svgInspectionHonorsCancellation() {
         var calls = 0

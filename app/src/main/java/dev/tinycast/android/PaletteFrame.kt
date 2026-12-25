@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
@@ -31,7 +32,8 @@ internal fun PaletteFrame(back: () -> Unit, modifier: Modifier = Modifier, tag: 
     BackHandler { if (!keyboard.take()) back() }
     PaletteViewport { wide, top, height ->
       CompositionLocalProvider(LocalPaletteWide provides wide) {
-        Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = back).semantics { role = Role.Button; contentDescription = "Close" }.testTag("inline-backdrop"))
+        // The backdrop is for touch. With focus, an Enter released after a form submits would click it.
+        Box(Modifier.fillMaxSize().focusProperties { canFocus = false }.clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = back).semantics { role = Role.Button; contentDescription = "Close" }.testTag("inline-backdrop"))
         PaletteColumn(Modifier.padding(top = top).padding(horizontal = 12.dp).widthIn(max = PaletteTheme.width)
             .fillMaxWidth().height(height).align(Alignment.TopCenter)
             .shadow(24.dp, RoundedCornerShape(PaletteTheme.radius)).clip(RoundedCornerShape(PaletteTheme.radius))

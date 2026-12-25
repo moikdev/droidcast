@@ -25,3 +25,5 @@ The calculator's color parser, currency names and conversion rules are ported fr
 The Weather widget rounds and formats [MET Norway forecasts](https://api.met.no/weatherapi/locationforecast/2.0/documentation) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No forecast data is bundled.
 
 Dictionary definitions come from [Open English WordNet](https://en-word.net/) 2026, Copyright 2019-present The Open English WordNet Team, under CC BY 4.0, derived from Princeton WordNet, Copyright 2011 Princeton University. `scripts/generate-dictionary.py` reformats them into `dictionary.dict`: relations other than synonyms, pronunciations and identifiers are left out. The exact release and checksum are in `third_party/open-english-wordnet`; both notices are bundled as `OEWN-LICENSE`.
+
+Built-in icons in extension views use Material Symbols Rounded by Google under the Apache License 2.0, matched to Raycast icon names. Raycast's own icon artwork is not included. The mapping and source revision are in `third_party/material-symbols`; the notice is bundled as `MATERIAL-SYMBOLS-NOTICE`.

@@ -918,8 +918,8 @@ class ExtensionDetailDeviceTest {
     @Test fun gridJpegThumbnailFitsItsSampledEdge() {
         launch("images", 513 to 64)
         val directory = compose.runOnIdle { requireNotNull(catalog.running).first.directory }
-        ExtensionGridImages(directory).use { images ->
-            val bitmap = kotlinx.coroutines.runBlocking { images.load("sample.jpg") }
+        ExtensionDetailImages(directory).use { images ->
+            val bitmap = kotlinx.coroutines.runBlocking { images.load("sample.jpg", 256) }
             val color = bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)
             record.put("grid_decoder", JSONObject().put("width", bitmap.width)
                 .put("height", bitmap.height).put("center_argb", color))

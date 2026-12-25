@@ -150,6 +150,7 @@ class CommonMarkPrimaryConformanceTest {
             val current = when (value) {
                 is MarkdownInline.Picture -> value.copy(source = url(value.source), title = value.title.orEmpty(), link = link(value.link))
                 is MarkdownInline.Words -> value.copy(link = link(value.link))
+                is MarkdownInline.Math -> value.copy(link = link(value.link))
             }
             val previous = lastOrNull()
             if (current is MarkdownInline.Words && previous is MarkdownInline.Words && current.marks == previous.marks && current.link == previous.link) {

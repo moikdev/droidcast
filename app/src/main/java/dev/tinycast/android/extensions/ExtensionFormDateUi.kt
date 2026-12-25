@@ -90,7 +90,7 @@ private fun pickerVisibleHeight(parent: android.view.View, parentIme: WindowInse
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NativeFormDatePicker(field: JSONObject, owner: FormFieldOwner?, liveRoot: () -> JSONObject?,
-                                  modifier: Modifier, onOpen: () -> Unit, change: (Instant?) -> Boolean) {
+                                  modifier: Modifier, onOpen: () -> Unit, change: (Instant?) -> Boolean, closed: (() -> Unit)? = null) {
     val id = field.props().optString("id")
     val title = (field.props().opt("title") as? String).orEmpty().ifBlank { "Choose date" }
     val zone = ZoneId.systemDefault()
@@ -99,10 +99,12 @@ internal fun NativeFormDatePicker(field: JSONObject, owner: FormFieldOwner?, liv
     val parentIme = WindowInsets.ime
     val parameters = dateParameters(field)
     val label = dateLabel(parameters.value, parameters.kind, zone)
-    var opening by remember(owner) { mutableStateOf<Any?>(null) }
+    // An action opens the dialog alone: it has no field to come back to.
+    var opening by remember(owner) { mutableStateOf(closed?.let { Any() }) }
+    if (closed != null) LaunchedEffect(opening) { if (opening == null) closed() }
     var initial by remember(owner) { mutableStateOf(parameters) }
     DisposableEffect(owner) { onDispose { opening = null } }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (closed == null) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedButton(onClick = {
             val current = owner?.let { liveFormField(it, liveRoot()) } ?: return@OutlinedButton
             val next = dateParameters(current)
