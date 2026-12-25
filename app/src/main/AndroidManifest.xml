@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.READ_CALENDAR"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
@@ -12,6 +12,8 @@
     <!-- Asked for only when the user starts dictation. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES"/>
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions"/>
     <queries>
         <intent><action android:name="android.speech.RecognitionService"/></intent>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
@@ -42,6 +44,8 @@
             <intent-filter><action android:name="android.intent.action.PROCESS_TEXT"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
         </activity>
         <activity android:name=".SettingsActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="dev.tinycast.android.settings" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".AppPairActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="dev.tinycast.android.pair"
+            android:theme="@style/SettingsTheme" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation|uiMode"/>
         <activity android:name=".NoteActivity" android:label="Droidcast note" android:exported="false" android:launchMode="singleTask" android:resizeableActivity="true" android:taskAffinity="dev.tinycast.android.note" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize">
             <layout android:defaultWidth="420dp" android:defaultHeight="520dp" android:gravity="top|end" android:minWidth="280dp" android:minHeight="240dp"/>
         </activity>

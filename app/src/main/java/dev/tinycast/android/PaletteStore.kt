@@ -8,6 +8,8 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -150,27 +152,36 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // Android can report many changes in a row, and a reading cannot be interrupted. One runs at a time, and one more after it if something changed.
+    private val appChanges = Channel<Unit>(Channel.CONFLATED)
+
     init {
         prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
         retryRecentDocumentCleanup()
         viewModelScope.launch { extensions.loadInstalled() }
+        viewModelScope.launch { for (change in appChanges) readApps() }
         refreshApps()
     }
+    private val stopObservingApps = ProfileApps.observe(application, ::refreshApps)
 
-    fun refreshApps() {
-        viewModelScope.launch {
-            apps = withContext(Dispatchers.IO) {
+    fun refreshApps() { appChanges.trySend(Unit) }
+
+    /** A reading can fail while an app or a profile is being added or removed. The earlier list stays until one succeeds. */
+    private suspend fun readApps() {
+        repeat(3) {
+            withContext(Dispatchers.IO) { runCatching {
                 val context = getApplication<Application>()
                 val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                 @Suppress("DEPRECATION")
                 context.packageManager.queryIntentActivities(intent, 0)
                     .filter { it.activityInfo.packageName != context.packageName }
                     .distinctBy { "${it.activityInfo.packageName}/${it.activityInfo.name}" }
-                    .map { Command("app:${it.activityInfo.packageName}/${it.activityInfo.name}", it.loadLabel(context.packageManager).toString(), "Open application", Kind.APP, "app", it.activityInfo.packageName, "${it.activityInfo.packageName}/${it.activityInfo.name}") }
-                    .sortedBy { it.title.lowercase() }
-            }
-            loadingApps = false
+                    .map { Command("app:${it.activityInfo.packageName}/${it.activityInfo.name}", it.loadLabel(context.packageManager).toString(), AppActions.OPEN, Kind.APP, "app", it.activityInfo.packageName, "${it.activityInfo.packageName}/${it.activityInfo.name}") }
+                    .plus(ProfileApps.load(context)).sortedBy { it.title.lowercase() }
+            } }.onSuccess { apps = it; loadingApps = false; return }
+            delay(1000)
         }
+        loadingApps = false
     }
 
     private fun catalog(): List<Command> = (listOf(
@@ -204,7 +215,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("backup", "Backup and restore", "Export your collections or preview an import", icon = "folder", keywords = "export import restore json data transfer"),
         Command("backup-export", "Export Droidcast backup", "Choose categories and save a JSON backup", icon = "folder", keywords = "backup save collections"),
         Command("backup-import", "Import Droidcast backup", "Preview a backup before applying changes", icon = "folder", keywords = "backup restore collections tinycast raycast rayconfig")
-    ) + CalendarCommands.catalog() + SystemSettings.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
+    ) + CalendarCommands.catalog() + AppActions.commands() + SystemSettings.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
         notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
@@ -271,6 +282,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         runCatching { setShortcut(target, chord) }.onSuccess { cancelShortcutRecording() }.onFailure { recordingError = it.message }
     }
     override fun onCleared() {
+        stopObservingApps()
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
         clearTextReview()
         dictation.close()
@@ -392,7 +404,12 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     }
 
     internal val calculations = CalculatorMemo { CalcClock(java.time.ZonedDateTime.now(), java.util.Locale.getDefault(), android.text.format.DateFormat.is24HourFormat(getApplication())) }
+    internal var appView by mutableStateOf<AppView?>(null); private set
+    internal fun showAppView(view: AppView) { appView = view; dialog = null; actionCommand = null; filter(view.title) }
+    internal val shownAppView get() = appView?.takeIf { it.title == category }
+
     fun results(): List<Command> {
+        shownAppView?.let { return it.results(query) }
         // Inside Snippets a first @, #, : or > belongs to the keyword, and inside Clips to the text, such as #FF5733.
         val prefixKind = if (category == "Snippets" || category == "Clips") null else when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
         val q = if (prefixKind != null) query.drop(1).trimStart() else query

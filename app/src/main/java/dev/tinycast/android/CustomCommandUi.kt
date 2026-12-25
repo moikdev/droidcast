@@ -327,7 +327,7 @@ private suspend fun loadTargets(context: Context, action: CustomAction, apps: Li
     val packages = context.packageManager
     try {
         when (action) {
-            CustomAction.APP, CustomAction.INTENT -> Targets(apps.map { app ->
+            CustomAction.APP, CustomAction.INTENT -> Targets(apps.ofThisProfile().map { app ->
                 Target(app.title, app.keywords) { draft ->
                     draft.packageName = app.keywords
                     if (action == CustomAction.APP) draft.className = app.payload.substringAfter('/')
