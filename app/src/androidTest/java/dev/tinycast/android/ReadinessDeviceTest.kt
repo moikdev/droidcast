@@ -220,7 +220,7 @@ class ReadinessDeviceTest {
     private fun injectKey(code: Int) {
         val down = SystemClock.uptimeMillis()
         for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
-            assertTrue(instrumentation.uiAutomation.injectInputEvent(KeyEvent(down, SystemClock.uptimeMillis(), action, code, 0, 0,
+            assertTrue(testAutomation().injectInputEvent(KeyEvent(down, SystemClock.uptimeMillis(), action, code, 0, 0,
                 android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, android.view.InputDevice.SOURCE_KEYBOARD), false))
         }
     }
