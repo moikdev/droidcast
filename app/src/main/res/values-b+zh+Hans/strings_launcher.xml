@@ -229,6 +229,7 @@
     <string name="launcher_this_closes_the_form_you_have_open_anything">这会关闭你打开的表单，其中输入的内容将丢失。</string>
     <string name="launcher_another_link_was_ignored_while_this_was_open">此窗口打开期间，忽略了另一个链接。</string>
     <string name="launcher_copies_this_text_to_your_clipboard">将此文本拷贝到剪贴板：</string>
+    <string name="launcher_fills_in_this_text">填写以下文本：</string>
     <string name="launcher_off_so_it_opens_for_review">已关闭，因此会打开供你检查</string>
     <string name="launcher_copy_link">拷贝链接</string>
     <string name="launcher_add_to_home_screen">添加到主屏幕</string>
