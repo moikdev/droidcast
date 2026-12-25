@@ -50,7 +50,7 @@ internal class OAuthFixtureProvider : Closeable {
     }
     /** Follows a redirect from outside the app, as a browser does. */
     fun follow(redirect: String) {
-        instrumentation.uiAutomation.executeShellCommand("am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d $redirect")
+        testAutomation().executeShellCommand("am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d $redirect")
             .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
     }
 

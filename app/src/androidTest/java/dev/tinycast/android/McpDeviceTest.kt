@@ -173,7 +173,7 @@ class McpDeviceTest {
 
     @Test fun theKeyboardDoesNotCoverTheButtons() {
         configureAi()
-        val automation = instrumentation.uiAutomation
+        val automation = testAutomation()
         automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
         fun keyboardTop() = automation.windows.firstOrNull { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }?.let { Rect().also(it::getBoundsInScreen).top }
         fun assertAboveKeyboard(tag: String) {

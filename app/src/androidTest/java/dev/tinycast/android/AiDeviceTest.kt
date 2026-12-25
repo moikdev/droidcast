@@ -232,7 +232,7 @@ class AiDeviceTest {
 
     @Test fun aReaderKeepsTheirPlaceWhileAReplyGrowsFinishesAndRotates() {
         // Taken early, because connecting is what turns announcements on.
-        val accessibility = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val accessibility = testAutomation()
         setUp(); run("ai-chat")
         val more = CountDownLatch(1); val finish = CountDownLatch(1)
         replies += { out -> out.head(); out.say((1..120).joinToString("\n\n") { "Line $it" }); more.await(20, TimeUnit.SECONDS)

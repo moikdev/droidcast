@@ -432,7 +432,7 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
                     Text(categoryLabel, fontSize = 11.sp)
                 }
                 PaletteChoiceMenu(categoryMenu, { categoryMenu = false },
-                    (listOf("all" to tr(R.string.settings_all_commands), "global" to tr(R.string.settings_activation)) + Kind.entries.filter { it != Kind.CALC }.map { it.name to it.label }).map { (id, label) ->
+                    (listOf("all" to tr(R.string.settings_all_commands), "global" to tr(R.string.settings_activation)) + Kind.entries.filter { it != Kind.CALC && it != Kind.EVENT }.map { it.name to it.label }).map { (id, label) ->
                         PaletteChoice("settings-category-$id", label, checked = category == id) { category = id; categoryMenu = false }
                     }, title = tr(R.string.settings_command_categories))
             }
