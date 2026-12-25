@@ -282,6 +282,8 @@ internal fun SnippetFill(session: SnippetSession, current: () -> Boolean, open: 
         if (expansion is SnippetExpansion.Failed) {
             Text(expansion.message, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 18.sp,
                 modifier = Modifier.testTag("snippet-error").semantics { liveRegion = LiveRegionMode.Polite })
+            if (session.clipboardIsEmpty) Text("There is no clipboard text to fill in right now, so that part is empty.", fontSize = 11.sp, lineHeight = 17.sp,
+                color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("snippet-error-clipboard"))
             return@Shell
         }
         val result = ready?.result ?: (expansion as SnippetExpansion.Incomplete).result
