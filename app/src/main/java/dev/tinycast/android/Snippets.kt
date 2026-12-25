@@ -130,7 +130,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
                 link -> checked(result)
                 else -> SnippetExpansion.Ready(result)
             }
-        } catch (e: TemplateEngine.TooLarge) { SnippetExpansion.Failed(if (link && e !is TemplateEngine.TooManyFields) LinkTarget.TOO_LONG else e.message!!) }
+        } catch (e: TemplateEngine.TooLarge) { SnippetExpansion.Failed(when { !link -> e.message!!; e is TemplateEngine.TooManyFields -> CustomSpec.TOO_MANY_FIELDS; else -> LinkTarget.TOO_LONG }) }
     }
     private fun checked(result: TemplateEngine.Result): SnippetExpansion = try {
         require(result.text.length <= LinkTarget.MAX_LENGTH) { LinkTarget.TOO_LONG }
@@ -236,7 +236,12 @@ internal fun SnippetFill(session: SnippetSession, current: () -> Boolean, use: (
         val focus = remember { FocusRequester() }
         var fieldReady by remember { mutableStateOf(false) }
         LaunchedEffect(fieldReady) { if (fieldReady) focus.requestFocus() }
-        val firstField = if (session.readsSelection) null else session.arguments.firstOrNull { it.options.isEmpty() && (it.required || session.link) }
+        // Chosen once: filling it in must not move the focus.
+        val firstField = remember(session) {
+            val fields = session.arguments.filter { it.options.isEmpty() }
+            if (session.readsSelection) null else fields.firstOrNull { it.required && session.values[it.name].isNullOrEmpty() }
+                ?: fields.firstOrNull { it.required || session.link }
+        }
         fun Modifier.initial(first: Boolean) = if (first) focusRequester(focus).onGloballyPositioned { fieldReady = true } else this
         if (session.readsSelection) {
             OutlinedTextField(session.selection, { session.selection = it }, label = { Text("Selected text", fontSize = 12.sp) },

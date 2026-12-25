@@ -119,6 +119,8 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
             ViewCompat.getWindowInsetsController(view)?.hide(WindowInsetsCompat.Type.ime())
         }
     }
+    // The field asks for the keyboard again when Actions closes, so a keyboard closed with Back stays closed.
+    fun openActions() { keyboardRequested = keyboardRequested && view.showsKeyboard(); menu = true }
     val notice = if (history.enabled) 0 else 1
     val height by remember { derivedStateOf { list.layoutInfo.viewportSize.height } }
     val viewport = remember { PaletteScrollHistory() }
@@ -146,7 +148,7 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
             event.action != KeyEvent.ACTION_DOWN || menus.current != null -> false
             event.keyCode == KeyEvent.KEYCODE_ESCAPE -> once(::back)
             ctrl && event.keyCode == KeyEvent.KEYCODE_L -> { focus.requestFocus(); true }
-            ctrl && event.keyCode == KeyEvent.KEYCODE_K -> once { menu = true }
+            ctrl && event.keyCode == KeyEvent.KEYCODE_K -> once { openActions() }
             ctrl && event.keyCode == KeyEvent.KEYCODE_D -> once(::pin)
             !searching || input.isConverting(view) -> false
             plain && event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> { history.selected = (history.selected + 1).coerceIn(0, history.results.lastIndex.coerceAtLeast(0)); true }
@@ -169,7 +171,7 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
             Spacer(Modifier.width(2.dp))
             BasicTextField(input, ::type, Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }
                 .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); keyboardRequested = true } }
-                .onSearchFieldClick { keyboardRequested = true; focus.requestFocus(); keyboard?.show() }
+                .onSearchFieldClick { if (menus.current == null) { keyboardRequested = true; focus.requestFocus(); keyboard?.show() } }
                 .semantics { contentDescription = "Search calculator history" }.testTag("calc-history-search"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = keyboardRequested), keyboardActions = KeyboardActions(onSearch = { keyboardRequested = false; keyboard?.hide() }),
@@ -200,7 +202,7 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
             itemsIndexed(results, key = { _, item -> item.key }) { i, item ->
                 if (i == 0 && item.pinned) Heading("Pinned")
                 else if (!item.pinned && (i == 0 || results[i - 1].pinned)) Heading("Recent")
-                AnswerRow(item, i, i == index, reflow, { history.selected = i; copyAnswer() }) { history.selected = i; menu = true }
+                AnswerRow(item, i, i == index, reflow, { history.selected = i; copyAnswer() }) { history.selected = i; openActions() }
             }
         }
         HorizontalDivider(color = PaletteTheme.separator)
@@ -211,7 +213,7 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
                 color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }) {
             Box {
-                PaletteActionCapsule("Copy answer", ::copyAnswer, { menu = true }, "calc-history-copy", "calc-history-actions", compact = !wide, enabled = selected != null, actionsEnabled = true)
+                PaletteActionCapsule("Copy answer", ::copyAnswer, { openActions() }, "calc-history-copy", "calc-history-actions", compact = !wide, enabled = selected != null, actionsEnabled = true)
                 val on = selected != null
                 val enter = KeyEvent.KEYCODE_ENTER
                 PaletteChoiceMenu(menu, { menu = false }, listOf(

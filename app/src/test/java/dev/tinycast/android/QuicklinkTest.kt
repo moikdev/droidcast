@@ -21,6 +21,15 @@ class QuicklinkTest {
         assertEquals("https://Example.com/A", LinkTarget.parse("HTTPS://Example.com/A").uri)
     }
 
+    @Test fun punctuationThatUriEncodeLeavesAloneIsEncoded() {
+        assertEquals("https://example.com/?q=a%21%27%28%29%2A-._~", session("https://example.com/?q={query}", typed = "a!'()*-._~").opens())
+    }
+
+    @Test fun aLinkWithTooManyFieldsDoesNotMentionSnippets() {
+        val link = "https://example.com/" + (0..TemplateEngine.MAX_ARGUMENTS).joinToString("") { "{argument name=\"f$it\"}" }
+        assertEquals("This asks for too many values. Use up to 40 arguments and 200 choices.", (session(link).expansion as SnippetExpansion.Failed).message)
+    }
+
     @Test fun appLinksAreAccepted() {
         listOf("mailto:{argument name=\"To\"}?subject=Hi", "tel:5551234", "tel:{argument}", "geo:0,0?q={argument name=\"Place\"}", "sms:911",
             "spotify:search:{query}", "market://details?id=x", "com.example.app://open", "web+thing:a").forEach { assertEquals(it, LinkTarget.parse(it).uri) }
