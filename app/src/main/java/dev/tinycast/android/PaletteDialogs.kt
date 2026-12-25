@@ -59,7 +59,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
         "note-import" -> NoteImportReport(store.noteTransfer, close)
         "link", "clip", "snippet" -> Editor(store, dialog, close)
         "clip-image" -> store.clipImage?.let { ClipImageScreen(store, it, run) { if (store.clipImage === it) { store.closeClipImage(); close() } } }
-        "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, { text -> if (it.link) run(Command("link-open", it.item.title, "", payload = text)) else { copy(text); close() } }, close) }
+        "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, { store.snippetSession === it && store.dialog == "snippet-fill" && store.textReview == null && !store.backupBusy }, { text -> if (it.link) run(Command("link-open", it.item.title, "", payload = text)) else { copy(text); close() } }, close) }
         "shortcut-help" -> Shell("Keyboard shortcut help", "Less reaching. More doing.", close) {
             Text("IN DROIDCAST", color = ink, fontSize = 10.sp, letterSpacing = 1.sp, modifier = Modifier.padding(bottom = 8.dp))
             listOf("Focus search" to "Ctrl + L", "Open actions" to "Ctrl + K", "Navigate results" to "↑ / ↓", "Run selected command" to "Enter", "Pin / unpin selected" to "Ctrl + D", "Create a note" to "Ctrl + N", "Switch category" to "Ctrl + 1…8", "Save an editor" to "Ctrl + S / Ctrl + Enter", "Clear, go back, dismiss" to "Esc").forEach { ShortcutRow(it.first, it.second) }
