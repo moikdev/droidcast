@@ -38,6 +38,7 @@ class SettingsActivity : LocalizedActivity(), android.hardware.input.InputManage
     private var pendingOperation: String? = null
     private val createBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { store.writeExport(it) }
     private val importBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { store.readBackup(it) }
+    private val itemFiles = ItemFileDocuments(this) { store }
     private val chooseAssistantRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { assistantSelected = AssistantActivation.isSelected(this) }
     private val chooseFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { store.folderSearch.selected(it) }
 
@@ -68,6 +69,7 @@ class SettingsActivity : LocalizedActivity(), android.hardware.input.InputManage
         SettingsFile.get(this).resumed(store)
         if (page == "updates") store.updates.refresh()
         refreshServiceConsent()
+        if (pendingOperation == "import-items") { pendingOperation = null; store.beginBackup(); itemFiles.run(Command(ItemFileDocuments.CHOOSE, "", "")) }
         if (pendingOperation == "import") { pendingOperation = null; store.beginBackup(); importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }
     }
     override fun onStart() {
@@ -132,7 +134,7 @@ class SettingsActivity : LocalizedActivity(), android.hardware.input.InputManage
         page = intent.getStringExtra("page")?.takeIf { it in setOf("general", "shortcuts", "widgets", "folders", "ai", "backup", "settings-file", "updates", "about") } ?: "general"
         requestedCommand = intent.getStringExtra("command")?.takeIf(ShortcutRules::targetAllowed)
         requestedEditor = intent.getStringExtra("editor")?.takeIf { it in setOf("alias", "hotkey") }.orEmpty()
-        pendingOperation = intent.getStringExtra("operation")?.takeIf { it == "import" }
+        pendingOperation = intent.getStringExtra("operation")?.takeIf { it == "import" || it == "import-items" }
         if (page == "backup") store.beginBackup()
     }
     fun selectPage(value: String) {
@@ -208,6 +210,7 @@ class SettingsActivity : LocalizedActivity(), android.hardware.input.InputManage
     fun returnToPalette() { if (!store.backupBusy) { startActivity(Intent(this, MainActivity::class.java)); finish() } }
     fun openFileSearch() { if (!store.backupBusy) { startActivity(Intent(this, MainActivity::class.java).setAction("dev.droidcast.SHOW_FILES")); finish() } }
     fun command(command: Command) {
+        if (itemFiles.run(command)) return
         when (command.id) {
             "open-file-search" -> openFileSearch()
             "backup-write" -> store.prepareExport { createBackup.launch("Droidcast-${java.time.LocalDate.now()}.json") }

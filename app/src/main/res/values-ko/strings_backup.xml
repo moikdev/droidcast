@@ -158,7 +158,7 @@
     <string name="backup_choose_backup_to_preview">미리 볼 백업 선택…</string>
     <string name="backup_this_backup_is_larger_than_mib">이 백업은 %1$sMiB보다 큽니다.</string>
     <string name="backup_this_export_is_larger_than_mib_export_it">이 내보내기 파일은 %1$sMiB보다 큽니다. 클립보드 기록 없이 다시 내보내세요.</string>
-    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">Droidcast 백업, .tinycast 백업 또는 Raycast 2에서 내보낸 .rayconfig 파일을 선택하세요.</string>
+    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">Droidcast 또는 Tinycast 백업, Raycast 2에서 내보낸 .rayconfig 파일, 또는 빠른 링크나 스니펫이 담긴 JSON 또는 Markdown 파일을 선택하세요.</string>
     <string name="backup_this_file_is_damaged_or_could_not_be_read_to">이 파일이 손상되었거나 끝까지 읽을 수 없습니다.</string>
     <string name="backup_opening_this_file_needs_more_memory_than">이 파일을 열기에는 이 기기의 메모리가 부족합니다.</string>
     <string name="backup_they_arent_readable_text">읽을 수 있는 텍스트가 아닙니다.</string>

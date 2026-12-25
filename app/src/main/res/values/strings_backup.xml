@@ -173,7 +173,7 @@
     <string name="backup_choose_backup_to_preview">Choose backup to preview…</string>
     <string name="backup_this_backup_is_larger_than_mib">This backup is larger than %1$s MiB.</string>
     <string name="backup_this_export_is_larger_than_mib_export_it">This export is larger than %1$s MiB. Export it again without clipboard history.</string>
-    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">Choose a Droidcast backup, a .tinycast backup or a .rayconfig export from Raycast 2.</string>
+    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">Choose a Droidcast or Tinycast backup, a .rayconfig export from Raycast 2, or a JSON or Markdown file of quicklinks or snippets.</string>
     <string name="backup_this_file_is_damaged_or_could_not_be_read_to">This file is damaged or could not be read to the end.</string>
     <string name="backup_opening_this_file_needs_more_memory_than">Opening this file needs more memory than this device has.</string>
     <string name="backup_they_arent_readable_text">They aren\'t readable text.</string>

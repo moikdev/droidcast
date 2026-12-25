@@ -78,7 +78,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
             if (inspect) {
                 val entries = remember(preview, selected, store.emoji.entries, Languages.shown) { buildList<Pair<String, String>> {
                     if (BackupCategory.NOTES in selected) data.notes.forEach { add(tr(R.string.backup_note, it.title) to it.body.take(200)) }
-                    if (BackupCategory.LINKS in selected) data.links.forEach { add(tr(R.string.backup_quicklink, it.title) to it.body + "\n" + tr(R.string.backup_alias, it.alias.ifEmpty { tr(R.string.none) })) }
+                    if (BackupCategory.LINKS in selected) data.links.forEach { add(tr(R.string.backup_quicklink, it.title) to it.body + "\n" + tr(R.string.backup_alias, it.alias.ifEmpty { tr(R.string.none) }) + if (it.hidden) "\n" + tr(R.string.itemfiles_hidden_from_main_search) else "") }
                     if (BackupCategory.CLIPS in selected) data.clips.forEach { add(tr(R.string.backup_saved_clip, it.title) to it.body.take(200)) }
                     if (BackupCategory.SNIPPETS in selected) data.snippets.forEach { add(tr(R.string.backup_snippet, it.title) to it.body.take(200) + if (it.alias.isEmpty()) "" else "\n" + tr(R.string.backup_keyword, it.alias)) }
                     if (BackupCategory.CUSTOM in selected) data.custom.forEach { item -> add(tr(R.string.backup_custom_command, item.title) to item.customSpec()?.preview().orEmpty()) }
@@ -145,6 +145,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
             Button(onClick = { command("backup-write") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).testTag("backup-export")) { Text(tr(R.string.backup_export_selected_categories)) }
             OutlinedButton(onClick = { command("backup-read") }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("backup-import")) { Text(tr(R.string.backup_choose_backup_to_preview)) }
             Text(IMPORT_FORMATS, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+            SeparateFiles(::command, busy)
             if (store.importJob != null) TextButton(onClick = store::cancelImport, modifier = Modifier.align(Alignment.End).testTag("import-cancel")) { Text(tr(R.string.backup_cancel_import)) }
             TextButton(onClick = ::dismiss, enabled = !busy, modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) { Text(tr(R.string.done)) }
         }

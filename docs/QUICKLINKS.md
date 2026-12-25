@@ -12,6 +12,15 @@ A quicklink turns a website, a search, an app link, a file or a folder into a co
 
 Links that use `{query}` keep their saved text, alias, pin and shortcut. Nothing is migrated.
 
+## Icon and main search
+
+The editor has two more settings, as in Tinycast.
+
+- **Icon** opens a list of 72 icons you can search by name, also by the English name in any language. **Automatic** shows a link, a file or a folder. An import can bring any other icon from the bundled set.
+- **Show in main search** decides whether the quicklink appears in the main list and its results. When it is off, the quicklink stays in the **Quicklinks** category, after `:`, in **Pinned** if you pinned it, and under its keyboard shortcut and command link. In the main list its alias no longer finds it either. Actions (Ctrl+K) have the same switch as **Hide from main search** and **Show in main search**.
+
+As in Tinycast, a hidden quicklink with a text argument is still offered under **Use "…" with…**, because that list is about the typed text and not a search result.
+
 ## Argument fields
 
 | Screen | Where the fields are |
@@ -81,16 +90,16 @@ An `intent:` link may set only a scheme, a package, the view action and the brow
 
 The same check runs when a link is saved, when a backup is read, and again on the filled-in link before it opens. A filled-in link can be up to 100,000 characters.
 
-Quicklinks are included in [backups](BACKUP.md). The format is unchanged and old backups still import. File quicklinks have to be [connected again](#files-and-folders) on another device. An older Droidcast that supports app links keeps a file quicklink but cannot open it. One without app links refuses a backup that contains app links, a chosen app or a file, because it only knows web links.
+Quicklinks are included in [backups](BACKUP.md). Old backups still import. An icon and a hidden quicklink are saved as [two optional fields](BACKUP.md#format-and-limits), and an older Droidcast refuses the quicklinks of a backup that has them. File quicklinks have to be [connected again](#files-and-folders) on another device. An older Droidcast that supports app links keeps a file quicklink but cannot open it. One without app links refuses a backup that contains app links, a chosen app or a file, because it only knows web links.
 
 ## Not implemented
 
 - A link made only of a placeholder, such as `{clipboard | raw}`. Tinycast accepts it. Here the kind of link must be visible in the saved text.
 - Fields beside the search for links with `{selection}`, which need more room to review.
-- Icons per link, hiding a quicklink from the main search, a switch for the whole feature, and choosing which quicklinks appear under typed text.
+- A switch for the whole feature, and choosing which quicklinks appear under typed text.
 - Typing a file path. Android gives access through its picker, not by path.
 - Incoming `tinycast://` links. Droidcast has [its own links](COMMAND-LINKS.md), with **Copy link** in Actions.
-- Importing or exporting quicklinks as a separate file. [Tinycast and Raycast imports](FOREIGN-IMPORT.md) include web quicklinks, but not the app each one opened in.
+- The app a quicklink opened in is not imported from [Tinycast or Raycast](FOREIGN-IMPORT.md), because it is a Mac app.
 - Apps that accept a link only from other apps, not from browsers, are not found.
 
 ## Verified on Android
@@ -114,6 +123,22 @@ Real captures from the API 36 tablet emulators, debug build of `03fc1e3a`. Phone
 | Light, a choice still missing | Interface size Larger | Phone, light and Larger |
 | --- | --- | --- |
 | ![Fields in the light theme](screenshots/quicklink-targets/tablet-light-fields.png) | ![Larger fields beside the search](screenshots/quicklink-targets/tablet-larger-fields.png) | ![Larger fields under the search](screenshots/quicklink-targets/phone-light-larger-fields.png) |
+
+### Icons and main search
+
+Real captures from the API 36 tablet emulators, with quicklinks imported from a made-up file. **Server room** is hidden from main search. Phone captures use the same emulators at 1080×2340 and 420 dpi.
+
+| Main search leaves out Server room | The Quicklinks filter shows it | Hide another one |
+| --- | --- | --- |
+| ![Three quicklinks in main search](screenshots/item-files/tablet-results.png) | ![Four quicklinks after a colon](screenshots/item-files/tablet-category.png) | ![Hide from main search in Actions](screenshots/item-files/tablet-action.png) |
+
+| Choose an icon | The chosen icon | Phone |
+| --- | --- | --- |
+| ![Icon list beside the editor](screenshots/item-files/tablet-icons.png) | ![Microphone icon in the editor](screenshots/item-files/tablet-editor-icon.png) | ![Icon list on a phone](screenshots/item-files/phone-icons.png) |
+
+| Phone | Phone, light, switched off | Phone, 200% font | Icons, 200% font |
+| --- | --- | --- | --- |
+| ![Editor on a phone](screenshots/item-files/phone-editor.png) | ![Editor in the light theme](screenshots/item-files/phone-light-editor.png) | ![Editor at 200%](screenshots/item-files/phone200-editor.png) | ![Icon list at 200%](screenshots/item-files/phone200-icons.png) |
 
 ### Placeholders and links
 

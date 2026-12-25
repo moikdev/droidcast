@@ -158,7 +158,7 @@
     <string name="backup_choose_backup_to_preview">確認するバックアップを選択…</string>
     <string name="backup_this_backup_is_larger_than_mib">このバックアップは%1$s MiBを超えています。</string>
     <string name="backup_this_export_is_larger_than_mib_export_it">この書き出しファイルは%1$s MiBを超えています。クリップボードの履歴を含めずにもう一度書き出してください。</string>
-    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">Droidcastのバックアップ、.tinycastバックアップ、またはRaycast 2から書き出した.rayconfigファイルを選択してください。</string>
+    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">DroidcastかTinycastのバックアップ、Raycast 2から書き出した.rayconfigファイル、またはクイックリンクかスニペットのJSON・Markdownファイルを選択してください。</string>
     <string name="backup_this_file_is_damaged_or_could_not_be_read_to">このファイルは壊れているか、最後まで読み取れませんでした。</string>
     <string name="backup_opening_this_file_needs_more_memory_than">このファイルを開くには、このデバイスのメモリが足りません。</string>
     <string name="backup_they_arent_readable_text">読めるテキストではありません。</string>
