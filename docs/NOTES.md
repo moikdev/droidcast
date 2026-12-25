@@ -8,7 +8,7 @@ Plain Markdown text with a native preview, file import and export, and a window 
 - **Preview** (Ctrl+Shift+E) switches between writing and the rendered note.
 - A note without a title is listed by its first line. **Search notes** in the palette shows only notes.
 - **Open the note window**, also in a note's Actions, starts a separate resizable task. Keep it in Recents, put it in split screen, or float it where the device offers freeform windows. It switches between notes, and always shows the same text as the palette. It needs no overlay permission, so it does not stay above other apps on a device without freeform windows.
-- **Import notes** reads one or more files from Android's file picker. **Export note** writes one `.md` file, and **Export all notes** writes a ZIP with one `.md` file per note. Exports use the text as last typed.
+- **Import notes** reads one or more files from Android's file picker. **Export note** writes one `.md` file, and **Export all notes** writes a ZIP with one `.md` file per note. Long names are cut to what file systems accept, and names that Windows reserves, such as `CON`, get an underscore. Exports use the text as last typed.
 
 ## Writing
 
@@ -50,12 +50,12 @@ A note is saved 300 ms after the last change, as in Tinycast, and at once when y
 
 ## Preview
 
-Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, task checkboxes, quotes, code blocks, tables, rules and links. Ticking a checkbox changes only that `[ ]` in the source, and is saved like any other change. A single line break stays a line break.
+Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, task checkboxes, quotes, code blocks, tables, rules and links. Ticking a checkbox changes only that `[ ]` in the source, and is saved like any other change. The brackets need a space after them, as on GitHub. A single line break stays a line break.
 
 - HTML is shown as text and never runs.
 - A table cell shows its first 4,000 characters, and its first 40 links can be tapped. The rest stays in the note.
 - A table with more than 40 columns shows as its Markdown text.
-- Nothing is loaded from the network. An image shows as a link with its description.
+- Nothing is loaded from the network. An image shows as a link with its description, or the first 200 characters of its address when it has none.
 - A link opens only after a tap, and only for `http`, `https`, `mailto` and `geo`. Any other kind is explained and stays closed.
 
 ## Limits
@@ -73,7 +73,7 @@ Typing in a note of the largest size took 18 to 52 ms of main-thread work for ea
 
 A line over 4,096 characters is not styled, because Android measures the whole line again for each style.
 
-A file that matches an existing note's name and text is skipped. A different note with the same name gets a number. Files that cannot be imported are listed with the reason, and the others are still added. A note saved before these limits can be shortened but not extended past them.
+A file that matches an existing note's name and text is skipped. A different note with the same name gets a number. Files that cannot be imported are listed with the reason, and the others are still added. That includes a file whose storage provider sends nothing for a minute. A note saved before these limits can be shortened but not extended past them.
 
 Notes are part of a [backup](BACKUP.md), and its format is unchanged. Text that could not be saved, the undo history and the two note settings are not.
 
