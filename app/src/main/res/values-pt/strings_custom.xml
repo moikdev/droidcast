@@ -112,6 +112,8 @@
     <string name="custom_wait_for_the_backup_to_finish">Aguarde o backup terminar</string>
     <string name="custom_only_the_first_of_characters_are_shown">Apenas os primeiros %1$s de %2$s caracteres são mostrados.</string>
     <string name="custom_show_all_of_it">Mostrar tudo</string>
+    <string name="custom_show_all_of">Mostrar tudo: %1$s</string>
+    <string name="custom_no_text">Sem texto</string>
     <string name="custom_use_a_name_of_up_to_512_characters">Use um nome com até 512 caracteres</string>
     <string name="custom_too_many_custom_commands">Comandos personalizados demais</string>
     <string name="custom_invalid_custom_command_2">Comando personalizado inválido</string>

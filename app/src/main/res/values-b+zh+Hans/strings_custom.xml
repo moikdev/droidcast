@@ -112,6 +112,8 @@
     <string name="custom_wait_for_the_backup_to_finish">请等待备份完成</string>
     <string name="custom_only_the_first_of_characters_are_shown">仅显示前 %1$s 个字符，共 %2$s 个。</string>
     <string name="custom_show_all_of_it">显示全部</string>
+    <string name="custom_show_all_of">显示全部：%1$s</string>
+    <string name="custom_no_text">无文本</string>
     <string name="custom_use_a_name_of_up_to_512_characters">请使用不超过 512 个字符的名称</string>
     <string name="custom_too_many_custom_commands">自定义命令过多</string>
     <string name="custom_invalid_custom_command_2">自定义命令无效</string>
