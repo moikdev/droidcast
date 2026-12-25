@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -101,7 +102,13 @@ class SnippetTypingDeviceTest {
         assertTrue(device.wait(Until.hasObject(By.pkg(fixture).text("Typing ready $runs")), 15_000))
         Thread.sleep(800)
     }
-    private fun type(text: String) { shell("input text $text") }
+    /** All keys at once, far faster than a person. */
+    private fun burst(text: String) { shell("input text $text") }
+    private val keys = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
+    private fun type(text: String, gap: Long = 30) = keys.getEvents(text.toCharArray()).forEach { event ->
+        assertTrue(testAutomation().injectInputEvent(KeyEvent.changeTimeRepeat(event, SystemClock.uptimeMillis(), 0), false))
+        if (event.action == KeyEvent.ACTION_UP && !KeyEvent.isModifierKey(event.keyCode)) Thread.sleep(gap)
+    }
     private val fieldNames = listOf("web", "webarea", "webshort", "webpassword", "webrich")
     private fun field(focus: String) = device.findObjects(By.pkg(fixture).clazz("android.widget.EditText")).getOrNull(maxOf(0, fieldNames.indexOf(focus)))?.text.orEmpty()
     private fun assertField(focus: String, expected: String) {
@@ -123,10 +130,10 @@ class SnippetTypingDeviceTest {
     @Test fun expandsInTheMiddleOfATextAndTypingGoesOnAfterIt() {
         open("plain", "one__two", 4); type("!SiG"); assertField("plain", "one Kind regards two")
         type("x"); assertField("plain", "one Kind regardsx two")
-        type("%s"); type("sig"); assertField("plain", "one Kind regardsx Shortest two")
-        // As in Tinycast, a keyword expands as soon as it is complete. Typed faster than that, the longest one wins.
+        type(" sig"); assertField("plain", "one Kind regardsx Shortest two")
+        // As in Tinycast, a keyword expands as soon as it is complete. The longest one wins if the keys come faster than that.
         open("plain"); type("!sig"); assertField("plain", "Kind regards"); type("nature"); assertField("plain", "Kind regardsnature")
-        open("plain"); type("!signature"); until({ field("plain") }) { field("plain") in setOf("Longest", "Kind regardsnature") }
+        open("plain"); burst("!signature"); until({ field("plain") }) { field("plain") in setOf("Longest", "Kind regardsnature") }
     }
     @Test fun fillsInEverythingThatNeedsNoAnswer() {
         open("plain"); type("!full")
@@ -204,17 +211,13 @@ class SnippetTypingDeviceTest {
     }
     /** Whether the keyword expands may differ, but no key may be lost or end up in the wrong place. */
     @Test fun typingStraightOnLosesNothing() {
-        val keys = android.view.KeyCharacterMap.load(android.view.KeyCharacterMap.VIRTUAL_KEYBOARD)
-        fun press(text: String, gap: Long) = keys.getEvents(text.toCharArray()).forEach { event ->
-            assertTrue(testAutomation().injectInputEvent(KeyEvent.changeTimeRepeat(event, SystemClock.uptimeMillis(), 0), false))
-            if (event.action == KeyEvent.ACTION_UP && !KeyEvent.isModifierKey(event.keyCode)) Thread.sleep(gap)
-        }
         val places = if (inputMethod) listOf("plain", "web", "webrich") else listOf("plain")
         for (focus in places) for (keyword in listOf("!sig", "!mid")) {
             val seen = mutableMapOf<String, Int>()
             // The next key comes before, while and after the keyword is replaced. Older versions wait for a pause instead.
             for (gap in if (inputMethod) 0L..60L step 5 else 0L..300L step 50) {
-                open(focus, "a__z", 2); press(keyword, 30); Thread.sleep(gap); press("more", 25); Thread.sleep(1000)
+                open(focus, "a__z", 2); type(keyword); Thread.sleep(gap); type("more", 25); Thread.sleep(1000)
+                until({ "$focus has no text" }) { field(focus).isNotEmpty() }
                 seen.merge(field(focus).removePrefix("Bold").replace("\n", "|"), 1, Int::plus)
             }
             android.util.Log.i("SnippetTypingDeviceTest", "typing on, $focus $keyword: $seen")
@@ -224,16 +227,14 @@ class SnippetTypingDeviceTest {
             else { assertEquals("$seen", 1, seen.size); assertTrue("$seen", keyword in seen.keys.single()) }
         }
     }
-    /** All keys at once, far faster than a person. */
     @Test fun veryFastTypingLosesNothing() {
         val seen = mutableMapOf<String, Int>()
-        repeat(12) {
-            open("plain", "a__z", 2); type("!sig%smore"); Thread.sleep(1000)
+        repeat(30) {
+            open("plain", "a__z", 2); burst("!sig%smore"); Thread.sleep(1000)
             seen.merge(field("plain"), 1, Int::plus)
         }
         android.util.Log.i("SnippetTypingDeviceTest", "fast typing: $seen")
-        // At this speed a key can fall into the millisecond of the replacement, and then stand behind the ones after it.
-        assertTrue("$seen", seen.keys.all { it in setOf("a !sig more z", "a Kind regards more z", "a Kind regardsmore  z") })
+        assertTrue("$seen", seen.keys.all { it in setOf("a !sig more z", "a Kind regards more z") })
     }
     @Test fun aWordTheKeyboardHoldsExpandsButAConversionDoesNot() {
         fun ime(vararg parts: String) = parts.forEach { shell("am broadcast -a dev.tinycast.android.test.IME_TYPE --es ${it.replace(":", " ")}"); Thread.sleep(300) }

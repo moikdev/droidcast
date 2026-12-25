@@ -167,6 +167,8 @@ internal class SnippetWatch(private val service: AccessibilityService) {
     }
 
     @RequiresApi(33) private fun replace(field: Field, seen: Look, match: SnippetKeywords.Match) {
+        // Keys that arrive closer together than anyone types could swap places with the snippet.
+        SystemClock.sleep(GAP_MILLIS)
         val result = expand(match.id) ?: return
         val now = read(field)
         // Working out the text can take a moment, and the user may have typed on, moved or left.
@@ -288,6 +290,7 @@ internal class SnippetWatch(private val service: AccessibilityService) {
         const val SETTLE_MILLIS = 500L
         const val CLIPBOARD_MILLIS = 1000L
         const val RETRY_MILLIS = 40L
+        const val GAP_MILLIS = 20L
         /** Longer text would not fit in one message to the other app. */
         const val MAX_TEXT = 100_000
     }
