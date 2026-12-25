@@ -79,7 +79,7 @@ class ShortcutDeviceTest {
         assertEquals(KeyChord(KeyEvent.KEYCODE_SPACE, ShortcutRules.CTRL or ShortcutRules.ALT), compose.activity.store.recordingCandidate)
         assertNull(compose.activity.store.recordingError)
         compose.onNodeWithTag("shortcut-save").assertIsEnabled()
-        evidence("backward-focus", "Ctrl + Alt + Space")
+        evidence("backward-focus", "Save shortcut") // Large text scrolls the recorded keys away.
         key(KeyEvent.KEYCODE_TAB)
         compose.onNodeWithTag("shortcut-save").assertIsFocused()
         key(KeyEvent.KEYCODE_ENTER)
@@ -113,11 +113,13 @@ class ShortcutDeviceTest {
             assertNull(compose.activity.store.recordingError)
             compose.onNodeWithTag("shortcut-save").assertIsEnabled().assertIsFocused()
             if (activation == KeyEvent.KEYCODE_DPAD_CENTER) {
-                key(KeyEvent.KEYCODE_DPAD_LEFT)
+                // Large text puts Save on its own line below Cancel.
+                val stacked = context.resources.configuration.fontScale > 1.3f
+                key(if (stacked) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_LEFT)
                 compose.onNodeWithText("Cancel").assertIsFocused()
                 assertEquals(expected, compose.activity.store.recordingCandidate)
                 assertNull(compose.activity.store.recordingError)
-                key(KeyEvent.KEYCODE_DPAD_RIGHT)
+                key(if (stacked) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_RIGHT)
                 compose.onNodeWithTag("shortcut-save").assertIsFocused()
             }
             val downTime = android.os.SystemClock.uptimeMillis()
@@ -148,10 +150,13 @@ class ShortcutDeviceTest {
         // The separate activity route is tested in SettingsRouteDeviceTest.
         compose.activityRule.scenario.onActivity { it.store.beginShortcutRecording("new-note") }
         key(KeyEvent.KEYCODE_N, ctrlAlt)
-        compose.onNodeWithTag("shortcut-save").assertIsEnabled().performClick()
+        compose.onNodeWithTag("shortcut-save").performScrollTo().assertIsEnabled().performClick()
         key(KeyEvent.KEYCODE_ESCAPE)
-        compose.onNodeWithText("Ctrl + Alt + N").assertIsDisplayed()
-        evidence("command-keycap", "Ctrl + Alt + N")
+        // Large text leaves no room for the keycap, so the row only tells screen readers.
+        if (context.resources.configuration.fontScale <= 1.3f) {
+            compose.onNodeWithText("Ctrl + Alt + N").assertIsDisplayed()
+            evidence("command-keycap", "Ctrl + Alt + N")
+        } else compose.onNodeWithTag("result-new-note").assertIsDisplayed().assertContentDescriptionContains("Shortcut Ctrl + Alt + N", substring = true)
         key(KeyEvent.KEYCODE_N, ctrlAlt)
         compose.onNodeWithTag("editor-title").assertIsDisplayed()
         compose.runOnUiThread { assertTrue(compose.activity.noteField().isFocused) }
@@ -191,7 +196,7 @@ class ShortcutDeviceTest {
             it.store.setShortcut("system:wifi", wifiChord)
             it.store.beginShortcutRecording("system:wifi")
         }
-        compose.onNodeWithTag("shortcut-clear").performClick()
+        compose.onNodeWithTag("shortcut-clear").performScrollTo().performClick()
         assertFalse("system:wifi" in compose.activity.store.shortcutConfiguration.bindings)
         compose.activityRule.scenario.onActivity { it.store.setShortcut("system:wifi", wifiChord) }
         compose.onNodeWithTag("shortcut-reset").performScrollTo().performClick()
