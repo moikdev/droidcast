@@ -152,7 +152,7 @@ internal data class CustomSpec(
         // Android rejects an intent near 1 MB; this leaves room for two-byte text and overhead.
         private const val MAX_SENT = 100_000
         private val TOO_LONG get() = tr(R.string.custom_this_is_too_much_text_to_send_shorten_it_to, MAX_SENT)
-        private val TOO_MANY_FIELDS get() = tr(R.string.custom_this_asks_for_too_many_values_use_up_to, TemplateEngine.MAX_ARGUMENTS, TemplateEngine.MAX_CHOICES)
+        val TOO_MANY_FIELDS get() = tr(R.string.custom_this_asks_for_too_many_values_use_up_to, TemplateEngine.MAX_ARGUMENTS, TemplateEngine.MAX_CHOICES)
         private val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*")
         private val CLASS = Regex("[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)*")
         private val SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
