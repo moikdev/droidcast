@@ -23,7 +23,14 @@ class ItemFilesTest {
     }
     private fun importer(limits: ForeignImport.Limits = ForeignImport.Limits()) = ForeignImport(validate, { null }, limits)
     private fun read(bytes: ByteArray, name: String = "file.json", limits: ForeignImport.Limits = ForeignImport.Limits()) =
-        importer(limits).read(ByteArrayInputStream(bytes), null, name) { throw AssertionError("Read as a Droidcast backup") }
+        importer(limits).read(Once(bytes), null, name) { throw AssertionError("Read as a Droidcast backup") }
+    /** On a device a read after closing never returns. */
+    private class Once(bytes: ByteArray) : java.io.FilterInputStream(ByteArrayInputStream(bytes)) {
+        private var closed = false
+        override fun close() { closed = true }
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int { check(!closed); return super.read(buffer, offset, length) }
+        override fun read(): Int { check(!closed); return super.read() }
+    }
     private fun read(text: String, name: String = "file.json") = read(text.toByteArray(), name)
     private fun refusal(work: () -> Unit): String = assertThrows(ImportFailure::class.java) { work() }.message!!
     private fun BackupDocument.skip(what: String, reason: String) = skipped.single { it.what == what && reason in it.reason }
@@ -105,9 +112,12 @@ class ItemFilesTest {
         val backup = BackupDocument(BackupData(), emptySet())
         for (text in listOf("""{"format":"dev.droidcast.backup","version":1,"categories":{"LINKS":[]}}""", "{\"quicklinks\":7}", "{}", "{broken", "", " {\"a\":{\"quicklinks\":[]}}")) {
             var given = ""
-            assertSame(text, backup, importer().read(text.byteInputStream(), null, "x.json") { given = it.readBytes().toString(Charsets.UTF_8); backup })
+            assertSame(text, backup, importer().read(Once(text.toByteArray()), null, "x.json") { given = it.readBytes().toString(Charsets.UTF_8); backup })
             assertEquals(text, given)
         }
+        // Past the backup limit its reader still gets everything, so that it can say that the file is too large.
+        val long = "{" + " ".repeat(BackupCodec.MAX_BYTES + 100) + "}"
+        importer().read(Once(long.toByteArray()), null, "x.json") { assertEquals(long.length, it.readBytes().size); backup }
     }
 
     @Test fun refusesDamagedAndHostileFiles() {
@@ -119,8 +129,10 @@ class ItemFilesTest {
         val zeros = ByteArray(3 shl 20)
         for (name in listOf("a.md", "a.bin", ".hidden")) assertTrue(name, "expands to more data" in refusal { read(zip(name to zeros), "a.zip", small) })
         assertTrue("too many files" in refusal { read(zip(*(1..4).map { "$it.md" to "x".toByteArray() }.toTypedArray()), "a.zip", small) })
-        val whole = zip("a.md" to ByteArray(5000) { (it * 31 % 90 + 32).toByte() })
-        for (length in listOf(4, 20, 40, whole.size / 2)) assertThrows(ImportFailure::class.java) { read(whole.copyOf(length), "a.zip").also { if (it.data.snippets.isEmpty()) throw ImportFailure(KeptText.raw("empty")) } }
+        // Also cut exactly between two entries, where what is left looks like a complete shorter file.
+        val whole = zip("a.md" to "First".toByteArray(), "b.md" to "Second".toByteArray())
+        assertEquals(2, read(whole, "a.zip").data.snippets.size)
+        for (length in 4 until whole.size) assertThrows("$length", ImportFailure::class.java) { read(whole.copyOf(length), "a.zip") }
         val many = read("[" + (0..2001).joinToString(",") { """{"name":"$it","text":"x"}""" } + "]")
         assertEquals(2000, many.data.snippets.size); assertEquals(2, many.skipped.single().count)
         assertEquals(1, read("""[{"name":"Long","text":"${"x".repeat(BoundedJson.MAX_TEXT + 1)}"}]""").skipped.single().count)

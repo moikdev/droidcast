@@ -52,7 +52,8 @@ internal class ForeignImport(
             isMarkdown(name) || !String(head, Charsets.ISO_8859_1).trimStart().let { it.isEmpty() || it[0] == '{' } -> ItemFiles().run { add(name, head, whole); document() }
             else -> {
                 val text = ByteArray(BackupCodec.MAX_BYTES + 1).let { it.copyOf(fill(whole, it)) }
-                val all = SequenceInputStream(ByteArrayInputStream(text), input)
+                // [whole] closes the file at its end, and nothing answers a read after that.
+                val all = if (text.size <= BackupCodec.MAX_BYTES) ByteArrayInputStream(text) else SequenceInputStream(ByteArrayInputStream(text), input)
                 if (holdsItems(text)) ItemFiles().run { add(name, head, all); document() } else droidcast(all)
             }
         }
@@ -144,7 +145,8 @@ internal class ForeignImport(
         }
 
         private fun zip(input: InputStream) {
-            val zip = ZipInputStream(input)
+            val file = input.readBytes()
+            val zip = ZipInputStream(ByteArrayInputStream(file))
             // Counts what is skipped too, because a small archive can unpack to almost anything.
             val content = LimitedInput(zip, limits.itemBytes, KeptText(R.string.backup_this_export_expands_to_more_data_than))
             val rest = ByteArray(16 * 1024)
@@ -159,6 +161,9 @@ internal class ForeignImport(
                 }
                 while (content.read(rest) >= 0) Unit
             }
+            // The reader takes a cut-off file for a short one. Only the record at the end says how many entries there were.
+            val end = (file.size - 22 downTo maxOf(0, file.size - 22 - 0xFFFF)).firstOrNull { file[it] == 'P'.code.toByte() && file[it + 1] == 'K'.code.toByte() && file[it + 2] == 5.toByte() && file[it + 3] == 6.toByte() } ?: damaged()
+            if (files != (file[end + 10].toInt() and 0xFF) + (file[end + 11].toInt() and 0xFF shl 8)) damaged()
         }
     }
 

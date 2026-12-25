@@ -184,7 +184,7 @@ class ForeignImportDeviceTest {
         compose.onNodeWithTag("backup-error").performScrollTo().assertTextContains("damaged", substring = true)
             .assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
         choose(file("photo.tinycast", ByteArray(100) { 0x55 }))
-        compose.onNodeWithTag("backup-error").performScrollTo().assertTextContains("Choose a Droidcast backup", substring = true)
+        compose.onNodeWithTag("backup-error").performScrollTo().assertTextContains("Choose a Droidcast or Tinycast backup", substring = true)
         assertNull(store.backupDocument)
         assertEquals(before, saved())
     }
