@@ -86,7 +86,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
             Button(onClick = enableGlobal, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).testTag("enable-global")) { Text(if (globalEnabled) "Manage keyboard service" else "Open accessibility settings") }
             HorizontalDivider(color = line, modifier = Modifier.padding(vertical = 22.dp))
             Text("Your data stays on your device unless you send it", fontWeight = FontWeight.Medium, fontSize = 15.sp)
-            Text("No account, analytics or background clipboard monitoring. Your collections stay local. Currency conversions get rates from Frankfurter and CoinLore, which never see what you typed. If you set up AI, your chat messages and the text you run actions on are sent to the provider you chose. Store searches and downloads contact Raycast; extensions can make HTTPS requests when you run them. Files are limited to documents you choose and each extension's own data folder.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
+            Text("No account, analytics or background clipboard monitoring. Your collections stay local. Currency conversions get rates from Frankfurter and CoinLore, which never see what you typed. If you set up AI, your chat messages, attached files, prompts, instructions and the text you run actions on are sent to the provider you chose. Store searches and downloads contact Raycast; extensions can make HTTPS requests when you run them. Files are limited to documents you choose and each extension's own data folder.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 10.dp))
             Text("Raycast Store extensions run with a subset of the Raycast API. OAuth sign-in opens your browser. Desktop automation and native Mac helpers are unavailable. Extensions cannot use your AI provider.", color = muted, fontSize = 12.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 12.dp))
             TextButton(onClick = { store.refreshApps(); store.message = "Application list refreshed" }, modifier = Modifier.padding(top = 12.dp)) { Text("Refresh installed apps") }
             TextButton(onClick = { store.dialog = "search-folders" }) { Text("Search folders") }
@@ -230,6 +230,10 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             }
         }
         linkActions.forEach { (label, act) -> add(Action(label, "") { act(); close() }) }
+        if (command.kind == Kind.COMMAND && store.ai.library.action(command.id) != null) {
+            add(Action("Edit text action", "") { store.editAi(command.id) })
+            if (command.id.startsWith(AiLibraryCodec.ACTION)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
+        }
         if (command.id.startsWith("files:index:")) add(Action("Manage search folder", "") { close(); run(Command("search-folders", "Search folders", "")) })
         else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET, Kind.FILE, Kind.CUSTOM)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
     }

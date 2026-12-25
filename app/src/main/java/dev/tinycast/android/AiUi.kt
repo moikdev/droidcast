@@ -68,17 +68,23 @@ internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNo
     Command(TextAction.REWRITE.id, "Rewrite text", "Make text clearer with AI", icon = "note", keywords = "ai improve rephrase"),
     Command(TextAction.TRANSLATE.id, "Translate text", "Translate with AI", icon = "note", keywords = "ai language"),
     Command(TextAction.SUMMARIZE.id, "Summarize text", "Shorten text to its main points with AI", icon = "note", keywords = "ai summary tldr"),
+    *ai.library.actions.filter { it.builtIn == null }.map { Command(it.id, it.name, "Your text action", icon = "note", keywords = "ai text prompt") }.toTypedArray(),
+    Command("ai-new-action", "Create a text action", "Save a prompt you can run on any text", icon = "note", keywords = "ai prompt custom new quick action"),
+    Command("ai-library", "AI actions and presets", "Edit prompts, chat presets and custom instructions", icon = "settings", keywords = "ai prompt model edit system instructions"),
     Command("ai-setup", "AI settings", "Provider, model and API key", icon = "settings", keywords = "ai provider key model openai anthropic remove")
 )
 
 /** Returns false for a command that isn't an AI command. */
 internal fun PaletteStore.runAiCommand(id: String): Boolean {
-    val action = TextAction.entries.firstOrNull { it.id == id }
-    if (action != null) openTextAction(action)
-    else if (id in setOf("ai-setup", "ai-chat", "ai-chats")) { dialog = id; focusEpoch++ }
+    if (ai.library.action(id) != null) openTextAction(id)
+    else if (id == "ai-new-action") editAi(AiLibraryCodec.ACTION)
+    else if (id in setOf("ai-setup", "ai-chat", "ai-chats", "ai-library")) { dialog = id; focusEpoch++ }
     else return false
     return true
 }
+
+/** Opens the editor for a text action or preset, or for a new one when [target] is only its prefix. */
+internal fun PaletteStore.editAi(target: String) { dialog = "ai-edit $target"; focusEpoch++ }
 
 @Composable
 internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () -> Unit) {
@@ -88,6 +94,8 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
     val back = { if (fromChat) { fromChat = false; store.dialog = "ai-chat" } else close() }
     val backLabel = if (fromChat) "Back to chat" else "Back to commands"
     fun showChat() { fromChat = false; store.dialog = "ai-chat" }
+    val editor = viewModel<AiEditor>()
+    store.dialog?.takeIf { it.startsWith("ai-edit ") }?.let { route -> LaunchedEffect(route) { editor.open(route.removePrefix("ai-edit ")); store.dialog = "ai-library" } }
     when (store.dialog) {
         "ai-chat" -> AiChatScreen(ai, copy, {
             fromChat = true
@@ -99,6 +107,7 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
             AiSetupForm(ai, { store.dialog == "ai-setup" }) { store.message = it; showChat() }
             McpSettingsSection(ai.mcp, ai.config != null)
         }
+        "ai-library" -> AiLibrarySection(store, embedded = false, back)
         "ai-text" -> store.textAction?.let { TextActionScreen(it, copy, null) { close(); store.textAction = null } }
     }
 }
@@ -176,11 +185,12 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
             if (config == null) Text("AI is off. Add a provider to start a chat.", fontSize = 15.sp, lineHeight = 22.sp)
             else {
                 Text("Ask a question to start.", fontSize = 15.sp, lineHeight = 22.sp)
-                Text("Your messages and this chat's history are sent to ${config.endpoint.host} (${config.model}) when you press Send. Chats are saved only on this device.",
+                Text("Your messages and this chat's history are sent to ${config.endpoint.host} (${ai.use(ai.settings(), config).model.id}) when you press Send. Chats are saved only on this device.",
                     fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("ai-disclosure"))
                 val servers = ai.mcp.activeSlugs()
                 if (servers.isNotEmpty()) Text("Send also contacts your MCP servers (${servers.joinToString { "@$it" }}) for their tools. A tool gets what the model writes for it, and its result is sent to ${config.endpoint.host}.",
                     fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("mcp-disclosure"))
+                AiPresetPicker(ai) { go("ai-library") }
             }
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("ai-messages"), list, reverseLayout = true, contentPadding = PaddingValues(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top)) {
@@ -192,8 +202,11 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
         HorizontalDivider(color = PaletteTheme.separator)
         Column(Modifier.fillMaxWidth().paletteFooterSurface().padding(horizontal = 12.dp, vertical = 8.dp)) {
             ai.problem?.let { AiNote(it, true, "ai-problem"); Spacer(Modifier.height(6.dp)) }
+            if (config != null && chat.messages.isNotEmpty()) AiChatCaption(ai, config)
             if (config == null) Button(onClick = { go("ai-setup") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("ai-set-up")) { Text("Set up AI") }
-            else Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            else AiFileStrip(ai, config.endpoint.host)
+            if (config != null) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AiAttachButton(ai)
                 LaunchedEffect(Unit) { if (chat.messages.isEmpty()) runCatching { focus.requestFocus() } }
                 val view = LocalView.current
                 var typed by remember { mutableStateOf(TextFieldValue()) }
@@ -224,18 +237,19 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                         // Gboard turns Enter into a line break before the field sees the key. Text being converted keeps its Enter.
                         .onPreInterceptKeyBeforeSoftKeyboard { !message.isConverting(view) && send(it) }.onPreviewKeyEvent { send(it) || addLine(it) })
                 if (chat.replying) Button(onClick = ai::stop, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text("Stop") }
-                else Button(onClick = ai::send, enabled = ai.draft.isNotBlank(), modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text("Send") }
+                else Button(onClick = ai::send, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text("Send") }
             }
         }
     }
 }
 
 @Composable
-private fun AiQuestion(message: AiMessage) = Box(Modifier.fillMaxWidth().padding(start = 32.dp), contentAlignment = Alignment.CenterEnd) {
+private fun AiQuestion(message: AiMessage) = Column(Modifier.fillMaxWidth().padding(start = 32.dp), horizontalAlignment = Alignment.End) {
     SelectionContainer {
         Text(message.text, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.semantics { contentDescription = "You: ${message.text}" }
             .background(PaletteTheme.control, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 9.dp).testTag("ai-question"))
     }
+    if (message.fileNames.isNotEmpty()) Text("Attached: ${message.fileNames.joinToString(", ")}", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp).testTag("ai-question-files"))
 }
 
 @Composable
@@ -320,6 +334,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     var localHttp by mutableStateOf(false)
     var key by mutableStateOf("")
     var model by mutableStateOf("")
+    var effort by mutableStateOf<String?>(null)
     var models by mutableStateOf<List<AiModel>>(emptyList()); private set
     var choosing by mutableStateOf(false)
     var busy by mutableStateOf<String?>(null); private set
@@ -331,16 +346,22 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
         provider = config?.provider ?: AiProvider.OPENAI
         address = config?.endpoint?.base ?: provider.address
         localHttp = config?.endpoint?.local == true
-        key = ""; model = config?.model.orEmpty(); models = emptyList(); choosing = false; error = null
+        key = ""; model = config?.model.orEmpty(); effort = config?.use?.effort; models = emptyList(); choosing = false; error = null
     }
     /** The provider may have been changed or removed in another window since this form was filled in. */
     fun refresh() { if (ai.config != loaded) reset() }
     fun choose(value: AiProvider) {
         if (value == provider) return
         if (loading) stop()
-        provider = value; address = value.address; localHttp = false; key = ""; model = ""; models = emptyList(); error = null
+        provider = value; address = value.address; localHttp = false; key = ""; model = ""; effort = null; models = emptyList(); error = null
     }
     private fun endpoint() = AiEndpoint.parse(provider.format, address, localHttp)
+    /** What the provider's list said about the typed model, if it was loaded for this or an earlier setup. */
+    private fun known(): AiModel {
+        val name = model.trim()
+        return models.firstOrNull { it.id == name } ?: ai.config?.takeIf { it.model == name && it.endpoint == runCatching { endpoint() }.getOrNull() }?.use?.model ?: AiModel(name, name)
+    }
+    val efforts get() = AiEffort.levels(provider, known())
     /** The saved key stays usable only while the address is the one it was entered for. */
     val keepsKey get() = ai.config?.let { it.hasKey && it.endpoint == runCatching { endpoint() }.getOrNull() } == true
 
@@ -360,9 +381,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
     fun save(done: (String) -> Unit) = work("Saving…") {
         val first = ai.config == null
         val endpoint = endpoint()
-        val name = model.trim()
-        val known = models.firstOrNull { it.id == name } ?: AiModel(name, name, ai.config?.takeIf { it.endpoint == endpoint && it.model == name }?.maxOutput)
-        ai.configure(provider, endpoint, key.trim(), known)
+        ai.configure(provider, endpoint, key.trim(), known(), effort?.takeIf { it in efforts })
         currentCoroutineContext().ensureActive() // The page may have been left meanwhile.
         reset(); done(if (first) "AI is on" else "AI settings saved")
     }
@@ -383,7 +402,7 @@ internal class AiSetup(app: Application) : AndroidViewModel(app) {
 
 /** Without autocorrect, which changes http:// to https:// and rewrites model names. */
 @Composable
-private fun AiExactField(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, modifier: Modifier) = OutlinedTextField(value, change,
+internal fun AiExactField(label: String, value: String, change: (String) -> Unit, placeholder: String, tag: String, modifier: Modifier) = OutlinedTextField(value, change,
     label = { Text(label, fontSize = 12.sp) }, placeholder = { Text(placeholder, fontSize = 13.sp) }, singleLine = true,
     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false), shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
     modifier = modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))
@@ -404,7 +423,7 @@ internal fun AiSetupForm(ai: Ai, open: () -> Boolean, saved: (String) -> Unit) {
         onDispose { if (secure) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
     val host = runCatching { AiEndpoint.parse(form.provider.format, form.address, true).host }.getOrNull()
-    Text("What you send leaves this device. ${host?.let { "$it receives" } ?: "The provider you choose receives"} your chat messages, the chat's earlier messages, and any text you run an action on. That provider's prices and privacy terms apply.",
+    Text("What you send leaves this device. ${host?.let { "$it receives" } ?: "The provider you choose receives"} your chat messages and attached files, the chat's earlier messages, any text you run an action on, and the prompt or instructions you use with them. That provider's prices and privacy terms apply.",
         fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.testTag("ai-setup-disclosure"))
     FlowRow(Modifier.padding(top = 12.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
         AiProvider.entries.forEach { AiChip(it.label, form.provider == it, "ai-provider-${it.id}") { form.choose(it) } }
@@ -428,6 +447,7 @@ internal fun AiSetupForm(ai: Ai, open: () -> Boolean, saved: (String) -> Unit) {
     PaletteChoiceMenu(form.choosing, { form.choosing = false }, form.models.map {
         PaletteChoice("ai-model-${it.id}", it.name, checked = it.id == form.model) { form.model = it.id; form.choosing = false }
     }, title = "Choose a model", searchable = true, noun = "models")
+    AiEffortChips(form.efforts, form.effort, "ai-effort") { form.effort = it }
     form.busy?.let { AiNote(it, false, "ai-setup-busy") }
     form.error?.let { AiNote(it, true, "ai-setup-error") }
     Button(onClick = { form.save(saved) }, enabled = form.busy == null || form.loading, modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).testTag("ai-save")) {
