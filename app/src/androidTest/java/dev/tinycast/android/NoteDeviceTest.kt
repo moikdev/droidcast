@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Debug
+import android.os.Build
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.view.KeyEvent
@@ -38,6 +39,7 @@ class NoteDeviceTest {
     private val drafts get() = context.getSharedPreferences("note-drafts", 0)
     private val owned = "Note test"
     private val files = ArrayList<Uri>()
+    private val downloads get() = if (Build.VERSION.SDK_INT >= 29) MediaStore.Downloads.EXTERNAL_CONTENT_URI else Uri.parse("content://dev.tinycast.android.test.filefixture")
     private lateinit var main: ActivityScenario<MainActivity>
     private lateinit var store: PaletteStore
 
@@ -132,7 +134,7 @@ class NoteDeviceTest {
         show(opened); assertEquals("before", shown()); click("inline-back")
         show(edited); type("typed"); click("inline-back"); assertEquals("typed", body(edited))
         val restored = store.backupSnapshot().let { data -> data.copy(notes = data.notes.map { if (it.id == opened || it.id == edited) it.copy(body = "restored") else it }) }
-        val file = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, "Imported ${SystemClock.elapsedRealtime()}.json") })!!.also { files += it }
+        val file = context.contentResolver.insert(downloads, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, "Imported ${SystemClock.elapsedRealtime()}.json") })!!.also { files += it }
         context.contentResolver.openOutputStream(file)!!.use { it.write(BackupCodec.encode(restored, setOf(BackupCategory.NOTES)).toByteArray()) }
         ui { store.readBackup(file) }
         compose.waitUntil(10000) { store.dialog == "backup-preview" }
@@ -200,7 +202,7 @@ class NoteDeviceTest {
         // Older versions have no Downloads collection to put the test files in.
         org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 29)
         val existing = add("kept", "kept")
-        fun file(name: String, bytes: ByteArray?): Uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+        fun file(name: String, bytes: ByteArray?): Uri = context.contentResolver.insert(downloads,
             ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name); put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream") })!!
             .also { uri -> files += uri; if (bytes != null) context.contentResolver.openOutputStream(uri)!!.use { it.write(bytes) } }
         val stamp = SystemClock.elapsedRealtime()
