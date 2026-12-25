@@ -10,7 +10,7 @@ Give something you often do in another app its own name, then run it from search
 | Choice | What Droidcast asks Android to do |
 | --- | --- |
 | Open an app | Start the app's launcher activity |
-| Open an app shortcut | Start a shortcut the app publishes, such as a new event. Android allows this only while Droidcast is your digital assistant or home app; otherwise Droidcast says so |
+| Open an app shortcut | Start a shortcut the app publishes, such as a new event. Android allows this only while Droidcast is your digital assistant, and only since Android 9; otherwise Droidcast says so |
 | Send text | `ACTION_SEND` with `text/plain`, to one app or through Android's share sheet |
 | Start an intent | Start an activity from an action, data address, package, activity and typed extras (text, int, long, float, double, true/false) |
 
