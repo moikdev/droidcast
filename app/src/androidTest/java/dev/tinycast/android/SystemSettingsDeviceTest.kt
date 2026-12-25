@@ -51,7 +51,8 @@ class SystemSettingsDeviceTest {
             assertTrue(device.wait(Until.hasObject(By.pkg(destinationPackage)), 7000))
             device.waitForIdle()
             assertEquals(destinationPackage, device.currentPackageName)
-            val markers = when (id) {
+            // The wording below is Android 13 and newer. Older versions must open a page of their own, not the front page.
+            val markers = if (android.os.Build.VERSION.SDK_INT < 33) emptyList() else when (id) {
                 "system:battery" -> listOf(By.text("Battery usage"), By.text("Battery Saver"))
                 "system:security" -> listOf(By.text("Device unlock"), By.text("App security"))
                 "system:wifi" -> listOf(By.desc("Internet"), By.text("Wi-Fi"))
@@ -70,7 +71,7 @@ class SystemSettingsDeviceTest {
             }
             markers.forEach { marker -> assertTrue("Missing destination-specific UI for $id: $marker", device.wait(Until.hasObject(marker.pkg(destinationPackage)), 10000)) }
             device.waitForIdle()
-            assertFalse("Expected a dedicated page, not root Settings", device.hasObject(By.text("Search Settings")))
+            assertFalse("Expected a dedicated page, not root Settings", device.hasObject(By.textContains("Search Settings")) || device.hasObject(By.textContains("Search settings")) || device.hasObject(By.res("com.android.settings", "dashboard_container")) && device.hasObject(By.text("Network & Internet")))
             capture(id.substringAfter(':'))
         } finally {
             instrumentation.removeMonitor(monitor)
@@ -123,11 +124,15 @@ class SystemSettingsDeviceTest {
     }
 
     @Test fun wifiSearchOpensWifiPage() = launches("wifi", "system:wifi", Settings.ACTION_WIFI_SETTINGS)
-    @Test fun bluetoothSearchOpensBluetoothPage() = launches("bluetooth", "system:bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS)
+    @Test fun bluetoothSearchOpensBluetoothPage() {
+        // An emulator without Bluetooth has no such page, and Droidcast then says that it cannot open it.
+        org.junit.Assume.assumeTrue(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).resolveActivity(compose.activity.packageManager) != null)
+        launches("bluetooth", "system:bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS)
+    }
     @Test fun brightnessSearchOpensDisplayPage() = launches("brightness", "system:display", Settings.ACTION_DISPLAY_SETTINGS)
     @Test fun appInfoReplacesAnExistingAccessibilityPageWithDroidcastDetails() {
         compose.activityRule.scenario.onActivity { it.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }
-        assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings").text("Downloaded apps")), 7000))
+        assertTrue(device.wait(Until.hasObject(if (android.os.Build.VERSION.SDK_INT < 33) By.pkg("com.android.settings") else By.pkg("com.android.settings").text("Downloaded apps")), 7000))
         device.executeShellCommand("am start -W -n dev.tinycast.android/.MainActivity")
         compose.waitForIdle()
         launches("Droidcast app info", "system:app-info", Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
