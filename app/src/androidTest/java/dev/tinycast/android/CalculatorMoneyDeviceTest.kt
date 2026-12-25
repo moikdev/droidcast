@@ -77,8 +77,8 @@ class CalculatorMoneyDeviceTest : CalculatorDeviceFixture() {
     @Test fun everyRegionsSeparatorsAreRead() {
         fun written(tag: String) = CalcNumberFormat.of(Locale.forLanguageTag(tag)).localized("1,234,567.5")
         assertEquals("1,234,567.5", written("en-US")); assertEquals("1.234.567,5", written("de-DE")); assertEquals("1.234.567,5", written("id-ID"))
-        // Android 8 writes the wider no-break space.
-        assertEquals("1\u202f234\u202f567,5", written("fr-FR").replace('\u00a0', '\u202f')); assertEquals("1’234’567.5", written("de-CH")); assertEquals("12,34,567.5", written("en-IN"))
+        // Android 8 writes the wider no-break space and a straight apostrophe.
+        assertEquals("1\u202f234\u202f567,5", written("fr-FR").replace('\u00a0', '\u202f')); assertEquals("1’234’567.5", written("de-CH").replace('\'', '’')); assertEquals("12,34,567.5", written("en-IN"))
         assertEquals("Arabic digits have no format to read", "1,234,567.5", written("ar-EG"))
         assertEquals("EUR", Currencies.of(Locale.GERMANY)?.code); assertNull(Currencies.of(Locale.GERMAN))
     }
