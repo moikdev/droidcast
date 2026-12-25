@@ -126,6 +126,7 @@
     <string name="custom_cant_handle_this_action">%1$s ne peut pas effectuer cette action.</string>
     <string name="custom_no_installed_app_can_handle_this_action">Aucune app installée ne peut effectuer cette action.</string>
     <string name="custom_android_shows_app_shortcuts_only_to_your">Android ne montre les raccourcis d’app qu’à votre app d’accueil ou à votre assistant numérique. Choisissez Droidcast comme assistant dans Préférences, puis réessayez.</string>
+    <string name="custom_before_android_9_only_your_home_app_can">Avant Android 9, seule votre app d’accueil peut voir les raccourcis d’app. Choisissez une autre action.</string>
     <string name="custom_use_a_name_of_up_to_characters">Utilisez un nom de %1$s caractères au maximum</string>
     <string name="custom_add_the_text_you_want_to_reuse">Ajoutez le texte que vous voulez réutiliser</string>
     <string name="custom_this_snippet_is_too_long_use_up_to">Cet extrait est trop long. Limitez-le à %1$s caractères.</string>

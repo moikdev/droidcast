@@ -126,6 +126,7 @@
     <string name="custom_cant_handle_this_action">%1$s no puede realizar esta acción.</string>
     <string name="custom_no_installed_app_can_handle_this_action">Ninguna app instalada puede realizar esta acción.</string>
     <string name="custom_android_shows_app_shortcuts_only_to_your">Android solo muestra los accesos directos a tu app de inicio o a tu asistente digital. Elige Droidcast como asistente en Preferencias e inténtalo de nuevo.</string>
+    <string name="custom_before_android_9_only_your_home_app_can">Antes de Android 9, solo tu app de inicio puede ver los accesos directos. Elige otra acción.</string>
     <string name="custom_use_a_name_of_up_to_characters">Usa un nombre de hasta %1$s caracteres</string>
     <string name="custom_add_the_text_you_want_to_reuse">Añade el texto que quieres reutilizar</string>
     <string name="custom_this_snippet_is_too_long_use_up_to">Este fragmento es demasiado largo. Usa hasta %1$s caracteres.</string>

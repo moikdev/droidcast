@@ -126,6 +126,7 @@
     <string name="custom_cant_handle_this_action">%1$s에서 이 동작을 처리할 수 없습니다.</string>
     <string name="custom_no_installed_app_can_handle_this_action">이 동작을 처리할 수 있는 설치된 앱이 없습니다.</string>
     <string name="custom_android_shows_app_shortcuts_only_to_your">Android는 앱 바로가기를 홈 앱이나 디지털 어시스턴트에만 표시합니다. 환경설정에서 Droidcast를 어시스턴트로 선택한 다음 다시 시도하세요.</string>
+    <string name="custom_before_android_9_only_your_home_app_can">Android 9 이전에는 홈 앱만 앱 바로가기를 볼 수 있습니다. 다른 동작을 선택하세요.</string>
     <string name="custom_use_a_name_of_up_to_characters">%1$s자 이하의 이름을 사용하세요</string>
     <string name="custom_add_the_text_you_want_to_reuse">재사용할 텍스트를 입력하세요</string>
     <string name="custom_this_snippet_is_too_long_use_up_to">이 스니펫은 너무 깁니다. %1$s자 이하로 줄이세요.</string>

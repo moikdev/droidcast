@@ -126,6 +126,7 @@
     <string name="custom_cant_handle_this_action">%1$s kann diese Aktion nicht ausführen.</string>
     <string name="custom_no_installed_app_can_handle_this_action">Keine installierte App kann diese Aktion ausführen.</string>
     <string name="custom_android_shows_app_shortcuts_only_to_your">Android zeigt App-Verknüpfungen nur deiner Startbildschirm-App oder dem digitalen Assistenten. Wähle Droidcast in den Einstellungen als Assistenten und versuche es dann erneut.</string>
+    <string name="custom_before_android_9_only_your_home_app_can">Vor Android 9 sieht nur deine Startbildschirm-App die App-Verknüpfungen. Wähle eine andere Aktion.</string>
     <string name="custom_use_a_name_of_up_to_characters">Verwende einen Namen mit höchstens %1$s Zeichen</string>
     <string name="custom_add_the_text_you_want_to_reuse">Gib den Text ein, den du wiederverwenden möchtest</string>
     <string name="custom_this_snippet_is_too_long_use_up_to">Dieser Textbaustein ist zu lang. Verwende höchstens %1$s Zeichen.</string>

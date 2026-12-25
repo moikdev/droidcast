@@ -126,6 +126,7 @@
     <string name="custom_cant_handle_this_action">%1$s 无法处理此操作。</string>
     <string name="custom_no_installed_app_can_handle_this_action">已安装的 App 均无法处理此操作。</string>
     <string name="custom_android_shows_app_shortcuts_only_to_your">Android 只会向主屏幕 App 或数字助理显示 App 快捷方式。请在“偏好设置”中将 Droidcast 选为助理，然后重试。</string>
+    <string name="custom_before_android_9_only_your_home_app_can">在 Android 9 之前，只有主屏幕 App 能看到 App 快捷方式。请选择其他操作。</string>
     <string name="custom_use_a_name_of_up_to_characters">请使用不超过 %1$s 个字符的名称</string>
     <string name="custom_add_the_text_you_want_to_reuse">请添加要重复使用的文本</string>
     <string name="custom_this_snippet_is_too_long_use_up_to">此文本片段过长。请使用不超过 %1$s 个字符。</string>
