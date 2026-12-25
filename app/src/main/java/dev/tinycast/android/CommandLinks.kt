@@ -113,25 +113,25 @@ internal data class CommandLink(val target: String? = null, val text: String? = 
                 .decode(ByteBuffer.wrap(bytes.toByteArray())).toString()
         }
 
-        /** One flat JSON object. The scan runs first because org.json recurses into nesting and accepts loose syntax. */
+        /** One flat JSON object. The check runs first because org.json recurses into nesting and accepts loose syntax. */
         private fun arguments(raw: String): Map<String, String> {
-            val json = raw.trim()
+            val json = raw.trim(' ', '\t', '\n', '\r')
             var quoted = false
             var escaped = false
-            json.forEachIndexed { index, c ->
-                if (quoted) when { escaped -> escaped = false; c == '\\' -> escaped = true; c == '"' -> quoted = false }
-                else when (c) {
-                    '"' -> quoted = true
-                    '{' -> require(index == 0)
-                    '}' -> require(index == json.lastIndex)
-                    '[', ']', '\'', '#', '/' -> throw IllegalArgumentException()
+            // The object with one quote in place of each string.
+            val shape = buildString {
+                json.forEach { c ->
+                    if (quoted) when { escaped -> escaped = false; c == '\\' -> escaped = true; c == '"' -> quoted = false }
+                    else { quoted = c == '"'; append(c) }
                 }
             }
-            require(json.startsWith('{') && json.endsWith('}') && !quoted)
+            require(shape.startsWith('{') && shape.endsWith('}') && !quoted)
+            val members = shape.substring(1, shape.lastIndex)
+            require(members.isBlank() || members.split(',').all(MEMBER::matches))
             val values = JSONObject(json)
             require(values.length() <= MAX_ARGUMENTS)
-            return values.keys().asSequence().associateWith { name ->
-                value(when (val value = values.get(name)) {
+            return values.keys().asSequence().associate { name ->
+                value(name) to value(when (val value = values.get(name)) {
                     is String -> value
                     is Number, is Boolean -> value.toString()
                     JSONObject.NULL -> ""
@@ -140,6 +140,7 @@ internal data class CommandLink(val target: String? = null, val text: String? = 
             }
         }
         private const val HEX = "0123456789abcdef"
+        private val MEMBER = Regex("""[ \t\n\r]*"[ \t\n\r]*:[ \t\n\r]*("|true|false|null|-?[0-9]+([.][0-9]+)?([eE][+-]?[0-9]+)?)[ \t\n\r]*""")
     }
 }
 
@@ -286,6 +287,8 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
                 "calculator" -> store.search("= $line")
                 "emoji" -> store.emoji.search(line)
                 "search-files", "search-snippets" -> store.search(line)
+                // It joins a new note that was left unsaved, so neither text is lost.
+                "new-note" -> store.noteDrafts.open(null).run { body = if (body.isBlank()) text else body.trimEnd() + "\n\n" + text }
                 else -> store.editing = SavedItem("", "", text)
             }
         }
