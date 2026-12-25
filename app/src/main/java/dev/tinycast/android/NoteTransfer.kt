@@ -29,8 +29,10 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Plain-text files in and out. No Android types, so hostile input is covered by host tests. */
 internal object NoteFiles {
@@ -38,6 +40,10 @@ internal object NoteFiles {
     const val MAX_FILE_BYTES = NoteRules.MAX_BODY * 4
     const val MAX_IMPORT_CHARS = 4 * 1024 * 1024
     private const val MAX_NAME = 100
+    // File systems count bytes and stop at 255. This leaves room for a number and ".md".
+    private const val MAX_NAME_BYTES = 240
+    // Windows keeps these for devices, whatever follows the first dot.
+    private val device = Regex("""^(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[0-9¹²³])(?=\s*(\.|$))""", RegexOption.IGNORE_CASE)
     private val extensions = setOf("md", "markdown", "txt")
 
     class Rejected(message: String) : Exception(message)
@@ -98,8 +104,14 @@ internal object NoteFiles {
 
     /** A name every common file system accepts. */
     fun fileName(title: String): String {
-        val safe = title.replace(Regex("""[\\/:*?"<>|\p{Cntrl}]"""), "-").trim(' ', '.')
-        val end = if (safe.length > MAX_NAME && safe[MAX_NAME - 1].isHighSurrogate()) MAX_NAME - 1 else MAX_NAME
+        val safe = title.replace(Regex("""[\\/:*?"<>|\p{Cntrl}\p{Cs}]"""), "-").trim(' ', '.').replace(device, "$1_")
+        var end = 0; var bytes = 0
+        while (end < safe.length) {
+            val point = safe.codePointAt(end)
+            bytes += when { point < 0x80 -> 1; point < 0x800 -> 2; point < 0x10000 -> 3; else -> 4 }
+            if (bytes > MAX_NAME_BYTES || end + Character.charCount(point) > MAX_NAME) break
+            end += Character.charCount(point)
+        }
         return safe.take(end).trim(' ', '.').ifEmpty { "Untitled" }
     }
     fun zip(notes: List<SavedItem>, output: OutputStream) {
@@ -118,6 +130,8 @@ internal object NoteFiles {
 internal class NoteTransfer(private val store: PaletteStore) {
     private val resolver get() = store.getApplication<Application>().contentResolver
     var report by mutableStateOf<NoteFiles.Plan?>(null); private set
+    /** Long enough for a cloud provider to fetch a small file, and short enough that one file cannot hold up the others for good. */
+    internal var readTimeoutMillis = 60_000L
 
     fun import(uris: List<Uri>) {
         if (uris.isEmpty()) { store.message = "Import cancelled"; return }
@@ -131,10 +145,7 @@ internal class NoteTransfer(private val store: PaletteStore) {
                 try {
                     file = names.displayName(uri) ?: throw NoteFiles.Rejected("This file has no name.")
                     if (total > NoteFiles.MAX_IMPORT_CHARS) throw NoteFiles.Rejected("Too much text for one import. Import the remaining files separately.")
-                    val entry = withContext(Dispatchers.IO) {
-                        NoteFiles.checkName(file)
-                        resolver.openInputStream(uri)?.use { NoteFiles.read(file, it) } ?: throw NoteFiles.Rejected("This file could not be opened.")
-                    }
+                    val entry = read(file, uri)
                     total += entry.body.length
                     entries += file to entry
                 } catch (cancelled: CancellationException) { throw cancelled }
@@ -149,6 +160,14 @@ internal class NoteTransfer(private val store: PaletteStore) {
             if (free && plan.problems.isNotEmpty()) { store.message = null; report = plan; store.dialog = "note-import" }
             else { store.message = summary(plan); if (free) store.filter("Notes") }
         }
+    }
+    /** A provider that stops answering cannot be interrupted. Its thread is left behind and the import goes on. */
+    private suspend fun read(file: String, uri: Uri): NoteFiles.Entry {
+        NoteFiles.checkName(file)
+        val reading = store.viewModelScope.async(Dispatchers.IO) {
+            resolver.openInputStream(uri)?.use { NoteFiles.read(file, it) } ?: throw NoteFiles.Rejected("This file could not be opened.")
+        }
+        return withTimeoutOrNull(readTimeoutMillis) { reading.await() } ?: run { reading.cancel(); throw DocumentProviderTimeout() }
     }
     fun summary(plan: NoteFiles.Plan) = buildList {
         add(when (plan.added.size) { 0 -> "No notes imported"; 1 -> "1 note imported"; else -> "${plan.added.size} notes imported" })
