@@ -130,6 +130,22 @@ class CommandLinkDeviceTest {
         main { store.notes.filter { it.body == text }.forEach { store.delete(it.id) } }
     }
 
+    @Test fun enterAndEscapeCancelAndASearchLinkFillsTheSearch() {
+        // Buttons take no focus while the screen is being touched.
+        instrumentation.setInTouchMode(false)
+        try {
+            for (key in listOf(android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_ESCAPE)) {
+                send("droidcast://search?fallbackText=zebra"); question("Search Droidcast")
+                await("Cancel has the focus") { runCatching { compose.onNodeWithTag("link-cancel").assertIsFocused() }.isSuccess }
+                instrumentation.sendKeyDownUpSync(key)
+                await("back to the sender") { activity() == null }
+            }
+        } finally { instrumentation.setInTouchMode(true) }
+        send("droidcast://search?fallbackText=zebra"); question("Search Droidcast"); assertEquals("", store.query)
+        answer("link-once")
+        assertEquals("zebra", store.query)
+    }
+
     @Test fun textFillsAQuicklinkAndASnippetButOpensAndCopiesNothing() {
         val (link, snippet) = main {
             store.save("links", "$owned search", "https://example.com/?q={query}") to
@@ -140,6 +156,9 @@ class CommandLinkDeviceTest {
         compose.onNodeWithTag("snippet-preview-text").assertTextEquals("https://example.com/?q=a%26b")
         // Every field has a default, so a tap opens this one at once. A link's text must not.
         val ready = main { store.save("links", "$owned ready", "https://example.com/?q={argument name=\"q\" default=\"x\"}&c={clipboard}") }
+        // Without text too, or a page could send the clipboard to that address whenever it likes.
+        send(url(ready)); question("$owned ready")
+        compose.onNodeWithTag("link-always").assertDoesNotExist(); answer("link-cancel"); open()
         send("${url(ready)}?fallbackText=mine"); question("$owned ready")
         compose.onNodeWithTag("link-always").assertDoesNotExist()
         answer("link-once")
@@ -195,6 +214,7 @@ class CommandLinkDeviceTest {
         send("${url("new-note")}?fallbackText=second"); question("Create a note"); answer("link-once")
         assertEquals("second", main { activity()!!.noteText() })
         await("both are saved") { store.notes.any { it.body == "second" } && store.notes.any { it.body == "typed just now" } }
+        assertTrue(store.notes.toString(), store.notes.all { CommandLink.url(it.id) != null })
         main { store.notes.filter { it.body == "second" }.forEach { store.delete(it.id) } }
     }
 

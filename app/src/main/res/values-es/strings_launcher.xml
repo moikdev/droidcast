@@ -229,6 +229,7 @@
     <string name="launcher_this_closes_the_form_you_have_open_anything">Se cierra el formulario que tienes abierto. Se pierde lo que hayas escrito en él.</string>
     <string name="launcher_another_link_was_ignored_while_this_was_open">Se ignoró otro enlace mientras esto estaba abierto.</string>
     <string name="launcher_copies_this_text_to_your_clipboard">Copia este texto en el portapapeles:</string>
+    <string name="launcher_fills_in_this_text">Rellena este texto:</string>
     <string name="launcher_off_so_it_opens_for_review">Desactivado, así que se abre para revisarlo</string>
     <string name="launcher_copy_link">Copiar enlace</string>
     <string name="launcher_add_to_home_screen">Añadir a la pantalla de inicio</string>
