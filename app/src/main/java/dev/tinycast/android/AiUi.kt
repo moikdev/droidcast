@@ -192,6 +192,9 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                 LaunchedEffect(Unit) { if (chat.messages.isEmpty()) runCatching { focus.requestFocus() } }
                 val view = LocalView.current
                 var typed by remember { mutableStateOf(TextFieldValue()) }
+                var replaced by remember { mutableStateOf<String?>(null) }
+                // An on-screen keyboard can still answer for the text as it was before the new line, and would take the line away.
+                LaunchedEffect(replaced) { if (replaced != null) { repeat(2) { withFrameNanos { } }; replaced = null } }
                 fun draft() = typed.takeIf { it.text == ai.draft } ?: TextFieldValue(ai.draft, TextRange(ai.draft.length))
                 val message = draft()
                 // Enter sends and Shift+Enter adds a line. A touch keyboard inserts text instead of sending this key.
@@ -204,12 +207,13 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                 fun addLine(it: KeyEvent): Boolean {
                     if ((it.key != Key.Enter && it.key != Key.NumPadEnter) || !it.isShiftPressed || it.isAltPressed || it.isCtrlPressed || it.isMetaPressed) return false
                     if (it.type == KeyEventType.KeyDown) draft().let { now ->
+                        replaced = now.text
                         typed = TextFieldValue(now.text.replaceRange(now.selection.min, now.selection.max, "\n"), TextRange(now.selection.min + 1))
                         ai.draft = typed.text; ai.problem = null
                     }
                     return true
                 }
-                OutlinedTextField(message, { typed = it; if (it.text != ai.draft) { ai.draft = it.text; ai.problem = null } }, placeholder = { Text("Message", fontSize = 14.sp) }, maxLines = 5,
+                OutlinedTextField(message, { if (it.text != replaced) { typed = it; if (it.text != ai.draft) { ai.draft = it.text; ai.problem = null } } }, placeholder = { Text("Message", fontSize = 14.sp) }, maxLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
                     modifier = Modifier.weight(1f).paletteFocusBookmark(focus).testTag("ai-input").semantics { contentDescription = "Message" }
                         // Gboard turns Enter into a line break before the field sees the key. Text being converted keeps its Enter.
