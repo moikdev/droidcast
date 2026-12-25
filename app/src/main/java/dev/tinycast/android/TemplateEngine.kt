@@ -186,12 +186,14 @@ internal object TemplateEngine {
         }.getOrNull()
     }
 
-    private fun applyModifiers(value: String, locale: Locale, modifiers: List<Modifier>): String = modifiers.fold(value) { text, modifier ->
+    private fun applyModifiers(value: String, locale: Locale, modifiers: List<Modifier>): String = modifiers.foldIndexed(value) { index, text, modifier ->
         // Escaping can grow text sixfold per step, so a chain is bounded before each one.
         if (text.length > MAX_OUTPUT) throw TooLarge()
+        // Turkish turns "I" into a letter that encoded text must not contain.
+        val rules = if (Modifier.PERCENT_ENCODE in modifiers.take(index)) Locale.ROOT else locale
         when (modifier) {
-            Modifier.UPPERCASE -> text.uppercase(locale)
-            Modifier.LOWERCASE -> text.lowercase(locale)
+            Modifier.UPPERCASE -> text.uppercase(rules)
+            Modifier.LOWERCASE -> text.lowercase(rules)
             Modifier.TRIM -> text.trim()
             Modifier.PERCENT_ENCODE -> percentEncode(text)
             Modifier.JSON_STRINGIFY -> jsonEscape(text)
