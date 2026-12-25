@@ -426,7 +426,7 @@ class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
                 val entry = extension?.commands?.firstOrNull { it.name == parts.getOrNull(1) }
                 if (extension != null && entry != null) store.openExtension(extension, entry, draft = dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id)) else store.message = tr(R.string.commands_this_extension_is_no_longer_installed)
             }
-            Kind.COMMAND -> if (!store.runAiCommand(command.id)) when (command.id) {
+            Kind.COMMAND -> if (!store.runAiCommand(command.id, asked = true)) when (command.id) {
                 "check-updates" -> { store.updates.check(); store.dialog = "updates" }
                 "backup", "backup-export" -> openSettings("backup")
                 "backup-import" -> openSettings("backup", operation = "import")

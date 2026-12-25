@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chats_one_more_request_for_a_title">Nach der ersten Antwort sendet Droidcast eine weitere Anfrage für einen kurzen Titel.</string>
+    <string name="chats_stay_on_this_device">Diese Einstellungen und deine Chats bleiben auf diesem Gerät. Sie sind nicht in Backups enthalten.</string>
+    <string name="chats_chats">Chats</string>
+    <string name="chats_suggested_replies">Vorgeschlagene Antworten</string>
+    <string name="chats_short_answers_as_buttons">Kurze Antworten als Tasten unter der letzten Antwort, wenn das Modell welche anbietet. Jede Nachricht bittet das Modell dann auch darum.</string>
+    <string name="chats_ai_chat_opens">KI-Chat öffnet</string>
+    <string name="chats_applies_when_you_run_ai_chat">Gilt, wenn du „KI-Chat“ ausführst. Eine Antwort, die noch ankommt, und eine nicht gesendete Nachricht bleiben immer.</string>
+    <string name="chats_the_last_chat">Den letzten Chat</string>
+    <string name="chats_a_new_chat">Einen neuen Chat</string>
+    <string name="chats_start_a_new_chat_after">Neuen Chat beginnen nach</string>
+    <string name="chats_counted_from_the_last_message">Gezählt ab der letzten Nachricht im Chat.</string>
+    <string name="chats_never">Nie</string>
+    <string name="chats_keep_chats_for">Chats aufbewahren</string>
+    <string name="chats_older_chats_are_deleted_except_pinned">Gezählt ab der letzten Nachricht. Ältere Chats werden gelöscht, außer angehefteten und dem geöffneten. Das passiert, wenn Droidcast startet und wenn du den KI-Chat oder deine gesicherten Chats öffnest.</string>
+    <string name="chats_forever">Für immer</string>
+    <string name="chats_older_ones_are_deleted">Aufbewahrungszeit für Chats: %1$s. Ältere werden gelöscht, außer angehefteten.</string>
+    <string name="chats_reply">Antworten: %1$s</string>
+    <string name="chats_rename">%1$s umbenennen</string>
+    <string name="chats_rename_chat">Chat umbenennen</string>
+    <string name="chats_leave_empty_for_the_automatic_title">Leer lassen, um den automatischen Titel zu verwenden.</string>
+    <plurals name="chats_delete_chats">
+        <item quantity="one">%1$d Chat löschen</item>
+        <item quantity="other">%1$d Chats löschen</item>
+    </plurals>
+    <plurals name="chats_delete_chats_now">
+        <item quantity="one">Jetzt %1$d Chat löschen? Angeheftete Chats und der geöffnete Chat bleiben.</item>
+        <item quantity="other">Jetzt %1$d Chats löschen? Angeheftete Chats und der geöffnete Chat bleiben.</item>
+    </plurals>
+</resources>

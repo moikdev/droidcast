@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chats_one_more_request_for_a_title">After the first reply, Droidcast sends one more request for a short title.</string>
+    <string name="chats_stay_on_this_device">These settings and your chats stay on this device. They are not in backups.</string>
+    <string name="chats_chats">Chats</string>
+    <string name="chats_suggested_replies">Suggested replies</string>
+    <string name="chats_short_answers_as_buttons">Short answers as buttons under the last reply, when the model offers some. Each message then also asks the model for them.</string>
+    <string name="chats_ai_chat_opens">AI chat opens</string>
+    <string name="chats_applies_when_you_run_ai_chat">Applies when you run AI chat. A reply that is still arriving and an unsent message always stay.</string>
+    <string name="chats_the_last_chat">The last chat</string>
+    <string name="chats_a_new_chat">A new chat</string>
+    <string name="chats_start_a_new_chat_after">Start a new chat after</string>
+    <string name="chats_counted_from_the_last_message">Counted from the last message in the chat.</string>
+    <string name="chats_never">Never</string>
+    <string name="chats_keep_chats_for">Keep chats for</string>
+    <string name="chats_older_chats_are_deleted_except_pinned">Counted from the last message. Older chats are deleted, except pinned ones and the open one. This happens when Droidcast starts and when you open AI chat or your saved chats.</string>
+    <string name="chats_forever">Forever</string>
+    <string name="chats_older_ones_are_deleted">Chats are kept for: %1$s. Older ones are deleted, except pinned ones.</string>
+    <string name="chats_reply">Reply: %1$s</string>
+    <string name="chats_rename">Rename %1$s</string>
+    <string name="chats_rename_chat">Rename chat</string>
+    <string name="chats_leave_empty_for_the_automatic_title">Leave empty to use the automatic title.</string>
+    <plurals name="chats_delete_chats">
+        <item quantity="one">Delete %1$d chat</item>
+        <item quantity="other">Delete %1$d chats</item>
+    </plurals>
+    <plurals name="chats_delete_chats_now">
+        <item quantity="one">Delete %1$d chat now? Pinned chats and the open chat stay.</item>
+        <item quantity="other">Delete %1$d chats now? Pinned chats and the open chat stay.</item>
+    </plurals>
+</resources>

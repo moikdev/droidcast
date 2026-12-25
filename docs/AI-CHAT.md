@@ -24,7 +24,9 @@ Run **Set up AI**, or open Settings → AI.
 
 Nothing is sent until you press **Send**, run a text action, ask for the model list, or allow an extension to use AI.
 
-- Chat sends your message and earlier turns of the same chat, up to about 100,000 bytes, dropping the oldest first. Partial and failed replies are never sent back. Droidcast adds no hidden instructions to a chat. Your own [custom instructions, preset and attached files](AI-PRESETS.md) are sent when you use them.
+- Chat sends your message and earlier turns of the same chat, up to about 100,000 bytes, dropping the oldest first. Partial and failed replies are never sent back. Your own [custom instructions, preset and attached files](AI-PRESETS.md) are sent when you use them.
+- While [suggested replies](#suggested-replies) are on, each message also carries a short instruction that asks the model for them. It is the only instruction of its own that Droidcast adds to a chat.
+- After a chat's first reply, one more request asks for [its title](#chat-titles).
 - With [web search](#web-search) on, the provider can also send words from the chat to a web search. It is off until you turn it on.
 - A text action sends the text and a short instruction for that action.
 - An extension you allowed sends the text it chooses, whenever it runs. [AI for extensions](EXTENSION-AI.md) says how to allow and stop that.
@@ -48,7 +50,45 @@ Pictures in a reply are shown as text. Loading one would contact an address chos
 
 **Saved AI chats** searches titles and messages, and deletes one chat or all of them.
 
-The pin button keeps a chat in its own section at the top. Pinned chats are not deleted when the limit of 500 is reached, and **Delete all chats…** keeps them. The trash button still deletes one, after asking. Pins are saved on this device only.
+The pencil button [renames a chat](#chat-titles). The pin button keeps a chat in its own section at the top. Pinned chats are not deleted when the limit of 500 is reached, and **Delete all chats…** keeps them. The trash button still deletes one, after asking. Pins are saved on this device only.
+
+## Suggested replies
+
+A reply can end with up to six short answers, shown as buttons under the last reply. Choosing one sends it as your next message, exactly as the button shows it. What you were writing, and files you attached, stay for later.
+
+- **Suggested replies** in Settings → AI is on until you turn it off, as in Tinycast. While it is on, this text goes with each message, before your own instructions:
+
+  > To offer a choice of a few next steps, end with a block that opens with \`\`\`choices and closes with \`\`\`, one short option per line; each becomes a button that answers for the user.
+
+- When it is off, nothing is asked and no buttons are shown.
+- Droidcast finds the options the way Tinycast does: a `choices` block, or a line that says "choices" with nothing but a list after it. An option over 160 characters is left out. Older replies lose their buttons.
+- An option is only text. Characters that draw nothing or change the order of others are taken out first, long gaps become one space, and the button always shows the whole option. An option that starts with `@` and the name of an [MCP server](MCP.md) limits that message to the server, as it does when you type it.
+- **Copy** leaves the options out. The saved chat keeps them, and they go back to the model with the rest of the reply.
+
+## Chat titles
+
+A new chat is named after your first message. After its first finished reply, Droidcast sends **one more request to the provider**, which can cost a little, and shows the short title it gets back. The request holds up to 800 characters each of your message and the reply, and goes to the model of the chat, without files, tools, web search or your own instructions. If it fails or takes longer than a minute, your first message stays the title and Droidcast doesn't ask again for later messages.
+
+The pencil button in **Saved AI chats** renames a chat. A name you chose is never replaced. Leave it empty to go back to the automatic title.
+
+Tinycast asks as soon as the first message is sent, and again after each reply until it has a title.
+
+## Which chat opens, and how long chats stay
+
+Settings → AI, under **Chats**. The choices and defaults are Tinycast's.
+
+| Setting | Choices | Default |
+| --- | --- | --- |
+| AI chat opens | The last chat, a new chat | The last chat |
+| Start a new chat after | 2, 5, 10 or 30 minutes, never | 5 minutes |
+| Keep chats for | 7 days, 30 days, 3 months, forever | Forever |
+
+- The first two apply when you run **AI chat**. Opening a saved chat, or sharing to Droidcast, isn't affected. A reply that is still arriving, an unsent message and attached files always stay. The time counts from the last message in the chat, so an old chat you only read counts as old.
+- If Android ends the app, Droidcast brings back a chat that was used in the last ten minutes. The next time you run **AI chat**, your choice applies again.
+- **Keep chats for** deletes nothing until you choose a time. If chats are already older than that, Droidcast says how many it will delete, and you can still keep them.
+- Pinned chats and the open chat are never deleted this way. An old chat that you unpin is deleted the next time.
+- Chats that become too old later are deleted without a question when Droidcast starts, and when you open AI chat or your saved chats. There is no timer. The age comes from the device's clock, so a clock that is far ahead makes chats look old.
+- Nothing is deleted while no provider is set up. **Remove provider and key…** puts these settings back to their defaults, so setting up AI again never deletes chats by itself.
 
 ## Web search
 
@@ -95,13 +135,13 @@ If the provider pauses a long search, the reply ends with a note and you can ask
 
 ## Backups
 
-Chats, provider settings and keys are not in Droidcast backups. The [prompts, presets and instructions](AI-PRESETS.md#backups) you write are. Tinycast leaves them out too: a backup is a readable file, and chats often hold private text. Android's own backup is off for the whole app.
+Chats, the settings for chats, provider settings and keys are not in Droidcast backups. The [prompts, presets and instructions](AI-PRESETS.md#backups) you write are. Tinycast leaves them out too: a backup is a readable file, and chats often hold private text. Android's own backup is off for the whole app.
 
 ## Not implemented
 
-- Tinycast's Apple Intelligence and installed command-line providers, and retention settings.
-- Suggested replies. Tinycast asks for them with instructions the user doesn't see. Droidcast adds no hidden instructions to a chat, so it leaves them out.
-- Chat titles come from your first message. Tinycast asks the model for one.
+- Tinycast's Apple Intelligence and installed command-line providers.
+- Tinycast's own description of itself, which it sends with every message.
+- Renaming a chat from its own page, and copying or exporting a whole chat.
 - Limits of custom actions, presets and attachments are listed in [Your own AI actions, presets and attachments](AI-PRESETS.md).
 - Translation uses your AI provider. Tinycast uses Apple's on-device translator.
 - Anthropic keys that cover a whole organization need a workspace header that Droidcast does not send. Use a key for one workspace.
@@ -161,3 +201,48 @@ A script wrote the provider settings and the light or dark setting into the debu
 | Phone, dark | ![Saved chats in one list on a dark phone](screenshots/ai-documents-search/before-phone-dark-saved.png) | ![Pinned and other chats on a dark phone](screenshots/ai-documents-search/after-phone-dark-saved.png) |
 
 ![Delete all asks about every chat that isn't pinned](screenshots/ai-documents-search/after-tablet-light-delete-all.png)
+
+### Suggested replies, titles and chat settings
+
+Real app captures from API 36 tablet emulators, a debug build of `9c51d2227`, and `fb6f1ea97` for the "before" pictures. The phone pictures use the same emulators at 1080×2340 and 420 dpi.
+
+No real provider was contacted. A mock server on the development computer sends the same reply with a `choices` block to both builds, and the titles. How often a real model offers replies, and how good its titles are, is not checked.
+
+A script wrote the provider settings and the light or dark setting into the debug app. It also made two of the three chats 40 days older in the app's database, so that there was something to delete. It did everything else by tapping and typing in the app's own screens.
+
+| Reply with options | Before | After |
+| --- | --- | --- |
+| Tablet, light | ![Reply that shows the options as a code block](screenshots/ai-chat-extras/before-tablet-light-choices.png) | ![Reply with three buttons under it](screenshots/ai-chat-extras/after-tablet-light-choices.png) |
+| Tablet, dark | ![Reply that shows the options as a code block, dark](screenshots/ai-chat-extras/before-tablet-dark-choices.png) | ![Reply with three buttons under it, dark](screenshots/ai-chat-extras/after-tablet-dark-choices.png) |
+| Phone, light | ![Reply that shows the options as a code block on a phone](screenshots/ai-chat-extras/before-phone-light-choices.png) | ![Reply with three buttons under it on a phone](screenshots/ai-chat-extras/after-phone-light-choices.png) |
+| Phone, dark | ![Reply that shows the options as a code block on a dark phone](screenshots/ai-chat-extras/before-phone-dark-choices.png) | ![Reply with three buttons under it on a dark phone](screenshots/ai-chat-extras/after-phone-dark-choices.png) |
+
+| Saved chats | Before | After |
+| --- | --- | --- |
+| Tablet, light | ![Chats named after their first message](screenshots/ai-chat-extras/before-tablet-light-saved.png) | ![Chats with short titles and a rename button](screenshots/ai-chat-extras/after-tablet-light-saved.png) |
+| Tablet, dark | ![Chats named after their first message, dark](screenshots/ai-chat-extras/before-tablet-dark-saved.png) | ![Chats with short titles and a rename button, dark](screenshots/ai-chat-extras/after-tablet-dark-saved.png) |
+| Phone, light | ![Chats named after their first message on a phone](screenshots/ai-chat-extras/before-phone-light-saved.png) | ![Chats with short titles and a rename button on a phone](screenshots/ai-chat-extras/after-phone-light-saved.png) |
+| Phone, dark | ![Chats named after their first message on a dark phone](screenshots/ai-chat-extras/before-phone-dark-saved.png) | ![Chats with short titles and a rename button on a dark phone](screenshots/ai-chat-extras/after-phone-dark-saved.png) |
+
+| Settings → AI | Before | After |
+| --- | --- | --- |
+| Tablet, light | ![AI settings without chat settings](screenshots/ai-chat-extras/before-tablet-light-settings.png) | ![Suggested replies and which chat opens](screenshots/ai-chat-extras/after-tablet-light-settings.png) |
+| Tablet, dark | ![AI settings without chat settings, dark](screenshots/ai-chat-extras/before-tablet-dark-settings.png) | ![Suggested replies and which chat opens, dark](screenshots/ai-chat-extras/after-tablet-dark-settings.png) |
+| Phone, light | ![AI settings without chat settings on a phone](screenshots/ai-chat-extras/before-phone-light-settings.png) | ![Suggested replies and which chat opens on a phone](screenshots/ai-chat-extras/after-phone-light-settings.png) |
+| Phone, dark | ![AI settings without chat settings on a dark phone](screenshots/ai-chat-extras/before-phone-dark-settings.png) | ![Suggested replies and which chat opens on a dark phone](screenshots/ai-chat-extras/after-phone-dark-settings.png) |
+
+| Before the first message | An option was chosen | Rename |
+| --- | --- | --- |
+| ![An empty chat says that one more request asks for a title](screenshots/ai-chat-extras/after-tablet-light-empty.png) | ![The chosen option as the next message, and the mock answer](screenshots/ai-chat-extras/after-tablet-light-chosen.png) | ![Rename chat dialog with the keyboard](screenshots/ai-chat-extras/after-tablet-light-rename.png) |
+
+| Keep chats for | Shorter time, phone | Shorter time, tablet | Shorter time, dark |
+| --- | --- | --- | --- |
+| ![Times to keep chats, with Forever chosen](screenshots/ai-chat-extras/after-phone-light-keep.png) | ![Delete 2 chats now? on a phone](screenshots/ai-chat-extras/after-phone-light-question.png) | ![Delete 2 chats now?](screenshots/ai-chat-extras/after-tablet-light-question.png) | ![Delete 2 chats now? in dark mode](screenshots/ai-chat-extras/after-tablet-dark-question.png) |
+
+| 200% font: options | Saved chats | Rename | Shorter time | After choosing |
+| --- | --- | --- | --- | --- |
+| ![Options at 200%](screenshots/ai-chat-extras/after-phone200-choices.png) | ![Saved chats at 200%](screenshots/ai-chat-extras/after-phone200-saved.png) | ![Rename chat at 200%](screenshots/ai-chat-extras/after-phone200-rename.png) | ![Delete 2 chats now? at 200%](screenshots/ai-chat-extras/after-phone200-light-question.png) | ![7 days is chosen](screenshots/ai-chat-extras/after-phone200-light-chosen.png) |
+
+| German: settings | German: saved chats, after the two old ones were deleted |
+| --- | --- |
+| ![Chat settings in German](screenshots/ai-chat-extras/after-phone-de-light-keep.png) | ![One chat left, and how long chats are kept, in German](screenshots/ai-chat-extras/after-phone-de-light-saved.png) |
