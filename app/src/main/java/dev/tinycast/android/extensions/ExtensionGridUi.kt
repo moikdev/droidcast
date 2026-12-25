@@ -307,11 +307,14 @@ internal fun NativeExtensionGrid(
 private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, geometry: GridGeometry, images: ExtensionDetailImages, visualHeight: Dp, select: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     val content = entry.node.props().opt("content")
-    val tooltip = (content as? JSONObject)?.opt("tooltip") as? String
+    val tooltip = extensionTooltip(content)
+    val badge = entry.node.props().optJSONObject("accessory")
+    val badgeTooltip = extensionTooltip(badge)
     Column(Modifier.fillMaxWidth().padding(horizontal = 5.dp).clip(shape).background(if (selected) PaletteTheme.accent.copy(alpha = .14f) else PaletteTheme.control)
         .border(if (selected) 2.dp else 1.dp, if (selected) PaletteTheme.accent else PaletteTheme.separator, shape)
+        .extensionTooltip(tooltip, touch = listOfNotNull(tooltip, badgeTooltip).distinct().joinToString("\n").ifEmpty { null })
         .focusProperties { canFocus = false }.clickable(onClick = select).semantics(mergeDescendants = true) {
-            this.selected = selected; contentDescription = entry.title.ifBlank { tooltip?.takeIf(String::isNotBlank) ?: "Grid item ${index + 1}" }
+            this.selected = selected; contentDescription = listOfNotNull(entry.title, tooltip, badgeTooltip).filter(String::isNotBlank).distinct().joinToString(", ").ifEmpty { "Grid item ${index + 1}" }
         }
         .padding(8.dp).testTag("extension-grid-cell-$index")) {
         val visual = gridVisual(content)
@@ -328,10 +331,10 @@ private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, ge
                 else -> minOf(side * .8f, 56.dp).let { VisualIcon(visual, tint, images, Modifier.size(it).clearAndSetSemantics { }, it, "") }
             }
         }
-        val accessory = entry.node.props().optJSONObject("accessory")?.takeIf { !it.isNull("icon") }
+        val accessory = badge?.opt("icon")?.takeIf { it != JSONObject.NULL }
         if (entry.title.isNotBlank() || accessory != null) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(entry.title, color = PaletteTheme.ink, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            accessory?.let { NativeDetailIcon(it.opt("icon"), images, Modifier.spokenHint(it), 16.dp) }
+            accessory?.let { NativeDetailIcon(it, images, Modifier.extensionTooltip(badgeTooltip, touch = null).clearAndSetSemantics { }, 16.dp) }
         }
         if (entry.subtitle.isNotBlank()) Text(entry.subtitle, color = PaletteTheme.secondary, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

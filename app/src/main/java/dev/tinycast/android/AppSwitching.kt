@@ -49,7 +49,8 @@ internal class AppView(val title: String, val commands: List<Command>, val empty
 internal val Command.rowNote get() = if (id.startsWith(AppActions.SHORTCUT)) "App shortcut" else subtitle.takeIf { kind == Kind.APP && it != AppActions.OPEN }
 
 /** Rows outside the catalog cannot be pinned, renamed or bound to a key. */
-internal val Command.isTransient get() = id in setOf("result", "web") || id.startsWith(AppActions.SHORTCUT) || id.startsWith(AppActions.PAIR)
+internal val Command.isTransient get() = id in setOf("result", "web") || id.startsWith(AppActions.SHORTCUT) || id.startsWith(AppActions.PAIR) ||
+    dev.tinycast.android.extensions.ExtensionDrafts.isRow(id)
 
 internal object AppActions {
     const val OPEN = "Open application"

@@ -57,6 +57,12 @@ test('typed aliases and default API share identity; ordinary statics stay intact
   assert.equal(f.api.Action.CopyToClipboard, f.originalApi.Action.CopyToClipboard);
   assert.equal(f.element.props.__tinycastFormSubmit, true); assert.equal(f.calls.length, 0);
 });
+test('Android learns of a submission before the extension runs it, and only from an accepted Form', async () => {
+  const f = fixture(), order = []; f.context.AndroidHost.formSubmitted = () => order.push('android'); f.callback = () => { order.push('extension'); };
+  await f.element.props.onAction(); assert.deepEqual(order, ['android', 'extension']);
+  f.error = 'Owned validation error'; f.render(); await f.element.props.onAction(); assert.equal(order.length, 2);
+  f.error = ''; f.rootType = 'List'; f.render(); await f.element.props.onAction(); assert.deepEqual(order.slice(2), ['extension']);
+});
 test('a fresh committed error prevents the callback', async () => {
   const f = fixture(); f.beforeRender = () => { f.error = 'Owned validation error'; };
   assert.equal(await f.element.props.onAction(), undefined); assert.equal(f.calls.length, 0);

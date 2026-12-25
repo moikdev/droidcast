@@ -25,6 +25,7 @@ import kotlin.math.roundToInt
 
 /** Command-owned static images for every extension view; parsing, network and rasterization never run on Main. */
 internal class ExtensionDetailImages(private val directory: File, private val data: File? = null, private val rendered: () -> Any? = { null }) : Closeable {
+    val extensionId: String get() = directory.name
     companion object {
         const val MAX_BYTES = 2 * 1024 * 1024
         const val MAX_EDGE = 1024

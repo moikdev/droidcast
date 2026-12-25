@@ -33,6 +33,8 @@ internal interface ExtensionScreen {
     /** Empties the visible search field and returns its change handler, if a search field is visible. */
     fun clearSearch(root: JSONObject?): String?
     fun popToRoot(clearSearch: Boolean, message: String?)
+    /** Says something in the launcher, where the person is after leaving the command. */
+    fun tell(message: String)
 }
 
 /** Launchable apps as Raycast `Application` values. A package name stands in for the bundle ID and path. */

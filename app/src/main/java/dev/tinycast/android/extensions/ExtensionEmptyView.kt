@@ -28,7 +28,7 @@ internal fun extensionEmptyView(root: JSONObject?, visibleCount: Int, query: Str
 internal fun extensionActionScope(root: JSONObject?, selected: JSONObject?, visibleCount: Int, query: String): ExtensionActionScope {
     if (root == null) return ExtensionActionScope("", "", emptyList())
     val rootId = root.optString("id")
-    fun scope(owner: String, node: JSONObject) = ExtensionActionScope(rootId, owner, node.actions(), node.props().optJSONObject("actions"))
+    fun scope(owner: String, node: JSONObject) = ExtensionActionScope(rootId, owner, node.actions(), node.props().optJSONObject("actions"), extensionQuickLook(selected))
     selected?.let { scope("item:${it.optString("id")}", it) }?.takeIf { it.entries.isNotEmpty() }?.let { return it }
     if (selected == null) extensionEmptyView(root, visibleCount, query)?.let { empty ->
         scope("empty:${empty.optString("id")}", empty).takeIf { it.entries.isNotEmpty() }?.let { return it }

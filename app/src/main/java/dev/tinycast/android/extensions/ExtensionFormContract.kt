@@ -90,7 +90,7 @@ internal fun formEditsAnswered(field: JSONObject): Int? = (formProps(field).opt(
  * value through recomposition of the same tree and through answers to earlier
  * edits. The answer to the newest edit is authoritative again, whether it
  * accepts, transforms or rejects the text. */
-internal class FormEditorValues {
+internal class FormEditorValues(private val edited: (FormFieldOwner, Any) -> Unit = { _, _ -> }) {
     private class Entry(var render: Any, var value: Any, var edits: Int)
     private val entries = mutableMapOf<FormFieldOwner, Entry>()
     fun observe(owner: FormFieldOwner, render: Any, value: Any, answered: Int? = null) {
@@ -99,7 +99,7 @@ internal class FormEditorValues {
         entry.render = render
         if (answered == null || answered >= entry.edits) { entry.value = value; entry.edits = answered ?: 0 }
     }
-    fun edit(owner: FormFieldOwner, value: Any) { entries[owner]?.let { it.value = value; it.edits++ } }
+    fun edit(owner: FormFieldOwner, value: Any) { entries[owner]?.let { it.value = value; it.edits++; edited(owner, value) } }
     fun value(owner: FormFieldOwner): Any? = entries[owner]?.value
     fun remove(owner: FormFieldOwner) { entries.remove(owner) }
     fun clear() { entries.clear() }

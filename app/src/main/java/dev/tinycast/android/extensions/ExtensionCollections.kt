@@ -112,7 +112,7 @@ internal fun ExtensionSearchDropdown(root: JSONObject, state: ExtensionDropdownS
     val title = options.firstOrNull { it.props().optString("value") == state.value }?.props()?.optString("title") ?: "Filter"
     val label = (props.opt("tooltip") as? String).orEmpty().ifBlank { "Filter" }
     Box {
-        TextButton(onClick = { state.open = true }, modifier = Modifier.heightIn(min = 48.dp).testTag(tag).semantics { contentDescription = "$label: $title" }) {
+        TextButton(onClick = { state.open = true }, modifier = Modifier.heightIn(min = 48.dp).extensionTooltip(label.takeIf { it != "Filter" }).testTag(tag).semantics { contentDescription = "$label: $title" }) {
             Text(title, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = maxWidth))
             Text(" ▾", fontSize = 11.sp)
         }
@@ -130,16 +130,14 @@ internal fun ExtensionSearchDropdown(root: JSONObject, state: ExtensionDropdownS
     }
 }
 
-private fun hint(value: Any?): String = ((value as? JSONObject)?.opt("tooltip") as? String).orEmpty().trim()
-/** Raycast shows a picture's tooltip on hover. Here TalkBack reads it; without one the picture is decoration. */
-internal fun Modifier.spokenHint(value: Any?) = hint(value).let { text -> clearAndSetSemantics { if (text.isNotEmpty()) contentDescription = text } }
-
 /** The titled section each row belongs to, by the row's native id. */
 internal fun listRowSections(root: JSONObject): Map<String, JSONObject> = buildMap {
     root.nodes("List.Section").forEach { section -> section.nodes("List.Item").forEach { put(it.optString("id"), section) } }
 }
 
-internal data class RowAccessory(val text: String, val color: Any?, val icon: Any?, val tag: Boolean, val description: String)
+internal data class RowAccessory(val text: String, val color: Any?, val icon: Any?, val tag: Boolean, val description: String,
+                                 /** What hover or a long press adds to what is drawn. */
+                                 val tooltip: String? = null)
 
 internal fun rowAccessories(row: JSONObject, now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): List<RowAccessory> =
     row.props().optJSONArray("accessories").objects().mapNotNull { accessory ->
@@ -150,13 +148,15 @@ internal fun rowAccessories(row: JSONObject, now: Instant = Instant.now(), zone:
         val date = (value as? JSONObject)?.optString("\$date")?.let { runCatching { Instant.parse(it).atZone(zone) }.getOrNull() }
         val text = when { date != null -> relativeDate(date.toInstant(), now); value is String -> value; value is Number -> value.toString(); else -> "" }
         val icon = accessory.opt("icon")?.takeIf { it != JSONObject.NULL }
+        val tooltip = extensionTooltip(accessory) ?: date?.let(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)::format)
         if (text.isBlank() && icon == null) null
         else RowAccessory(text, (wrapped as? JSONObject)?.opt("color"), icon, kind == "tag" && text.isNotBlank(),
             // The description replaces the text for TalkBack, so it has to repeat the value.
-            hint(accessory).let { hint ->
-                if (hint.isEmpty()) date?.let(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)::format) ?: text
-                else if (text.isBlank() || text in hint.split(' ')) hint else "$text, $hint"
-            })
+            when {
+                tooltip == null -> text
+                date != null && extensionTooltip(accessory) == null || text.isBlank() || text in tooltip.split(' ') -> tooltip
+                else -> "$text, $tooltip"
+            }, tooltip.takeIf { it != text })
     }
 
 internal fun relativeDate(date: Instant, now: Instant): String {
@@ -180,7 +180,7 @@ internal fun RowAccessories(accessories: List<RowAccessory>, images: ExtensionDe
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         accessories.forEach { accessory ->
             val color = metadataTint(accessory.color, PaletteTheme.secondary)
-            Row(Modifier.semantics { if (accessory.description != accessory.text) contentDescription = accessory.description }
+            Row(Modifier.extensionTooltip(accessory.tooltip, touch = null).semantics { if (accessory.tooltip != null) contentDescription = accessory.description }
                 .then(if (accessory.tag) Modifier.background(color.copy(alpha = .16f), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 1.dp) else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                 accessory.icon?.let { NativeDetailIcon(it, images, Modifier.clearAndSetSemantics { }, 16.dp) }

@@ -1,0 +1,5 @@
+{"name":"view-gaps","title":"Trip planner","commands":[
+ {"name":"draft","title":"Plan a trip","mode":"view"},
+ {"name":"kept","title":"Log a ride","mode":"view"},
+ {"name":"tips","title":"Browse trips","mode":"view"},
+ {"name":"shelf","title":"Trip photos","mode":"view"}]}

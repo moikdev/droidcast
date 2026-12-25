@@ -28,4 +28,5 @@ internal class ExtensionSessionScreen(private val store: PaletteStore, private v
         if (clearSearch) store.search("")
         store.message = message
     }
+    override fun tell(message: String) { store.message = message }
 }

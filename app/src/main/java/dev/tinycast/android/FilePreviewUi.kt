@@ -55,11 +55,11 @@ internal class FilePreviewState {
 }
 
 @Composable
-private fun FilePreview(store: PaletteStore, command: Command, full: Boolean, focusable: Modifier = Modifier) {
+internal fun FilePreview(store: PaletteStore?, command: Command, full: Boolean, focusable: Modifier = Modifier) {
     val context = LocalContext.current
     val previews = remember(context) { FilePreviews(context.applicationContext) }
     // A refresh or a lost grant can drop the file while it is shown.
-    val listed = !command.id.startsWith("files:index:") || store.folderSearch.document(command.id) != null
+    val listed = !command.id.startsWith("files:index:") || store?.folderSearch?.document(command.id) != null
     var attempt by remember(command.id) { mutableIntStateOf(0) }
     var allowed by remember(command.id) { mutableStateOf(full) }
     var savedPage by rememberSaveable(command.id) { mutableIntStateOf(0) }

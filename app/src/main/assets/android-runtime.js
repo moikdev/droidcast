@@ -50,9 +50,45 @@
   const httpStatusCodes = {"100":"Continue","101":"Switching Protocols","102":"Processing","103":"Early Hints","200":"OK","201":"Created","202":"Accepted","203":"Non-Authoritative Information","204":"No Content","205":"Reset Content","206":"Partial Content","207":"Multi-Status","208":"Already Reported","226":"IM Used","300":"Multiple Choices","301":"Moved Permanently","302":"Found","303":"See Other","304":"Not Modified","305":"Use Proxy","307":"Temporary Redirect","308":"Permanent Redirect","400":"Bad Request","401":"Unauthorized","402":"Payment Required","403":"Forbidden","404":"Not Found","405":"Method Not Allowed","406":"Not Acceptable","407":"Proxy Authentication Required","408":"Request Timeout","409":"Conflict","410":"Gone","411":"Length Required","412":"Precondition Failed","413":"Payload Too Large","414":"URI Too Long","415":"Unsupported Media Type","416":"Range Not Satisfiable","417":"Expectation Failed","418":"I'm a Teapot","421":"Misdirected Request","422":"Unprocessable Entity","423":"Locked","424":"Failed Dependency","425":"Too Early","426":"Upgrade Required","428":"Precondition Required","429":"Too Many Requests","431":"Request Header Fields Too Large","451":"Unavailable For Legal Reasons","500":"Internal Server Error","501":"Not Implemented","502":"Bad Gateway","503":"Service Unavailable","504":"Gateway Timeout","505":"HTTP Version Not Supported","506":"Variant Also Negotiates","507":"Insufficient Storage","508":"Loop Detected","509":"Bandwidth Limit Exceeded","510":"Not Extended","511":"Network Authentication Required"};
   const hydratedHttp = new WeakSet();
   const nativeApis = new WeakMap(), nativeForms = new WeakMap(), nativeFields = new WeakMap();
-  const nativeActions = new WeakMap(), nativeSubmits = new WeakMap(), nativeSearches = new WeakMap();
+  const nativeActions = new WeakMap(), nativeSubmits = new WeakMap(), nativeSearches = new WeakMap(), nativeQuickLooks = new WeakMap();
   const inputFields = new Set(["TextField", "PasswordField", "TextArea", "Checkbox", "Dropdown", "DatePicker", "TagPicker", "FilePicker"]);
   let focusEvent = null;
+  // Values that fields with storeValue asked to keep, and the draft this run was opened from.
+  let storedValues = {}, draftValues = {};
+  function reviveDate(key, value) {
+    if (value && typeof value === "object" && !Array.isArray(value) &&
+        Object.keys(value).length === 1 && typeof value.$date === "string") {
+      const date = new Date(value.$date);
+      if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid Form date value");
+      return date;
+    }
+    return value;
+  }
+  globalThis.__androidFormStored = encoded => { storedValues = JSON.parse(encoded, reviveDate); };
+  // The generated start() reads its launch props with JSON.parse, which leaves a draft's dates as
+  // text wrappers. Revive that one call; the extension itself never sees the replaced function.
+  globalThis.__androidStart = (...args) => {
+    const parse = JSON.parse;
+    draftValues = parse(args[args.length - 1], reviveDate).launchProps?.draftValues ?? {};
+    JSON.parse = text => { JSON.parse = parse; return parse(text, reviveDate); };
+    try { return globalThis.__tinycast.start(...args); } finally { JSON.parse = parse; }
+  };
+  // An update of the extension can give a field's name to another kind of field. Its old value is no value for it.
+  const isText = value => typeof value === "string";
+  const fits = (kind, value) => kind === "Checkbox" ? typeof value === "boolean" : kind === "DatePicker" ? value === null || value instanceof Date
+    : kind === "TagPicker" || kind === "FilePicker" ? Array.isArray(value) && value.every(isText) : isText(value);
+  // Replaces only defaultValue, and stays the value reset() returns to. A value the extension controls
+  // always wins. A draft fills a field once: a later screen may reuse the name for something else.
+  // Extensions should fill in the draft themselves, but some only ask for it to be kept.
+  function keptValue(props, kind) {
+    if (kind === "PasswordField" || props.value !== undefined) return {};
+    if (Object.hasOwn(draftValues, props.id)) {
+      const defaultValue = draftValues[props.id];
+      delete draftValues[props.id];
+      if (fits(kind, defaultValue)) return {defaultValue};
+    }
+    return props.storeValue === true && Object.hasOwn(storedValues, props.id) && fits(kind, storedValues[props.id]) ? {defaultValue: storedValues[props.id]} : {};
+  }
   // The generated wrapper captures a React value. Android's native editor may
   // have received another edit before that asynchronous render is published.
   // Supply only the matching field callback's event-time target.value; retain
@@ -66,8 +102,9 @@
       },
       apply(target, receiver, args) {
         const props = args[0];
-        const [, publish] = react.useReducer(version => version + 1, 0), edits = react.useRef(0);
+        const [, publish] = react.useReducer(version => version + 1, 0), field = react.useRef(null);
         if (!props || typeof props !== "object") return Reflect.apply(target, receiver, args);
+        const state = field.current ??= {edits: 0, initial: keptValue(props, kind)};
         // A controlled onChange can intentionally retain its previous value.
         // Publish that decision even without an application state update, so
         // the native optimistic editor can restore the authoritative value.
@@ -75,14 +112,14 @@
         // through it, or for an earlier edit, says it is not the answer yet.
         const change = function (value) {
           try { return typeof props.onChange === "function" ? Reflect.apply(props.onChange, this, [value]) : undefined; }
-          finally { edits.current++; publish(); }
+          finally { state.edits++; publish(); }
         };
         const callback = (kind, original) => typeof original !== "function" ? original : function (event) {
           const current = focusEvent;
           if (!current || current.id !== props.id || current.kind !== kind) return Reflect.apply(original, this, [event]);
           return Reflect.apply(original, this, [{...event, target: {...event?.target, value: current.value}}]);
         };
-        return Reflect.apply(target, receiver, [{...props, __androidEdits: edits.current,
+        return Reflect.apply(target, receiver, [{...props, ...state.initial, __androidEdits: state.edits,
           onChange: change,
           onFocus: callback("focus", props.onFocus), onBlur: callback("blur", props.onBlur)}, ...args.slice(1)]);
       }
@@ -170,6 +207,7 @@
             owner.signature !== ticket.signature || view.errors || typeof owner.action !== "function") {
           ticket.resolve(undefined); continue;
         }
+        if (view.type === "Form") AndroidHost.formSubmitted?.();
         try { ticket.resolve(Reflect.apply(owner.action, undefined, [])); }
         catch (error) { ticket.reject(error); }
       }
@@ -207,10 +245,22 @@
     }));
     return nativeSubmits.get(submit);
   }
+  // The generated runtime turns Quick Look into an unnamed action that calls a desktop API. Name it,
+  // so that Android opens its own preview, and give it Raycast's usual keys.
+  function nativeQuickLook(action, react) {
+    if (!nativeQuickLooks.has(action)) nativeQuickLooks.set(action, new Proxy(action, {
+      apply(target, receiver, args) {
+        const element = Reflect.apply(target, receiver, args);
+        return react.cloneElement(element, {__androidQuickLook: true, shortcut: element.props.shortcut ?? {modifiers: ["cmd"], key: "y"}});
+      }
+    }));
+    return nativeQuickLooks.get(action);
+  }
   function nativeAction(action, react) {
     if (!nativeActions.has(action)) nativeActions.set(action, new Proxy(action, {
       get(target, name, receiver) {
         const value = Reflect.get(target, name, receiver);
+        if (name === "ToggleQuickLook" && typeof value === "function") return nativeQuickLook(value, react);
         return name === "SubmitForm" && typeof value === "function" ? nativeSubmit(value, react) : value;
       }
     }));
@@ -295,15 +345,7 @@
     const previous = focusEvent;
     // Native trees encode Date values; callbacks still receive JavaScript Date.
     // Arrays of tag values/file paths retain their ordered string values.
-    const values = JSON.parse(encodedValue, (key, value) => {
-      if (value && typeof value === "object" && !Array.isArray(value) &&
-          Object.keys(value).length === 1 && typeof value.$date === "string") {
-        const date = new Date(value.$date);
-        if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid Form date value");
-        return date;
-      }
-      return value;
-    });
+    const values = JSON.parse(encodedValue, reviveDate);
     focusEvent = {id, kind, value: values[0]};
     try { return globalThis.__tinycast.dispatch(session, handle, "[]"); }
     finally { focusEvent = previous; }
@@ -386,7 +428,7 @@
     },
     finished: () => AndroidHost.finished(),
     navigationDepthChanged: (id, depth) => AndroidHost.depth(depth),
-    fieldCommand: () => {},
+    fieldCommand: (command, id) => { if (command === "focus") AndroidHost.focusField?.(id); },
     log: (level, message) => { if (level === "error") AndroidHost.log(message); },
     startTimer: (id, delay, repeats) => {
       const tick = () => { if (!repeats) timers.delete(id); globalThis.__tinycast?.fireTimer(id); };
