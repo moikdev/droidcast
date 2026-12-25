@@ -89,6 +89,7 @@ class McpDeviceTest {
                             val buf = CharArray(length); var read = 0
                             while (read < length) read += input.read(buf, read, length - read)
                             val body = String(String(buf).toByteArray(Charsets.ISO_8859_1))
+                            if (asksForATitle(body)) return@use
                             log += head.joinToString("\n") + "\n\n" + body
                             handle(head, body, it.getOutputStream())
                         }

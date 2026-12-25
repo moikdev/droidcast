@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chats_one_more_request_for_a_title">После первого ответа Droidcast отправляет ещё один запрос, чтобы получить короткое название.</string>
+    <string name="chats_stay_on_this_device">Эти настройки и ваши чаты остаются на этом устройстве. В резервные копии они не входят.</string>
+    <string name="chats_chats">Чаты</string>
+    <string name="chats_suggested_replies">Варианты ответа</string>
+    <string name="chats_short_answers_as_buttons">Короткие ответы в виде кнопок под последним ответом, если модель их предлагает. Каждое сообщение тогда также просит о них модель.</string>
+    <string name="chats_ai_chat_opens">ИИ-чат открывает</string>
+    <string name="chats_applies_when_you_run_ai_chat">Действует, когда вы запускаете ИИ-чат. Ответ, который ещё приходит, и неотправленное сообщение всегда остаются.</string>
+    <string name="chats_the_last_chat">Последний чат</string>
+    <string name="chats_a_new_chat">Новый чат</string>
+    <string name="chats_start_a_new_chat_after">Начинать новый чат через</string>
+    <string name="chats_counted_from_the_last_message">Отсчёт от последнего сообщения в чате.</string>
+    <string name="chats_never">Никогда</string>
+    <string name="chats_keep_chats_for">Сколько хранить чаты</string>
+    <string name="chats_older_chats_are_deleted_except_pinned">Отсчёт от последнего сообщения. Более старые чаты удаляются, кроме закреплённых и открытого. Это происходит при запуске Droidcast и когда вы открываете ИИ-чат или сохранённые чаты.</string>
+    <string name="chats_forever">Всегда</string>
+    <string name="chats_older_ones_are_deleted">Срок хранения чатов: %1$s. Более старые удаляются, кроме закреплённых.</string>
+    <string name="chats_reply">Ответить: %1$s</string>
+    <string name="chats_rename">Переименовать %1$s</string>
+    <string name="chats_rename_chat">Переименовать чат</string>
+    <string name="chats_leave_empty_for_the_automatic_title">Оставьте пустым, чтобы использовать автоматическое название.</string>
+    <plurals name="chats_delete_chats">
+        <item quantity="one">Удалить %1$d чат</item>
+        <item quantity="few">Удалить %1$d чата</item>
+        <item quantity="many">Удалить %1$d чатов</item>
+        <item quantity="other">Удалить %1$d чата</item>
+    </plurals>
+    <plurals name="chats_delete_chats_now">
+        <item quantity="one">Удалить сейчас %1$d чат? Закреплённые чаты и открытый чат останутся.</item>
+        <item quantity="few">Удалить сейчас %1$d чата? Закреплённые чаты и открытый чат останутся.</item>
+        <item quantity="many">Удалить сейчас %1$d чатов? Закреплённые чаты и открытый чат останутся.</item>
+        <item quantity="other">Удалить сейчас %1$d чата? Закреплённые чаты и открытый чат останутся.</item>
+    </plurals>
+</resources>

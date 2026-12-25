@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chats_one_more_request_for_a_title">첫 답변 후 Droidcast가 짧은 제목을 받기 위해 요청을 한 번 더 보냅니다.</string>
+    <string name="chats_stay_on_this_device">이 설정과 채팅은 이 기기에만 있습니다. 백업에는 포함되지 않습니다.</string>
+    <string name="chats_chats">채팅</string>
+    <string name="chats_suggested_replies">추천 답장</string>
+    <string name="chats_short_answers_as_buttons">모델이 제안하면 마지막 답변 아래에 짧은 답장이 버튼으로 표시됩니다. 켜져 있으면 메시지를 보낼 때마다 모델에 제안도 요청합니다.</string>
+    <string name="chats_ai_chat_opens">AI 채팅을 열 때</string>
+    <string name="chats_applies_when_you_run_ai_chat">AI 채팅을 실행할 때 적용됩니다. 아직 받고 있는 답변과 보내지 않은 메시지는 항상 유지됩니다.</string>
+    <string name="chats_the_last_chat">마지막 채팅</string>
+    <string name="chats_a_new_chat">새로운 채팅</string>
+    <string name="chats_start_a_new_chat_after">새로운 채팅을 시작할 때까지의 시간</string>
+    <string name="chats_counted_from_the_last_message">채팅의 마지막 메시지부터 계산합니다.</string>
+    <string name="chats_never">안 함</string>
+    <string name="chats_keep_chats_for">채팅 보관 기간</string>
+    <string name="chats_older_chats_are_deleted_except_pinned">마지막 메시지부터 계산합니다. 고정한 채팅과 열려 있는 채팅을 제외하고 오래된 채팅은 삭제됩니다. Droidcast가 시작될 때와 AI 채팅 또는 저장된 채팅을 열 때 삭제됩니다.</string>
+    <string name="chats_forever">영구 보관</string>
+    <string name="chats_older_ones_are_deleted">채팅 보관 기간: %1$s. 고정한 채팅을 제외하고 더 오래된 채팅은 삭제됩니다.</string>
+    <string name="chats_reply">답장: %1$s</string>
+    <string name="chats_rename">%1$s 이름 변경</string>
+    <string name="chats_rename_chat">채팅 이름 변경</string>
+    <string name="chats_leave_empty_for_the_automatic_title">비워 두면 자동 제목을 사용합니다.</string>
+    <plurals name="chats_delete_chats">
+        <item quantity="other">채팅 %1$d개 삭제</item>
+    </plurals>
+    <plurals name="chats_delete_chats_now">
+        <item quantity="other">지금 채팅 %1$d개를 삭제하겠습니까? 고정한 채팅과 열려 있는 채팅은 유지됩니다.</item>
+    </plurals>
+</resources>

@@ -27,9 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -79,8 +81,9 @@ internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNo
     builtIn("ai-setup", R.string.commands_ai_settings, R.string.commands_provider_model_and_api_key, icon = "settings", keywords = "ai provider key model openai anthropic remove")
 )
 
-/** Returns false for a command that isn't an AI command. */
-internal fun PaletteStore.runAiCommand(id: String): Boolean {
+/** Returns false for a command that isn't an AI command. [asked] is for the user running it, not for a button that has already chosen a chat. */
+internal fun PaletteStore.runAiCommand(id: String, asked: Boolean = false): Boolean {
+    if (asked && id == "ai-chat") ai.arrive() else if (id == "ai-chats") ai.prune()
     if (ai.library.action(id) != null) openTextAction(id)
     else if (id == "ai-new-action") editAi(AiLibraryCodec.ACTION)
     else if (id in setOf("ai-setup", "ai-chat", "ai-chats", "ai-library")) { dialog = id; focusEpoch++ }
@@ -110,6 +113,7 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
         "ai-chats" -> AiChatsScreen(ai, ::showChat, backLabel, back)
         "ai-setup" -> Shell(tr(R.string.commands_ai_settings), tr(R.string.ai_ai_is_optional_nothing_is_sent_until_you_add), back, backLabel = backLabel) {
             AiSetupForm(ai, { store.dialog == "ai-setup" }) { store.message = it; showChat() }
+            AiChatRulesSection(ai)
             McpSettingsSection(ai.mcp, ai.config != null)
         }
         "ai-library" -> AiLibrarySection(store, embedded = false, back)
@@ -172,6 +176,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
     }
     // A failed or stopped reply shows a note that is read out. A finished one would only make "Replying…" disappear.
     val view = LocalView.current
+    val input = LocalInputModeManager.current
     val message = chat.messages.lastOrNull()
     var waiting by remember(message) { mutableStateOf(false) }
     LaunchedEffect(message, message?.state) {
@@ -192,6 +197,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                 Text(tr(R.string.ai_ask_a_question_to_start), fontSize = 15.sp, lineHeight = 22.sp)
                 Text(tr(R.string.ai_your_messages_and_this_chats_history_are, config.endpoint.host, ai.use(ai.settings(), config).model.id),
                     fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("ai-disclosure"))
+                Text(tr(R.string.chats_one_more_request_for_a_title), fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("ai-title-disclosure"))
                 val servers = ai.mcp.activeSlugs()
                 if (servers.isNotEmpty()) Text(tr(R.string.ai_send_also_contacts_your_mcp_servers_for, servers.joinToString { "@$it" }, config.endpoint.host),
                     fontSize = 13.sp, lineHeight = 20.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("mcp-disclosure"))
@@ -201,7 +207,11 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Top)) {
             // Newest first in a reversed list, so a growing reply stays in view without scrolling.
             itemsIndexed(chat.messages.asReversed(), key = { index, _ -> chat.messages.size - index }) { index, message ->
-                if (message.user) AiQuestion(message) else AiAnswer(message, last = index == 0 && config != null, copy, ai::retry)
+                if (message.user) AiQuestion(message) else AiAnswer(message, last = index == 0 && config != null, copy, ai::retry, if (index == 0 && config != null && ai.rules.suggests) { answer ->
+                    ai.choose(answer)
+                    // The button is gone now, and keys need somewhere to go. On a touch screen this would open the keyboard.
+                    if (input.inputMode == InputMode.Keyboard) runCatching { focus.requestFocus() }
+                } else null)
             }
         }
         HorizontalDivider(color = PaletteTheme.separator)
@@ -259,29 +269,34 @@ private fun AiQuestion(message: AiMessage) = Column(Modifier.fillMaxWidth().padd
 }
 
 @Composable
-private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, retry: () -> Unit) = Column(Modifier.fillMaxWidth()) {
+private fun AiAnswer(message: AiMessage, last: Boolean, copy: (String) -> Unit, retry: () -> Unit, choose: ((String) -> Unit)?) = Column(Modifier.fillMaxWidth()) {
     val links = LocalUriHandler.current
+    val parts = remember(message.text) { AiChoices.split(message.text) }
+    val choices = if (choose != null && message.state == AiMessageState.COMPLETE) parts.choices else emptyList()
+    // A reply that is only choices would be empty once its buttons are gone.
+    val text = if (message.state == AiMessageState.REPLYING || choices.isNotEmpty()) parts.text else parts.text.ifEmpty { message.text }
     if (message.toolUses.isNotEmpty()) Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         message.toolUses.forEach { McpToolUseRow(it) }
     }
     if (!message.searches.isNullOrEmpty()) Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { message.searches!!.forEach { AiSearchRow(it) } }
     if (message.state == AiMessageState.REPLYING) {
-        if (message.text.isNotEmpty()) Text(message.text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.testTag("ai-answer"))
+        if (text.isNotEmpty()) Text(text, fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.testTag("ai-answer"))
         Text(tr(R.string.ai_replying), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp).testTag("ai-replying").semantics { liveRegion = LiveRegionMode.Polite })
     } else {
-        if (message.text.isNotBlank()) SelectionContainer(Modifier.testTag("ai-answer")) {
+        if (text.isNotBlank()) SelectionContainer(Modifier.testTag("ai-answer")) {
             // Pictures are named, never loaded: fetching one would contact an address the model chose.
-            NativeMarkdownContent(message.text, onLink = { if (it.destination.startsWith("https://") || it.destination.startsWith("http://")) runCatching { links.openUri(it.destination) } },
+            NativeMarkdownContent(text, onLink = { if (it.destination.startsWith("https://") || it.destination.startsWith("http://")) runCatching { links.openUri(it.destination) } },
                 image = { picture, modifier, _ -> Text(tr(R.string.ai_image, picture.alternative.ifBlank { picture.source }), fontSize = 13.sp, color = PaletteTheme.secondary, modifier = modifier) },
                 // About as tall as the result, so the list doesn't jump when a reply finishes or the screen rotates.
-                loading = { Text(message.text, fontSize = 14.sp, lineHeight = 22.sp) }, tooLarge = { Text(message.text, fontSize = 14.sp, lineHeight = 22.sp) })
+                loading = { Text(text, fontSize = 14.sp, lineHeight = 22.sp) }, tooLarge = { Text(text, fontSize = 14.sp, lineHeight = 22.sp) })
         }
-        message.searches?.let { if (message.text.isNotBlank()) AiSources(message.text, it.isNotEmpty()) }
+        message.searches?.let { if (text.isNotBlank()) AiSources(text, it.isNotEmpty()) }
         message.note?.let { AiNote(it.text, message.state == AiMessageState.FAILED, "ai-note") }
         Row {
-            if (message.text.isNotBlank()) TextButton(onClick = { copy(message.text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-copy")) { Text(tr(R.string.copy)) }
+            if (text.isNotBlank()) TextButton(onClick = { copy(text) }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-copy")) { Text(tr(R.string.copy)) }
             if (last) TextButton(onClick = retry, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-retry")) { Text(tr(R.string.try_again)) }
         }
+        if (choose != null && choices.isNotEmpty()) AiChoiceButtons(choices, choose)
     }
 }
 
@@ -292,6 +307,7 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
     var query by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf<AiSavedChat?>(null) }
     var clearing by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<AiSavedChat?>(null) }
     LaunchedEffect(query) { ai.find(query) }
     val chats = ai.chats
     val list = rememberLazyListState()
@@ -313,6 +329,7 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
                                 Text(chat.title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(chatTime(chat.updated), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
                             }
+                            AiIcon("edit", tr(R.string.chats_rename, chat.title), "ai-chat-rename") { renaming = chat }
                             AiIcon("pin", if (chat.pinned) tr(R.string.ai_unpin, chat.title) else tr(R.string.ai_pin, chat.title), "ai-chat-pin") { atTop = !list.canScrollBackward; ai.setPinned(chat.id, !chat.pinned, query) }
                             AiIcon("trash", tr(R.string.ai_delete, chat.title), "ai-chat-delete") { deleting = chat }
                         }
@@ -324,12 +341,14 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
                     // Part of the list, because a footer would leave no room for results above a tablet's touch keyboard.
                     if (query.isBlank()) item(key = "all") {
                         Text(trCount(R.plurals.ai_keeps_your_newest_chats_and_every_pinned_one, AiChatStore.MAX_CHATS), fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp))
+                        if (ai.config != null && ai.rules.keep != AiKeep.FOREVER) Text(tr(R.string.chats_older_ones_are_deleted, ai.rules.keep.label), fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp).testTag("ai-chats-kept"))
                         if (others.isNotEmpty()) TextButton(onClick = { clearing = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("ai-delete-all")) { Text(tr(R.string.ai_delete_all_chats)) }
                     }
                 }
             }
             ai.problem?.let { AiNote(it.text, true, "ai-problem") }
         }
+        renaming?.let { chat -> AiRenameDialog(chat.title, { renaming = null }) { ai.rename(chat.id, it); renaming = null } }
         val target = deleting
         PaletteChoiceMenu(target != null, { deleting = null }, listOf(
             PaletteChoice("ai-confirm-delete", tr(R.string.ai_delete_chat), icon = "trash") { target?.let { ai.delete(it.id, query) }; deleting = null },

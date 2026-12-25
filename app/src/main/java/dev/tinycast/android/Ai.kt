@@ -30,7 +30,8 @@ internal class AiMessage(val user: Boolean, text: String, state: AiMessageState 
     fun saved() = AiSavedMessage(user, text, state, note, fileNames, toolUses.take(MAX_SAVED_TOOLS).map(McpToolUse::saved), searches)
     private companion object { const val MAX_SAVED_TOOLS = 500 }
 }
-internal class AiChat(val id: String = UUID.randomUUID().toString(), val title: String? = null, messages: List<AiMessage> = emptyList(), val settings: AiChatSettings? = null, search: Boolean = false) {
+internal class AiChat(val id: String = UUID.randomUUID().toString(), title: String? = null, messages: List<AiMessage> = emptyList(), val settings: AiChatSettings? = null, search: Boolean = false, /** When it was last saved. */ var updated: Long = 0) {
+    var title by mutableStateOf(title)
     /** The user turned web search on for this chat. */
     var search by mutableStateOf(search)
     val messages = mutableStateListOf<AiMessage>().apply { addAll(messages) }
@@ -59,10 +60,13 @@ internal class Ai private constructor(private val app: Application) {
     private val saved = AiChatStore(app)
     val mcp = McpManager.get(app)
     val library = AiLibrary(app)
+    val rules = AiChatRules(prefs)
     private var reply: Job? = null
     private var search: Job? = null
     /** A saved chat on its way to the screen. Anything that changes the open chat first drops it. */
     private var opening: Job? = null
+    /** Requests for a title that are under way, by chat. */
+    private val naming = mutableMapOf<String, Job>()
 
     var config by mutableStateOf(load()); private set
     var chat by mutableStateOf(AiChat()); private set
@@ -90,14 +94,15 @@ internal class Ai private constructor(private val app: Application) {
             saved.repair()
             val recent = saved.recent() ?: return@store null
             val age = System.currentTimeMillis() - recent.updated
-            // Come back to a chat that was cut off, not to one from another day.
-            recent to if (age in 0 until RESUME_MILLIS) saved.messages(recent.id) to saved.settings(recent.id) else null
+            // Come back to a chat that was cut off, not to one from another day, unless the user wants that.
+            recent to if (age in 0 until RESUME_MILLIS || !rules.startsNew(recent.updated)) saved.messages(recent.id) to saved.settings(recent.id) else null
         }.let { found ->
             scope.launch { if (found.await() != null) hasChats = true }
             opening = scope.launch {
                 val (recent, content) = found.await() ?: return@launch
                 // A chosen preset or web search means a new chat was being started. Its draft must not land in the last one.
                 if (content != null && preset == null && searchChoice == null) show(recent, content.first, content.second)
+                prune()
             }
         }
     }
@@ -142,15 +147,16 @@ internal class Ai private constructor(private val app: Application) {
             edit.commit().also { if (it) offerIntents(true) }
         }
         if (!stored) throw AiFailure(R.string.ai_couldnt_save_check_available_storage_and_try)
-        if (config?.endpoint != endpoint) stop()
+        if (config?.endpoint != endpoint) { stop(); stopNaming() }
         config = load()
         mcp.syncAiActive(config != null)
     }
 
     /** Forgets the provider and its key. Saved chats stay until they are deleted. */
     suspend fun remove() {
-        stop()
+        stop(); stopNaming()
         config = null
+        rules.reset()
         files.clear()
         mcp.syncAiActive(false)
         withContext(NonCancellable + Dispatchers.IO) {
@@ -179,7 +185,8 @@ internal class Ai private constructor(private val app: Application) {
         val key = if (config.hasKey) withContext(Dispatchers.IO) { keys.read(config.endpoint) } else null
         val client = AiClient(config.endpoint, key)
         val use = use(settings, config)
-        val instructions = settings?.instructions
+        // The user's own instructions come last, as in Tinycast, so they can qualify the first.
+        val instructions = listOfNotNull(AiChoices.INSTRUCTIONS.takeIf { rules.suggests }, settings?.instructions).joinToString("\n\n").ifEmpty { null }
         val search = message.searches != null
         // Each round of tools starts another request, so its searches are added to the earlier ones.
         suspend fun reply(request: AiRequest, update: suspend (String) -> Unit): AiOutcome {
@@ -318,20 +325,22 @@ internal class Ai private constructor(private val app: Application) {
     /** Another choice in AI settings or a preset doesn't reach this chat. */
     private fun keepsModel(chat: AiChat) = chat.messages.isNotEmpty() && chat.settings != null && chat.settings.address == config?.endpoint?.base
 
-    fun send() {
-        val text = draft.trim()
-        if (text.isEmpty() || chat.replying || attaching) return
+    fun send() { if (!attaching) send(draft.trim(), files.toList()) { draft = ""; files.clear() } }
+    /** Sends one of the short answers under the last reply, and nothing else. What is being written or attached stays. */
+    fun choose(answer: String) = send(answer, emptyList()) {}
+    private fun send(text: String, files: List<AiFile>, sent: () -> Unit) {
+        if (text.isEmpty() || chat.replying) return
         problem = when {
             text.length > MAX_MESSAGE -> KeptText(R.string.ai_this_message_is_too_long_use_up_to, "%,d".format(Languages.locale, MAX_MESSAGE))
             chat.messages.size + 2 > MAX_MESSAGES -> KeptText(R.string.ai_this_chat_is_full_start_a_new_chat)
             else -> fileProblem(files)
         }
         if (problem != null) return
-        if (chat.messages.isEmpty()) chat = AiChat(chat.id, text.split(Regex("\\s+")).joinToString(" ").let { if (it.length > 60) it.take(59).trimEnd() + "…" else it }, settings = settings(), search = searching && config?.let(AiSearch::offered) == true).also { keepStart(null) }
+        if (chat.messages.isEmpty()) chat = AiChat(chat.id, AiTitle.cut(text), settings = settings(), search = searching && config?.let(AiSearch::offered) == true).also { keepStart(null) }
         // Only the newest message can be tried again, so older files can go.
         chat.messages.forEach { it.files = emptyList() }
-        chat.messages += AiMessage(true, text, files = files.toList())
-        draft = ""; files.clear()
+        chat.messages += AiMessage(true, text, files = files)
+        sent()
         answer(1)
     }
 
@@ -377,7 +386,40 @@ internal class Ai private constructor(private val app: Application) {
             }
             message.searches = message.searches?.map(AiSearchUse::ended)
             save(current, position)
+            if (message.state == AiMessageState.COMPLETE) name(current)
         }
+    }
+
+    /** Asks once, after a chat's first finished reply, for a short title. If that fails, the first message stays the title. */
+    private fun name(chat: AiChat) {
+        val answer = chat.messages.singleOrNull { !it.user && it.state == AiMessageState.COMPLETE } ?: return
+        val question = chat.messages.last { it.user }
+        val config = config ?: return
+        if (chat.id in naming) return
+        naming[chat.id] = scope.launch {
+            try {
+                if (store { saved.unnamed(chat.id) }.await() != true) return@launch
+                var text = ""
+                val turn = AiTurn(true, AiTitle.ask(question.text, answer.text))
+                val outcome = withTimeoutOrNull(TITLE_MILLIS) { ask(listOf(turn), AiTitle.INSTRUCTIONS, AiModelChoice(config.provider.id, use(chat.settings, config))) { text = it } }
+                val title = if (outcome?.complete == true) AiTitle.clean(text) ?: return@launch else return@launch
+                if (store { saved.name(chat.id, title) }.await() == true) retitle(chat.id, title)
+            } catch (_: Exception) {
+                ensureActive() // The chat works without a title, so nothing is said about this.
+            } finally { naming.remove(chat.id, coroutineContext.job) }
+        }
+    }
+    private fun stopNaming() { naming.values.toList().forEach(Job::cancel); naming.clear() }
+    private fun retitle(id: String, title: String) {
+        if (chat.id == id) chat.title = title
+        chats = chats?.map { if (it.id == id) it.copy(title = title) else it }
+    }
+    /** An empty name goes back to the automatic title. */
+    fun rename(id: String, name: String) {
+        naming.remove(id)?.cancel()
+        val title = AiTitle.cut(AiChoices.visible(name)).ifEmpty { null }
+        val shown = store { saved.rename(id, title) }
+        scope.launch { shown.await()?.let { retitle(id, it) } }
     }
 
     /** What this message has that a model or account may not take. A chat that has [started] keeps its model. */
@@ -405,7 +447,38 @@ internal class Ai private constructor(private val app: Application) {
         save(chat, chat.messages.lastIndex)
     }
 
-    fun newChat() { opening?.cancel(); stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); keepStart(null); problem = null }
+    fun newChat() { opening?.cancel(); startOver() }
+    private fun startOver() { stop(); mcp.clearChatGrants(chat.id); chat = AiChat(); keepStart(null); problem = null }
+
+    /**
+     * The user ran AI chat: goes back to the last chat or starts a new one, as the settings say. A reply that is still
+     * arriving and anything unsent stay as they are.
+     */
+    fun arrive() {
+        val before = opening
+        opening = scope.launch {
+            // Whatever drops this one must drop a chat that was already on its way, too.
+            try { before?.join() } finally { before?.cancel() }
+            if (config == null) return@launch
+            fun unsent() = draft.isNotBlank() || files.isNotEmpty() || attaching
+            if (chat.replying || unsent()) Unit
+            else if (chat.messages.isNotEmpty()) { if (rules.startsNew(chat.updated)) startOver() }
+            else if (preset == null && searchChoice == null) {
+                val found = store { saved.recent()?.takeIf { !rules.startsNew(it.updated) }?.let { Triple(it, saved.messages(it.id), saved.settings(it.id)) } }.await()
+                if (found != null && found.second.isNotEmpty() && !unsent()) show(found.first, found.second, found.third)
+            }
+            prune()
+        }
+    }
+
+    /** Deletes chats that are older than the user keeps them. Never a pinned one or the open one. */
+    fun prune(cutoff: Long? = rules.keep.cutoff(System.currentTimeMillis())) {
+        if (cutoff == null || config == null) return
+        val open = chat.id
+        store { saved.prune(cutoff, open) }
+    }
+    /** How many chats [prune] would delete now. Null when they can't be counted. */
+    suspend fun expired(cutoff: Long): Int? { opening?.join(); val open = chat.id; return store { saved.expired(cutoff, open) }.await() }
 
     fun open(id: String) {
         opening?.cancel()
@@ -418,7 +491,7 @@ internal class Ai private constructor(private val app: Application) {
         }
     }
     private fun show(summary: AiSavedChat, messages: List<AiSavedMessage>, settings: AiChatSettings?) {
-        chat = AiChat(summary.id, summary.title, messages.map { AiMessage(it.user, it.text, it.state, it.note, fileNames = it.files, tools = it.tools, searches = it.searches) }, settings, summary.search)
+        chat = AiChat(summary.id, summary.title, messages.map { AiMessage(it.user, it.text, it.state, it.note, fileNames = it.files, tools = it.tools, searches = it.searches) }, settings, summary.search, summary.updated)
         keepStart(null)
         problem = null
     }
@@ -435,6 +508,7 @@ internal class Ai private constructor(private val app: Application) {
 
     fun delete(id: String, query: String) {
         opening?.cancel()
+        naming.remove(id)?.cancel()
         if (id == chat.id) newChat()
         store { saved.delete(id) }
         find(query)
@@ -446,12 +520,14 @@ internal class Ai private constructor(private val app: Application) {
     /** Pinned chats stay, and an open one stays open. */
     fun deleteAll() {
         if (chats?.any { it.id == chat.id && it.pinned } != true) newChat()
+        stopNaming()
         store { saved.deleteAll() }
         find("")
     }
 
     private fun save(chat: AiChat, from: Int) {
-        val row = AiSavedChat(chat.id, chat.title.orEmpty(), System.currentTimeMillis(), search = chat.search)
+        chat.updated = System.currentTimeMillis()
+        val row = AiSavedChat(chat.id, chat.title.orEmpty(), chat.updated, search = chat.search)
         val messages = chat.messages.map(AiMessage::saved)
         hasChats = true
         keepDraft()
@@ -481,6 +557,7 @@ internal class Ai private constructor(private val app: Application) {
         private const val MAX_OUTPUT = 4_000_000
         private const val ATTACH_MILLIS = 30_000L
         private const val RESUME_MILLIS = 10 * 60_000L
+        private const val TITLE_MILLIS = 60_000L
         private const val CHECKPOINT_NANOS = 2_000_000_000L
         private const val SEARCH_DELAY_MILLIS = 150L
         private var instance: Ai? = null
