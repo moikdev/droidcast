@@ -28,7 +28,7 @@ The ID stays the same when you rename an item. Saved clips and files have no lin
 - `fallbackText=…` fills the command's only text field.
 - `arguments={"Name":"value"}` fills fields by name. Use one or the other, percent-encoded. `+` stays a plus sign.
 
-Text can go to the search field, Calculator, emoji search, Search files, Search snippets, the new note, quicklink and snippet editors, quicklinks with `{query}`, snippet fields and extension arguments. Extension password fields never accept it. Text is only filled in: saving, copying, opening or running is still your tap.
+Text can go to the search field, Calculator, emoji search, Search files, Search snippets, the new note, quicklink and snippet editors, quicklinks with `{query}`, snippet fields and extension arguments. Extension password fields never accept it. If you left a new note unsaved, the text is added below it, so neither is lost. Text is only filled in: saving, copying, opening or running is still your tap.
 
 A link may be 32,768 characters long, with 8,192 characters per value and 64 named values. A link with broken encoding, control characters, or an unknown or repeated parameter is refused whole. So is one for a command that is missing, or that can't take the text. A short message says so, and nothing runs.
 
@@ -58,7 +58,7 @@ Another app can also register `droidcast://`, and Android may then ask which app
 
 ## Verified on Android
 
-Real captures from `Tinycast_Tablet_API_36_B` (API 36), debug build of `1dacd186`. Phone captures use the same emulator at 1080×2340 and 420 dpi. The Android 8 capture is from `Tinycast_Phone_API_26`, on the same build. The quicklink was made in the editor, and links were sent with `am start`, not from a browser page. PNG colors are reduced to 256 to save space.
+Real captures from `Tinycast_Tablet_API_36_B` (API 36), debug build of `1dacd186`. Phone captures use the same emulator at 1080×2340 and 420 dpi. The Android 8 capture is from `Tinycast_Phone_API_26`, on the same build. The quicklink was made in the editor, and links were sent with `am start`, not from a browser page. The question, the text and the two filled-in captures were made again on `Tinycast_Tablet_API_36_C` with build `62210df8`. PNG colors are reduced to 256 to save space.
 
 | Actions before (`78f1a88e`) | Actions now |
 | --- | --- |
@@ -67,6 +67,10 @@ Real captures from `Tinycast_Tablet_API_36_B` (API 36), debug build of `1dacd186
 | A link asks | A link with text | After Continue |
 | --- | --- | --- |
 | ![Question with Always allow](screenshots/command-links/tablet-ask.png) | ![Question showing hidden characters](screenshots/command-links/tablet-ask-text.png) | ![Text filled in, not opened](screenshots/command-links/tablet-filled.png) |
+
+| A quicklink with a placeholder always asks | A linked note is a new, unsaved note |
+| --- | --- |
+| ![Question without Always allow](screenshots/command-links/tablet-ask-placeholder.png) | ![A new note with the link's text](screenshots/command-links/tablet-note.png) |
 
 A custom command shows what it does and always asks. This one was captured later, on `Tinycast_Tablet_API_36`, with the app code of `e231f361`. A test made the command and sent the link.
 
