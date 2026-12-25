@@ -110,6 +110,8 @@
     <string name="custom_delete_a_custom_command_first_droidcast">先にカスタムコマンドを1つ削除してください。Droidcastに保存できるのは%1$s個までです。</string>
     <string name="custom_this_command_changed_close_this_and_review">このコマンドは変更されました。閉じてからもう一度確認してください。</string>
     <string name="custom_wait_for_the_backup_to_finish">バックアップが終わるまでお待ちください</string>
+    <string name="custom_only_the_first_of_characters_are_shown">%2$s文字のうち最初の%1$s文字だけを表示しています。</string>
+    <string name="custom_show_all_of_it">すべて表示</string>
     <string name="custom_use_a_name_of_up_to_512_characters">512文字以内の名前を使ってください</string>
     <string name="custom_too_many_custom_commands">カスタムコマンドが多すぎます</string>
     <string name="custom_invalid_custom_command_2">カスタムコマンドが無効です</string>

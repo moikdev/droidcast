@@ -110,6 +110,8 @@
     <string name="custom_delete_a_custom_command_first_droidcast">먼저 사용자 지정 명령을 하나 삭제하세요. Droidcast는 최대 %1$s개까지 보관합니다.</string>
     <string name="custom_this_command_changed_close_this_and_review">이 명령이 변경되었습니다. 닫은 다음 다시 확인하세요.</string>
     <string name="custom_wait_for_the_backup_to_finish">백업이 끝날 때까지 기다리세요</string>
+    <string name="custom_only_the_first_of_characters_are_shown">전체 %2$s자 중 처음 %1$s자만 표시됩니다.</string>
+    <string name="custom_show_all_of_it">모두 표시</string>
     <string name="custom_use_a_name_of_up_to_512_characters">512자 이하의 이름을 사용하세요</string>
     <string name="custom_too_many_custom_commands">사용자 지정 명령이 너무 많습니다</string>
     <string name="custom_invalid_custom_command_2">유효하지 않은 사용자 지정 명령입니다</string>
