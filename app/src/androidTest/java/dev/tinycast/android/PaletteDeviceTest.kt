@@ -55,7 +55,8 @@ class PaletteDeviceTest {
         check("editor-body", scroll = true); check("editor-alias", scroll = true)
         // Notes are prose and keep it.
         open("new-note", "Create a note")
-        check("editor-title", scroll = true, autoCorrect = true); check("editor-body", scroll = true, autoCorrect = true)
+        assertFocusedAutoCorrect("the text of a note", true)
+        check("editor-title", autoCorrect = true)
         // What goes into a link is a search or a name. What goes into a snippet is prose.
         for (link in listOf(true, false)) {
             compose.activityRule.scenario.onActivity {
@@ -96,13 +97,13 @@ class PaletteDeviceTest {
     @Test fun keyboardCreatesAndSavesNote() {
         key(KeyEvent.KEYCODE_N, true)
         compose.onNodeWithTag("editor-title").performTextReplacement("Device test note")
-        compose.onNodeWithTag("editor-body").performTextReplacement("Written on the Android tablet.")
+        compose.runOnUiThread { compose.activity.noteField().setText("Written on the Android tablet.") }
         key(KeyEvent.KEYCODE_S, true)
         compose.onNodeWithTag("editor-title").assertDoesNotExist()
         search("#Device test note")
         compose.onAllNodesWithText("Device test note", useUnmergedTree = true)[0].assertIsDisplayed()
-        compose.onNodeWithTag("result-${compose.activity.store.notes.first { it.title == "Device test note" }.id}").performClick()
-        compose.onNodeWithTag("editor-body").assertTextContains("Written on the Android tablet.")
+        compose.onNodeWithTag("result-${compose.activity.store.notes.first { it.title == "Device test note" }.id}").performClick(); compose.waitForIdle()
+        compose.runOnUiThread { assertEquals("Written on the Android tablet.", compose.activity.noteText()) }
         key(KeyEvent.KEYCODE_ESCAPE)
     }
     @Test fun quicklinkCreationAndArgumentEncoding() {

@@ -88,7 +88,8 @@ internal fun notesFace(scope: WidgetScope): WidgetFace {
     val count = if (notes.size == 1) "1 note" else "${notes.size} notes"
     if (scope.store.widgets.titlesHidden) return WidgetFace("$count, titles hidden", listOf(all, add)) { WidgetStatus("note", "Notes", "$count. Titles are hidden.") }
     return listFace(scope, notes.take(12).map { note ->
-        SourceRow(note.title, "", null, WidgetAction("Open ${note.title}", "note") { scope.run(Command(note.id, note.title, "", Kind.NOTE)) })
+        val name = NoteTitles.display(note)
+        SourceRow(name, "", null, WidgetAction("Open $name", "note") { scope.run(Command(note.id, name, "", Kind.NOTE)) })
     }, "notes", listOf(all, add))
 }
 

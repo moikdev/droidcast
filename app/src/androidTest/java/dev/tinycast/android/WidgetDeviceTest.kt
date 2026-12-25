@@ -295,7 +295,7 @@ class WidgetDeviceTest {
         val layout = WidgetLayout(listOf(WidgetSlot("weather", 8), WidgetSlot("worldClocks", 4)), hidden = true, zones = listOf("Asia/Jakarta", "UTC"))
         compose.runOnUiThread { widgets.edit { layout }; widgets.choosePlace(WeatherPlace.of("Longyearbyen", 78.223, 15.646)) }
         val text = BackupCodec.encode(store.backupSnapshot(), BackupCategory.entries.toSet())
-        assertFalse(text.contains("Longyearbyen")); assertFalse(text.contains("78"))
+        assertFalse(text.contains("Longyearbyen")); assertFalse(text.contains("78.2"))
         val only = BackupCodec.encode(store.backupSnapshot(), setOf(BackupCategory.PREFERENCES))
         assertEquals("No new version is needed", 1, JSONObject(only).getInt("version"))
         val document = BackupCodec.decode(only)

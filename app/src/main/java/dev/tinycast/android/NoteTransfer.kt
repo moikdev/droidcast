@@ -63,7 +63,7 @@ internal object NoteFiles {
         if (size > MAX_FILE_BYTES) throw Rejected(tooLong)
         val body = decode(bytes, size).replace("\r\n", "\n").replace('\r', '\n')
         if (body.length > NoteRules.MAX_BODY) throw Rejected(tooLong)
-        return Entry(name.substringBeforeLast('.').trim().take(NoteRules.MAX_TITLE).ifEmpty { "Untitled" }, body)
+        return Entry(NoteMarkdown.start(name.substringBeforeLast('.').trim(), NoteRules.MAX_TITLE).ifEmpty { "Untitled" }, body)
     }
     /** UTF-8, or UTF-16 with a byte order mark. Guessing any other encoding could silently corrupt the text. */
     private fun decode(bytes: ByteArray, size: Int): String {
@@ -85,7 +85,7 @@ internal object NoteFiles {
     /** Files that are already here are left out. A different note with the same name keeps its name and the new one gets a number. */
     fun plan(notes: List<SavedItem>, entries: List<Pair<String, Entry>>, problems: List<Problem>): Plan {
         val rejected = problems.toMutableList()
-        val known = notes.mapTo(HashSet()) { Entry(it.title, it.body) }
+        val known = notes.mapTo(HashSet()) { Entry(NoteTitles.display(it), it.body) }
         val names = notes.mapTo(HashSet()) { it.title.lowercase() }
         val added = ArrayList<SavedItem>()
         var duplicates = 0
@@ -98,13 +98,13 @@ internal object NoteFiles {
     }
     private fun claim(name: String, taken: MutableSet<String>): String {
         var candidate = name; var number = 2
-        while (!taken.add(candidate.lowercase())) candidate = "${name.take(NoteRules.MAX_TITLE - 6)} ${number++}"
+        while (!taken.add(candidate.lowercase())) candidate = "${NoteMarkdown.start(name, NoteRules.MAX_TITLE - 6)} ${number++}"
         return candidate
     }
 
     /** A name every common file system accepts. */
     fun fileName(title: String): String {
-        val safe = title.replace(Regex("""[\\/:*?"<>|\p{Cntrl}\p{Cs}]"""), "-").trim(' ', '.').replace(device, "$1_")
+        val safe = title.replace(Regex("""[\\/:*?"<>|\p{Cntrl}\p{Cs}]"""), "-").trim(' ', '.')
         var end = 0; var bytes = 0
         while (end < safe.length) {
             val point = safe.codePointAt(end)
@@ -112,7 +112,8 @@ internal object NoteFiles {
             if (bytes > MAX_NAME_BYTES || end + Character.charCount(point) > MAX_NAME) break
             end += Character.charCount(point)
         }
-        return safe.take(end).trim(' ', '.').ifEmpty { "Untitled" }
+        // Cutting can leave one of the names that Windows keeps.
+        return safe.take(end).trim(' ', '.').replace(device, "$1_").ifEmpty { "Untitled" }
     }
     fun zip(notes: List<SavedItem>, output: OutputStream) {
         val names = HashSet<String>()
@@ -176,13 +177,12 @@ internal class NoteTransfer(private val store: PaletteStore) {
     }.joinToString(" · ")
 
     fun exportNote(id: String?, uri: Uri?) {
-        val note = if (id == NoteDrafts.NEW) store.noteDrafts.open(null).let { SavedItem("", it.title, it.body) }
-            else store.notes.firstOrNull { it.id == id }?.let(store.noteDrafts::latest)
+        val note = id?.let(store.noteDrafts::latest)
         if (note == null) store.message = "This note was removed"
         else write(uri, "Note exported") { it.write(note.body.toByteArray(Charsets.UTF_8)) }
     }
     fun exportAll(uri: Uri?) {
-        val notes = store.notes.map(store.noteDrafts::latest)
+        val notes = store.notes.mapNotNull { store.noteDrafts.latest(it.id) }
         write(uri, if (notes.size == 1) "1 note exported" else "${notes.size} notes exported") { NoteFiles.zip(notes, it) }
     }
     private fun write(uri: Uri?, done: String, content: (OutputStream) -> Unit) {
@@ -217,14 +217,13 @@ internal class NoteDocuments(private val activity: ComponentActivity, private va
         val store = store()
         when (command.id) {
             // Many providers report Markdown as a generic file, so the name decides what is accepted.
+            "search-notes" -> store.filter("Notes")
             "import-notes" -> pick { importFiles.launch(arrayOf("text/*", "application/octet-stream")) }
             "export-notes" -> if (store.notes.isEmpty()) store.message = "There are no notes to export."
                 else pick { exportAll.launch("Droidcast notes ${LocalDate.now()}.zip") }
             "note-export" -> {
                 exporting = command.payload
-                val title = if (command.payload == NoteDrafts.NEW) store.noteDrafts.open(null).title
-                    else store.notes.firstOrNull { it.id == command.payload }?.let(store.noteDrafts::latest)?.title.orEmpty()
-                pick { exportNote.launch(NoteFiles.fileName(title) + ".md") }
+                pick { exportNote.launch(NoteFiles.fileName(store.noteDrafts.latest(command.payload)?.title.orEmpty()) + ".md") }
                 return true
             }
             "note-window" -> {

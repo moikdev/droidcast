@@ -15,6 +15,11 @@ import org.junit.Assert.assertEquals
 /** What the keyboard is told about this field. Every Compose field shares one view, so focus is checked first. */
 internal fun SemanticsNodeInteraction.assertAutoCorrect(name: String, expected: Boolean) {
     performClick(); assertIsFocused()
+    assertFocusedAutoCorrect(name, expected)
+}
+
+/** The same check for whatever has the focus, such as a platform field inside a Compose screen. */
+internal fun assertFocusedAutoCorrect(name: String, expected: Boolean) {
     val info = EditorInfo()
     InstrumentationRegistry.getInstrumentation().runOnMainSync {
         val activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single()

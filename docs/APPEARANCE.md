@@ -23,7 +23,7 @@ Every color comes from `PaletteTheme`, which reads one light or dark set. Dark k
 
 Dark is not measured that way, because it keeps its old values, and two of them are below AA: tertiary text is 3.1:1 to 3.8:1, and field, button and chip outlines are under 2:1.
 
-When you add a screen, read `PaletteTheme` where you draw. A top-level `val ink = PaletteTheme.ink` keeps the mode it was created in; write `val ink get() = PaletteTheme.ink`. An Android view, such as the field for long notes, needs its colors set again in the `update` block of `AndroidView`. Use `PaletteTheme.materialColors()` for `MaterialTheme`, and `PaletteTheme.destructive` for delete buttons.
+When you add a screen, read `PaletteTheme` where you draw. A top-level `val ink = PaletteTheme.ink` keeps the mode it was created in; write `val ink get() = PaletteTheme.ink`. An Android view, such as the field for notes, needs its colors set again in the `update` block of `AndroidView`. Use `PaletteTheme.materialColors()` for `MaterialTheme`, and `PaletteTheme.destructive` for delete buttons.
 
 ## TalkBack
 

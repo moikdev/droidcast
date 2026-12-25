@@ -2,14 +2,55 @@
 
 Plain Markdown text with a native preview, file import and export, and a window of its own. Tracked in [#10](https://github.com/moikdev/droidcast/issues/10).
 
-- **Create a note**, or choose a note, to write. **Preview** (Ctrl+E) switches between the source and the rendered note. **Save note** is Ctrl+S or Ctrl+Enter.
-- Back and Escape leave without saving and keep the draft. With the keyboard open, the first Back only hides the keyboard. **Discard** drops it. A draft also survives rotation, leaving the app and Android stopping it, and it belongs to one note only. All new notes share one unsaved draft.
-- **Open the note window**, also in a note's Actions, starts a separate resizable task. Keep it in Recents, put it in split screen, or float it where the device offers freeform windows. It switches between notes and shares drafts with the palette. It needs no overlay permission, so it does not stay above other apps on a device without freeform windows.
-- **Import notes** reads one or more files from Android's file picker. **Export note** writes one `.md` file, and **Export all notes** writes a ZIP with one `.md` file per note. Long names are cut to what file systems accept, and names that Windows reserves, such as `CON`, get an underscore. Exports use the text as last typed, including unsaved changes.
+- **Create a note**, or choose a note, to write. Markdown is styled as you type, and the text itself stays plain Markdown.
+- Notes save themselves. There is no Save or Discard. Back and Escape save and leave. With the keyboard open, the first Back only hides the keyboard. So do Ctrl+S and Ctrl+Enter in the palette. In the note window these two only save.
+- **Undo** and **Redo** are the way back from a change. An empty new note is not saved.
+- **Preview** (Ctrl+Shift+E) switches between writing and the rendered note.
+- A note without a title is listed by its first line. **Search notes** in the palette shows only notes.
+- **Open the note window**, also in a note's Actions, starts a separate resizable task. Keep it in Recents, put it in split screen, or float it where the device offers freeform windows. It switches between notes, and always shows the same text as the palette. It needs no overlay permission, so it does not stay above other apps on a device without freeform windows.
+- **Import notes** reads one or more files from Android's file picker. **Export note** writes one `.md` file, and **Export all notes** writes a ZIP with one `.md` file per note. Long names are cut to what file systems accept, and names that Windows reserves, such as `CON`, get an underscore. Exports use the text as last typed.
+
+## Writing
+
+Headings, bold, italic, strikethrough, inline code, links, lists, tasks, quotes, code blocks and tables are styled in place. The Markdown markers stay visible in a dimmer color. **Format while typing** in the note options turns this off, together with the keys below.
+
+| Key | Effect |
+| --- | --- |
+| Enter | Continues a list, task or quote. On an empty item it ends the list, or moves a nested item out |
+| Tab, Shift+Tab | Moves a list item in or out. Numbered lists are numbered again |
+| Backspace after a marker | Moves the item out, or removes the marker |
+| `[]` and Space | Starts a task |
+| Paste a web address over a selection | Makes the selection a link |
+| Tap or click on `[ ]` | Ticks the task |
+
+| Action | Shortcut |
+| --- | --- |
+| Bold, italic, inline code, link | Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+K |
+| Strikethrough, quote | Ctrl+Shift+X, Ctrl+Shift+B |
+| Numbered, bullet, task list | Ctrl+Shift+7, 8, 9 |
+| Heading 1, 2, 3, or text | Ctrl+Alt+1, 2, 3, 0 |
+| Code block | Ctrl+Alt+C |
+| Undo, redo | Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y |
+| Show or hide the formatting bar | Ctrl+Alt+T |
+| In the note window: new note, switch note, close | Ctrl+N, Ctrl+P, Ctrl+W |
+
+The formatting bar has the same actions for touch, and buttons to move a list item in or out. A button is lit when the cursor is in that kind of text, and pressing it again removes the formatting. When the bar is hidden, its place shows the number of words and characters. These keys work only in a note. With global shortcuts turned on, a shortcut you set for a command comes first.
+
+A keyboard that is composing a word, as Chinese, Japanese and Korean keyboards do, gets Enter, Tab, Space and Backspace first.
+
+## Saving
+
+A note is saved 300 ms after the last change, as in Tinycast, and at once when you leave it, hide its window or make a backup.
+
+- Every change is also written to a separate copy right away. The copy is removed only after the saved note has reached the disk. If Android stops the app, the next start saves what the copy holds.
+- If the note was changed by something else in the meantime, the copy becomes a new note with "(recovered)" in its title. It does not replace the newer text.
+- If a note cannot be saved, for example because it is too long or storage is full, the reason is shown under the text. The text is kept, and saving is tried again.
+- The palette and the note window edit the same text, so neither overwrites the other.
+- Undo history is kept in memory until the app stops. It also survives rotation. There is no older version to return to after that, and a deleted note cannot be restored. Tinycast moves deleted notes to the Trash.
 
 ## Preview
 
-Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, task checkboxes, quotes, code blocks, tables, rules and links. Ticking a checkbox changes only that `[ ]` in the source, and is saved with the note. The brackets need a space after them, as on GitHub. A single line break stays a line break.
+Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, task checkboxes, quotes, code blocks, tables, rules and links. Ticking a checkbox changes only that `[ ]` in the source, and is saved like any other change. The brackets need a space after them, as on GitHub. A single line break stays a line break.
 
 - HTML is shown as text and never runs.
 - A table cell shows its first 4,000 characters, and its first 40 links can be tapped. The rest stays in the note.
@@ -28,36 +69,47 @@ Headings, bold, italic, strikethrough, inline code, bullet and numbered lists, t
 | One import | About 4 million characters |
 | Encoding | UTF-8, or UTF-16 with a byte order mark. Anything else is refused rather than guessed |
 
-Notes over 16,384 characters are edited in Android's own text field, because Compose lays out the whole text again at every key. At the largest size a key took 85 ms of main-thread work instead of 315 ms before (debug build on an emulator). The label above the text is missing there.
+Typing in a note of the largest size took 18 to 52 ms of main-thread work for each key in the middle of the text, and 5 to 20 ms at its end. A note of 1,000 characters took 7 to 17 ms. Notes over 16,384 characters took 85 ms before. These are debug builds on a shared, busy tablet emulator, so they show the size of the difference and not the speed of a real device. Only the lines on and near the screen are styled.
+
+A line over 4,096 characters is not styled, because Android measures the whole line again for each style.
 
 A file that matches an existing note's name and text is skipped. A different note with the same name gets a number. Files that cannot be imported are listed with the reason, and the others are still added. That includes a file whose storage provider sends nothing for a minute. A note saved before these limits can be shortened but not extended past them.
 
-Drafts stay on the device and are not part of a [backup](BACKUP.md). Saved notes are, and the backup format is unchanged.
+Notes are part of a [backup](BACKUP.md), and its format is unchanged. Text that could not be saved, the undo history and the two note settings are not.
 
 ## Not implemented
 
 Compared with Tinycast's notes on macOS:
 
-- Formatting while you type, a formatting bar, and continuing a list on Return. The source and the preview are separate views.
-- Saving by itself. A draft is kept at every change, but the note changes when you save it.
-- Word and character counts, and a title taken from the first line.
-- A folder of note files kept in step with the app, and importing a ZIP.
-- A window that always stays on top.
+- A folder of note files kept in step with the app, and importing a ZIP. Tinycast keeps every note as a file. Here notes are stored in the app.
+- Hiding the Markdown markers outside the cursor's line, and drawing checkboxes, tables and code blocks while writing. Preview shows those.
+- Opening a link from the text being written. Preview opens it.
+- Finding text inside a note, and searching note text in the Switch note list. The palette does search note text.
+- Restoring a deleted note.
+- A window that always stays on top. That needs the permission to display over other apps.
 
 ## Verified on Android
 
-Real captures from an API 36 tablet emulator, taken with the debug build just before `708c3b9`. Later changes close the keyboard when a long note switches to its preview, and limit very long lines, tables and lists of links. These are not in the captures. Phone captures use the same emulator at 1080×2340 and 420 dpi. The note was imported through the system file picker, not seeded.
+Real captures of the debug build at `ba88e462`. The tablet is an API 36 emulator, the phone is the same emulator at 1080×2340 and 420 dpi, and Android 8 is an API 26 phone emulator, captured with the earlier build `b11fa857`. "Weekend trip" was imported through the system file picker and "Shopping" was typed, not seeded.
 
-| Write | Preview, with Tent just ticked | Imported, one file refused |
+| Tablet | A list typed with Enter and Tab | The same note after a forced stop |
 | --- | --- | --- |
-| ![Editing the Markdown source](screenshots/notes/tablet-edit.png) | ![Rendered note](screenshots/notes/tablet-preview-ticked.png) | ![Import report](screenshots/notes/tablet-import-report.png) |
+| ![Styled note](screenshots/notes-editing/tablet-note.png) | ![Typed list](screenshots/notes-editing/tablet-typed.png) | ![Recovered note](screenshots/notes-editing/tablet-after-kill.png) |
 
-| Draft after Android stopped the app | Note window in split screen | Switching notes there |
+| Phone, Enter and a word on the on-screen keyboard | Heading menu | Bar hidden | Phone, 200% font | Bar hidden, 200% font | Android 8 |
+| --- | --- | --- | --- | --- | --- |
+| ![List continued on a phone](screenshots/notes-editing/phone-composing.png) | ![Heading menu](screenshots/notes-editing/phone-heading.png) | ![Word count](screenshots/notes-editing/phone-collapsed.png) | ![Large text](screenshots/notes-editing/phone-200-note.png) | ![Word count in large text](screenshots/notes-editing/phone-200-count.png) | ![Android 8](screenshots/notes-editing/api26.png) |
+
+| Note window | Note options |
+| --- | --- |
+| ![Note window](screenshots/notes-editing/tablet-window.png) | ![Note options](screenshots/notes-editing/tablet-menu.png) |
+
+Composing Chinese, Japanese and Korean was tested by sending the same calls a keyboard makes. English was also typed on the real Gboard, on API 36 and API 26. No real Chinese, Japanese or Korean keyboard was used.
+
+The preview, import and split screen are unchanged and were captured with the version before this one:
+
+| Preview | Import report | Quote, table, code, HTML and image |
 | --- | --- | --- |
-| ![Restored draft](screenshots/notes/tablet-draft-after-kill.png) | ![Split screen](screenshots/notes/tablet-window-split.png) | ![Switch note menu](screenshots/notes/tablet-window-switch.png) |
-
-| Phone | Quote, table, code, HTML and image | Note window on a phone | Phone, 200% font |
-| --- | --- | --- | --- |
-| ![Phone preview](screenshots/notes/phone-preview.png) | ![Other blocks](screenshots/notes/phone-preview-blocks.png) | ![Phone window](screenshots/notes/phone-window.png) | ![Preview at 200%](screenshots/notes/phone-200-preview.png) |
+| ![Rendered note](screenshots/notes/tablet-preview-ticked.png) | ![Import report](screenshots/notes/tablet-import-report.png) | ![Other blocks](screenshots/notes/phone-preview-blocks.png) |
 
 Freeform windows were not checked, because the emulator did not offer them.

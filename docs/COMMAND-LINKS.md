@@ -28,7 +28,7 @@ The ID stays the same when you rename an item. Saved clips and files have no lin
 - `fallbackText=…` fills the command's only text field.
 - `arguments={"Name":"value"}` fills fields by name. Use one or the other, percent-encoded. `+` stays a plus sign.
 
-Text can go to the search field, Calculator, emoji search, Search files, Search snippets, the new note, quicklink and snippet editors, quicklinks with `{query}`, snippet fields and extension arguments. Extension password fields never accept it. If you left a new note unsaved, the text is added below it, so neither is lost. Text is only filled in: saving, copying, opening or running is still your tap.
+Text can go to the search field, Calculator, emoji search, Search files, Search snippets, the new note, quicklink and snippet editors, quicklinks with `{query}`, snippet fields and extension arguments. Extension password fields never accept it. Text is only filled in: saving, copying, opening or running is still your tap. The one exception is a new note, which saves itself as every note does. The question says so.
 
 A link may be 32,768 characters long, with 8,192 characters per value and 64 named values. A link with broken encoding, control characters, or an unknown or repeated parameter is refused whole. So is one for a command that is missing, or that can't take the text. A short message says so, and nothing runs.
 
@@ -40,7 +40,7 @@ Any app or web page can open a link, so Droidcast asks before it runs a command 
 - It ends when the command changes: a snippet's text, a quicklink's address, or an extension's version or definition. It does not notice a change in another snippet that the allowed one refers to.
 - It never covers a link with text. Droidcast also always asks for quicklinks that open another app's address, and for quicklinks with a placeholder such as `{query}` or `{clipboard}`, because a page could otherwise send your clipboard to that address without a question.
 - An always-allowed command does what a tap on its row does. An allowed snippet replaces your clipboard. It is only copied, also with [Paste into apps](PASTE-INTO-APP.md) on, because the app behind Droidcast may be the one that opened the link. An allowed extension command can do whatever that extension does when you run it.
-- A second link never replaces the question on screen. An open form for a note, quicklink, clip or snippet stays underneath, and closes only if you continue. An extension's screen, including its forms, and shared text you are reviewing close as soon as a link arrives, as they do when you open Droidcast again.
+- A second link never replaces the question on screen. An open form for a quicklink, clip or snippet stays underneath, and closes only if you continue. An open note does too, but loses nothing because it saves itself. An extension's screen, including its forms, and shared text you are reviewing close as soon as a link arrives, as they do when you open Droidcast again.
 - The buttons wait a moment before they work, and ignore taps while another app draws over them.
 - The list stays on this device. It is not part of a backup.
 
@@ -68,7 +68,7 @@ Real captures from `Tinycast_Tablet_API_36_B` (API 36), debug build of `1dacd186
 | --- | --- | --- |
 | ![Question with Always allow](screenshots/command-links/tablet-ask.png) | ![Question showing hidden characters](screenshots/command-links/tablet-ask-text.png) | ![Text filled in, not opened](screenshots/command-links/tablet-filled.png) |
 
-| A quicklink with a placeholder always asks | A linked note is a new, unsaved note |
+| A quicklink with a placeholder always asks | A linked note is a new note |
 | --- | --- |
 | ![Question without Always allow](screenshots/command-links/tablet-ask-placeholder.png) | ![A new note with the link's text](screenshots/command-links/tablet-note.png) |
 

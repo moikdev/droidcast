@@ -75,7 +75,7 @@ class InlinePaletteDeviceTest {
         compose.waitUntil(5000) { !imeVisible() }
     }
     private fun editorBounds(): Pair<androidx.compose.ui.geometry.Rect,androidx.compose.ui.geometry.Rect> {
-        val save=compose.onNodeWithTag("save-editor").fetchSemanticsNode()
+        val save=compose.onNodeWithTag("note-menu").fetchSemanticsNode()
         val frame=compose.onNodeWithTag("palette-screen").fetchSemanticsNode()
         // Native inset delivery cannot split these two geometry reads.
         return compose.runOnUiThread { save.boundsInWindow to frame.boundsInWindow }
@@ -550,19 +550,17 @@ class InlinePaletteDeviceTest {
         val editor = compose.onNodeWithTag("palette-screen").fetchSemanticsNode().boundsInWindow
         assertEquals(frame.left, editor.left, 1f); assertEquals(frame.top, editor.top, 1f); assertEquals(frame.width, editor.width, 1f)
         compose.onNodeWithTag("editor-title").performTextReplacement("Inline draft")
-        compose.onNodeWithTag("editor-body").performTextReplacement("This draft stays inside the palette.")
+        compose.runOnUiThread { compose.activity.noteField().setText("This draft stays inside the palette.") }
         captureMenuBoundary("caller-editor-save-before-display-assert", rootTag = "editor-body")
-        revealCallerNode(compose.onNodeWithTag("save-editor"), "editor-body", "palette-content-scroll", "caller-editor-save", 48)
-        compose.onNodeWithTag("save-editor").assertIsDisplayed()
+        compose.onNodeWithTag("note-menu").assertIsDisplayed()
         val (save,typingFrame)=editorBounds()
         val diagnostics=File(context.filesDir,"extension-grid-evidence").apply{mkdirs()}
         File(diagnostics,"editor-current-measurement.json").writeText(org.json.JSONObject().put("save",save.toString()).put("frame",typingFrame.toString()).toString(2))
-        assertTrue("Save stays inside the same measured palette",save.bottom<=typingFrame.bottom)
+        assertTrue("The footer stays inside the same measured palette",save.bottom<=typingFrame.bottom)
         compose.activityRule.scenario.onActivity {
             androidx.core.view.WindowCompat.getInsetsController(it.window, it.window.decorView).hide(androidx.core.view.WindowInsetsCompat.Type.ime())
         }
         compose.waitForIdle(); device.waitForIdle()
-        compose.onNodeWithTag("editor-title").performScrollTo()
         capture("inline-editor", "Inline draft")
         compose.onNodeWithTag("inline-back").performClick()
         compose.onNodeWithTag("search").assertTextContains("Create a note").assertIsFocused()
@@ -632,24 +630,21 @@ class InlinePaletteDeviceTest {
                 else "settings put secure show_ime_with_hard_keyboard $previous")
         }
     }
-    @Test fun editorSaveRemainsReachableAboveTheRealDockedKeyboard() {
+    @Test fun editorFooterStaysAboveTheRealDockedKeyboard() {
         val prior=device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
         try {
             compose.activityRule.scenario.onActivity { it.execute(Command("new-note","Create a note","")) }
             compose.onNodeWithTag("editor-title").performTextReplacement("Keyboard draft")
-            compose.onNodeWithTag("editor-body").performTextReplacement("Save stays above the real keyboard.")
+            compose.runOnUiThread { compose.activity.noteField().setText("Save stays above the real keyboard.") }
             device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")
             hideKeyboard()
             val (hiddenSave,hiddenFrame)=editorBounds()
-            compose.onNodeWithTag("editor-body").performSemanticsAction(SemanticsActions.RequestFocus)
-            compose.onNodeWithTag("editor-body").assertIsFocused()
+            compose.runOnUiThread { assertTrue(compose.activity.noteField().requestFocus()) }
             compose.activityRule.scenario.onActivity {
                 androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
             }
             compose.waitUntil(10000) { imeVisible() }
-            revealCallerNode(compose.onNodeWithTag("save-editor"), "editor-body", "palette-content-scroll", "caller-editor-ime-save", 48)
-            assertTrue("The real IME remains visible during the pointer reveal", imeVisible())
-            compose.onNodeWithTag("save-editor").assertIsDisplayed().assertIsEnabled()
+            compose.onNodeWithTag("note-menu").assertIsDisplayed().assertIsEnabled()
             val (save,frame)=editorBounds()
             val diagnostics=File(context.filesDir,"extension-grid-evidence").apply{mkdirs()}
             val splitReadWouldFail=hiddenSave.bottom>frame.bottom
@@ -661,9 +656,9 @@ class InlinePaletteDeviceTest {
             assertTrue(frame.contains(save.topLeft) && frame.contains(save.bottomRight))
             val keyboard=device.wait(Until.findObject(By.pkg("com.google.android.inputmethod.latin")),5000)
             assertNotNull("Real Gboard is present",keyboard)
-            assertTrue("Save stays above Gboard",save.bottom <= keyboard.visibleBounds.top)
+            assertTrue("The footer stays above Gboard",save.bottom <= keyboard.visibleBounds.top)
             capture("inline-editor-ime","Save stays above the real keyboard.")
-            pointer("save-editor", "palette-content-scroll")
+            key(KeyEvent.KEYCODE_S,KeyEvent.META_CTRL_ON)
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
             assertTrue(compose.activity.store.notes.any{it.title=="Keyboard draft" && it.body=="Save stays above the real keyboard."})
         } finally {
@@ -980,9 +975,8 @@ class InlinePaletteBaselineTest {
             compose.waitUntil(10000) {!compose.activity.store.loading}
             compose.activityRule.scenario.onActivity { it.store.reset(); it.store.filter("Apps"); it.store.editing=null; it.store.dialog="note" }
             compose.onNodeWithTag("editor-title").performTextReplacement("Inline draft")
-            compose.onNodeWithTag("editor-body").performTextReplacement("This draft stays inside the palette.")
+            compose.runOnUiThread { compose.activity.noteField().setText("This draft stays inside the palette.") }
             compose.activityRule.scenario.onActivity { androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).hide(androidx.core.view.WindowInsetsCompat.Type.ime()) }
-            compose.onNodeWithTag("editor-title").performScrollTo()
             capture("before-editor","Inline draft")
             compose.activityRule.scenario.onActivity {
                 it.store.dialog=null; it.store.filter("All")

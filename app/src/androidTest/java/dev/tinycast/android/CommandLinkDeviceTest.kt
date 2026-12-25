@@ -68,7 +68,6 @@ class CommandLinkDeviceTest {
         val store = store
         main {
             store.reset(); store.commandLinks.clear()
-            store.noteDrafts.discard(store.noteDrafts.open(null))
             store.commandLinks.allowed.keys.forEach(store.commandLinks::remove)
             (store.notes + store.links + store.snippets).filter { it.title.startsWith(owned) }.forEach { store.delete(it.id) }
         }
@@ -115,36 +114,19 @@ class CommandLinkDeviceTest {
         assertFalse(shown("link-once")); assertEquals("untouched", copied())
     }
 
-    @Test fun textIsShownPlainlyAskedForEveryTimeAndNeverSaved() {
+    @Test fun textIsShownPlainlyThenStartsANoteThatSavesItself() {
         main { store.commandLinks.clear() }
         val text = "pay \u202Ecod.exe\nsecond line"
         send("${url("new-note")}?fallbackText=${Uri.encode(text)}")
         question("Create a note")
         compose.onNodeWithTag("link-always").assertDoesNotExist()
         compose.onNodeWithTag("link-value-Text").assertTextEquals("pay [U+202E]cod.exe\nsecond line")
-        val notes = store.notes.size
+        compose.onNodeWithText("which saves itself", substring = true).assertExists()
+        main { store.notes.filter { it.body == text }.forEach { store.delete(it.id) } }
         answer("link-once")
-        compose.onNodeWithTag("editor-body").assertTextContains(text)
-        assertEquals(notes, store.notes.size)
-    }
-
-    @Test fun eachLinkedNoteIsANewNote() {
-        val before = store.notes.map { it.id }.toSet()
-        for (text in listOf("First", "Second")) {
-            send("${url("new-note")}?fallbackText=$text"); question("Create a note"); answer("link-once")
-            compose.onNodeWithText("Edit note").assertDoesNotExist()
-            compose.onNodeWithTag("editor-body").assertTextContains(text)
-            compose.onNodeWithTag("editor-title").performTextReplacement("$owned $text")
-            compose.onNodeWithText("Save note").performClick(); compose.waitForIdle()
-        }
-        val saved = store.notes.filter { it.id !in before }
-        assertEquals(mapOf("$owned First" to "First", "$owned Second" to "Second"), saved.associate { it.title to it.body })
-        assertTrue(saved.toString(), saved.all { CommandLink.url(it.id) != null })
-
-        // A note that was left unsaved keeps its text.
-        main { store.noteDrafts.open(null).body = "Half a thought" }
-        send("${url("new-note")}?fallbackText=Third"); question("Create a note"); answer("link-once")
-        compose.onNodeWithTag("editor-body").assertTextContains("Half a thought\n\nThird")
+        assertEquals(text, main { activity()!!.noteText() })
+        await("the note saved itself") { store.notes.any { it.body == text } }
+        main { store.notes.filter { it.body == text }.forEach { store.delete(it.id) } }
     }
 
     @Test fun enterAndEscapeCancelAndASearchLinkFillsTheSearch() {
@@ -204,7 +186,7 @@ class CommandLinkDeviceTest {
     }
 
     @Test fun aSecondLinkNeitherReplacesTheQuestionNorDiscardsAnOpenForm() {
-        main { store.editing = null; store.dialog = "note" }
+        main { store.editing = null; store.dialog = "snippet" }
         compose.waitForIdle()
         compose.onNodeWithTag("editor-body").performTextReplacement("my draft")
         send("droidcast://command/calculator"); question("Calculator")
@@ -214,6 +196,23 @@ class CommandLinkDeviceTest {
         compose.onNodeWithTag("link-title").assertTextEquals("Calculator")
         answer("link-cancel")
         compose.onNodeWithTag("editor-body").assertTextContains("my draft")
+    }
+
+    @Test fun aLinkOverAnOpenNoteLosesNothingTyped() {
+        main { store.editing = null; store.dialog = "note" }
+        compose.waitForIdle()
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned open note")
+        main { activity()!!.noteField().setText("typed just now") }
+        send("droidcast://command/calculator"); question("Calculator")
+        compose.onNodeWithText("Anything typed there is lost.", substring = true).assertDoesNotExist()
+        answer("link-once")
+        await("the open note is saved") { store.notes.any { it.title == "$owned open note" && it.body == "typed just now" } }
+        // The next link's text starts a note of its own.
+        send("${url("new-note")}?fallbackText=second"); question("Create a note"); answer("link-once")
+        assertEquals("second", main { activity()!!.noteText() })
+        await("both are saved") { store.notes.any { it.body == "second" } && store.notes.any { it.body == "typed just now" } }
+        assertTrue(store.notes.toString(), store.notes.all { CommandLink.url(it.id) != null })
+        main { store.notes.filter { it.body == "second" }.forEach { store.delete(it.id) } }
     }
 
     @Test fun theQuestionSurvivesRecreationAndAnAnsweredLinkDoesNotRunAgain() {

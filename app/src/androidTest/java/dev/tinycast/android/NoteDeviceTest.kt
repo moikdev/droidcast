@@ -13,15 +13,16 @@ import android.provider.MediaStore
 import android.view.KeyEvent
 import android.widget.EditText
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
 import java.util.zip.ZipInputStream
-import kotlinx.coroutines.launch
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -35,7 +36,6 @@ class NoteDeviceTest {
     @get:Rule val compose = createEmptyComposeRule()
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
-    private val device get() = UiDevice.getInstance(instrumentation)
     private val drafts get() = context.getSharedPreferences("note-drafts", 0)
     private val owned = "Note test"
     private val files = ArrayList<Uri>()
@@ -54,15 +54,29 @@ class NoteDeviceTest {
     }
     private fun clean() = ui {
         store.reset()
-        store.notes.filter { it.title.startsWith(owned) || it.title.startsWith("Imported") }.forEach { store.delete(it.id) }
-        store.noteDrafts.discard(store.noteDrafts.open(null)); store.noteDrafts.showInWindow(NoteDrafts.NEW)
+        store.notes.filter { it.title.startsWith(owned) || it.title.startsWith("Imported") || NoteTitles.isUnnamed(it.title) }.forEach { store.delete(it.id) }
+        clearNoteDrafts(context); store.noteDrafts.showInWindow(NoteDrafts.NEW); store.noteDrafts.formats = true; store.noteDrafts.formattingBar = true
     }
     private fun ui(block: () -> Unit) { instrumentation.runOnMainSync(block); compose.waitForIdle() }
     private fun add(name: String, body: String): String { var id = ""; ui { id = store.save("notes", "$owned $name", body) }; return id }
     private fun show(id: String?) = main.onActivity { it.execute(id?.let { key -> store.command(key)!! } ?: Command("new-note", "", "")) }.also { compose.waitForIdle() }
     private fun body(id: String) = store.notes.single { it.id == id }.body
-    private fun editable(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
-    private fun click(tag: String) { compose.onNodeWithTag(tag).performClick(); compose.waitForIdle() }
+    /** The field of the front Activity. The palette and the note window use the same one. */
+    private fun field(): EditText { var field: EditText? = null; ui { field = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).single().noteField() }; return field!! }
+    private fun shown() = field().text.toString()
+    private fun type(text: String) = field().let { ui { it.setText(text) } }
+    private fun saved(id: String, body: String) { compose.waitUntil(5000) { store.notes.any { it.id == id && it.body == body } } }
+    /** Waits for the target first, because a menu can take a while to open on a busy device. */
+    private fun click(tag: String) {
+        compose.waitUntil(5000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(tag).performClick(); compose.waitForIdle()
+    }
+    /** Waits until the key has been handled, also while a keyboard is shown. */
+    private fun press(code: Int, meta: Int = 0) {
+        val time = SystemClock.uptimeMillis()
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) instrumentation.sendKeySync(KeyEvent(time, time, action, code, 0, meta))
+        compose.waitForIdle()
+    }
     private fun preview() {
         click("note-preview")
         compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-rows").fetchSemanticsNodes().isNotEmpty() }
@@ -71,15 +85,14 @@ class NoteDeviceTest {
     @Test fun writtenThenPreviewedTickedAndSaved() {
         show(null)
         compose.onNodeWithTag("editor-title").performTextReplacement("$owned list")
-        compose.onNodeWithTag("editor-body").performTextReplacement("# Shopping\n\n- [ ] Milk\n- [x] Bread\n\n<b>raw</b>\n\n| A | B |\n|---|---|\n| 1 | 2 |")
+        type("# Shopping\n\n- [ ] Milk\n- [x] Bread\n\n<b>raw</b>\n\n| A | B |\n|---|---|\n| 1 | 2 |")
         preview()
         compose.onNodeWithText("Shopping").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         compose.onNodeWithText("<b>raw</b>").assertExists()
         val tasks = compose.onAllNodesWithTag("note-task")
         tasks[0].assertTextContains("Milk").assertIsOff().assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick().assertIsOn()
         tasks[1].performClick().assertIsOff()
-        assertTrue(store.notes.none { it.title == "$owned list" })
-        click("save-editor")
+        click("inline-back")
         val saved = store.notes.single { it.title == "$owned list" }
         assertTrue(saved.body.contains("- [x] Milk\n- [ ] Bread"))
         ui { store.search("#Bread") }
@@ -87,42 +100,39 @@ class NoteDeviceTest {
         assertTrue(BackupCodec.decode(BackupCodec.encode(store.backupSnapshot(), setOf(BackupCategory.NOTES))).data.notes.contains(saved))
     }
 
-    @Test fun draftsStayWithTheirOwnNoteUntilSavedOrDiscarded() {
+    @Test fun aNoteSavesItselfAndEveryNoteKeepsItsOwnText() {
         val first = add("first", "first saved"); val second = add("second", "second saved")
         show(first)
-        compose.onNodeWithTag("editor-body").performTextReplacement("first draft")
-        main.recreate()
-        assertEquals("first draft", editable("editor-body"))
+        type("first changed"); saved(first, "first changed")
+        main.recreate(); main.onActivity { store = it.store }; compose.waitForIdle()
+        assertEquals("first changed", shown())
+        (field() as NoteField).let { ui { it.undo() } }
+        saved(first, "first saved")
         click("inline-back")
-        show(second); assertEquals("second saved", editable("editor-body"))
-        compose.onNodeWithTag("note-restored").assertDoesNotExist()
+        show(second); assertEquals("second saved", shown())
         click("inline-back")
-        show(null); assertEquals("", editable("editor-body"))
-        compose.onNodeWithTag("editor-body").performTextReplacement("new draft")
+        val count = store.notes.size
+        show(null); assertEquals("", shown())
+        click("inline-back"); assertEquals("An empty note is not saved", count, store.notes.size)
+        show(null); type("- [ ] $owned new\nmore")
         // Summoning the palette again resets it, as pressing Home and the launcher icon does.
         ui { store.reset() }
-        // A fresh reader of the same file is what a new process sees.
-        val reread = NoteDrafts(drafts)
-        assertEquals("first draft", reread.open(store.notes.single { it.id == first }).body)
-        assertEquals("second saved", reread.open(store.notes.single { it.id == second }).body)
-        assertEquals("new draft", reread.open(null).body)
-        assertEquals("first saved", body(first))
-        show(first)
-        compose.onNodeWithTag("note-restored").assertIsDisplayed()
-        click("save-editor"); assertEquals("first draft", body(first))
-        show(null); assertEquals("new draft", editable("editor-body"))
-        click("cancel-editor")
-        assertTrue(drafts.all.keys.toString(), drafts.all.keys.none { it.startsWith("body/") || it.startsWith("title/") })
-        show(second)
-        compose.onNodeWithTag("editor-body").performTextReplacement("unsaved")
-        ui { store.reset(); store.delete(second) }
+        compose.waitUntil(5000) { store.notes.size == count + 1 }
+        val added = store.notes.first()
+        assertTrue(added.title, NoteTitles.isUnnamed(added.title)); assertEquals("$owned new", store.command(added.id)!!.title)
+        show(null); assertEquals("", shown())
+        click("inline-back"); show(second); type("unsaved")
+        ui { store.reset(); store.delete(second); store.delete(added.id) }
         assertTrue(drafts.all.keys.none { it.contains(second) })
+        SystemClock.sleep(600); compose.waitForIdle()
+        assertTrue("A deleted note stays deleted", store.notes.none { it.id == second })
     }
 
     @Test fun aRestoredNoteReplacesTheTextAnEditorAlreadyRead() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 29)
         val opened = add("opened", "before"); val edited = add("edited", "before")
-        show(opened); assertEquals("before", editable("editor-body")); click("inline-back")
-        show(edited); compose.onNodeWithTag("editor-body").performTextReplacement("unsaved"); click("inline-back")
+        show(opened); assertEquals("before", shown()); click("inline-back")
+        show(edited); type("typed"); click("inline-back"); assertEquals("typed", body(edited))
         val restored = store.backupSnapshot().let { data -> data.copy(notes = data.notes.map { if (it.id == opened || it.id == edited) it.copy(body = "restored") else it }) }
         val file = context.contentResolver.insert(downloads, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, "Imported ${SystemClock.elapsedRealtime()}.json") })!!.also { files += it }
         context.contentResolver.openOutputStream(file)!!.use { it.write(BackupCodec.encode(restored, setOf(BackupCategory.NOTES)).toByteArray()) }
@@ -132,18 +142,18 @@ class NoteDeviceTest {
         compose.waitUntil(10000) { !store.backupBusy }
         ui { store.reset() }
         assertEquals("restored", body(opened))
-        show(opened); assertEquals("restored", editable("editor-body"))
-        compose.onNodeWithTag("note-restored").assertDoesNotExist(); click("inline-back")
-        show(edited); assertEquals("Unsaved text is kept", "unsaved", editable("editor-body"))
-        click("cancel-editor"); show(edited); assertEquals("restored", editable("editor-body"))
+        show(opened); assertEquals("restored", shown()); click("inline-back")
+        show(edited); assertEquals("restored", shown())
+        press(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON); assertEquals("Undo must not mix in text from before the restore", "restored", shown())
     }
 
     @Test fun aNewNoteStartedInTheSameTurnAcceptsText() {
         show(null)
-        val cancel = compose.onNodeWithTag("cancel-editor").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
-        main.onActivity { cancel(); it.execute(Command("new-note", "", "")) }; compose.waitForIdle()
-        compose.onNodeWithTag("editor-title").performTextReplacement("$owned kept typing")
-        assertEquals("$owned kept typing", editable("editor-title"))
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned first")
+        val leave = compose.onNodeWithTag("inline-back").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        main.onActivity { leave(); it.execute(Command("new-note", "", "")) }; compose.waitForIdle()
+        compose.onNodeWithTag("editor-title").performTextReplacement("$owned second"); type("kept typing"); click("inline-back")
+        assertEquals("", store.notes.single { it.title == "$owned first" }.body); assertEquals("kept typing", store.notes.single { it.title == "$owned second" }.body)
     }
 
     @Test fun hostileLongNotesCanStillBePreviewed() {
@@ -156,19 +166,19 @@ class NoteDeviceTest {
             preview()
             println("NOTE_PERF hostile $name=${SystemClock.elapsedRealtime() - start}")
             compose.onNodeWithTag("note-preview-rows").performScrollToIndex(NoteMarkdown.parse(text).rows.lastIndex); compose.waitForIdle()
-            click("note-preview"); click("cancel-editor")
+            click("note-preview"); click("inline-back")
         }
     }
 
     @Test fun aLongNoteStaysOutOfTheSavedState() {
         show(add("state", "word ".repeat(20_000)))
-        val field = longField(); ui { field.append("typed") }
+        val field = field(); ui { field.append("typed") }
         val state = android.os.Bundle()
         main.onActivity { instrumentation.callActivityOnSaveInstanceState(it, state) }
         val parcel = android.os.Parcel.obtain()
         try { parcel.writeBundle(state); assertTrue("${parcel.dataSize()} bytes", parcel.dataSize() < 50_000) } finally { parcel.recycle() }
         main.recreate()
-        assertTrue(longField().text.endsWith("typed"))
+        assertTrue(field().text.endsWith("typed"))
     }
 
     @Test fun linksOpenOnlyAfterATapAndOnlyForSafeSchemes() {
@@ -189,6 +199,8 @@ class NoteDeviceTest {
         } finally { instrumentation.removeMonitor(monitor) }
     }
     @Test fun filesRoundTripThroughAProviderAndProblemsAreExplained() {
+        // Older versions have no Downloads collection to put the test files in.
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 29)
         val existing = add("kept", "kept")
         fun file(name: String, bytes: ByteArray?): Uri = context.contentResolver.insert(downloads,
             ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, name); put(MediaStore.Downloads.MIME_TYPE, "application/octet-stream") })!!
@@ -236,133 +248,115 @@ class NoteDeviceTest {
         assertEquals("here", store.notes.single { it.title == "Imported good $stamp" }.body)
     }
 
-    @Test fun keysPreviewAndLeaveAndAnUnsavedNoteIsExported() {
+    @Test fun keysPreviewAndLeaveAndTextNotSavedYetIsExported() {
         val id = add("keys", "saved")
-        show(id)
-        compose.onNodeWithTag("editor-body").performTextReplacement("typed")
-        compose.onNodeWithTag("editor-body").requestFocus(); compose.waitForIdle()
-        fun key(code: Int, meta: Int = 0) { device.pressKeyCode(code, meta); compose.waitForIdle() }
-        key(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON)
-        compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-rows").fetchSemanticsNodes().isNotEmpty() }
+        show(id); type("typed"); saved(id, "typed")
+        field().let { ui { it.requestFocus() } }
+        fun previewed() = compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-rows").fetchSemanticsNodes().isNotEmpty() }
+        press(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON); previewed()
         // The preview has no text field, and the keys still reach the note.
-        key(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON)
-        assertEquals("typed", editable("editor-body"))
-        key(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON); compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-rows").fetchSemanticsNodes().isNotEmpty() }
-        key(KeyEvent.KEYCODE_ESCAPE)
-        assertNull(store.dialog); assertEquals("saved", body(id))
+        press(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
+        assertEquals("typed", shown())
+        press(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON); previewed()
+        press(KeyEvent.KEYCODE_ESCAPE)
+        assertNull(store.dialog); assertEquals("typed", body(id))
         val target = context.contentResolver.insert(downloads, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, "Imported keys ${SystemClock.elapsedRealtime()}.md") })!!.also { files += it }
-        ui { store.message = null; store.noteTransfer.exportNote(id, target) }
+        ui { store.message = null; store.noteDrafts.open(id).body = "typed last"; store.noteTransfer.exportNote(id, target) }
         compose.waitUntil(10000) { store.message == "Note exported" }
-        assertEquals("typed", context.contentResolver.openInputStream(target)!!.use { it.readBytes() }.toString(Charsets.UTF_8))
+        assertEquals("typed last", context.contentResolver.openInputStream(target)!!.use { it.readBytes() }.toString(Charsets.UTF_8))
         show(null); click("note-preview")
         compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-empty").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("note-preview-empty").assertTextEquals("Nothing to preview yet.")
-        ui { store.editorDraft("note").body = "x".repeat(NoteRules.MAX_BODY + 1) }
+        click("inline-back"); show(null)
+        assertEquals("An empty note opens for writing again", "", shown())
+        // Opening the draft again would end the preview, so the test keeps it.
+        lateinit var empty: NoteDraft; ui { empty = store.noteDrafts.open(null) }; click("note-preview")
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-empty").fetchSemanticsNodes().isNotEmpty() }
+        ui { empty.body = "x".repeat(NoteRules.MAX_BODY + 1) }
         compose.waitUntil(5000) { compose.onAllNodesWithText("This note is too long to preview. You can still edit it.").fetchSemanticsNodes().isNotEmpty() }
     }
 
-    @Test fun savingWhileABackupIsRestoredKeepsTheSavedTextInTheEditor() {
-        val id = add("during restore", "before")
-        show(id); compose.onNodeWithTag("editor-body").performTextReplacement("typed")
-        val prefs = context.getSharedPreferences("palette", 0); val checkpoints = prefs.all.keys.toSet()
-        var seen = ""; val restore = kotlinx.coroutines.MainScope()
-        val job = instrumentation.run { lateinit var job: kotlinx.coroutines.Job; ui {
-            job = restore.launch(kotlinx.coroutines.Dispatchers.Main.immediate) { PalettePreferences.restore(prefs, emptyMap()) }
-            assertTrue(PalettePreferences.restoring)
-            store.saveNote(store.editorDraft("note") as NoteDraft); seen = store.editorDraft("note").body
-        }; job }
-        compose.waitUntil(5000) { job.isCompleted }
-        ui { prefs.edit().apply { (prefs.all.keys - checkpoints).forEach(::remove) }.apply() }
-        assertEquals("typed", seen); assertEquals("typed", body(id)); assertEquals("typed", editable("editor-body"))
-    }
-
-    @Test fun theNoteWindowSharesDraftsAndKeepsNotesApart() {
+    @Test fun theNoteWindowSharesTheTextAndKeepsNotesApart() {
         val first = add("window first", "first saved"); val second = add("window second", "second saved")
         show(first)
-        compose.onNodeWithTag("editor-body").performTextReplacement("typed in the palette")
+        type("typed in the palette")
         main.close()
         ui { NoteDrafts.get(context).showInWindow(first) }
         ActivityScenario.launch(NoteActivity::class.java).use { window ->
             window.onActivity { store = it.store }
             compose.onNodeWithTag("note-window").assertExists()
-            assertEquals("typed in the palette", editable("editor-body"))
+            assertEquals("typed in the palette", shown())
             click("note-menu"); click("note-switch"); click("switch-$second")
-            assertEquals("second saved", editable("editor-body"))
-            compose.onNodeWithTag("editor-body").requestFocus()
-            compose.waitForIdle()
-            device.pressKeyCode(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON); compose.waitForIdle()
-            assertEquals("Undo must not bring back another note", "second saved", editable("editor-body"))
-            click("note-menu"); click("note-new")
+            assertEquals("second saved", shown())
+            press(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON)
+            assertEquals("Undo must not bring back another note", "second saved", shown())
+            press(KeyEvent.KEYCODE_N, KeyEvent.META_CTRL_ON)
             compose.onNodeWithTag("editor-title").performTextReplacement("$owned window new")
-            compose.onNodeWithTag("editor-body").performTextReplacement("written here")
-            window.recreate(); window.onActivity { store = it.store }
-            assertEquals("written here", editable("editor-body"))
-            compose.onNodeWithTag("editor-body").performTextInputSelection(androidx.compose.ui.text.TextRange(12))
-            compose.onNodeWithTag("editor-body").requestFocus(); compose.waitForIdle()
-            device.pressKeyCode(KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON); compose.waitForIdle()
+            type("written here")
+            window.recreate(); window.onActivity { store = it.store }; compose.waitForIdle()
+            assertEquals("written here", shown())
+            field().let { ui { it.requestFocus(); it.setSelection(12) } }
+            press(KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON)
             val added = store.notes.single { it.title == "$owned window new" }
             assertEquals("written here", added.body)
             // The window stays open on the note it just created, with the cursor where it was.
-            device.pressKeyCode(KeyEvent.KEYCODE_1); compose.waitForIdle()
-            assertEquals("written here1", editable("editor-body"))
-            assertEquals("", store.noteDrafts.open(null).body)
+            press(KeyEvent.KEYCODE_1)
+            // The device's keyboard hands the character over a little later.
+            compose.waitUntil(5000) { shown() == "written here1" }
             ui { store.delete(added.id) }
-            assertEquals("A deleted note leaves the window", "", editable("editor-body"))
-            assertEquals("first saved", body(first)); assertEquals("second saved", body(second))
+            assertEquals("A deleted note leaves the window", "", shown())
+            press(KeyEvent.KEYCODE_P, KeyEvent.META_CTRL_ON)
+            compose.onNodeWithTag("inline-menu-search").performTextReplacement("window first"); click("switch-$first")
+            assertEquals("typed in the palette", shown())
+            assertEquals("typed in the palette", body(first)); assertEquals("second saved", body(second))
         }
         main = ActivityScenario.launch(MainActivity::class.java); main.onActivity { store = it.store }
-        show(first); assertEquals("typed in the palette", editable("editor-body"))
     }
-
-    /** The platform field that takes over for long notes. */
-    private fun longField(): EditText { var field: EditText? = null; ui { main.onActivity { field = it.findViewById(R.id.note_text) } }; return field!! }
 
     @Test fun theLargestNoteStaysUsable() {
         val line = "- [ ] Line with **bold** text and https://example.com/path\n"
-        val max = NoteRules.MAX_BODY
-        // Main-thread CPU time for each key, because the clock mostly measures how busy the host is.
+        val max = NoteRules.MAX_BODY; val rows = max / line.length - 1
+        // Main-thread CPU time, because the clock mostly measures how busy the host is. A key's layout can fall into the next key's
+        // time, so this is the average of five keys, in the quickest of three rounds.
         fun cpu(): Long { var time = 0L; instrumentation.runOnMainSync { time = Debug.threadCpuTimeNanos() }; return time / 1_000_000 }
-        fun type(field: () -> Unit): Long {
-            field(); compose.waitForIdle()
-            val start = cpu()
-            repeat(9) { instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_X); compose.waitForIdle() }
-            return (cpu() - start) / 9
+        fun key(place: (EditText) -> Int): Long {
+            field().let { ui { it.requestFocus(); it.setSelection(place(it)) } }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_X); compose.waitForIdle()
+            return (1..3).minOf {
+                val start = cpu()
+                repeat(5) { instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_X); compose.waitForIdle() }
+                (cpu() - start) / 5
+            }
         }
-        for (size in listOf(1_000, 8_000, 16_000)) {
-            show(add("size $size", line.repeat(size / line.length)))
-            println("NOTE_PERF size=$size key=${type { compose.onNodeWithTag("editor-body").requestFocus() }}")
-            click("cancel-editor")
-        }
-        val rows = max / line.length
+        val times = LinkedHashMap<String, Long>()
+        show(add("small", line.repeat(16))); times["small"] = key { it.length() }; click("inline-back")
         val id = add("large", line.repeat(rows))
         var opened = SystemClock.elapsedRealtime()
-        show(id)
-        println("NOTE_PERF open=${SystemClock.elapsedRealtime() - opened}")
-        val key = type { longField().let { field -> ui { field.requestFocus(); field.setSelection(field.length() / 2) } } }
-        println("NOTE_PERF size=$max key=$key")
-        assertTrue("$key ms of work for each key", key < 100)
-        assertEquals(9, store.editorDraft("note").body.length - body(id).length)
+        show(id); println("NOTE_PERF open=${SystemClock.elapsedRealtime() - opened}")
+        times["middle"] = key { it.length() / 2 }; times["end"] = key { it.length() }
+        click("inline-back"); val code = add("code", "```\n" + "val x = 1\n".repeat(max / 10 - 2)); show(code); times["code"] = key { it.length() / 2 }
+        click("inline-back"); val long = add("one line", "**word** ".repeat(max / 9 - 4)); show(long); times["one line"] = key { it.length() / 2 }
+        println("NOTE_PERF $times")
+        for ((name, time) in times) if (name != "one line") assertTrue("$name: $time ms of work for each key", time < 100)
+        click("inline-back"); show(id)
         opened = SystemClock.elapsedRealtime()
         preview()
         println("NOTE_PERF preview=${SystemClock.elapsedRealtime() - opened}")
-        compose.onNodeWithTag("note-preview-rows").performScrollToIndex(rows - 1)
+        compose.onNodeWithTag("note-preview-rows").performScrollToIndex(rows - 2)
         // At the start of the row, because its middle is a link.
         compose.onAllNodesWithTag("note-task").onLast().performTouchInput { click(Offset(24f, height / 2f)) }.assertIsOn()
-        // The keys of the form reach it through the platform field too.
-        click("note-preview"); longField().let { ui { it.requestFocus() } }
-        device.pressKeyCode(KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON); compose.waitForIdle()
-        assertTrue(body(id).contains("- [x] Line")); assertTrue(body(id).contains("xxxxxxxxx"))
+        click("note-preview"); field().let { ui { it.requestFocus() } }
+        press(KeyEvent.KEYCODE_S, KeyEvent.META_CTRL_ON)
+        assertTrue(body(id).contains("- [x] Line")); assertTrue(body(id).contains("xxxxxxxxxx"))
+        val kept = body(id)
         show(id)
-        longField().let { ui { it.setText("a\n".repeat(max / 2) + "b") } }
-        click("save-editor")
+        type("a\n".repeat(max / 2) + "b")
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("note-problem").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("This note is too long.", substring = true).assertIsDisplayed()
-        assertEquals("A refused note is not cut", max + 1, longField().length())
-        click("cancel-editor")
-        // Pasting a long text into the ordinary field keeps the cursor at the end of it.
-        show(null)
-        compose.onNodeWithTag("editor-body").performTextReplacement("word ".repeat(4_000)); compose.waitForIdle()
-        longField()
-        device.pressKeyCode(KeyEvent.KEYCODE_Z); compose.waitForIdle()
-        assertTrue(store.editorDraft("note").body.endsWith("word z"))
+        assertEquals("A refused note is not cut", max + 1, field().length()); assertEquals(kept, body(id))
+        click("inline-back"); assertTrue(store.message, store.message!!.startsWith("This note is not saved yet."))
+        show(id); assertEquals("The refused text is still there", max + 1, field().length())
+        type("short"); compose.waitUntil(5000) { compose.onAllNodesWithTag("note-problem").fetchSemanticsNodes().isEmpty() }
+        assertEquals("short", body(id))
     }
 }

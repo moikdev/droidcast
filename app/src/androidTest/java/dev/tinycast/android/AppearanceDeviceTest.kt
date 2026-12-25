@@ -149,24 +149,27 @@ class AppearanceDeviceTest {
         assertDark("palette-screen")
     }
 
-    @Test fun aLongNoteStaysReadableWhenTheModeChangesWhileItIsOpen() {
+    @Test fun aNoteStaysReadableWhenTheModeChangesWhileItIsOpen() {
         val main = launch<MainActivity>()
         val store = (main.activity() as MainActivity).store
         compose.waitUntil(10000) { !store.loading }
-        // Long notes use Android's own text field, which does not redraw with Compose.
+        // Notes use Android's own text field, which does not redraw with Compose.
         fun field(): EditText = main.activity().findViewById(R.id.note_text)
         try {
             compose.runOnUiThread { store.noteDrafts.open(null).body = "word ".repeat(4_000); store.dialog = "note" }
             compose.waitForIdle()
-            val opened = field()
+            compose.runOnUiThread { field().append("end"); field().setSelection(5) }
+            compose.waitForIdle()
             for (mode in listOf(AppearanceMode.LIGHT, AppearanceMode.DARK)) {
                 compose.runOnUiThread { Appearance.mode = mode }
                 compose.waitForIdle()
-                assertSame("The field keeps its cursor and undo history", opened, field())
-                assertEquals("$mode text", PaletteTheme.ink.toArgb(), opened.currentTextColor)
-                assertEquals("$mode placeholder", PaletteTheme.secondary.toArgb(), opened.currentHintTextColor)
+                assertEquals("$mode text", PaletteTheme.ink.toArgb(), field().currentTextColor)
+                assertEquals("$mode placeholder", PaletteTheme.secondary.toArgb(), field().currentHintTextColor)
+                assertTrue("$mode keeps what was typed", field().text.endsWith("word end"))
+                assertEquals("$mode keeps the cursor", 5, field().selectionStart)
+                assertTrue("$mode keeps the undo history", store.noteDrafts.open(null).canUndo)
             }
-        } finally { compose.runOnUiThread { store.noteDrafts.run { discard(open(null)) } } }
+        } finally { compose.runOnUiThread { store.reset(); clearNoteDrafts(context) } }
     }
 
     @Test fun replaceWithEmojiFollowsTheChoice() {

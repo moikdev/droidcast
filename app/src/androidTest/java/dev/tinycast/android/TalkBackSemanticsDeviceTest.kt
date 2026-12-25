@@ -66,7 +66,8 @@ class TalkBackSemanticsDeviceTest {
         compose.onNodeWithTag("result-result").assertIsSelected().assertContentDescriptionContains("Result 5", substring = true)
         compose.runOnUiThread { store.editing = null; store.dialog = "note" }
         auditControls("Note editor")
-        assertEquals(listOf("Create a note"), headings())
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Create a note")).assertExists()
+        scenario!!.onActivity { assertEquals("Note", it.noteField().createAccessibilityNodeInfo().hintText.toString()) }
     }
 
     @Test fun menusAnnounceTheirTitleCurrentChoiceAndUnavailableActions() {
