@@ -181,7 +181,7 @@ class ItemFilesDeviceTest {
         compose.onNodeWithTag("inline-menu-search").performTextInput("trophy")
         compose.waitForIdle()
         compose.onNodeWithTag("quicklink-icon-trophy-16").assertIsDisplayed().performClick(); compose.waitForIdle()
-        compose.onNodeWithTag("quicklink-icon").assertContentDescriptionEquals("Icon, Trophy")
+        compose.onNodeWithTag("quicklink-icon").assertContentDescriptionEquals("Icon, Trophy").assertIsDisplayed()
         compose.onNodeWithTag("quicklink-main-search").performScrollTo().assertIsOn().assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick().assertIsOff()
         compose.onNodeWithTag("save-editor").performClick(); compose.waitForIdle()
         assertEquals(SavedItem(id, "Zebra tracker", "https://example.com/zebra", "zeb", "trophy-16", true), store.links.single())

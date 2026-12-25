@@ -67,3 +67,19 @@ Files are read in the background and can be cancelled, also while the app that h
 
 - Raycast's encrypted export and Tinycast's `.tinycast` archive are [read](FOREIGN-IMPORT.md) but not written.
 - Notes, clips and custom commands as Tinycast or Raycast files. Notes have [their own Markdown import and export](NOTES.md).
+
+## Verified on Android
+
+Real captures from the API 36 tablet emulators, driven through Android's own file picker. Phone captures use the same emulators at 1080×2340 and 420 dpi. The quicklinks and snippets come from made-up files that were copied to Downloads first. The German and Russian screens were looked at as well, the other languages were not.
+
+| Find the command | Preview | What is left out |
+| --- | --- | --- |
+| ![Import quicklinks in the palette](screenshots/item-files/tablet-commands.png) | ![Preview of a quicklink file](screenshots/item-files/tablet-preview.png) | ![Reasons for what is left out](screenshots/item-files/tablet-skipped.png) |
+
+| Backup page | After an export |
+| --- | --- |
+| ![Buttons for separate files](screenshots/item-files/tablet-backup-page.png) | ![Count of exported quicklinks](screenshots/item-files/tablet-exported.png) |
+
+| Phone, a JSON and a Markdown file together | Phone, 200% font |
+| --- | --- |
+| ![Snippet preview on a phone](screenshots/item-files/phone-preview.png) | ![Buttons at 200%](screenshots/item-files/phone200-backup-page.png) |

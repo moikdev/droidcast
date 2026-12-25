@@ -124,6 +124,22 @@ Real captures from the API 36 tablet emulators, debug build of `03fc1e3a`. Phone
 | --- | --- | --- |
 | ![Fields in the light theme](screenshots/quicklink-targets/tablet-light-fields.png) | ![Larger fields beside the search](screenshots/quicklink-targets/tablet-larger-fields.png) | ![Larger fields under the search](screenshots/quicklink-targets/phone-light-larger-fields.png) |
 
+### Icons and main search
+
+Real captures from the API 36 tablet emulators, with quicklinks imported from a made-up file. **Server room** is hidden from main search. Phone captures use the same emulators at 1080×2340 and 420 dpi.
+
+| Main search leaves out Server room | The Quicklinks filter shows it | Hide another one |
+| --- | --- | --- |
+| ![Three quicklinks in main search](screenshots/item-files/tablet-results.png) | ![Four quicklinks after a colon](screenshots/item-files/tablet-category.png) | ![Hide from main search in Actions](screenshots/item-files/tablet-action.png) |
+
+| Choose an icon | The chosen icon | Phone |
+| --- | --- | --- |
+| ![Icon list beside the editor](screenshots/item-files/tablet-icons.png) | ![Microphone icon in the editor](screenshots/item-files/tablet-editor-icon.png) | ![Icon list on a phone](screenshots/item-files/phone-icons.png) |
+
+| Phone | Phone, light, switched off | Phone, 200% font | Icons, 200% font |
+| --- | --- | --- | --- |
+| ![Editor on a phone](screenshots/item-files/phone-editor.png) | ![Editor in the light theme](screenshots/item-files/phone-light-editor.png) | ![Editor at 200%](screenshots/item-files/phone200-editor.png) | ![Icon list at 200%](screenshots/item-files/phone200-icons.png) |
+
 ### Placeholders and links
 
 These are older captures, from before the fields moved beside the search. Quicklinks with `{selection}` and small screens still use the fill-in screen shown here.

@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -90,6 +91,8 @@ internal fun JSONObject.putLook(item: SavedItem, hidden: Any): JSONObject {
 @Composable
 internal fun QuicklinkLookFields(draft: QuicklinkDraft) {
     var choosing by remember(draft) { mutableStateOf(false) }
+    // Without it a tap on the button gives the focus back to a text field, and the form scrolls away from the chosen icon.
+    val button = remember { FocusRequester() }
     val automatic = quicklinkGlyph(draft.file)
     val label = if (draft.icon.isEmpty()) tr(R.string.backup_automatic) else QuicklinkIcons.label(draft.icon)
     val title = tr(R.string.itemfiles_icon)
@@ -97,7 +100,7 @@ internal fun QuicklinkLookFields(draft: QuicklinkDraft) {
     Text(title, fontSize = 12.sp, color = PaletteTheme.secondary)
     Box {
         OutlinedButton(onClick = { choosing = true }, shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, PaletteTheme.border), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-            modifier = Modifier.paletteFocusBookmark().padding(top = 4.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("quicklink-icon").semantics { contentDescription = "$title, $label" }) {
+            modifier = Modifier.paletteFocusBookmark(button).padding(top = 4.dp).fillMaxWidth().heightIn(min = 48.dp).testTag("quicklink-icon").semantics { contentDescription = "$title, $label" }) {
             Glyph(draft.icon.ifEmpty { automatic }, PaletteTheme.secondary, 20); Spacer(Modifier.width(12.dp))
             Text(label, color = PaletteTheme.ink, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             Text("▾", color = PaletteTheme.secondary, fontSize = 12.sp)
@@ -106,7 +109,7 @@ internal fun QuicklinkLookFields(draft: QuicklinkDraft) {
         PaletteChoiceMenu(choosing, { choosing = false }, icons.map { icon ->
             PaletteChoice("quicklink-icon-${icon.ifEmpty { "automatic" }}", if (icon.isEmpty()) tr(R.string.backup_automatic) else QuicklinkIcons.label(icon),
                 checked = draft.icon == icon, icon = icon.ifEmpty { automatic }) { draft.icon = icon }
-        }, title = title, searchable = true, list = MenuList.ICONS) { query ->
+        }, title = title, returnFocus = button, searchable = true, list = MenuList.ICONS) { query ->
             // The English names are found in every language, as they are for commands.
             icons.filter { it.isNotEmpty() && QuicklinkIcons.words(it).contains(query, ignoreCase = true) }.map { "quicklink-icon-$it" }
         }
