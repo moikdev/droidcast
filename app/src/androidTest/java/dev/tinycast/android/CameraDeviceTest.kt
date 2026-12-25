@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.view.KeyEvent
@@ -35,22 +36,31 @@ class CameraDeviceTest {
     private val saved = mutableListOf<Photo>()
 
     private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).bufferedReader().use { it.readText() }
-    /** The camera service's own list of who has a camera open. */
-    private fun cameraInUse(): Boolean = shell("dumpsys media.camera").substringAfter("Active Camera Clients:").substringBefore("Allowed user IDs").contains(context.packageName)
+    private val taken = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    private val availability = object : android.hardware.camera2.CameraManager.AvailabilityCallback() {
+        override fun onCameraAvailable(id: String) { taken -= id }
+        override fun onCameraUnavailable(id: String) { taken += id }
+    }
+    private val cameras get() = context.getSystemService(android.hardware.camera2.CameraManager::class.java)
+    /** The camera service's own list of who has a camera open. On old Android asking it often keeps it from closing the camera. */
+    private fun cameraInUse(): Boolean = if (Build.VERSION.SDK_INT < 29) taken.isNotEmpty() else shell("dumpsys media.camera").substringAfter("Active Camera Clients:").substringBefore("Allowed user IDs").contains(context.packageName)
     private fun waitForRelease() = compose.waitUntil(10_000) { !cameraInUse() }
 
     /** Android withholds the camera from the app while its permission stays granted. */
-    private fun access(mode: String) = shell("appops set --uid ${context.packageName} CAMERA $mode")
+    private fun access(mode: String) = if (Build.VERSION.SDK_INT >= 29) shell("appops set --uid ${context.packageName} CAMERA $mode")
+        else shell("appops set ${context.packageName} CAMERA ${if (mode == "foreground") "allow" else mode}") // "While in use" came with Android 10.
 
     @Before fun prepare() {
-        automation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
+        cameras.registerAvailabilityCallback(availability, android.os.Handler(android.os.Looper.getMainLooper()))
+        shell("pm grant ${context.packageName} ${Manifest.permission.CAMERA}")
         compose.runOnUiThread { store.reset(); store.camera.facing = null; store.camera.mirrored = true }
         compose.waitForIdle()
     }
     @After fun clean() {
+        cameras.unregisterAvailabilityCallback(availability)
         access("foreground")
         if (compose.activityRule.scenario.state != Lifecycle.State.DESTROYED)
-            compose.activityRule.scenario.onActivity { it.store.reset(); it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+            compose.activityRule.scenario.onActivity { it.store.reset(); if (Build.VERSION.SDK_INT != 26) it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
         saved.forEach { runCatching { context.contentResolver.delete(it.uri, null, null) } }
     }
     private fun openCamera() {
@@ -82,7 +92,8 @@ class CameraDeviceTest {
         compose.onNodeWithTag("camera-photo").assertIsDisplayed()
         waitForRelease()
 
-        context.contentResolver.query(photo.uri, arrayOf(MediaStore.Images.Media.MIME_TYPE, MediaStore.Images.Media.RELATIVE_PATH,
+        // Before Android 10 the photo is in the app's own media folder, which has none of these columns.
+        if (Build.VERSION.SDK_INT >= 29) context.contentResolver.query(photo.uri, arrayOf(MediaStore.Images.Media.MIME_TYPE, MediaStore.Images.Media.RELATIVE_PATH,
             MediaStore.Images.Media.IS_PENDING, MediaStore.Images.Media.WIDTH, MediaStore.Images.Media.HEIGHT, MediaStore.Images.Media.ORIENTATION), null, null, null)!!.use {
             assertTrue(it.moveToFirst())
             assertEquals("image/jpeg", it.getString(0)); assertEquals("Pictures/Droidcast/", it.getString(1)); assertEquals(0, it.getInt(2))
@@ -130,6 +141,7 @@ class CameraDeviceTest {
     }
 
     @Test fun thePhotoFollowsTheScreenOrientationAndSurvivesRotation() {
+        org.junit.Assume.assumeTrue("Android 8.0 does not let a see-through window choose its orientation", Build.VERSION.SDK_INT != 26)
         for (orientation in listOf(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)) {
             compose.runOnUiThread { store.reset() }
             compose.activityRule.scenario.onActivity { it.requestedOrientation = orientation }
