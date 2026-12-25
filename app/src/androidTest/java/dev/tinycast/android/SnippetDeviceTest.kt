@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.ActivityInfo
+import android.os.PersistableBundle
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -174,6 +175,27 @@ class SnippetDeviceTest {
         compose.onNodeWithTag("snippet-preview-text").assertTextEquals("NOW {DATE}/earlier clip/{uuid} chosen")
         compose.onNodeWithTag("snippet-copy").performClick(); compose.waitForIdle()
         assertEquals("NOW {DATE}/earlier clip/{uuid} chosen", copied())
+    }
+
+    @Test fun aSecretFromTheClipboardStaysMarkedInTheCopy() {
+        fun marked(): Boolean { var mark = false; compose.runOnUiThread { mark = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.isSensitive }; return mark }
+        fun secret() = compose.runOnUiThread {
+            compose.activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("test", "hunter2").apply {
+                description.extras = PersistableBundle().apply { putBoolean(CLIP_IS_SENSITIVE, true) } })
+        }
+        compose.runOnUiThread { store.save("clips", "$owned clip", "earlier clip") }
+        val direct = add("direct", "Key: {clipboard | uppercase}")
+        val fields = add("fields", "{argument name=\"Who\"}: {clipboard}")
+        val other = add("other", "Hello, {clipboard offset=1}")
+        secret(); search("$owned direct"); open(direct)
+        assertEquals("Key: HUNTER2", copied()); assertTrue(marked())
+        secret(); search("$owned fields"); open(fields)
+        compose.onNodeWithTag("snippet-argument-Who").performTextReplacement("Ann")
+        compose.onNodeWithTag("snippet-copy").performClick(); compose.waitForIdle()
+        assertEquals("Ann: hunter2", copied()); assertTrue(marked())
+        // Text without the secret is an ordinary copy again.
+        secret(); search("$owned other"); open(other)
+        assertEquals("Hello, earlier clip", copied()); assertFalse(marked())
     }
 
     @Test fun oversizedExpansionExplainsItselfAndCannotBeCopied() {

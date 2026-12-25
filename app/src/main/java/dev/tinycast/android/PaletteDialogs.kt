@@ -67,7 +67,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
         "notes-deleted" -> DeletedNotesScreen(store, close)
         "link", "clip", "snippet" -> Editor(store, dialog, close)
         "clip-image" -> store.clipImage?.let { ClipImageScreen(store, it, run) { if (store.clipImage === it) { store.closeClipImage(); close() } } }
-        "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, { store.snippetSession === it && store.dialog == "snippet-fill" && store.textReview == null && !store.backupBusy }, { text -> if (it.link) run(Command("link-open", it.item.title, "", payload = text)) else { copy(text); close() } }, close) }
+        "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, { store.snippetSession === it && store.dialog == "snippet-fill" && store.textReview == null && !store.backupBusy }, { text -> run(Command("link-open", it.item.title, "", payload = text)) }, close) }
         "link-problem" -> QuicklinkProblemScreen(store, run, close)
         "define" -> DictionaryScreen(store.dictionary, run, copy, close)
         "camera" -> CameraScreen(store.camera, { store.message = it }, close)

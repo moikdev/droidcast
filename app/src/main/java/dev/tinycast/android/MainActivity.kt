@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.provider.Settings
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
@@ -291,7 +292,7 @@ class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
         val item = store.snippets.firstOrNull { it.id == id } ?: run { store.message = tr(R.string.commands_this_snippet_was_removed); return }
         val session = SnippetSession(item, store.snippets, SnippetSession.capture(this, store.clips), paste = paste)
         val expansion = session.expansion
-        if (!preview && !session.asksForInput && expansion is SnippetExpansion.Ready) { if (paste) pasteText(expansion.text) else copyText(expansion.text); return }
+        if (!preview && !session.asksForInput && expansion is SnippetExpansion.Ready) { if (paste) pasteText(expansion.text, session.isSensitive) else copyText(expansion.text, session.isSensitive); return }
         fillIn(session)
     }
     private fun fillIn(session: SnippetSession) {
@@ -348,15 +349,17 @@ class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
     private fun browseFolder(uri: Uri) = browseIndexedFolder.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
         .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, uri))
     private fun enableShortcut() { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-    fun copyText(text: String) {
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Droidcast", text))
+    fun copyText(text: String, sensitive: Boolean = false) {
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Droidcast", text).apply {
+            if (sensitive) description.extras = PersistableBundle().apply { putBoolean(CLIP_IS_SENSITIVE, true) }
+        })
         store.message = tr(R.string.copied_to_clipboard)
     }
     /** Copies, closes the palette and pastes into the app behind it. Only copies while pasting is off. */
-    fun pasteText(text: String) {
+    fun pasteText(text: String, sensitive: Boolean = false) {
         // A second Enter can arrive while the palette is closing.
         if (isFinishing) return
-        copyText(text)
+        copyText(text, sensitive)
         if (!PasteIntoApp.active(this)) return
         val target = store.pasteTarget
         if (target == null) { store.message = tr(R.string.commands_copied_droidcast_could_not_tell_which_app_is); return }
