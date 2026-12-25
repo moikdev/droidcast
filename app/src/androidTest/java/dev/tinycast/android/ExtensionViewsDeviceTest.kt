@@ -70,6 +70,11 @@ class ExtensionViewsDeviceTest {
     private fun clearClipboard() = compose.runOnUiThread {
         compose.activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("test", "before"))
     }
+    /** With the keyboard open the menu is short, and its later rows have to be scrolled to. */
+    private fun menuRow(index: Int): SemanticsNodeInteraction {
+        compose.onNode(hasScrollToNodeAction() and hasAnyAncestor(hasTestTag("inline-menu"))).performScrollToNode(hasTestTag("extension-action-$index"))
+        return compose.onNodeWithTag("extension-action-$index")
+    }
     private fun shown(tag: String) = compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     private fun inRow(index: Int, matcher: SemanticsMatcher) =
         compose.onAllNodes(matcher and hasAnyAncestor(hasTestTag("extension-row-$index")), useUnmergedTree = true)
@@ -165,26 +170,26 @@ class ExtensionViewsDeviceTest {
     @Test fun submenusShortcutsAndDatesRunTheirOwnActions() {
         open("rows"); clearClipboard()
         compose.onNodeWithTag("extension-actions").performClick()
-        compose.waitUntil(5_000) { shown("extension-action-2") }
-        compose.onNodeWithTag("extension-action-2").assertTextContains("Set priority…").performClick(); compose.waitForIdle()
+        compose.waitUntil(5_000) { shown("inline-menu") }
+        menuRow(2).assertTextContains("Set priority…").performClick(); compose.waitForIdle()
         compose.onNodeWithTag("inline-menu-heading").assertTextEquals("Set priority")
-        compose.onNodeWithTag("extension-action-0").assertTextContains("High")
+        menuRow(0).assertTextContains("High")
         compose.waitUntil("the red dot beside High", 5_000) {
-            val row = compose.onNodeWithTag("extension-action-0").captureToImage().asAndroidBitmap()
+            val row = menuRow(0).captureToImage().asAndroidBitmap()
             (0 until row.width / 4).any { row.getPixel(it, row.height / 2) == 0xffef4444.toInt() }
         }
         capture("action-submenu")
         key(KeyEvent.KEYCODE_ESCAPE)
-        compose.onNodeWithTag("extension-action-0").assertTextContains("Copy name") // Back to the parent, not out of the menu.
-        compose.onNodeWithTag("extension-action-2").performClick(); compose.waitForIdle()
-        compose.onNodeWithTag("extension-action-1").performClick()
+        menuRow(0).assertTextContains("Copy name") // Back to the parent, not out of the menu.
+        menuRow(2).performClick(); compose.waitForIdle()
+        menuRow(1).performClick()
         compose.waitUntil(5_000) { inRow(0, hasText("Medium")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
         key(KeyEvent.KEYCODE_L, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON); copied("link:Built-in icon")
         clearClipboard(); key(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON); copied("link:Built-in icon") // Ctrl+Enter is the second action.
-        key(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON); compose.onNodeWithTag("extension-action-2").assertTextContains("Low").performClick()
+        key(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON); menuRow(2).assertTextContains("Low").performClick()
         compose.waitUntil(5_000) { inRow(0, hasText("Low")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("extension-actions").performClick(); compose.onNodeWithTag("extension-action-3").performClick()
+        compose.onNodeWithTag("extension-actions").performClick(); menuRow(3).performClick()
         compose.waitUntil(5_000) { shown("extension-date-dialog-action") }
         compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("extension-date-calendar-action")) and hasText("15", substring = true)).onFirst().performClick()
         compose.onNodeWithTag("extension-date-confirm-action").performClick()

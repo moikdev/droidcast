@@ -26,6 +26,7 @@ MAX_FILE_BYTES = 16 * 1024 * 1024
 MAX_EXPANDED_BYTES = 96 * 1024 * 1024
 MAX_MANIFEST_BYTES = 512 * 1024
 SAFE_NAME = re.compile(r"[A-Za-z0-9_-]{1,128}\Z")
+SAFE_HANDLE = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}\Z")
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 SCOPE = "Frozen public Store bundles for a named execution batch; snapshotting is not Android compatibility evidence."
@@ -49,8 +50,8 @@ def load_plan(data):
     directories, identities = set(), set()
     for item in entries:
         require(isinstance(item, dict), "Invalid batch target")
-        for field in ("directory", "store_name", "handle"):
-            require(isinstance(item.get(field), str) and SAFE_NAME.fullmatch(item[field]), "Invalid target identity")
+        for field, pattern in (("directory", SAFE_NAME), ("store_name", SAFE_NAME), ("handle", SAFE_HANDLE)):
+            require(isinstance(item.get(field), str) and pattern.fullmatch(item[field]), "Invalid target identity")
         require(item["directory"] not in directories, "Duplicate source directory")
         identity = (item["handle"].casefold(), item["store_name"])
         require(identity not in identities, "Duplicate Store lookup identity")
@@ -84,7 +85,8 @@ def inspect_metadata(item, data):
     value = decode(data)
     require(isinstance(value, dict), "Invalid Store metadata")
     require(value.get("name") == item["store_name"], "Store package name changed")
-    author = value.get("author")
+    # The Store serves an organization's extension under the organization, not its author.
+    author = value.get("owner") or value.get("author")
     require(isinstance(author, dict) and isinstance(author.get("handle"), str)
             and author["handle"].casefold() == item["handle"].casefold(), "Store author identity changed")
     require(isinstance(value.get("id"), str) and SAFE_NAME.fullmatch(value["id"]), "Unsafe Store identity")
@@ -94,6 +96,11 @@ def inspect_metadata(item, data):
     # exported snapshot never includes a download URL or query-token value.
     return {"store_id": value["id"], "store_name": value["name"], "store_handle": author["handle"],
             "store_reported_commit_sha": value["commit_sha"], "metadata_sha256": sha256(data)}, url
+
+
+def skipped_on_install(entry):
+    """Droidcast leaves out a source map over its size limit for one file. Nothing runs from it."""
+    return entry.file_size > MAX_FILE_BYTES and entry.filename.endswith(".js.map")
 
 
 def inspect_archive(item, data):
@@ -115,7 +122,7 @@ def inspect_archive(item, data):
                 require(stat.S_IFMT(mode) in (0, stat.S_IFREG, stat.S_IFDIR), "Archive contains a special file")
                 require(stat.S_IFMT(mode) != stat.S_IFDIR or entry.is_dir(), "Ambiguous archive directory")
                 require(not entry.flag_bits & 1, "Encrypted archive member")
-                require(0 <= entry.file_size <= MAX_FILE_BYTES, "Archive member exceeds expanded bound")
+                require(0 <= entry.file_size <= MAX_FILE_BYTES or skipped_on_install(entry), "Archive member exceeds expanded bound")
                 declared_total += entry.file_size
                 require(declared_total <= MAX_EXPANDED_BYTES, "Archive exceeds total expanded bound")
                 if not entry.is_dir(): files[str(path)] = entry
@@ -124,8 +131,11 @@ def inspect_archive(item, data):
             require(len(manifests) == 1, "Archive must contain one shallow package manifest")
             manifest_path = manifests[0]
             require(files[manifest_path].file_size <= MAX_MANIFEST_BYTES, "Manifest exceeds size bound")
-            inventory, manifest_data, total = [], None, 0
+            inventory, manifest_data, total, skipped = [], None, 0, []
             for name in sorted(files):
+                if skipped_on_install(files[name]):
+                    skipped.append({"path": name, "bytes": files[name].file_size})
+                    continue
                 digest, size, chunks = hashlib.sha256(), 0, []
                 with archive.open(files[name]) as stream:
                     while True:
@@ -154,7 +164,7 @@ def inspect_archive(item, data):
                 command["file_bytes"] = hashes[built]["bytes"]
             require(names, "Bundle declares no commands")
             missing = sorted(set(item["commands"]) - set(names))
-            return {**manifest, "archive_sha256": sha256(data), "archive_bytes": len(data),
+            return {**manifest, **({"source_maps_not_installed": skipped} if skipped else {}), "archive_sha256": sha256(data), "archive_bytes": len(data),
                     "manifest_sha256": sha256(manifest_data), "manifest_path": manifest_path,
                     "expanded_bytes": total, "files": len(files),
                     "file_inventory_sha256": sha256(json.dumps(inventory, sort_keys=True, separators=(",", ":")).encode()),

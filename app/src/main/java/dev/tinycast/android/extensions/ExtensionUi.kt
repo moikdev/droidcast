@@ -510,7 +510,13 @@ internal fun JSONObject.props()=optJSONObject("props")?:JSONObject()
 internal fun JSONObject.children()=optJSONArray("children").objects()
 internal fun JSONObject.handle(name:String)=props().optJSONObject(name)?.optString("\$fn")
 internal fun JSONObject.nodes(type:String):List<JSONObject> = (if(optString("type")==type)listOf(this)else emptyList()) + children().flatMap{it.nodes(type)}
-internal fun JSONObject.actions():List<JSONObject> = props().optJSONObject("actions")?.nodes("Action").orEmpty()
+/** A large view sends an item's panel as text. It is read once, when the item is chosen. */
+internal fun JSONObject.actionPanel():JSONObject? = when(val panel=props().opt("actions")) {
+    is JSONObject -> panel
+    is String -> runCatching { JSONObject(panel) }.getOrNull()?.also { props().put("actions",it) }
+    else -> null
+}
+internal fun JSONObject.actions():List<JSONObject> = actionPanel()?.nodes("Action").orEmpty()
 internal fun activeRoot(tree:JSONObject?):JSONObject? {
     if(tree==null)return null
     val screens=tree.nodes("__screen");val active=screens.lastOrNull{it.props().optBoolean("active")}

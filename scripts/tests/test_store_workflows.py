@@ -3,11 +3,13 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 import store_workflow_cases as cases
+import store_workflow_cases_003  # Adds its workflows to CASES.
 import store_workflows as driver
 
 EVIDENCE = ROOT / 'docs/validation/extension-compatibility'
@@ -15,8 +17,8 @@ EVIDENCE = ROOT / 'docs/validation/extension-compatibility'
 
 class StoreWorkflowsTest(unittest.TestCase):
     def test_every_planned_command_has_one_workflow(self):
-        plan = json.loads((EVIDENCE / 'batch-002-plan.json').read_text())
-        planned = [(item['store_name'], name) for item in plan['extensions'] for name in item['commands']]
+        plans = [json.loads((EVIDENCE / f'batch-{number}-plan.json').read_text()) for number in ('002', '003')]
+        planned = [(item['store_name'], name) for plan in plans for item in plan['extensions'] for name in item['commands']]
         self.assertCountEqual(planned, [(case.extension, case.command) for case in cases.CASES])
 
     def test_typeid_helpers_match_the_published_example(self):
@@ -41,6 +43,18 @@ class StoreWorkflowsTest(unittest.TestCase):
         self.assertTrue(match({'content-desc': 'Count. Word Count. Alias c'}))
         self.assertFalse(match({'content-desc': 'Count. Word Counter'}))
         self.assertFalse(match({'text': 'Count'}))
+
+    def test_a_screen_that_keeps_moving_is_not_read_from_an_earlier_dump(self):
+        class Moving(driver.Screen):
+            saved = b'<hierarchy><node text="earlier"/></hierarchy>'
+
+            def adb(self, *values):
+                if 'rm -f /sdcard/ui.xml' in values[-1]:
+                    self.saved = b''
+                return self.saved if 'cat' in values else b''
+
+        with mock.patch.object(driver.time, 'sleep'), self.assertRaises(driver.WorkflowError):
+            Moving('adb', 'serial', Path()).nodes()
 
     def test_archive_files_are_listed_from_the_package_folder(self):
         with tempfile.TemporaryDirectory() as folder:

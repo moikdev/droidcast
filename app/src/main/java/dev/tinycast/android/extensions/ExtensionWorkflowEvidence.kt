@@ -49,6 +49,7 @@ internal class ExtensionWorkflowEvidence private constructor(
         private val sha256 = Regex("[0-9a-f]{64}")
         private val commit = Regex("[0-9a-f]{40}")
         private val name = Regex("[A-Za-z0-9_-]{1,96}")
+        private val handle = Regex("[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*")
         private val id = Regex("[a-z0-9-]{1,96}")
         internal val phaseNames = listOf("setup", "startup", "interaction", "destination", "persistence", "lifecycle")
 
@@ -69,7 +70,7 @@ internal class ExtensionWorkflowEvidence private constructor(
             for (at in 0 until snapshotRows.length()) {
                 checkActive(); val row = objectAt(snapshotRows, at)
                 keys(row, setOf("archive_sha256", "handle", "name", "package_name", "manifest_sha256", "payload_sha256", "files", "commands"))
-                val archive = digest(row, "archive_sha256"); val handle = identifier(row, "handle"); val storeName = identifier(row, "name")
+                val archive = digest(row, "archive_sha256"); val owner = identifier(row, "handle", handle); val storeName = identifier(row, "name")
                 val packageName = identifier(row, "package_name")
                 val fileRows = array(row, "files", 1, ExtensionPayloadIdentity.MAX_FILES)
                 files += fileRows.length(); require(files <= 8000) { "Recorded tests catalog has too many files" }
@@ -90,7 +91,7 @@ internal class ExtensionWorkflowEvidence private constructor(
                     RecordedWorkflowCommand(commandName, text(value, "title", 256), mode, hash)
                 }
                 require(declared.map { it.name }.distinct().size == declared.size) { "Recorded commands are ambiguous" }
-                snapshots += RecordedWorkflowSnapshot(archive, handle, storeName, packageName, payload, immutable(declared))
+                snapshots += RecordedWorkflowSnapshot(archive, owner, storeName, packageName, payload, immutable(declared))
             }
             require(snapshots.map { it.archiveSha256 }.distinct().size == snapshots.size) { "Recorded snapshots are ambiguous" }
             val rows = array(root, "observations", 1, 512)
@@ -142,7 +143,7 @@ internal class ExtensionWorkflowEvidence private constructor(
         } ?: invalid()
         private fun nullableText(value: JSONObject, key: String, max: Int): String? = if (value.isNull(key)) null else text(value, key, max)
         private fun integer(value: JSONObject, key: String): Long { val number = value.opt(key); require(number is Int || number is Long) { "Recorded tests catalog integer is invalid" }; return (number as Number).toLong() }
-        private fun identifier(value: JSONObject, key: String): String = text(value, key, 96).also { require(name.matches(it)) { "Recorded catalog identity is invalid" } }
+        private fun identifier(value: JSONObject, key: String, pattern: Regex = name): String = text(value, key, 96).also { require(pattern.matches(it)) { "Recorded catalog identity is invalid" } }
         private fun digest(value: JSONObject, key: String): String = text(value, key, 64).also { require(sha256.matches(it)) { "Recorded catalog digest is invalid" } }
         private fun revision(value: JSONObject, key: String): String = text(value, key, 40).also { require(commit.matches(it)) { "Recorded catalog revision is invalid" } }
         private fun evidencePath(value: JSONObject, key: String): String = text(value, key, 500).also {

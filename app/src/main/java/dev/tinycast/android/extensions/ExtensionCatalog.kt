@@ -43,6 +43,7 @@ data class InstalledExtension(val listing: StoreExtension, val directory: File, 
 fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
 object ExtensionArchive {
+    private const val maxFile = 16 * 1024 * 1024
     fun extract(bytes: ByteArray, destination: File): File {
         destination.mkdirs()
         var count = 0; var total = 0L
@@ -54,11 +55,16 @@ object ExtensionArchive {
                 require(file.path.startsWith(destination.canonicalPath + File.separator)) { "Archive contains an unsafe path" }
                 if (!entry.isDirectory) {
                     file.parentFile!!.mkdirs()
+                    // Droidcast never reads a source map, so one that is too large is left out instead of stopping the install.
+                    val sourceMap = entry.name.endsWith(".js.map"); var oversized = false
                     file.outputStream().use { out ->
                         val buffer = ByteArray(8192); var fileSize = 0
                         while (true) { val n = zip.read(buffer); if (n < 0) break; total += n; fileSize += n
-                            require(total <= 96L * 1024 * 1024 && fileSize <= 16 * 1024 * 1024) { "Expanded extension exceeds the size limit" }; out.write(buffer, 0, n) }
+                            require(total <= 96L * 1024 * 1024 && (fileSize <= maxFile || sourceMap)) { "Expanded extension exceeds the size limit" }
+                            if (fileSize <= maxFile) out.write(buffer, 0, n) }
+                        oversized = fileSize > maxFile
                     }
+                    if (oversized) file.delete()
                 }
                 zip.closeEntry()
             }

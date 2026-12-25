@@ -348,6 +348,8 @@ class ExtensionRecordedTestsDeviceTest {
     @Test fun allNineCompleteSourceCopiesMatchWithoutExecution() {
         val source=ExtensionWorkflowSource { context.assets.open("extension-workflow-evidence-v1.json") }
         val snapshots=ExtensionWorkflowEvidence.parse(context.assets.open("extension-workflow-evidence-v1.json").use { it.readBytes() }).snapshots
+            .filter { File(leaseRoot,"recorded-${it.name}.zip").isFile && it.archiveSha256==sourceRow(it.name).getString("archive_sha256") }
+        assertEquals(9,snapshots.size)
         val results=JSONArray()
         for(snapshot in snapshots) {
             val directory=if(snapshot.name=="json-format")extension().directory else seed(snapshot.name).second

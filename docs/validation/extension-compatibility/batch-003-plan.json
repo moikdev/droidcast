@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "batch_id": "current-003",
+  "extensions": [
+    {"directory": "google-search", "store_name": "google-search", "handle": "mblode", "commands": ["index"]},
+    {"directory": "gif-search", "store_name": "gif-search", "handle": "josephschmitt", "commands": ["search"]},
+    {"directory": "youtube", "store_name": "youtube", "handle": "tonka3000", "commands": ["quick-search"]},
+    {"directory": "tailwindcss", "store_name": "tailwindcss", "handle": "vimtor", "commands": ["search-classes"]},
+    {"directory": "emoji", "store_name": "emoji", "handle": "FezVrasta", "commands": ["emoji"]},
+    {"directory": "perplexity", "store_name": "perplexity", "handle": "third774", "commands": ["ask-perplexity"]},
+    {"directory": "google-maps-search", "store_name": "google-maps-search", "handle": "ratoru", "commands": ["quickSearchMaps"]},
+    {"directory": "easydict", "store_name": "easydict", "handle": "isfeng", "commands": ["easydict"]},
+    {"directory": "raycast-explorer", "store_name": "raycast-explorer", "handle": "raycast", "commands": ["explore-snippets"]},
+    {"directory": "myip", "store_name": "myip", "handle": "Kang", "commands": ["index"]},
+    {"directory": "qrcode-generator", "store_name": "qrcode-generator", "handle": "Melvynx", "commands": ["index"]},
+    {"directory": "ray-so", "store_name": "ray-so", "handle": "garrett", "commands": ["create-a-snippet"]},
+    {"directory": "random", "store_name": "random", "handle": "loris", "commands": ["index"]},
+    {"directory": "cheatsheets", "store_name": "cheatsheets", "handle": "destiner", "commands": ["show-cheatsheets"]},
+    {"directory": "curl", "store_name": "curl", "handle": "jonathangiardino", "commands": ["index"]},
+    {"directory": "google-fonts", "store_name": "google-fonts", "handle": "GastroGeek", "commands": ["search-fonts"]},
+    {"directory": "ip-geolocation", "store_name": "ip-geolocation", "handle": "koinzhang", "commands": ["query-ip-geolocation"]},
+    {"directory": "iconify", "store_name": "iconify", "handle": "destiner", "commands": ["search-icons"]},
+    {"directory": "reddit-search", "store_name": "reddit-search", "handle": "ewlcheng", "commands": ["index"]},
+    {"directory": "raycast-timezone-converter", "store_name": "raycast-timezone-converter", "handle": "joao.mainka", "commands": ["index"]}
+  ]
+}

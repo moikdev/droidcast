@@ -344,7 +344,7 @@ private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, ge
 private fun GridImage(visual: GridVisual.Image, tint: Color?, fill: Boolean, images: ExtensionDetailImages, index: Int, side: Dp) {
     val edge = if (with(LocalDensity.current) { side.toPx() } > 320) 512 else 256
     val loaded by key(visual.source, edge) { produceState<Result<android.graphics.Bitmap>?>(null, images, visual.source, images.version(visual.source), edge, Appearance.dark) {
-        value = try { Result.success(images.load(detailImageRequest(visual.source).source, edge)) }
+        value = try { Result.success(loadForMain { images.load(detailImageRequest(visual.source).source, edge) }) }
             catch (cancel: CancellationException) { throw cancel } catch (error: Exception) { Result.failure(error) }
     } }
     val bitmap = loaded?.getOrNull(); val fallback = visual.fallback

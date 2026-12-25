@@ -154,7 +154,7 @@ class ExtensionGridDeviceTest {
             assertTrue("Primary action retains a 48dp touch target",primary.boundsInWindow.height >= 48*context.resources.displayMetrics.density-1)
             assertTrue("Primary action stays inside the palette",frame.contains(primary.boundsInWindow.topLeft) && frame.contains(primary.boundsInWindow.bottomRight))
         }
-        if (name in setOf("filtered-copy", "caret-preserved", "reordered-selection", "keyboard-selected-visible", "store-color-hunt-popular", "store-legacy-oklch", "form-regression", "inline-filter-focus", "inline-preferences-return", "single-activation"))
+        if (name in setOf("filtered-copy", "caret-preserved", "reordered-selection", "keyboard-selected-visible", "store-catppuccin-latte", "store-legacy-oklch", "form-regression", "inline-filter-focus", "inline-preferences-return", "single-activation"))
             device.wait(Until.findObject(By.res("com.android.systemui", "dismiss_button")), 1500)
         dismissClipboardForEvidence()
         val folder = File(context.filesDir, "extension-grid-evidence").apply { mkdirs() }
@@ -771,18 +771,22 @@ class ExtensionGridDeviceTest {
         compose.waitUntil(5000) { clip() == expected }
         capture("store-legacy-oklch", expected)
     }
-    @Test fun oversizedTailwindBundleReportsTheExistingInstallLimit() {
+    /** Its source map is over the limit for one file, which used to stop the installation. */
+    @Test fun tailwindInstallsWithoutItsOversizedSourceMap() {
         val catalog = compose.activity.store.extensions
         val originalIds = catalog.installed.map { it.listing.id }.toSet()
         assertFalse(catalog.installed.any { it.listing.name == "tailwindcss" })
         val listing = runBlocking { catalog.search("tailwind").first { it.name == "tailwindcss" } }
         compose.activityRule.scenario.onActivity { it.store.dialog = "extensions"; it.store.installExtension(listing) }
-        compose.waitUntil(30000) { catalog.busy == null && catalog.error != null }
-        assertTrue(catalog.error.orEmpty(), catalog.error.orEmpty().contains("Expanded extension exceeds the size limit"))
+        compose.waitUntil("Tailwind CSS is installed", 90000) { catalog.busy == null && (catalog.error != null || catalog.installed.any { it.listing.id == listing.id }) }
+        assertNull(catalog.error)
+        val installed = catalog.installed.single { it.listing.id == listing.id }
+        try {
+            val files = installed.directory.walkTopDown().filter { it.isFile }.toList()
+            assertTrue(files.any { it.name == "search-classes.js" }); assertFalse(files.any { it.name == "search-classes.js.map" })
+        } finally { runBlocking { catalog.uninstall(installed) } }
         assertEquals(originalIds, catalog.installed.map { it.listing.id }.toSet())
         assertFalse(File(context.filesDir, "extensions/${listing.id}").exists())
-        capture("store-tailwind-unavailable", "Expanded extension exceeds the size limit")
-        compose.activityRule.scenario.onActivity { catalog.error = null }
     }
 
 }

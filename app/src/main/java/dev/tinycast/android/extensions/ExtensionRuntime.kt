@@ -19,6 +19,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.ByteArrayInputStream
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 import dev.tinycast.android.Ai
 import dev.tinycast.android.Appearance
@@ -52,6 +53,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private var popToRoot: Boolean? = null // Whether to also clear the search, once requested.
     private var lastFeedback: String? = null
     private var nextToast = 1
+    // A large view takes megabytes, so trees that a newer one replaced must not wait in a queue.
+    private var newestTree = AtomicReference<String?>()
     private var waiting = 0
     private val webSockets = ExtensionWebSockets()
     private val openFiles = ExtensionOpenFiles()
@@ -290,9 +293,17 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private fun quote(s: String) = JSONObject.quote(s)
     private fun post(block: () -> Unit) { if (authorized()) scope.launch { if (authorized()) block() } }
     inner class Bridge {
-        @JavascriptInterface fun render(tree: String) = post { ready(); catalog.runtimeTree = JSONObject(tree).also(forms::published); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
+        @JavascriptInterface fun render(tree: String) {
+            val newest = newestTree
+            if (newest.getAndSet(tree) != null) return
+            post { ready(); catalog.runtimeTree = JSONObject(newest.getAndSet(null)!!).also(forms::published); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
+        }
         /** Runs after the tree with the submitted values was drawn and before the extension receives them. */
-        @JavascriptInterface fun formSubmitted() = post { forms.submitted(catalog.runtimeTree)?.let { evaluate("__androidFormStored(${quote(it)})") } }
+        @JavascriptInterface fun formSubmitted() {
+            // What the extension draws next must not replace the submitted tree.
+            newestTree = AtomicReference()
+            post { forms.submitted(catalog.runtimeTree)?.let { evaluate("__androidFormStored(${quote(it)})") } }
+        }
         @JavascriptInterface fun focusField(id: String) = post {
             fieldFocus = activeRoot(catalog.runtimeTree)?.takeIf { it.optString("type") == "Form" }?.let(::formFields)?.firstOrNull { it.first.logicalId == id }?.first
         }
