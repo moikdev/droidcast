@@ -60,6 +60,7 @@ private val settingsPages = listOf(
     SettingsPage("shortcuts", "Shortcuts", "keyboard", "commands apps hotkeys aliases bindings reset"),
     SettingsPage("widgets", "Widgets", "app", "cards row launcher clock time zone weather city memory network now playing"),
     SettingsPage("folders", "Folders", "folder", "search files directory index scope permission refresh"),
+    SettingsPage("ai", "AI", "command", "provider model api key chat text actions openai anthropic privacy"),
     SettingsPage("backup", "Backup", "clipboard", "import export restore notes links clips preferences"),
     SettingsPage("settings-file", "Settings file", "note", "sync json edit mirror history restore earlier"),
     SettingsPage("updates", "Updates", "command", "ota nightly version download install upgrade"),
@@ -139,6 +140,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                         "shortcuts" -> SettingsShortcuts(activity)
                         "widgets" -> SettingsScrollPane("Widgets", "Up to four live cards above the results while search is empty.") { WidgetSettings(store) }
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
+                        "ai" -> SettingsScrollPane("AI", "Optional chat and text actions with a provider you choose.") { AiSetupForm(store.ai, { activity.page == "ai" }) { store.message = it } }
                         // Each step of an import starts at its top.
                         "backup" -> key(store.backupDocument != null, store.lockedImport != null, store.dialog == "backup-confirm") {
                             SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
@@ -325,7 +327,7 @@ private fun SettingsGeneral(activity: SettingsActivity) {
             HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 6.dp))
             SettingsPreferenceRow("Backup and restore", "Export collections or inspect an import.") { TextButton(onClick = { activity.selectPage("backup") }, modifier = Modifier.semantics { contentDescription = "Open backup and restore" }) { Text("Open", fontSize = 12.sp) } }
         }
-        Text("Collections and folder indexes stay on this device. Currency conversions get rates from Frankfurter and CoinLore, which never see what you typed. Store requests contact Raycast; running extensions can make HTTPS requests. No account or analytics.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, top = 4.dp))
+        Text("Collections and folder indexes stay on this device. Currency conversions get rates from Frankfurter and CoinLore, which never see what you typed. AI, if you set it up, sends your messages to your provider. Store requests contact Raycast; running extensions can make HTTPS requests. No account or analytics.", color = PaletteTheme.tertiary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 2.dp, top = 4.dp))
         store.shortcutError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
     }
 }

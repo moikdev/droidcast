@@ -1,0 +1,265 @@
+package dev.tinycast.android
+
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.net.URI
+
+/** A failure whose message is written for the user and never holds a key. */
+internal class AiFailure(message: String) : Exception(message)
+
+internal enum class AiFormat { OPENAI, ANTHROPIC }
+
+internal enum class AiProvider(val id: String, val label: String, val format: AiFormat, val address: String) {
+    OPENAI("openai", "OpenAI", AiFormat.OPENAI, "https://api.openai.com/v1"),
+    ANTHROPIC("anthropic", "Anthropic", AiFormat.ANTHROPIC, "https://api.anthropic.com"),
+    GEMINI("gemini", "Gemini", AiFormat.OPENAI, "https://generativelanguage.googleapis.com/v1beta/openai"),
+    OPENROUTER("openrouter", "OpenRouter", AiFormat.OPENAI, "https://openrouter.ai/api/v1"),
+    CUSTOM("custom", "Other (OpenAI format)", AiFormat.OPENAI, "")
+}
+
+/** A checked address. A key is only ever sent to the [AiEndpoint] it was entered for. */
+internal data class AiEndpoint(val format: AiFormat, val base: String) {
+    val host: String get() = URI(base).host.orEmpty()
+    val local: Boolean get() = base.startsWith("http://")
+    val chatUrl: String get() = if (format == AiFormat.ANTHROPIC) "$base/v1/messages" else "$base/chat/completions"
+    val modelsUrl: String get() = if (format == AiFormat.ANTHROPIC) "$base/v1/models?limit=1000" else "$base/models"
+
+    companion object {
+        /** Also the only hosts res/xml/network_security.xml lets through without encryption. */
+        private val loopback = setOf("localhost", "127.0.0.1")
+        fun isLocalHttp(value: String) = runCatching { URI(value.trim()) }.getOrNull()
+            ?.let { it.scheme.equals("http", true) && it.host?.lowercase() in loopback } == true
+
+        fun parse(format: AiFormat, value: String, allowLocalHttp: Boolean): AiEndpoint {
+            val text = value.trim()
+            if (text.isEmpty()) throw AiFailure("Enter the provider's address.")
+            val uri = if (text.length <= 2048) runCatching { URI(text) }.getOrNull() else null
+            val scheme = uri?.scheme?.lowercase()
+            val host = uri?.host?.lowercase()
+            if (uri == null || host.isNullOrEmpty() || uri.port == 0 || uri.port > 65535 || scheme !in setOf("https", "http"))
+                throw AiFailure("Enter a complete address that starts with https://")
+            if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null)
+                throw AiFailure("Leave out sign-in details, ? and # from the address.")
+            if (scheme == "http" && host !in loopback)
+                throw AiFailure("Use an https:// address. Only a server on this device can use http://")
+            if (scheme == "http" && !allowLocalHttp)
+                throw AiFailure("Allow the unencrypted connection to this device first.")
+            var path = uri.rawPath.orEmpty().trimEnd('/')
+            // People paste either the base address or the full endpoint from a provider's docs.
+            val endings = if (format == AiFormat.ANTHROPIC) listOf("/v1/messages", "/messages", "/v1") else listOf("/chat/completions", "/responses")
+            endings.firstOrNull { path.endsWith(it, true) }?.let { path = path.dropLast(it.length).trimEnd('/') }
+            return AiEndpoint(format, "$scheme://$host${if (uri.port > 0) ":${uri.port}" else ""}$path")
+        }
+    }
+}
+
+internal data class AiModel(val id: String, val name: String, val maxOutput: Int? = null)
+internal data class AiTurn(val user: Boolean, val text: String)
+internal data class AiRequest(val model: String, val turns: List<AiTurn>, val instructions: String? = null, val maxOutput: Int? = null)
+
+/** Android's parser recurses, so deeply nested input overflows the stack instead of failing to parse. */
+private fun json(text: String): JSONObject? = try { JSONObject(text) } catch (_: JSONException) { null } catch (_: StackOverflowError) { null }
+
+internal object AiProtocol {
+    const val ANTHROPIC_VERSION = "2026-10-21"
+    const val MAX_KEY = 4096
+    const val MAX_MODEL = 200
+    private const val MAX_MODELS = 2000
+    private const val HISTORY_BYTES = 100_000
+    private const val DEFAULT_MAX_OUTPUT = 32_000
+
+    /** Headers for either format. Anthropic takes the key as a bearer token too. */
+    fun headers(format: AiFormat, key: String?): Map<String, String> = buildMap {
+        put("Accept-Encoding", "identity")
+        // Android's default names the device model and OS build.
+        put("User-Agent", "Droidcast")
+        if (!key.isNullOrEmpty()) put("Authorization", "Bearer $key")
+        if (format == AiFormat.ANTHROPIC) put("anthropic-version", ANTHROPIC_VERSION)
+    }
+
+    fun body(format: AiFormat, request: AiRequest): String {
+        val messages = JSONArray()
+        if (format == AiFormat.OPENAI) request.instructions?.let { messages.put(JSONObject().put("role", "system").put("content", it)) }
+        request.turns.forEach { messages.put(JSONObject().put("role", if (it.user) "user" else "assistant").put("content", it.text)) }
+        val body = JSONObject().put("model", request.model).put("stream", true).put("messages", messages)
+        if (format == AiFormat.ANTHROPIC) {
+            body.put("max_tokens", minOf(request.maxOutput?.takeIf { it > 0 } ?: DEFAULT_MAX_OUTPUT, DEFAULT_MAX_OUTPUT))
+            request.instructions?.let { body.put("system", it) }
+        }
+        return body.toString()
+    }
+
+    /** The newest turns that fit the budget. The latest message is always kept, and an answer never comes first. */
+    fun history(turns: List<AiTurn>): List<AiTurn> {
+        var used = 0
+        var start = turns.size
+        while (start > 0) {
+            val size = turns[start - 1].text.toByteArray().size
+            if (start < turns.size && used + size > HISTORY_BYTES) break
+            used += size; start--
+        }
+        return turns.drop(start).dropWhile { !it.user }
+    }
+
+    fun models(text: String): List<AiModel> {
+        val data = json(text)?.optJSONArray("data") ?: throw AiFailure("The model list could not be read. Type the model name instead.")
+        return (0 until minOf(data.length(), MAX_MODELS)).mapNotNull { index ->
+            val item = data.optJSONObject(index) ?: return@mapNotNull null
+            val id = (item.opt("id") as? String)?.takeIf(::validModel) ?: return@mapNotNull null
+            val name = (item.opt("display_name") as? String)?.take(MAX_MODEL)?.takeIf { it.isNotBlank() } ?: id
+            AiModel(id, name, (item.opt("max_tokens") as? Number)?.toInt()?.takeIf { it > 0 })
+        }.distinctBy { it.id }
+    }
+    fun validModel(value: String) = value.isNotBlank() && value.length <= MAX_MODEL && value.none { it.isISOControl() || it.isWhitespace() }
+    fun validKey(value: String) = value.length <= MAX_KEY && value.all { it in '!'..'~' }
+}
+
+/** Reads one server-sent event at a time from text that may be split anywhere. */
+internal class SseParser(private val event: (String) -> Unit) {
+    private val line = StringBuilder()
+    private val data = StringBuilder()
+    private var hasData = false
+    private var afterReturn = false
+    private var first = true
+
+    fun accept(chars: CharArray, count: Int) {
+        for (index in 0 until count) {
+            val char = chars[index]
+            if (first) { first = false; if (char == '\uFEFF') continue }
+            if (char == '\n' && afterReturn) { afterReturn = false; continue }
+            afterReturn = char == '\r'
+            if (char == '\r' || char == '\n') { finishLine(); continue }
+            if (line.length + data.length >= MAX_EVENT) throw AiFailure("The provider sent a reply that could not be read.")
+            line.append(char)
+        }
+    }
+    private fun finishLine() {
+        val text = line.toString(); line.setLength(0)
+        if (text.isEmpty()) {
+            if (hasData) { val value = data.toString(); data.setLength(0); hasData = false; event(value) }
+            return
+        }
+        // Lines that start with a colon are keep-alive comments. Both formats repeat the event name inside the data.
+        if (text.substringBefore(':') != "data") return
+        if (hasData) data.append('\n')
+        data.append(text.substringAfter(':', "").removePrefix(" ")); hasData = true
+    }
+    companion object { const val MAX_EVENT = 1_000_000 }
+}
+
+/** What a finished reply means. [complete] replies are the only ones sent back as history. */
+internal data class AiOutcome(val complete: Boolean, val note: String? = null)
+
+/** Turns provider events into reply text. Unknown events are ignored, as both formats require. */
+internal class AiReply(private val format: AiFormat, private val key: String?) {
+    private val raw = StringBuilder()
+    private var reason: String? = null
+    private var ended = false
+    val done get() = ended
+
+    fun event(data: String) {
+        if (ended) return
+        if (format == AiFormat.OPENAI && data.trim() == "[DONE]") { ended = true; return }
+        val json = json(data) ?: throw AiFailure("The provider sent a reply that could not be read.")
+        val error = json.opt("error")
+        if (error is JSONObject || error is String) throw AiFailure(AiErrors.stream(error, key))
+        if (format == AiFormat.OPENAI) {
+            val choice = json.optJSONArray("choices")?.optJSONObject(0) ?: return
+            append(choice.optJSONObject("delta")?.opt("content") as? String)
+            (choice.opt("finish_reason") as? String)?.let { reason = it }
+        } else when (json.optString("type")) {
+            "content_block_delta" -> json.optJSONObject("delta")?.takeIf { it.optString("type") == "text_delta" }?.let { append(it.opt("text") as? String) }
+            "message_delta" -> (json.optJSONObject("delta")?.opt("stop_reason") as? String)?.let { reason = it }
+            "message_stop" -> ended = true
+        }
+    }
+    private fun append(text: String?) {
+        if (text == null) return
+        if (raw.length + text.length > MAX_REPLY) {
+            raw.append(text, 0, MAX_REPLY - raw.length)
+            throw AiFailure("This reply was too long, so Droidcast stopped it.")
+        }
+        raw.append(text)
+    }
+
+    /** Some OpenAI-format servers put a model's reasoning in a leading think block. It is not part of the answer. */
+    fun text(): String {
+        val open = "<think>"
+        val start = raw.indexOfFirst { !it.isWhitespace() }
+        if (format != AiFormat.OPENAI || start < 0) return raw.toString()
+        if (raw.startsWith(open, start)) {
+            val close = raw.indexOf("</think>", start)
+            return if (close < 0) "" else raw.substring(close + "</think>".length).trimStart()
+        }
+        return if (!ended && raw.length - start < open.length && open.startsWith(raw.substring(start))) "" else raw.toString()
+    }
+
+    /** Called once the connection has closed. */
+    fun finish(): AiOutcome {
+        // A server that names its finish reason has finished, even if it skips the closing [DONE].
+        if (!ended && !(format == AiFormat.OPENAI && reason != null)) throw AiFailure("The connection closed before the reply finished.")
+        ended = true
+        val outcome = when (reason) {
+            null, "stop", "end_turn", "stop_sequence" -> AiOutcome(true)
+            "length", "max_tokens" -> AiOutcome(true, "The reply reached the model's length limit.")
+            "model_context_window_exceeded" -> AiOutcome(true, "The reply filled the model's memory. Start a new chat to continue.")
+            "refusal", "content_filter" -> AiOutcome(false, "The provider declined to answer this.")
+            else -> AiOutcome(false, "The provider stopped this reply early.")
+        }
+        if (outcome.complete && text().isBlank()) throw AiFailure(outcome.note ?: "The provider sent an empty reply.")
+        return outcome
+    }
+    companion object { const val MAX_REPLY = 200_000 }
+}
+
+internal object AiErrors {
+    private const val MAX_DETAIL = 600
+    private val secrets = listOf(Regex("(?i)bearer\\s+[^\\s\"',]+"), Regex("\\bsk-[A-Za-z0-9_*.-]{6,}"), Regex("\\bAIza[A-Za-z0-9_-]{10,}"))
+
+    fun http(status: Int, retryAfter: String?, body: String, key: String?): String {
+        val detail = detail(body, key)
+        val summary = when (status) {
+            in 300..399 -> "This address redirects somewhere else. Enter the final address."
+            401 -> "The provider rejected this API key. Check it in AI settings."
+            402 -> "The provider reports a billing problem on this account."
+            403 -> "This API key isn't allowed to do that."
+            404 -> "The provider couldn't find this model or address. Check them in AI settings."
+            413 -> "This text is too long for the provider."
+            429 -> retryAfter?.trim()?.toLongOrNull()?.takeIf { it in 1..86_400 }?.let { "Rate limit reached. Try again in $it ${if (it == 1L) "second" else "seconds"}." }
+                ?: "Rate limit or quota reached. Try again later."
+            408, 504 -> "The provider took too long to answer. Try again."
+            in 500..599 -> "The provider is having problems. Try again later."
+            else -> "The provider rejected the request (HTTP $status)."
+        }
+        return if (detail.isEmpty()) summary else "$summary\n$detail"
+    }
+
+    fun stream(error: Any, key: String?): String {
+        val type = (error as? JSONObject)?.optString("type")
+        val summary = when (type) {
+            "overloaded_error" -> "The provider is overloaded. Try again later."
+            "rate_limit_error" -> "Rate limit reached. Try again later."
+            else -> "The provider stopped the reply with an error."
+        }
+        val detail = clean((error as? JSONObject)?.opt("message") as? String ?: error as? String ?: "", key)
+        return if (detail.isEmpty()) summary else "$summary\n$detail"
+    }
+
+    /** The provider's own explanation, or nothing when the body is not one of the two error formats. */
+    private fun detail(body: String, key: String?): String {
+        // Gemini wraps its error in a list.
+        val json = json(body.trim().removePrefix("[")) ?: return ""
+        val error = json.opt("error")
+        return clean((error as? JSONObject)?.opt("message") as? String ?: error as? String ?: json.opt("message") as? String ?: "", key)
+    }
+
+    /** Redacts before cutting, so half a key can never be left at the end. */
+    fun clean(text: String, key: String?): String {
+        var value = text
+        if (!key.isNullOrEmpty()) value = value.replace(key, "[redacted]")
+        secrets.forEach { value = value.replace(it, "[redacted]") }
+        value = value.map { if (it.isISOControl()) ' ' else it }.joinToString("").trim()
+        return if (value.length > MAX_DETAIL) value.take(MAX_DETAIL).trimEnd() + "…" else value
+    }
+}
