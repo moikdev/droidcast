@@ -54,16 +54,22 @@ class CommandLinksTest {
         // Encoded text may be three times as long as the text it stands for.
         assertNotNull(CommandLink.parse(padding + "%61".repeat(CommandLink.MAX_TEXT)))
         refused(padding + "%61".repeat(CommandLink.MAX_LINK / 3), "droidcast://notes/" + "a".repeat(1025))
+        // 12 characters of a link for 2 of text, so only the link itself is too long.
+        val emoji = "%F0%9F%98%80"
+        assertNotNull(CommandLink.parse(padding + emoji.repeat((CommandLink.MAX_LINK - padding.length) / emoji.length)))
+        refused(padding + emoji.repeat(CommandLink.MAX_LINK / emoji.length + 1))
     }
 
     @Test fun argumentsAreOneFlatObject() {
         fun arguments(json: String) = CommandLink.parse("droidcast://ext/a/b?arguments=" + java.net.URLEncoder.encode(json, "UTF-8").replace("+", "%20"))
         assertEquals(mapOf("To" to "Sari {x}", "n" to "3", "on" to "true", "none" to ""), arguments("""{"To":"Sari {x}","n":3,"on":true,"none":null}""")!!.arguments)
+        assertEquals(mapOf("a" to "", "b" to "-1.5"), arguments(" { \"a\" : \"\" ,\n\"b\":-1.5 }\n")!!.arguments)
+        assertEquals(emptyMap<String, String>(), arguments("{ }")!!.arguments)
         assertEquals(mapOf("q" to "a\"}[/#'\\"), arguments("""{"q":"a\"}[/#'\\"}""")!!.arguments)
         listOf("", "{", "}", "[]", "[\"a\"]", "{\"a\":{\"b\":1}}", "{\"a\":[1]}", "{\"a\":\"b\"} x", "{\"a\":\"b\"}{}", "{'a':'b'}", "{\"a\":\"b}", "{\"a\":\"b\"}//",
-            "{\"a\":\"\\u0000\"}", "[".repeat(8000), "{\"a\":".repeat(1500), "nul", "{" + (0..64).joinToString(",") { "\"a$it\":1" } + "}").forEach {
-            val parsed = arguments(it)
-            assertTrue(it.take(80), parsed == null || it.isEmpty())
+            "{\"a\":\"\\u0000\"}", "[".repeat(8000), "{\"a\":".repeat(1500), "nul", "\u0000{\"a\":\"b\"}", "{\"\\u0000\":\"b\"}",
+            "{a:b}", "{\"a\":b}", "{\"a\"=\"b\"}", "{\"a\":\"b\";\"c\":1}", "{\"a\":1,}", "{,}", "{\"a\":0x1F}", "{" + (0..64).joinToString(",") { "\"a$it\":1" } + "}").forEach {
+            assertNull(it.take(80), arguments(it))
         }
     }
 
@@ -118,7 +124,9 @@ class CommandLinksTest {
         assertNotEquals(print(Kind.EXTENSION, version = "1"), print(Kind.EXTENSION, version = "2"))
         assertEquals("a note's text is not what its link does", print(Kind.NOTE, "one"), print(Kind.NOTE, "two"))
         assertNull(print(Kind.EXTENSION))
-        listOf("droidcast://links/x", "tel:1", "intent:#Intent;scheme=droidcast;end", "").forEach { assertNull(it, print(Kind.LINK, it)) }
+        listOf("droidcast://links/x", "tel:1", "intent:#Intent;scheme=droidcast;end", "",
+            // Allowed once, a web page could send the clipboard to that address at any time.
+            "https://a/?q={clipboard}", "https://a/?q={query}", "https://a/?q={argument default=\"x\"}").forEach { assertNull(it, print(Kind.LINK, it)) }
         listOf(Kind.FILE, Kind.CLIP, Kind.CALC).forEach { assertNull(it.name, print(it, "a")) }
     }
 
