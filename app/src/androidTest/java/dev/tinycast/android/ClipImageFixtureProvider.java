@@ -11,10 +11,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 
-/** Plays another app that shares images: honest ones from assets/clips, and several that misbehave. */
+/** Plays another app that shares images: honest ones from assets/clips, and several that misbehave. The type parameter makes it share text. */
 public final class ClipImageFixtureProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri uri) { return "image/png"; }
+    @Override public String getType(Uri uri) { String type = uri.getQueryParameter("type"); return type == null ? "image/png" : type; }
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String order) {
         MatrixCursor cursor = new MatrixCursor(new String[] {"_display_name"});
         cursor.addRow(new Object[] {uri.getLastPathSegment()});
@@ -31,6 +31,7 @@ public final class ClipImageFixtureProvider extends ContentProvider {
                     if (name.equals("broken")) { pipe[1].closeWithError("Fixture stopped sending"); return; }
                     try (OutputStream output = new ParcelFileDescriptor.AutoCloseOutputStream(pipe[1])) {
                         byte[] buffer = new byte[64 * 1024];
+                        if (name.equals("words")) { output.write("Words from another app é".getBytes(java.nio.charset.StandardCharsets.UTF_8)); return; }
                         if (name.equals("endless")) while (true) output.write(buffer);
                         try (InputStream input = getContext().getAssets().open("clips/" + name)) {
                             for (int count; (count = input.read(buffer)) >= 0; ) output.write(buffer, 0, count);
