@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +43,7 @@ internal class ClipImageRejected(message: String) : IOException(message)
 internal object ClipImageRules {
     /** "files:" marks content that exists only on this device, which every backup path already leaves out. */
     const val PREFIX = "files:image:"
+    private const val UUID_PATTERN = "[0-9a-f-]{36}"
     const val MAX_COUNT = 100
     const val MAX_BYTES = 20L * 1024 * 1024
     const val MAX_TOTAL = 500L * 1024 * 1024
@@ -98,17 +100,25 @@ internal object ClipImageRules {
             .put("width", it.width).put("height", it.height).put("bytes", it.bytes)) }
     }.toString()
 
-    /** Null when the list is unreadable, which must not look like an empty collection. */
-    fun decode(text: String): List<ClipImage>? = runCatching {
-        val array = JSONArray(text)
-        (0 until array.length()).map { index ->
-            val item = array.getJSONObject(index)
-            ClipImage(item.getString("id"), item.getString("title"), item.getString("mime"),
-                item.getInt("width"), item.getInt("height"), item.getLong("bytes")).also {
-                require(Regex("$PREFIX[0-9a-f-]{36}").matches(it.id) && it.mime in formats)
-            }
-        }
-    }.getOrNull()
+    /** The entries that can be read. Not [whole] when any is damaged, which must not look like images that were deleted. */
+    class Stored(val items: List<ClipImage>, val whole: Boolean)
+
+    fun decode(text: String): Stored {
+        val array = runCatching { JSONArray(text) }.getOrNull() ?: return Stored(emptyList(), whole = false)
+        val items = (0 until array.length()).mapNotNull { index ->
+            runCatching {
+                val item = array.getJSONObject(index)
+                ClipImage(item.getString("id"), item.getString("title"), item.getString("mime"),
+                    item.getInt("width"), item.getInt("height"), item.getLong("bytes")).also {
+                    require(Regex("$PREFIX$UUID_PATTERN").matches(it.id) && it.mime in formats)
+                }
+            }.getOrNull()
+        }.distinctBy { it.id }
+        return Stored(items, whole = items.size == array.length())
+    }
+
+    /** The id of a saved image from its file name. Null for a file that was still being received. */
+    fun idOf(fileName: String): String? = fileName.substringBeforeLast('.', "").takeIf { Regex(UUID_PATTERN).matches(it) }?.let { PREFIX + it }
 }
 
 /** Read-only links to saved images, granted one at a time to the app that pastes or receives them. */
@@ -128,14 +138,31 @@ internal class ClipImages(private val context: Context, name: String = "clip-ima
     }
     private val authority = "${context.packageName}.clips"
     var items by mutableStateOf<List<ClipImage>>(emptyList()); private set
+    /** Until the damaged list is whole again it stays as it is on disk, so a stopped rebuild starts over and no file counts as a leftover. */
+    private var rebuilding = false
 
     init {
         // A crash or a killed process can leave a file without an entry, or an entry without its file.
         val files = directory.list().orEmpty().toSet()
-        ClipImageRules.decode(prefs.getString("items", "[]")!!)?.let { stored ->
-            items = stored.filter { it.fileName in files }
-            val leftovers = files - items.map { it.fileName }.toSet()
-            if (leftovers.isNotEmpty()) scope.launch { leftovers.forEach { File(directory, it).delete() } }
+        val stored = ClipImageRules.decode(prefs.getString("items", "[]")!!)
+        items = stored.items.filter { it.fileName in files }
+        val others = files - items.map { it.fileName }.toSet()
+        if (!stored.whole) rebuild(others)
+        else if (others.isNotEmpty()) scope.launch { others.forEach { File(directory, it).delete() } }
+    }
+
+    /** Part of the list is damaged, so [files] may be images people saved. Only their names are lost. */
+    private fun rebuild(files: Set<String>) {
+        rebuilding = true
+        scope.launch {
+            val found = files.map { File(directory, it) }.sortedByDescending { it.lastModified() }.mapNotNull { file ->
+                val id = ClipImageRules.idOf(file.name) ?: return@mapNotNull null
+                runCatching { describe(file, id) }.getOrNull()?.takeIf { it.fileName == file.name }?.copy(title = "Recovered image")
+            }
+            withContext(Dispatchers.Main) {
+                rebuilding = false
+                update(items + found.filter { find(it.id) == null })
+            }
         }
     }
 
@@ -180,26 +207,32 @@ internal class ClipImages(private val context: Context, name: String = "clip-ima
         val input = try { context.contentResolver.openInputStream(uri) } catch (_: Exception) { null }
             ?: throw ClipImageRejected(ClipImageRules.UNREADABLE)
         source.set(input)
-        val bytes = input.use {
-            val output = try { FileOutputStream(received) } catch (_: IOException) { throw ClipImageRejected(ClipImageRules.LOW_STORAGE) }
-            output.use { file ->
-                ClipImageRules.copy(input, file) { ensureActive() }.also {
+        try {
+            input.use {
+                val output = try { FileOutputStream(received) } catch (_: IOException) { throw ClipImageRejected(ClipImageRules.LOW_STORAGE) }
+                output.use { file ->
+                    ClipImageRules.copy(input, file) { ensureActive() }
                     try { file.fd.sync() } catch (_: IOException) { throw ClipImageRejected(ClipImageRules.LOW_STORAGE) }
                 }
             }
-        }
+        } catch (rejected: ClipImageRejected) { throw rejected } catch (cancelled: CancellationException) { throw cancelled }
+        // Closing the source can fail too, also after everything was read.
+        catch (_: Exception) { throw ClipImageRejected(ClipImageRules.UNREADABLE) }
+        val image = describe(received, ClipImageRules.PREFIX + id)
+        decode(received, image.mime, 256) ?: throw ClipImageRejected(ClipImageRules.UNSUPPORTED)
+        ensureActive()
+        if (!received.renameTo(file(image))) throw ClipImageRejected(ClipImageRules.LOW_STORAGE)
+        return image
+    }
+
+    private fun describe(file: File, id: String): ClipImage {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(received.path, bounds)
+        BitmapFactory.decodeFile(file.path, bounds)
         // Trust what the file contains, not the type its sender claims.
         val mime = bounds.outMimeType?.takeIf { it in ClipImageRules.formats } ?: throw ClipImageRejected(ClipImageRules.UNSUPPORTED)
         ClipImageRules.checkSize(bounds.outWidth, bounds.outHeight)
-        decode(received, mime, 256) ?: throw ClipImageRejected(ClipImageRules.UNSUPPORTED)
-        ensureActive()
-        val turned = orientation(received, mime) in ExifInterface.ORIENTATION_TRANSPOSE..ExifInterface.ORIENTATION_ROTATE_270
-        val image = ClipImage(ClipImageRules.PREFIX + id, "", mime, if (turned) bounds.outHeight else bounds.outWidth,
-            if (turned) bounds.outWidth else bounds.outHeight, bytes)
-        if (!received.renameTo(file(image))) throw ClipImageRejected(ClipImageRules.LOW_STORAGE)
-        return image
+        val turned = orientation(file, mime) in ExifInterface.ORIENTATION_TRANSPOSE..ExifInterface.ORIENTATION_ROTATE_270
+        return ClipImage(id, "", mime, if (turned) bounds.outHeight else bounds.outWidth, if (turned) bounds.outWidth else bounds.outHeight, file.length())
     }
 
     fun add(staged: ClipImage, title: String): ClipImage {
@@ -221,10 +254,11 @@ internal class ClipImages(private val context: Context, name: String = "clip-ima
         val image = find(id) ?: return
         update(items - image)
         discard(image)
+        pictures.snapshot().keys.filter { it.startsWith("$id/") }.forEach(pictures::remove)
     }
     private fun update(next: List<ClipImage>) {
         items = next
-        prefs.edit().putString("items", ClipImageRules.encode(next)).apply()
+        if (!rebuilding) prefs.edit().putString("items", ClipImageRules.encode(next)).apply()
     }
 
     fun cachedPicture(image: ClipImage, maxSide: Int): Bitmap? = pictures.get("${image.id}/$maxSide")
