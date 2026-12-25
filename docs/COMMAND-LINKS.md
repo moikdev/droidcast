@@ -38,7 +38,7 @@ Any app or web page can open a link, so Droidcast asks before it runs a command 
 
 - **Always allow** covers one command as it is now, for every app and web page. Android does not reliably say who opened a link, so there is no permission per sender.
 - It ends when the command changes: a snippet's text, a quicklink's address, or an extension's version or definition. It does not notice a change in another snippet that the allowed one refers to.
-- It never covers a link with text, and Droidcast always asks for quicklinks that open another app's address.
+- It never covers a link with text. Droidcast also always asks for quicklinks that open another app's address, and for quicklinks with a placeholder such as `{query}` or `{clipboard}`, because a page could otherwise send your clipboard to that address without a question.
 - An always-allowed command does what a tap on its row does. An allowed snippet replaces your clipboard, and an allowed extension command can do whatever that extension does when you run it.
 - A second link never replaces the question on screen. An open form for a note, quicklink, clip or snippet stays underneath, and closes only if you continue. An extension's screen, including its forms, and shared text you are reviewing close as soon as a link arrives, as they do when you open Droidcast again.
 - The buttons wait a moment before they work, and ignore taps while another app draws over them.
