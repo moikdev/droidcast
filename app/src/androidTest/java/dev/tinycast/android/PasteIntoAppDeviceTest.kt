@@ -135,7 +135,7 @@ class PasteIntoAppDeviceTest {
         Thread.sleep(500)
         assertEquals("Pasted once", expected, fields()[index])
     }
-    private fun assertNotice(result: PasteResult) = assertEquals(result.notice, announced.poll(6, TimeUnit.SECONDS))
+    private fun assertNotice(result: PasteResult, where: String = "") = announced.poll(6, TimeUnit.SECONDS).let { assertEquals("$where, service ${MenuSearch.service != null}, ${fields()}", result.notice, it) }
     private fun assertCopied(result: PasteResult, text: String = "PASTED") {
         assertNotice(result)
         assertFalse("${fields()}", fields().any { text in it })
@@ -205,7 +205,7 @@ class PasteIntoAppDeviceTest {
     @Test fun neverPastesIntoAPasswordField() {
         for (focus in listOf("password", "shown", "webpassword")) {
             openFixture(focus, "--ez browser true"); openPalette(); select("Paste test clip"); enter(); closed()
-            assertNotice(PasteResult.PASSWORD)
+            assertNotice(PasteResult.PASSWORD, focus)
             // A password field reports dots, so look at its length instead of its text.
             assertEquals(focus, listOf("Password", "Shown password"), fields().subList(1, 3))
             assertFalse(focus, fields().any { it.length == "PASTED".length })
