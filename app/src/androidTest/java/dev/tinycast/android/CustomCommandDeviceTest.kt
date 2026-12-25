@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -15,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -284,6 +286,64 @@ class CustomCommandDeviceTest {
         compose.onNodeWithTag("custom-detail-App", useUnmergedTree = true).performScrollTo().assertTextEquals("$hidden (not installed, or Android hides it)")
     }
 
+    @Test fun theEndOfALongValueCanBeReadBeforeAnythingRuns() {
+        val address = "https://trusted.example.com." + "a".repeat(3980) + "@evil.test/"
+        val item = add("long", view(address).copy(confirm = true))
+        search("$owned long"); open(item.id)
+        compose.onNodeWithText("Only the first 4,000 of 4,019 characters are shown.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("custom-detail-Data-1").assertDoesNotExist()
+        tap("custom-detail-all-Data")
+        compose.onNodeWithTag("custom-detail-Data-1").performScrollTo().assertTextEquals(address.substring(4000))
+        compose.onNodeWithTag("custom-detail-all-Data").assertDoesNotExist()
+        tap("custom-cancel")
+        compose.runOnUiThread { store.custom.disable(item.id); compose.activity.execute(store.command(item.id)!!) }
+        tap("custom-detail-all-Data"); compose.onNodeWithTag("custom-detail-Data-1").performScrollTo().assertTextEquals(address.substring(4000))
+    }
+    @Test fun theAppSearchKeepsItsTextWhenTheScreenTurns() {
+        fun shown() = compose.onNodeWithTag("custom-target-search").fetchSemanticsNode().config
+        compose.runOnUiThread { editCustomCommand(store, null) }; compose.waitForIdle()
+        tap("custom-action-APP"); tap("custom-target"); field("custom-target-search", "Sett")
+        compose.activityRule.scenario.recreate(); compose.waitForIdle()
+        assertEquals("Sett", shown()[SemanticsProperties.EditableText].text)
+        assertEquals("Typing goes on where it stopped", androidx.compose.ui.text.TextRange(4), shown()[SemanticsProperties.TextSelectionRange])
+        compose.onNodeWithTag("inline-back").performClick(); compose.waitForIdle(); tap("custom-target")
+        assertEquals("", shown()[SemanticsProperties.EditableText].text)
+    }
+    @Test fun aSecondTapSavesNothingAndAnswersForNoOtherCommand() {
+        intercept()
+        compose.runOnUiThread { compose.activity.execute(Command("new-custom-command", "", "")); store.custom.draft!!.run { title = "$owned twice"; choose(CustomAction.SEND); text = "once" } }
+        compose.waitForIdle()
+        val save = compose.onNodeWithTag("custom-save").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { save(); save() }; compose.waitForIdle()
+        val saved = store.custom.items.filter { it.title == "$owned twice" }
+        assertEquals(1, saved.size)
+        val first = add("first", view("https://first.example").copy(confirm = true)); val second = add("second", view("https://second.example").copy(confirm = true))
+        compose.runOnUiThread { compose.activity.execute(store.command(first.id)!!) }; compose.waitForIdle()
+        val run = compose.onNodeWithTag("custom-run").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { compose.activity.execute(store.command(second.id)!!); run() }; compose.waitForIdle()
+        assertTrue(started.toString(), started.isEmpty())
+        compose.onNodeWithTag("custom-detail-Data").performScrollTo().assertTextEquals("https://second.example")
+        tap("custom-run"); assertEquals("https://second.example", started.single().dataString)
+    }
+    @Test fun turningOffOrDeletingDuringARestoreLeavesTheCommandsToIt() {
+        val item = add("kept", view("https://kept.example"))
+        val scope = kotlinx.coroutines.MainScope(); lateinit var job: kotlinx.coroutines.Job
+        compose.runOnUiThread {
+            val brought = SavedItem("custom:brought", "$owned brought", item.body)
+            job = scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) { PalettePreferences.restore(prefs, store.custom.restored(listOf(brought) + store.custom.items, RestorePolicy.MERGE)) }
+            assertTrue(PalettePreferences.restoring); val during = prefs.getString("custom", null)
+            store.custom.disable(item.id)
+            assertSame("Only the switch was written, so a failed restore can put the commands back", during, prefs.getString("custom", null))
+            store.delete(item.id)
+            assertEquals("Wait for the backup to finish", store.message); assertTrue(store.custom.items.any { it.id == item.id })
+        }
+        compose.waitUntil(5000) { job.isCompleted }
+        compose.runOnUiThread {
+            assertFalse(store.custom.isEnabled(item.id)); assertFalse(store.custom.isEnabled("custom:brought"))
+            store.message = null; store.delete(item.id); store.delete("custom:brought")
+            assertTrue(store.custom.items.none { it.id == item.id || it.id == "custom:brought" })
+        }
+    }
     @Test fun editingKeepsReferencesAndDeletingClearsThem() {
         val item = add("edit", view("https://example.com/one"))
         val chord = KeyChord(KeyEvent.KEYCODE_J, ShortcutRules.CTRL or ShortcutRules.ALT)

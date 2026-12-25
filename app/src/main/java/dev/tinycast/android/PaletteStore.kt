@@ -595,6 +595,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     }
     internal fun addNotes(items: List<SavedItem>) { val next = items + notes; write("notes", next); notes = next }
     fun delete(id: String) {
+        if (PalettePreferences.restoring && custom.items.any { it.id == id }) { message = tr(R.string.custom_wait_for_the_backup_to_finish); return }
         custom.remove(id)
         clipImages.delete(id)
         listOf("notes", "links", "clips", "snippets", "files").forEach { key ->
