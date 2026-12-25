@@ -131,6 +131,29 @@ class QuicklinkDeviceTest {
         assertNull(store.dialog); assertNull(store.snippetSession)
     }
 
+    @Test fun aLatePressOpensNothingOnceAnotherQuicklinkIsOpen() {
+        val first = add("Quicklink first", "https://example.invalid/first/{query}"); val second = add("Quicklink second", "https://example.invalid/second/{query}")
+        search("Quicklink first"); open(first)
+        compose.onNodeWithTag("snippet-argument-Argument").performTextReplacement("words")
+        val press = compose.onNodeWithTag("snippet-copy").assertIsEnabled().fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { compose.activity.execute(store.command(second)!!); press() }
+        compose.waitForIdle()
+        assertTrue(opened.isEmpty()); assertEquals(0, store.usage[first] ?: 0); assertEquals(0, store.usage[second] ?: 0)
+        compose.onNodeWithText("Quicklink second").assertExists()
+        compose.onNodeWithTag("snippet-argument-Argument").performTextReplacement("words")
+        compose.onNodeWithTag("snippet-copy").performClick()
+        assertEquals("https://example.invalid/second/words", awaitOpened().dataString)
+    }
+
+    @Test fun aLinkTooLongToOpenIsNotSaved() {
+        search("Create a quicklink"); open("new-link")
+        compose.onNodeWithTag("editor-title").performTextReplacement("Quicklink long")
+        compose.onNodeWithTag("editor-body").performTextReplacement("https://example.invalid/" + "a".repeat(LinkTarget.MAX_LENGTH))
+        compose.onNodeWithTag("save-editor").performClick()
+        compose.onNodeWithText(LinkTarget.TOO_LONG).assertIsDisplayed()
+        assertTrue(store.links.none { it.title == "Quicklink long" })
+    }
+
     @Test fun storedUnsafeLinkIsStillRefusedWhenOpened() {
         context.getSharedPreferences("palette", Context.MODE_PRIVATE).edit()
             .putString("links", """[{"id":"links:unsafe","title":"Quicklink unsafe","body":"file:///sdcard/x","alias":""}]""").commit()

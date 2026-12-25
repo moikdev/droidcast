@@ -162,9 +162,12 @@ internal class ClipImages(private val context: Context, name: String = "clip-ima
                 work.cancel()
                 // Closing the source releases a read that is stuck in the other app.
                 scope.launch {
+                    fun sweep() = directory.listFiles { file -> file.name.startsWith(id) }?.forEach { it.delete() }
+                    // On Android 8 the read can stay stuck until the other app ends. What it wrote must not stay with it.
+                    sweep()
                     runCatching { source.get()?.close() }
                     work.join()
-                    directory.listFiles { file -> file.name.startsWith(id) }?.forEach { it.delete() }
+                    sweep()
                 }
             }
         }
