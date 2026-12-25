@@ -145,10 +145,12 @@ internal class ClipImages(private val context: Context, name: String = "clip-ima
     init {
         // A crash or a killed process can leave a file without an entry, or an entry without its file.
         val files = directory.list().orEmpty().toSet()
-        val stored = ClipImageRules.decode(prefs.getString("items", "[]")!!)
+        // The first start stores an empty list, so a missing one is damaged too: Android could not read its file.
+        val text = prefs.getString("items", null)
+        val stored = ClipImageRules.decode(text ?: "[]")
         items = stored.items.filter { it.fileName in files }
         val others = files - items.map { it.fileName }.toSet()
-        if (!stored.whole) rebuild(others)
+        if (!stored.whole || text == null) rebuild(others)
         else if (others.isNotEmpty()) scope.launch { others.forEach { File(directory, it).delete() } }
     }
 
@@ -159,7 +161,7 @@ internal class ClipImages(private val context: Context, name: String = "clip-ima
             val found = files.map { File(directory, it) }.sortedByDescending { it.lastModified() }.mapNotNull { file ->
                 val id = ClipImageRules.idOf(file.name) ?: return@mapNotNull null
                 runCatching { describe(file, id) }.getOrNull()?.takeIf { it.fileName == file.name }?.copy(title = tr(R.string.files_recovered_image))
-            }
+            }.distinctBy { it.id }
             withContext(Dispatchers.Main) {
                 rebuilding = false
                 update(items + found.filter { find(it.id) == null })
