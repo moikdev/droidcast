@@ -123,9 +123,10 @@ internal class ForeignImport(
                     val text = document("Snippets") ?: return
                     val snippet = try { SnippetFile.parse(name, text) } catch (error: ImportFailure) { items.skip("Snippets", error.message.orEmpty(), name); return }
                     if (!snippet.enabled) { items.skip("Snippets", DISABLED, snippet.name); return }
+                    val id = items.add(BackupCategory.SNIPPETS, snippet.name, snippet.text, snippet.keyword) ?: return
                     if (snippet.confirms) items.skip("Snippet messages", "Tinycast showed one after inserting them. Droidcast has no such setting. The snippets were kept.", snippet.name)
-                    references["snippet:$name"] = items.add(BackupCategory.SNIPPETS, snippet.name, snippet.text, snippet.keyword) ?: return
-                    if (snippet.pinned) pins += "snippet:$name"
+                    if (references.size < MAX_REFERENCES) references["snippet:$name"] = id
+                    if (snippet.pinned && pins.size < MAX_REFERENCES) pins += "snippet:$name"
                 }
                 path == "custom-commands.json" -> items.skip("Custom commands", "They run Mac scripts. Droidcast never imports code.")
                 path == "window-management.json" -> items.skip("Window layouts", "They arrange Mac windows.")
@@ -172,7 +173,7 @@ internal class ForeignImport(
         if (references.size >= MAX_REFERENCES) return
         val key = "quicklink:" + (link["id"] as? String).orEmpty().take(MAX_KEY).lowercase()
         references[key] = id
-        if (link["pinnedAt"] != null) pins += key
+        if (link["pinnedAt"] != null && pins.size < MAX_REFERENCES) pins += key
     }
 
     private fun tinycastClip(value: Any?, items: Collector) {
