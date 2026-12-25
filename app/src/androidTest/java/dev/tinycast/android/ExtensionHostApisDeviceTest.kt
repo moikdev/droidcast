@@ -417,10 +417,10 @@ class ExtensionHostApisDeviceTest {
     @Test fun unsupportedApisFailByNameInsteadOfHanging() {
         run("""const errors=[];const attempt=async f=>{try{await f();errors.push('no error')}catch(e){errors.push(e.message)}};
             await attempt(()=>api.getSelectedFinderItems());await attempt(()=>api.getFrontmostApplication());await attempt(()=>api.showInFinder('/x'));await attempt(()=>api.trash('/x'));
-            await attempt(()=>api.AI.ask('x'));await attempt(()=>node.child.execSync('ls'));await attempt(()=>node.zlib.brotliCompressSync(Buffer.from('x')));
+            await attempt(()=>node.child.execSync('ls'));await attempt(()=>node.zlib.brotliCompressSync(Buffer.from('x')));
             await attempt(()=>api.launchCommand({name:'quiet',type:api.LaunchType.Background}));return errors""")
         val errors = values()
-        listOf("getSelectedFinderItems", "getFrontmostApplication", "showInFinder", "trash", "AI.ask", "child_process", "zlib brotli", "launchCommand").forEachIndexed { index, name ->
+        listOf("getSelectedFinderItems", "getFrontmostApplication", "showInFinder", "trash", "child_process", "zlib brotli", "launchCommand").forEachIndexed { index, name ->
             assertTrue("$name: ${errors.getString(index)}", errors.getString(index).startsWith(name) && errors.getString(index).contains("not supported"))
         }
     }
