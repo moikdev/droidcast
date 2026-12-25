@@ -68,6 +68,7 @@ class CommandLinkDeviceTest {
         val store = store
         main {
             store.reset(); store.commandLinks.clear()
+            store.noteDrafts.discard(store.noteDrafts.open(null))
             store.commandLinks.allowed.keys.forEach(store.commandLinks::remove)
             (store.notes + store.links + store.snippets).filter { it.title.startsWith(owned) }.forEach { store.delete(it.id) }
         }
@@ -127,6 +128,41 @@ class CommandLinkDeviceTest {
         assertEquals(notes, store.notes.size)
     }
 
+    @Test fun eachLinkedNoteIsANewNote() {
+        val before = store.notes.map { it.id }.toSet()
+        for (text in listOf("First", "Second")) {
+            send("${url("new-note")}?fallbackText=$text"); question("Create a note"); answer("link-once")
+            compose.onNodeWithText("Edit note").assertDoesNotExist()
+            compose.onNodeWithTag("editor-body").assertTextContains(text)
+            compose.onNodeWithTag("editor-title").performTextReplacement("$owned $text")
+            compose.onNodeWithText("Save note").performClick(); compose.waitForIdle()
+        }
+        val saved = store.notes.filter { it.id !in before }
+        assertEquals(mapOf("$owned First" to "First", "$owned Second" to "Second"), saved.associate { it.title to it.body })
+        assertTrue(saved.toString(), saved.all { CommandLink.url(it.id) != null })
+
+        // A note that was left unsaved keeps its text.
+        main { store.noteDrafts.open(null).body = "Half a thought" }
+        send("${url("new-note")}?fallbackText=Third"); question("Create a note"); answer("link-once")
+        compose.onNodeWithTag("editor-body").assertTextContains("Half a thought\n\nThird")
+    }
+
+    @Test fun enterAndEscapeCancelAndASearchLinkFillsTheSearch() {
+        // Buttons take no focus while the screen is being touched.
+        instrumentation.setInTouchMode(false)
+        try {
+            for (key in listOf(android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_ESCAPE)) {
+                send("droidcast://search?fallbackText=zebra"); question("Search Droidcast")
+                await("Cancel has the focus") { runCatching { compose.onNodeWithTag("link-cancel").assertIsFocused() }.isSuccess }
+                instrumentation.sendKeyDownUpSync(key)
+                await("back to the sender") { activity() == null }
+            }
+        } finally { instrumentation.setInTouchMode(true) }
+        send("droidcast://search?fallbackText=zebra"); question("Search Droidcast"); assertEquals("", store.query)
+        answer("link-once")
+        assertEquals("zebra", store.query)
+    }
+
     @Test fun textFillsAQuicklinkAndASnippetButOpensAndCopiesNothing() {
         val (link, snippet) = main {
             store.save("links", "$owned search", "https://example.com/?q={query}") to
@@ -137,6 +173,9 @@ class CommandLinkDeviceTest {
         compose.onNodeWithTag("snippet-preview-text").assertTextEquals("https://example.com/?q=a%26b")
         // Every field has a default, so a tap opens this one at once. A link's text must not.
         val ready = main { store.save("links", "$owned ready", "https://example.com/?q={argument name=\"q\" default=\"x\"}&c={clipboard}") }
+        // Without text too, or a page could send the clipboard to that address whenever it likes.
+        send(url(ready)); question("$owned ready")
+        compose.onNodeWithTag("link-always").assertDoesNotExist(); answer("link-cancel"); open()
         send("${url(ready)}?fallbackText=mine"); question("$owned ready")
         compose.onNodeWithTag("link-always").assertDoesNotExist()
         answer("link-once")
