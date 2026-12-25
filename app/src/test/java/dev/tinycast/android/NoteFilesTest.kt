@@ -48,6 +48,12 @@ class NoteFilesTest {
         val full = NoteFiles.plan(List(NoteRules.MAX_COUNT) { note("n$it") }, listOf("x.md" to NoteFiles.Entry("x", "y")), emptyList())
         assertTrue(full.added.isEmpty()); assertEquals("x.md", full.problems.single().file)
     }
+    @Test fun aLongImportedNameIsNotCutInsideACharacter() {
+        val title = read("a" + "🌱".repeat(300) + ".md", "x".toByteArray()).title
+        assertEquals("a" + "🌱".repeat((NoteRules.MAX_TITLE - 1) / 2), title)
+        val numbered = NoteFiles.plan(listOf(note(title)), listOf("x.md" to NoteFiles.Entry(title, "y")), emptyList()).added.single().title
+        assertTrue(numbered, numbered.endsWith(" 2") && numbered.toByteArray().toString(Charsets.UTF_8) == numbered && numbered.length <= NoteRules.MAX_TITLE)
+    }
     @Test fun fileNamesAreSafeAndUniqueInTheZip() {
         assertEquals("a-b-c", NoteFiles.fileName("a/b\\c")); assertEquals("Untitled", NoteFiles.fileName("../..".replace("/", "")))
         assertEquals("-etc-passwd", NoteFiles.fileName("../etc/passwd")); assertEquals("Untitled", NoteFiles.fileName(" . "))
@@ -55,6 +61,7 @@ class NoteFilesTest {
         // Windows keeps these names for devices, with any ending.
         for ((title, name) in mapOf("CON" to "CON_", "nul" to "nul_", "AUX.txt" to "AUX_.txt", "com1" to "com1_", "LPT9 . x" to "LPT9_ . x", "Console" to "Console", "COM10" to "COM10", "a.con" to "a.con"))
             assertEquals(name, NoteFiles.fileName(title))
+        assertEquals("CON_", NoteFiles.fileName("CON" + " ".repeat(97) + "x"))
         // File systems count bytes, and the longest number and ending still have to fit.
         for (title in listOf("日".repeat(100), "🌱".repeat(100), "é".repeat(300), "a".repeat(300), "a" + "日".repeat(200))) {
             val bytes = (NoteFiles.fileName(title) + " 2000.md").toByteArray().size
