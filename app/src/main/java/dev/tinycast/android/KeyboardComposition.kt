@@ -16,10 +16,15 @@ private val convertedLanguages = setOf("zh", "yue", "ja", "ko")
 internal fun convertsText(composing: String, inputLanguage: String): Boolean =
     inputLanguage in convertedLanguages || composing.codePoints().anyMatch { Character.UnicodeScript.of(it) in convertedScripts }
 
+/** Keyboards name their language in [tag], or only in the older [locale] form such as "zh_CN", or not at all. */
+internal fun inputLanguage(tag: String?, locale: String?, device: Locale): String {
+    val named = tag.orEmpty().ifEmpty { locale.orEmpty().replace('_', '-') }
+    return if (named.isEmpty()) device.language else Locale.forLanguageTag(named).language
+}
+
 private fun View.inputLanguage(): String {
     val subtype = context.getSystemService(InputMethodManager::class.java).currentInputMethodSubtype
-    @Suppress("DEPRECATION") val tag = subtype?.languageTag?.ifEmpty { subtype.locale.replace('_', '-') }.orEmpty()
-    return if (tag.isEmpty()) LocaleList.getDefault()[0].language else Locale.forLanguageTag(tag).language
+    @Suppress("DEPRECATION") return inputLanguage(subtype?.languageTag, subtype?.locale, LocaleList.getDefault()[0])
 }
 
 /**

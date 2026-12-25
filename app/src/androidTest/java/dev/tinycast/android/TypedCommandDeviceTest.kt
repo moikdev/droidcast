@@ -14,6 +14,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -31,6 +33,7 @@ class TypedCommandDeviceTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val store get() = compose.activity.store
     private val emoji get() = store.emoji
+    private val device get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
     @Before fun ready() {
         compose.waitUntil(15000) { !store.loading && !emoji.loading }
@@ -120,6 +123,12 @@ class TypedCommandDeviceTest {
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
         assertEquals(second, copied())
     }
+    @Test fun oneEscapeClosesATypedActionSearch() {
+        openEmoji(); compose.onNodeWithTag("emoji-actions").performClick()
+        type("inline-menu-search", "copy"); key(KeyEvent.KEYCODE_ESCAPE)
+        compose.onNodeWithTag("inline-menu").assertDoesNotExist()
+        assertEquals("emoji", store.dialog)
+    }
     @Test fun typedHistorySearchIsNavigatedCopiedAndClearedAtOnce() {
         val saved = compose.activity.getSharedPreferences("palette", Context.MODE_PRIVATE)
         val before = saved.getString(CalculatorHistory.ITEMS, null)
@@ -151,6 +160,7 @@ class TypedCommandDeviceTest {
         compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("emoji-action-keywords"))
         compose.onNodeWithTag("emoji-action-keywords").performClick()
         compose.onNodeWithTag("emoji-keywords-field").assertIsFocused()
+        selection("emoji-keywords-field", TextRange(5))
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) compose.waitUntil(10000) { keyboardShown() }
         key(KeyEvent.KEYCODE_ESCAPE)
         compose.onNodeWithTag("emoji-keywords-field").assertDoesNotExist()
@@ -178,6 +188,58 @@ class TypedCommandDeviceTest {
         }
         assertEquals(before[1].glyph, copied())
     }
+    /** Runs [during] while [tag]'s text is a Japanese composition, and [after] once that is finished. */
+    private fun converting(tag: String, during: () -> Unit, after: () -> Unit) {
+        compose.onNodeWithTag(tag).assertIsFocused().performTextReplacement("ねこ"); compose.waitForIdle()
+        compose.runOnUiThread { assertTrue(connection().setComposingRegion(0, 2)); during() }
+        compose.waitForIdle()
+        compose.runOnUiThread { assertTrue(connection().finishComposingText()); after() }
+        compose.waitForIdle()
+    }
+    private fun send(code: Int) = listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).forEach {
+        val now = SystemClock.uptimeMillis(); compose.activity.dispatchKeyEvent(KeyEvent(now, now, it, code, 0))
+    }
+    @Test fun japaneseCompositionKeepsEnterInTheLauncher() {
+        var id = ""
+        compose.runOnUiThread { id = store.save("notes", "ねこ", "A note named by a conversion") }
+        try {
+            converting("search", {
+                assertEquals("ねこ", store.results()[store.selected].title)
+                send(KeyEvent.KEYCODE_ENTER); assertNull("The conversion keeps Enter", store.dialog)
+            }) { send(KeyEvent.KEYCODE_ENTER); assertEquals("note", store.dialog) }
+        } finally { compose.runOnUiThread { store.delete(id) } }
+    }
+    @Test fun japaneseCompositionKeepsArrowsInCalculatorHistory() {
+        val saved = compose.activity.getSharedPreferences("palette", Context.MODE_PRIVATE)
+        val before = saved.getString(CalculatorHistory.ITEMS, null)
+        try {
+            saved.edit().putString(CalculatorHistory.ITEMS, CalculationRules.encode(listOf(SavedCalculation("5 ねこ", "50", "50", 2),
+                SavedCalculation("3 ねこ", "30", "30", 1))).toString()).commit()
+            compose.runOnUiThread { store.dialog = "calculator-history" }
+            compose.onNodeWithTag("calc-history-search").performClick()
+            converting("calc-history-search", {
+                assertEquals(2, store.calculatorHistory.results.size)
+                send(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals("The conversion keeps Down", 0, store.calculatorHistory.selected)
+            }) { send(KeyEvent.KEYCODE_DPAD_DOWN); assertEquals(1, store.calculatorHistory.selected) }
+        } finally { saved.edit().putString(CalculatorHistory.ITEMS, before).commit() }
+    }
+    @Test fun japaneseCompositionKeepsKeywordsFromBeingSaved() {
+        openEmoji(); compose.onNodeWithTag("emoji-actions").performClick()
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("emoji-action-keywords"))
+        compose.onNodeWithTag("emoji-action-keywords").performClick()
+        compose.onNodeWithTag("emoji-keywords-field").assertIsFocused().performTextReplacement("ねこ"); compose.waitForIdle()
+        compose.runOnUiThread { assertTrue(connection().setComposingRegion(0, 2)) }
+        compose.onNodeWithTag("emoji-keywords-save").assertIsNotEnabled()
+        compose.runOnUiThread { assertTrue(connection().finishComposingText()) }
+        compose.onNodeWithTag("emoji-keywords-save").assertIsEnabled()
+    }
+    @Test fun aRestoredEmojiSearchKeepsTheCursorAtItsEnd() {
+        openEmoji(); type("emoji-search", "face")
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(15000) { compose.activity.hasWindowFocus() && !emoji.loading }
+        compose.onNodeWithTag("emoji-search").assertIsFocused(); assertEquals("face", emoji.query)
+        selection("emoji-search", TextRange(4))
+    }
     @Test fun japaneseCompositionKeepsMenuShortcuts() {
         openEmoji(); compose.onNodeWithTag("emoji-actions").performClick()
         compose.onNodeWithTag("inline-menu-search").assertIsFocused().performTextReplacement("ねこ")
@@ -204,13 +266,14 @@ class TypedCommandDeviceTest {
         val hidden = (all.keys - shown.toSet()).firstOrNull() ?: return
         val palette = compose.activity.getSharedPreferences("palette", Context.MODE_PRIVATE)
         val history = compose.activity.getSharedPreferences("emoji", Context.MODE_PRIVATE)
-        val before = listOf(palette.getString(EmojiStore.FAVORITES_KEY, null), history.getString("recent", null))
+        val before = listOf(palette.getString(EmojiStore.FAVORITES_KEY, null), history.getString("recent", null), history.getString("keyword:$hidden", null))
         val remembered = history.getBoolean("rememberRecent", false)
         try {
             val saved = listOf(shown[0], hidden, shown[1])
             compose.runOnUiThread {
                 palette.edit().putString(EmojiStore.FAVORITES_KEY, org.json.JSONArray(saved).toString()).commit()
-                history.edit().putBoolean("rememberRecent", true).putString("recent", org.json.JSONArray(listOf(hidden)).toString()).commit()
+                history.edit().putBoolean("rememberRecent", true).putString("recent", org.json.JSONArray(listOf(hidden)).toString())
+                    .putString("keyword:$hidden", "party").commit()
             }
             compose.waitUntil(5000) { emoji.recent == listOf(hidden) && hidden in emoji.favorites }
             compose.runOnUiThread {
@@ -222,14 +285,51 @@ class TypedCommandDeviceTest {
             compose.waitUntil(5000) { emoji.recent.size == 2 && emoji.favorites.size == 4 }
             assertEquals("A backup still holds every saved favorite", saved + shown[2], emoji.portableSettings().favorites)
             assertEquals(listOf(shown[2], hidden), emoji.recent)
+            compose.runOnUiThread { assertTrue(emoji.saveCustomKeywords(shown[0], "", "hello")) }
+            assertEquals("party", emoji.customKeywordText(hidden))
         } finally {
             compose.runOnUiThread {
                 palette.edit().putString(EmojiStore.FAVORITES_KEY, before[0]).commit()
-                history.edit().putBoolean("rememberRecent", remembered).putString("recent", before[1]).commit()
+                history.edit().putBoolean("rememberRecent", remembered).putString("recent", before[1]).putString("keyword:$hidden", before[2]).commit()
             }
         }
     }
-    @Test fun copyAndActionsStayInViewAfterCopyingALongName() {
+    @Test fun favoritesAndRecentsThisDeviceCannotDrawAreNotReportedAsMissing() {
+        val palette = compose.activity.getSharedPreferences("palette", Context.MODE_PRIVATE)
+        val history = compose.activity.getSharedPreferences("emoji", Context.MODE_PRIVATE)
+        val before = listOf(palette.getString(EmojiStore.FAVORITES_KEY, null), history.getString("recent", null))
+        val remembered = history.getBoolean("rememberRecent", false)
+        // An unknown ID stands for an emoji the font lacks: both are saved and neither is in the picker.
+        fun saved(ids: List<String>) {
+            val list = org.json.JSONArray(ids).toString()
+            palette.edit().putString(EmojiStore.FAVORITES_KEY, list).commit()
+            history.edit().putBoolean("rememberRecent", true).putString("recent", list).commit()
+            compose.waitUntil(5000) { emoji.recent == ids && emoji.favorites == ids.toSet() }
+        }
+        try {
+            openEmoji()
+            for ((filter, hidden, none) in listOf(Triple("Favorites", "This device cannot show your saved favorites. They stay saved.", "Favorite a symbol with the star or Ctrl D"),
+                Triple("Recent", "This device cannot show the symbols you copied. They stay saved.", "Symbols you copy will appear here"))) {
+                compose.runOnUiThread { emoji.chooseFilter(filter) }
+                saved(listOf("not-drawn")); compose.onNodeWithText(hidden).assertExists()
+                saved(emptyList()); compose.onNodeWithText(none).assertExists()
+            }
+        } finally {
+            palette.edit().putString(EmojiStore.FAVORITES_KEY, before[0]).commit()
+            history.edit().putBoolean("rememberRecent", remembered).putString("recent", before[1]).commit()
+        }
+    }
+    @Test fun copyAndActionsStayInViewAfterCopyingALongName() = copyAndActionsStayInView()
+    @Test fun copyAndActionsStayInViewAfterCopyingALongNameAt200PercentFont() {
+        val before = device.executeShellCommand("settings get system font_scale").trim()
+        fun font(scale: String) {
+            device.executeShellCommand("settings put system font_scale $scale")
+            compose.waitUntil(15000) { compose.activity.resources.configuration.fontScale == scale.toFloat() && compose.activity.hasWindowFocus() }
+            compose.waitForIdle()
+        }
+        try { font("2.0"); copyAndActionsStayInView() } finally { font(before.toFloatOrNull()?.toString() ?: "1.0") }
+    }
+    private fun copyAndActionsStayInView() {
         openEmoji(); type("emoji-search", "rolling")
         key(KeyEvent.KEYCODE_ENTER)
         compose.onNodeWithTag("emoji-copy-status").assertTextContains("Copied rolling on the floor laughing")

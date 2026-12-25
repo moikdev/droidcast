@@ -2,6 +2,7 @@ package dev.tinycast.android
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.Locale
 
 class KeyboardCompositionTest {
     @Test fun wordsAKeyboardOnlyWantsToCorrectAreNotConversions() {
@@ -17,5 +18,12 @@ class KeyboardCompositionTest {
             assertTrue(language, convertsText("nihao", language))
             assertTrue("A keyboard can keep its reading outside the editor", convertsText("", language))
         }
+    }
+    @Test fun keyboardLanguageComesFromItsTagThenItsLocaleThenTheDevice() {
+        assertEquals("ja", inputLanguage("ja-JP", "en_US", Locale.ENGLISH))
+        assertEquals("zh", inputLanguage("", "zh_CN", Locale.ENGLISH))
+        assertEquals("ko", inputLanguage(null, "ko", Locale.ENGLISH))
+        assertEquals("en", inputLanguage("en-US", "", Locale.JAPAN))
+        for (none in listOf("", null)) assertEquals("ja", inputLanguage(none, none, Locale.JAPAN))
     }
 }
