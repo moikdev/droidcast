@@ -271,6 +271,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     fun discardImport() { if (!backupBusy) { backupDocument = null; backupError = null; lockedImport = null; dialog = "backup" } }
     fun cancelImport() {
         val job = importJob ?: return
+        // Released here, because a provider that never answers would hold these for as long as it likes.
+        importJob = null; backupBusy = false
         job.cancel(); lockedImport = null; dialog = "backup"; message = "Import cancelled"
     }
     fun prepareExport(ready: () -> Unit) {
@@ -307,18 +309,19 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         message = null
         backupBusy = true; backupError = null; backupDocument = null
         val aliasOwners = commands().filter { it.alias.isNotEmpty() }.associate { it.alias to (it.id to it.title) }
-        importJob = viewModelScope.launch {
+        val job = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
-                val document = kotlinx.coroutines.runInterruptible(Dispatchers.IO) {
-                    requireNotNull(getApplication<Application>().contentResolver.openInputStream(uri)) { "Cannot read this document" }
-                        .use { ForeignImport(ForeignImport::validateForBackup, aliasOwners::get).read(it, password, BackupCodec::read) }
+                val document = readDocument(getApplication<Application>().contentResolver, uri) {
+                    ForeignImport(ForeignImport::validateForBackup, aliasOwners::get).read(it, password, BackupCodec::read)
                 }
                 lockedImport = null; backupDocument = document; restoreCategories = document.categories; restorePolicy = RestorePolicy.MERGE; dialog = "backup-preview"
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: PasswordNeeded) { lockedImport = uri; backupError = e.message; dialog = "backup-password" }
             catch (e: Exception) { lockedImport = null; backupError = e.message ?: "Could not read backup"; dialog = "backup" }
-            finally { backupBusy = false; importJob = null }
+            // A cancelled import can end after the next one has started.
+            finally { if (importJob === coroutineContext[kotlinx.coroutines.Job]) { backupBusy = false; importJob = null } }
         }
+        importJob = job; job.start()
     }
     fun applyBackup() {
         if (backupBusy) return
