@@ -302,7 +302,7 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
         fun cancelReview() { if (currentReview()) { pending = null; removing = null } }
         ExtensionWindow(title, "Review extension access", ::cancelReview) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp).testTag("extension-review")) {
-                Text(if (installing != null) "This installs third-party JavaScript from Raycast Store. When you run its commands it can use HTTPS, access the foreground clipboard and save its own data. It asks before it opens a sign-in page or sees your apps. Desktop-specific commands may not work on Android."
+                Text(if (installing != null) "This installs third-party JavaScript from Raycast Store. When you run its commands it can use HTTPS, access the foreground clipboard and save its own data. It asks before it opens a sign-in page, sees your apps or runs another extension. Desktop-specific commands may not work on Android."
                     else "Its commands, preferences, sign-ins and local extension data will be removed.", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
             }
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.End) {
@@ -802,6 +802,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
                 { runtime.formFileStorage() }, Modifier.weight(1f))
             else->Text("Unsupported extension view",modifier=Modifier.weight(1f).padding(20.dp))
         }
+        if (pasteCopy==null && !failed) ExtensionToastBar(catalog.runtimeToast, runtime::runToastAction)
         if (pasteCopy==null && !failed && root?.optString("type") != "Grid") {
         HorizontalDivider(color=line)
         dev.tinycast.android.PaletteFooter(metadata={ modifier ->

@@ -49,6 +49,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private var activeCalls = 0
     private var popToRoot: Boolean? = null // Whether to also clear the search, once requested.
     private var lastFeedback: String? = null
+    private var nextToast = 1
+    private val webSockets = ExtensionWebSockets()
     private val cleanupHandler = Handler(Looper.getMainLooper())
     private var pendingLaunchAcknowledgement: Any? = null
     private var acknowledgementTimeout: Runnable? = null
@@ -85,7 +87,11 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         scope.cancel()
         if (pendingLaunchAcknowledgement == null) webView.stopLoading()
     }
-    init { if (runtimeRegistration == null) { engineGate.close(); scope.cancel() } }
+    init {
+        // However this session ends, its connections end with it.
+        scope.launch(Dispatchers.IO) { try { awaitCancellation() } finally { webSockets.close() } }
+        if (runtimeRegistration == null) { engineGate.close(); scope.cancel() }
+    }
     private fun active() = !destroyed && scope.isActive && catalog.ownsRuntime(textContext.owner,extension,command) && catalog.runtimeError == null
     private fun authorized() = engineGate.approved && active()
     internal fun isCurrentInvocation(): Boolean = authorized()
@@ -96,6 +102,14 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         ready()
         catalog.runtimeError = message
         scope.cancel()
+    }
+    private fun showToast(toast: ExtensionToast) {
+        catalog.runtimeToast = toast; lastFeedback = toast.text
+        catalog.runtimeStatus = if (toast.actions.isEmpty()) toast.text else ""
+    }
+    /** Only a button of the toast that is on screen now can call back. */
+    internal fun runToastAction(toast: ExtensionToast, action: ExtensionToast.Action) {
+        if (authorized() && catalog.runtimeToast === toast && action in toast.actions) evaluate("__tinycast.runToastAction(${quote(action.token)})")
     }
     private fun failEngine(failure: ExtensionEngineFailure, missingApis: List<String> = emptyList()) {
         if (!active()) return
@@ -211,12 +225,21 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         acknowledgementTimeout?.let(cleanupHandler::removeCallbacks); acknowledgementTimeout = null
         if (destroyed) destroyEngine()
     }
-    private fun launchCommand(id: String, raw: String) {
-        check(canUseForegroundActions() && webView.isAttachedToWindow && webView.hasWindowFocus()) {
-            "Command handoff needs the current command screen in the foreground"
-        }
+    private fun inForeground() = canUseForegroundActions() && webView.isAttachedToWindow && webView.hasWindowFocus()
+    private suspend fun launchCommand(id: String, raw: String) {
+        check(inForeground()) { "Command handoff needs the current command screen in the foreground" }
         val request = ExtensionCommandLaunch.parse(raw)
-        val prepared = catalog.prepareCommandLaunch(textContext.owner, extension, command, request)
+        var prepared = catalog.prepareCommandLaunch(textContext.owner, extension, command, request)
+        if (prepared.targetExtension !== extension) {
+            val asked = prepared
+            check(whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt.launch(extension.listing.title, asked.targetExtension.listing.title, asked.target.title, request.sendsData)) }) {
+                "You chose not to run this command"
+            }
+            // The question had its own window. Focus comes back a moment after it closes.
+            withTimeoutOrNull(3000) { while (!inForeground()) delay(20) }
+            prepared = catalog.prepareCommandLaunch(textContext.owner, extension, command, request)
+            check(prepared.targetExtension === asked.targetExtension && prepared.targetDefinition == asked.targetDefinition) { "The target command has changed" }
+        }
         check(canUseForegroundActions() && webView.hasWindowFocus()) { "This command screen is no longer current" }
         val token = Any()
         check(pendingLaunchAcknowledgement == null) { "A command handoff is already pending" }
@@ -251,7 +274,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private fun quote(s: String) = JSONObject.quote(s)
     private fun post(block: () -> Unit) { if (authorized()) scope.launch { if (authorized()) block() } }
     inner class Bridge {
-        @JavascriptInterface fun render(tree: String) = post { ready(); catalog.runtimeTree = JSONObject(tree); catalog.runtimeStatus = "" }
+        @JavascriptInterface fun render(tree: String) = post { ready(); catalog.runtimeTree = JSONObject(tree); catalog.runtimeStatus = catalog.runtimeToast?.lasting.orEmpty() }
         @JavascriptInterface fun failed(message: String) = post { fail(message.take(3000)) }
         @JavascriptInterface fun finished() = post { ready(); if(command.mode=="no-view")catalog.releaseText(textContext.owner); catalog.runtimeStatus = if (catalog.runtimeStatus.isBlank() || catalog.runtimeStatus == "Starting extension…") "Command completed" else catalog.runtimeStatus
             if (popToRoot != null) scope.launch {
@@ -264,7 +287,9 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         @JavascriptInterface fun invoke(id: String, api: String, method: String, raw: String) {
             scope.launch {
                 if(!authorized())return@launch
-                calls++; activeCalls++
+                // A WebSocket always has one read waiting. That is not work in progress.
+                val busy = if (api == "websocket" && method == "receive") 0 else 1
+                calls++; activeCalls += busy
                 try {
                     if (api == "system" && method == "launchCommand") {
                         launchCommand(id, raw)
@@ -273,12 +298,13 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                     if (api == "clipboard" && method == "paste") rejectPasteWithCopyOffer(raw)
                     val result = asyncCall(api, method, JSONArray(raw))
                     if(!authorized())return@launch
-                    val encoded = JSONArray().put(result ?: JSONObject.NULL).toString().drop(1).dropLast(1)
-                    evaluate("__tinycast.settle(${quote(id)},true,${quote(encoded)})")
+                    fun settle() = "__tinycast.settle(${quote(id)},true,${quote(JSONArray().put(result ?: JSONObject.NULL).toString().drop(1).dropLast(1))})"
+                    // A server chooses the size of these, up to 8 MB each, and a WebSocket can send them without a pause.
+                    evaluate(if (api == "websocket" || api == "fetch") withContext(Dispatchers.Default) { settle() } else settle())
                 } catch (e: CancellationException) { throw e } catch (e: Throwable) {
                     catalog.releaseText(textContext.owner)
                     evaluate("__tinycast.settle(${quote(id)},false,${quote(e.message ?: "$api.$method failed on Android")})")
-                } finally { activeCalls-- }
+                } finally { activeCalls -= busy }
             }
         }
         @JavascriptInterface fun invokeSync(api: String, method: String, raw: String): String = try {
@@ -286,7 +312,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             JSONObject().put("ok", true).put("value", syncCall(api, method, JSONArray(raw)) ?: JSONObject.NULL).toString()
         } catch (e: Throwable) {
             post { catalog.releaseText(textContext.owner) }
-            JSONObject().put("ok", false).put("error", e.message).put("code", if (e is java.io.FileNotFoundException) "ENOENT" else "ENOTSUP").toString()
+            JSONObject().put("ok", false).put("error", e.message).put("code", when (e) { is java.io.FileNotFoundException -> "ENOENT"; is NodeError -> e.code; else -> "ENOTSUP" }).toString()
         }
     }
     /** Android 8 and 9 let an app read the clipboard and open links from behind another one. */
@@ -327,8 +353,14 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         } }
         "feedback" -> when(method) {
             "showHUD" -> { catalog.runtimeStatus = a.optString(0); lastFeedback = catalog.runtimeStatus; 1 }
-            "showToast", "updateToast" -> { val o = a.optJSONObject(if (method == "showToast") 0 else 1); catalog.runtimeStatus = listOfNotNull(o?.optString("title"), o?.optString("message")).filter { it.isNotEmpty() }.joinToString(" · "); lastFeedback = catalog.runtimeStatus; 1 }
-            "hideToast" -> { catalog.runtimeStatus = ""; lastFeedback = null; 1 }
+            "showToast" -> nextToast++.also { showToast(ExtensionToast.parse(it, a.optJSONObject(0))) }
+            // A newer toast has replaced it: changes to the old one stay invisible.
+            "updateToast" -> { val id = a.getInt(0); if (catalog.runtimeToast?.id == id) showToast(ExtensionToast.parse(id, a.optJSONObject(1))); null }
+            "hideToast" -> { catalog.runtimeToast?.takeIf { it.id == a.getInt(0) }?.let { toast ->
+                catalog.runtimeToast = null
+                if (catalog.runtimeStatus == toast.text) catalog.runtimeStatus = ""
+                if (lastFeedback == toast.text) lastFeedback = null
+            }; null }
             "confirmAlert" -> whilePersonAnswers { catalog.prompts.ask(ExtensionPrompt.alert(a.getJSONObject(0))) }
             else -> error(unsupportedApi(api, method))
         }
@@ -360,20 +392,25 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             "selectedText" -> textContext.input?.read(textContext.owner,textContext.target)
                 ?: throw TextInputRejected(TextInputProblem.UNAVAILABLE)
             "open" -> { val target = a.getString(0); val app = if (a.isNull(1)) null else a.getString(1)
-                // Naming an app reveals whether it is installed.
-                if (app != null || ':' !in target) allowApps()
-                requireForeground("Opening")
-                ExtensionApplications.open(context, target, app); null }
-            "openWith" -> { requireForeground("Opening"); ExtensionApplications.openWith(context, a.getString(0)); null }
-            "applications" -> { allowApps(); val target = if (a.isNull(0)) null else a.getString(0); withContext(Dispatchers.IO) { ExtensionApplications.list(context, target) } }
-            "defaultApplication" -> { allowApps(); withContext(Dispatchers.IO) { ExtensionApplications.default(context, a.getString(0)) } }
+                if (ExtensionApplications.needsAppList(target, app)) allowApps()
+                opening { ExtensionApplications.open(context, extension, target, app) } }
+            "openWith" -> opening { ExtensionApplications.openWith(context, extension, a.getString(0)) }
+            "applications" -> { allowApps(); val target = if (a.isNull(0)) null else a.getString(0); withContext(Dispatchers.IO) { ExtensionApplications.list(context, extension, target) } }
+            "defaultApplication" -> { allowApps(); withContext(Dispatchers.IO) { ExtensionApplications.default(context, extension, a.getString(0)) } }
             "updateCommandMetadata" -> { catalog.access.setSubtitle(extension.listing.id, command.name, commandSubtitle(a.optJSONObject(0))); null }
             else -> error(unsupportedApi(api, method))
         }
         "fetch" -> withContext(Dispatchers.IO) {
             ExtensionHttp.fetch(a.getJSONObject(0))
         }
+        "websocket" -> webSockets.call(method, a)
         else -> error(unsupportedApi(api, method))
+    }
+    /** Extensions rarely wait for `open`, so say on screen why nothing opened. */
+    private fun opening(open: () -> Unit): Any? {
+        requireForeground("Opening")
+        try { open() } catch (failure: Exception) { catalog.runtimeStatus = failure.message.orEmpty().take(300); throw failure }
+        return null
     }
     private fun safeFile(path: String, write: Boolean = false): File {
         val file = File(path).canonicalFile
@@ -390,6 +427,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             else -> error(unsupportedApi(api, method))
         }
         "crypto" -> ExtensionCrypto.call(method, a) { check(authorized()) { "This command session has ended" } }
+        "zlib" -> Base64.encodeToString(ExtensionZlib.call(method, Base64.decode(a.getString(0), Base64.DEFAULT)), Base64.NO_WRAP)
         "fs" -> when (method) {
             "exists" -> safeFile(a.getString(0)).exists()
             "stat" -> { val f = safeFile(a.getString(0)); if (!f.exists()) throw java.io.FileNotFoundException(f.name)

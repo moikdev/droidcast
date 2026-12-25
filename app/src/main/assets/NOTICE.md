@@ -8,6 +8,7 @@ Tinycast Copyright (C) 2026 Abue Ammar. Android implementation and modifications
 - Its complete upstream runtime sources, package lock, build instructions, license and exact revision are in [`third_party/tinycast-runtime`](third_party/tinycast-runtime).
 - Original Swift visual-reference files and provenance are in [`third_party/tinycast-palette`](third_party/tinycast-palette). The Android palette adapts their design tokens and view structure into Compose; the Swift references are not compiled into the APK.
 - The runtime includes React under the MIT license. The React license is retained in `third_party/tinycast-runtime/REACT-LICENSE` and bundled as `REACT-LICENSE`.
+- Brotli data is decoded with Google's `org.brotli:dec` 0.1.2 under the MIT license, bundled as `BROTLI-LICENSE`.
 - The translucent Android activity interaction was informed by [Launchpad Search](https://github.com/jaxparrow07/launchpad-search); its implementation was not copied.
 - Store extensions are downloaded at runtime under their respective licenses. No Store extension bundles are shipped in the APK or this repository.
 - The offline emoji data is derived from GitHub's gemoji under its MIT license. The exact source and revision are in `third_party/gemoji`; the full license is bundled as `GEMOJI-LICENSE`. Common text-symbol annotations are authored for Droidcast. Glyph artwork is rendered by the device font.

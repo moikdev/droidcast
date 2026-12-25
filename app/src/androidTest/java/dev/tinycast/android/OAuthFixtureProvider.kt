@@ -4,20 +4,14 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.net.Uri
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
 import java.io.Closeable
-import java.net.InetAddress
 import java.net.URLDecoder
-import java.security.KeyPairGenerator
-import java.security.KeyStore
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
-import javax.net.ssl.*
 import kotlin.concurrent.thread
 
 /**
@@ -37,31 +31,10 @@ internal class OAuthFixtureProvider : Closeable {
             return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
         }
     }
-    private val factory = HttpsURLConnection.getDefaultSSLSocketFactory()
-    private val verifier = HttpsURLConnection.getDefaultHostnameVerifier()
-    private val server: SSLServerSocket
+    private val tls = LoopbackTls("oauth-fixture-provider")
+    private val server = tls.server
 
     init {
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").apply {
-            initialize(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN).setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256).build())
-        }.generateKeyPair()
-        val certificate = store.getCertificate(ALIAS)
-        val own = object : X509ExtendedKeyManager() {
-            override fun chooseServerAlias(type: String?, issuers: Array<out java.security.Principal>?, socket: java.net.Socket?) = ALIAS
-            override fun chooseEngineServerAlias(type: String?, issuers: Array<out java.security.Principal>?, engine: SSLEngine?) = ALIAS
-            override fun getServerAliases(type: String?, issuers: Array<out java.security.Principal>?) = arrayOf(ALIAS)
-            override fun getCertificateChain(alias: String?) = arrayOf(certificate as java.security.cert.X509Certificate)
-            override fun getPrivateKey(alias: String?) = store.getKey(ALIAS, null) as java.security.PrivateKey
-            override fun chooseClientAlias(types: Array<out String>?, issuers: Array<out java.security.Principal>?, socket: java.net.Socket?) = null
-            override fun getClientAliases(type: String?, issuers: Array<out java.security.Principal>?) = null
-        }
-        server = SSLContext.getInstance("TLS").apply { init(arrayOf(own), null, null) }.serverSocketFactory
-            .createServerSocket(0, 8, InetAddress.getByName("127.0.0.1")) as SSLServerSocket
-        val trusted = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null); setCertificateEntry("fixture", certificate) }
-        val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(trusted) }
-        HttpsURLConnection.setDefaultSSLSocketFactory(SSLContext.getInstance("TLS").apply { init(null, trust.trustManagers, null) }.socketFactory)
-        HttpsURLConnection.setDefaultHostnameVerifier { host, _ -> host == "localhost" }
         instrumentation.addMonitor(browser)
         thread(name = "oauth-fixture", isDaemon = true) { while (!server.isClosed) runCatching { server.accept().use(::answer) } }
     }
@@ -107,9 +80,6 @@ internal class OAuthFixtureProvider : Closeable {
     }
 
     override fun close() {
-        instrumentation.removeMonitor(browser); server.close()
-        HttpsURLConnection.setDefaultSSLSocketFactory(factory); HttpsURLConnection.setDefaultHostnameVerifier(verifier)
-        KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(ALIAS)
+        instrumentation.removeMonitor(browser); tls.close()
     }
-    private companion object { const val ALIAS = "oauth-fixture-provider" }
 }

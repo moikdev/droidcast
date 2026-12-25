@@ -7,10 +7,31 @@ import org.json.JSONObject
 /** A copied, bounded foreground launch request. It contains no input grant. */
 internal class ExtensionCommandLaunch private constructor(
     val name: String,
+    val extensionName: String?,
+    val ownerName: String?,
     private val arguments: Map<String, String>,
     private val contextJson: String?,
     private val fallbackText: String?,
 ) {
+    /** Whether the target receives anything besides being started. */
+    val sendsData get() = arguments.isNotEmpty() || contextJson != null || fallbackText != null
+
+    /**
+     * The installed extension this launch names. Raycast needs the owner too, because names repeat across owners.
+     * The first of [owners] is the Store's own and wins over what a package says about its author.
+     */
+    fun <T> target(source: T, installed: List<T>, name: (T) -> String, owners: (T) -> List<String>): T {
+        if (extensionName == null) return source
+        fun listed(extension: T) = owners(extension).first().equals(ownerName, true)
+        fun owned(extension: T) = owners(extension).any { it.equals(ownerName, true) }
+        val self = extensionName == name(source)
+        if (self && (ownerName == null || listed(source))) return source
+        requireNotNull(ownerName) { "Launching another extension needs its ownerOrAuthorName" }
+        val named = installed.filter { name(it) == extensionName }
+        return named.singleOrNull(::listed) ?: source.takeIf { self && owned(it) } ?: named.singleOrNull(::owned)
+            ?: throw IllegalArgumentException("$ownerName/$extensionName is not installed. Install it from Raycast Store first.")
+    }
+
     fun argumentsFor(definition: JSONObject): Map<String, String> {
         val fields = definition.optJSONArray("arguments").objects()
         require(fields.size <= MAX_ARGUMENTS) { "This command has too many arguments for an Android launch" }
@@ -44,7 +65,7 @@ internal class ExtensionCommandLaunch private constructor(
         private const val MAX_CONTEXT_VALUES = 2048
         private const val MAX_CONTEXT_DEPTH = 16
         private const val MAX_FALLBACK_UNITS = 16 * 1024
-        private val allowedOptions = setOf("name", "type", "arguments", "context", "fallbackText")
+        private val allowedOptions = setOf("name", "extensionName", "ownerOrAuthorName", "type", "arguments", "context", "fallbackText")
 
         fun parse(raw: String): ExtensionCommandLaunch {
             // Check before JSON parsing, including direct calls to the JS bridge.
@@ -57,13 +78,18 @@ internal class ExtensionCommandLaunch private constructor(
             }
             require(parameters.length() == 1 && parameters.opt(0) is JSONObject) { "Command launch requires one options object" }
             val options = parameters.getJSONObject(0)
-            require(!options.has("extensionName") && !options.has("ownerOrAuthorName")) {
-                "Launching another extension is unavailable on Android"
-            }
             require(options.keys().asSequence().all { it in allowedOptions }) { "This command requests unsupported launch options" }
-            require(options.opt("type") == "userInitiated") { "Only foreground user-initiated command launches are supported on Android" }
+            require(options.opt("type") == "userInitiated") { "launchCommand can only open a command in the foreground on Android. LaunchType.Background is not supported." }
             val name = options.opt("name") as? String
             require(name != null && Regex("[A-Za-z0-9_-]{1,128}").matches(name)) { "Command launch requires a valid command name" }
+            fun identity(option: String): String? {
+                if (!options.has(option)) return null
+                val value = options.opt(option) as? String
+                require(value != null && Regex("[A-Za-z0-9._-]{1,128}").matches(value)) { "Command launch requires a valid $option" }
+                return value
+            }
+            val extensionName = identity("extensionName"); val ownerName = identity("ownerOrAuthorName")
+            require(ownerName == null || extensionName != null) { "Command launch requires an extensionName with ownerOrAuthorName" }
             val values = if (options.has("arguments")) {
                 require(options.opt("arguments") is JSONObject) { "Command arguments must be a string-valued object" }
                 options.getJSONObject("arguments")
@@ -85,7 +111,7 @@ internal class ExtensionCommandLaunch private constructor(
                 require(text != null && text.length <= MAX_FALLBACK_UNITS) { "Fallback text must be a bounded string" }
                 text
             } else null
-            return ExtensionCommandLaunch(name, args, context, fallback)
+            return ExtensionCommandLaunch(name, extensionName, ownerName, args, context, fallback)
         }
 
         private fun requireBoundedJsonNesting(raw: String) {

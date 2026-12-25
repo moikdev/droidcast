@@ -57,6 +57,10 @@
                 <data android:scheme="com.raycast"/>
             </intent-filter>
         </activity>
+        <provider android:name=".extensions.ExtensionFilesProvider" android:authorities="${applicationId}.extension-files" android:exported="true"
+            android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER"/></intent-filter>
+        </provider>
         <activity android:name=".SettingsActivity" android:exported="false" android:launchMode="singleTask" android:taskAffinity="dev.tinycast.android.settings" android:theme="@style/SettingsTheme" android:windowSoftInputMode="adjustResize"/>
         <activity android:name=".AppPairActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="dev.tinycast.android.pair"
             android:theme="@style/SettingsTheme" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|density|keyboard|keyboardHidden|navigation|uiMode"/>
