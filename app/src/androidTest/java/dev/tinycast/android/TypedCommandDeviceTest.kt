@@ -62,7 +62,8 @@ class TypedCommandDeviceTest {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) compose.waitUntil(10000) { keyboardShown() }
         word.forEachIndexed { index, letter ->
             key(KeyEvent.KEYCODE_A + (letter - 'a'))
-            compose.waitUntil(5000) { text(tag).text == word.take(index + 1) }
+            val arrived = runCatching { compose.waitUntil(5000) { text(tag).text == word.take(index + 1) } }
+            if (arrived.isFailure) throw AssertionError("Typed '${word.take(index + 1)}' but $tag has '${text(tag).text}'")
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) assertTrue("Android 8's keyboard must still be composing $word",
             text(tag).spanStyles.any { it.start == 0 && it.end == word.length && it.item.textDecoration == TextDecoration.Underline })
@@ -326,6 +327,8 @@ class TypedCommandDeviceTest {
             device.executeShellCommand("settings put system font_scale $scale")
             compose.waitUntil(15000) { compose.activity.resources.configuration.fontScale == scale.toFloat() && compose.activity.hasWindowFocus() }
             compose.waitForIdle()
+            // The keyboard app restarts for the new font size too, and Android 8 drops keys typed meanwhile.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) SystemClock.sleep(2500)
         }
         try { font("2.0"); copyAndActionsStayInView() } finally { font(before.toFloatOrNull()?.toString() ?: "1.0") }
     }
