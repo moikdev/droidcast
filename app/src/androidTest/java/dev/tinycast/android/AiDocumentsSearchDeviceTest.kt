@@ -197,7 +197,7 @@ class AiDocumentsSearchDeviceTest {
         setUp(AiProvider.OPENAI); run("ai-chat"); toggle().performClick()
         val hold = CountDownLatch(1)
         replies += { it.say(started, end = false); hold.await(20, TimeUnit.SECONDS) }
-        send("Look"); shows("ai-search", "Searching the web…"); compose.onNodeWithTag("ai-stop").performClick(); shows("ai-search", "Web search stopped"); hold.countDown()
+        send("Look"); shows("ai-search", "Searching the web…"); compose.onNodeWithTag("ai-stop").performScrollTo().performClick(); shows("ai-search", "Web search stopped"); hold.countDown()
         sent()
         // The connection is lost during a search.
         replies += { it.say(started, words("Half"), end = false) }
@@ -303,12 +303,12 @@ class AiDocumentsSearchDeviceTest {
         compose.waitUntil(10_000) { ai.chats!!.map { it.title } == listOf("First", "Third", "Second") }
         compose.onNodeWithText("Pinned").assertExists(); compose.onNodeWithText("Other chats").assertExists(); compose.onNodeWithContentDescription("Unpin First").assertExists()
         openSaved("First"); run("ai-chats")
-        compose.onNodeWithTag("ai-delete-all").performClick(); compose.onNodeWithText("Delete every chat that isn't pinned?").assertExists()
+        compose.onNodeWithTag("ai-chats").performScrollToNode(hasTestTag("ai-delete-all")); compose.onNodeWithTag("ai-delete-all").performClick(); compose.onNodeWithText("Delete every chat that isn't pinned?").assertExists()
         compose.onNodeWithTag("ai-confirm-delete-all").performClick()
         compose.waitUntil(10_000) { ai.chats!!.map { it.title } == listOf("First") }
         assertEquals("An open pinned chat stays open", "First", ai.chat.title); compose.onNodeWithTag("ai-delete-all").assertDoesNotExist()
         compose.onNodeWithContentDescription("Unpin First").performClick(); compose.waitUntil(10_000) { !ai.chats!!.single().pinned }
-        compose.onNodeWithTag("ai-delete-all").performClick(); compose.onNodeWithText("Delete every saved chat?").assertExists(); compose.onNodeWithTag("ai-confirm-delete-all").performClick()
+        compose.onNodeWithTag("ai-chats").performScrollToNode(hasTestTag("ai-delete-all")); compose.onNodeWithTag("ai-delete-all").performClick(); compose.onNodeWithText("Delete every saved chat?").assertExists(); compose.onNodeWithTag("ai-confirm-delete-all").performClick()
         compose.waitUntil(10_000) { ai.chats!!.isEmpty() }; assertTrue(ai.chat.messages.isEmpty())
     }
 }
