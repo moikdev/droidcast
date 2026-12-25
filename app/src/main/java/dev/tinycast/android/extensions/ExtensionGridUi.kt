@@ -176,7 +176,7 @@ internal fun NativeExtensionGrid(
                     cell != null && cell.offset.y >= layout.viewportStartOffset && cell.offset.y + cell.size.height <= layout.viewportEndOffset,
                     layout.visibleItemsInfo.map { Triple(it.index, it.offset.y, it.size.height) }, state.scroll.isScrollInProgress)
             }.collect { measured ->
-                if (history.viewportMeasured(measured.height, measured.visible)) recovery.pending = true
+                if (history.viewportMeasured(measured.height, measured.visible, measured.scrolling)) recovery.pending = true
                 if (measured.visible || measured.scrolling) recovery.pending = false
                 // Data and IME changes can invalidate a snap before its next
                 // measure. Retry against measured rows, then stop once visible.
@@ -246,12 +246,15 @@ internal fun NativeExtensionGrid(
                 IconButton(onClick = configure, modifier = Modifier.size(48.dp).semantics { contentDescription = "Extension preferences" }) { Glyph("settings",PaletteTheme.secondary,20) }
             }
             Box(Modifier.fillMaxWidth().height(2.dp)) { if (props.optBoolean("isLoading")) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("extension-grid-loading")) }
-            Row(Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("${items.size} ${if (items.size == 1) "result" else "results"}", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.weight(1f).testTag("extension-grid-count"))
+            // With large text the count takes its own line instead of breaking inside the word.
+            FlowRow(Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center) {
+                Text("${items.size} ${if (items.size == 1) "result" else "results"}", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.align(Alignment.CenterVertically).testTag("extension-grid-count"))
                 val pagination = props.optJSONObject("pagination")
-                if (pagination?.optBoolean("hasMore") == true) TextButton(onClick = loadMore, enabled = !props.optBoolean("isLoading"), modifier = Modifier.testTag("extension-grid-more")) { Text("Load more", fontSize = 11.sp) }
-                if (!roomy) filter(140.dp)
-                if (roomy) Text(if (editingQuery) "Editing query · ↓ select" else "Type to search · arrows select · Ctrl L edit", color = PaletteTheme.secondary, fontSize = 10.sp)
+                Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
+                    if (pagination?.optBoolean("hasMore") == true) TextButton(onClick = loadMore, enabled = !props.optBoolean("isLoading"), modifier = Modifier.testTag("extension-grid-more")) { Text("Load more", fontSize = 11.sp) }
+                    if (!roomy) filter(140.dp)
+                    if (roomy) Text(if (editingQuery) "Editing query · ↓ select" else "Type to search · arrows select · Ctrl L edit", color = PaletteTheme.secondary, fontSize = 10.sp)
+                }
             }
             if (items.isEmpty()) NativeExtensionEmptyView(extensionEmptyView(root,0,state.search.text),props.optBoolean("isLoading") && state.search.text.isEmpty(),images,
                 "extension-grid-empty",Modifier.weight(1f).fillMaxWidth().testTag("extension-grid-empty"))
