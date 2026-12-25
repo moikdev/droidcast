@@ -38,7 +38,7 @@ Any app or web page can open a link, so Droidcast asks before it runs a command 
 
 - **Always allow** covers one command as it is now, for every app and web page. Android does not reliably say who opened a link, so there is no permission per sender.
 - It ends when the command changes: a snippet's text, a quicklink's address, or an extension's version or definition. It does not notice a change in another snippet that the allowed one refers to.
-- It never covers a link with text, and Droidcast always asks for quicklinks that open another app's address.
+- It never covers a link with text. Droidcast also always asks for quicklinks that open another app's address, and for quicklinks with a placeholder such as `{query}` or `{clipboard}`, because a page could otherwise send your clipboard to that address without a question.
 - An always-allowed command does what a tap on its row does. An allowed snippet replaces your clipboard. It is only copied, also with [Paste into apps](PASTE-INTO-APP.md) on, because the app behind Droidcast may be the one that opened the link. An allowed extension command can do whatever that extension does when you run it.
 - A second link never replaces the question on screen. An open form for a quicklink, clip or snippet stays underneath, and closes only if you continue. An open note does too, but loses nothing because it saves itself. An extension's screen, including its forms, and shared text you are reviewing close as soon as a link arrives, as they do when you open Droidcast again.
 - The buttons wait a moment before they work, and ignore taps while another app draws over them.
@@ -58,7 +58,7 @@ Another app can also register `droidcast://`, and Android may then ask which app
 
 ## Verified on Android
 
-Real captures from `Tinycast_Tablet_API_36_B` (API 36), debug build of `1dacd186`. Phone captures use the same emulator at 1080×2340 and 420 dpi. The Android 8 capture is from `Tinycast_Phone_API_26`, on the same build. The quicklink was made in the editor, and links were sent with `am start`, not from a browser page. PNG colors are reduced to 256 to save space.
+Real captures from `Tinycast_Tablet_API_36_B` (API 36), debug build of `1dacd186`. Phone captures use the same emulator at 1080×2340 and 420 dpi. The Android 8 capture is from `Tinycast_Phone_API_26`, on the same build. The quicklink was made in the editor, and links were sent with `am start`, not from a browser page. The question, the text and the two filled-in captures were made again on `Tinycast_Tablet_API_36_C` with build `62210df8`. PNG colors are reduced to 256 to save space.
 
 | Actions before (`78f1a88e`) | Actions now |
 | --- | --- |
@@ -67,6 +67,10 @@ Real captures from `Tinycast_Tablet_API_36_B` (API 36), debug build of `1dacd186
 | A link asks | A link with text | After Continue |
 | --- | --- | --- |
 | ![Question with Always allow](screenshots/command-links/tablet-ask.png) | ![Question showing hidden characters](screenshots/command-links/tablet-ask-text.png) | ![Text filled in, not opened](screenshots/command-links/tablet-filled.png) |
+
+| A quicklink with a placeholder always asks | A linked note is a new note |
+| --- | --- |
+| ![Question without Always allow](screenshots/command-links/tablet-ask-placeholder.png) | ![A new note with the link's text](screenshots/command-links/tablet-note.png) |
 
 A custom command shows what it does and always asks. This one was captured later, on `Tinycast_Tablet_API_36`, with the app code of `e231f361`. A test made the command and sent the link.
 
