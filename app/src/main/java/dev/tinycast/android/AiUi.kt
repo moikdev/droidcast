@@ -192,18 +192,28 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                 LaunchedEffect(Unit) { if (chat.messages.isEmpty()) runCatching { focus.requestFocus() } }
                 val view = LocalView.current
                 var typed by remember { mutableStateOf(TextFieldValue()) }
-                val message = typed.takeIf { it.text == ai.draft } ?: TextFieldValue(ai.draft, TextRange(ai.draft.length))
+                fun draft() = typed.takeIf { it.text == ai.draft } ?: TextFieldValue(ai.draft, TextRange(ai.draft.length))
+                val message = draft()
                 // Enter sends and Shift+Enter adds a line. A touch keyboard inserts text instead of sending this key.
                 fun send(it: KeyEvent): Boolean {
                     if ((it.key != Key.Enter && it.key != Key.NumPadEnter) || it.isShiftPressed || it.isAltPressed) return false
                     if (it.type == KeyEventType.KeyDown) ai.send()
                     return true
                 }
+                // Most keyboards have added the line by now. Older ones pass the key on, and a text field ignores Shift+Enter.
+                fun addLine(it: KeyEvent): Boolean {
+                    if ((it.key != Key.Enter && it.key != Key.NumPadEnter) || !it.isShiftPressed || it.isAltPressed || it.isCtrlPressed || it.isMetaPressed) return false
+                    if (it.type == KeyEventType.KeyDown) draft().let { now ->
+                        typed = TextFieldValue(now.text.replaceRange(now.selection.min, now.selection.max, "\n"), TextRange(now.selection.min + 1))
+                        ai.draft = typed.text; ai.problem = null
+                    }
+                    return true
+                }
                 OutlinedTextField(message, { typed = it; if (it.text != ai.draft) { ai.draft = it.text; ai.problem = null } }, placeholder = { Text("Message", fontSize = 14.sp) }, maxLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
                     modifier = Modifier.weight(1f).paletteFocusBookmark(focus).testTag("ai-input").semantics { contentDescription = "Message" }
                         // Gboard turns Enter into a line break before the field sees the key. Text being converted keeps its Enter.
-                        .onPreInterceptKeyBeforeSoftKeyboard { !message.isConverting(view) && send(it) }.onPreviewKeyEvent(::send))
+                        .onPreInterceptKeyBeforeSoftKeyboard { !message.isConverting(view) && send(it) }.onPreviewKeyEvent { send(it) || addLine(it) })
                 if (chat.replying) Button(onClick = ai::stop, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text("Stop") }
                 else Button(onClick = ai::send, enabled = ai.draft.isNotBlank(), modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text("Send") }
             }

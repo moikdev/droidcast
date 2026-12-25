@@ -329,6 +329,12 @@ class AiDeviceTest {
             for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) keys.sendKeySync(KeyEvent(now, now, action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
             compose.waitForIdle()
         }
+        // Before Android 11 the on-screen keyboard uses the first Escape to close itself.
+        fun escape() {
+            press(KeyEvent.KEYCODE_ESCAPE)
+            if (android.os.Build.VERSION.SDK_INT < 30) { SystemClock.sleep(500); compose.waitForIdle(); if (store.dialog != null) press(KeyEvent.KEYCODE_ESCAPE) }
+            compose.waitUntil(5000) { store.dialog == null }
+        }
         setUp(); run("ai-chat"); requests.clear()
         compose.onNodeWithTag("ai-input").performClick().performTextReplacement("One")
         press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
@@ -336,14 +342,12 @@ class AiDeviceTest {
         answer("Sent."); press(KeyEvent.KEYCODE_ENTER)
         assertEquals("Enter did not send", "", ai.draft)
         shows("ai-answer", "Sent.")
-        press(KeyEvent.KEYCODE_ESCAPE)
-        compose.waitUntil(5000) { store.dialog == null }
+        escape()
         run("ai-fix"); requests.clear()
         compose.onNodeWithTag("text-action-input").performClick().performTextReplacement("teh cat")
         answer("the cat"); press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
         shows("text-action-result", "the cat")
-        press(KeyEvent.KEYCODE_ESCAPE)
-        compose.waitUntil(5000) { store.dialog == null }
+        escape()
     }
 
     @Test fun anUnfinishedOrCutOffResultNeverReplacesTheSelection() {
@@ -510,7 +514,9 @@ class AiDeviceTest {
 
     @Test fun storageRepairsInterruptedRepliesAndKeepsItsLimit() {
         val name = "ai-test.db"; context.deleteDatabase(name)
-        AiChatStore(context, name).use { chats ->
+        // SQLiteOpenHelper is AutoCloseable only from API 29.
+        val chats = AiChatStore(context, name)
+        java.io.Closeable(chats::close).use {
             chats.put(AiSavedChat("a", "100% sure", 1), 0, listOf(AiSavedMessage(true, "hi", AiMessageState.COMPLETE, null), AiSavedMessage(false, "half", AiMessageState.REPLYING, null)))
             chats.repair()
             assertEquals(AiSavedMessage(false, "half", AiMessageState.FAILED, "The reply was interrupted."), chats.messages("a")[1])
