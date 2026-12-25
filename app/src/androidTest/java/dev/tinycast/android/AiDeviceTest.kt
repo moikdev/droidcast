@@ -379,6 +379,7 @@ class AiDeviceTest {
         setUp(); run("ai-chat"); requests.clear()
         compose.onNodeWithTag("ai-input").performClick().performTextReplacement("One")
         press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+        SystemClock.sleep(300); compose.waitForIdle() // The on-screen keyboard answers late.
         assertEquals("One\n", ai.draft); assertTrue(requests.isEmpty())
         answer("Sent."); press(KeyEvent.KEYCODE_ENTER)
         assertEquals("Enter did not send", "", ai.draft)
