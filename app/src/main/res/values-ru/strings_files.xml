@@ -97,7 +97,6 @@
     </plurals>
     <string name="files_this_file_has_no_name">У этого файла нет имени.</string>
     <string name="files_too_much_text_for_one_import_import_the">Слишком много текста для одного импорта. Импортируйте остальные файлы отдельно.</string>
-    <string name="files_this_file_could_not_be_opened">Не удалось открыть этот файл.</string>
     <string name="files_the_storage_provider_took_too_long_try_again">Хранилище отвечало слишком долго. Повторите попытку.</string>
     <string name="files_this_file_could_not_be_read">Не удалось прочитать этот файл.</string>
     <string name="files_no_notes_imported">Заметки не импортированы</string>
