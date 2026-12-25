@@ -229,6 +229,7 @@
     <string name="launcher_this_closes_the_form_you_have_open_anything">열려 있는 양식이 닫힙니다. 입력한 내용은 사라집니다.</string>
     <string name="launcher_another_link_was_ignored_while_this_was_open">이 화면이 열려 있는 동안 다른 링크는 무시되었습니다.</string>
     <string name="launcher_copies_this_text_to_your_clipboard">이 텍스트를 클립보드에 복사합니다:</string>
+    <string name="launcher_fills_in_this_text">다음 텍스트를 채웁니다:</string>
     <string name="launcher_off_so_it_opens_for_review">꺼져 있어 검토용으로 열립니다</string>
     <string name="launcher_copy_link">링크 복사</string>
     <string name="launcher_add_to_home_screen">홈 화면에 추가</string>
