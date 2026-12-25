@@ -1,8 +1,10 @@
 package dev.tinycast.android.extensions
 
 import android.os.SystemClock
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import dev.tinycast.android.CommandLinkPolicy
 import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.ScaledDialog
@@ -32,11 +35,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
+/** A name as a question shows it. Characters that hide or reorder text are spelled out, so it cannot pass for something else. */
+internal fun shownName(name: String) = CommandLinkPolicy.visible(name.take(100))
+
 /**
  * One native question from the running command. [answer] is true only when the person picks [confirm].
  * The command chooses when a question appears, so a [cautious] one must not take an Enter or a tap meant for something else.
  */
-internal class ExtensionPrompt(val title: String, val message: String, val confirm: String, val dismiss: String, val destructive: Boolean = false, val cautious: Boolean = destructive) {
+internal class ExtensionPrompt(val title: String, val message: String, val confirm: String, val dismiss: String, val destructive: Boolean = false, val cautious: Boolean = destructive,
+                               /** Text the answer is about, shown apart from Droidcast's own words. */
+                               val text: String? = null) {
     val answer = CompletableDeferred<Boolean>()
     /** When the question reached the screen, or a key was last typed over it, in uptime milliseconds. */
     var shownAt: Long? = null
@@ -56,8 +64,16 @@ internal class ExtensionPrompt(val title: String, val message: String, val confi
                 primary?.opt("style") == "destructive")
         }
         /** `launchCommand` for another extension. */
-        fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt("Run “${command.take(100)}”?",
-            "${source.take(100)} wants to run this command from ${target.take(100)}." + if (sendsData) " It also sends information to it." else "", "Run command", "Cancel", cautious = true)
+        fun launch(source: String, target: String, command: String, sendsData: Boolean) = ExtensionPrompt("Run “${shownName(command)}”?",
+            "${shownName(source)} wants to run this command from ${shownName(target)}." + if (sendsData) " It also sends information to it." else "", "Run command", "Cancel", cautious = true)
+        /** Drawing takes seconds once spelled-out characters make the text much longer than a paste can be. */
+        private const val SHOWN_MAX = 80_000
+        /** `Clipboard.paste` that does not follow from the person's own action. Null when [text] is too much to show whole. */
+        fun paste(source: String, app: String, text: String): ExtensionPrompt? {
+            val shown = CommandLinkPolicy.visible(text, lines = true)
+            return if (shown.length > SHOWN_MAX) null else ExtensionPrompt("Paste into ${shownName(app)}?",
+                "${shownName(source)} wants to paste this text:", "Paste", "Cancel", cautious = true, text = shown)
+        }
     }
 }
 
@@ -99,7 +115,8 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(prompt.title, fontSize = 18.sp, lineHeight = 26.sp, color = PaletteTheme.ink, modifier = Modifier.semantics { heading() })
                     if (prompt.message.isNotEmpty()) Text(prompt.message, fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.secondary)
-                    Text("From $extension", fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
+                    prompt.text?.let { Text(it, Modifier.fillMaxWidth().background(PaletteTheme.control, RoundedCornerShape(10.dp)).padding(12.dp).testTag("extension-prompt-text"), fontSize = 14.sp, lineHeight = 22.sp, color = PaletteTheme.ink) }
+                    Text("From ${shownName(extension)}", fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
                 }
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End)) {

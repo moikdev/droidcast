@@ -190,7 +190,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         super.onSaveInstanceState(outState)
     }
     // Not onPause for links: Android 8 and 9 briefly resume and pause a waiting palette when one reaches it.
-    override fun onStop() { if (!isChangingConfigurations) { MenuSearch.paletteStopped(); store.pasteTarget = null; store.cancelShortcutRecording(); store.commandLinks.request = null }; super.onStop() }
+    override fun onStop() { if (!isChangingConfigurations) { MenuSearch.paletteStopped(); store.pasteTarget = null; store.openedByLink = false; store.cancelShortcutRecording(); store.commandLinks.request = null }; super.onStop() }
     fun acceptShortcut(token: String?, toggleExisting: Boolean = false) {
         val request = ShortcutRuntime.requests.consume(token)
         cancelDocumentOpen()
@@ -244,7 +244,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             scrubTextIntent(intent)
             return
         }
-        if (store.commandLinks.receive(store, intent)) { scrubTextIntent(intent); return }
+        if (store.commandLinks.receive(store, intent)) { store.openedByLink = true; scrubTextIntent(intent); return }
         if (intent.action == MenuSearch.SHOW) { MenuSearch.returned(); store.dialog = MenuSearch.COMMAND; return }
         if (intent.action == "dev.droidcast.SHOW_FILES") { store.filter("Files"); return }
         if (intent.action == ShortcutRuntime.ACTION) { acceptShortcut(intent.getStringExtra(ShortcutRuntime.TOKEN)); return }
@@ -352,7 +352,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         val target = store.pasteTarget
         if (target == null) { store.message = "Copied. Droidcast could not tell which app is behind it."; return }
         finish()
-        PasteIntoApp.start(applicationContext, target)
+        PasteIntoApp.start(applicationContext, target.window)
     }
     /** The Copy action, for when Enter pastes. */
     private fun copyItem(id: String) {

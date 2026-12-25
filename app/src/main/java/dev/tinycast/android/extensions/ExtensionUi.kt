@@ -160,8 +160,9 @@ private fun ExtensionSession(store: PaletteStore, extension: InstalledExtension,
     val details = remember { mutableMapOf<String, ScrollState>() }
     val currentClose by rememberUpdatedState(close)
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val palette = androidx.activity.compose.LocalActivity.current as? dev.tinycast.android.MainActivity
     val runtime = remember { ExtensionRuntime(context, store.extensions, extension, command,
-        { store.dialog == "extension-run" && !store.backupBusy && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }, ExtensionSessionScreen(store, lists, grids) { currentClose() }) }
+        { store.dialog == "extension-run" && !store.backupBusy && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) }, ExtensionSessionScreen(store, lists, grids, palette) { currentClose() }) }
     var started by remember { mutableStateOf(false) }
     DisposableEffect(runtime) { onDispose { runtime.close(); detailImages.close() } }
     // Android may end the process once the app is hidden.
@@ -306,7 +307,7 @@ private fun StoreBrowser(store: PaletteStore, state: StoreBrowserState, close: (
         fun cancelReview() { if (currentReview()) { pending = null; removing = null } }
         ExtensionWindow(title, "Review extension access", ::cancelReview) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(18.dp).testTag("extension-review")) {
-                Text(if (installing != null) "This installs third-party JavaScript from Raycast Store. When you run its commands it can use HTTPS, access the foreground clipboard and save its own data. It asks before it opens a sign-in page, sees your apps or runs another extension. Desktop-specific commands may not work on Android."
+                Text(if (installing != null) "This installs third-party JavaScript from Raycast Store. When you run its commands it can use HTTPS, access the foreground clipboard and save its own data. If you turned on Paste into apps, choosing one of its actions can paste text into the app behind Droidcast. It asks before it opens a sign-in page, sees your apps or runs another extension. Desktop-specific commands may not work on Android."
                     else "Its commands, preferences, sign-ins and local extension data will be removed.", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
             }
             Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.End) {
@@ -684,7 +685,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
             // Queue selection before activation, including back-to-back keys
             // before Compose's selection effect can run. JS refs see this first.
             notifyCurrentSelection()
-            menu.perform(current, live) { handle, args -> runtime.dispatch(handle, args) }
+            menu.perform(current, live, runtime::choose)
         } else menu.close()
     }
     fun activateCurrent() {
@@ -723,7 +724,10 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
             key==Key.P&&isCtrlPressed&&root?.let(::searchDropdown)!=null->{listState.dropdown.open=true;true}
             key==Key.DirectionDown&&eventRows.isNotEmpty()->{moveSelection(1);true}
             key==Key.DirectionUp&&eventRows.isNotEmpty()->{moveSelection(-1);true}
-            key in listOf(Key.Enter, Key.NumPadEnter)&&root?.optString("type")!="Form"->{activateCurrent();true}
+            key in listOf(Key.Enter, Key.NumPadEnter)&&root?.optString("type")!="Form"->{
+                // An Enter still held from the screen before chose nothing here.
+                if(nativeKeyEvent.repeatCount==0)activateCurrent();true
+            }
             else->false
         }
         }
@@ -775,7 +779,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
         }else when(root.optString("type")){
             "Grid" -> Box(Modifier.weight(1f).fillMaxWidth()) {
                 val state = gridStates.getOrPut(root.optString("id")) { ExtensionGridState() }
-                NativeExtensionGrid(state, { liveRoot()?.takeIf { it.optString("type")=="Grid" } }, detailImages, extension.listing.title, catalog.runtimeStatus, context.getSharedPreferences("extension-${extension.listing.id}", android.content.Context.MODE_PRIVATE), command.name, { handle,args -> if(liveRoot()?.optString("type")=="Grid")runtime.dispatch(handle,args) }, back=::back, configure=::configure)
+                NativeExtensionGrid(state, { liveRoot()?.takeIf { it.optString("type")=="Grid" } }, detailImages, extension.listing.title, catalog.runtimeStatus, context.getSharedPreferences("extension-${extension.listing.id}", android.content.Context.MODE_PRIVATE), command.name, { handle,args -> if(liveRoot()?.optString("type")=="Grid")runtime.dispatch(handle,args) }, { handle,args -> if(liveRoot()?.optString("type")=="Grid")runtime.choose(handle,args) }, back=::back, configure=::configure)
             }
             "List"->{
                 val roomy=dev.tinycast.android.LocalPaletteWide.current && LocalDensity.current.fontScale<=1.3f
@@ -788,7 +792,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
                         val current = currentRows.indexOfFirst { it.optString("id") == expected.optString("id") &&
                             it.props().opt("title") == expected.props().opt("title") }
                         if (current < 0) false else { listState.choose(current, currentRows); notifyCurrentSelection(); true }
-                    }, dispatch = { handle, args -> runtime.dispatch(handle, args) }, status = { if(currentChrome())catalog.runtimeStatus = it },
+                    }, dispatch = { handle, args -> runtime.dispatch(handle, args) }, choose = { handle, args -> runtime.choose(handle, args) }, status = { if(currentChrome())catalog.runtimeStatus = it },
                     empty = { modifier -> NativeExtensionEmptyView(extensionEmptyView(root,0,query),root.props().optBoolean("isLoading") && query.isEmpty(),detailImages,
                         "extension-list-empty", modifier) }, modifier = Modifier.weight(1f).fillMaxWidth(), searchHeader = {
                 ExtensionSearchHeader(listSearch,{next->
@@ -805,7 +809,7 @@ private fun CommandRunner(store:PaletteStore,extension:InstalledExtension,comman
             "Detail"->NativeExtensionDetail(root,
                 { liveRoot()?.takeIf { it.optString("type") == "Detail" && it.optString("id") == root.optString("id") } },
                 runtime, detailImages,
-                { handle, args -> runtime.dispatch(handle, args) }, { if(currentChrome())catalog.runtimeStatus = it },
+                { handle, args -> runtime.choose(handle, args) }, { if(currentChrome())catalog.runtimeStatus = it },
                 detailStates.getOrPut(root.optString("id")) { ScrollState(0) }, Modifier.weight(1f).fillMaxWidth())
             "Form"->NativeExtensionForm(root, { liveRoot()?.takeIf { it.optString("type") == "Form" } },
                 { handle, args -> runtime.dispatch(handle, args) },

@@ -27,6 +27,34 @@
       "date": "2026-12-24"
     }
   },
+  "paste_runs": {
+    "commands": [
+      "translate/instant-translate-paste",
+      "change-case/convert-kebab-case"
+    ],
+    "tablet": {
+      "api": "36",
+      "abi": "arm64-v8a",
+      "webview": "133.0.6943.137",
+      "size": "1920x1200",
+      "density": "240",
+      "app_sha256": "6af6937cee122a071dfcd55957cc33e09211f9a17567e85c86f8cf90a47d63a7",
+      "test_app_sha256": "e089c1ff22788d9b009967913505f812af9161db4d38d682a4da9c1e64ff0418",
+      "app_build_commit": "ac7daf1e9a36d6467e24ee3dfe901f008f15f94b",
+      "date": "2026-12-24"
+    },
+    "phone": {
+      "api": "36",
+      "abi": "arm64-v8a",
+      "webview": "133.0.6943.137",
+      "size": "1080x2340",
+      "density": "420",
+      "app_sha256": "6af6937cee122a071dfcd55957cc33e09211f9a17567e85c86f8cf90a47d63a7",
+      "test_app_sha256": "e089c1ff22788d9b009967913505f812af9161db4d38d682a4da9c1e64ff0418",
+      "app_build_commit": "ac7daf1e9a36d6467e24ee3dfe901f008f15f94b",
+      "date": "2026-12-24"
+    }
+  },
   "commands": [
     {
       "extension": "uuid-generator",
@@ -336,15 +364,15 @@
       "archive_sha256": "eb86a30a36e15714fd98ec51d5caf330997c438695232523e696afbd34042b31",
       "command_sha256": "8183e48a34cfa12f270ea2af2843613e30924b60fc0db454952ba5727d9c08c9",
       "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
-      "workflow": "Select “hello” in another app, review it, run. Android cannot paste into that app, so Droidcast offers a copy; copy and return",
+      "workflow": "Turn on Paste into apps. Select “hello” in another app, review it, run, choose Cancel in the question: nothing is copied. Run it again and choose Paste: the Japanese greeting replaces the selection",
       "results": {
         "tablet": {
-          "status": "tested-partial",
-          "observed": "Paste is unavailable. The translation was copied with the button instead"
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Paste into dev.tinycast.android.test? Cancel: Translation failed. Please try again.. Paste: the other app holds こんにちは"
         },
         "phone": {
-          "status": "tested-partial",
-          "observed": "Paste is unavailable. The translation was copied with the button instead"
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Paste into dev.tinycast.android.test? Cancel: Translation failed. Please try again.. Paste: the other app holds こんにちは"
         }
       }
     },
@@ -436,15 +464,15 @@
       "archive_sha256": "07d0aa24111776e7da8fb286f961a2305d0706040857c957dad46c018e75f485",
       "command_sha256": "2140e0907ff94b3c3276bc10dede0136f7d34a2b06a25812124feefe8066109e",
       "store_reported_commit_sha": "076c6a501be87cb46ae8008a2184350d4c3111a2",
-      "workflow": "Select “Hello Big World” in another app, review it, run with the default Paste action. Android cannot paste into that app, so Droidcast offers a copy; copy and return",
+      "workflow": "Turn on Paste into apps. Select “Hello Big World” in another app, review it, run with the default Paste action, choose Cancel in the question: nothing is copied. Run it again and choose Paste: the converted text replaces the selection",
       "results": {
         "tablet": {
-          "status": "tested-partial",
-          "observed": "Paste is unavailable. The converted text was copied with the button instead"
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Paste into dev.tinycast.android.test? Cancel: You chose not to paste this text. Paste: the other app holds hello-big-world"
         },
         "phone": {
-          "status": "tested-partial",
-          "observed": "Paste is unavailable. The converted text was copied with the button instead"
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Paste into dev.tinycast.android.test? Cancel: You chose not to paste this text. Paste: the other app holds hello-big-world"
         }
       }
     },

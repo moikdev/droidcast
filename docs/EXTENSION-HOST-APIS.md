@@ -17,7 +17,7 @@ What a Raycast extension can ask Droidcast to do, tracked in [#7](https://github
 | `popToRoot` | Yes | Returns to search and shows the last HUD. A no-view command finishes first |
 | `closeMainWindow` | Partial | The palette stays open so you can see the result: closing it would end the command. `popToRootType: Immediate` returns to search |
 | `clearSearchBar` | Yes | List and Grid |
-| `Clipboard` | Partial | Text only, and only the current item: a file, HTML without text, or an older item (`offset`) fails. `concealed` marks the text as sensitive, so Droidcast does not save it as a clip. Reading works only while Droidcast is on screen. `paste` offers a copy instead: Android has no paste into another app |
+| `Clipboard`, `Action.Paste` | Partial | Text only, and only the current item: a file, HTML without text, or an older item (`offset`) fails. `concealed` marks copied text as sensitive, so Droidcast does not save it as a clip; `paste` ignores it. Reading works only while Droidcast is on screen. `paste` and `Action.Paste` put text into the app behind Droidcast [once you turn that on](PASTE-INTO-APP.md#extensions), without a question after your own action and after one otherwise. With it off they offer a copy. Once per run |
 | `getSelectedText` | Partial | Only [text you select or share and approve](REVIEWED-TEXT-INPUT.md) |
 | `getPreferenceValues`, `environment` | Yes | `environment.canAccess` is true only for `AI`, while a provider is set up |
 | `AI.ask`, `useAI` | Partial | Through [the provider you set up](EXTENSION-AI.md), after you agree for that extension. Streaming, `signal` and `creativity` work. Always your chosen model, whatever `model` says |
@@ -49,6 +49,11 @@ A call Droidcast does not support fails with a message naming that API. It does 
 | `launchCommand` for an extension that is not installed | `owner/name is not installed. Install it from Raycast Store first.` |
 | `launchCommand` when you choose **Cancel** | `You chose not to run this command` |
 | `launchCommand` when the target needs setup | `Configure the target command from the launcher before launching it here` |
+| `Clipboard.paste` when you choose **Cancel** | `You chose not to paste this text` |
+| `Clipboard.paste` that needs your answer, with thousands of characters that hide or reorder text | `This text has too many hidden characters to show` |
+| `Clipboard.paste` with a file | `Droidcast can paste text, not files` |
+| `Clipboard.paste` when nothing was pasted after the palette closed | The message Droidcast shows, such as `Copied. Droidcast does not paste into password fields.` |
+| `Clipboard.paste` while pasting is off or not possible | `Clipboard paste into another app is unavailable. Use Copy result instead in Droidcast.` |
 | `open` for a file elsewhere on the device | `Extensions can only open files in their own package and data folder` |
 | `open` for an `.apk` | `Extensions cannot open Android app packages` |
 | `open` for `raycast://extensions/owner/name` | `Droidcast cannot open Raycast links. Look for “name” in Raycast Store.` |

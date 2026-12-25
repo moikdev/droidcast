@@ -79,7 +79,9 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         set(value) { if (value != selectedValue) { calculatorSelectionRevision++; selectedValue = value } }
     var focusEpoch by mutableIntStateOf(0)
     /** The window this palette opened over, kept until the palette leaves the screen. See [PasteIntoApp]. */
-    internal var pasteTarget: Int? = null
+    internal var pasteTarget: PasteTarget? = null
+    /** The app behind may have sent the link that opened this palette, so an extension must not paste into it. */
+    internal var openedByLink = false
     var closing = false
     var extensionReturnTo: String? = null
     var extensionSetupFromRun = false
