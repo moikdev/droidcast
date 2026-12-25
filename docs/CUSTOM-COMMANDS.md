@@ -60,4 +60,4 @@ Real captures from `Tinycast_Tablet_API_36` (API 36), debug build of `2a48577`. 
 | --- | --- | --- | --- |
 | ![Editor](screenshots/custom-commands/phone-editor.png) | ![Review](screenshots/custom-commands/phone-review.png) | ![Explanation](screenshots/custom-commands/phone-shortcut-access.png) | ![Fill in at 200%](screenshots/custom-commands/phone200-fill.png) |
 
-App shortcuts, restore and refused targets are covered by `CustomCommandDeviceTest`. Not tested: physical devices, TalkBack, and API levels other than 36.
+App shortcuts, restore and refused targets are covered by `CustomCommandDeviceTest`. The tests also run on Android 8 (API 26), without the app shortcut case. Not tested: physical devices, a TalkBack session, and Android 9 to 15.
