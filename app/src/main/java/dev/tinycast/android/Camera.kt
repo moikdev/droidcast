@@ -17,6 +17,7 @@ import android.os.Environment
 import android.os.Process
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.CameraState
 import androidx.camera.core.ImageCapture
@@ -42,14 +43,16 @@ import kotlinx.coroutines.withContext
 internal enum class CameraFix { ALLOW, SETTINGS, RETRY }
 
 /** Why there is no live preview, in words, and what the user can do about it. */
-internal enum class CameraIssue(val message: String, val fix: CameraFix?) {
-    DENIED("Droidcast needs camera access to show the preview. It uses the camera only while this screen is open.", CameraFix.ALLOW),
-    BLOCKED("Camera access is off for Droidcast. Turn it on under Permissions in Android settings.", CameraFix.SETTINGS),
-    NO_CAMERA("This device has no camera that Droidcast can use.", null),
-    IN_USE("Another app is using the camera. Close that app, then try again.", CameraFix.RETRY),
-    DISABLED("The camera is turned off by Android or by the organization that manages this device.", CameraFix.RETRY),
-    DO_NOT_DISTURB("Do Not Disturb is blocking the camera. Turn it off, then try again.", CameraFix.RETRY),
-    FAILED("The camera stopped working. Try again. If it keeps happening, restart the device.", CameraFix.RETRY)
+internal enum class CameraIssue(@StringRes private val text: Int, val fix: CameraFix?) {
+    DENIED(R.string.widgets_droidcast_needs_camera_access_to_show_the, CameraFix.ALLOW),
+    BLOCKED(R.string.widgets_camera_access_is_off_for_droidcast_turn_it, CameraFix.SETTINGS),
+    NO_CAMERA(R.string.widgets_this_device_has_no_camera_that_droidcast_can, null),
+    IN_USE(R.string.widgets_another_app_is_using_the_camera_close_that, CameraFix.RETRY),
+    DISABLED(R.string.widgets_the_camera_is_turned_off_by_android_or_by, CameraFix.RETRY),
+    DO_NOT_DISTURB(R.string.widgets_do_not_disturb_is_blocking_the_camera_turn, CameraFix.RETRY),
+    FAILED(R.string.widgets_the_camera_stopped_working_try_again_if_it, CameraFix.RETRY);
+
+    val message get() = tr(text)
 }
 
 internal object CameraRules {
@@ -125,11 +128,11 @@ internal class CameraModel(private val context: Context, private val scope: Coro
                         runCatching { PhotoFiles.save(context, image.use { PhotoFiles.upright(it.toBitmap(), it.imageInfo.rotationDegrees, mirror) }) }
                     }
                     saving = false
-                    saved.onSuccess { photo = it; notify("Photo saved") }
-                        .onFailure { notify("Couldn't save the photo. Check that the device has free storage.") }
+                    saved.onSuccess { photo = it; notify(tr(R.string.widgets_photo_saved)) }
+                        .onFailure { notify(tr(R.string.widgets_couldnt_save_the_photo_check_that_the_device)) }
                 }
             }
-            override fun onError(exception: ImageCaptureException) { saving = false; notify("Couldn't take the photo. Try again.") }
+            override fun onError(exception: ImageCaptureException) { saving = false; notify(tr(R.string.widgets_couldnt_take_the_photo_try_again)) }
         })
     }
 
@@ -137,7 +140,7 @@ internal class CameraModel(private val context: Context, private val scope: Coro
         scope.launch {
             val removed = withContext(Dispatchers.IO) { runCatching { context.contentResolver.delete(target.uri, null, null) } }
             if (removed.isSuccess && photo == target) photo = null
-            notify(when (removed.getOrNull()) { null -> "Couldn't delete the photo"; 0 -> "This photo was already removed"; else -> "Photo deleted" })
+            notify(when (removed.getOrNull()) { null -> tr(R.string.widgets_couldnt_delete_the_photo); 0 -> tr(R.string.widgets_this_photo_was_already_removed); else -> tr(R.string.widgets_photo_deleted) })
         }
     }
 

@@ -26,7 +26,7 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
     var original by rememberSaveable { mutableStateOf(store.customKeywordText(entry.id)) }
     var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(original)) }
     var conflict by rememberSaveable { mutableStateOf(false) }
-    val error = remember(draft.text) {
+    val error = remember(draft.text, Languages.shown) {
         runCatching { EmojiCatalog.cleanCustomKeywords(draft.text) }.exceptionOrNull()?.message
     }
     val menus = LocalPaletteMenus.current
@@ -44,7 +44,7 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
         if (written) saved(input.text.isBlank()) else conflict = true
     }
 
-    Shell("Custom keywords", "${entry.glyph}  ${entry.name}", close,
+    Shell(tr(R.string.calculator_custom_keywords), "${entry.glyph}  ${entry.label}", close,
         Modifier.onPreInterceptKeyBeforeSoftKeyboard {
             draft.takesEscapeFromKeyboard(it.nativeKeyEvent, view).also { taken -> if (taken) { menus.claimPress(it.nativeKeyEvent); close() } }
         }.onPreviewKeyEvent {
@@ -58,15 +58,15 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
                 }
                 true
             } else false
-        }, backLabel = "Back to emoji picker", footer = {
+        }, backLabel = tr(R.string.calculator_back_to_emoji_picker), footer = {
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-cancel")) { Text("Cancel") }
+            TextButton(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-cancel")) { Text(tr(R.string.cancel)) }
             Button(onClick = ::save, enabled = error == null && !conflict && !draft.isConverting(view),
-                modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-save")) { Text("Save") }
+                modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-save")) { Text(tr(R.string.save)) }
         }) {
         LaunchedEffect(Unit) { focus.requestFocus() }
-        OutlinedTextField(draft, { draft = it }, label = { Text("Keywords") },
-            supportingText = { Text(error ?: "One word or phrase per line. Clear all lines to remove the keywords.") },
+        OutlinedTextField(draft, { draft = it }, label = { Text(tr(R.string.calculator_keywords)) },
+            supportingText = { Text(error ?: tr(R.string.calculator_one_word_or_phrase_per_line_clear_all_lines)) },
             isError = error != null, minLines = 2, maxLines = 5,
             // Keywords are often not words, such as "lgtm", and a keyboard would rewrite them.
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -76,7 +76,7 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
             val shown = remember { BringIntoViewRequester() }
             LaunchedEffect(Unit) { withFrameNanos { }; shown.bringIntoView() }
             Column(Modifier.bringIntoViewRequester(shown)) {
-                Text("These keywords changed in another window.", color = MaterialTheme.colorScheme.error,
+                Text(tr(R.string.calculator_these_keywords_changed_in_another_window), color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 TextButton(onClick = {
                     if (current()) {
@@ -84,7 +84,7 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
                         draft = TextFieldValue(original)
                         conflict = false
                     }
-                }, modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-reload")) { Text("Load saved keywords") }
+                }, modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-reload")) { Text(tr(R.string.calculator_load_saved_keywords)) }
             }
         }
     }

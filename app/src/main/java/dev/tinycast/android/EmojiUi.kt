@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.*
 fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolean, close: () -> Unit, copy: (String) -> Unit) {
     DisposableEffect(store, searchEpoch) { onDispose { store.releaseRecentCaller() } }
     val languageTags = androidx.compose.ui.platform.LocalConfiguration.current.locales.toLanguageTags()
-    LaunchedEffect(store, languageTags) { store.loadLanguages(languageTags) }
+    LaunchedEffect(store, languageTags, Languages.shown) { store.loadLanguages(languageTags) }
     val searchFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val view = LocalView.current
@@ -53,7 +53,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
     var actionsMenu by remember { mutableStateOf(false) }
     var keyboardRequested by remember { mutableStateOf(false) }
     var queryEditing by remember { mutableStateOf(false) }
-    var copiedName by remember { mutableStateOf<String?>(null) }
+    var copiedName by remember { mutableStateOf<KeptText?>(null) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     val paletteMenus = LocalPaletteMenus.current
     val grid = rememberLazyGridState()
@@ -74,7 +74,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
         store.filter == anchorFilter && actionCurrent() && view.hasWindowFocus()
     fun isComposing() = searchValue.text == store.query && searchValue.isConverting(view)
     fun copyEntry(entry: EmojiEntry) {
-        copy(entry.glyph); store.copied(entry); copiedName = "Copied ${entry.name}"
+        copy(entry.glyph); store.copied(entry); copiedName = KeptText(R.string.calculator_copied, entry.label)
         store.selected = store.results().indexOfFirst { it.id == entry.id }.coerceAtLeast(0)
     }
     val pasting = (LocalActivity.current as? MainActivity)?.takeIf { PasteIntoApp.active(it) }
@@ -100,7 +100,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
         val neighbor = results.getOrNull(store.selected + offset)
         return PaletteChoice(
             if (earlier) "emoji-favorite-earlier" else "emoji-favorite-later",
-            if (earlier) "Move favorite earlier" else "Move favorite later",
+            if (earlier) tr(R.string.calculator_move_favorite_earlier) else tr(R.string.calculator_move_favorite_later),
             enabled = selected != null && neighbor != null,
             shortcut = listOf("Ctrl", "Alt", if (earlier) "↑" else "↓"),
             chord = KeyChord(if (earlier) KeyEvent.KEYCODE_DPAD_UP else KeyEvent.KEYCODE_DPAD_DOWN, ShortcutRules.CTRL or ShortcutRules.ALT)
@@ -144,7 +144,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
         if (entry != null) key(opening) {
             EmojiKeywordEditor(entry, store, ::ownsEditor, saved = { removed ->
                 if (ownsEditor()) {
-                    copiedName = if (removed) "Removed keywords for ${entry.name}" else "Saved keywords for ${entry.name}"
+                    copiedName = if (removed) KeptText(R.string.calculator_removed_keywords_for, entry.label) else KeptText(R.string.calculator_saved_keywords_for, entry.label)
                     keywordId = null
                 }
             }) {
@@ -233,7 +233,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
             }
             return event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP
         }
-        Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }.semantics { role = Role.Button; contentDescription = "Close" }.testTag("emoji-backdrop"))
+        Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) { close() }.semantics { role = Role.Button; contentDescription = tr(R.string.close) }.testTag("emoji-backdrop"))
         PaletteColumn(Modifier.padding(top = top).padding(horizontal = 12.dp).widthIn(max = PaletteTheme.width).fillMaxWidth().height(height).align(Alignment.TopCenter)
             .shadow(24.dp, RoundedCornerShape(PaletteTheme.radius)).clip(RoundedCornerShape(PaletteTheme.radius))
             .background(PaletteTheme.surface).border(1.dp, PaletteTheme.border, RoundedCornerShape(PaletteTheme.radius))
@@ -276,7 +276,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
             // One row of symbols is enough to scroll; a taller reserve pushes Copy and Actions out at large text.
             scaleBody = results.isEmpty()) {
             Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("emoji-back")) { Glyph("back",PaletteTheme.ink,24) }
+                IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.back_to_commands) }.testTag("emoji-back")) { Glyph("back",PaletteTheme.ink,24) }
                 Spacer(Modifier.width(2.dp))
                 BasicTextField(displayedSearch, {
                     // A menu borrows focus. CoreTextField's blur collapse must not
@@ -295,7 +295,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = !wide || keyboardRequested),
                     keyboardActions = KeyboardActions(onSearch = { if (!isComposing()) currentEntry()?.let(::useEntry) }),
                     decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp), contentAlignment = Alignment.CenterStart) {
-                        if (store.query.isEmpty()) Text("Search Emoji & Symbols…", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner()
+                        if (store.query.isEmpty()) Text(tr(R.string.calculator_search_emoji_symbols), color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner()
                     } })
                 SearchClearButton(store.query.isNotEmpty(), Triple(store, searchEpoch, windowFocused), "emoji-search-clear",
                     current = { store.query.isNotEmpty() && actionCurrent() && view.hasWindowFocus() &&
@@ -313,16 +313,16 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                     // vertical padding shifting this editor below the launcher.
                     TextButton(onClick = { menu = true }, contentPadding = PaddingValues(horizontal=12.dp, vertical=4.dp),
                         modifier = Modifier.heightIn(min=48.dp).testTag("emoji-filter")) {
-                        Text(store.filter, maxLines = 1, fontSize = 12.sp, overflow = TextOverflow.Ellipsis,
+                        Text(emojiFilterLabel(store.filter), maxLines = 1, fontSize = 12.sp, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.widthIn(max = if (wide) 160.dp else 90.dp))
                         Text(" ▾")
                     }
                     PaletteChoiceMenu(menu, { menu = false },
                         (listOf("All", "Favorites", "Recent") + store.entries.map { it.category }.distinct()).map { category ->
-                            PaletteChoice("emoji-filter-$category", category, checked = store.filter == category) {
+                            PaletteChoice("emoji-filter-$category", emojiFilterLabel(category), checked = store.filter == category) {
                                 store.chooseFilter(category); copiedName = null; queryEditing = false; menu = false
                             }
-                        }, title = "Emoji categories", returnFocus = searchFocus)
+                        }, title = tr(R.string.calculator_emoji_categories), returnFocus = searchFocus)
                 }
             }
             HorizontalDivider(color = PaletteTheme.separator)
@@ -333,16 +333,16 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                     // above the keyboard. Keep duplicate counts/hints in the
                     // normal viewport, not as a clipped extra compact line.
                     val emptyMessage = when {
-                        store.loading -> "Loading catalog…"
-                        store.error != null -> store.error!!
+                        store.loading -> tr(R.string.calculator_loading_catalog)
+                        store.error != null -> store.error!!.text
                         store.filter == "Recent" && !store.historyEnabled -> {
-                            if (store.hasSavedHistory) "Recent history is off. Enable it to show saved copies and remember new ones."
-                            else "Recent history is off. You can remember up to 32 copies on this device."
+                            if (store.hasSavedHistory) tr(R.string.calculator_recent_history_is_off_enable_it_to_show)
+                            else tr(R.string.calculator_recent_history_is_off_you_can_remember_up_to)
                         }
-                        store.query.isNotBlank() -> "No matching emoji or symbols"
-                        store.filter == "Favorites" -> "Favorite a symbol with the star or Ctrl D"
-                        store.filter == "Recent" -> "Symbols you copy will appear here"
-                        else -> "No symbols in this category"
+                        store.query.isNotBlank() -> tr(R.string.calculator_no_matching_emoji_or_symbols)
+                        store.filter == "Favorites" -> tr(R.string.calculator_favorite_a_symbol_with_the_star_or_ctrl_d)
+                        store.filter == "Recent" -> tr(R.string.calculator_symbols_you_copy_will_appear_here)
+                        else -> tr(R.string.calculator_no_symbols_in_this_category)
                     }
                     Text(emptyMessage, color = PaletteTheme.secondary, fontSize = 13.sp,
                         lineHeight=if(compactEmpty)16.sp else TextUnit.Unspecified,
@@ -351,7 +351,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                         TextButton(
                             onClick = { if (currentHistoryView() && !store.historyEnabled) store.rememberRecent(true) },
                             modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-enable-history")
-                        ) { Text("Enable recent history") }
+                        ) { Text(tr(R.string.calculator_enable_recent_history)) }
                     }
                 }
             } else LazyVerticalGrid(GridCells.Fixed(columns), state = grid,
@@ -365,7 +365,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                         // Cells remain individually clickable and named for accessibility.
                         .focusProperties { canFocus = false }
                         .clickable { store.selected = index; useEntry(entry) }
-                        .semantics { this.selected = index == store.selected; contentDescription = "${entry.name}, ${entry.category}" + if (entry.id in store.favorites) ", favorite" else "" }
+                        .semantics { this.selected = index == store.selected; contentDescription = if (entry.id in store.favorites) tr(R.string.calculator_favorite, entry.label, emojiFilterLabel(entry.category)) else "${entry.label}, ${emojiFilterLabel(entry.category)}" }
                         .testTag("emoji-cell-${entry.id}"), contentAlignment = Alignment.Center) {
                         Text(entry.glyph, fontSize = (28 * sizeRatio).coerceIn(24f, 44f).sp)
                         if (entry.id in store.favorites) Text("★", color = PaletteTheme.accent, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
@@ -375,81 +375,81 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
             HorizontalDivider(color = PaletteTheme.separator)
             PaletteFooter(metadata={ modifier ->
                 Column(modifier) {
-                    Text(selected?.name ?: "Emoji & Symbols", fontSize=12.sp,lineHeight=16.sp,maxLines=2,
+                    Text(selected?.label ?: tr(R.string.calculator_emoji_symbols), fontSize=12.sp,lineHeight=16.sp,maxLines=2,
                         overflow=TextOverflow.Ellipsis,modifier=Modifier.testTag("emoji-selected-name"))
                     // The polite live region must already exist when a copy happens,
                     // or TalkBack treats it as a new node and stays silent. Phones
                     // hide the selection hint once a symbol is selected by leaving
                     // the region empty at 1 dp; copy/edit status still shows.
-                    val status = copiedName ?: if(queryEditing) "Editing query" else if(wide) "Arrows select · Enter ${if(pasting != null) "paste" else "copy"} · Ctrl L edit"
-                        else if(selected == null) "Tap a symbol to select" else ""
+                    val status = copiedName?.text ?: if(queryEditing) tr(R.string.calculator_editing_query) else if(wide) (if(pasting != null) tr(R.string.calculator_arrows_select_enter_paste_ctrl_l_edit) else tr(R.string.calculator_arrows_select_enter_copy_ctrl_l_edit))
+                        else if(selected == null) tr(R.string.calculator_tap_a_symbol_to_select) else ""
                     Text(status,fontSize=11.sp,lineHeight=15.sp,color=PaletteTheme.secondary,maxLines=2,overflow=TextOverflow.Ellipsis,
                         modifier=(if(status.isEmpty()) Modifier.height(1.dp) else Modifier).semantics { liveRegion=LiveRegionMode.Polite }.testTag("emoji-copy-status"))
                 }
             },leading={
                 IconButton(onClick={currentEntry()?.let(::pin)},enabled=selected!=null,
-                    modifier=Modifier.size(48.dp).testTag("emoji-favorite").semantics { contentDescription=if(selected?.id in store.favorites)"Remove favorite"else"Add favorite" }) {
+                    modifier=Modifier.size(48.dp).testTag("emoji-favorite").semantics { contentDescription=if(selected?.id in store.favorites)tr(R.string.calculator_remove_favorite) else tr(R.string.calculator_add_favorite) }) {
                     Glyph(if(selected?.id in store.favorites)"star-filled"else"star",PaletteTheme.accent,22)
                 }
             }) {
                 Box {
-                    PaletteActionCapsule(if(pasting != null) (if(wide) "Paste into App" else "Paste") else if(wide) "Copy to Clipboard" else "Copy",{currentEntry()?.let(::useEntry)},{actionsMenu=true},"emoji-copy","emoji-actions",
-                        compact=!wide,enabled=selected!=null,actionsEnabled=true,description=if(pasting != null) "Paste into App" else "Copy to Clipboard")
+                    PaletteActionCapsule(if(pasting != null) (if(wide) tr(R.string.launcher_paste_into_app) else tr(R.string.calculator_paste)) else if(wide) tr(R.string.launcher_copy_to_clipboard) else tr(R.string.copy),{currentEntry()?.let(::useEntry)},{actionsMenu=true},"emoji-copy","emoji-actions",
+                        compact=!wide,enabled=selected!=null,actionsEnabled=true,description=if(pasting != null) tr(R.string.launcher_paste_into_app) else tr(R.string.launcher_copy_to_clipboard))
                     PaletteChoiceMenu(actionsMenu,{actionsMenu=false},(if (pasting == null) emptyList() else listOf(
-                        PaletteChoice("emoji-action-paste","Paste into App",enabled=selected!=null,shortcut=listOf("↵"),icon="clipboard") { currentEntry()?.let(::useEntry) }
+                        PaletteChoice("emoji-action-paste",tr(R.string.launcher_paste_into_app),enabled=selected!=null,shortcut=listOf("↵"),icon="clipboard") { currentEntry()?.let(::useEntry) }
                     )) + listOf(
-                        PaletteChoice("emoji-action-copy","Copy to Clipboard",enabled=selected!=null,shortcut=if(pasting != null) listOf("Ctrl","↵") else listOf("↵"),icon="clipboard",
+                        PaletteChoice("emoji-action-copy",tr(R.string.launcher_copy_to_clipboard),enabled=selected!=null,shortcut=if(pasting != null) listOf("Ctrl","↵") else listOf("↵"),icon="clipboard",
                             chord=if(pasting != null) KeyChord(KeyEvent.KEYCODE_ENTER,ShortcutRules.CTRL) else null) { currentEntry()?.let(::copyEntry) },
-                        PaletteChoice("emoji-action-favorite",if(selected?.id in store.favorites)"Remove Favorite"else"Add Favorite",enabled=selected!=null,
+                        PaletteChoice("emoji-action-favorite",if(selected?.id in store.favorites)tr(R.string.calculator_remove_favorite_2) else tr(R.string.calculator_add_favorite_2),enabled=selected!=null,
                             shortcut=listOf("Ctrl","D"),icon="star",separator=true,chord=KeyChord(KeyEvent.KEYCODE_D,ShortcutRules.CTRL)) {currentEntry()?.let(::pin)},
-                        PaletteChoice("emoji-action-unicode","Copy Unicode",enabled=selected!=null,icon="clipboard") {
-                            currentEntry()?.let { entry -> copy(entry.glyph.codePoints().toArray().joinToString(" "){"U+"+it.toString(16).uppercase().padStart(4,'0')}); copiedName="Copied Unicode for ${entry.name}" }
+                        PaletteChoice("emoji-action-unicode",tr(R.string.calculator_copy_unicode),enabled=selected!=null,icon="clipboard") {
+                            currentEntry()?.let { entry -> copy(entry.glyph.codePoints().toArray().joinToString(" "){"U+"+it.toString(16).uppercase().padStart(4,'0')}); copiedName=KeptText(R.string.calculator_copied_unicode_for, entry.label) }
                         },
-                        PaletteChoice("emoji-action-keywords", "Edit custom keywords", enabled = selected != null) {
+                        PaletteChoice("emoji-action-keywords", tr(R.string.calculator_edit_custom_keywords), enabled = selected != null) {
                             if (selected != null && entryActionCurrent() && !isComposing()) {
                                 editOpening++
                                 keywordId = selected.id
                             }
                         }
                     ) + (if (variants.isEmpty()) emptyList() else listOf(
-                        PaletteChoice("emoji-action-tone", "Copy with skin tone…") {
+                        PaletteChoice("emoji-action-tone", tr(R.string.calculator_copy_with_skin_tone)) {
                             if (entryActionCurrent() && !isComposing()) { pasteTone = false; toneMenu = true }
                         }
                     )) + (if (variants.isEmpty() || pasting == null) emptyList() else listOf(
-                        PaletteChoice("emoji-action-tone-paste", "Paste with skin tone…") {
+                        PaletteChoice("emoji-action-tone-paste", tr(R.string.calculator_paste_with_skin_tone)) {
                             if (entryActionCurrent() && !isComposing()) { pasteTone = true; toneMenu = true }
                         }
                     )) + (if (store.filter == "Favorites" && store.query.isBlank()) listOf(moveChoice(-1), moveChoice(1)) else emptyList()) + (if (store.filter == "Recent") listOf(
                         if (store.historyEnabled)
-                            PaletteChoice("emoji-history-pause", "Pause recent history") { if (currentHistoryView()) store.rememberRecent(false) }
+                            PaletteChoice("emoji-history-pause", tr(R.string.calculator_pause_recent_history)) { if (currentHistoryView()) store.rememberRecent(false) }
                         else
-                            PaletteChoice("emoji-history-enable", "Enable recent history") { if (currentHistoryView()) store.rememberRecent(true) },
-                        PaletteChoice("emoji-history-clear", "Clear saved emoji history", enabled = store.hasSavedHistory) {
+                            PaletteChoice("emoji-history-enable", tr(R.string.calculator_enable_recent_history)) { if (currentHistoryView()) store.rememberRecent(true) },
+                        PaletteChoice("emoji-history-clear", tr(R.string.calculator_clear_saved_emoji_history), enabled = store.hasSavedHistory) {
                             if (currentHistoryView()) store.clearHistory()
                         }
                     ) else emptyList()) + listOf(
-                        PaletteChoice("emoji-zoom-in", "Zoom in", enabled=columns > minColumns, shortcut=listOf("Ctrl", "+"), chord=KeyChord(KeyEvent.KEYCODE_EQUALS, ShortcutRules.CTRL or ShortcutRules.SHIFT), separator=true) { zoom(-1) },
-                        PaletteChoice("emoji-zoom-out", "Zoom out", enabled=columns < maxColumns, shortcut=listOf("Ctrl", "−"), chord=KeyChord(KeyEvent.KEYCODE_MINUS, ShortcutRules.CTRL)) { zoom(1) },
-                        PaletteChoice("emoji-actual-size", "Actual size", enabled=zoomColumns != null, shortcut=listOf("Ctrl", "0"), chord=KeyChord(KeyEvent.KEYCODE_0, ShortcutRules.CTRL)) {
+                        PaletteChoice("emoji-zoom-in", tr(R.string.calculator_zoom_in), enabled=columns > minColumns, shortcut=listOf("Ctrl", "+"), chord=KeyChord(KeyEvent.KEYCODE_EQUALS, ShortcutRules.CTRL or ShortcutRules.SHIFT), separator=true) { zoom(-1) },
+                        PaletteChoice("emoji-zoom-out", tr(R.string.calculator_zoom_out), enabled=columns < maxColumns, shortcut=listOf("Ctrl", "−"), chord=KeyChord(KeyEvent.KEYCODE_MINUS, ShortcutRules.CTRL)) { zoom(1) },
+                        PaletteChoice("emoji-actual-size", tr(R.string.calculator_actual_size), enabled=zoomColumns != null, shortcut=listOf("Ctrl", "0"), chord=KeyChord(KeyEvent.KEYCODE_0, ShortcutRules.CTRL)) {
                             if (canChangeGrid()) zoomColumns = null
                         },
-                        PaletteChoice("emoji-save-size", "Set default to $columns columns", enabled=store.defaultGridColumns != columns) {
+                        PaletteChoice("emoji-save-size", trCount(R.plurals.calculator_set_default_to_columns, columns), enabled=store.defaultGridColumns != columns) {
                             if (canChangeGrid() && currentColumns() == columns) { store.saveGridColumns(columns); zoomColumns = null }
                         },
-                        PaletteChoice("emoji-auto-size", "Use automatic grid size", enabled=store.defaultGridColumns != null) {
+                        PaletteChoice("emoji-auto-size", tr(R.string.calculator_use_automatic_grid_size), enabled=store.defaultGridColumns != null) {
                             if (canChangeGrid()) { store.saveGridColumns(null); zoomColumns = null }
                         }
-                    ),title=selected?.name ?: "Emoji & Symbols",returnFocus=searchFocus,searchable=true)
+                    ),title=selected?.label ?: tr(R.string.calculator_emoji_symbols),returnFocus=searchFocus,searchable=true)
                     if (toneMenu) PaletteChoiceMenu(true, { toneMenu = false }, variants.mapIndexed { index, variant ->
                         PaletteChoice("emoji-tone-${variant.id}", "${variant.glyph}  ${skinToneLabel(index, variants.size)}",
                             checked = selected?.id == variant.id, activateBeforeDismiss = true) {
                             if (selected != null && toneMenu && entryActionCurrent() && !isComposing()) {
                                 store.copiedVariant(variant, selected.id)
                                 if (pasteTone && pasting != null) pasting.pasteText(variant.glyph)
-                                else { copy(variant.glyph); copiedName = "Copied ${variant.name}" }
+                                else { copy(variant.glyph); copiedName = KeptText(R.string.calculator_copied, variant.label) }
                             }
                         }
-                    }, title = if (pasteTone) "Paste with skin tone" else "Copy with skin tone", returnFocus = searchFocus, searchable = true)
+                    }, title = if (pasteTone) tr(R.string.calculator_paste_with_skin_tone_2) else tr(R.string.calculator_copy_with_skin_tone_2), returnFocus = searchFocus, searchable = true)
                 }
             }
         }
@@ -459,18 +459,36 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
 @Composable
 private fun EmojiResultCount(count: Int, wide: Boolean, queryEditing: Boolean) {
     Row(Modifier.fillMaxWidth().padding(horizontal=18.dp,vertical=7.dp),horizontalArrangement=Arrangement.SpaceBetween) {
-        Text("$count ${if(count==1)"result"else"results"} · offline",color=PaletteTheme.secondary,fontSize=11.sp,modifier=Modifier.testTag("emoji-count"))
-        if(wide) Text(if(queryEditing)"Editing query · ↓ browse results"else"Type to search · arrows select · Ctrl L edit",color=PaletteTheme.secondary,fontSize=11.sp)
+        Text(trCount(R.plurals.calculator_results_offline, count),color=PaletteTheme.secondary,fontSize=11.sp,modifier=Modifier.testTag("emoji-count"))
+        if(wide) Text(if(queryEditing)tr(R.string.calculator_editing_query_browse_results) else tr(R.string.calculator_type_to_search_arrows_select_ctrl_l_edit),color=PaletteTheme.secondary,fontSize=11.sp)
     }
 }
 
-private val skinToneNames = listOf("Light", "Medium-light", "Medium", "Medium-dark", "Dark")
+/** [filter] is the ID that is stored and searched: one of the three lists, or a category of the catalog. */
+private fun emojiFilterLabel(filter: String) = when (filter) {
+    "All" -> tr(R.string.launcher_all)
+    "Favorites" -> tr(R.string.favorites)
+    "Recent" -> tr(R.string.calculator_recent)
+    "Smileys & Emotion" -> tr(R.string.calculator_smileys_emotion)
+    "People & Body" -> tr(R.string.calculator_people_body)
+    "Animals & Nature" -> tr(R.string.calculator_animals_nature)
+    "Food & Drink" -> tr(R.string.calculator_food_drink)
+    "Travel & Places" -> tr(R.string.calculator_travel_places)
+    "Activities" -> tr(R.string.calculator_activities)
+    "Objects" -> tr(R.string.calculator_objects)
+    "Symbols" -> tr(R.string.calculator_symbols)
+    "Flags" -> tr(R.string.calculator_flags)
+    "Component" -> tr(R.string.calculator_component)
+    "Text symbols" -> tr(R.string.calculator_text_symbols)
+    else -> filter
+}
+
+private fun skinToneName(index: Int) = when (index) { 0 -> tr(R.string.calculator_tone_light); 1 -> tr(R.string.calculator_tone_medium_light); 2 -> tr(R.string.calculator_tone_medium); 3 -> tr(R.string.calculator_tone_medium_dark); else -> tr(R.string.calculator_tone_dark) }
 
 private fun skinToneLabel(index: Int, familySize: Int): String {
-    if (index == 0) return "Default"
-    if (familySize == 6) return skinToneNames[index - 1]
+    if (index == 0) return tr(R.string.default_text)
+    if (familySize == 6) return skinToneName(index - 1)
     val first = (index - 1) / 5
     val second = (index - 1) % 5
-    return if (first == second) "Both: ${skinToneNames[first]}"
-        else "${skinToneNames[first]} + ${skinToneNames[second]}"
+    return if (first == second) tr(R.string.calculator_both, skinToneName(first)) else "${skinToneName(first)} + ${skinToneName(second)}"
 }

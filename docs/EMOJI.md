@@ -68,7 +68,8 @@ how the result looks on a particular device. [Catalog sources and generation](..
 
 The picker shows only the entries the system font can draw. See [Android 8](ANDROID-8-INPUT.md#emoji-the-device-cannot-draw).
 
-The footer displays English names. To change the tone for a copy, select any
+The footer shows the name in the language of the app, or in English where Unicode has
+no name for a symbol. To change the tone for a copy, select any
 member of a supported family and open **Actions → Copy with skin tone…**.
 Choose the unmodified default, a single tone, or a combination in Unicode
 sequence order. Choosing a row copies that exact emoji. Escape closes the

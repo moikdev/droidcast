@@ -103,8 +103,8 @@ class EmojiDeviceTest {
         dismissClipboardForEvidence()
         assertTrue("System clipboard overlay must settle before capture", device.wait(Until.gone(By.res("com.android.systemui", "clipboard_ui")), 5000))
         val dir = File(context.filesDir, "emoji-evidence").apply { mkdirs() }
-        val expectedCount = "${store.results().size} ${if (store.results().size == 1) "result" else "results"} · offline"
-        val expectedName = store.results().getOrNull(store.selected)?.name ?: "Emoji & Symbols"
+        val expectedCount = trCount(R.plurals.calculator_results_offline, store.results().size)
+        val expectedName = store.results().getOrNull(store.selected)?.label ?: tr(R.string.calculator_emoji_symbols)
         val expectedEnabled = store.results().isNotEmpty().toString()
         val xml = File(dir, "$name.xml")
         // Validate the exact native hierarchy that will be paired with the PNG.
@@ -230,10 +230,10 @@ class EmojiDeviceTest {
                     !store.loading && store.query == "ネコの顔" && store.results().isEmpty()
             }
             search("Katzengesicht")
-            compose.onNodeWithTag("emoji-selected-name").assertTextEquals("cat face")
-            evidence("german-cat", "cat face")
+            compose.onNodeWithTag("emoji-selected-name").assertTextEquals("Katzengesicht")
+            evidence("german-cat", "Katzengesicht")
             search("cat face")
-            compose.onNodeWithTag("emoji-selected-name").assertTextEquals("cat face")
+            compose.onNodeWithTag("emoji-selected-name").assertTextEquals("Katzengesicht")
         } finally {
             manager.applicationLocales = original
         }

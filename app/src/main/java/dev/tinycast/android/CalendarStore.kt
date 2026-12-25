@@ -18,7 +18,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class DeviceCalendar(val id: Long, val name: String, val account: String, val color: Int, val visible: Boolean)
+internal data class DeviceCalendar(val id: Long, private val given: String, val account: String, val color: Int, val visible: Boolean) {
+    val name get() = given.ifBlank { tr(R.string.widgets_calendar) }
+}
 
 /** Every read of the calendar provider. Callers run these off the main thread. */
 internal open class CalendarReader(private val resolver: ContentResolver) {
@@ -28,7 +30,7 @@ internal open class CalendarReader(private val resolver: ContentResolver) {
         val columns = arrayOf(Calendars._ID, Calendars.CALENDAR_DISPLAY_NAME, Calendars.ACCOUNT_NAME, Calendars.CALENDAR_COLOR, Calendars.VISIBLE)
         return (resolver.query(Calendars.CONTENT_URI, columns, null, null, null) ?: unavailable()).use { row ->
             buildList {
-                while (row.moveToNext()) add(DeviceCalendar(row.getLong(0), row.getString(1).orEmpty().ifBlank { "Calendar" },
+                while (row.moveToNext()) add(DeviceCalendar(row.getLong(0), row.getString(1).orEmpty(),
                     row.getString(2).orEmpty(), row.getInt(3), row.getInt(4) != 0))
             }
         }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
@@ -69,10 +71,10 @@ internal open class CalendarReader(private val resolver: ContentResolver) {
                 while (row.moveToNext()) {
                     val name = row.getString(0).orEmpty().ifBlank { row.getString(1).orEmpty() }
                     if (name.isNotBlank()) add(MeetingGuest(name, when (row.getInt(2)) {
-                        Attendees.ATTENDEE_STATUS_ACCEPTED -> "Accepted"
-                        Attendees.ATTENDEE_STATUS_TENTATIVE -> "Maybe"
-                        Attendees.ATTENDEE_STATUS_DECLINED -> "Declined"
-                        else -> "No response"
+                        Attendees.ATTENDEE_STATUS_ACCEPTED -> R.string.widgets_accepted
+                        Attendees.ATTENDEE_STATUS_TENTATIVE -> R.string.widgets_maybe
+                        Attendees.ATTENDEE_STATUS_DECLINED -> R.string.widgets_declined
+                        else -> R.string.widgets_no_response
                     }, row.getInt(3) == Attendees.RELATIONSHIP_ORGANIZER))
                 }
             }

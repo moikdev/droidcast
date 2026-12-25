@@ -1,6 +1,11 @@
 package dev.tinycast.android
 
+import android.icu.text.DisplayContext
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.util.ULocale
+import android.text.format.DateFormat
 import android.text.format.DateUtils
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -20,6 +25,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 private const val ROWS = 3
 
@@ -31,7 +40,7 @@ private class SourceRow(val title: String, val detail: String, val color: Color?
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun listFace(scope: WidgetScope, rows: List<SourceRow>, noun: String, more: List<WidgetAction>, stacked: Boolean = false): WidgetFace {
+private fun listFace(scope: WidgetScope, rows: List<SourceRow>, @StringRes next: Int, @StringRes previous: Int, more: List<WidgetAction>, stacked: Boolean = false): WidgetFace {
     val narrow = scope.room < 200.dp
     val perPage = if (narrow && stacked) 2 else ROWS
     val pages = scope.pages(rows.size, perPage)
@@ -41,7 +50,7 @@ private fun listFace(scope: WidgetScope, rows: List<SourceRow>, noun: String, mo
     val titles = rows.groupingBy { it.title }.eachCount()
     val opens = rows.map { row -> if (titles.getValue(row.title) == 1 || row.detail.isEmpty()) row.open else WidgetAction("${row.open.label}, ${row.detail}", row.open.icon, row.open.run) }
     return WidgetFace(shown.joinToString(". ") { listOf(it.title, it.detail).filter(String::isNotEmpty).joinToString(", ") },
-        opens.drop(first) + opens.take(first) + turnActions(scope, pages, noun) + more, pages) {
+        opens.drop(first) + opens.take(first) + turnActions(scope, pages, next, previous) + more, pages) {
         Column(Modifier.fillMaxWidth()) {
             shown.forEach { row ->
                 // Not a stop for Tab or TalkBack, which use the card and its actions.
@@ -62,58 +71,73 @@ private fun listFace(scope: WidgetScope, rows: List<SourceRow>, noun: String, mo
 @Composable
 internal fun agendaFace(scope: WidgetScope): WidgetFace {
     val calendar = scope.store.calendar
-    val schedule = WidgetAction("Open My schedule", "calendar") { scope.run(Command(CalendarCommands.SCHEDULE, "My schedule", "")) }
-    fun status(text: String) = WidgetFace(text, listOf(schedule)) { WidgetStatus("calendar", "Agenda", text) }
-    if (calendar.access != CalendarAccess.GRANTED) return status("Turn on the calendar to see your next events.")
-    if (calendar.failed) return status("Your calendar couldn’t be read.")
-    if (!calendar.loaded) return status("Loading…")
-    if (calendar.calendars.isEmpty()) return status("No calendars on this device.")
-    if (calendar.calendars.none(calendar::isOn)) return status("All calendars are turned off.")
+    val schedule = WidgetAction(tr(R.string.widgets_open_my_schedule), "calendar") { scope.run(Command(CalendarCommands.SCHEDULE, "My schedule", "")) }
+    fun status(text: String) = WidgetFace(text, listOf(schedule)) { WidgetStatus("calendar", tr(R.string.widgets_agenda), text) }
+    if (calendar.access != CalendarAccess.GRANTED) return status(tr(R.string.widgets_turn_on_the_calendar_to_see_your_next_events))
+    if (calendar.failed) return status(tr(R.string.widgets_your_calendar_couldnt_be_read))
+    if (!calendar.loaded) return status(tr(R.string.loading))
+    if (calendar.calendars.isEmpty()) return status(tr(R.string.widgets_no_calendars_on_this_device_2))
+    if (calendar.calendars.none(calendar::isOn)) return status(tr(R.string.widgets_all_calendars_are_turned_off_2))
     // The meeting row under the cards already shows this one.
     val events = Agenda.upcoming(calendar.events, calendar.now, calendar.zone, Agenda.SHOWN_DAYS).filter { it.id != calendar.card?.id }.take(12)
-    if (events.isEmpty()) return status(if (calendar.card == null) "Nothing in the next 7 days." else "Nothing else in the next 7 days.")
+    if (events.isEmpty()) return status(if (calendar.card == null) tr(R.string.widgets_nothing_in_the_next_7_days) else tr(R.string.widgets_nothing_else_in_the_next_7_days))
     val text = calendar.text()
     return listFace(scope, events.map { event ->
         SourceRow(event.title, text.summary(event, calendar.now), Color(event.color).copy(alpha = 1f),
-            WidgetAction("Open ${event.title}", "calendar") { scope.run(CalendarCommands.command(event, calendar.now, text)) })
-    }, "events", listOf(schedule), stacked = true)
+            WidgetAction(tr(R.string.widgets_open, event.title), "calendar") { scope.run(CalendarCommands.command(event, calendar.now, text)) })
+    }, R.string.widgets_next_events, R.string.widgets_previous_events, listOf(schedule), stacked = true)
 }
 
 @Composable
 internal fun notesFace(scope: WidgetScope): WidgetFace {
     val notes = scope.store.notes
-    val add = WidgetAction("Create a note", "note") { scope.run(Command("new-note", "Create a note", "")) }
-    if (notes.isEmpty()) return WidgetFace("No notes yet", listOf(add)) { WidgetStatus("note", "Notes", "No notes yet. Create one.") }
-    val all = WidgetAction("Show all notes", "note") { scope.store.filter("Notes") }
-    val count = if (notes.size == 1) "1 note" else "${notes.size} notes"
-    if (scope.store.widgets.titlesHidden) return WidgetFace("$count, titles hidden", listOf(all, add)) { WidgetStatus("note", "Notes", "$count. Titles are hidden.") }
+    val add = WidgetAction(tr(R.string.create_a_note), "note") { scope.run(Command("new-note", "Create a note", "")) }
+    if (notes.isEmpty()) return WidgetFace(tr(R.string.widgets_no_notes_yet), listOf(add)) { WidgetStatus("note", tr(R.string.notes), tr(R.string.widgets_no_notes_yet_create_one)) }
+    val all = WidgetAction(tr(R.string.widgets_show_all_notes), "note") { scope.store.filter("Notes") }
+    if (scope.store.widgets.titlesHidden) return WidgetFace(trCount(R.plurals.widgets_notes_titles_hidden, notes.size), listOf(all, add)) { WidgetStatus("note", tr(R.string.notes), trCount(R.plurals.widgets_notes_titles_are_hidden, notes.size)) }
     return listFace(scope, notes.take(12).map { note ->
-        val name = NoteTitles.display(note)
-        SourceRow(name, "", null, WidgetAction("Open $name", "note") { scope.run(Command(note.id, name, "", Kind.NOTE)) })
-    }, "notes", listOf(all, add))
+        val name = NoteTitles.shown(NoteTitles.display(note))
+        SourceRow(name, "", null, WidgetAction(tr(R.string.widgets_open, name), "note") { scope.run(Command(note.id, name, "", Kind.NOTE)) })
+    }, R.string.widgets_next_notes, R.string.widgets_previous_notes, listOf(all, add))
 }
 
 @Composable
 internal fun chatsFace(scope: WidgetScope): WidgetFace {
     val ai = scope.store.ai
     fun open(id: String) { scope.store.runAiCommand(id) }
-    if (ai.config == null && !ai.hasChats) return WidgetFace("Set up AI to start a chat", listOf(WidgetAction("Set up AI", "settings") { open("ai-setup") })) {
-        WidgetStatus("command", "AI Chat", "Set up AI to start a chat.")
+    if (ai.config == null && !ai.hasChats) return WidgetFace(tr(R.string.widgets_set_up_ai_to_start_a_chat), listOf(WidgetAction(tr(R.string.widgets_set_up_ai), "settings") { open("ai-setup") })) {
+        WidgetStatus("command", tr(R.string.widgets_ai_chat), tr(R.string.widgets_set_up_ai_to_start_a_chat_2))
     }
     WhileShown { ai.find("") }
-    val start = if (ai.config == null) emptyList() else listOf(WidgetAction("New AI chat", "command") { ai.newChat(); open("ai-chat") })
-    val history = WidgetAction("Show saved chats", "note") { open("ai-chats") }
-    val chats = ai.chats ?: return if (ai.problem == null) WidgetFace("Loading chats", listOf(history)) { WidgetStatus("command", "AI Chat", "Loading…") }
-        else WidgetFace("Your saved chats couldn’t be read.", listOf(history)) { WidgetStatus("command", "AI Chat", "Your saved chats couldn’t be read.") }
-    if (chats.isEmpty()) return WidgetFace("No saved chats", start + history) { WidgetStatus("command", "AI Chat", "No saved chats.") }
-    val count = if (chats.size == 1) "1 chat" else "${chats.size} chats"
-    if (scope.store.widgets.titlesHidden) return WidgetFace("$count, titles hidden", listOf(history) + start) { WidgetStatus("command", "AI Chat", "$count. Titles are hidden.") }
+    val start = if (ai.config == null) emptyList() else listOf(WidgetAction(tr(R.string.widgets_new_ai_chat), "command") { ai.newChat(); open("ai-chat") })
+    val history = WidgetAction(tr(R.string.widgets_show_saved_chats), "note") { open("ai-chats") }
+    val chats = ai.chats ?: return if (ai.problem == null) WidgetFace(tr(R.string.widgets_loading_chats), listOf(history)) { WidgetStatus("command", tr(R.string.widgets_ai_chat), tr(R.string.loading)) }
+        else tr(R.string.widgets_your_saved_chats_couldnt_be_read).let { WidgetFace(it, listOf(history)) { WidgetStatus("command", tr(R.string.widgets_ai_chat), it) } }
+    if (chats.isEmpty()) return WidgetFace(tr(R.string.widgets_no_saved_chats), start + history) { WidgetStatus("command", tr(R.string.widgets_ai_chat), tr(R.string.widgets_no_saved_chats_2)) }
+    if (scope.store.widgets.titlesHidden) return WidgetFace(trCount(R.plurals.widgets_chats_titles_hidden, chats.size), listOf(history) + start) { WidgetStatus("command", tr(R.string.widgets_ai_chat), trCount(R.plurals.widgets_chats_titles_are_hidden, chats.size)) }
     val replying = ai.chat.id.takeIf { ai.chat.messages.lastOrNull()?.state == AiMessageState.REPLYING }
     val now = rememberMinute()
     return listFace(scope, chats.take(12).map { chat ->
-        val age = if (now - chat.updated < 60_000) "Just now" else DateUtils.getRelativeTimeSpanString(chat.updated, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
-        SourceRow(chat.title, if (chat.id == replying) "Replying…" else age, null, WidgetAction("Open ${chat.title}", "command") { ai.open(chat.id); open("ai-chat") })
-    }, "chats", start + history)
+        SourceRow(chat.title, if (chat.id == replying) tr(R.string.widgets_replying) else shortAge(chat.updated, now), null, WidgetAction(tr(R.string.widgets_open, chat.title), "command") { ai.open(chat.id); open("ai-chat") })
+    }, R.string.widgets_next_chats, R.string.widgets_previous_chats, start + history)
+}
+
+/** "5 min. ago", "Yesterday", or the date after a week. Android's own version of this follows the device's language, not Droidcast's. */
+private fun shortAge(time: Long, now: Long): String {
+    if (now - time < DateUtils.MINUTE_IN_MILLIS) return tr(R.string.widgets_just_now)
+    val locale = Languages.locale
+    val words = RelativeDateTimeFormatter.getInstance(ULocale.forLocale(locale), null, RelativeDateTimeFormatter.Style.SHORT, DisplayContext.CAPITALIZATION_FOR_STANDALONE)
+    fun ago(count: Long, unit: RelativeDateTimeFormatter.RelativeUnit) = words.format(count.toDouble(), RelativeDateTimeFormatter.Direction.LAST, unit)
+    if (now - time < DateUtils.HOUR_IN_MILLIS) return ago((now - time) / DateUtils.MINUTE_IN_MILLIS, RelativeDateTimeFormatter.RelativeUnit.MINUTES)
+    if (now - time < DateUtils.DAY_IN_MILLIS) return ago((now - time) / DateUtils.HOUR_IN_MILLIS, RelativeDateTimeFormatter.RelativeUnit.HOURS)
+    val zone = ZoneId.systemDefault()
+    val then = Instant.ofEpochMilli(time).atZone(zone).toLocalDate(); val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    val days = ChronoUnit.DAYS.between(then, today)
+    return when {
+        days == 1L -> words.format(RelativeDateTimeFormatter.Direction.LAST, RelativeDateTimeFormatter.AbsoluteUnit.DAY)
+        now - time < DateUtils.WEEK_IN_MILLIS -> ago(days, RelativeDateTimeFormatter.RelativeUnit.DAYS)
+        else -> then.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, if (then.year == today.year) "MMMd" else "yMMMd"), locale))
+    }
 }
 
 /** One switch for both cards that show what the user wrote. */
@@ -121,9 +145,9 @@ internal fun chatsFace(scope: WidgetScope): WidgetFace {
 internal fun TitlePrivacySettings(store: PaletteStore) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text("Hide titles", fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Text("The cards show only a count.", fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
+            Text(tr(R.string.widgets_hide_titles), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(tr(R.string.widgets_the_cards_show_only_a_count), fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
         }
-        Switch(store.widgets.titlesHidden, { store.widgets.hideTitles(it) }, modifier = Modifier.semantics { contentDescription = "Hide titles on the Notes and AI Chat cards" }.testTag("widgets-hide-titles"))
+        Switch(store.widgets.titlesHidden, { store.widgets.hideTitles(it) }, modifier = Modifier.semantics { contentDescription = tr(R.string.widgets_hide_titles_on_the_notes_and_ai_chat_cards) }.testTag("widgets-hide-titles"))
     }
 }

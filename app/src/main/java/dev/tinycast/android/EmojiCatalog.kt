@@ -5,7 +5,9 @@ import java.util.Locale
 
 data class EmojiEntry(
     val id: String, val glyph: String, val name: String, val category: String, val keywords: String,
-    internal val translatedNames: String = "", private val annotationKeywords: String = ""
+    internal val translatedNames: String = "", private val annotationKeywords: String = "",
+    /** What people read: the name in the shown language, or [name] where Unicode has none. */
+    val label: String = name
 ) {
     internal val normalizedName = normalize(name)
     // Tabs bound complete CLDR phrases. Spaces bound individual words used for prefix search.
@@ -22,14 +24,14 @@ object EmojiCatalog {
     internal fun searchPhrase(raw: String) = normalize(raw.trim().removeSurrounding(":")).replace(whitespace, " ")
 
     internal fun cleanCustomKeywords(text: String): List<String> {
-        require(text.length <= 4096) { "Shorten the keyword list before saving." }
+        require(text.length <= 4096) { tr(R.string.calculator_shorten_the_keyword_list_before_saving) }
         val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
-        require(lines.all { it.codePointCount(0, it.length) <= 64 }) { "Use up to 64 characters per keyword." }
+        require(lines.all { it.codePointCount(0, it.length) <= 64 }) { tr(R.string.calculator_use_up_to_64_characters_per_keyword) }
         require(lines.all { searchPhrase(it).isNotBlank() && it.none(Char::isISOControl) }) {
-            "Each keyword needs searchable text without control characters."
+            tr(R.string.calculator_each_keyword_needs_searchable_text_without)
         }
         val unique = lines.distinctBy(::searchPhrase)
-        require(unique.size <= 16) { "Use up to 16 different keywords per emoji." }
+        require(unique.size <= 16) { tr(R.string.calculator_use_up_to_16_different_keywords_per_emoji) }
         return unique
     }
 
@@ -47,16 +49,21 @@ object EmojiCatalog {
 
     class Annotations {
         internal val names = StringBuilder()
+        internal var label: String? = null
         internal val keywords = StringBuilder()
     }
 
-    internal fun readKeywords(lines: Sequence<String>, into: MutableMap<String, Annotations>) {
+    internal fun readKeywords(lines: Sequence<String>, into: MutableMap<String, Annotations>, shown: Boolean = false) {
         for (line in lines) {
             val idEnd = line.indexOf('\t')
             require(idEnd > 0)
             val nameEnd = line.indexOf('\t', idEnd + 1).let { if (it == -1) line.length else it }
             val entry = into.getOrPut(line.substring(0, idEnd)) { Annotations() }
-            if (nameEnd > idEnd + 1) entry.names.append(line, idEnd, nameEnd).append('\t')
+            if (nameEnd > idEnd + 1) {
+                val name = line.substring(idEnd + 1, nameEnd)
+                entry.names.append('\t').append(normalize(name)).append('\t')
+                if (shown) entry.label = name
+            }
             if (nameEnd < line.length) entry.keywords.append(line, nameEnd, line.length).append('\t')
         }
     }
@@ -65,7 +72,7 @@ object EmojiCatalog {
         val fields = line.split('\t')
         require(fields.size == 5 && fields.take(4).all { it.isNotBlank() }) { "Invalid emoji catalog" }
         val words = annotations[fields[0]]
-        EmojiEntry(fields[0], fields[1], fields[2], fields[3], fields[4], words?.names?.toString().orEmpty(), words?.keywords?.toString().orEmpty())
+        EmojiEntry(fields[0], fields[1], fields[2], fields[3], fields[4], words?.names?.toString().orEmpty(), words?.keywords?.toString().orEmpty(), words?.label ?: fields[2])
     }.toList().also { entries ->
         require(entries.map { it.id }.distinct().size == entries.size && entries.map { it.glyph }.distinct().size == entries.size)
     }

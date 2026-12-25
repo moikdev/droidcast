@@ -2,7 +2,7 @@
 
 Droidcast ships the languages Tinycast ships: English, German, Spanish, French, Japanese, Korean, Portuguese, Russian and Simplified Chinese. It follows the system, or the choice in **Settings > General > Language**. If the system uses none of these, Droidcast shows English.
 
-The launcher, the built-in commands, the main Settings pages, AI, MCP servers, dictation, the dictionary, app action search, notes, clips, folder search, file previews, snippets, quicklinks, custom commands and updates are translated. [Still in English](#still-in-english) lists the rest.
+The launcher, the built-in commands, the main Settings pages, AI, MCP servers, dictation, the dictionary, app action search, notes, clips, folder search, file previews, snippets, quicklinks, custom commands, updates, the calculator, emoji, widgets, weather, the calendar, the camera and system actions are translated. [Still in English](#still-in-english) lists the rest.
 
 ## How it works
 
@@ -82,7 +82,8 @@ It also finds English text that code passes straight to the screen or to a scree
 - Everything that is stored, backed up or exported, such as the title `Document` of a file without a name.
 - Log text and error text that nobody sees.
 - Prompts and tool descriptions that go to a model.
-- Words that the calculator reads, and its answers, which can be typed, copied and saved in its history.
+- Words that the calculator reads, and its answers, which can be typed, copied and saved in its history. That includes the names of units and cities inside an answer. The labels on a card are translated: the calculator names them in English, because its tests compare them, and [`CalcLabels`](../app/src/main/java/dev/tinycast/android/CalcLabels.kt) gives the text to show. A new unit, constant or ingredient needs an entry there, and `CalcLabelsTest` fails without one for a unit.
+- Emoji keywords, and the names of the "Text symbols", which Unicode has only in English. The names of emoji come from the Unicode data in the app (`emoji-keywords/`), not from string resources.
 - `keywords`. They are English search words. A built-in command is found by its shown name, by its English name and by its keywords.
 
 **Writing code:**
@@ -125,13 +126,11 @@ The number is what `localize.py left` counts. It is a guess: it includes identif
 
 | Slice | About | Files |
 | --- | ---: | --- |
-| `calculator` | 303 | Calculator history and labels, currencies, emoji. Units and answers stay as they are, so much of `Calc…` needs nothing. Files: `EmojiUi`, `CalculatorHistoryUi`, `CalcUnits`, `CalcDates`, `CalcFacts`, `Currencies`, `CalcFormat`, `CalcZones`, `EmojiCatalog`, `EmojiSelectionActivity`, `CalculatorHistory`, `EmojiKeywordEditor`, `ExchangeRates`, `EmojiStore`, `CalcEngine`, `ColorValue`, `CalcForms` |
 | `backup` | 319 | Backup, import from other apps, settings file. Keys and stored titles stay English. Files: `ForeignImport`, `Backup`, `SettingsFileUi`, `BackupUi`, `SettingsFile`, `SettingsFileSchema`, `SettingsFileFormat`, `ForeignImportUi`, `AppleArchive`, `RaycastContainer`, `SettingsFilePlan`, `Lzfse` |
-| `widgets` | 336 | Widgets, weather, calendar, camera, now playing, volume dialog. Files: `CalendarUi`, `WidgetSettings`, `Weather`, `WidgetSources`, `CameraUi`, `Widgets`, `SystemActionsUi`, `CalendarModel`, `WidgetCards`, `NowPlaying`, `Camera`, `CalendarStore` |
 | `extensions` | 665 | Everything around an extension: store, permissions, loading, forms, sign-in. The count is large because errors that extension code reads and evidence for tests are in it; both stay English. Files: the `extensions` package: `ExtensionUi`, `ExtensionRuntime`, `ExtensionWorkflowEvidence`, `ExtensionCommandLaunch`, `ExtensionWebSocket`, `ExtensionWorkflowUi`, `ExtensionFormFileUi`, `ExtensionCatalog`, `ExtensionFormFileImport`, `ExtensionAi`, `ExtensionSignIn`, `ExtensionDetailUi`, `ExtensionFormDateUi`, `ExtensionHostApis`, `ExtensionPasteCopy`, `ExtensionSvgPolicy`, `ExtensionFormDocuments`, `ExtensionGridUi`, `ExtensionHttp`, `ExtensionFiles`, `ExtensionPrompts`, `ExtensionEngineUi`, `ExtensionFormTagUi`, `ExtensionActions` and smaller ones |
 
 What `left` still counts in the AI and MCP files is prompts, words for a model, protocol errors, the names of providers and identifiers.
 
-These files keep English words on purpose: `CalcWords`, `CalcParser` and `CalcTokens` hold what the calculator reads. What `left` still counts in `PaletteUi`, `PaletteStore`, `PaletteMenus`, `PaletteDialogs`, `SettingsUi`, `Shortcuts` and `MainActivity` is identifiers, key names and product names. In the files for notes, clips, folder search, snippets, quicklinks, custom commands and updates it is also stored titles (`Untitled`, which `NoteTitles.shown` translates where it is drawn), placeholders and errors that nobody sees.
+These files keep English words on purpose: `CalcWords`, `CalcParser` and `CalcTokens` hold what the calculator reads, and `CalcUnits`, `CalcFacts`, `CalcDates`, `CalcFormat` and `CalcZones` hold its answers and the English names of its labels. Coins and the sources of the exchange rates are product names. Android supplies the names of currencies. In the emoji, widget, weather, calendar and camera files, `left` still counts identifiers such as `"Recent"` or `"MMMd"`, names of meeting services and errors that nobody sees. What `left` still counts in `PaletteUi`, `PaletteStore`, `PaletteMenus`, `PaletteDialogs`, `SettingsUi`, `Shortcuts` and `MainActivity` is identifiers, key names and product names. In the files for notes, clips, folder search, snippets, quicklinks, custom commands and updates it is also stored titles (`Untitled`, which `NoteTitles.shown` translates where it is drawn), placeholders and errors that nobody sees.
 
 Until a slice is done, its screens are English in every language, and a message from it can appear in the translated launcher.

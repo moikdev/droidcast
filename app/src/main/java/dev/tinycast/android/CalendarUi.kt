@@ -62,29 +62,29 @@ private fun CalendarConsent(calendar: CalendarStore, run: (Command) -> Unit, clo
     val access = calendar.access
     val settings = access in setOf(CalendarAccess.BLOCKED, CalendarAccess.REVOKED) || calendar.unanswered
     val ask = access != CalendarAccess.BLOCKED
-    Shell("Calendar", "See upcoming events and join meetings from Droidcast.", close, footer = {
+    Shell(tr(R.string.widgets_calendar), tr(R.string.widgets_see_upcoming_events_and_join_meetings_from), close, footer = {
         FlowActions {
             if (settings) {
                 val open = { run(step(CalendarCommands.APP_SETTINGS)) }
                 val modifier = Modifier.heightIn(min = 48.dp).testTag("calendar-app-settings")
-                if (ask) TextButton(open, modifier) { Text("Open app settings") } else Button(open, modifier) { Text("Open app settings") }
+                if (ask) TextButton(open, modifier) { Text(tr(R.string.widgets_open_app_settings)) } else Button(open, modifier) { Text(tr(R.string.widgets_open_app_settings)) }
             }
             if (ask) Button({ run(step(CalendarCommands.ALLOW)) }, Modifier.heightIn(min = 48.dp).testTag("calendar-allow")) {
-                Text(if (calendar.granted) "Turn on calendar" else if (access == CalendarAccess.DENIED) "Ask again" else "Allow calendar access")
+                Text(if (calendar.granted) tr(R.string.widgets_turn_on_calendar) else if (access == CalendarAccess.DENIED) tr(R.string.widgets_ask_again) else tr(R.string.widgets_allow_calendar_access))
             }
         }
     }) {
         val status = when {
-            access == CalendarAccess.DENIED -> "You didn’t allow calendar access, so Droidcast can’t show your events."
-            access == CalendarAccess.BLOCKED -> "Android won’t ask again. To use this, open app settings, then choose Permissions, Calendar and Allow."
-            access == CalendarAccess.REVOKED -> "Calendar access was turned off in Android settings."
-            calendar.unanswered -> "Calendar access is still off. If Android didn’t show a question, open app settings, then choose Permissions, Calendar and Allow."
+            access == CalendarAccess.DENIED -> tr(R.string.widgets_you_didnt_allow_calendar_access_so_droidcast)
+            access == CalendarAccess.BLOCKED -> tr(R.string.widgets_android_wont_ask_again_to_use_this_open_app)
+            access == CalendarAccess.REVOKED -> tr(R.string.widgets_calendar_access_was_turned_off_in_android)
+            calendar.unanswered -> tr(R.string.widgets_calendar_access_is_still_off_if_android)
             else -> null
         }
         status?.let { Text(it, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(bottom = 14.dp).testTag("calendar-status").semantics { liveRegion = LiveRegionMode.Polite }) }
-        Text("Droidcast reads the calendars on this device while it is open. Event details stay in memory. Droidcast doesn’t save them, back them up or send them anywhere.",
+        Text(tr(R.string.widgets_droidcast_reads_the_calendars_on_this_device),
             color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
-        Text("You can choose which calendars to show and turn this off at any time.", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 10.dp))
+        Text(tr(R.string.widgets_you_can_choose_which_calendars_to_show_and), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 10.dp))
     }
 }
 
@@ -104,7 +104,7 @@ private fun Schedule(store: PaletteStore, run: (Command) -> Unit, close: () -> U
     var typed by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
     val field = if (typed.text == query) typed else TextFieldValue(query, TextRange(query.length))
     var searching by remember { mutableStateOf(false) }
-    val text = remember(calendar.now, calendar.zone) { calendar.text() }
+    val text = remember(calendar.now, calendar.zone, Languages.shown) { calendar.text() }
     val events = remember(calendar.events, calendar.now, calendar.zone, query) {
         if (query.isBlank()) Agenda.upcoming(calendar.events, calendar.now, calendar.zone, Agenda.SHOWN_DAYS) else Agenda.search(calendar.events, query)
     }
@@ -153,13 +153,13 @@ private fun Schedule(store: PaletteStore, run: (Command) -> Unit, close: () -> U
         }
     }) {
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(close, Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
+            IconButton(close, Modifier.size(48.dp).semantics { contentDescription = tr(R.string.back_to_commands) }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
             BasicTextField(field, { typed = it; if (it.text != query) { query = it.text; selected = 0 } }, Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }
-                .semantics { contentDescription = "Search events" }.testTag("calendar-search"),
+                .semantics { contentDescription = tr(R.string.widgets_search_events) }.testTag("calendar-search"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = false), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 decorationBox = { inner -> Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) Text("Search events…", color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner()
+                    if (query.isEmpty()) Text(tr(R.string.widgets_search_events_2), color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner()
                 } })
             SearchClearButton(query.isNotEmpty(), store, "calendar-search-clear", { true }) { query = ""; selected = 0 }
         }
@@ -167,23 +167,23 @@ private fun Schedule(store: PaletteStore, run: (Command) -> Unit, close: () -> U
         if (events.isEmpty()) Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             val message = when {
-                calendar.failed -> "Couldn’t read your calendar"
-                !calendar.loaded -> "Loading events…"
-                calendar.calendars.isEmpty() -> "No calendars on this device"
-                calendar.calendars.none(calendar::isOn) -> "All calendars are turned off"
-                query.isNotBlank() -> "No matching events"
-                else -> "Nothing scheduled in the next 7 days"
+                calendar.failed -> tr(R.string.widgets_couldnt_read_your_calendar)
+                !calendar.loaded -> tr(R.string.widgets_loading_events)
+                calendar.calendars.isEmpty() -> tr(R.string.widgets_no_calendars_on_this_device)
+                calendar.calendars.none(calendar::isOn) -> tr(R.string.widgets_all_calendars_are_turned_off)
+                query.isNotBlank() -> tr(R.string.widgets_no_matching_events)
+                else -> tr(R.string.widgets_nothing_scheduled_in_the_next_7_days)
             }
             val hint = when {
                 calendar.failed || !calendar.loaded -> null
-                calendar.calendars.isEmpty() -> "Add an account or a calendar in your calendar app."
-                calendar.calendars.none(calendar::isOn) -> "Choose Calendars to turn one on."
-                query.isNotBlank() -> "Search covers event and calendar names for the next 30 days."
+                calendar.calendars.isEmpty() -> tr(R.string.widgets_add_an_account_or_a_calendar_in_your)
+                calendar.calendars.none(calendar::isOn) -> tr(R.string.widgets_choose_calendars_to_turn_one_on)
+                query.isNotBlank() -> tr(R.string.widgets_search_covers_event_and_calendar_names_for)
                 else -> null
             }
             Text(message, fontSize = 14.sp, modifier = Modifier.testTag("calendar-empty").semantics { liveRegion = LiveRegionMode.Polite })
             hint?.let { Text(it, fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 6.dp)) }
-            if (calendar.failed) TextButton({ run(step(CalendarCommands.SCHEDULE)) }, Modifier.heightIn(min = 48.dp).testTag("calendar-retry")) { Text("Try again") }
+            if (calendar.failed) TextButton({ run(step(CalendarCommands.SCHEDULE)) }, Modifier.heightIn(min = 48.dp).testTag("calendar-retry")) { Text(tr(R.string.try_again)) }
         } else LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("calendar-events"), list, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
             itemsIndexed(events, key = { _, event -> event.id }) { i, event ->
                 val day = Agenda.day(event, calendar.now, calendar.zone)
@@ -193,8 +193,8 @@ private fun Schedule(store: PaletteStore, run: (Command) -> Unit, close: () -> U
             }
         }
         PaletteFooter(leading = {
-            TextButton({ store.dialog = "calendar-list" }, Modifier.heightIn(min = 48.dp).testTag("calendar-choose")) { Text("Calendars") }
-        }) { TextButton({ run(step(CalendarCommands.CREATE)) }, Modifier.heightIn(min = 48.dp).testTag("calendar-create")) { Text("Create event") } }
+            TextButton({ store.dialog = "calendar-list" }, Modifier.heightIn(min = 48.dp).testTag("calendar-choose")) { Text(tr(R.string.widgets_calendars)) }
+        }) { TextButton({ run(step(CalendarCommands.CREATE)) }, Modifier.heightIn(min = 48.dp).testTag("calendar-create")) { Text(tr(R.string.widgets_create_event)) } }
     }
 }
 
@@ -205,11 +205,11 @@ private fun EventRow(event: MeetingEvent, text: MeetingText, now: Long, active: 
     // At large text sizes the button needs its own line to leave the title readable.
     val stacked = LocalDensity.current.fontScale > 1.3f
     val joining = Agenda.joinNow(event, now) || (event.link != null && event.start <= now)
-    @Composable fun Join() = Button(join, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Join ${event.title} with ${event.link!!.provider.title}" }
-        .testTag("join-${event.id}")) { Text("Join") }
+    @Composable fun Join() = Button(join, Modifier.heightIn(min = 48.dp).semantics { contentDescription = tr(R.string.widgets_join_with, event.title, event.link!!.provider.title) }
+        .testTag("join-${event.id}")) { Text(tr(R.string.widgets_join)) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(PaletteTheme.rowRadius)).background(if (active) PaletteTheme.selection else Color.Transparent)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = "Show details", onClick = open).padding(horizontal = 8.dp, vertical = 8.dp)
+            Row(Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Button, onClickLabel = tr(R.string.widgets_show_details), onClick = open).padding(horizontal = 8.dp, vertical = 8.dp)
                 .semantics(mergeDescendants = true) { selected = active; contentDescription = listOfNotNull(event.title, countdown, hours, event.calendarName).joinToString(", ") }
                 .testTag("schedule-${event.id}"), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(Color(event.color).copy(alpha = 1f)))
@@ -250,32 +250,32 @@ private fun EventPage(calendar: CalendarStore, run: (Command) -> Unit, back: () 
     // A failed read leaves no events either, and says nothing about this one.
     val gone = (event == null && calendar.loaded && !calendar.failed) || (state as? EventState.Ready)?.let { it.details == null } == true
     val link = event?.link
-    Shell("Event details", if (event == null) "" else "${event.calendarName}${link?.let { " · ${it.provider.title}" }.orEmpty()}", back,
+    Shell(tr(R.string.widgets_event_details), if (event == null) "" else "${event.calendarName}${link?.let { " · ${it.provider.title}" }.orEmpty()}", back,
         Modifier.onPreviewKeyEvent {
             val key = it.nativeKeyEvent
             if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0 && key.keyCode == KeyEvent.KEYCODE_ENTER && (key.isCtrlPressed xor key.isMetaPressed) && link != null && !gone) {
                 run(step(CalendarCommands.JOIN, id!!)); true
             } else false
-        }, backLabel = "Back", footer = if (event == null || gone) null else { {
+        }, backLabel = tr(R.string.back), footer = if (event == null || gone) null else { {
             FlowActions {
-                TextButton({ run(step(CalendarCommands.COPY, event.id)) }, Modifier.heightIn(min = 48.dp).testTag("event-copy")) { Text("Copy details") }
-                TextButton({ run(step(CalendarCommands.OPEN, event.id)) }, Modifier.heightIn(min = 48.dp).testTag("event-open")) { Text("Open in calendar") }
-                if (link != null) Button({ run(step(CalendarCommands.JOIN, event.id)) }, Modifier.heightIn(min = 48.dp).testTag("event-join")) { Text("Join Meeting") }
+                TextButton({ run(step(CalendarCommands.COPY, event.id)) }, Modifier.heightIn(min = 48.dp).testTag("event-copy")) { Text(tr(R.string.widgets_copy_details)) }
+                TextButton({ run(step(CalendarCommands.OPEN, event.id)) }, Modifier.heightIn(min = 48.dp).testTag("event-open")) { Text(tr(R.string.widgets_open_in_calendar)) }
+                if (link != null) Button({ run(step(CalendarCommands.JOIN, event.id)) }, Modifier.heightIn(min = 48.dp).testTag("event-join")) { Text(tr(R.string.widgets_join_meeting)) }
             }
         } }) {
         if (event == null || gone) {
-            Text(if (gone) "This event is no longer available." else if (calendar.failed) "Couldn’t read your calendars. Droidcast tries again every minute." else "Loading event…", fontSize = 14.sp, modifier = Modifier.testTag("event-missing").semantics { liveRegion = LiveRegionMode.Polite })
+            Text(if (gone) tr(R.string.widgets_this_event_is_no_longer_available) else if (calendar.failed) tr(R.string.widgets_couldnt_read_your_calendars_droidcast_tries) else tr(R.string.widgets_loading_event), fontSize = 14.sp, modifier = Modifier.testTag("event-missing").semantics { liveRegion = LiveRegionMode.Polite })
             return@Shell
         }
-        val text = remember(calendar.now, calendar.zone) { calendar.text() }
+        val text = remember(calendar.now, calendar.zone, Languages.shown) { calendar.text() }
         SelectionContainer {
             Column(Modifier.fillMaxWidth()) {
                 Text(event.title, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 Text(text.full(event), fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 8.dp).testTag("event-when"))
-                if (details?.repeats == true) Text("Repeats", color = PaletteTheme.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                if (details?.repeats == true) Text(tr(R.string.widgets_repeats), color = PaletteTheme.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
                 when (state) {
-                    EventState.Loading -> Text("Loading details…", color = PaletteTheme.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp))
-                    EventState.Failed -> Text("Couldn’t read the rest of this event. Droidcast tries again every minute.", color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp))
+                    EventState.Loading -> Text(tr(R.string.widgets_loading_details), color = PaletteTheme.secondary, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp))
+                    EventState.Failed -> Text(tr(R.string.widgets_couldnt_read_the_rest_of_this_event), color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp))
                     else -> details?.let { EventDetails(it) }
                 }
             }
@@ -287,28 +287,28 @@ private fun EventPage(calendar: CalendarStore, run: (Command) -> Unit, back: () 
 private fun EventDetails(details: MeetingDetails) {
     @Composable fun Section(title: String) = Text(title, color = PaletteTheme.secondary, fontSize = 12.sp, fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(top = 18.dp, bottom = 6.dp).semantics { heading() })
-    details.location?.let { Section("Location"); Text(it, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.testTag("event-location")) }
+    details.location?.let { Section(tr(R.string.location)); Text(it, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.testTag("event-location")) }
     if (details.guests.isNotEmpty()) {
-        Section("Guests")
+        Section(tr(R.string.widgets_guests))
         details.guests.take(GUESTS_SHOWN).forEach { guest ->
-            Text(buildList { add(guest.name); if (guest.organizer) add("Organizer"); add(guest.response) }.joinToString(" · "), fontSize = 14.sp, lineHeight = 23.sp)
+            Text(buildList { add(guest.name); if (guest.organizer) add(tr(R.string.widgets_organizer)); add(guest.response) }.joinToString(" · "), fontSize = 14.sp, lineHeight = 23.sp)
         }
-        if (details.guests.size > GUESTS_SHOWN) Text("And ${details.guests.size - GUESTS_SHOWN} more", color = PaletteTheme.secondary, fontSize = 13.sp)
+        if (details.guests.size > GUESTS_SHOWN) Text(trCount(R.plurals.widgets_and_more, details.guests.size - GUESTS_SHOWN), color = PaletteTheme.secondary, fontSize = 13.sp)
     }
     details.notes?.let {
-        Section("Notes")
+        Section(tr(R.string.notes))
         Text(it, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.testTag("event-notes"))
-        if (details.notesCut) Text("These notes are long. Open the event in your calendar app to read the rest.", color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+        if (details.notesCut) Text(tr(R.string.widgets_these_notes_are_long_open_the_event_in_your), color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
 @Composable
 private fun CalendarList(calendar: CalendarStore, close: () -> Unit, back: () -> Unit) {
-    Shell("Calendars", "Choose which calendars Droidcast shows. This doesn’t change your calendar app.", back, backLabel = "Back to schedule") {
+    Shell(tr(R.string.widgets_calendars), tr(R.string.widgets_choose_which_calendars_droidcast_shows_this), back, backLabel = tr(R.string.widgets_back_to_schedule)) {
         if (calendar.calendars.isEmpty()) Text(when {
-            calendar.failed -> "Couldn’t read your calendars. Droidcast tries again every minute."
-            calendar.loaded -> "No calendars on this device. Add an account or a calendar in your calendar app."
-            else -> "Loading calendars…"
+            calendar.failed -> tr(R.string.widgets_couldnt_read_your_calendars_droidcast_tries)
+            calendar.loaded -> tr(R.string.widgets_no_calendars_on_this_device_add_an_account)
+            else -> tr(R.string.widgets_loading_calendars)
         }, fontSize = 14.sp, lineHeight = 21.sp)
         calendar.calendars.forEach { item ->
             val on = calendar.isOn(item)
@@ -322,7 +322,7 @@ private fun CalendarList(calendar: CalendarStore, close: () -> Unit, back: () ->
             }
         }
         HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 14.dp))
-        TextButton({ calendar.turnOff(); close() }, Modifier.heightIn(min = 48.dp).testTag("calendar-off")) { Text("Turn off calendar in Droidcast") }
-        Text("Droidcast stops reading your calendar. To remove the permission as well, use Android’s app settings.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+        TextButton({ calendar.turnOff(); close() }, Modifier.heightIn(min = 48.dp).testTag("calendar-off")) { Text(tr(R.string.widgets_turn_off_calendar_in_droidcast)) }
+        Text(tr(R.string.widgets_droidcast_stops_reading_your_calendar_to), color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
     }
 }

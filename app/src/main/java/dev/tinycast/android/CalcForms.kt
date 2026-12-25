@@ -9,19 +9,33 @@ import java.time.temporal.WeekFields
 import java.util.Locale
 
 /** When, where and in which style an answer is read and written. Nothing else in the calculator reads the clock. */
-data class CalcClock(val now: ZonedDateTime, val locale: Locale, val use24Hour: Boolean) {
+data class CalcClock(val now: ZonedDateTime, val locale: Locale, val use24Hour: Boolean, val labels: CalcDateLabels = CalcDateLabels(locale)) {
+    /** For the two sides of a card. An answer uses [format], [time] and [date], because it can be copied. */
+    fun label(at: ZonedDateTime, pattern: String): String =
+        DateTimeFormatter.ofPattern(labels.pattern(pattern), labels.locale).format(at).replace('\u202f', ' ').replace('\u00a0', ' ')
+    fun timeLabel(at: ZonedDateTime, seconds: Boolean): String = label(at, timePattern(at, seconds))
+    fun dateLabel(at: ZonedDateTime): String = label(at, datePattern(at, weekday = true))
     val weekFields: WeekFields get() = WeekFields.of(locale)
     fun format(at: ZonedDateTime, pattern: String): String =
         DateTimeFormatter.ofPattern(pattern, locale).format(at).replace('\u202f', ' ').replace('\u00a0', ' ')
-    fun time(at: ZonedDateTime, seconds: Boolean = false): String {
+    fun time(at: ZonedDateTime, seconds: Boolean = false): String = format(at, timePattern(at, seconds))
+    private fun timePattern(at: ZonedDateTime, seconds: Boolean): String {
         val tail = if (seconds && at.second != 0) ":ss" else ""
-        return format(at, if (use24Hour) "HH:mm$tail" else "h:mm$tail a")
+        return if (use24Hour) "HH:mm$tail" else "h:mm$tail a"
     }
     /** The year is written only when it is not the current one. */
-    fun date(at: ZonedDateTime, weekday: Boolean): String {
+    fun date(at: ZonedDateTime, weekday: Boolean): String = format(at, datePattern(at, weekday))
+    private fun datePattern(at: ZonedDateTime, weekday: Boolean): String {
         val year = if (at.year == now.withZoneSameInstant(at.zone).year) "" else ", yyyy"
-        return format(at, (if (weekday) "EEEE, " else "") + "d MMMM" + year)
+        return (if (weekday) "EEEE, " else "") + "d MMMM" + year
     }
+}
+
+/** How the two sides of a card write a date. Only people read them, so the launcher writes them in its own language. */
+open class CalcDateLabels(val locale: Locale) {
+    /** The same fields as in the [english] pattern, the way the language orders them. */
+    open fun pattern(english: String) = english
+    open fun at(day: String, time: String) = "$day at $time"
 }
 
 /** One query read as arithmetic, units and worded sums, and with a clock as dates and time zones. Adapted from Tinycast's CalculatorEngine (AGPL-3.0). */
@@ -75,13 +89,13 @@ internal object CalcForms {
         catch (bug: RuntimeException) { if (throwsBugs) throw bug else null }
 }
 
-/** Keeps one query's answer, so the clock cannot change it between the card, its Actions menu and the copy. */
-internal class CalculatorMemo(private val clock: () -> CalcClock) {
+/** Keeps one query's answer, so the clock cannot change it between the card, its Actions menu and the copy. The dates on the card are in one [language], so a new one asks again. */
+internal class CalculatorMemo(private val language: () -> Any? = { null }, private val clock: () -> CalcClock) {
     private var epoch by mutableIntStateOf(0)
-    private var key: Pair<String, Int>? = null
+    private var key: Triple<String, Int, Any?>? = null
     private var answer: Calculation? = null
     fun answer(query: String): Calculation? {
-        val next = query to epoch
+        val next = Triple(query, epoch, language())
         if (key != next) { answer = Calculator.evaluateSearch(query, clock()); key = next }
         return answer
     }

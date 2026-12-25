@@ -14,6 +14,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class WeatherTest {
+    @get:Rule val english = EnglishText()
     @get:Rule val folder = TemporaryFolder()
     private val start = Instant.parse("2026-12-23T10:20:00Z").toEpochMilli()
     private val hour = Forecast.HOUR

@@ -467,24 +467,21 @@ internal fun spokenCalculation(command:Command):String {
     val (source,target)=command.badges ?: ("Expression" to "Result")
     // `speed of light` has its own name for a label, which would be read twice.
     val named=source=="Expression" || source.equals(command.subtitle.removePrefix("=").trim().replace(Regex("^the ",RegexOption.IGNORE_CASE),""),ignoreCase=true)
-    val asked=listOfNotNull(command.subtitle,source.takeIf { !named }).joinToString()
-    val answer=listOfNotNull(command.title,target.takeIf { it!="Result" && it!=source }).joinToString()
+    val asked=listOfNotNull(command.subtitle,CalcLabels.shown(source).takeIf { !named }).joinToString()
+    val answer=listOfNotNull(command.title,CalcLabels.shown(target).takeIf { target!="Result" && target!=source }).joinToString()
     return tr(R.string.launcher_result, asked, answer)
 }
-
-/** The calculator names its two sides in English. The two plain names are shown in the language Droidcast shows. */
-private fun badgeLabel(name:String)=when(name) { "Expression" -> tr(R.string.launcher_expression); "Result" -> tr(R.string.result); else -> name }
 
 @Composable
 private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:()->Unit,compact:Boolean){
     val conversion=if(command.badges!=null)null else Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val expression=conversion?.groupValues?.get(1) ?: command.subtitle
-    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: badgeLabel(command.badges?.first ?: "Expression")
+    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: CalcLabels.shown(command.badges?.first ?: "Expression")
     // The card scrolls with the list, so an answer is always shown in full. Of a long calculation two lines are
     // enough, because its answer has to stay in view; a conversion, a place or a date is written out.
     val lines=if(conversion!=null || command.badges!=null || command.note.isNotEmpty())Int.MAX_VALUE else 2
-    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: badgeLabel(command.badges?.second ?: "Result")
+    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: CalcLabels.shown(command.badges?.second ?: "Result")
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))
         .combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel=tr(R.string.open_actions),role=Role.Button)
@@ -503,7 +500,7 @@ private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:(
 private fun unitBadge(unit:String):String = when(unit.lowercase()) {
     "mm"->tr(R.string.launcher_millimeters);"cm"->tr(R.string.launcher_centimeters);"m"->tr(R.string.launcher_meters);"km"->tr(R.string.launcher_kilometers);"in"->tr(R.string.launcher_inches);"ft"->tr(R.string.launcher_feet);"mi"->tr(R.string.launcher_miles)
     "g"->tr(R.string.launcher_grams);"kg"->tr(R.string.launcher_kilograms);"lb"->tr(R.string.launcher_pounds);"oz"->tr(R.string.launcher_ounces);"ms"->tr(R.string.launcher_milliseconds);"s"->tr(R.string.launcher_seconds);"min"->tr(R.string.launcher_minutes);"h"->tr(R.string.launcher_hours);"day"->tr(R.string.launcher_days)
-    "c","°c"->tr(R.string.launcher_celsius);"f","°f"->tr(R.string.launcher_fahrenheit);"k"->tr(R.string.launcher_kelvin);else->Currencies.find(unit)?.name ?: unit.uppercase()
+    "c","°c"->tr(R.string.launcher_celsius);"f","°f"->tr(R.string.launcher_fahrenheit);"k"->tr(R.string.launcher_kelvin);else->Currencies.find(unit)?.shownName ?: unit.uppercase()
 }
 
 @Composable

@@ -55,8 +55,8 @@ internal data class WeatherHour(val time: Long, val celsius: Double, val conditi
         else -> if (night) "cloud-moon" else "cloud-sun"
     }
     val label get() = when (icon) {
-        "thunder" -> "Thunder"; "sleet" -> "Sleet"; "snow" -> "Snow"; "rain" -> "Rain"; "fog" -> "Fog"; "sun", "moon" -> "Clear"; "cloud" -> "Cloudy"
-        else -> if (condition.startsWith("fair")) "Mostly clear" else "Partly cloudy"
+        "thunder" -> tr(R.string.widgets_thunder); "sleet" -> tr(R.string.widgets_sleet); "snow" -> tr(R.string.widgets_snow); "rain" -> tr(R.string.widgets_rain); "fog" -> tr(R.string.widgets_fog); "sun", "moon" -> tr(R.string.widgets_clear_sky); "cloud" -> tr(R.string.widgets_cloudy)
+        else -> if (condition.startsWith("fair")) tr(R.string.widgets_mostly_clear) else tr(R.string.widgets_partly_cloudy)
     }
 }
 
@@ -215,21 +215,21 @@ internal fun degrees(celsius: Double, fahrenheit: Boolean) = "${Math.round(if (f
 @Composable
 internal fun weatherFace(scope: WidgetScope): WidgetFace {
     val widgets = scope.store.widgets
-    val settings = WidgetAction(if (widgets.place == null) "Choose a city" else "Change city", "settings") { scope.openSettings() }
-    val place = widgets.place ?: return WidgetFace("No city chosen", listOf(settings)) { WidgetStatus("cloud-sun", "Weather", "Choose a city") }
+    val settings = WidgetAction(if (widgets.place == null) tr(R.string.widgets_choose_a_city) else tr(R.string.widgets_change_city), "settings") { scope.openSettings() }
+    val place = widgets.place ?: return WidgetFace(tr(R.string.widgets_no_city_chosen), listOf(settings)) { WidgetStatus("cloud-sun", tr(R.string.widgets_weather), tr(R.string.widgets_choose_a_city)) }
     val weather = widgets.weather
     val tasks = rememberCoroutineScope()
     val now = rememberMinute()
     WhileShown(place) { while (true) { weather.refresh(place); delay(60_000) } }
-    val retry = WidgetAction("Try again", "command") { tasks.launch { weather.refresh(place, retry = true) } }
-    val source = WidgetAction("Forecast by MET Norway", "link") { scope.run(Command("web", "MET Norway", "", payload = Weather.SOURCE)) }
+    val retry = WidgetAction(tr(R.string.try_again), "command") { tasks.launch { weather.refresh(place, retry = true) } }
+    val source = WidgetAction(tr(R.string.widgets_forecast_by_met_norway), "link") { scope.run(Command("web", "MET Norway", "", payload = Weather.SOURCE)) }
     // The saved forecast can be newer than the minute the card last ticked on.
     val hours = weather.forecast?.takeIf { it.place == place }?.let { it.remaining(maxOf(now, it.fetched)) }.orEmpty()
     if (hours.isEmpty()) return when (weather.failure) {
-        null -> WidgetFace("Loading the forecast for ${place.city}", listOf(settings)) { WidgetStatus("cloud-sun", place.city, "Loading…") }
-        Weather.Failure.OFFLINE -> WidgetFace("No connection", listOf(retry, settings)) { WidgetStatus("cloud-sun", place.city, "No connection. Tap to try again.") }
-        Weather.Failure.SERVICE -> WidgetFace("Forecast unavailable", listOf(retry, settings)) { WidgetStatus("cloud-sun", place.city, "Forecast unavailable. Tap to try again.") }
-        Weather.Failure.THROTTLED -> WidgetFace("The service is busy. Droidcast will try again later", listOf(settings, source)) { WidgetStatus("cloud-sun", place.city, "The service is busy. Trying again later.") }
+        null -> WidgetFace(tr(R.string.widgets_loading_the_forecast_for, place.city), listOf(settings)) { WidgetStatus("cloud-sun", place.city, tr(R.string.loading)) }
+        Weather.Failure.OFFLINE -> WidgetFace(tr(R.string.widgets_no_connection), listOf(retry, settings)) { WidgetStatus("cloud-sun", place.city, tr(R.string.widgets_no_connection_tap_to_try_again)) }
+        Weather.Failure.SERVICE -> WidgetFace(tr(R.string.widgets_forecast_unavailable), listOf(retry, settings)) { WidgetStatus("cloud-sun", place.city, tr(R.string.widgets_forecast_unavailable_tap_to_try_again)) }
+        Weather.Failure.THROTTLED -> WidgetFace(tr(R.string.widgets_the_service_is_busy_droidcast_will_try_again), listOf(settings, source)) { WidgetStatus("cloud-sun", place.city, tr(R.string.widgets_the_service_is_busy_trying_again_later)) }
     }
     val fahrenheit = usesFahrenheit(Languages.device.first())
     val capacity = 1 + ((scope.room - 164.dp) / 56.dp).toInt().coerceIn(0, 8)
@@ -239,11 +239,15 @@ internal fun weatherFace(scope: WidgetScope): WidgetFace {
     val first = shown.first()
     // Android's geocoder gives no time zone, so hours count from now instead of showing a clock that could be wrong there.
     fun offset(hour: WeatherHour) = (hour.time - hours.first().time) / Forecast.HOUR
-    fun ahead(hour: WeatherHour) = offset(hour).let { if (it == 0L) "Now" else "+$it h" }
-    fun spoken(hour: WeatherHour) = offset(hour).let { if (it == 0L) "Now" else if (it == 1L) "In 1 hour" else "In $it hours" } + " ${degrees(hour.celsius, fahrenheit)} ${hour.label}"
+    fun ahead(hour: WeatherHour) = offset(hour).let { if (it == 0L) tr(R.string.widgets_now) else tr(R.string.widgets_hours_ahead, it) }
+    fun spoken(hour: WeatherHour): String {
+        val hours = offset(hour).toInt(); val warmth = degrees(hour.celsius, fahrenheit)
+        return if (hours == 0) tr(R.string.widgets_now_2, warmth, hour.label) else trCount(R.plurals.widgets_in_hours, hours, warmth, hour.label)
+    }
     val stale = weather.failure != null
-    val actions = listOfNotNull(retry.takeIf { stale }) + turnActions(scope, pages, "hours") + settings + source
-    return WidgetFace("${place.city}. ${shown.joinToString(". ", transform = ::spoken)}. Forecast by MET Norway" + if (stale) ". Not updated" else "", actions, pages) {
+    val actions = listOfNotNull(retry.takeIf { stale }) + turnActions(scope, pages, R.string.widgets_next_hours, R.string.widgets_previous_hours) + settings + source
+    val forecast = shown.joinToString(". ", transform = ::spoken)
+    return WidgetFace(if (stale) tr(R.string.widgets_forecast_stale, place.city, forecast) else tr(R.string.widgets_forecast_spoken, place.city, forecast), actions, pages) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WidgetGlyph(first.icon, PaletteTheme.ink, 30)
             Column(Modifier.weight(1f)) {
@@ -252,7 +256,7 @@ internal fun weatherFace(scope: WidgetScope): WidgetFace {
                     Text(degrees(first.celsius, fahrenheit), fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Text(ahead(first), fontSize = 12.sp, lineHeight = 16.sp, color = PaletteTheme.secondary, maxLines = 1)
                 }
-                Text(if (stale) "Not updated" else "MET Norway", fontSize = 11.sp, lineHeight = 15.sp, color = PaletteTheme.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (stale) tr(R.string.widgets_not_updated) else "MET Norway", fontSize = 11.sp, lineHeight = 15.sp, color = PaletteTheme.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             shown.drop(1).forEach { hour ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.widthIn(min = 48.dp)) {

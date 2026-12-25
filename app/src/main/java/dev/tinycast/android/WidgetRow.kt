@@ -117,7 +117,7 @@ private fun widgetChoices(widgets: Widgets, id: String, face: WidgetFace): List<
     arrange(tr(R.string.launcher_remove_widget), "trash", separator = true) { it.remove(id) }
 }
 
-internal fun widthLabel(span: Int) = "${Math.round(span * 100f / 12)}%"
+internal fun widthLabel(span: Int) = tr(R.string.widgets_percent, Math.round(span * 100f / 12))
 
 /** A card with nothing to show yet: what is going on, then what tapping it does. */
 @Composable

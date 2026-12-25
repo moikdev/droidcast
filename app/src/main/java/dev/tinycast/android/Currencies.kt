@@ -5,6 +5,12 @@ internal data class Currency(val code: String, val name: String, val coinId: Str
     val feed get() = if (coinId != null || perBitcoin != null) RateFeed.CRYPTO else RateFeed.FIAT
     val priceCode get() = if (perBitcoin != null) "BTC" else code
     val isCoin get() = coinId != null || code == "POL"
+    /** Android knows the names of currencies in every language. A coin has one name everywhere. */
+    val shownName: String get() {
+        if (isCoin || perBitcoin != null || Languages.locale.language == "en") return name
+        val own = android.icu.util.Currency.getInstance(code).getName(Languages.locale, android.icu.util.Currency.LONG_NAME, null)
+        return if (own == code) name else own.replaceFirstChar { it.titlecase(Languages.locale) }
+    }
 }
 
 /**

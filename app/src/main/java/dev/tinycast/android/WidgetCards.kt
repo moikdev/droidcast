@@ -6,6 +6,7 @@ import android.net.TrafficStats
 import android.os.SystemClock
 import android.text.format.DateFormat
 import android.text.format.Formatter
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
@@ -18,7 +19,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,7 +62,7 @@ internal fun timePattern(context: Context, locale: Locale): String =
 @Composable
 internal fun clockFace(scope: WidgetScope): WidgetFace {
     val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = Languages.locale
     val now = rememberMinute()
     fun read(zone: String, at: Long) = clockReading(zone, cityName(zone, locale), Instant.ofEpochMilli(at), ZoneId.systemDefault(), timePattern(context, locale), locale)
     val zones = scope.store.widgets.layout.zones
@@ -71,9 +71,9 @@ internal fun clockFace(scope: WidgetScope): WidgetFace {
     val pages = scope.pages(zones.size, columns * 3)
     val first = scope.page(pages) * columns * 3
     val shown = readings.drop(first).take(columns * 3)
-    val copies = zones.mapIndexed { index, zone -> WidgetAction("Copy time · ${readings[index].city}", "clipboard") { scope.copy(read(zone, System.currentTimeMillis()).time) } }
+    val copies = zones.mapIndexed { index, zone -> WidgetAction(tr(R.string.widgets_copy_time, readings[index].city), "clipboard") { scope.copy(read(zone, System.currentTimeMillis()).time) } }
     return WidgetFace(shown.joinToString(". ") { listOfNotNull(it.city, it.day, it.time).joinToString(" ") },
-        copies.drop(first) + copies.take(first) + turnActions(scope, pages, "clocks") + WidgetAction("Choose clocks", "settings") { scope.openSettings() }, pages) {
+        copies.drop(first) + copies.take(first) + turnActions(scope, pages, R.string.widgets_next_clocks, R.string.widgets_previous_clocks) + WidgetAction(tr(R.string.widgets_choose_clocks), "settings") { scope.openSettings() }, pages) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             shown.chunked(3).forEach { column ->
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -93,8 +93,8 @@ internal fun clockFace(scope: WidgetScope): WidgetFace {
     }
 }
 
-internal fun turnActions(scope: WidgetScope, pages: Int, noun: String): List<WidgetAction> =
-    if (pages < 2) emptyList() else listOf(WidgetAction("Next $noun", "arrow") { scope.turn(1) }, WidgetAction("Previous $noun", "back") { scope.turn(-1) })
+internal fun turnActions(scope: WidgetScope, pages: Int, @StringRes next: Int, @StringRes previous: Int): List<WidgetAction> =
+    if (pages < 2) emptyList() else listOf(WidgetAction(tr(next), "arrow") { scope.turn(1) }, WidgetAction(tr(previous), "back") { scope.turn(-1) })
 
 /** Up to a minute of readings. A reading taken after a pause starts a new line instead of joining across the gap. */
 internal class MetricHistory {
@@ -125,7 +125,7 @@ private fun openSystem(scope: WidgetScope, id: String, label: String) = WidgetAc
 internal fun memoryFace(scope: WidgetScope): WidgetFace {
     val context = LocalContext.current
     val history = scope.store.widgets.memory
-    val open = openSystem(scope, "system:apps", "Open Apps settings")
+    val open = openSystem(scope, "system:apps", tr(R.string.widgets_open_apps_settings))
     WhileShown {
         val manager = context.getSystemService(ActivityManager::class.java)
         while (true) {
@@ -134,11 +134,11 @@ internal fun memoryFace(scope: WidgetScope): WidgetFace {
             delay(1000)
         }
     }
-    val last = history.samples.lastOrNull() ?: return WidgetFace("Measuring", listOf(open)) { WidgetStatus("chip", "Memory", "Measuring…") }
+    val last = history.samples.lastOrNull() ?: return WidgetFace(tr(R.string.widgets_measuring), listOf(open)) { WidgetStatus("chip", tr(R.string.widgets_memory), tr(R.string.widgets_measuring_2)) }
     val used = Formatter.formatShortFileSize(context, last.first.toLong()); val total = Formatter.formatShortFileSize(context, last.second.toLong())
-    val percent = "${Math.round(last.first * 100 / last.second.coerceAtLeast(1.0))}%"
-    return WidgetFace("$used of $total used, $percent", listOf(open)) {
-        MetricCard(scope, listOf("Memory · $percent" to true, used to false, "of $total" to true)) { MetricGraph(history, last.second, null) }
+    val percent = tr(R.string.widgets_percent, Math.round(last.first * 100 / last.second.coerceAtLeast(1.0)))
+    return WidgetFace(tr(R.string.widgets_of_used, used, total, percent), listOf(open)) {
+        MetricCard(scope, listOf(tr(R.string.widgets_memory_2, percent) to true, used to false, tr(R.string.widgets_of, total) to true)) { MetricGraph(history, last.second, null) }
     }
 }
 
@@ -146,7 +146,7 @@ internal fun memoryFace(scope: WidgetScope): WidgetFace {
 internal fun networkFace(scope: WidgetScope): WidgetFace {
     val context = LocalContext.current
     val history = scope.store.widgets.network
-    val open = openSystem(scope, "system:wifi", "Open Wi-Fi settings")
+    val open = openSystem(scope, "system:wifi", tr(R.string.widgets_open_wi_fi_settings))
     var supported by remember { mutableStateOf(true) }
     WhileShown {
         var previous: TrafficCounters? = null
@@ -158,13 +158,13 @@ internal fun networkFace(scope: WidgetScope): WidgetFace {
             previous = next
         }
     }
-    if (!supported) return WidgetFace("Not available on this device", listOf(open)) { WidgetStatus("network", "Network", "This device does not report traffic.") }
-    val last = history.samples.lastOrNull() ?: return WidgetFace("Measuring", listOf(open)) { WidgetStatus("network", "Network", "Measuring…") }
-    fun speed(value: Double) = Formatter.formatShortFileSize(context, value.toLong()) + "/s"
-    return WidgetFace("Download ${speed(last.first)}, upload ${speed(last.second)}", listOf(open)) {
+    if (!supported) return WidgetFace(tr(R.string.widgets_not_available_on_this_device), listOf(open)) { WidgetStatus("network", tr(R.string.widgets_network), tr(R.string.widgets_this_device_does_not_report_traffic)) }
+    val last = history.samples.lastOrNull() ?: return WidgetFace(tr(R.string.widgets_measuring), listOf(open)) { WidgetStatus("network", tr(R.string.widgets_network), tr(R.string.widgets_measuring_2)) }
+    fun speed(value: Double) = tr(R.string.widgets_per_second, Formatter.formatShortFileSize(context, value.toLong()))
+    return WidgetFace(tr(R.string.widgets_download_upload, speed(last.first), speed(last.second)), listOf(open)) {
         // A floor keeps background chatter from filling the graph.
         val peak = history.samples.maxOf { maxOf(it.first, it.second) }.coerceAtLeast(10_000.0)
-        MetricCard(scope, listOf("Network" to true, "↓ ${speed(last.first)}" to false, "↑ ${speed(last.second)}" to false)) { MetricGraph(history, peak, peak) }
+        MetricCard(scope, listOf(tr(R.string.widgets_network) to true, "↓ ${speed(last.first)}" to false, "↑ ${speed(last.second)}" to false)) { MetricGraph(history, peak, peak) }
     }
 }
 

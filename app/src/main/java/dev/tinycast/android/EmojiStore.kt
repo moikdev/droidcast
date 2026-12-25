@@ -48,7 +48,7 @@ class EmojiStore(private val context: Context, private val scope: CoroutineScope
 
     var entries by mutableStateOf<List<EmojiEntry>>(emptyList()); private set
     var loading by mutableStateOf(true); private set
-    var error by mutableStateOf<String?>(null); private set
+    internal var error by mutableStateOf<KeptText?>(null); private set
     private data class SavedFavorites(val members: Set<String>, val order: List<String>)
     private var savedFavorites by mutableStateOf(readFavorites())
     val favorites: Set<String> get() = savedFavorites.members
@@ -95,6 +95,7 @@ class EmojiStore(private val context: Context, private val scope: CoroutineScope
     internal fun skinTones(id: String?) = toneFamilies[id].orEmpty()
 
     private var keywordPacks: List<String> = emptyList()
+    private var shownPack = "en"
     private var catalogJob: kotlinx.coroutines.Job? = null
 
     init {
@@ -107,10 +108,13 @@ class EmojiStore(private val context: Context, private val scope: CoroutineScope
         loadLanguages(context.resources.configuration.locales.toLanguageTags())
     }
 
+    /** People search in the shown language and in their own ones ([tags]). The names are in the shown one. */
     internal fun loadLanguages(tags: String) {
-        val packs = EmojiCatalog.keywordPacks(tags.split(',').map(java.util.Locale::forLanguageTag))
-        if (packs == keywordPacks) return
+        val shown = EmojiCatalog.keywordPacks(listOf(Languages.locale)).last()
+        val packs = EmojiCatalog.keywordPacks(listOf(Languages.locale) + tags.split(',').map(java.util.Locale::forLanguageTag))
+        if (packs == keywordPacks && shown == shownPack) return
         keywordPacks = packs
+        shownPack = shown
         catalogJob?.cancel()
         loading = true
         error = null
@@ -120,7 +124,7 @@ class EmojiStore(private val context: Context, private val scope: CoroutineScope
                     val annotations = mutableMapOf<String, EmojiCatalog.Annotations>()
                     for (pack in packs) {
                         context.assets.open("emoji-keywords/$pack.tsv").bufferedReader().use {
-                            EmojiCatalog.readKeywords(it.lineSequence(), annotations)
+                            EmojiCatalog.readKeywords(it.lineSequence(), annotations, shown = pack == shown && pack != "en")
                         }
                     }
                     val entries = context.assets.open("emoji-catalog.tsv").bufferedReader().use {
@@ -142,7 +146,7 @@ class EmojiStore(private val context: Context, private val scope: CoroutineScope
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                error = "Could not load the offline catalog. Reopen Droidcast to try again."
+                error = KeptText(R.string.calculator_could_not_load_the_offline_catalog_reopen)
                 keywordPacks = emptyList()
                 loading = false
             }

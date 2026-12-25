@@ -85,7 +85,7 @@ class CalendarModelTest {
     }
 
     @Test fun searchLooksAtTitlesAndCalendarNames() {
-        val named = { title: String, calendar: String, id: Long -> timed("2026-12-23T10:00", "2026-12-23T10:30", title = title, id = id).copy(calendarName = calendar) }
+        val named = { title: String, calendar: String, id: Long -> MeetingEvent.from(InstanceRow(id, 0, 1, title, false, 1, 1, 7, calendar, 0, null, null), jakarta)!! }
         val events = listOf(named("Dentist", "Family", 1), named("Standup", "Work", 2), named("Family dinner", "Personal", 3))
         fun ids(query: String) = Agenda.search(events, query).map { it.eventId }
         assertEquals(listOf(1L, 3L), ids(" family ")); assertEquals(listOf(2L), ids("WORK")); assertEquals(listOf(2L), ids("stand")); assertEquals(emptyList<Long>(), ids("zoom"))
@@ -238,7 +238,7 @@ class CalendarModelTest {
         assertEquals("Agenda\nQ&A\n\nWrap up", plain("<b>Agenda</b><br>Q&amp;A<br/><br><br>Wrap&nbsp;up"))
         assertEquals("• One\n• Two", plain("<ul><li>One</li><li>Two</li></ul>"))
         assertEquals("&lt;b&gt;", plain("&amp;lt;b&amp;gt; <br>"))
-        val hostile = MeetingDetails(" ", "<a ".repeat(200_000), listOf(MeetingGuest("B", "Accepted", false), MeetingGuest("A", "Accepted", true)), false)
+        val hostile = MeetingDetails(" ", "<a ".repeat(200_000), listOf(MeetingGuest("B", R.string.widgets_accepted, false), MeetingGuest("A", R.string.widgets_accepted, true)), false)
         assertTrue(hostile.notesCut); assertTrue(hostile.notes!!.length <= MeetingDetails.MAX_NOTES); assertNull(hostile.location)
         assertEquals(listOf("A", "B"), hostile.guests.map { it.name })
     }

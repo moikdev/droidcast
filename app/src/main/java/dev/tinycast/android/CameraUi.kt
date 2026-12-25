@@ -163,34 +163,34 @@ private fun LiveCamera(model: CameraModel, close: () -> Unit) {
     val mirror = CameraRules.mirrors(model.facing, model.mirrored)
     val canTake = live && issue == null && !model.saving
     fun take() { capture?.takeIf { canTake }?.let { model.take(it, mirror) } }
-    CameraFrame("Camera", close, ::take, stage = {
+    CameraFrame(tr(R.string.widgets_camera), close, ::take, stage = {
         request?.let {
             CameraXViewfinder(it, Modifier.fillMaxSize()
                 // The front preview already arrives mirrored, so only the unmirrored choice needs a flip.
                 .graphicsLayer { scaleX = if (model.facing == CameraSelector.LENS_FACING_FRONT && !mirror) -1f else 1f }
-                .semantics { contentDescription = if (mirror) "Live camera preview, mirrored" else "Live camera preview" }.testTag("camera-preview"),
+                .semantics { contentDescription = if (mirror) tr(R.string.widgets_live_camera_preview_mirrored) else tr(R.string.widgets_live_camera_preview) }.testTag("camera-preview"),
                 ImplementationMode.EMBEDDED, contentScale = ContentScale.Fit)
         }
         val waiting = issue
         if (waiting != null) StageMessage(waiting.message) {
             when (waiting.fix) {
-                CameraFix.ALLOW -> StageButton("Allow camera") { permission.launch(Manifest.permission.CAMERA) }
-                CameraFix.SETTINGS -> StageButton("Open Android settings") { openAppSettings(context) }
-                CameraFix.RETRY -> StageButton("Try again", ::retry)
+                CameraFix.ALLOW -> StageButton(tr(R.string.widgets_allow_camera)) { permission.launch(Manifest.permission.CAMERA) }
+                CameraFix.SETTINGS -> StageButton(tr(R.string.widgets_open_android_settings)) { openAppSettings(context) }
+                CameraFix.RETRY -> StageButton(tr(R.string.try_again), ::retry)
                 null -> Unit
             }
-        } else if (!live) StageMessage("Starting the camera…")
+        } else if (!live) StageMessage(tr(R.string.widgets_starting_the_camera))
     }) {
         if (model.facing == CameraSelector.LENS_FACING_FRONT && issue == null) {
-            CameraToggle("Mirror", "mirror", model.mirrored, "camera-mirror") { model.mirrored = it }
+            CameraToggle(tr(R.string.widgets_mirror), "mirror", model.mirrored, "camera-mirror") { model.mirrored = it }
             Spacer(Modifier.width(8.dp))
         }
-        if (lenses.size > 1) CameraButton("Switch camera", "switch-camera", "camera-switch", enabled = !model.saving) {
+        if (lenses.size > 1) CameraButton(tr(R.string.widgets_switch_camera), "switch-camera", "camera-switch", enabled = !model.saving) {
             model.facing = CameraRules.next(lenses, model.facing)
         }
         Spacer(Modifier.weight(1f))
         if (issue == null) Button(::take, enabled = canTake, modifier = Modifier.heightIn(min = 48.dp).testTag("camera-take")) {
-            Text(if (model.saving) "Saving…" else "Take photo")
+            Text(if (model.saving) tr(R.string.widgets_saving) else tr(R.string.widgets_take_photo))
         }
     }
 }
@@ -206,27 +206,27 @@ private fun TakenPhoto(model: CameraModel, photo: Photo, notify: (String) -> Uni
     }
     fun copy() {
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newUri(context.contentResolver, "Photo", photo.uri))
-        notify("Photo copied")
+        notify(tr(R.string.widgets_photo_copied))
     }
-    CameraFrame("Photo", close, { if (!confirming && image != null) copy() }, stage = {
+    CameraFrame(tr(R.string.widgets_photo), close, { if (!confirming && image != null) copy() }, stage = {
         val shown = image
-        if (shown != null) Image(shown.asImageBitmap(), "The photo you took, ${photo.width} by ${photo.height} pixels",
+        if (shown != null) Image(shown.asImageBitmap(), tr(R.string.widgets_the_photo_you_took_by_pixels, photo.width, photo.height),
             Modifier.fillMaxSize().testTag("camera-photo"), contentScale = ContentScale.Fit)
-        else StageMessage(if (loaded) "This photo can't be opened. It may have been removed." else "Opening the photo…")
+        else StageMessage(if (loaded) tr(R.string.widgets_this_photo_cant_be_opened_it_may_have_been) else tr(R.string.widgets_opening_the_photo))
     }) {
         if (confirming) {
-            Text("Delete this photo?", fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            Text(tr(R.string.widgets_delete_this_photo), fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(start = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })
-            TextButton({ confirming = false }, Modifier.heightIn(min = 48.dp).testTag("camera-keep")) { Text("Keep") }
+            TextButton({ confirming = false }, Modifier.heightIn(min = 48.dp).testTag("camera-keep")) { Text(tr(R.string.widgets_keep)) }
             Spacer(Modifier.width(8.dp))
             Button({ model.delete(photo); close() }, Modifier.heightIn(min = 48.dp).testTag("camera-confirm-delete"),
-                colors = ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive)) { Text("Delete") }
+                colors = ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive)) { Text(tr(R.string.delete)) }
         } else {
-            CameraButton("Delete", "trash", "camera-delete") { confirming = true }
-            CameraButton("Share", "share", "camera-share", enabled = image != null) { sharePhoto(context, photo.uri, notify) }
-            CameraButton("Take another", "camera", "camera-again") { model.photo = null }
+            CameraButton(tr(R.string.delete), "trash", "camera-delete") { confirming = true }
+            CameraButton(tr(R.string.share), "share", "camera-share", enabled = image != null) { sharePhoto(context, photo.uri, notify) }
+            CameraButton(tr(R.string.widgets_take_another), "camera", "camera-again") { model.photo = null }
             Spacer(Modifier.weight(1f))
-            Button(::copy, enabled = image != null, modifier = Modifier.heightIn(min = 48.dp).testTag("camera-copy")) { Text("Copy photo") }
+            Button(::copy, enabled = image != null, modifier = Modifier.heightIn(min = 48.dp).testTag("camera-copy")) { Text(tr(R.string.widgets_copy_photo)) }
         }
     }
 }
@@ -234,7 +234,7 @@ private fun TakenPhoto(model: CameraModel, photo: Photo, notify: (String) -> Uni
 private fun sharePhoto(context: Context, uri: Uri, notify: (String) -> Unit) {
     val send = Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, uri)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri("Photo", uri) }
-    runCatching { context.startActivity(Intent.createChooser(send, "Share photo")) }.onFailure { notify("No available app can share this photo") }
+    runCatching { context.startActivity(Intent.createChooser(send, tr(R.string.widgets_share_photo))) }.onFailure { notify(tr(R.string.widgets_no_available_app_can_share_this_photo)) }
 }
 
 private fun openAppSettings(context: Context) {
@@ -259,7 +259,7 @@ private fun CameraFrame(title: String, close: () -> Unit, primary: () -> Unit, s
             true
         }.focusable(), tag = "camera-screen") {
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(close, Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
+            IconButton(close, Modifier.size(48.dp).semantics { contentDescription = tr(R.string.back_to_commands) }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
             Spacer(Modifier.width(2.dp))
             Text(title, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

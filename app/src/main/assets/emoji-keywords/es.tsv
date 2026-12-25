@@ -366,9 +366,9 @@
 1f468-200d-1f37c	hombre alimentando a bebé	alimentar	amamantar	bebé	hombre	lactancia
 1f9d1-200d-1f37c	persona alimentando a bebé	alimentar	amamantar	bebé	lactancia	persona
 1f47c	bebé ángel	ángel	bebé	cara	cuento
-1f385	papá noel	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	santa
-1f936	mamá noel	celebración	claus	cuento	fantasía	feliz	fiestas	madre	navidad	santa
-1f9d1-200d-1f384	noel	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	santa
+1f385	Papá Noel	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	santa
+1f936	Mamá Noel	celebración	claus	cuento	fantasía	feliz	fiestas	madre	navidad	santa
+1f9d1-200d-1f384	Noel	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	santa
 1f9b8	personaje de superhéroe	bien	héroe	heroína	superhéroe	superheroína	superpoder
 1f9b8-200d-2642-fe0f	superhéroe	bueno	héroe	hombre	superhombre	superpoder
 1f9b8-200d-2640-fe0f	superheroína	bondad	héroe	heroína	mujer	superhéroe	superpoder
@@ -622,7 +622,7 @@
 1f432	cara de dragón	cara	cuento	dragón	fantasía
 1f409	dragón	cuento	fantasía
 1f995	saurópodo	braquiosaurio	brontosaurio	diplodocus
-1f996	t rex	tiranosaurio	tiranosaurio rex
+1f996	t-rex	tiranosaurio	tiranosaurio rex
 1f433	ballena soltando un chorro	ballena	chorro de agua
 1f40b	ballena	cachalote	cetáceo
 1f42c	delfín	cetáceo
@@ -812,17 +812,17 @@
 1f52a	cuchillo de cocina	arma	cocinar	cuchillo
 1fad9	tarro	almacenar	condimento	frasco	recipiente	salsa	vacío
 1f3fa	ánfora	acuario	beber	jarra	zodiaco
-1f30d	globo terráqueo mostrando europa y áfrica	áfrica	europa	mundo	planeta	tierra
-1f30e	globo terráqueo mostrando américa	américa	globo	mundo	planeta	tierra
-1f30f	globo terráqueo mostrando asia y australia	asia	australia	mundo	planeta	tierra
+1f30d	globo terráqueo mostrando Europa y África	áfrica	europa	mundo	planeta	tierra
+1f30e	globo terráqueo mostrando América	américa	globo	mundo	planeta	tierra
+1f30f	globo terráqueo mostrando Asia y Australia	asia	australia	mundo	planeta	tierra
 1f310	globo terráqueo con meridianos	globo	meridianos	mundo	tierra
 1f5fa-fe0f	mapa mundial	mapa	mapamundi	mundo
-1f5fe	mapa de japón	japón	mapa
+1f5fe	mapa de Japón	japón	mapa
 1f9ed	brújula	compás	magnético	navegación	orientación
 1f3d4-fe0f	montaña con nieve	frío	montaña	nieve
 26f0-fe0f	montaña	monte
 1f30b	volcán	erupción	erupción volcánica
-1f5fb	monte fuji	fuji	montaña	monte	naturaleza
+1f5fb	monte Fuji	fuji	montaña	monte	naturaleza
 1f3d5-fe0f	camping	acampada	campamento	vacaciones
 1f3d6-fe0f	playa y sombrilla	playa	sombrilla
 1f3dc-fe0f	desierto	arena
@@ -853,14 +853,14 @@
 1f3ef	castillo japonés	castillo	construcción
 1f3f0	castillo europeo	castillo	construcción
 1f492	iglesia celebrando boda	boda	iglesia	romance
-1f5fc	torre de tokio	tokio	torre
-1f5fd	estatua de la libertad	estatua	libertad	nueva	ny	nyc	york
+1f5fc	Torre de Tokio	tokio	torre
+1f5fd	Estatua de la Libertad	estatua	libertad	nueva	ny	nyc	york
 26ea	iglesia	cristianismo	cruz	edificio	religión
 1f54c	mezquita	islam	religión
 1f6d5	templo hindú	hindú	templo
 1f54d	sinagoga	judaísmo	religión
 26e9-fe0f	santuario sintoísta	japón	religión	santuario	sintoísmo
-1f54b	kaaba	hach	islam	musulmán	religión	umrah
+1f54b	Kaaba	hach	islam	musulmán	religión	umrah
 26f2	fuente
 26fa	tienda de campaña	campaña	camping	tienda	vacaciones
 1f301	bruma	niebla
@@ -1003,7 +1003,7 @@
 2b50	estrella	estelar
 1f31f	estrella brillante	brillante	estrella	resplandeciente
 1f320	estrella fugaz	estrella	lluvia
-1f30c	vía láctea	espacio	galaxia	láctea	vía
+1f30c	Vía Láctea	espacio	galaxia	láctea	vía
 2601-fe0f	nube	tiempo
 26c5	sol detrás de una nube	nube	sol	sol con nubes
 26c8-fe0f	nube con rayo y lluvia	lluvia	nube	trueno
@@ -1030,8 +1030,8 @@
 1f525	fuego	llama
 1f4a7	gota	agua	cómic	sudor
 1f30a	ola de mar	mar	océano	ola
-1f383	calabaza de halloween	calabaza	celebración	halloween	linterna
-1f384	árbol de navidad	abeto de navidad	árbol	celebración	navidad
+1f383	calabaza de Halloween	calabaza	celebración	halloween	linterna
+1f384	árbol de Navidad	abeto de navidad	árbol	celebración	navidad
 1f386	fuegos artificiales	celebración
 1f387	bengala	celebración	fuegos artificiales
 1f9e8	petardo	dinamita	explosivo	fuegos artificiales
@@ -1209,7 +1209,7 @@
 1f4bd	minidisc	disco	md
 1f4be	disquete	disco	disco de 3 1/2
 1f4bf	disco óptico	cd	disco
-1f4c0	disco dvd	disco	dvd
+1f4c0	disco DVD	disco	dvd
 1f9ee	ábaco	cálculo	contar	matemáticas
 1f3a5	cámara de cine	cámara	cine	entretenimiento	película
 1f39e-fe0f	fotograma de película	cine	fotograma	película
@@ -1418,15 +1418,15 @@
 2935-fe0f	flecha derecha curvándose hacia abajo	abajo	curva	dirección	flecha
 1f503	flechas verticales en sentido horario	flechas	flechas verticales sentido horario	horario	señal de recarga
 1f504	flechas en sentido antihorario	dirección	flechas	señal de recarga	sentido antihorario
-1f519	flecha back	atrás	atrás con flecha izquierda	back	flecha	flecha a la izquierda
-1f51a	flecha end	final	final con flecha izquierda	flecha	flecha a la izquierda
-1f51b	flecha on!	flecha	flecha de doble punta con la palabra "on" encima	on	señal
-1f51c	flecha soon	flecha	soon	soon con flecha a la derecha
-1f51d	flecha top	arriba	flecha hacia arriba	top	top con flecha hacia arriba
+1f519	flecha BACK	atrás	atrás con flecha izquierda	back	flecha	flecha a la izquierda
+1f51a	flecha END	final	final con flecha izquierda	flecha	flecha a la izquierda
+1f51b	flecha ON!	flecha	flecha de doble punta con la palabra "on" encima	on	señal
+1f51c	flecha SOON	flecha	soon	soon con flecha a la derecha
+1f51d	flecha TOP	arriba	flecha hacia arriba	top	top con flecha hacia arriba
 1f6d0	lugar de culto	culto	religión
 269b-fe0f	símbolo de átomo	átomo	símbolo
 1f549-fe0f	om	hindú	religión
-2721-fe0f	estrella de david	david	estrella	judaísmo	judío	religión
+2721-fe0f	estrella de David	david	estrella	judaísmo	judío	religión
 2638-fe0f	rueda del dharma	budismo	dharma	religión	rueda
 262f-fe0f	yin yang	religión	taoísmo	yang	yin
 271d-fe0f	cruz latina	cristianismo	cruz	religión
@@ -1436,19 +1436,19 @@
 1f54e	menorá	candelabro	religión
 1f52f	estrella de seis puntas	adivinación	buena fortuna	estrella	seis puntas
 1faaf	khanda	religión	sij	sijismo	sikh
-2648	aries	carnero	horóscopo	zodiaco
-2649	tauro	buey	horóscopo	toro	zodiaco
-264a	géminis	gemelos	horóscopo	zodiaco
-264b	cáncer	cangrejo	horóscopo	zodiaco
-264c	leo	horóscopo	león	zodiaco
-264d	virgo	horóscopo	zodiaco
-264e	libra	balanza	escala	horóscopo	justicia	zodiaco
-264f	escorpio	escorpión	horóscopo	zodiaco
-2650	sagitario	arquero	horóscopo	zodiaco
-2651	capricornio	cabra	horóscopo	zodiaco
-2652	acuario	agua	horóscopo	zodiaco
-2653	piscis	horóscopo	pescado	pez	zodiaco
-26ce	ofiuco	horóscopo	portador	serpiente	zodiaco
+2648	Aries	carnero	horóscopo	zodiaco
+2649	Tauro	buey	horóscopo	toro	zodiaco
+264a	Géminis	gemelos	horóscopo	zodiaco
+264b	Cáncer	cangrejo	horóscopo	zodiaco
+264c	Leo	horóscopo	león	zodiaco
+264d	Virgo	horóscopo	zodiaco
+264e	Libra	balanza	escala	horóscopo	justicia	zodiaco
+264f	Escorpio	escorpión	horóscopo	zodiaco
+2650	Sagitario	arquero	horóscopo	zodiaco
+2651	Capricornio	cabra	horóscopo	zodiaco
+2652	Acuario	agua	horóscopo	zodiaco
+2653	Piscis	horóscopo	pescado	pez	zodiaco
+26ce	Ofiuco	horóscopo	portador	serpiente	zodiaco
 1f500	reproducción aleatoria	cruzado	flechas	flechas entrecruzadas
 1f501	repetir	flechas	repetición
 1f502	repetir una vez	flechas	repetición	uno
@@ -1513,8 +1513,8 @@
 a9-fe0f	copyright	c	símbolo
 ae-fe0f	marca registrada	r	símbolo de marca registrada
 2122-fe0f	símbolo de marca comercial	marca comercial
-23-fe0f-20e3	teclas: #	teclas
-2a-fe0f-20e3	teclas: *	teclas
+23-fe0f-20e3	Teclas: #	teclas
+2a-fe0f-20e3	Teclas: *	teclas
 30-fe0f-20e3	tecla: 0	0	cero	tecla
 31-fe0f-20e3	tecla: 1	1	tecla	uno
 32-fe0f-20e3	tecla: 2	2	dos	tecla
@@ -1525,29 +1525,29 @@ ae-fe0f	marca registrada	r	símbolo de marca registrada
 37-fe0f-20e3	tecla: 7	7	siete	tecla
 38-fe0f-20e3	tecla: 8	8	ocho	tecla
 39-fe0f-20e3	tecla: 9	9	nueve	tecla
-1f51f	teclas: 10	teclas
+1f51f	Teclas: 10	teclas
 1f520	letras latinas mayúsculas	abcd	letras	mayúsculas
 1f521	letras latinas minúsculas	abcd	letras	minúsculas
 1f522	números	1234	dígitos
 1f523	símbolos	〒♪&%
 1f524	alfabeto latino	abc	latino
-1f170-fe0f	grupo sanguíneo a	a	grupo	sanguíneo	tipo a
-1f18e	grupo sanguíneo ab	ab	grupo	sanguíneo	tipo ab
-1f171-fe0f	grupo sanguíneo b	b	grupo	sanguíneo	tipo b
+1f170-fe0f	grupo sanguíneo A	a	grupo	sanguíneo	tipo a
+1f18e	grupo sanguíneo AB	ab	grupo	sanguíneo	tipo ab
+1f171-fe0f	grupo sanguíneo B	b	grupo	sanguíneo	tipo b
 1f191	borrar	símbolo
-1f192	botón cool	botón	cool	mola
-1f193	botón free	gratis	símbolo gratis
+1f192	botón COOL	botón	cool	mola
+1f193	botón FREE	gratis	símbolo gratis
 2139-fe0f	información	i
 1f194	símbolo de identificación	id	identidad	símbolo identidad
 24c2-fe0f	m en círculo	círculo	m
-1f195	botón new	botón	new	nuevo
-1f196	botón ng	botón	ng	nuevo
-1f17e-fe0f	grupo sanguíneo tipo o	grupo sanguíneo	o
-1f197	botón ok	botón	ok
+1f195	botón NEW	botón	new	nuevo
+1f196	botón NG	botón	ng	nuevo
+1f17e-fe0f	grupo sanguíneo tipo O	grupo sanguíneo	o
+1f197	botón OK	botón	ok
 1f17f-fe0f	aparcamiento	p	parking
 1f198	símbolo de socorro	ayuda	símbolo	socorro	sos
-1f199	botón up!	arriba	información	novedad	símbolo	up
-1f19a	botón vs	contra	frente a	símbolo	versus	vs
+1f199	botón UP!	arriba	información	novedad	símbolo	up
+1f19a	botón VS	contra	frente a	símbolo	versus	vs
 1f201	ideograma japonés para "aquí"	“aquí”	japonés	katakana
 1f202-fe0f	ideograma japonés para "de cortesía"	cortesía	japonés	katakana
 1f237-fe0f	ideograma japonés para "cantidad mensual"	“cantidad mensual”	ideograma	japonés	kanji
@@ -1585,8 +1585,8 @@ ae-fe0f	marca registrada	r	símbolo de marca registrada
 2b1c	cuadrado blanco grande	blanco	cuadrado	geometría
 25fc-fe0f	cuadrado negro mediano	cuadrado	geometría	negro
 25fb-fe0f	cuadrado blanco mediano	blanco	cuadrado	geometría
-25fe	cuadrado negro mediano pequeño	cuadrado	geometría	negro
-25fd	cuadrado blanco mediano pequeño	blanco	cuadrado	geometría
+25fe	cuadrado negro mediano-pequeño	cuadrado	geometría	negro
+25fd	cuadrado blanco mediano-pequeño	blanco	cuadrado	geometría
 25aa-fe0f	cuadrado negro pequeño	cuadrado	geometría	negro
 25ab-fe0f	cuadrado blanco pequeño	blanco	cuadrado	geometría
 1f536	rombo naranja grande	geometría	naranja	rombo
@@ -1607,267 +1607,267 @@ ae-fe0f	marca registrada	r	símbolo de marca registrada
 1f3f3-fe0f-200d-1f308	bandera del arcoíris	arcoíris	bandera
 1f3f3-fe0f-200d-26a7-fe0f	bandera transgénero	azul	bandera	blanco	lgtb	rosa	transgénero
 1f3f4-200d-2620-fe0f	bandera pirata	botín	jolly roger	pirata	tesoro
-1f1e6-1f1e8	bandera: isla de la ascensión	bandera
-1f1e6-1f1e9	bandera: andorra	bandera
-1f1e6-1f1ea	bandera: emiratos árabes unidos	bandera
-1f1e6-1f1eb	bandera: afganistán	bandera
-1f1e6-1f1ec	bandera: antigua y barbuda	bandera
-1f1e6-1f1ee	bandera: anguila	bandera
-1f1e6-1f1f1	bandera: albania	bandera
-1f1e6-1f1f2	bandera: armenia	bandera
-1f1e6-1f1f4	bandera: angola	bandera
-1f1e6-1f1f6	bandera: antártida	bandera
-1f1e6-1f1f7	bandera: argentina	bandera
-1f1e6-1f1f8	bandera: samoa americana	bandera
-1f1e6-1f1f9	bandera: austria	bandera
-1f1e6-1f1fa	bandera: australia	bandera
-1f1e6-1f1fc	bandera: aruba	bandera
-1f1e6-1f1fd	bandera: islas aland	bandera
-1f1e6-1f1ff	bandera: azerbaiyán	bandera
-1f1e7-1f1e6	bandera: bosnia y herzegovina	bandera
-1f1e7-1f1e7	bandera: barbados	bandera
-1f1e7-1f1e9	bandera: bangladés	bandera
-1f1e7-1f1ea	bandera: bélgica	bandera
-1f1e7-1f1eb	bandera: burkina faso	bandera
-1f1e7-1f1ec	bandera: bulgaria	bandera
-1f1e7-1f1ed	bandera: baréin	bandera
-1f1e7-1f1ee	bandera: burundi	bandera
-1f1e7-1f1ef	bandera: benín	bandera
-1f1e7-1f1f1	bandera: san bartolomé	bandera
-1f1e7-1f1f2	bandera: bermudas	bandera
-1f1e7-1f1f3	bandera: brunéi	bandera
-1f1e7-1f1f4	bandera: bolivia	bandera
-1f1e7-1f1f6	bandera: caribe neerlandés	bandera
-1f1e7-1f1f7	bandera: brasil	bandera
-1f1e7-1f1f8	bandera: bahamas	bandera
-1f1e7-1f1f9	bandera: bután	bandera
-1f1e7-1f1fb	bandera: isla bouvet	bandera
-1f1e7-1f1fc	bandera: botsuana	bandera
-1f1e7-1f1fe	bandera: bielorrusia	bandera
-1f1e7-1f1ff	bandera: belice	bandera
-1f1e8-1f1e6	bandera: canadá	bandera
-1f1e8-1f1e8	bandera: islas cocos	bandera
-1f1e8-1f1e9	bandera: república democrática del congo	bandera
-1f1e8-1f1eb	bandera: república centroafricana	bandera
-1f1e8-1f1ec	bandera: congo	bandera
-1f1e8-1f1ed	bandera: suiza	bandera
-1f1e8-1f1ee	bandera: côte d’ivoire	bandera
-1f1e8-1f1f0	bandera: islas cook	bandera
-1f1e8-1f1f1	bandera: chile	bandera
-1f1e8-1f1f2	bandera: camerún	bandera
-1f1e8-1f1f3	bandera: china	bandera
-1f1e8-1f1f4	bandera: colombia	bandera
-1f1e8-1f1f5	bandera: isla clipperton	bandera
-1f1e8-1f1f7	bandera: costa rica	bandera
-1f1e8-1f1fa	bandera: cuba	bandera
-1f1e8-1f1fb	bandera: cabo verde	bandera
-1f1e8-1f1fc	bandera: curazao	bandera
-1f1e8-1f1fd	bandera: isla de navidad	bandera
-1f1e8-1f1fe	bandera: chipre	bandera
-1f1e8-1f1ff	bandera: chequia	bandera
-1f1e9-1f1ea	bandera: alemania	bandera
-1f1e9-1f1ec	bandera: diego garcía	bandera
-1f1e9-1f1ef	bandera: yibuti	bandera
-1f1e9-1f1f0	bandera: dinamarca	bandera
-1f1e9-1f1f2	bandera: dominica	bandera
-1f1e9-1f1f4	bandera: república dominicana	bandera
-1f1e9-1f1ff	bandera: argelia	bandera
-1f1ea-1f1e6	bandera: ceuta y melilla	bandera
-1f1ea-1f1e8	bandera: ecuador	bandera
-1f1ea-1f1ea	bandera: estonia	bandera
-1f1ea-1f1ec	bandera: egipto	bandera
-1f1ea-1f1ed	bandera: sáhara occidental	bandera
-1f1ea-1f1f7	bandera: eritrea	bandera
-1f1ea-1f1f8	bandera: españa	bandera
-1f1ea-1f1f9	bandera: etiopía	bandera
-1f1ea-1f1fa	bandera: unión europea	bandera
-1f1eb-1f1ee	bandera: finlandia	bandera
-1f1eb-1f1ef	bandera: fiyi	bandera
-1f1eb-1f1f0	bandera: islas malvinas	bandera
-1f1eb-1f1f2	bandera: micronesia	bandera
-1f1eb-1f1f4	bandera: islas feroe	bandera
-1f1eb-1f1f7	bandera: francia	bandera
-1f1ec-1f1e6	bandera: gabón	bandera
-1f1ec-1f1e7	bandera: reino unido	bandera
-1f1ec-1f1e9	bandera: granada	bandera
-1f1ec-1f1ea	bandera: georgia	bandera
-1f1ec-1f1eb	bandera: guayana francesa	bandera
-1f1ec-1f1ec	bandera: guernesey	bandera
-1f1ec-1f1ed	bandera: ghana	bandera
-1f1ec-1f1ee	bandera: gibraltar	bandera
-1f1ec-1f1f1	bandera: groenlandia	bandera
-1f1ec-1f1f2	bandera: gambia	bandera
-1f1ec-1f1f3	bandera: guinea	bandera
-1f1ec-1f1f5	bandera: guadalupe	bandera
-1f1ec-1f1f6	bandera: guinea ecuatorial	bandera
-1f1ec-1f1f7	bandera: grecia	bandera
-1f1ec-1f1f8	bandera: islas georgia del sur y sandwich del sur	bandera
-1f1ec-1f1f9	bandera: guatemala	bandera
-1f1ec-1f1fa	bandera: guam	bandera
-1f1ec-1f1fc	bandera: guinea bisáu	bandera
-1f1ec-1f1fe	bandera: guyana	bandera
-1f1ed-1f1f0	bandera: rae de hong kong (china)	bandera
-1f1ed-1f1f2	bandera: islas heard y mcdonald	bandera
-1f1ed-1f1f3	bandera: honduras	bandera
-1f1ed-1f1f7	bandera: croacia	bandera
-1f1ed-1f1f9	bandera: haití	bandera
-1f1ed-1f1fa	bandera: hungría	bandera
-1f1ee-1f1e8	bandera: canarias	bandera
-1f1ee-1f1e9	bandera: indonesia	bandera
-1f1ee-1f1ea	bandera: irlanda	bandera
-1f1ee-1f1f1	bandera: israel	bandera
-1f1ee-1f1f2	bandera: isla de man	bandera
-1f1ee-1f1f3	bandera: india	bandera
-1f1ee-1f1f4	bandera: territorio británico del océano índico	bandera
-1f1ee-1f1f6	bandera: irak	bandera
-1f1ee-1f1f7	bandera: irán	bandera
-1f1ee-1f1f8	bandera: islandia	bandera
-1f1ee-1f1f9	bandera: italia	bandera
-1f1ef-1f1ea	bandera: jersey	bandera
-1f1ef-1f1f2	bandera: jamaica	bandera
-1f1ef-1f1f4	bandera: jordania	bandera
-1f1ef-1f1f5	bandera: japón	bandera
-1f1f0-1f1ea	bandera: kenia	bandera
-1f1f0-1f1ec	bandera: kirguistán	bandera
-1f1f0-1f1ed	bandera: camboya	bandera
-1f1f0-1f1ee	bandera: kiribati	bandera
-1f1f0-1f1f2	bandera: comoras	bandera
-1f1f0-1f1f3	bandera: san cristóbal y nieves	bandera
-1f1f0-1f1f5	bandera: corea del norte	bandera
-1f1f0-1f1f7	bandera: corea del sur	bandera
-1f1f0-1f1fc	bandera: kuwait	bandera
-1f1f0-1f1fe	bandera: islas caimán	bandera
-1f1f0-1f1ff	bandera: kazajistán	bandera
-1f1f1-1f1e6	bandera: laos	bandera
-1f1f1-1f1e7	bandera: líbano	bandera
-1f1f1-1f1e8	bandera: santa lucía	bandera
-1f1f1-1f1ee	bandera: liechtenstein	bandera
-1f1f1-1f1f0	bandera: sri lanka	bandera
-1f1f1-1f1f7	bandera: liberia	bandera
-1f1f1-1f1f8	bandera: lesoto	bandera
-1f1f1-1f1f9	bandera: lituania	bandera
-1f1f1-1f1fa	bandera: luxemburgo	bandera
-1f1f1-1f1fb	bandera: letonia	bandera
-1f1f1-1f1fe	bandera: libia	bandera
-1f1f2-1f1e6	bandera: marruecos	bandera
-1f1f2-1f1e8	bandera: mónaco	bandera
-1f1f2-1f1e9	bandera: moldavia	bandera
-1f1f2-1f1ea	bandera: montenegro	bandera
-1f1f2-1f1eb	bandera: san martín	bandera
-1f1f2-1f1ec	bandera: madagascar	bandera
-1f1f2-1f1ed	bandera: islas marshall	bandera
-1f1f2-1f1f0	bandera: macedonia del norte	bandera
-1f1f2-1f1f1	bandera: mali	bandera
-1f1f2-1f1f2	bandera: myanmar (birmania)	bandera
-1f1f2-1f1f3	bandera: mongolia	bandera
-1f1f2-1f1f4	bandera: rae de macao (china)	bandera
-1f1f2-1f1f5	bandera: islas marianas del norte	bandera
-1f1f2-1f1f6	bandera: martinica	bandera
-1f1f2-1f1f7	bandera: mauritania	bandera
-1f1f2-1f1f8	bandera: montserrat	bandera
-1f1f2-1f1f9	bandera: malta	bandera
-1f1f2-1f1fa	bandera: mauricio	bandera
-1f1f2-1f1fb	bandera: maldivas	bandera
-1f1f2-1f1fc	bandera: malaui	bandera
-1f1f2-1f1fd	bandera: méxico	bandera
-1f1f2-1f1fe	bandera: malasia	bandera
-1f1f2-1f1ff	bandera: mozambique	bandera
-1f1f3-1f1e6	bandera: namibia	bandera
-1f1f3-1f1e8	bandera: nueva caledonia	bandera
-1f1f3-1f1ea	bandera: níger	bandera
-1f1f3-1f1eb	bandera: isla norfolk	bandera
-1f1f3-1f1ec	bandera: nigeria	bandera
-1f1f3-1f1ee	bandera: nicaragua	bandera
-1f1f3-1f1f1	bandera: países bajos	bandera
-1f1f3-1f1f4	bandera: noruega	bandera
-1f1f3-1f1f5	bandera: nepal	bandera
-1f1f3-1f1f7	bandera: nauru	bandera
-1f1f3-1f1fa	bandera: niue	bandera
-1f1f3-1f1ff	bandera: nueva zelanda	bandera
-1f1f4-1f1f2	bandera: omán	bandera
-1f1f5-1f1e6	bandera: panamá	bandera
-1f1f5-1f1ea	bandera: perú	bandera
-1f1f5-1f1eb	bandera: polinesia francesa	bandera
-1f1f5-1f1ec	bandera: papúa nueva guinea	bandera
-1f1f5-1f1ed	bandera: filipinas	bandera
-1f1f5-1f1f0	bandera: pakistán	bandera
-1f1f5-1f1f1	bandera: polonia	bandera
-1f1f5-1f1f2	bandera: san pedro y miquelón	bandera
-1f1f5-1f1f3	bandera: islas pitcairn	bandera
-1f1f5-1f1f7	bandera: puerto rico	bandera
-1f1f5-1f1f8	bandera: territorios palestinos	bandera
-1f1f5-1f1f9	bandera: portugal	bandera
-1f1f5-1f1fc	bandera: palaos	bandera
-1f1f5-1f1fe	bandera: paraguay	bandera
-1f1f6-1f1e6	bandera: catar	bandera
-1f1f7-1f1ea	bandera: reunión	bandera
-1f1f7-1f1f4	bandera: rumanía	bandera
-1f1f7-1f1f8	bandera: serbia	bandera
-1f1f7-1f1fa	bandera: rusia	bandera
-1f1f7-1f1fc	bandera: ruanda	bandera
-1f1f8-1f1e6	bandera: arabia saudí	bandera
-1f1f8-1f1e7	bandera: islas salomón	bandera
-1f1f8-1f1e8	bandera: seychelles	bandera
-1f1f8-1f1e9	bandera: sudán	bandera
-1f1f8-1f1ea	bandera: suecia	bandera
-1f1f8-1f1ec	bandera: singapur	bandera
-1f1f8-1f1ed	bandera: santa elena	bandera
-1f1f8-1f1ee	bandera: eslovenia	bandera
-1f1f8-1f1ef	bandera: svalbard y jan mayen	bandera
-1f1f8-1f1f0	bandera: eslovaquia	bandera
-1f1f8-1f1f1	bandera: sierra leona	bandera
-1f1f8-1f1f2	bandera: san marino	bandera
-1f1f8-1f1f3	bandera: senegal	bandera
-1f1f8-1f1f4	bandera: somalia	bandera
-1f1f8-1f1f7	bandera: surinam	bandera
-1f1f8-1f1f8	bandera: sudán del sur	bandera
-1f1f8-1f1f9	bandera: santo tomé y príncipe	bandera
-1f1f8-1f1fb	bandera: el salvador	bandera
-1f1f8-1f1fd	bandera: sint maarten	bandera
-1f1f8-1f1fe	bandera: siria	bandera
-1f1f8-1f1ff	bandera: esuatini	bandera
-1f1f9-1f1e6	bandera: tristán de acuña	bandera
-1f1f9-1f1e8	bandera: islas turcas y caicos	bandera
-1f1f9-1f1e9	bandera: chad	bandera
-1f1f9-1f1eb	bandera: territorios australes franceses	bandera
-1f1f9-1f1ec	bandera: togo	bandera
-1f1f9-1f1ed	bandera: tailandia	bandera
-1f1f9-1f1ef	bandera: tayikistán	bandera
-1f1f9-1f1f0	bandera: tokelau	bandera
-1f1f9-1f1f1	bandera: timor leste	bandera
-1f1f9-1f1f2	bandera: turkmenistán	bandera
-1f1f9-1f1f3	bandera: túnez	bandera
-1f1f9-1f1f4	bandera: tonga	bandera
-1f1f9-1f1f7	bandera: turquía	bandera
-1f1f9-1f1f9	bandera: trinidad y tobago	bandera
-1f1f9-1f1fb	bandera: tuvalu	bandera
-1f1f9-1f1fc	bandera: taiwán	bandera
-1f1f9-1f1ff	bandera: tanzania	bandera
-1f1fa-1f1e6	bandera: ucrania	bandera
-1f1fa-1f1ec	bandera: uganda	bandera
-1f1fa-1f1f2	bandera: islas menores alejadas de ee. uu.	bandera
-1f1fa-1f1f3	bandera: naciones unidas	bandera
-1f1fa-1f1f8	bandera: estados unidos	bandera
-1f1fa-1f1fe	bandera: uruguay	bandera
-1f1fa-1f1ff	bandera: uzbekistán	bandera
-1f1fb-1f1e6	bandera: ciudad del vaticano	bandera
-1f1fb-1f1e8	bandera: san vicente y las granadinas	bandera
-1f1fb-1f1ea	bandera: venezuela	bandera
-1f1fb-1f1ec	bandera: islas vírgenes británicas	bandera
-1f1fb-1f1ee	bandera: islas vírgenes de ee. uu.	bandera
-1f1fb-1f1f3	bandera: vietnam	bandera
-1f1fb-1f1fa	bandera: vanuatu	bandera
-1f1fc-1f1eb	bandera: wallis y futuna	bandera
-1f1fc-1f1f8	bandera: samoa	bandera
-1f1fd-1f1f0	bandera: kosovo	bandera
-1f1fe-1f1ea	bandera: yemen	bandera
-1f1fe-1f1f9	bandera: mayotte	bandera
-1f1ff-1f1e6	bandera: sudáfrica	bandera
-1f1ff-1f1f2	bandera: zambia	bandera
-1f1ff-1f1fc	bandera: zimbabue	bandera
-1f3f4-e0067-e0062-e0065-e006e-e0067-e007f	bandera: inglaterra	bandera
-1f3f4-e0067-e0062-e0073-e0063-e0074-e007f	bandera: escocia	bandera
-1f3f4-e0067-e0062-e0077-e006c-e0073-e007f	bandera: gales	bandera
+1f1e6-1f1e8	Bandera: Isla de la Ascensión	bandera
+1f1e6-1f1e9	Bandera: Andorra	bandera
+1f1e6-1f1ea	Bandera: Emiratos Árabes Unidos	bandera
+1f1e6-1f1eb	Bandera: Afganistán	bandera
+1f1e6-1f1ec	Bandera: Antigua y Barbuda	bandera
+1f1e6-1f1ee	Bandera: Anguila	bandera
+1f1e6-1f1f1	Bandera: Albania	bandera
+1f1e6-1f1f2	Bandera: Armenia	bandera
+1f1e6-1f1f4	Bandera: Angola	bandera
+1f1e6-1f1f6	Bandera: Antártida	bandera
+1f1e6-1f1f7	Bandera: Argentina	bandera
+1f1e6-1f1f8	Bandera: Samoa Americana	bandera
+1f1e6-1f1f9	Bandera: Austria	bandera
+1f1e6-1f1fa	Bandera: Australia	bandera
+1f1e6-1f1fc	Bandera: Aruba	bandera
+1f1e6-1f1fd	Bandera: Islas Aland	bandera
+1f1e6-1f1ff	Bandera: Azerbaiyán	bandera
+1f1e7-1f1e6	Bandera: Bosnia y Herzegovina	bandera
+1f1e7-1f1e7	Bandera: Barbados	bandera
+1f1e7-1f1e9	Bandera: Bangladés	bandera
+1f1e7-1f1ea	Bandera: Bélgica	bandera
+1f1e7-1f1eb	Bandera: Burkina Faso	bandera
+1f1e7-1f1ec	Bandera: Bulgaria	bandera
+1f1e7-1f1ed	Bandera: Baréin	bandera
+1f1e7-1f1ee	Bandera: Burundi	bandera
+1f1e7-1f1ef	Bandera: Benín	bandera
+1f1e7-1f1f1	Bandera: San Bartolomé	bandera
+1f1e7-1f1f2	Bandera: Bermudas	bandera
+1f1e7-1f1f3	Bandera: Brunéi	bandera
+1f1e7-1f1f4	Bandera: Bolivia	bandera
+1f1e7-1f1f6	Bandera: Caribe neerlandés	bandera
+1f1e7-1f1f7	Bandera: Brasil	bandera
+1f1e7-1f1f8	Bandera: Bahamas	bandera
+1f1e7-1f1f9	Bandera: Bután	bandera
+1f1e7-1f1fb	Bandera: Isla Bouvet	bandera
+1f1e7-1f1fc	Bandera: Botsuana	bandera
+1f1e7-1f1fe	Bandera: Bielorrusia	bandera
+1f1e7-1f1ff	Bandera: Belice	bandera
+1f1e8-1f1e6	Bandera: Canadá	bandera
+1f1e8-1f1e8	Bandera: Islas Cocos	bandera
+1f1e8-1f1e9	Bandera: República Democrática del Congo	bandera
+1f1e8-1f1eb	Bandera: República Centroafricana	bandera
+1f1e8-1f1ec	Bandera: Congo	bandera
+1f1e8-1f1ed	Bandera: Suiza	bandera
+1f1e8-1f1ee	Bandera: Côte d’Ivoire	bandera
+1f1e8-1f1f0	Bandera: Islas Cook	bandera
+1f1e8-1f1f1	Bandera: Chile	bandera
+1f1e8-1f1f2	Bandera: Camerún	bandera
+1f1e8-1f1f3	Bandera: China	bandera
+1f1e8-1f1f4	Bandera: Colombia	bandera
+1f1e8-1f1f5	Bandera: Isla Clipperton	bandera
+1f1e8-1f1f7	Bandera: Costa Rica	bandera
+1f1e8-1f1fa	Bandera: Cuba	bandera
+1f1e8-1f1fb	Bandera: Cabo Verde	bandera
+1f1e8-1f1fc	Bandera: Curazao	bandera
+1f1e8-1f1fd	Bandera: Isla de Navidad	bandera
+1f1e8-1f1fe	Bandera: Chipre	bandera
+1f1e8-1f1ff	Bandera: Chequia	bandera
+1f1e9-1f1ea	Bandera: Alemania	bandera
+1f1e9-1f1ec	Bandera: Diego García	bandera
+1f1e9-1f1ef	Bandera: Yibuti	bandera
+1f1e9-1f1f0	Bandera: Dinamarca	bandera
+1f1e9-1f1f2	Bandera: Dominica	bandera
+1f1e9-1f1f4	Bandera: República Dominicana	bandera
+1f1e9-1f1ff	Bandera: Argelia	bandera
+1f1ea-1f1e6	Bandera: Ceuta y Melilla	bandera
+1f1ea-1f1e8	Bandera: Ecuador	bandera
+1f1ea-1f1ea	Bandera: Estonia	bandera
+1f1ea-1f1ec	Bandera: Egipto	bandera
+1f1ea-1f1ed	Bandera: Sáhara Occidental	bandera
+1f1ea-1f1f7	Bandera: Eritrea	bandera
+1f1ea-1f1f8	Bandera: España	bandera
+1f1ea-1f1f9	Bandera: Etiopía	bandera
+1f1ea-1f1fa	Bandera: Unión Europea	bandera
+1f1eb-1f1ee	Bandera: Finlandia	bandera
+1f1eb-1f1ef	Bandera: Fiyi	bandera
+1f1eb-1f1f0	Bandera: Islas Malvinas	bandera
+1f1eb-1f1f2	Bandera: Micronesia	bandera
+1f1eb-1f1f4	Bandera: Islas Feroe	bandera
+1f1eb-1f1f7	Bandera: Francia	bandera
+1f1ec-1f1e6	Bandera: Gabón	bandera
+1f1ec-1f1e7	Bandera: Reino Unido	bandera
+1f1ec-1f1e9	Bandera: Granada	bandera
+1f1ec-1f1ea	Bandera: Georgia	bandera
+1f1ec-1f1eb	Bandera: Guayana Francesa	bandera
+1f1ec-1f1ec	Bandera: Guernesey	bandera
+1f1ec-1f1ed	Bandera: Ghana	bandera
+1f1ec-1f1ee	Bandera: Gibraltar	bandera
+1f1ec-1f1f1	Bandera: Groenlandia	bandera
+1f1ec-1f1f2	Bandera: Gambia	bandera
+1f1ec-1f1f3	Bandera: Guinea	bandera
+1f1ec-1f1f5	Bandera: Guadalupe	bandera
+1f1ec-1f1f6	Bandera: Guinea Ecuatorial	bandera
+1f1ec-1f1f7	Bandera: Grecia	bandera
+1f1ec-1f1f8	Bandera: Islas Georgia del Sur y Sandwich del Sur	bandera
+1f1ec-1f1f9	Bandera: Guatemala	bandera
+1f1ec-1f1fa	Bandera: Guam	bandera
+1f1ec-1f1fc	Bandera: Guinea-Bisáu	bandera
+1f1ec-1f1fe	Bandera: Guyana	bandera
+1f1ed-1f1f0	Bandera: RAE de Hong Kong (China)	bandera
+1f1ed-1f1f2	Bandera: Islas Heard y McDonald	bandera
+1f1ed-1f1f3	Bandera: Honduras	bandera
+1f1ed-1f1f7	Bandera: Croacia	bandera
+1f1ed-1f1f9	Bandera: Haití	bandera
+1f1ed-1f1fa	Bandera: Hungría	bandera
+1f1ee-1f1e8	Bandera: Canarias	bandera
+1f1ee-1f1e9	Bandera: Indonesia	bandera
+1f1ee-1f1ea	Bandera: Irlanda	bandera
+1f1ee-1f1f1	Bandera: Israel	bandera
+1f1ee-1f1f2	Bandera: Isla de Man	bandera
+1f1ee-1f1f3	Bandera: India	bandera
+1f1ee-1f1f4	Bandera: Territorio Británico del Océano Índico	bandera
+1f1ee-1f1f6	Bandera: Irak	bandera
+1f1ee-1f1f7	Bandera: Irán	bandera
+1f1ee-1f1f8	Bandera: Islandia	bandera
+1f1ee-1f1f9	Bandera: Italia	bandera
+1f1ef-1f1ea	Bandera: Jersey	bandera
+1f1ef-1f1f2	Bandera: Jamaica	bandera
+1f1ef-1f1f4	Bandera: Jordania	bandera
+1f1ef-1f1f5	Bandera: Japón	bandera
+1f1f0-1f1ea	Bandera: Kenia	bandera
+1f1f0-1f1ec	Bandera: Kirguistán	bandera
+1f1f0-1f1ed	Bandera: Camboya	bandera
+1f1f0-1f1ee	Bandera: Kiribati	bandera
+1f1f0-1f1f2	Bandera: Comoras	bandera
+1f1f0-1f1f3	Bandera: San Cristóbal y Nieves	bandera
+1f1f0-1f1f5	Bandera: Corea del Norte	bandera
+1f1f0-1f1f7	Bandera: Corea del Sur	bandera
+1f1f0-1f1fc	Bandera: Kuwait	bandera
+1f1f0-1f1fe	Bandera: Islas Caimán	bandera
+1f1f0-1f1ff	Bandera: Kazajistán	bandera
+1f1f1-1f1e6	Bandera: Laos	bandera
+1f1f1-1f1e7	Bandera: Líbano	bandera
+1f1f1-1f1e8	Bandera: Santa Lucía	bandera
+1f1f1-1f1ee	Bandera: Liechtenstein	bandera
+1f1f1-1f1f0	Bandera: Sri Lanka	bandera
+1f1f1-1f1f7	Bandera: Liberia	bandera
+1f1f1-1f1f8	Bandera: Lesoto	bandera
+1f1f1-1f1f9	Bandera: Lituania	bandera
+1f1f1-1f1fa	Bandera: Luxemburgo	bandera
+1f1f1-1f1fb	Bandera: Letonia	bandera
+1f1f1-1f1fe	Bandera: Libia	bandera
+1f1f2-1f1e6	Bandera: Marruecos	bandera
+1f1f2-1f1e8	Bandera: Mónaco	bandera
+1f1f2-1f1e9	Bandera: Moldavia	bandera
+1f1f2-1f1ea	Bandera: Montenegro	bandera
+1f1f2-1f1eb	Bandera: San Martín	bandera
+1f1f2-1f1ec	Bandera: Madagascar	bandera
+1f1f2-1f1ed	Bandera: Islas Marshall	bandera
+1f1f2-1f1f0	Bandera: Macedonia del Norte	bandera
+1f1f2-1f1f1	Bandera: Mali	bandera
+1f1f2-1f1f2	Bandera: Myanmar (Birmania)	bandera
+1f1f2-1f1f3	Bandera: Mongolia	bandera
+1f1f2-1f1f4	Bandera: RAE de Macao (China)	bandera
+1f1f2-1f1f5	Bandera: Islas Marianas del Norte	bandera
+1f1f2-1f1f6	Bandera: Martinica	bandera
+1f1f2-1f1f7	Bandera: Mauritania	bandera
+1f1f2-1f1f8	Bandera: Montserrat	bandera
+1f1f2-1f1f9	Bandera: Malta	bandera
+1f1f2-1f1fa	Bandera: Mauricio	bandera
+1f1f2-1f1fb	Bandera: Maldivas	bandera
+1f1f2-1f1fc	Bandera: Malaui	bandera
+1f1f2-1f1fd	Bandera: México	bandera
+1f1f2-1f1fe	Bandera: Malasia	bandera
+1f1f2-1f1ff	Bandera: Mozambique	bandera
+1f1f3-1f1e6	Bandera: Namibia	bandera
+1f1f3-1f1e8	Bandera: Nueva Caledonia	bandera
+1f1f3-1f1ea	Bandera: Níger	bandera
+1f1f3-1f1eb	Bandera: Isla Norfolk	bandera
+1f1f3-1f1ec	Bandera: Nigeria	bandera
+1f1f3-1f1ee	Bandera: Nicaragua	bandera
+1f1f3-1f1f1	Bandera: Países Bajos	bandera
+1f1f3-1f1f4	Bandera: Noruega	bandera
+1f1f3-1f1f5	Bandera: Nepal	bandera
+1f1f3-1f1f7	Bandera: Nauru	bandera
+1f1f3-1f1fa	Bandera: Niue	bandera
+1f1f3-1f1ff	Bandera: Nueva Zelanda	bandera
+1f1f4-1f1f2	Bandera: Omán	bandera
+1f1f5-1f1e6	Bandera: Panamá	bandera
+1f1f5-1f1ea	Bandera: Perú	bandera
+1f1f5-1f1eb	Bandera: Polinesia Francesa	bandera
+1f1f5-1f1ec	Bandera: Papúa Nueva Guinea	bandera
+1f1f5-1f1ed	Bandera: Filipinas	bandera
+1f1f5-1f1f0	Bandera: Pakistán	bandera
+1f1f5-1f1f1	Bandera: Polonia	bandera
+1f1f5-1f1f2	Bandera: San Pedro y Miquelón	bandera
+1f1f5-1f1f3	Bandera: Islas Pitcairn	bandera
+1f1f5-1f1f7	Bandera: Puerto Rico	bandera
+1f1f5-1f1f8	Bandera: Territorios Palestinos	bandera
+1f1f5-1f1f9	Bandera: Portugal	bandera
+1f1f5-1f1fc	Bandera: Palaos	bandera
+1f1f5-1f1fe	Bandera: Paraguay	bandera
+1f1f6-1f1e6	Bandera: Catar	bandera
+1f1f7-1f1ea	Bandera: Reunión	bandera
+1f1f7-1f1f4	Bandera: Rumanía	bandera
+1f1f7-1f1f8	Bandera: Serbia	bandera
+1f1f7-1f1fa	Bandera: Rusia	bandera
+1f1f7-1f1fc	Bandera: Ruanda	bandera
+1f1f8-1f1e6	Bandera: Arabia Saudí	bandera
+1f1f8-1f1e7	Bandera: Islas Salomón	bandera
+1f1f8-1f1e8	Bandera: Seychelles	bandera
+1f1f8-1f1e9	Bandera: Sudán	bandera
+1f1f8-1f1ea	Bandera: Suecia	bandera
+1f1f8-1f1ec	Bandera: Singapur	bandera
+1f1f8-1f1ed	Bandera: Santa Elena	bandera
+1f1f8-1f1ee	Bandera: Eslovenia	bandera
+1f1f8-1f1ef	Bandera: Svalbard y Jan Mayen	bandera
+1f1f8-1f1f0	Bandera: Eslovaquia	bandera
+1f1f8-1f1f1	Bandera: Sierra Leona	bandera
+1f1f8-1f1f2	Bandera: San Marino	bandera
+1f1f8-1f1f3	Bandera: Senegal	bandera
+1f1f8-1f1f4	Bandera: Somalia	bandera
+1f1f8-1f1f7	Bandera: Surinam	bandera
+1f1f8-1f1f8	Bandera: Sudán del Sur	bandera
+1f1f8-1f1f9	Bandera: Santo Tomé y Príncipe	bandera
+1f1f8-1f1fb	Bandera: El Salvador	bandera
+1f1f8-1f1fd	Bandera: Sint Maarten	bandera
+1f1f8-1f1fe	Bandera: Siria	bandera
+1f1f8-1f1ff	Bandera: Esuatini	bandera
+1f1f9-1f1e6	Bandera: Tristán de Acuña	bandera
+1f1f9-1f1e8	Bandera: Islas Turcas y Caicos	bandera
+1f1f9-1f1e9	Bandera: Chad	bandera
+1f1f9-1f1eb	Bandera: Territorios Australes Franceses	bandera
+1f1f9-1f1ec	Bandera: Togo	bandera
+1f1f9-1f1ed	Bandera: Tailandia	bandera
+1f1f9-1f1ef	Bandera: Tayikistán	bandera
+1f1f9-1f1f0	Bandera: Tokelau	bandera
+1f1f9-1f1f1	Bandera: Timor-Leste	bandera
+1f1f9-1f1f2	Bandera: Turkmenistán	bandera
+1f1f9-1f1f3	Bandera: Túnez	bandera
+1f1f9-1f1f4	Bandera: Tonga	bandera
+1f1f9-1f1f7	Bandera: Turquía	bandera
+1f1f9-1f1f9	Bandera: Trinidad y Tobago	bandera
+1f1f9-1f1fb	Bandera: Tuvalu	bandera
+1f1f9-1f1fc	Bandera: Taiwán	bandera
+1f1f9-1f1ff	Bandera: Tanzania	bandera
+1f1fa-1f1e6	Bandera: Ucrania	bandera
+1f1fa-1f1ec	Bandera: Uganda	bandera
+1f1fa-1f1f2	Bandera: Islas menores alejadas de EE. UU.	bandera
+1f1fa-1f1f3	Bandera: Naciones Unidas	bandera
+1f1fa-1f1f8	Bandera: Estados Unidos	bandera
+1f1fa-1f1fe	Bandera: Uruguay	bandera
+1f1fa-1f1ff	Bandera: Uzbekistán	bandera
+1f1fb-1f1e6	Bandera: Ciudad del Vaticano	bandera
+1f1fb-1f1e8	Bandera: San Vicente y las Granadinas	bandera
+1f1fb-1f1ea	Bandera: Venezuela	bandera
+1f1fb-1f1ec	Bandera: Islas Vírgenes Británicas	bandera
+1f1fb-1f1ee	Bandera: Islas Vírgenes de EE. UU.	bandera
+1f1fb-1f1f3	Bandera: Vietnam	bandera
+1f1fb-1f1fa	Bandera: Vanuatu	bandera
+1f1fc-1f1eb	Bandera: Wallis y Futuna	bandera
+1f1fc-1f1f8	Bandera: Samoa	bandera
+1f1fd-1f1f0	Bandera: Kosovo	bandera
+1f1fe-1f1ea	Bandera: Yemen	bandera
+1f1fe-1f1f9	Bandera: Mayotte	bandera
+1f1ff-1f1e6	Bandera: Sudáfrica	bandera
+1f1ff-1f1f2	Bandera: Zambia	bandera
+1f1ff-1f1fc	Bandera: Zimbabue	bandera
+1f3f4-e0067-e0062-e0065-e006e-e0067-e007f	Bandera: Inglaterra	bandera
+1f3f4-e0067-e0062-e0073-e0063-e0074-e007f	Bandera: Escocia	bandera
+1f3f4-e0067-e0062-e0077-e006c-e0073-e007f	Bandera: Gales	bandera
 2192	flecha apuntando hacia la derecha	apuntar	derecha	flecha	hacia la derecha
 2190	flecha apuntando hacia la izquierda	apuntar	flecha	hacia la izquierda	izquierda
 2191	flecha apuntando hacia arriba	apuntar	arriba	flecha	hacia arriba
@@ -1888,8 +1888,8 @@ f7	signo de división	dividir	división	lemnisco	óbelo	signo
 2265	mayor que o igual	igual	igual a	inecualidad	mayor que
 221e	signo de infinito	infinito
 221a	raíz cuadrada	base	cuadrada	radical	raíz	sordo
-2211	sumativa n aria	matemáticas	sumativa
-220f	producto n ario	lógica	producto
+2211	sumativa n-aria	matemáticas	sumativa
+220f	producto n-ario	lógica	producto
 222b	integral	cálculo
 2202	derivada parcial	diferencial
 2206	incremento	triángulo
@@ -2903,21 +2903,21 @@ a7	signo de sección	párrafo	sección	signo	signo de párrafo
 1f47c-1f3fd	bebé ángel: tono de piel medio	ángel	bebé	cara	cuento	tono de piel medio
 1f47c-1f3fe	bebé ángel: tono de piel oscuro medio	ángel	bebé	cara	cuento	tono de piel oscuro medio
 1f47c-1f3ff	bebé ángel: tono de piel oscuro	ángel	bebé	cara	cuento	tono de piel oscuro
-1f385-1f3fb	papá noel: tono de piel claro	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	papá noel	santa	tono de piel claro
-1f385-1f3fc	papá noel: tono de piel claro medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	papá noel	santa	tono de piel claro medio
-1f385-1f3fd	papá noel: tono de piel medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	papá noel	santa	tono de piel medio
-1f385-1f3fe	papá noel: tono de piel oscuro medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	papá noel	santa	tono de piel oscuro medio
-1f385-1f3ff	papá noel: tono de piel oscuro	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	papá noel	santa	tono de piel oscuro
-1f936-1f3fb	mamá noel: tono de piel claro	celebración	claus	cuento	fantasía	feliz	fiestas	madre	mamá noel	navidad	santa	tono de piel claro
-1f936-1f3fc	mamá noel: tono de piel claro medio	celebración	claus	cuento	fantasía	feliz	fiestas	madre	mamá noel	navidad	santa	tono de piel claro medio
-1f936-1f3fd	mamá noel: tono de piel medio	celebración	claus	cuento	fantasía	feliz	fiestas	madre	mamá noel	navidad	santa	tono de piel medio
-1f936-1f3fe	mamá noel: tono de piel oscuro medio	celebración	claus	cuento	fantasía	feliz	fiestas	madre	mamá noel	navidad	santa	tono de piel oscuro medio
-1f936-1f3ff	mamá noel: tono de piel oscuro	celebración	claus	cuento	fantasía	feliz	fiestas	madre	mamá noel	navidad	santa	tono de piel oscuro
-1f9d1-1f3fb-200d-1f384	noel: tono de piel claro	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	noel	santa	tono de piel claro
-1f9d1-1f3fc-200d-1f384	noel: tono de piel claro medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	noel	santa	tono de piel claro medio
-1f9d1-1f3fd-200d-1f384	noel: tono de piel medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	noel	santa	tono de piel medio
-1f9d1-1f3fe-200d-1f384	noel: tono de piel oscuro medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	noel	santa	tono de piel oscuro medio
-1f9d1-1f3ff-200d-1f384	noel: tono de piel oscuro	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	noel	santa	tono de piel oscuro
+1f385-1f3fb	Papá Noel: tono de piel claro	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	papá noel	santa	tono de piel claro
+1f385-1f3fc	Papá Noel: tono de piel claro medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	papá noel	santa	tono de piel claro medio
+1f385-1f3fd	Papá Noel: tono de piel medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	papá noel	santa	tono de piel medio
+1f385-1f3fe	Papá Noel: tono de piel oscuro medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	papá noel	santa	tono de piel oscuro medio
+1f385-1f3ff	Papá Noel: tono de piel oscuro	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	padre	papá noel	santa	tono de piel oscuro
+1f936-1f3fb	Mamá Noel: tono de piel claro	celebración	claus	cuento	fantasía	feliz	fiestas	madre	mamá noel	navidad	santa	tono de piel claro
+1f936-1f3fc	Mamá Noel: tono de piel claro medio	celebración	claus	cuento	fantasía	feliz	fiestas	madre	mamá noel	navidad	santa	tono de piel claro medio
+1f936-1f3fd	Mamá Noel: tono de piel medio	celebración	claus	cuento	fantasía	feliz	fiestas	madre	mamá noel	navidad	santa	tono de piel medio
+1f936-1f3fe	Mamá Noel: tono de piel oscuro medio	celebración	claus	cuento	fantasía	feliz	fiestas	madre	mamá noel	navidad	santa	tono de piel oscuro medio
+1f936-1f3ff	Mamá Noel: tono de piel oscuro	celebración	claus	cuento	fantasía	feliz	fiestas	madre	mamá noel	navidad	santa	tono de piel oscuro
+1f9d1-1f3fb-200d-1f384	Noel: tono de piel claro	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	noel	santa	tono de piel claro
+1f9d1-1f3fc-200d-1f384	Noel: tono de piel claro medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	noel	santa	tono de piel claro medio
+1f9d1-1f3fd-200d-1f384	Noel: tono de piel medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	noel	santa	tono de piel medio
+1f9d1-1f3fe-200d-1f384	Noel: tono de piel oscuro medio	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	noel	santa	tono de piel oscuro medio
+1f9d1-1f3ff-200d-1f384	Noel: tono de piel oscuro	celebración	claus	cuento	fantasía	feliz	fiestas	navidad	noel	santa	tono de piel oscuro
 1f9b8-1f3fb	personaje de superhéroe: tono de piel claro	bien	héroe	heroína	personaje de superhéroe	superhéroe	superheroína	superpoder	tono de piel claro
 1f9b8-1f3fc	personaje de superhéroe: tono de piel claro medio	bien	héroe	heroína	personaje de superhéroe	superhéroe	superheroína	superpoder	tono de piel claro medio
 1f9b8-1f3fd	personaje de superhéroe: tono de piel medio	bien	héroe	heroína	personaje de superhéroe	superhéroe	superheroína	superpoder	tono de piel medio
@@ -4016,4 +4016,4 @@ a7	signo de sección	párrafo	sección	signo	signo de párrafo
 26d3-fe0f-200d-1f4a5	cadena rota	cadena	esposas	libertad	romper	rotura
 1fa8f	pala	agujero	cavar	enterrar	excavar	hoyo	huerto	nieve	planta
 1fadf	salpicadura	gotear	líquido	mancha	manchar	pintura	salpicar	tinta
-1f1e8-1f1f6	bandera: sark	bandera
+1f1e8-1f1f6	Bandera: Sark	bandera
