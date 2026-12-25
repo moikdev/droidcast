@@ -126,6 +126,7 @@
     <string name="custom_cant_handle_this_action">%1$s не поддерживает это действие.</string>
     <string name="custom_no_installed_app_can_handle_this_action">Ни одно установленное приложение не поддерживает это действие.</string>
     <string name="custom_android_shows_app_shortcuts_only_to_your">Android показывает ярлыки приложений только главному экрану или цифровому помощнику. Выберите Droidcast помощником в разделе «Параметры» и повторите попытку.</string>
+    <string name="custom_before_android_9_only_your_home_app_can">До Android 9 ярлыки приложений видит только главный экран. Выберите другое действие.</string>
     <string name="custom_use_a_name_of_up_to_characters">Допустимая длина названия в символах: %1$s</string>
     <string name="custom_add_the_text_you_want_to_reuse">Введите текст, который хотите использовать повторно</string>
     <string name="custom_this_snippet_is_too_long_use_up_to">Сниппет слишком длинный. Допустимая длина в символах: %1$s.</string>

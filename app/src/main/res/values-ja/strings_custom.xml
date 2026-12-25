@@ -126,6 +126,7 @@
     <string name="custom_cant_handle_this_action">%1$sはこのアクションに対応していません。</string>
     <string name="custom_no_installed_app_can_handle_this_action">このアクションに対応するアプリがインストールされていません。</string>
     <string name="custom_android_shows_app_shortcuts_only_to_your">Androidがアプリのショートカットを渡すのは、ホームアプリとデジタル アシスタントだけです。環境設定でDroidcastをアシスタントに選んでから、もう一度お試しください。</string>
+    <string name="custom_before_android_9_only_your_home_app_can">Android 9より前では、アプリのショートカットを見られるのはホームアプリだけです。別のアクションを選んでください。</string>
     <string name="custom_use_a_name_of_up_to_characters">%1$s文字以内の名前を使ってください</string>
     <string name="custom_add_the_text_you_want_to_reuse">使い回したいテキストを入力してください</string>
     <string name="custom_this_snippet_is_too_long_use_up_to">このスニペットは長すぎます。%1$s文字以内にしてください。</string>
