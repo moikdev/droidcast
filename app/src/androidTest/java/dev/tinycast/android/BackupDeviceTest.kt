@@ -918,7 +918,8 @@ class BackupDeviceTest {
         assertEquals(source.links, reopened.links)
         compose.activityRule.scenario.onActivity { it.store.dialog = null; it.store.search("International backup link") }
         ids.forEach { id -> compose.onNodeWithTag("result-$id").assertIsDisplayed() }
-        compose.onNodeWithTag("result-${ids.first()}").performTouchInput { longClick() }
+        // A touch is lost when the keyboard moves the list under it, and this test is about the link.
+        compose.onNodeWithTag("result-${ids.first()}").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnLongClick)
         compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-Edit quicklink"))
         compose.onNodeWithTag("action-Edit quicklink").performClick()
         compose.onNodeWithTag("editor-body").assertTextContains(urls.first())
