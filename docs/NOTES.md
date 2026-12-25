@@ -3,7 +3,7 @@
 Plain Markdown text with a native preview, file import and export, and a window of its own. Tracked in [#10](https://github.com/moikdev/droidcast/issues/10).
 
 - **Create a note**, or choose a note, to write. Markdown is styled as you type, and the text itself stays plain Markdown.
-- Notes save themselves. There is no Save or Discard. Back and Escape save and leave. So do Ctrl+S and Ctrl+Enter in the palette. In the note window these two only save.
+- Notes save themselves. There is no Save or Discard. Back and Escape save and leave. With the keyboard open, the first Back only hides the keyboard. So do Ctrl+S and Ctrl+Enter in the palette. In the note window these two only save.
 - **Undo** and **Redo** are the way back from a change. An empty new note is not saved.
 - **Preview** (Ctrl+Shift+E) switches between writing and the rendered note.
 - A note without a title is listed by its first line. **Search notes** in the palette shows only notes.
