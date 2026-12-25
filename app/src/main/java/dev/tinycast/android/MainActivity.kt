@@ -107,6 +107,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         } else if (isTextIntent(intent)) scrubTextIntent(intent)
         if (savedInstanceState?.getBoolean("clip-image-new") == true && store.clipImage == null) store.message = "The image was not saved. Share or copy it again."
         savedInstanceState?.getString("note")?.takeIf { store.dialog == null && store.textReview == null }?.let { id ->
+            // A restore in Settings can have removed the note meanwhile. An empty new one in its place would only confuse.
+            if (savedInstanceState.getBoolean("note-saved") && store.notes.none { it.id == id }) return@let
             store.editing = store.notes.firstOrNull { it.id == id } ?: SavedItem(id, "", ""); store.dialog = "note"
         }
         calendar.start()
@@ -185,7 +187,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         outState.putBoolean("text-review-shared", store.textReview?.origin == TextInputOrigin.SHARE)
         outState.putBoolean("clip-image-new", store.clipImage?.mode == ClipImageSession.Mode.NEW)
         // Reopens the note after process death. Its text comes from the saved draft, not this bundle.
-        if (store.dialog == "note") outState.putString("note", store.editing?.id.orEmpty())
+        if (store.dialog == "note") outState.run { putString("note", store.editing?.id.orEmpty()); putBoolean("note-saved", store.notes.any { it.id == store.editing?.id }) }
         super.onSaveInstanceState(outState)
     }
     // Not onPause for links: Android 8 and 9 briefly resume and pause a waiting palette when one reaches it.
