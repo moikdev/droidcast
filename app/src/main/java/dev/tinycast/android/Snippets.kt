@@ -21,6 +21,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -130,7 +131,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
                 link -> checked(result)
                 else -> SnippetExpansion.Ready(result)
             }
-        } catch (e: TemplateEngine.TooLarge) { SnippetExpansion.Failed(if (link && e !is TemplateEngine.TooManyFields) LinkTarget.TOO_LONG else e.message!!) }
+        } catch (e: TemplateEngine.TooLarge) { SnippetExpansion.Failed(when { !link -> e.message!!; e is TemplateEngine.TooManyFields -> CustomSpec.TOO_MANY_FIELDS; else -> LinkTarget.TOO_LONG }) }
     }
     private fun checked(result: TemplateEngine.Result): SnippetExpansion = try {
         require(result.text.length <= LinkTarget.MAX_LENGTH) { LinkTarget.TOO_LONG }
@@ -207,9 +208,10 @@ internal fun SnippetFill(session: SnippetSession, current: () -> Boolean, use: (
     val palette = LocalActivity.current as? MainActivity
     // Turning the service off while this is open leaves an ordinary copy.
     val paste = session.paste && palette != null && PasteIntoApp.active(palette)
+    val view = LocalView.current
     fun submit(paste: Boolean) {
-        // A press can still arrive after text shared by another app has replaced this screen.
-        if (!current()) return
+        // A press can still arrive after another quicklink, shared text or another app has replaced this screen.
+        if (!current() || !view.hasWindowFocus()) return
         val text = (session.expansion as? SnippetExpansion.Ready)?.text ?: return
         if (!paste) use(text)
         else { palette?.pasteText(text); if (palette?.isFinishing != true) close() }
@@ -236,7 +238,12 @@ internal fun SnippetFill(session: SnippetSession, current: () -> Boolean, use: (
         val focus = remember { FocusRequester() }
         var fieldReady by remember { mutableStateOf(false) }
         LaunchedEffect(fieldReady) { if (fieldReady) focus.requestFocus() }
-        val firstField = if (session.readsSelection) null else session.arguments.firstOrNull { it.options.isEmpty() && (it.required || session.link) }
+        // Chosen once: filling it in must not move the focus.
+        val firstField = remember(session) {
+            val fields = session.arguments.filter { it.options.isEmpty() }
+            if (session.readsSelection) null else fields.firstOrNull { it.required && session.values[it.name].isNullOrEmpty() }
+                ?: fields.firstOrNull { it.required || session.link }
+        }
         fun Modifier.initial(first: Boolean) = if (first) focusRequester(focus).onGloballyPositioned { fieldReady = true } else this
         if (session.readsSelection) {
             OutlinedTextField(session.selection, { session.selection = it }, label = { Text("Selected text", fontSize = 12.sp) },
