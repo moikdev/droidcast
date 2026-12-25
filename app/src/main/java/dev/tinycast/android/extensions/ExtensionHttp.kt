@@ -1,9 +1,10 @@
 package dev.tinycast.android.extensions
 
+import dev.tinycast.android.KeptText
+import dev.tinycast.android.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.Closeable
-import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
 import java.util.concurrent.ArrayBlockingQueue
@@ -140,7 +141,7 @@ internal class ExtensionHttpClient(
                                         checkActive()
                                         val count = input.read(buffer)
                                         if (count < 0) break
-                                        require(count <= limit - out.size()) { "Response exceeds the download limit" }
+                                        requireSaid(count <= limit - out.size()) { KeptText(R.string.extensions_response_exceeds_the_download_limit) }
                                         out.write(buffer, 0, count)
                                     }
                                     out.toByteArray()
@@ -160,7 +161,7 @@ internal class ExtensionHttpClient(
                             return@FutureTask
                         }
                     }
-                    error("Too many redirects")
+                    throw HostFailure(KeptText(R.string.extensions_too_many_redirects))
                 } catch (failure: Throwable) {
                     if (terminal.compareAndSet(false, true)) continuation.resumeWith(Result.failure(failure))
                 } finally {
@@ -174,11 +175,11 @@ internal class ExtensionHttpClient(
                 scheduled.set(timer.schedule({
                     if (terminal.compareAndSet(false, true)) {
                         stop(); cancellations.remove(cancel)
-                        continuation.resumeWith(Result.failure(IOException("Extension request timed out. Try again.")))
+                        continuation.resumeWith(Result.failure(ConnectionFailure(KeptText(R.string.extensions_extension_request_timed_out_try_again))))
                     }
                 }, deadlineMillis, TimeUnit.MILLISECONDS))
                 if (!terminal.get()) {
-                    try { workers.execute(task) } catch (_: RejectedExecutionException) { throw IOException("Too many requests at once. Try again.") }
+                    try { workers.execute(task) } catch (_: RejectedExecutionException) { throw ConnectionFailure(KeptText(R.string.extensions_too_many_requests_at_once_try_again)) }
                 } else stop()
             } catch (failure: Throwable) {
                 if (terminal.compareAndSet(false, true)) { stop(); continuation.resumeWith(Result.failure(failure)) }
@@ -205,7 +206,7 @@ object ExtensionHttp {
 
     suspend fun download(url: String, limit: Int = 32 * 1024 * 1024): ByteArray {
         val response = request(url, limit = limit)
-        check(response.status in 200..299) { "Store request failed (HTTP ${response.status}). Try again." }
+        checkSaid(response.status in 200..299) { KeptText(R.string.extensions_store_request_failed_http_try_again, response.status) }
         return response.bytes
     }
 }

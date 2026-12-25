@@ -62,3 +62,9 @@ internal class KeptText private constructor(private val lines: List<Line>) {
         })
     }
 }
+
+/** A failure with words that Droidcast wrote for people. */
+internal interface Said { val said: KeptText }
+
+/** Why something failed, for people. A failure that Droidcast wrote for them follows the language. */
+internal fun Throwable.said(): KeptText? = (this as? Said)?.said ?: message?.let(KeptText::raw)

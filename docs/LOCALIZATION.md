@@ -2,7 +2,7 @@
 
 Droidcast ships the languages Tinycast ships: English, German, Spanish, French, Japanese, Korean, Portuguese, Russian and Simplified Chinese. It follows the system, or the choice in **Settings > General > Language**. If the system uses none of these, Droidcast shows English.
 
-The launcher, the built-in commands, the main Settings pages, AI, MCP servers, dictation, the dictionary, app action search, notes, clips, folder search, file previews, snippets, quicklinks, custom commands, updates, the calculator, emoji, widgets, weather, the calendar, the camera and system actions are translated. [Still in English](#still-in-english) lists the rest.
+Droidcast's own screens and messages are translated, including what it shows around an extension. [Still in English](#still-in-english) lists what stays in English, such as the text of an extension itself and what the calculator reads and answers.
 
 ## How it works
 
@@ -29,7 +29,7 @@ On Android 13 and later the system stores the choice, so Droidcast's setting and
 
 ## Convert a file
 
-1. Pick a slice from [the table](#still-in-english). Every slice has its own `strings_<slice>.xml`, so people who work on different slices do not touch the same files.
+1. Pick a slice for the new text. Every slice has its own `strings_<slice>.xml`, so people who work on different slices do not touch the same files.
 2. In the Kotlin files, put `tr(…)` around each text that people read:
 
    | English now | Mark it like this |
@@ -90,6 +90,8 @@ It also finds English text that code passes straight to the screen or to a scree
 
 - Call `tr` where the text is drawn or sent. Never keep the result in a `val` of a file, an object, an enum constant or `remember` without `Languages.shown` as a key. It would stay in the old language.
 - For a text that is made now and read later, such as a failure, a status in a singleton or a note in a database, use [`KeptText`](../app/src/main/java/dev/tinycast/android/KeptText.kt). It holds the text's ID and values, so `text` follows the language and `english` gives a model or an extension's code the English words. `encode` stores it by name: if you rename such a text, notes that people have saved show the stored English words.
+- An error that an extension's code receives and a person can also read is a `HostFailure`, `HostRefusal`, `MissingFile` or `ConnectionFailure` with a `KeptText`, in [`ExtensionHostFailure.kt`](../app/src/main/java/dev/tinycast/android/extensions/ExtensionHostFailure.kt). Its `message`, which goes to JavaScript, is always English. The screen shows `said`, also when the error comes back from JavaScript and stops the command. An error that only the author of an extension can do something about stays an ordinary English exception. Other failures with words for people, such as `ImportFailure`, implement `Said` too, and `failure.said()` gives the text to show.
+- An action that an extension gives no title, such as `Action.CopyToClipboard`, gets one from Droidcast in the shown language (`actionTitle` in [`ExtensionActions.kt`](../app/src/main/java/dev/tinycast/android/extensions/ExtensionActions.kt)). A title that the extension wrote stays as it is, even if it is the same English words.
 - One sentence is one text. Never join parts, and never put a translated noun into another text ("Search for $noun"): other languages change the sentence around it. Write the whole sentences instead, as `MenuList` does.
 - Never compare against a shown text. Compare an ID.
 - A number of things is a plural, also when English looks the same.
@@ -122,15 +124,12 @@ Right-to-left languages are not included, because Tinycast has none. The layouts
 
 ## Still in English
 
-The number is what `localize.py left` counts. It is a guess: it includes identifiers and errors that nobody sees, and it misses single lower-case words.
+`localize.py left` counts the text that is still in the code. It is a guess: it includes identifiers and errors that nobody sees, and it misses single lower-case words. No screen of Droidcast is left to translate; this is what it still finds.
 
-| Slice | About | Files |
-| --- | ---: | --- |
-| `backup` | 319 | Backup, import from other apps, settings file. Keys and stored titles stay English. Files: `ForeignImport`, `Backup`, `SettingsFileUi`, `BackupUi`, `SettingsFile`, `SettingsFileSchema`, `SettingsFileFormat`, `ForeignImportUi`, `AppleArchive`, `RaycastContainer`, `SettingsFilePlan`, `Lzfse` |
-| `extensions` | 665 | Everything around an extension: store, permissions, loading, forms, sign-in. The count is large because errors that extension code reads and evidence for tests are in it; both stay English. Files: the `extensions` package: `ExtensionUi`, `ExtensionRuntime`, `ExtensionWorkflowEvidence`, `ExtensionCommandLaunch`, `ExtensionWebSocket`, `ExtensionWorkflowUi`, `ExtensionFormFileUi`, `ExtensionCatalog`, `ExtensionFormFileImport`, `ExtensionAi`, `ExtensionSignIn`, `ExtensionDetailUi`, `ExtensionFormDateUi`, `ExtensionHostApis`, `ExtensionPasteCopy`, `ExtensionSvgPolicy`, `ExtensionFormDocuments`, `ExtensionGridUi`, `ExtensionHttp`, `ExtensionFiles`, `ExtensionPrompts`, `ExtensionEngineUi`, `ExtensionFormTagUi`, `ExtensionActions` and smaller ones |
+Text from an extension and its Store listing stays in its own language.
 
 What `left` still counts in the AI and MCP files is prompts, words for a model, protocol errors, the names of providers and identifiers.
 
-These files keep English words on purpose: `CalcWords`, `CalcParser` and `CalcTokens` hold what the calculator reads, and `CalcUnits`, `CalcFacts`, `CalcDates`, `CalcFormat` and `CalcZones` hold its answers and the English names of its labels. Coins and the sources of the exchange rates are product names. Android supplies the names of currencies. In the emoji, widget, weather, calendar and camera files, `left` still counts identifiers such as `"Recent"` or `"MMMd"`, names of meeting services and errors that nobody sees. What `left` still counts in `PaletteUi`, `PaletteStore`, `PaletteMenus`, `PaletteDialogs`, `SettingsUi`, `Shortcuts` and `MainActivity` is identifiers, key names and product names. In the files for notes, clips, folder search, snippets, quicklinks, custom commands and updates it is also stored titles (`Untitled`, which `NoteTitles.shown` translates where it is drawn), placeholders and errors that nobody sees.
+What `left` still counts in the `extensions` package is errors for the author of an extension, evidence of recorded tests, names of APIs, components and events, and log text. In the files for backup, import and the settings file it is keys, format names, stored titles and stored reasons: a backup and a settings file are the same in every language.
 
-Until a slice is done, its screens are English in every language, and a message from it can appear in the translated launcher.
+These files keep English words on purpose: `CalcWords`, `CalcParser` and `CalcTokens` hold what the calculator reads, and `CalcUnits`, `CalcFacts`, `CalcDates`, `CalcFormat` and `CalcZones` hold its answers and the English names of its labels. Coins and the sources of the exchange rates are product names. Android supplies the names of currencies. In the emoji, widget, weather, calendar and camera files, `left` still counts identifiers such as `"Recent"` or `"MMMd"`, names of meeting services and errors that nobody sees. What `left` still counts in `PaletteUi`, `PaletteStore`, `PaletteMenus`, `PaletteDialogs`, `SettingsUi`, `Shortcuts` and `MainActivity` is identifiers, key names and product names. In the files for notes, clips, folder search, snippets, quicklinks, custom commands and updates it is also stored titles (`Untitled`, which `NoteTitles.shown` translates where it is drawn), placeholders and errors that nobody sees.

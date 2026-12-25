@@ -22,8 +22,11 @@ import androidx.compose.ui.unit.sp
 import dev.tinycast.android.BoxWithConstraints
 import dev.tinycast.android.InterfaceSize
 import dev.tinycast.android.Glyph
+import dev.tinycast.android.KeptText
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.paletteHeaderSurface
+import dev.tinycast.android.tr
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -42,7 +45,7 @@ internal fun extensionListRows(root: JSONObject?, query: String): List<JSONObjec
 @Composable
 internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state: ExtensionListState, ownerKey: Any, images: ExtensionDetailImages,
     liveRoot: () -> JSONObject?, liveRows: () -> List<JSONObject>, select: (JSONObject) -> Boolean,
-    dispatch: (String, JSONArray) -> Unit, choose: (String, JSONArray) -> Unit, status: (String) -> Unit,
+    dispatch: (String, JSONArray) -> Unit, choose: (String, JSONArray) -> Unit, status: (KeptText) -> Unit,
     empty: @Composable (Modifier) -> Unit, searchHeader: @Composable () -> Unit, modifier: Modifier = Modifier) {
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -84,7 +87,7 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
         }
         val detail: @Composable (Modifier) -> Unit = { detailModifier ->
             if (source == null) Box(detailModifier.padding(20.dp), contentAlignment = Alignment.Center) {
-                Text("No detail content", color = PaletteTheme.secondary, fontSize = 14.sp, lineHeight = 22.sp,
+                Text(tr(R.string.extensions_no_detail_content), color = PaletteTheme.secondary, fontSize = 14.sp, lineHeight = 22.sp,
                     modifier = Modifier.testTag("extension-detail-empty"))
             } else key(selected?.optString("id")) {
                 NativeExtensionDetail(source, currentDetail, ownerKey, images, choose, status,
@@ -96,7 +99,7 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
                 Row(Modifier.fillMaxWidth().paletteHeaderSurface().padding(end = 12.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { state.detailRowId = null; state.detailOnly = false },
-                        modifier = Modifier.size(48.dp).testTag("extension-detail-back").semantics { contentDescription = "Back to results" }) {
+                        modifier = Modifier.size(48.dp).testTag("extension-detail-back").semantics { contentDescription = tr(R.string.extensions_back_to_results) }) {
                         Glyph("back", PaletteTheme.ink, 24)
                     }
                     Text(extensionLabelText(selected?.props()?.opt("title")), fontSize = 18.sp, lineHeight = 26.sp,
@@ -128,7 +131,7 @@ internal fun NativeExtensionList(root: JSONObject, rows: List<JSONObject>, state
                     }
                     if (root.props().optJSONObject("pagination")?.optBoolean("hasMore") == true) item(key = "extension-list-more") {
                         TextButton(onClick = loadMore, enabled = !root.props().optBoolean("isLoading"), modifier = Modifier.heightIn(min = 48.dp).testTag("extension-list-more")) {
-                            Text("Load more", fontSize = 13.sp)
+                            Text(tr(R.string.load_more), fontSize = 13.sp)
                         }
                     }
                 }

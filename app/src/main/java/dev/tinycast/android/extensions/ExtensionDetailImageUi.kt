@@ -31,6 +31,8 @@ import dev.tinycast.android.Appearance
 import dev.tinycast.android.BoxWithConstraints
 import dev.tinycast.android.BuildConfig
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
+import dev.tinycast.android.tr
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
 import org.json.JSONObject
@@ -175,7 +177,7 @@ internal fun NativeDetailImage(source: String, alternative: String, images: Exte
             }
         }
     }
-    val label = alternative.ifBlank { "Image" }
+    val label = alternative.ifBlank { tr(R.string.image) }
     val color = tint ?: request?.tint?.let(::metadataTint)
     val content: @Composable (Modifier) -> Unit = { imageModifier ->
     BoxWithConstraints(imageModifier.onGloballyPositioned { bounds ->
@@ -187,7 +189,7 @@ internal fun NativeDetailImage(source: String, alternative: String, images: Exte
         trace.event("draw-recorded", value = result, ready = result.bitmap != null)
     } else Modifier).testTag("extension-detail-image").semantics {
         contentDescription = label
-        stateDescription = when { result.failed -> "Image unavailable"; result.bitmap != null -> "Image ready"; else -> "Image loading" }
+        stateDescription = when { result.failed -> tr(R.string.extensions_image_unavailable); result.bitmap != null -> tr(R.string.extensions_image_ready); else -> tr(R.string.extensions_image_loading) }
         if (trace != null) {
             this[imageLoadTraceKey] = trace
             if (trace.historyEnabled) this[imageLoadSnapshotKey] = trace::snapshot
@@ -203,7 +205,7 @@ internal fun NativeDetailImage(source: String, alternative: String, images: Exte
         else if (result.failed) Column(Modifier.fillMaxWidth().heightIn(min = 60.dp).background(PaletteTheme.ink.copy(alpha = .05f), RoundedCornerShape(8.dp)).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(label, color = PaletteTheme.ink, fontSize = 14.sp, lineHeight = 22.sp)
-            Text("Image unavailable", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+            Text(tr(R.string.extensions_image_unavailable), color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
         } else Box(Modifier.width(width).height(height).background(PaletteTheme.ink.copy(alpha = .05f), RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center) {
             // Releasing an offscreen bitmap must not collapse its scroll space.

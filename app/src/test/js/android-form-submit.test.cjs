@@ -8,9 +8,10 @@ const test = (name, body) => tests.push([name, body]);
 function fixture() {
   const f = {rootId: 'form', actionId: 'action', session: 'session', title: 'Submit owned values', error: '', values: {name: 'Owned 日本 🌱'}, calls: [], effects: [], hooks: [], defer: false};
   function Action(props) { return {__element: true, props}; }
-  Action.CopyToClipboard = function Copy() {};
+  Action.Push = function Push() {};
+  Action.CopyToClipboard = props => Action({title: props.title ?? 'Copy to Clipboard'});
   Action.SubmitForm = props => Action({title: props.title ?? 'Submit Form', onAction: () => props.onSubmit?.({...f.values})});
-  const api = {Action, SubmitFormAction: Action.SubmitForm, Clipboard: {}, Toast: class { _serialize() {} }}; api.default = api;
+  const api = {Action, SubmitFormAction: Action.SubmitForm, CopyToClipboardAction: Action.CopyToClipboard, Clipboard: {}, Toast: class { _serialize() {} }}; api.default = api;
   const react = {
     useReducer(reducer, initial) {
       const index = f.hookIndex++;
@@ -54,8 +55,17 @@ function fixture() {
 test('typed aliases and default API share identity; ordinary statics stay intact', async () => {
   const f = fixture(); assert.equal(f.api.default, f.api);
   assert.equal(f.api.Action.SubmitForm, f.api.SubmitFormAction);
-  assert.equal(f.api.Action.CopyToClipboard, f.originalApi.Action.CopyToClipboard);
+  assert.equal(f.api.Action.Push, f.originalApi.Action.Push);
+  assert.equal(f.api.Action.CopyToClipboard, f.api.CopyToClipboardAction);
   assert.equal(f.element.props.__tinycastFormSubmit, true); assert.equal(f.calls.length, 0);
+});
+test('an action is named for Android only while the extension gives it no title', () => {
+  const f = fixture(), kind = props => f.api.Action.CopyToClipboard(props).props;
+  assert.deepEqual({...kind({})}, {title: 'Copy to Clipboard', __androidDefaultTitle: 'CopyToClipboard'});
+  assert.deepEqual({...kind({title: 'Copy to Clipboard'})}, {title: 'Copy to Clipboard'});
+  assert.equal('__androidDefaultTitle' in f.element.props, false);
+  f.title = undefined; f.render();
+  assert.equal(f.element.props.title, 'Submit Form'); assert.equal(f.element.props.__androidDefaultTitle, 'SubmitForm');
 });
 test('Android learns of a submission before the extension runs it, and only from an accepted Form', async () => {
   const f = fixture(), order = []; f.context.AndroidHost.formSubmitted = () => order.push('android'); f.callback = () => { order.push('extension'); };

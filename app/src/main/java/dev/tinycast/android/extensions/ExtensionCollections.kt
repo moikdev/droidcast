@@ -18,9 +18,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.tinycast.android.Languages
 import dev.tinycast.android.PaletteChoice
 import dev.tinycast.android.PaletteChoiceMenu
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
+import dev.tinycast.android.tr
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.json.JSONArray
@@ -109,10 +112,11 @@ internal fun ExtensionSearchDropdown(root: JSONObject, state: ExtensionDropdownS
             if (controlled == null) dispatch(dropdown.handle("onChange"), JSONArray().put(value))
         }
     }
-    val title = options.firstOrNull { it.props().optString("value") == state.value }?.props()?.optString("title") ?: "Filter"
-    val label = (props.opt("tooltip") as? String).orEmpty().ifBlank { "Filter" }
+    val title = options.firstOrNull { it.props().optString("value") == state.value }?.props()?.optString("title") ?: tr(R.string.extensions_filter)
+    val given = (props.opt("tooltip") as? String)?.takeIf(String::isNotBlank)
+    val label = given ?: tr(R.string.extensions_filter)
     Box {
-        TextButton(onClick = { state.open = true }, modifier = Modifier.heightIn(min = 48.dp).extensionTooltip(label.takeIf { it != "Filter" }).testTag(tag).semantics { contentDescription = "$label: $title" }) {
+        TextButton(onClick = { state.open = true }, modifier = Modifier.heightIn(min = 48.dp).extensionTooltip(given).testTag(tag).semantics { contentDescription = "$label: $title" }) {
             Text(title, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = maxWidth))
             Text(" ▾", fontSize = 11.sp)
         }
@@ -148,7 +152,7 @@ internal fun rowAccessories(row: JSONObject, now: Instant = Instant.now(), zone:
         val date = (value as? JSONObject)?.optString("\$date")?.let { runCatching { Instant.parse(it).atZone(zone) }.getOrNull() }
         val text = when { date != null -> relativeDate(date.toInstant(), now); value is String -> value; value is Number -> value.toString(); else -> "" }
         val icon = accessory.opt("icon")?.takeIf { it != JSONObject.NULL }
-        val tooltip = extensionTooltip(accessory) ?: date?.let(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)::format)
+        val tooltip = extensionTooltip(accessory) ?: date?.let(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withLocale(Languages.locale)::format)
         if (text.isBlank() && icon == null) null
         else RowAccessory(text, (wrapped as? JSONObject)?.opt("color"), icon, kind == "tag" && text.isNotBlank(),
             // The description replaces the text for TalkBack, so it has to repeat the value.
@@ -162,16 +166,16 @@ internal fun rowAccessories(row: JSONObject, now: Instant = Instant.now(), zone:
 internal fun relativeDate(date: Instant, now: Instant): String {
     val seconds = Duration.between(date, now).seconds
     val distance = kotlin.math.abs(seconds); val days = distance / 86_400
-    val text = when {
-        distance < 60 -> return "now"
-        distance < 3600 -> "${distance / 60}m"
-        days < 1 -> "${distance / 3600}h"
-        days < 7 -> "${days}d"
-        days < 30 -> "${days / 7}w"
-        days < 365 -> "${days / 30}mo"
-        else -> "${days / 365}y"
+    val ahead = seconds < 0
+    return when {
+        distance < 60 -> tr(R.string.extensions_date_now)
+        distance < 3600 -> { val n = distance / 60; if (ahead) tr(R.string.extensions_date_in_minutes, n) else tr(R.string.extensions_date_minutes, n) }
+        days < 1 -> { val n = distance / 3600; if (ahead) tr(R.string.extensions_date_in_hours, n) else tr(R.string.extensions_date_hours, n) }
+        days < 7 -> { val n = days; if (ahead) tr(R.string.extensions_date_in_days, n) else tr(R.string.extensions_date_days, n) }
+        days < 30 -> { val n = days / 7; if (ahead) tr(R.string.extensions_date_in_weeks, n) else tr(R.string.extensions_date_weeks, n) }
+        days < 365 -> { val n = days / 30; if (ahead) tr(R.string.extensions_date_in_months, n) else tr(R.string.extensions_date_months, n) }
+        else -> { val n = days / 365; if (ahead) tr(R.string.extensions_date_in_years, n) else tr(R.string.extensions_date_years, n) }
     }
-    return if (seconds < 0) "in $text" else text
 }
 
 @OptIn(ExperimentalLayoutApi::class)

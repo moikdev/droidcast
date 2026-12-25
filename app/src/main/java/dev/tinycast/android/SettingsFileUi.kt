@@ -1,6 +1,7 @@
 package dev.tinycast.android
 
-import android.text.format.DateUtils
+import android.content.Context
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,6 +22,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 internal fun ColumnScope.SettingsFilePage(store: PaletteStore) {
@@ -28,8 +33,8 @@ internal fun ColumnScope.SettingsFilePage(store: PaletteStore) {
     val file = remember { SettingsFile.get(context) }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file.picked(store, it) }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { file.picked(store, it) }
-    fun choose() = runCatching { open.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }.onFailure { store.message = "Android's file chooser is unavailable on this device." }
-    fun createNew() = runCatching { create.launch("droidcast-settings.json") }.onFailure { store.message = "Android's file chooser is unavailable on this device." }
+    fun choose() = runCatching { open.launch(arrayOf("application/json", "text/*", "application/octet-stream")) }.onFailure { store.message = tr(R.string.backup_androids_file_chooser_is_unavailable_on_this) }
+    fun createNew() = runCatching { create.launch("droidcast-settings.json") }.onFailure { store.message = tr(R.string.backup_androids_file_chooser_is_unavailable_on_this) }
     LifecycleResumeEffect(file) { file.pageVisible = true; onPauseOrDispose { file.pageVisible = false } }
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(file.busy) { slow = false; if (file.busy) { delay(500); slow = true } }
@@ -37,83 +42,83 @@ internal fun ColumnScope.SettingsFilePage(store: PaletteStore) {
     val status = file.status
 
     if (slow || !file.loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
-    if (slow) Note("Waiting for the app that stores the file…", Modifier.padding(bottom = 12.dp))
+    if (slow) Note(tr(R.string.backup_waiting_for_the_app_that_stores_the_file), Modifier.padding(bottom = 12.dp))
     if (!file.loaded) return
-    file.pickError?.let { SettingsCard { Problem(it, "settings-file-pick-error") } }
+    file.pickError?.let { SettingsCard { Problem(it.text, "settings-file-pick-error") } }
     val question = file.question
     if (question != null) QuestionCard(question, ready, file)
     else if (status == SettingsFileStatus.Off) SettingsCard {
-        Text("Off", fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("settings-file-off"))
-        Note("Droidcast writes your settings to one file and reads your edits back. The file holds the palette shortcut, shortcuts and aliases for commands, apps and Android settings, pins, and emoji favorites and grid size.")
-        Note("Notes, clips, snippets, quicklinks, extensions, permissions and passwords never go in the file.")
+        Text(tr(R.string.off), fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("settings-file-off"))
+        Note(tr(R.string.backup_droidcast_writes_your_settings_to_one_file))
+        Note(tr(R.string.backup_notes_clips_snippets_quicklinks_extensions))
         Actions {
-            Button(onClick = { createNew() }, enabled = ready, modifier = Modifier.action("settings-file-create")) { Text("Create a file…") }
-            OutlinedButton(onClick = { choose() }, enabled = ready, modifier = Modifier.action("settings-file-open")) { Text("Use an existing file…") }
+            Button(onClick = { createNew() }, enabled = ready, modifier = Modifier.action("settings-file-create")) { Text(tr(R.string.backup_create_a_file)) }
+            OutlinedButton(onClick = { choose() }, enabled = ready, modifier = Modifier.action("settings-file-open")) { Text(tr(R.string.backup_use_an_existing_file)) }
         }
     } else {
         SettingsCard {
-            Text(file.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("settings-file-name"))
+            Text(file.title, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("settings-file-name"))
             when (status) {
-                is SettingsFileStatus.UpToDate -> Note("Up to date. Checked at ${android.text.format.DateFormat.getTimeFormat(context).format(status.at)}.", Modifier.live("settings-file-status"))
-                is SettingsFileStatus.Conflict -> Problem("The same settings changed in Droidcast and in the file. Nothing is copied until you choose.", "settings-file-status")
-                is SettingsFileStatus.Unusable -> Problem("${status.message} Your current settings were kept. Changes you make in Droidcast wait until the file can be used.", "settings-file-status")
-                is SettingsFileStatus.Unavailable -> Problem("${status.message} Your current settings were kept.", "settings-file-status")
+                is SettingsFileStatus.UpToDate -> Note(tr(R.string.backup_up_to_date_checked_at, moment(context, status.at)), Modifier.live("settings-file-status"))
+                is SettingsFileStatus.Conflict -> Problem(tr(R.string.backup_the_same_settings_changed_in_droidcast_and), "settings-file-status")
+                is SettingsFileStatus.Unusable -> Problem(tr(R.string.backup_your_current_settings_were_kept_changes_you, status.message), "settings-file-status")
+                is SettingsFileStatus.Unavailable -> Problem(tr(R.string.backup_your_current_settings_were_kept, status.message), "settings-file-status")
                 SettingsFileStatus.Off -> Unit
             }
             if (status is SettingsFileStatus.UpToDate)
-                Note("Changes in Droidcast are saved to the file. Your edits to the file are read when you return to Droidcast, or sooner if the app that stores the file reports them.")
+                Note(tr(R.string.backup_changes_in_droidcast_are_saved_to_the_file))
             var replacing by remember(status) { mutableStateOf(false) }
             if (replacing) {
-                Note("This deletes what is in ${file.name} now and writes your current settings to it.")
+                Note(tr(R.string.backup_this_deletes_what_is_in_now_and_writes_your, file.title))
                 Actions {
-                    Button(onClick = { file.replaceUnusable() }, enabled = ready, modifier = Modifier.action("settings-file-replace-confirm")) { Text("Replace the file") }
-                    TextButton(onClick = { replacing = false }, modifier = Modifier.action()) { Text("Cancel") }
+                    Button(onClick = { file.replaceUnusable() }, enabled = ready, modifier = Modifier.action("settings-file-replace-confirm")) { Text(tr(R.string.backup_replace_the_file)) }
+                    TextButton(onClick = { replacing = false }, modifier = Modifier.action()) { Text(tr(R.string.cancel)) }
                 }
             } else Actions {
                 if (status is SettingsFileStatus.Unavailable) {
-                    Button(onClick = { choose() }, enabled = ready, modifier = Modifier.action("settings-file-open")) { Text("Choose the file again…") }
-                    OutlinedButton(onClick = { createNew() }, enabled = ready, modifier = Modifier.action("settings-file-create")) { Text("Create a new file…") }
+                    Button(onClick = { choose() }, enabled = ready, modifier = Modifier.action("settings-file-open")) { Text(tr(R.string.backup_choose_the_file_again)) }
+                    OutlinedButton(onClick = { createNew() }, enabled = ready, modifier = Modifier.action("settings-file-create")) { Text(tr(R.string.backup_create_a_new_file)) }
                 }
-                OutlinedButton(onClick = { file.checkNow() }, enabled = ready, modifier = Modifier.action("settings-file-check")) { Text("Check now") }
+                OutlinedButton(onClick = { file.checkNow() }, enabled = ready, modifier = Modifier.action("settings-file-check")) { Text(tr(R.string.backup_check_now)) }
                 if (status is SettingsFileStatus.Unusable)
-                    OutlinedButton(onClick = { replacing = true }, enabled = ready, modifier = Modifier.action("settings-file-replace")) { Text("Replace the file…") }
-                TextButton(onClick = { file.turnOff() }, enabled = ready, modifier = Modifier.action("settings-file-turn-off")) { Text("Turn off") }
+                    OutlinedButton(onClick = { replacing = true }, enabled = ready, modifier = Modifier.action("settings-file-replace")) { Text(tr(R.string.backup_replace_the_file_2)) }
+                TextButton(onClick = { file.turnOff() }, enabled = ready, modifier = Modifier.action("settings-file-turn-off")) { Text(tr(R.string.backup_turn_off)) }
             }
-            Note("Turning this off leaves the file where it is and keeps your settings.")
+            Note(tr(R.string.backup_turning_this_off_leaves_the_file_where_it_is))
         }
         if (status is SettingsFileStatus.Conflict) SettingsCard {
-            Title("Changed in both places")
-            Changes(status.changes, "Droidcast", "File")
+            Title(tr(R.string.backup_changed_in_both_places))
+            Changes(status.changes)
             Actions {
-                Button(onClick = { file.resolve(SettingsSide.FILE) }, enabled = ready, modifier = Modifier.action("settings-file-keep-file")) { Text("Use the file's values") }
-                OutlinedButton(onClick = { file.resolve(SettingsSide.APP) }, enabled = ready, modifier = Modifier.action("settings-file-keep-app")) { Text("Use Droidcast's values") }
+                Button(onClick = { file.resolve(SettingsSide.FILE) }, enabled = ready, modifier = Modifier.action("settings-file-keep-file")) { Text(tr(R.string.backup_use_the_files_values)) }
+                OutlinedButton(onClick = { file.resolve(SettingsSide.APP) }, enabled = ready, modifier = Modifier.action("settings-file-keep-app")) { Text(tr(R.string.backup_use_droidcasts_values)) }
             }
         }
         if (file.issues.isNotEmpty() && (status is SettingsFileStatus.UpToDate || status is SettingsFileStatus.Conflict)) SettingsCard { Issues(file.issues) }
     }
 
-    SettingsSectionLabel("Earlier settings")
+    SettingsSectionLabel(tr(R.string.backup_earlier_settings))
     var restoring by remember { mutableStateOf<EarlierSettings?>(null) }
     BackHandler(restoring != null) { restoring = null }
-    if (file.history.isEmpty()) Note("Nothing here yet. While the settings file is on, Droidcast keeps up to 20 earlier versions on this device.")
+    if (file.history.isEmpty()) Note(tr(R.string.backup_nothing_here_yet_while_the_settings_file_is))
     else SettingsCard {
         file.history.forEachIndexed { index, entry ->
             if (index > 0) HorizontalDivider(color = PaletteTheme.separator)
-            val time = DateUtils.formatDateTime(context, entry.at, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
+            val time = moment(context, entry.at, withDate = true)
             Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text(entry.reason, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(entry.title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 Note(time)
                 if (restoring !== entry) OutlinedButton(onClick = { restoring = entry }, enabled = ready,
-                    modifier = Modifier.padding(top = 8.dp).action("settings-file-restore-$index").semantics { contentDescription = "Restore settings from $time" }) { Text("Restore…") }
+                    modifier = Modifier.padding(top = 8.dp).action("settings-file-restore-$index").semantics { contentDescription = tr(R.string.backup_restore_settings_from, time) }) { Text(tr(R.string.backup_restore)) }
                 else {
                     val changes by produceState<List<SettingChange>?>(null, entry, store.pins, store.aliases, store.shortcutConfiguration, store.emoji.favorites, store.emoji.defaultGridColumns) {
                         value = file.changesTo(entry)
                     }
                     changes?.let { found ->
-                        if (found.isEmpty()) Note("These are the same as your current settings.") else Changes(found, "Now", "After restoring")
+                        if (found.isEmpty()) Note(tr(R.string.backup_these_are_the_same_as_your_current_settings)) else Changes(found) { now, restored -> listOf(tr(R.string.backup_now, now), tr(R.string.backup_after_restoring, restored)) }
                         Actions {
-                            if (found.isNotEmpty()) Button(onClick = { file.restore(entry); restoring = null }, enabled = ready, modifier = Modifier.action("settings-file-restore-confirm")) { Text("Restore these settings") }
-                            TextButton(onClick = { restoring = null }, modifier = Modifier.action()) { Text("Cancel") }
+                            if (found.isNotEmpty()) Button(onClick = { file.restore(entry); restoring = null }, enabled = ready, modifier = Modifier.action("settings-file-restore-confirm")) { Text(tr(R.string.backup_restore_these_settings)) }
+                            TextButton(onClick = { restoring = null }, modifier = Modifier.action()) { Text(tr(R.string.cancel)) }
                         }
                     }
                 }
@@ -124,47 +129,55 @@ internal fun ColumnScope.SettingsFilePage(store: PaletteStore) {
 
 @Composable
 private fun QuestionCard(question: SettingsFileQuestion, ready: Boolean, file: SettingsFile) = SettingsCard {
-    Title(if (question.error == null) "${question.name} already has settings" else "${question.name} can't be used as it is", Modifier.testTag("settings-file-question"))
+    val name = question.name.ifEmpty { tr(R.string.backup_your_settings_file) }
+    Title(if (question.error == null) tr(R.string.backup_already_has_settings, name) else tr(R.string.backup_cant_be_used_as_it_is, name), Modifier.testTag("settings-file-question"))
     if (question.error != null) {
-        Problem(question.error, "settings-file-question-error")
-        Note("You can fix the file and choose it again. Replacing it deletes what is in it now and writes your current settings.")
+        Problem(question.error.text, "settings-file-question-error")
+        Note(tr(R.string.backup_you_can_fix_the_file_and_choose_it_again))
     } else {
-        Note("Choose which settings to keep. Using the file changes Droidcast. Replacing it deletes what is in the file now and writes your current settings.")
-        if (question.changes.isEmpty()) Note("The file matches your current settings.") else Changes(question.changes, "Droidcast", "File")
+        Note(tr(R.string.backup_choose_which_settings_to_keep_using_the_file))
+        if (question.changes.isEmpty()) Note(tr(R.string.backup_the_file_matches_your_current_settings)) else Changes(question.changes)
         if (question.issues.isNotEmpty()) { Spacer(Modifier.height(12.dp)); Issues(question.issues) }
     }
     Actions {
-        if (question.error == null) Button(onClick = { file.useFile() }, enabled = ready, modifier = Modifier.action("settings-file-use")) { Text("Use the file's settings") }
-        OutlinedButton(onClick = { file.replaceCandidate() }, enabled = ready, modifier = Modifier.action("settings-file-replace-first")) { Text("Replace the file") }
-        TextButton(onClick = { file.cancelQuestion() }, enabled = ready, modifier = Modifier.action("settings-file-cancel")) { Text("Cancel") }
+        if (question.error == null) Button(onClick = { file.useFile() }, enabled = ready, modifier = Modifier.action("settings-file-use")) { Text(tr(R.string.backup_use_the_files_settings)) }
+        OutlinedButton(onClick = { file.replaceCandidate() }, enabled = ready, modifier = Modifier.action("settings-file-replace-first")) { Text(tr(R.string.backup_replace_the_file)) }
+        TextButton(onClick = { file.cancelQuestion() }, enabled = ready, modifier = Modifier.action("settings-file-cancel")) { Text(tr(R.string.cancel)) }
     }
 }
 
 private const val SHOWN = 12
 
+/** The time in the shown language. A date says its year when it is another one. */
+private fun moment(context: Context, millis: Long, withDate: Boolean = false): String {
+    val at = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault())
+    val date = if (!withDate) "" else if (at.year == LocalDate.now().year) "MMMd" else "yMMMd"
+    val pattern = DateFormat.getBestDateTimePattern(Languages.locale, date + if (DateFormat.is24HourFormat(context)) "Hm" else "hm")
+    return DateTimeFormatter.ofPattern(pattern, Languages.locale).format(at)
+}
+
 @Composable
-private fun Changes(changes: List<SettingChange>, before: String, after: String) {
+private fun Changes(changes: List<SettingChange>, sides: (String, String) -> List<String> = { app, file -> listOf(tr(R.string.backup_droidcast, app), tr(R.string.backup_file, file)) }) {
     changes.take(SHOWN).forEach { change ->
         Column(Modifier.fillMaxWidth().padding(top = 12.dp).semantics(mergeDescendants = true) {}) {
             Text(change.key, fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace)
-            Note("$before: ${change.app}")
-            Note("$after: ${change.file}")
+            sides(change.app, change.file).forEach { Note(it) }
         }
     }
-    if (changes.size > SHOWN) Note("And ${changes.size - SHOWN} more.", Modifier.padding(top = 8.dp))
+    if (changes.size > SHOWN) Note(trCount(R.plurals.backup_and_more_2, changes.size - SHOWN), Modifier.padding(top = 8.dp))
 }
 
 @Composable
 private fun Issues(issues: List<FileIssue>) {
-    Title("Check these lines", Modifier.testTag("settings-file-issues"))
-    Note("These have no effect for now. Droidcast left them in the file and kept your current settings.")
+    Title(tr(R.string.backup_check_these_lines), Modifier.testTag("settings-file-issues"))
+    Note(tr(R.string.backup_these_have_no_effect_for_now_droidcast_left))
     issues.take(SHOWN).forEach { issue ->
         Column(Modifier.fillMaxWidth().padding(top = 12.dp).semantics(mergeDescendants = true) {}) {
-            Text((if (issue.line > 0) "Line ${issue.line} · " else "") + issue.key, fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace)
+            Text(if (issue.line > 0) tr(R.string.backup_line_2, issue.line, issue.key) else issue.key, fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace)
             Note(issue.message)
         }
     }
-    if (issues.size > SHOWN) Note("And ${issues.size - SHOWN} more.", Modifier.padding(top = 8.dp))
+    if (issues.size > SHOWN) Note(trCount(R.plurals.backup_and_more_2, issues.size - SHOWN), Modifier.padding(top = 8.dp))
 }
 
 @Composable

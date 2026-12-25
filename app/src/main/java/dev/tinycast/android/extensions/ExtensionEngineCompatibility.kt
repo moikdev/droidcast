@@ -1,5 +1,7 @@
 package dev.tinycast.android.extensions
 
+import dev.tinycast.android.R
+import dev.tinycast.android.tr
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -10,7 +12,7 @@ internal data class ExtensionEngineIdentity(val packageName: String?, val versio
     }
     val display: String get() = listOfNotNull(settingsPackage,
         version?.filterNot(Char::isISOControl)?.trim()?.take(120)?.takeIf(String::isNotBlank))
-        .joinToString(" ").ifBlank { "Provider information unavailable" }
+        .joinToString(" ").ifBlank { tr(R.string.extensions_provider_information_unavailable) }
 }
 
 internal enum class ExtensionEngineFailure { SYNTAX, MISSING_APIS, CHECK_UNAVAILABLE, CHECK_TIMED_OUT }

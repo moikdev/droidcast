@@ -490,8 +490,8 @@ internal class McpManager private constructor(private val app: Application) {
         val host = McpEndpoint(server.url).host
         val request = ExtensionSignInRequest.parse(page.url, McpOAuth.SCHEME, server.localHttp)
         ExtensionSignIn.authorize(prompts, server.name, request, SIGN_IN_MILLIS, returnTo,
-            if (page.tokenHost == request.host) tr(R.string.mcp_asks_you_to_sign_in_there_it_then_gets_the, host)
-            else tr(R.string.mcp_asks_you_to_sign_in_there_it_then_gets_the_2, host, page.tokenHost)) { ExtensionSignIn.openBrowser(app, it) }
+            if (page.tokenHost == request.host) KeptText(R.string.mcp_asks_you_to_sign_in_there_it_then_gets_the, host)
+            else KeptText(R.string.mcp_asks_you_to_sign_in_there_it_then_gets_the_2, host, page.tokenHost)) { ExtensionSignIn.openBrowser(app, it) }
     } catch (cancel: CancellationException) { throw cancel }
     catch (failure: SignInFailure) { throw AiFailure(when (failure.reason) {
         SignInFailure.Reason.CANCELLED -> KeptText(R.string.mcp_sign_in_was_cancelled); SignInFailure.Reason.TIMED_OUT -> KeptText(R.string.mcp_sign_in_timed_out_try_again)

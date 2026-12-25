@@ -22,9 +22,13 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import dev.tinycast.android.KeptText
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.ScaledDialog
 import dev.tinycast.android.ofWindow
+import dev.tinycast.android.tr
+import dev.tinycast.android.trCount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -83,7 +87,7 @@ internal fun NativeFormFilePicker(root: JSONObject, field: JSONObject, owner: Fo
     storage: () -> FormFileStorage?, modifier: Modifier, onOpen: () -> Unit, currentValue: () -> Any?, change: (List<String>) -> Boolean) {
     val p = field.props()
     val id = p.optString("id")
-    val title = (p.opt("title") as? String).orEmpty().ifBlank { "Choose documents" }
+    val title = (p.opt("title") as? String).orEmpty().ifBlank { tr(R.string.extensions_choose_documents) }
     val options = fileOptions(field)
     val registry = LocalActivityResultRegistryOwner.current?.activityResultRegistry
     val picker = remember(owner, registry) { registry?.let(::FormDocumentPicker) }
@@ -94,7 +98,7 @@ internal fun NativeFormFilePicker(root: JSONObject, field: JSONObject, owner: Fo
     var pick by remember(owner) { mutableStateOf<FilePick?>(null) }
     var operation by remember(owner) { mutableStateOf<FormDocumentImportRequest?>(null) }
     var job by remember(owner) { mutableStateOf<Job?>(null) }
-    var problem by remember(owner) { mutableStateOf<String?>(null) }
+    var problem by remember(owner) { mutableStateOf<KeptText?>(null) }
     DisposableEffect(picker, owner) {
         onDispose { opening = null; pick = null; operation?.cancel(); job?.cancel(); picker?.close() }
     }
@@ -122,11 +126,11 @@ internal fun NativeFormFilePicker(root: JSONObject, field: JSONObject, owner: Fo
                 if (result.resultCode != Activity.RESULT_OK) { pick = null; return@result }
                 val data = result.data
                 val clip = data?.clipData
-                if (clip != null && clip.itemCount > 512) { problem = "Choose up to 512 documents at a time."; pick = null; return@result }
+                if (clip != null && clip.itemCount > 512) { problem = KeptText(R.string.extensions_choose_up_to_512_documents_at_a_time); pick = null; return@result }
                 val keys = (if (clip != null) (0 until clip.itemCount).map { clip.getItemAt(it).uri?.toString().orEmpty() }
                     else listOfNotNull(data?.data?.toString())).distinct()
                 if (keys.isEmpty() || keys.any { it.isBlank() } || ((!latest.multiple || directory) && keys.size != 1)) {
-                    problem = "The picker did not return a supported selection."; pick = null; return@result
+                    problem = KeptText(R.string.extensions_the_picker_did_not_return_a_supported); pick = null; return@result
                 }
                 val location = storage()
                 if (location == null) { pick = null; return@result }
@@ -143,11 +147,11 @@ internal fun NativeFormFilePicker(root: JSONObject, field: JSONObject, owner: Fo
                         request.deliver { paths ->
                             if (!matches(expected) || storage() != location) return@deliver false
                             val next = if (latest.multiple) expected.previous + paths else paths
-                            if (next.size > 512) { problem = "Remove some selections before adding more documents."; return@deliver false }
+                            if (next.size > 512) { problem = KeptText(R.string.extensions_remove_some_selections_before_adding_more); return@deliver false }
                             if (change(next)) { selection = next; true } else false
                         }
                     } catch (_: TimeoutCancellationException) {
-                        if (pick === expected) problem = "The document provider took too long. You can try again."
+                        if (pick === expected) problem = KeptText(R.string.extensions_the_document_provider_took_too_long_you_can)
                     } catch (cancelled: CancellationException) { throw cancelled
                     } catch (failure: Exception) {
                         if (dev.tinycast.android.BuildConfig.DEBUG) {
@@ -155,7 +159,7 @@ internal fun NativeFormFilePicker(root: JSONObject, field: JSONObject, owner: Fo
                             android.util.Log.w("Droidcast-FormImport", "Import failed: ${failure.javaClass.simpleName} at ${site?.className}.${site?.methodName}:${site?.lineNumber}")
                         }
                         // Provider exceptions can include private URIs or paths.
-                        if (pick === expected) problem = "Could not import this selection. Check access, document names and the import limits."
+                        if (pick === expected) problem = KeptText(R.string.extensions_could_not_import_this_selection_check_access)
                     } finally {
                         request.cancel()
                         if (operation === request) { operation = null; job = null }
@@ -163,21 +167,21 @@ internal fun NativeFormFilePicker(root: JSONObject, field: JSONObject, owner: Fo
                     }
                 }
             }
-        } catch (_: Exception) { pick = null; problem = "Android's document picker is unavailable." }
+        } catch (_: Exception) { pick = null; problem = KeptText(R.string.extensions_androids_document_picker_is_unavailable) }
     }
     val values = selection.orEmpty()
     val label = when {
-        selection == null -> "Selection unavailable"
-        values.isEmpty() -> "Choose documents"
-        values.size == 1 -> File(values.single()).name.ifBlank { "Selected document" }
-        else -> "${values.size} documents selected"
+        selection == null -> tr(R.string.extensions_selection_unavailable)
+        values.isEmpty() -> tr(R.string.extensions_choose_documents)
+        values.size == 1 -> File(values.single()).name.ifBlank { tr(R.string.extensions_selected_document) }
+        else -> trCount(R.plurals.extensions_documents_selected, values.size)
     }
     OutlinedButton(onClick = {
         if (owner != null && liveFormField(owner, liveRoot()) != null) { onOpen(); problem = null; opening = Any() }
     }, enabled = owner != null && picker != null && (options.files || options.directories || values.isNotEmpty()),
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("extension-files-$id")
             .semantics { contentDescription = title; stateDescription = label }) { Text(label, fontSize = 14.sp, lineHeight = 20.sp) }
-    if (!options.files && !options.directories) Text("This field allows no new documents.", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
+    if (!options.files && !options.directories) Text(tr(R.string.extensions_this_field_allows_no_new_documents), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
     val token = opening
     if (token != null) ScaledDialog(onDismissRequest = { if (opening === token) { stop(); opening = null } },
         properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -187,20 +191,20 @@ internal fun NativeFormFilePicker(root: JSONObject, field: JSONObject, owner: Fo
             .testTag("extension-files-dialog-$id"), shape = MaterialTheme.shapes.extraLarge, color = PaletteTheme.surface) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(title, fontSize = 18.sp, lineHeight = 26.sp, color = PaletteTheme.ink)
-                Text("Import copies for this extension. Originals stay in their current location. Up to 16 MB per file and 64 MB per import.",
+                Text(tr(R.string.extensions_import_copies_for_this_extension_originals),
                     color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
-                if (options.hidden) Text("Android's picker controls which hidden files are visible.", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
+                if (options.hidden) Text(tr(R.string.extensions_androids_picker_controls_which_hidden_files), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
                 if (operation != null) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Text("Importing documents…", fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag("extension-files-progress-$id"))
+                    Text(tr(R.string.extensions_importing_documents), fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag("extension-files-progress-$id"))
                     TextButton(onClick = { if (opening === token) stop() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .testTag("extension-files-cancel-$id")) { Text("Cancel import") }
+                        .testTag("extension-files-cancel-$id")) { Text(tr(R.string.extensions_cancel_import)) }
                 } else {
-                    problem?.let { ExtensionFieldFeedback(it, "", "files-import-$id") }
-                    if (selection == null) Text("This selection cannot be displayed. Clear it to choose again.", color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 20.sp)
+                    problem?.let { ExtensionFieldFeedback(it.text, "", "files-import-$id") }
+                    if (selection == null) Text(tr(R.string.extensions_this_selection_cannot_be_displayed_clear_it), color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 20.sp)
                     values.forEachIndexed { index, path ->
                         Column(Modifier.fillMaxWidth().testTag("extension-files-selected-$id-$index")) {
-                            Text(File(path).name.ifBlank { "Selected document" }, color = PaletteTheme.ink, fontSize = 14.sp, lineHeight = 20.sp)
+                            Text(File(path).name.ifBlank { tr(R.string.extensions_selected_document) }, color = PaletteTheme.ink, fontSize = 14.sp, lineHeight = 20.sp)
                             TextButton(onClick = {
                                 if (opening !== token || pick != null || owner == null || liveFormField(owner, liveRoot()) == null) return@TextButton
                                 val current = fileValues(currentValue()) ?: return@TextButton
@@ -208,19 +212,19 @@ internal fun NativeFormFilePicker(root: JSONObject, field: JSONObject, owner: Fo
                                 val next = current.filterIndexed { item, _ -> item != index }
                                 if (change(next)) selection = next
                             }, modifier = Modifier.heightIn(min = 48.dp).testTag("extension-files-remove-$id-$index")
-                                .semantics { contentDescription = "Remove ${File(path).name.ifBlank { "document" }}" }) { Text("Remove") }
+                                .semantics { contentDescription = File(path).name.let { if (it.isBlank()) tr(R.string.extensions_remove_document) else tr(R.string.extensions_remove, it) } }) { Text(tr(R.string.remove)) }
                         }
                     }
                     if (options.files) Button(onClick = { if (opening === token) choose(false) }, enabled = pick == null && selection != null,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("extension-files-choose-$id")) { Text(if (options.multiple) "Add files" else "Choose file") }
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("extension-files-choose-$id")) { Text(if (options.multiple) tr(R.string.extensions_add_files) else tr(R.string.extensions_choose_file)) }
                     if (options.directories) Button(onClick = { if (opening === token) choose(true) }, enabled = pick == null && selection != null,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("extension-files-folder-$id")) { Text(if (options.multiple) "Add folder" else "Choose folder") }
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("extension-files-folder-$id")) { Text(if (options.multiple) tr(R.string.extensions_add_folder) else tr(R.string.extensions_choose_folder)) }
                     TextButton(onClick = {
                         if (opening === token && pick == null && owner != null && liveFormField(owner, liveRoot()) != null && change(emptyList())) selection = emptyList()
                     }, enabled = pick == null && (selection == null || values.isNotEmpty()), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .testTag("extension-files-clear-$id")) { Text("Clear selection") }
+                        .testTag("extension-files-clear-$id")) { Text(tr(R.string.extensions_clear_selection)) }
                     Button(onClick = { if (opening === token) { stop(); opening = null } }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .testTag("extension-files-done-$id")) { Text("Done") }
+                        .testTag("extension-files-done-$id")) { Text(tr(R.string.done)) }
                 }
             }
         }

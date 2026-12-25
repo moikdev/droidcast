@@ -1,6 +1,8 @@
 package dev.tinycast.android
 
 import android.view.KeyEvent
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -11,6 +13,14 @@ class BackupPlannerTest {
     private val note = SavedItem("notes:one", "Travel", "Tablet workflow")
     private val categories = BackupCategory.entries.toSet()
     private fun plan(old: BackupData, incoming: BackupData, policy: RestorePolicy = RestorePolicy.MERGE, selected: Set<BackupCategory> = categories, defaults: Map<String, String> = emptyMap()) = BackupPlanner.plan(old, BackupDocument(incoming, categories), selected, policy, defaults)
+
+    /** The backup page shows the reason. */
+    @Test fun whyWidgetsAndHistoryAreRefusedIsSaidInTheLanguageOfTheApp() {
+        Languages.use(FileWords("de"))
+        assertEquals(WidgetLayout(), BackupCodec.widgets(WidgetLayout().encode())); assertEquals(emptyList<SavedCalculation>(), BackupCodec.calculations(JSONArray()))
+        for (refused in listOf({ BackupCodec.widgets(WidgetLayout().encode().put("hidden", 7)) }, { BackupCodec.calculations(JSONArray().put(JSONObject().put("question", 1))) }))
+            assertEquals("Ungültiges Droidcast-Backup", assertThrows(IllegalArgumentException::class.java) { refused() }.said()?.text)
+    }
 
     @Test fun emojiMergeRetainsLocalOrderAndGridAndAppendsMissingIdsOnce() {
         val selected = setOf(BackupCategory.EMOJI)

@@ -83,7 +83,7 @@
     <string name="widgets_add">%1$s hinzufügen</string>
     <string name="widgets_replace">Ersetzen</string>
     <string name="widgets_add_in_place_of_another_widget">%1$s anstelle eines anderen Widgets hinzufügen</string>
-    <string name="widgets_with_a_keyboard_and_an_empty_search_press_on">Mit einer Tastatur und leerer Suche drückst du ↑ beim ersten Ergebnis, um zu den Widgets zu gelangen, ← und → zum Bewegen, Enter zum Ausführen und Ctrl+K für die Aktionen. Bei Touch-Bedienung führst du ein Widget durch Tippen aus und hältst es für die Aktionen gedrückt.\n\nBackups enthalten die Anordnung und die Städte der Uhren unter „Pins und Aliase“. Die Stadt für das Wetter und „Titel ausblenden“ bleiben auf diesem Gerät.</string>
+    <string name="widgets_with_a_keyboard_and_an_empty_search_press_on">Mit einer Tastatur und leerer Suche drückst du ↑ beim ersten Ergebnis, um zu den Widgets zu gelangen, ← und → zum Bewegen, Enter zum Ausführen und Ctrl+K für die Aktionen. Bei Touch-Bedienung führst du ein Widget durch Tippen aus und hältst es für die Aktionen gedrückt.\n\nBackups enthalten die Anordnung und die Städte der Uhren unter „Angeheftetes und Aliasse“. Die Stadt für das Wetter und „Titel ausblenden“ bleiben auf diesem Gerät.</string>
     <string name="widgets_move_up">%1$s nach oben bewegen</string>
     <string name="widgets_move_down">%1$s nach unten bewegen</string>
     <string name="widgets_remove_a_clock_to_add_another_droidcast">Entferne eine Uhr, um eine andere hinzuzufügen. Droidcast behält bis zu %1$s.</string>

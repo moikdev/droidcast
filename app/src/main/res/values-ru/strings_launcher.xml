@@ -103,7 +103,7 @@
     <string name="launcher_manage_keyboard_service">Управлять службой клавиатуры</string>
     <string name="launcher_your_data_stays_on_your_device_unless_you">Данные остаются на устройстве, пока вы сами их не отправите</string>
     <string name="launcher_no_account_analytics_or_background_clipboard">Нет учётной записи, аналитики и фонового слежения за буфером обмена. Ваши коллекции остаются на устройстве. Курсы для пересчёта валют берутся у Frankfurter и CoinLore, которые никогда не видят введённый текст. Если настроить ИИ, сообщения чата, прикреплённые файлы, промпты, инструкции и тексты, к которым применяются действия, отправляются выбранному провайдеру. Поиск и загрузки в Store обращаются к Raycast, а расширения при запуске могут отправлять запросы HTTPS. Доступны только выбранные вами документы и папка данных каждого расширения.</string>
-    <string name="launcher_raycast_store_extensions_run_with_a_subset">Расширения из Raycast Store работают с частью API Raycast. Вход через OAuth открывает браузер. Автоматизация рабочего стола и вспомогательные программы для Mac недоступны. Расширения не могут использовать вашего провайдера ИИ.</string>
+    <string name="launcher_raycast_store_extensions_run_with_a_subset">Расширения из Raycast Store работают с частью API Raycast. Вход через OAuth открывает браузер. Автоматизация рабочего стола и вспомогательные программы для Mac недоступны. Расширения могут использовать настроенного провайдера ИИ, если вы разрешите.</string>
     <string name="launcher_application_list_refreshed">Список приложений обновлён</string>
     <string name="launcher_refresh_installed_apps">Обновить список приложений</string>
     <string name="launcher_source_code">Исходный код</string>

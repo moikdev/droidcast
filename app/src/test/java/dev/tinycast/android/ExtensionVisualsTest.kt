@@ -28,7 +28,7 @@ class ExtensionVisualsTest {
         assertEquals(GridVisual.Icon("star-16"), gridVisual(JSONObject("""{"source":"star-16","tintColor":"raycast-red"}""")))
         assertEquals(GridVisual.Symbol("🌱"), gridVisual("🌱"))
         assertEquals(GridVisual.Swatch("#123456"), gridVisual(JSONObject("""{"color":{"light":"#fff","dark":"#123456"}}""")))
-        assertEquals(GridVisual.Unsupported("File icons are unavailable on Android"), gridVisual(JSONObject("""{"fileIcon":"/Applications/Safari.app"}""")))
+        assertEquals(GridVisual.Unsupported(R.string.extensions_file_icons_are_unavailable_on_android), gridVisual(JSONObject("""{"fileIcon":"/Applications/Safari.app"}""")))
         assertEquals(GridVisual.Image("f.png"), gridVisual(JSONObject("""{"source":{"light":""},"fallback":"f.png"}""")))
         val data = "data:image/svg+xml," + "a".repeat(20_000)
         assertEquals(GridVisual.Image(data), gridVisual(data))

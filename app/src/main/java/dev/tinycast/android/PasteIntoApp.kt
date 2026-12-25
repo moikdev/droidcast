@@ -35,6 +35,7 @@ internal enum class PasteResult(@StringRes private val id: Int?) {
     SERVICE_OFF(R.string.commands_copied_droidcast_app_actions_was_turned_off);
 
     val notice get() = id?.let { tr(it) }
+    val said get() = id?.let { KeptText(it) }
 }
 
 /** The window the palette opened over, and the name of its app for a question about it. Droidcast's own windows have none. */

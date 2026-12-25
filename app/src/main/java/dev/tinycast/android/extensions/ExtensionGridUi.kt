@@ -32,9 +32,12 @@ import dev.tinycast.android.Glyph
 import dev.tinycast.android.PaletteScrollHistory
 import dev.tinycast.android.Appearance
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.paletteHeaderSurface
 import dev.tinycast.android.paletteFocusBookmark
 import dev.tinycast.android.isConverting
+import dev.tinycast.android.tr
+import dev.tinycast.android.trCount
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collect
 import org.json.JSONArray
@@ -230,7 +233,7 @@ internal fun NativeExtensionGrid(
         }, loadMore)
         Column(Modifier.fillMaxSize().onPreInterceptKeyBeforeSoftKeyboard { key(it.nativeKeyEvent) }.onPreviewKeyEvent { key(it.nativeKeyEvent) }) {
             Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = "Back" }.testTag("extension-back")) { Glyph("back",PaletteTheme.ink,24) }
+                IconButton(onClick = back, modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.back) }.testTag("extension-back")) { Glyph("back",PaletteTheme.ink,24) }
                 Spacer(Modifier.width(2.dp))
                 BasicTextField(state.search, { next ->
                     val changed = next.text != state.search.text
@@ -240,20 +243,20 @@ internal fun NativeExtensionGrid(
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = !wide || keyboardRequested),
                     keyboardActions = KeyboardActions(onSearch = { if (!state.search.isConverting(view)) action(currentActionScope().primary) }),
                     modifier = Modifier.weight(1f).heightIn(min=48.dp).paletteFocusBookmark(focus).onFocusChanged { searchFocused = it.isFocused }.testTag("extension-search"),
-                    decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp), contentAlignment = Alignment.CenterStart) { if (state.search.text.isEmpty()) Text(props.optString("searchBarPlaceholder", "Search extension…"), color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
-                if (wide) IconButton(onClick = { keyboardRequested = true; focus.requestFocus(); keyboard?.show() }, modifier = Modifier.size(48.dp).semantics { contentDescription = "Show on-screen keyboard" }.testTag("extension-grid-keyboard")) { Glyph("keyboard", PaletteTheme.secondary, 16) }
+                    decorationBox = { inner -> Box(Modifier.fillMaxWidth().heightIn(min=48.dp), contentAlignment = Alignment.CenterStart) { if (state.search.text.isEmpty()) Text(props.optString("searchBarPlaceholder", tr(R.string.extensions_search_extension)), color = PaletteTheme.secondary, fontSize = 20.sp, lineHeight = 26.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); inner() } })
+                if (wide) IconButton(onClick = { keyboardRequested = true; focus.requestFocus(); keyboard?.show() }, modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.extensions_show_on_screen_keyboard) }.testTag("extension-grid-keyboard")) { Glyph("keyboard", PaletteTheme.secondary, 16) }
                 if (roomy) filter(140.dp)
-                IconButton(onClick = configure, modifier = Modifier.size(48.dp).semantics { contentDescription = "Extension preferences" }) { Glyph("settings",PaletteTheme.secondary,20) }
+                IconButton(onClick = configure, modifier = Modifier.size(48.dp).semantics { contentDescription = tr(R.string.extensions_extension_preferences) }) { Glyph("settings",PaletteTheme.secondary,20) }
             }
             Box(Modifier.fillMaxWidth().height(2.dp)) { if (props.optBoolean("isLoading")) LinearProgressIndicator(Modifier.fillMaxWidth().testTag("extension-grid-loading")) }
             // With large text the count takes its own line instead of breaking inside the word.
             FlowRow(Modifier.fillMaxWidth().heightIn(min = 28.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center) {
-                Text("${items.size} ${if (items.size == 1) "result" else "results"}", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.align(Alignment.CenterVertically).testTag("extension-grid-count"))
+                Text(trCount(R.plurals.extensions_results, items.size), fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.align(Alignment.CenterVertically).testTag("extension-grid-count"))
                 val pagination = props.optJSONObject("pagination")
                 Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
-                    if (pagination?.optBoolean("hasMore") == true) TextButton(onClick = loadMore, enabled = !props.optBoolean("isLoading"), modifier = Modifier.testTag("extension-grid-more")) { Text("Load more", fontSize = 11.sp) }
+                    if (pagination?.optBoolean("hasMore") == true) TextButton(onClick = loadMore, enabled = !props.optBoolean("isLoading"), modifier = Modifier.testTag("extension-grid-more")) { Text(tr(R.string.load_more), fontSize = 11.sp) }
                     if (!roomy) filter(140.dp)
-                    if (roomy) Text(if (editingQuery) "Editing query · ↓ select" else "Type to search · arrows select · Ctrl L edit", color = PaletteTheme.secondary, fontSize = 10.sp)
+                    if (roomy) Text(if (editingQuery) tr(R.string.extensions_editing_query_select) else tr(R.string.extensions_type_to_search_arrows_select_ctrl_l_edit), color = PaletteTheme.secondary, fontSize = 10.sp)
                 }
             }
             if (items.isEmpty()) NativeExtensionEmptyView(extensionEmptyView(root,0,state.search.text),props.optBoolean("isLoading") && state.search.text.isEmpty(),images,
@@ -294,9 +297,9 @@ internal fun NativeExtensionGrid(
             }) {
                 Box {
                     val primary = actionScope.primary
-                    dev.tinycast.android.PaletteActionCapsule(primary?.props()?.optString("title", "Run action") ?: "Run action",
+                    dev.tinycast.android.PaletteActionCapsule(primary?.actionTitle(R.string.extensions_run_action) ?: tr(R.string.extensions_run_action),
                         { action(currentActionScope().primary) }, menu::show, "extension-primary", "extension-actions", compact=!wide, enabled=primary != null)
-                    ExtensionActionMenu(menu, actionScope, selected?.title ?: "Actions", images, ::currentActionScope, dispatch, ::action, returnFocus = focus)
+                    ExtensionActionMenu(menu, actionScope, selected?.title ?: tr(R.string.actions), images, ::currentActionScope, dispatch, ::action, returnFocus = focus)
                 }
             }
         }
@@ -314,7 +317,7 @@ private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, ge
         .border(if (selected) 2.dp else 1.dp, if (selected) PaletteTheme.accent else PaletteTheme.separator, shape)
         .extensionTooltip(tooltip, touch = listOfNotNull(tooltip, badgeTooltip).distinct().joinToString("\n").ifEmpty { null })
         .focusProperties { canFocus = false }.clickable(onClick = select).semantics(mergeDescendants = true) {
-            this.selected = selected; contentDescription = listOfNotNull(entry.title, tooltip, badgeTooltip).filter(String::isNotBlank).distinct().joinToString(", ").ifEmpty { "Grid item ${index + 1}" }
+            this.selected = selected; contentDescription = listOfNotNull(entry.title, tooltip, badgeTooltip).filter(String::isNotBlank).distinct().joinToString(", ").ifEmpty { tr(R.string.extensions_grid_item, index + 1) }
         }
         .padding(8.dp).testTag("extension-grid-cell-$index")) {
         val visual = gridVisual(content)
@@ -324,9 +327,9 @@ private fun GridCell(entry: ExtensionGridItem, index: Int, selected: Boolean, ge
             val side = minOf(maxWidth, maxHeight)
             if (visualHeight >= 16.dp) when (visual) {
                 is GridVisual.Swatch -> Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(extensionColor(visual.value) ?: PaletteTheme.control)
-                    .semantics { contentDescription = "Color ${visual.value}" })
+                    .semantics { contentDescription = tr(R.string.extensions_color, visual.value) })
                 is GridVisual.Image -> GridImage(visual, tint, geometry.fill, images, index, side)
-                is GridVisual.Unsupported -> Text(visual.reason, color = PaletteTheme.secondary, fontSize = 10.sp, lineHeight = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                is GridVisual.Unsupported -> Text(tr(visual.reason), color = PaletteTheme.secondary, fontSize = 10.sp, lineHeight = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 // A symbol is a thumbnail: it fits the preview, while the caption keeps the reader's text size.
                 else -> minOf(side * .8f, 56.dp).let { VisualIcon(visual, tint, images, Modifier.size(it).clearAndSetSemantics { }, it, "") }
             }
@@ -352,6 +355,6 @@ private fun GridImage(visual: GridVisual.Image, tint: Color?, fill: Boolean, ima
         modifier = (if (visual.mask == "circle") Modifier.size(side) else Modifier.fillMaxSize()).clip(maskShape(visual.mask)).testTag("extension-grid-image-$index"),
         contentScale = if (fill || visual.mask == "circle") ContentScale.Crop else ContentScale.Fit, colorFilter = tint?.let { androidx.compose.ui.graphics.ColorFilter.tint(it) })
     else if (loaded == null) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-    else if (fallback != null) (if (fallback is GridVisual.Image) side else minOf(side * .8f, 56.dp)).let { VisualIcon(fallback, tint, images, Modifier.size(it), it, "Fallback image") }
-    else Text("Image unavailable", color = PaletteTheme.secondary, fontSize = 10.sp, modifier = Modifier.testTag("extension-grid-image-error-$index"))
+    else if (fallback != null) (if (fallback is GridVisual.Image) side else minOf(side * .8f, 56.dp)).let { VisualIcon(fallback, tint, images, Modifier.size(it), it, tr(R.string.extensions_fallback_image)) }
+    else Text(tr(R.string.extensions_image_unavailable), color = PaletteTheme.secondary, fontSize = 10.sp, modifier = Modifier.testTag("extension-grid-image-error-$index"))
 }

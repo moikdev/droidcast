@@ -12,6 +12,7 @@ import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 internal fun importFixture(name: String) = File("src/androidTest/assets/import/$name").readBytes()
@@ -57,6 +58,8 @@ internal object RaycastBuilder {
 }
 
 class ImportContainersTest {
+    @get:Rule val english = EnglishText()
+
     private fun files(bytes: ByteArray, maxDecoded: Long = 1 shl 26, maxEntries: Int = 1000): Map<String, ByteArray> {
         val result = LinkedHashMap<String, ByteArray>()
         AppleArchive.read(ByteArrayInputStream(bytes), maxDecoded, maxEntries) { path, content -> result[path] = content.readBytes() }

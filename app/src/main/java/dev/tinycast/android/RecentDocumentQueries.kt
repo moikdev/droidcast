@@ -58,7 +58,7 @@ internal suspend fun <T> readDocument(resolver: ContentResolver, uri: Uri, read:
     }
     try { RecentDocumentWorkers.readers.execute(task) }
     catch (failure: java.util.concurrent.RejectedExecutionException) {
-        if (continuation.isActive) continuation.resumeWith(Result.failure(IOException("Storage provider is busy. Try again.", failure)))
+        if (continuation.isActive) continuation.resumeWith(Result.failure(IOException(tr(R.string.files_the_storage_provider_is_busy_try_again), failure)))
     }
 }
 
@@ -101,7 +101,7 @@ internal class DocumentProviderQueries(private val resolver: ContentResolver, pr
                 }
                 try { workers.execute(task) }
                 catch (failure: java.util.concurrent.RejectedExecutionException) {
-                    if (continuation.isActive) continuation.resumeWith(Result.failure(IOException("Storage provider is busy. Try again.", failure)))
+                    if (continuation.isActive) continuation.resumeWith(Result.failure(IOException(tr(R.string.files_the_storage_provider_is_busy_try_again), failure)))
                 }
             }
         } ?: throw DocumentProviderTimeout()

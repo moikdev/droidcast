@@ -85,7 +85,7 @@
     <string name="widgets_add">Adicionar %1$s</string>
     <string name="widgets_replace">Substituir</string>
     <string name="widgets_add_in_place_of_another_widget">Adicionar %1$s no lugar de outro widget</string>
-    <string name="widgets_with_a_keyboard_and_an_empty_search_press_on">Com um teclado e a busca vazia, pressione ↑ no primeiro resultado para chegar aos widgets, ← e → para se mover, Enter para executar um deles e Ctrl+K para ver as ações. No toque, toque para executar e mantenha pressionado para ver as ações.\n\nOs backups guardam o layout e as cidades dos relógios em “Fixados e apelidos”. A cidade do tempo e “Ocultar títulos” ficam neste dispositivo.</string>
+    <string name="widgets_with_a_keyboard_and_an_empty_search_press_on">Com um teclado e a busca vazia, pressione ↑ no primeiro resultado para chegar aos widgets, ← e → para se mover, Enter para executar um deles e Ctrl+K para ver as ações. No toque, toque para executar e mantenha pressionado para ver as ações.\n\nOs backups guardam o layout e as cidades dos relógios em “Itens fixados e apelidos”. A cidade do tempo e “Ocultar títulos” ficam neste dispositivo.</string>
     <string name="widgets_move_up">Mover %1$s para cima</string>
     <string name="widgets_move_down">Mover %1$s para baixo</string>
     <string name="widgets_remove_a_clock_to_add_another_droidcast">Remova um relógio para adicionar outro. O Droidcast mantém até %1$s.</string>

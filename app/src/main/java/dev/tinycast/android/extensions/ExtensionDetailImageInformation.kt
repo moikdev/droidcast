@@ -14,6 +14,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.PopupPositionProvider
 import dev.tinycast.android.InterfaceScale
+import dev.tinycast.android.R
+import dev.tinycast.android.tr
 
 /** A persistent touch/keyboard tooltip, owned by one image in one document. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,7 +78,7 @@ internal fun DetailImageInformation(information: String, active: Boolean, modifi
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(information, fontSize = 14.sp, lineHeight = 22.sp)
                 TextButton(onClick = state::dismiss,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("extension-image-information-close")) { Text("Close") }
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("extension-image-information-close")) { Text(tr(R.string.close)) }
             }
         }
         } }

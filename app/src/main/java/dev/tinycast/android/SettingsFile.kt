@@ -11,6 +11,7 @@ import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.util.AtomicFile
+import androidx.annotation.StringRes
 import androidx.compose.runtime.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
@@ -26,14 +27,24 @@ internal sealed interface SettingsFileStatus {
     /** Both sides changed the same keys. Nothing moves until the user picks a side. */
     data class Conflict(val changes: List<SettingChange>) : SettingsFileStatus
     /** The file was read, but none of it can be used. */
-    data class Unusable(val message: String) : SettingsFileStatus
+    data class Unusable(val said: KeptText) : SettingsFileStatus { val message get() = said.text }
     /** The file could not be read or written. */
-    data class Unavailable(val message: String) : SettingsFileStatus
+    data class Unavailable(val said: KeptText) : SettingsFileStatus { val message get() = said.text }
 }
 /** Asked before the first use of a file that already has content. [error] means only replacing it is possible. */
-internal data class SettingsFileQuestion(val name: String, val changes: List<SettingChange>, val issues: List<FileIssue>, val error: String?)
-internal data class EarlierSettings(val at: Long, val reason: String, val values: MirroredSettings)
-private class SettingsFileUnavailable(message: String) : Exception(message)
+internal data class SettingsFileQuestion(val name: String, val changes: List<SettingChange>, val issues: List<FileIssue>, val error: KeptText?)
+internal data class EarlierSettings(val at: Long, val reason: String, val values: MirroredSettings) {
+    val title get() = EarlierReason.entries.firstOrNull { it.stored == reason }?.label ?: reason
+}
+/** [stored] is what the history file holds, in every language. */
+internal enum class EarlierReason(val stored: String, @StringRes private val title: Int) {
+    APP("Before a change in Droidcast", R.string.backup_before_a_change_in_droidcast),
+    FILE("Before changes from the file", R.string.backup_before_changes_from_the_file),
+    RESTORE("Before restoring earlier settings", R.string.backup_before_restoring_earlier_settings);
+
+    val label get() = tr(title)
+}
+private class SettingsFileUnavailable(val said: KeptText) : Exception(said.english)
 
 /**
  * Keeps a document the user chose and the mirrored settings in step. The app's own preferences stay the store.
@@ -42,7 +53,6 @@ private class SettingsFileUnavailable(message: String) : Exception(message)
 internal class SettingsFile(private val context: Context, private val directory: File = File(context.filesDir, "settings-file"), timeoutMillis: Long = 10_000) {
     companion object {
         private const val HISTORY_LIMIT = 20
-        private const val APP_CHANGE = "Before a change in Droidcast"
         private const val APP_CHANGE_GROUP_MS = 10 * 60_000L
         private const val DOCUMENT_ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         private val keys = setOf("pins", "aliases", "shortcuts", EmojiStore.FAVORITES_KEY, EmojiStore.GRID_KEY)
@@ -58,10 +68,12 @@ internal class SettingsFile(private val context: Context, private val directory:
     var loaded by mutableStateOf(false); private set
     var status by mutableStateOf<SettingsFileStatus>(SettingsFileStatus.Off); private set
     var question by mutableStateOf<SettingsFileQuestion?>(null); private set
-    var pickError by mutableStateOf<String?>(null); private set
+    var pickError by mutableStateOf<KeptText?>(null); private set
     var issues by mutableStateOf<List<FileIssue>>(emptyList()); private set
     var history by mutableStateOf<List<EarlierSettings>>(emptyList()); private set
     var name by mutableStateOf(""); private set
+    /** [name], or words for a file whose app gives it none. */
+    val title get() = name.ifEmpty { tr(R.string.backup_your_settings_file) }
     var busy by mutableStateOf(false); private set
     /** The Settings page shows problems itself, so they are not announced as well. */
     var pageVisible = false
@@ -112,7 +124,7 @@ internal class SettingsFile(private val context: Context, private val directory:
             pickError = null
             try { withContext(Dispatchers.IO) { resolver.takePersistableUriPermission(uri, DOCUMENT_ACCESS) } }
             catch (_: SecurityException) {
-                pickError = "Droidcast needs lasting access to read and change this file, and the app that stores it did not allow that. Choose a file somewhere else."
+                pickError = KeptText(R.string.backup_droidcast_needs_lasting_access_to_read_and)
                 return@perform
             }
             save(saved.copy(candidate = uri.toString()))
@@ -135,11 +147,11 @@ internal class SettingsFile(private val context: Context, private val directory:
         uri?.let { release(it) }
     }
     fun restore(entry: EarlierSettings) = perform {
-        var refused = emptyMap<SettingsPath, String>()
-        while (!publish("Before restoring earlier settings") { app, links ->
+        var refused = emptyMap<SettingsPath, KeptText>()
+        while (!publish(EarlierReason.RESTORE) { app, links ->
             SettingsFilePlan.settle(app, app.with(entry.values), names, links).let { (settings, taken) -> refused = taken; settings }
         }) delay(50)
-        visible.get()?.message = if (refused.isEmpty()) "Earlier settings restored" else "Earlier settings restored, except: ${refused.values.first()}"
+        visible.get()?.message = if (refused.isEmpty()) tr(R.string.backup_earlier_settings_restored) else tr(R.string.backup_earlier_settings_restored_except, refused.values.first().text)
         if (saved.uri != null) sync()
     }
     suspend fun changesTo(entry: EarlierSettings): List<SettingChange> = readApp().let { (app, _) -> SettingsFileSchema.changes(app.mirrored(), entry.values) }
@@ -161,28 +173,28 @@ internal class SettingsFile(private val context: Context, private val directory:
             busy = true
             try { load(); operation() }
             catch (e: CancellationException) { throw e }
-            catch (e: SettingsFileError) { issues = emptyList(); seen = fetched; status = SettingsFileStatus.Unusable(e.message!!) }
-            catch (e: SettingsFileUnavailable) { status = SettingsFileStatus.Unavailable(e.message!!) }
-            catch (_: java.io.IOException) { status = SettingsFileStatus.Unavailable("Droidcast could not save its own record of the file. Check available storage, then try again.") }
+            catch (e: SettingsFileError) { issues = emptyList(); seen = fetched; status = SettingsFileStatus.Unusable(e.said) }
+            catch (e: SettingsFileUnavailable) { status = SettingsFileStatus.Unavailable(e.said) }
+            catch (_: java.io.IOException) { status = SettingsFileStatus.Unavailable(KeptText(R.string.backup_droidcast_could_not_save_its_own_record_of)) }
             finally { loaded = true; busy = false }
         }
     }
     private suspend fun syncAndAnnounce() {
         var applied = false
-        var problem: String? = null
+        var problem: KeptText? = null
         try {
             applied = sync()
-            problem = if (status is SettingsFileStatus.Conflict) "Settings changed both here and in the file. Choose which to keep in Settings, Settings file."
-                else issues.firstOrNull()?.let { "$it" + if (issues.size > 1) " (+${issues.size - 1} more)" else "" }
-        } catch (e: SettingsFileError) { problem = e.message; throw e }
-        catch (e: SettingsFileUnavailable) { problem = e.message; throw e }
+            problem = if (status is SettingsFileStatus.Conflict) KeptText(R.string.backup_settings_changed_both_here_and_in_the_file)
+                else issues.firstOrNull()?.summary?.let { if (issues.size > 1) KeptText(R.string.backup_more, it, issues.size - 1) else it }
+        } catch (e: SettingsFileError) { problem = e.said; throw e }
+        catch (e: SettingsFileUnavailable) { problem = e.said; throw e }
         finally {
             if (saved.uri != null) {
                 if (!pageVisible) {
-                    if (problem != null && problem != saved.announced) announce("$name: $problem")
-                    else if (applied) announce("Settings updated from $name")
+                    if (problem != null && problem.english != saved.announced) announce(tr(R.string.backup_names_a_problem, title, problem.text))
+                    else if (applied) announce(tr(R.string.backup_settings_updated_from, title))
                 }
-                if (problem != saved.announced) save(saved.copy(announced = problem))
+                if (problem?.english != saved.announced) save(saved.copy(announced = problem?.english))
             }
         }
     }
@@ -196,7 +208,7 @@ internal class SettingsFile(private val context: Context, private val directory:
         val called: String
         try {
             called = displayName(uri)
-            if (!writable(uri)) throw SettingsFileUnavailable("$called is read-only, so Droidcast can't keep settings in it. Choose another file.")
+            if (!writable(uri, called)) throw SettingsFileUnavailable(KeptText(R.string.backup_is_read_only_so_droidcast_cant_keep_settings, titled(called)))
             val (app, links) = readApp()
             question = try {
                 val text = read(uri, called)
@@ -204,16 +216,16 @@ internal class SettingsFile(private val context: Context, private val directory:
                     val plan = plan(app.mirrored(), app, text, links)
                     SettingsFileQuestion(called, SettingsFileSchema.changes(app.mirrored(), plan.settings.mirrored()), plan.issues, null)
                 }
-            } catch (e: SettingsFileError) { SettingsFileQuestion(called, emptyList(), emptyList(), e.message) }
+            } catch (e: SettingsFileError) { SettingsFileQuestion(called, emptyList(), emptyList(), e.said) }
             seen = fetched
-        } catch (e: SettingsFileUnavailable) { dropCandidate(); pickError = e.message; return }
+        } catch (e: SettingsFileUnavailable) { dropCandidate(); pickError = e.said; return }
         // From here the file is on, so a problem writing it belongs to its status.
         if (question == null) adopt(uri, called, replace = true)
     }
     private fun answer(replace: Boolean) = perform {
         val uri = Uri.parse(saved.candidate ?: return@perform)
         val called = question?.name ?: return@perform
-        val same = try { stillSeen(uri, called) } catch (e: SettingsFileUnavailable) { dropCandidate(); pickError = e.message; return@perform }
+        val same = try { stillSeen(uri, called) } catch (e: SettingsFileUnavailable) { dropCandidate(); pickError = e.said; return@perform }
         // The preview must describe what is about to happen.
         if (same) adopt(uri, called, replace) else examine()
     }
@@ -278,10 +290,10 @@ internal class SettingsFile(private val context: Context, private val directory:
             }
             rememberAppChange(app)
             val updates = plan.settings != app
-            if (updates) { if (!publish("Before changes from the file", stored) { _, _ -> plan.settings }) return@repeat }
+            if (updates) { if (!publish(EarlierReason.FILE, stored) { _, _ -> plan.settings }) return@repeat }
             else {
                 // The file must not get ahead of settings that are still on their way to storage.
-                if (!withContext(Dispatchers.IO) { prefs.edit().commit() }) throw SettingsFileUnavailable("Droidcast could not save its settings. Check available storage, then try again.")
+                if (!withContext(Dispatchers.IO) { prefs.edit().commit() }) throw SettingsFileUnavailable(KeptText(R.string.backup_droidcast_could_not_save_its_settings_check))
                 if (stored() != stored) return@repeat
             }
             val next = plan.text ?: interrupted
@@ -296,7 +308,7 @@ internal class SettingsFile(private val context: Context, private val directory:
             status = SettingsFileStatus.UpToDate(System.currentTimeMillis())
             return updates
         }
-        throw SettingsFileUnavailable("$name keeps changing, so Droidcast stopped for now. Try again in a moment.")
+        throw SettingsFileUnavailable(KeptText(R.string.backup_keeps_changing_so_droidcast_stopped_for_now, titled(name)))
     }
     private suspend fun replace() {
         val uri = uri(); val values = readApp().first.mirrored()
@@ -315,7 +327,7 @@ internal class SettingsFile(private val context: Context, private val directory:
         val stored = stored()
         return withContext(Dispatchers.Default) {
             val (shortcuts, error) = ShortcutCodec.load(stored["shortcuts"] as String?)
-            if (error != null) throw SettingsFileUnavailable(error)
+            if (error != null) throw SettingsFileUnavailable(KeptText.raw(error))
             fun array(key: String) = JSONArray(stored[key] as String? ?: "[]")
             val favorites = array(EmojiStore.FAVORITES_KEY).let { a -> (0 until a.length()).map(a::getString) }
             val links = runCatching { array("links").let { a -> (0 until a.length()).map(a::getJSONObject).associate { it.getString("id") to it.optString("alias") } } }.getOrDefault(emptyMap())
@@ -324,7 +336,7 @@ internal class SettingsFile(private val context: Context, private val directory:
         }
     }
     /** Saves through the same guarded path as a backup restore. False means the settings changed meanwhile. */
-    private suspend fun publish(reason: String, expected: Map<String, Any?>? = null, change: (AppSettings, Map<String, String>) -> AppSettings): Boolean {
+    private suspend fun publish(reason: EarlierReason, expected: Map<String, Any?>? = null, change: (AppSettings, Map<String, String>) -> AppSettings): Boolean {
         val before = expected ?: stored()
         val (app, links) = readApp()
         val next = change(app, links)
@@ -340,20 +352,21 @@ internal class SettingsFile(private val context: Context, private val directory:
         remember(reason, app.mirrored())
         while (PalettePreferences.restoring) delay(50)
         if (stored() != before) return false
-        if (!PalettePreferences.restore(prefs, values)) throw SettingsFileUnavailable("Droidcast could not save the new settings. Check available storage, then try again.")
+        if (!PalettePreferences.restore(prefs, values)) throw SettingsFileUnavailable(KeptText(R.string.backup_droidcast_could_not_save_the_new_settings))
         return true
     }
 
     // The document
 
-    private fun uri() = Uri.parse(saved.uri ?: throw SettingsFileUnavailable("No settings file is chosen."))
+    private fun uri() = Uri.parse(saved.uri ?: throw SettingsFileUnavailable(KeptText(R.string.backup_no_settings_file_is_chosen)))
     private suspend fun displayName(uri: Uri) = runCatching { documents.displayName(uri) }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-        ?: name.ifEmpty { "Your settings file" }
+        ?: name
+    private fun titled(name: String): Any = name.ifEmpty { KeptText(R.string.backup_your_settings_file) }
     private suspend fun stillSeen(uri: Uri, called: String): Boolean { fetch(uri, called); return fetched.contentEquals(seen) }
     /** Providers that are not document providers have no flags to ask about. */
-    private suspend fun writable(uri: Uri): Boolean {
+    private suspend fun writable(uri: Uri, called: String): Boolean {
         if (!DocumentsContract.isDocumentUri(context, uri)) return true
-        val flags = open("this file") { signal ->
+        val flags = open(called) { signal ->
             resolver.query(uri, arrayOf(Document.COLUMN_FLAGS), null, null, null, signal)?.use { if (it.moveToFirst()) it.getInt(0) else null }
         }
         return flags == null || flags and Document.FLAG_SUPPORTS_WRITE != 0
@@ -374,22 +387,22 @@ internal class SettingsFile(private val context: Context, private val directory:
     /** Writes in place, because a document can't be swapped atomically, then reads it back to be sure. */
     private suspend fun write(uri: Uri, text: String) {
         val bytes = text.toByteArray()
-        if (bytes.size > SettingsFileFormat.MAX_BYTES) throw SettingsFileUnavailable("Your settings are too large for one settings file.")
+        if (bytes.size > SettingsFileFormat.MAX_BYTES) throw SettingsFileUnavailable(KeptText(R.string.backup_your_settings_are_too_large_for_one_settings))
         save(saved.copy(writing = text))
         open(name) { signal -> resolver.openAssetFileDescriptor(uri, "wt", signal)!!.createOutputStream().use {
             // Opening can outlast the time limit. By then newer settings may be in the file, and this text would undo them.
             signal.throwIfCanceled()
             it.write(bytes)
         } }
-        if (read(uri) != text) throw SettingsFileUnavailable("Droidcast wrote to $name, but the app that stores it does not show the change yet. Try again in a moment.")
+        if (read(uri) != text) throw SettingsFileUnavailable(KeptText(R.string.backup_droidcast_wrote_to_but_the_app_that_stores, titled(name)))
     }
     private suspend fun <T> open(called: String, operation: (CancellationSignal) -> T): T = try { documents.query(operation) }
         catch (e: CancellationException) { throw e }
-        catch (_: DocumentProviderTimeout) { throw SettingsFileUnavailable("The app that stores $called did not answer in time. Try again.") }
+        catch (_: DocumentProviderTimeout) { throw SettingsFileUnavailable(KeptText(R.string.backup_the_app_that_stores_did_not_answer_in_time, titled(called))) }
         catch (e: Exception) {
             throw SettingsFileUnavailable(if (e is SecurityException || e is java.io.FileNotFoundException)
-                "Droidcast can't open $called. It may have been renamed, moved or deleted, or its access was removed. Choose it again or create a new file."
-                else "The app that stores $called could not read or save it. Try again, or choose another file.")
+                KeptText(R.string.backup_droidcast_cant_open_it_may_have_been_renamed, titled(called))
+                else KeptText(R.string.backup_the_app_that_stores_could_not_read_or_save, titled(called)))
         }
 
     // Private storage
@@ -418,12 +431,12 @@ internal class SettingsFile(private val context: Context, private val directory:
             .put("announced", next.announced).put("base", next.uri?.let { SettingsFileSchema.write(next.base) }))
         saved = next
     }
-    private suspend fun rememberAppChange(app: AppSettings) { if (app.mirrored() != saved.base) remember(APP_CHANGE, saved.base) }
-    private suspend fun remember(reason: String, values: MirroredSettings) {
-        val now = System.currentTimeMillis()
+    private suspend fun rememberAppChange(app: AppSettings) { if (app.mirrored() != saved.base) remember(EarlierReason.APP, saved.base) }
+    private suspend fun remember(cause: EarlierReason, values: MirroredSettings) {
+        val now = System.currentTimeMillis(); val reason = cause.stored
         val latest = history.firstOrNull()
         // A run of small changes in the app is one step back, not many.
-        if (latest?.values == values || (reason == APP_CHANGE && latest?.reason == APP_CHANGE && now - latest.at in 0 until APP_CHANGE_GROUP_MS)) return
+        if (latest?.values == values || (cause == EarlierReason.APP && latest?.reason == reason && now - latest.at in 0 until APP_CHANGE_GROUP_MS)) return
         val next = (listOf(EarlierSettings(now, reason, values)) + history).take(HISTORY_LIMIT)
         store(historyFile, JSONArray().also { rows -> next.forEach { rows.put(JSONObject().put("at", it.at).put("reason", it.reason).put("settings", SettingsFileSchema.write(it.values))) } })
         history = next

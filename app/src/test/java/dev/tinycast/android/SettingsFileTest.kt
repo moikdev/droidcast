@@ -83,6 +83,20 @@ class SettingsFileTest {
         assertEquals(app, plan.settings); assertNull(plan.text); assertTrue(plan.conflicts.isEmpty())
     }
 
+    @Test fun theFileIsTheSameInEveryLanguage() {
+        AppLanguage.entries.forEach { language ->
+            Languages.use(FileWords(language.tag), FileWords("en"))
+            assertEquals(language.tag, written, SettingsFileSchema.write(base))
+            val contents = read(written, AppSettings().mirrored())
+            assertEquals(language.tag, base, contents.values); assertTrue(contents.issues.isEmpty())
+            assertNull(language.tag, plan(written).text)
+        }
+        Languages.use(FileWords("de"), FileWords("en"))
+        val taken = plan("""{ "commands": { "builtIn": { "backup": { "alias": "note" } } } }""").issues.single()
+        assertEquals("commands.builtIn.backup.alias", taken.key)
+        assertEquals("Zeile 1, commands.builtIn.backup.alias: „note“ wird bereits von Create a note verwendet.", taken.summary.text)
+    }
+
     @Test fun onlyPlainCommandsHaveAPlaceInTheFile() {
         listOf("notes:a", "links:a", "clips:a", "snippets:a", "files:a", "files:index:a", "ext:a/b", ShortcutRules.PALETTE, "result", "web", "backup-write", "future:thing", "app:", "system:", "Has Space", "")
             .forEach { assertNull(it, SettingsFileSchema.recordPath(it)) }
@@ -154,7 +168,7 @@ class SettingsFileTest {
         assertEquals(listOf(2 to "general.launcherShortcut", 4 to "emoji.gridColumns", 6 to "emoji.skinTone", 9 to "commands.builtIn.backup.alias", 10 to "commands.builtIn.calculator"),
             plan.issues.map { it.line to it.key })
         assertNull("Reading never rewrites the file", plan.text)
-        assertEquals("Line 4, emoji.gridColumns: Use a number from 1 to 10, or \"automatic\".", plan.issues[1].toString())
+        assertEquals("Line 4, emoji.gridColumns: Use a number from 1 to 10, or \"automatic\".", plan.issues[1].summary.text)
     }
 
     @Test fun omittedKeysKeepValuesAndOmittedRecordsClearThem() {
@@ -179,7 +193,7 @@ class SettingsFileTest {
         assertTrue("backup" in merged.settings.pins); assertTrue(merged.text!!.contains("\"backup\",")); assertTrue(merged.text!!.contains("\"gridColumns\": 4"))
 
         val mine = app.copy(emojiColumns = 9)
-        assertEquals(listOf(SettingChange("emoji.gridColumns", "9", "4")), plan(file, mine).conflicts)
+        assertEquals(listOf(SettingChange("emoji.gridColumns", Json.Number("9"), Json.Number("4"))), plan(file, mine).conflicts)
         plan(file, mine, SettingsSide.FILE).let { assertEquals(4, it.settings.emojiColumns); assertNull(it.text) }
         plan(file, mine, SettingsSide.APP).let { assertEquals(9, it.settings.emojiColumns); assertEquals(written.replace("\"gridColumns\": 6", "\"gridColumns\": 9"), it.text) }
         assertTrue("The same change on both sides agrees", plan(file, app.copy(emojiColumns = 4)).conflicts.isEmpty())
@@ -188,7 +202,7 @@ class SettingsFileTest {
     @Test fun anUnusableEditIsNotOverwrittenWithoutAsking() {
         val file = written.replace("\"gridColumns\": 6", "\"gridColumns\": \"huge\"")
         val mine = app.copy(emojiColumns = 9)
-        assertEquals(listOf(SettingChange("emoji.gridColumns", "9", "huge (can't be used)")), plan(file, mine).conflicts)
+        assertEquals(listOf(Triple("emoji.gridColumns", "9", "huge (can't be used)")), plan(file, mine).conflicts.map { Triple(it.key, it.app, it.file) })
         assertTrue(plan(file, app.copy(pins = emptySet())).text!!.contains("\"huge\""))
         assertEquals(6, plan(file, mine, SettingsSide.FILE).settings.emojiColumns)
         assertTrue(plan(file, mine, SettingsSide.APP).text!!.contains("\"gridColumns\": 9"))
@@ -218,11 +232,11 @@ class SettingsFileTest {
         val plan = plan(text, links = mapOf("links:x" to "web"))
         assertEquals(app, plan.settings); assertNull(plan.text)
         assertEquals(listOf(
-            FileIssue(2, "commands.builtIn.backup.alias", "“note” is already used by Create a note."),
-            FileIssue(3, "commands.builtIn.calculator.shortcut", "“ctrl+alt+n” is already used by one of your notes."),
-            FileIssue(3, "commands.builtIn.calculator.alias", "“gg” is already used by one of your quicklinks."),
-            FileIssue(4, "systemSettings.panes.wifi.shortcut", "“ctrl+space” is already used by the palette."),
-            FileIssue(4, "systemSettings.panes.wifi.alias", "“web” is already used by one of your quicklinks.")).toSet(), plan.issues.toSet())
+            "Line 2, commands.builtIn.backup.alias: “note” is already used by Create a note.",
+            "Line 3, commands.builtIn.calculator.shortcut: “ctrl+alt+n” is already used by one of your notes.",
+            "Line 3, commands.builtIn.calculator.alias: “gg” is already used by one of your quicklinks.",
+            "Line 4, systemSettings.panes.wifi.shortcut: “ctrl+space” is already used by the palette.",
+            "Line 4, systemSettings.panes.wifi.alias: “web” is already used by one of your quicklinks.").toSet(), plan.issues.map { it.summary.text }.toSet())
         val next = SettingsFilePlan.make(plan.settings.mirrored(), plan.settings, read(text), names, mapOf("links:x" to "web"))
         assertNull("A refused value never causes a write", next.text); assertEquals(plan.issues, next.issues)
     }

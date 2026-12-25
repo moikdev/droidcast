@@ -132,7 +132,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     var restoreCategories by mutableStateOf<Set<BackupCategory>>(emptySet())
     var restorePolicy by mutableStateOf(RestorePolicy.MERGE)
     var backupDocument by mutableStateOf<BackupDocument?>(null); private set
-    var backupError by mutableStateOf<String?>(null)
+    internal var backupFailure by mutableStateOf<KeptText?>(null)
+    val backupError: String? get() = backupFailure?.text
     var backupBusy by mutableStateOf(false); private set
     /** An encrypted export waiting for its password. The password itself is never kept here. */
     var lockedImport by mutableStateOf<android.net.Uri?>(null); private set
@@ -319,8 +320,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets, custom.items, calculatorHistory.entries, widgets.portable(), folderSearch.rules, ai.library.content)
     fun restorePlan(): RestorePlan = BackupPlanner.plan(backupSnapshot(), requireNotNull(backupDocument).fitting(clips, restorePolicy), restoreCategories, restorePolicy,
         catalog().filter { it.kind !in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET) }.associate { it.id to it.alias } + aliases.filterKeys { it.startsWith("files:") }, shortcutConfiguration.bindings.filterKeys { it.startsWith("files:") })
-    fun beginBackup() { backupError = null; backupDocument = null; lockedImport = null; dialog = "backup" }
-    fun discardImport() { if (!backupBusy) { backupDocument = null; backupError = null; lockedImport = null; dialog = "backup" } }
+    fun beginBackup() { backupFailure = null; backupDocument = null; lockedImport = null; dialog = "backup" }
+    fun discardImport() { if (!backupBusy) { backupDocument = null; backupFailure = null; lockedImport = null; dialog = "backup" } }
     fun cancelImport() {
         val job = importJob ?: return
         // Released here, because a provider that never answers would hold these for as long as it likes.
@@ -331,19 +332,19 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (backupBusy) return
         noteDrafts.flush()
         val snapshot = backupSnapshot(); val selected = backupCategories.toSet()
-        backupBusy = true; backupError = null
+        backupBusy = true; backupFailure = null
         viewModelScope.launch {
             try { pendingExport = withContext(Dispatchers.IO) { BackupCodec.encode(snapshot, selected) }; ready() }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { backupError = e.message ?: tr(R.string.commands_could_not_prepare_backup) }
+            catch (e: Exception) { backupFailure = e.said() ?: KeptText(R.string.commands_could_not_prepare_backup) }
             finally { backupBusy = false }
         }
     }
     fun writeExport(uri: android.net.Uri?) {
         val text = pendingExport; pendingExport = null
         if (uri == null) { message = tr(R.string.commands_export_cancelled); return }
-        if (text == null) { backupError = tr(R.string.commands_export_expired_please_try_again); return }
-        backupBusy = true; backupError = null
+        if (text == null) { backupFailure = KeptText(R.string.commands_export_expired_please_try_again); return }
+        backupBusy = true; backupFailure = null
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -351,7 +352,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 }
                 message = tr(R.string.commands_backup_exported)
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { backupError = e.message ?: tr(R.string.commands_could_not_export_backup) }
+            catch (e: Exception) { backupFailure = e.said() ?: KeptText(R.string.commands_could_not_export_backup) }
             finally { backupBusy = false }
         }
     }
@@ -360,7 +361,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (backupBusy) return
         // The new operation replaces prior feedback, which could cover preview controls.
         message = null
-        backupBusy = true; backupError = null; backupDocument = null
+        backupBusy = true; backupFailure = null; backupDocument = null
         val aliasOwners = commands().filter { it.alias.isNotEmpty() }.associate { it.alias to (it.id to it.title) }
         val job = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
@@ -369,8 +370,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 }
                 lockedImport = null; backupDocument = document; restoreCategories = document.categories; restorePolicy = RestorePolicy.MERGE; dialog = "backup-preview"
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: PasswordNeeded) { lockedImport = uri; backupError = e.message; dialog = "backup-password" }
-            catch (e: Exception) { lockedImport = null; backupError = e.message ?: tr(R.string.commands_could_not_read_backup); dialog = "backup" }
+            catch (e: PasswordNeeded) { lockedImport = uri; backupFailure = e.said; dialog = "backup-password" }
+            catch (e: Exception) { lockedImport = null; backupFailure = e.said() ?: KeptText(R.string.commands_could_not_read_backup); dialog = "backup" }
             // A cancelled import can end after the next one has started.
             finally { if (importJob === coroutineContext[kotlinx.coroutines.Job]) { backupBusy = false; importJob = null } }
         }
@@ -379,11 +380,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     fun applyBackup() {
         if (backupBusy) return
         if (PalettePreferences.restoring) {
-            backupError = tr(R.string.commands_a_backup_is_being_applied_in_another_window)
+            backupFailure = KeptText(R.string.commands_a_backup_is_being_applied_in_another_window)
             return
         }
         noteDrafts.flush()
-        val plan = runCatching { restorePlan() }.getOrElse { backupError = it.message; return }
+        val plan = runCatching { restorePlan() }.getOrElse { backupFailure = it.said(); return }
         // One SharedPreferences transaction: no category is published independently.
         val data = plan.data
         val restoredShortcuts = ShortcutConfiguration(data.shortcuts.bindings + shortcutConfiguration.bindings.filterKeys { it.startsWith("files:") })
@@ -410,11 +411,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
-        backupBusy = true; backupError = null
+        backupBusy = true; backupFailure = null
         viewModelScope.launch {
             try {
                 if (!PalettePreferences.restore(prefs, changes)) {
-                    backupError = tr(R.string.commands_could_not_save_the_backup_check_available)
+                    backupFailure = KeptText(R.string.commands_could_not_save_the_backup_check_available)
                     return@launch
                 }
                 backupDocument = null; dialog = "backup"; selected = 0
@@ -493,12 +494,12 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     fun installExtension(listing: StoreExtension) { viewModelScope.launch {
         try { extensions.install(listing); message = tr(R.string.commands_installed, listing.title) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Throwable) { extensions.error = e.message ?: tr(R.string.commands_installation_failed) }
+        catch (e: Throwable) { extensions.failure = storeProblem(e) ?: KeptText(R.string.commands_installation_failed) }
     } }
     fun uninstallExtension(extension: InstalledExtension) { viewModelScope.launch {
         try { extensions.uninstall(extension) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (e: Throwable) { extensions.error = e.message ?: tr(R.string.commands_uninstallation_failed) }
+        catch (e: Throwable) { extensions.failure = e.said() ?: KeptText(R.string.commands_uninstallation_failed) }
     } }
     internal fun resetExtensionAccess(extension: InstalledExtension) { viewModelScope.launch {
         val given = extensions.access[extension.listing.id]
@@ -509,7 +510,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
         try { extensions.access.reset(extension.listing.id); message = tr(ended, extension.listing.title) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { extensions.error = tr(R.string.commands_could_not_take_back_what_was_given, extension.listing.title) }
+        catch (_: Exception) { extensions.failure = KeptText(R.string.commands_could_not_take_back_what_was_given, extension.listing.title) }
     } }
     fun filter(value: String) { category = value; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
     fun reset() { noteFind.close(); clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; quicklinkArguments.clear(); quicklinkProblem = null; textAction?.stop(); textAction = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }

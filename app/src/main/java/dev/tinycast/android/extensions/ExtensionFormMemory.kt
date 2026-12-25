@@ -2,6 +2,8 @@ package dev.tinycast.android.extensions
 
 import dev.tinycast.android.Command
 import dev.tinycast.android.Kind
+import dev.tinycast.android.R
+import dev.tinycast.android.tr
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -102,7 +104,7 @@ internal object ExtensionDrafts {
         val drafts = catalog.access[extension.listing.id].drafts
         extension.commands.filter { it.name in drafts }.map { command ->
             val path = "${extension.listing.id}/${command.name}"
-            Command(PREFIX + path, command.title, listOf("Draft", drafts.getValue(command.name)).filter(String::isNotBlank).joinToString(" · "),
+            Command(PREFIX + path, command.title, listOf(tr(R.string.extensions_draft), drafts.getValue(command.name)).filter(String::isNotBlank).joinToString(" · "),
                 Kind.EXTENSION, "extension", "draft ${extension.listing.title}", path)
         }
     }

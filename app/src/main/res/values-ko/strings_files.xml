@@ -80,6 +80,7 @@
     <string name="files_this_file_has_no_name">이 파일에는 이름이 없습니다.</string>
     <string name="files_too_much_text_for_one_import_import_the">한 번에 가져오기에는 텍스트가 너무 많습니다. 나머지 파일은 따로 가져오세요.</string>
     <string name="files_the_storage_provider_took_too_long_try_again">저장소 제공자가 너무 오래 걸렸습니다. 다시 시도하세요.</string>
+    <string name="files_the_storage_provider_is_busy_try_again">저장소 제공자가 사용 중입니다. 다시 시도하세요.</string>
     <string name="files_this_file_could_not_be_read">이 파일을 읽을 수 없습니다.</string>
     <string name="files_no_notes_imported">가져온 메모 없음</string>
     <plurals name="files_notes_imported">

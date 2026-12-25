@@ -47,7 +47,7 @@ internal class BoundedJson(input: InputStream) {
     private fun nested(open: Char, close: Char, each: () -> Unit) {
         if (peek() != open.code) damaged()
         advance()
-        if (++depth > MAX_DEPTH) throw ImportFailure("This file is nested too deeply.")
+        if (++depth > MAX_DEPTH) throw ImportFailure(KeptText(R.string.backup_this_file_is_nested_too_deeply))
         if (peek() != close.code) while (true) {
             each()
             if (peek() == close.code) break
@@ -131,7 +131,7 @@ internal class BoundedJson(input: InputStream) {
 
     private fun hold(amount: Int) {
         held += amount
-        if (held > MAX_HELD) throw ImportFailure("One entry in this file is too large to import.")
+        if (held > MAX_HELD) throw ImportFailure(KeptText(R.string.backup_one_entry_in_this_file_is_too_large_to))
     }
 
     private fun peek(): Int {

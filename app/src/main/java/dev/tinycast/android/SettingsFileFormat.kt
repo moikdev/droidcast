@@ -1,7 +1,9 @@
 package dev.tinycast.android
 
 /** The file as a whole can't be used. Nothing from it is applied. */
-internal class SettingsFileError(message: String) : Exception(message)
+internal class SettingsFileError(val said: KeptText) : Exception() {
+    override val message get() = said.text
+}
 
 /** Ordered JSON that remembers source lines, so a problem can point at the place to fix. */
 internal sealed class Json {
@@ -20,11 +22,11 @@ internal object SettingsFileFormat {
     private val number = Regex("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?")
 
     fun decode(bytes: ByteArray): String {
-        if (bytes.size > MAX_BYTES) throw SettingsFileError("The file is larger than 1 MB, so it was not read.")
+        if (bytes.size > MAX_BYTES) throw SettingsFileError(KeptText(R.string.backup_the_file_is_larger_than_1_mb_so_it_was_not))
         return try {
             Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
                 .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
-        } catch (_: java.nio.charset.CharacterCodingException) { throw SettingsFileError("The file is not plain UTF-8 text.") }
+        } catch (_: java.nio.charset.CharacterCodingException) { throw SettingsFileError(KeptText(R.string.backup_the_file_is_not_plain_utf_8_text)) }
     }
 
     fun parse(text: String): Json.Object = Parser(text.removePrefix("\uFEFF")).file()
@@ -35,26 +37,26 @@ internal object SettingsFileFormat {
 
         fun file(): Json.Object {
             skipSpace()
-            if (at == text.length) throw SettingsFileError("The file is empty.")
-            val root = value(0) as? Json.Object ?: throw SettingsFileError("Line 1: the file must start with { and hold one JSON object.")
+            if (at == text.length) throw SettingsFileError(KeptText(R.string.backup_the_file_is_empty))
+            val root = value(0) as? Json.Object ?: throw SettingsFileError(KeptText(R.string.backup_line_1_the_file_must_start_with_and_hold_one))
             skipSpace()
-            if (at < text.length) fail("there is extra text after the last }")
+            if (at < text.length) fail(KeptText(R.string.backup_line_there_is_extra_text_after_the_last, line))
             return root
         }
-        private fun fail(reason: String, on: Int = line): Nothing = throw SettingsFileError("Line $on: $reason.")
+        private fun fail(reason: KeptText): Nothing = throw SettingsFileError(reason)
         private fun peek() = text.getOrNull(at)
         private fun skipSpace() {
             while (at < text.length && text[at] in " \t\r\n") { if (text[at] == '\n') line++; at++ }
-            if (peek() == '/' || peek() == '#') fail("comments can't be used in this file")
+            if (peek() == '/' || peek() == '#') fail(KeptText(R.string.backup_line_comments_cant_be_used_in_this_file, line))
         }
         private fun value(depth: Int): Json {
-            if (depth > MAX_DEPTH) fail("too many nested brackets")
+            if (depth > MAX_DEPTH) fail(KeptText(R.string.backup_line_too_many_nested_brackets, line))
             val start = line
             val result = when (val c = peek()) {
                 '{' -> members(depth)
                 '[' -> items(depth)
                 '"' -> Json.Text(string())
-                null -> fail("the file ends too early. Check for a missing } or ]")
+                null -> fail(KeptText(R.string.backup_line_the_file_ends_too_early_check_for_a, line))
                 else -> {
                     val from = at
                     while (at < text.length && (text[at].isLetterOrDigit() || text[at] in "+-.")) at++
@@ -64,9 +66,9 @@ internal object SettingsFileFormat {
                         word == "false" -> Json.Literal(false)
                         word == "null" -> Json.Literal(null)
                         word.length <= 64 && number.matches(word) -> Json.Number(word)
-                        c == '\'' -> fail("use double quotes, not single quotes")
-                        word.isNotEmpty() -> fail("put “${word.take(40)}” in double quotes")
-                        else -> fail("a value is missing before “$c”")
+                        c == '\'' -> fail(KeptText(R.string.backup_line_use_double_quotes_not_single_quotes, line))
+                        word.isNotEmpty() -> fail(KeptText(R.string.backup_line_put_in_double_quotes, line, word.take(40)))
+                        else -> fail(KeptText(R.string.backup_line_a_value_is_missing_before, line, c))
                     }
                 }
             }
@@ -76,12 +78,12 @@ internal object SettingsFileFormat {
         private fun members(depth: Int): Json.Object {
             val found = LinkedHashMap<String, Json>()
             list('}') {
-                if (peek() != '"') fail("a setting name in double quotes is expected here")
+                if (peek() != '"') fail(KeptText(R.string.backup_line_a_setting_name_in_double_quotes_is, line))
                 val on = line
                 val name = string()
-                if (name in found) fail("“${name.take(80)}” appears twice", on)
+                if (name in found) fail(KeptText(R.string.backup_line_appears_twice, on, name.take(80)))
                 skipSpace()
-                if (peek() != ':') fail("add : after “${name.take(80)}”")
+                if (peek() != ':') fail(KeptText(R.string.backup_line_add_after, line, name.take(80)))
                 at++; skipSpace()
                 found[name] = value(depth + 1)
             }
@@ -100,9 +102,9 @@ internal object SettingsFileFormat {
                 skipSpace()
                 when (peek()) {
                     end -> { at++; return }
-                    ',' -> { at++; skipSpace(); if (peek() == end) fail("remove the comma before $end") }
-                    null -> fail("the file ends too early. Check for a missing $end")
-                    else -> fail("a comma or $end is missing before this line's text")
+                    ',' -> { at++; skipSpace(); if (peek() == end) fail(KeptText(R.string.backup_line_remove_the_comma_before, line, end)) }
+                    null -> fail(KeptText(R.string.backup_line_the_file_ends_too_early_check_for_a_2, line, end))
+                    else -> fail(KeptText(R.string.backup_line_a_comma_or_is_missing_before_this_lines, line, end))
                 }
             }
         }
@@ -111,14 +113,14 @@ internal object SettingsFileFormat {
             val out = StringBuilder()
             while (true) {
                 val c = peek()
-                if (c == null || c == '\n' || c == '\r') fail("a closing double quote is missing")
+                if (c == null || c == '\n' || c == '\r') fail(KeptText(R.string.backup_line_a_closing_double_quote_is_missing, line))
                 at++
                 when {
                     c == '"' -> return out.toString()
-                    c < ' ' -> fail("a tab or control character is inside quotes")
+                    c < ' ' -> fail(KeptText(R.string.backup_line_a_tab_or_control_character_is_inside, line))
                     c != '\\' -> out.append(c)
                     else -> {
-                        val escape = peek() ?: fail("a closing double quote is missing")
+                        val escape = peek() ?: fail(KeptText(R.string.backup_line_a_closing_double_quote_is_missing, line))
                         at++
                         when (escape) {
                             '"', '\\', '/' -> out.append(escape)
@@ -126,10 +128,10 @@ internal object SettingsFileFormat {
                             'r' -> out.append('\r'); 't' -> out.append('\t')
                             'u' -> {
                                 val hex = text.substring(at, minOf(at + 4, text.length))
-                                if (hex.length < 4 || !hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) fail("\\u needs four hexadecimal digits")
+                                if (hex.length < 4 || !hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) fail(KeptText(R.string.backup_line_u_needs_four_hexadecimal_digits, line))
                                 out.append(hex.toInt(16).toChar()); at += 4
                             }
-                            else -> fail("write \\\\ for a backslash")
+                            else -> fail(KeptText(R.string.backup_line_write_for_a_backslash, line))
                         }
                     }
                 }

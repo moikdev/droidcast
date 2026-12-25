@@ -1,5 +1,6 @@
 package dev.tinycast.android.extensions
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,9 +21,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import dev.tinycast.android.InterfaceSize
+import dev.tinycast.android.KeptText
+import dev.tinycast.android.Languages
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
 import dev.tinycast.android.ScaledDialog
 import dev.tinycast.android.ofWindow
+import dev.tinycast.android.tr
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalTime
@@ -53,15 +58,15 @@ private fun dateParameters(field: JSONObject): DateParameters {
     return DateParameters(formDateKind(p.opt("type") as? String), dateProperty(p, "value"), dateProperty(p, "min"), dateProperty(p, "max"))
 }
 private fun dateLabel(value: FormDateValue, kind: FormDateKind?, zone: ZoneId): String = when (value) {
-    FormDateValue.Empty -> if (kind == FormDateKind.DATE) "Choose date" else "Choose date and time"
-    FormDateValue.Invalid -> "Choose another date"
+    FormDateValue.Empty -> if (kind == FormDateKind.DATE) tr(R.string.extensions_choose_date) else tr(R.string.extensions_choose_date_and_time)
+    FormDateValue.Invalid -> tr(R.string.extensions_choose_another_date)
     is FormDateValue.Selected -> runCatching {
         val fullDay = formDateIsFullDay(value.instant)
         val formatter = if (kind == FormDateKind.DATE || fullDay) DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
         else DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
-        val text = formatter.withLocale(Locale.getDefault()).format(value.instant.atZone(zone))
-        if (kind == FormDateKind.DATE_TIME && fullDay) "$text · All day" else text
-    }.getOrDefault("Choose another date")
+        val text = formatter.withLocale(Languages.locale).format(value.instant.atZone(zone))
+        if (kind == FormDateKind.DATE_TIME && fullDay) tr(R.string.extensions_all_day, text) else text
+    }.getOrDefault(tr(R.string.extensions_choose_another_date))
 }
 
 /** Compose 1.7 measures custom-width Dialogs against the full display even
@@ -94,7 +99,7 @@ private fun pickerVisibleHeight(parent: android.view.View, parentIme: WindowInse
 internal fun NativeFormDatePicker(field: JSONObject, owner: FormFieldOwner?, liveRoot: () -> JSONObject?,
                                   modifier: Modifier, onOpen: () -> Unit, change: (Instant?) -> Boolean, closed: (() -> Unit)? = null) {
     val id = field.props().optString("id")
-    val title = (field.props().opt("title") as? String).orEmpty().ifBlank { "Choose date" }
+    val title = (field.props().opt("title") as? String).orEmpty().ifBlank { tr(R.string.extensions_choose_date) }
     val zone = ZoneId.systemDefault()
     // Capture the parent before entering the Dialog's separate composition.
     val parentView = LocalView.current
@@ -116,11 +121,11 @@ internal fun NativeFormDatePicker(field: JSONObject, owner: FormFieldOwner?, liv
                 .semantics { contentDescription = title; stateDescription = label }) {
             Text(label, fontSize = 14.sp, lineHeight = 20.sp)
         }
-        if (parameters.unavailable(zone)) Text("No dates are available for this field.", color = MaterialTheme.colorScheme.error,
+        if (parameters.unavailable(zone)) Text(tr(R.string.extensions_no_dates_are_available_for_this_field), color = MaterialTheme.colorScheme.error,
             fontSize = 13.sp, lineHeight = 20.sp, modifier = Modifier.testTag("extension-date-unavailable-$id"))
         if (parameters.value != FormDateValue.Empty) TextButton(onClick = {
             if (owner != null && liveFormField(owner, liveRoot()) != null) { onOpen(); change(null) }
-        }, modifier = Modifier.heightIn(min = 48.dp).testTag("extension-date-clear-$id")) { Text("Clear date") }
+        }, modifier = Modifier.heightIn(min = 48.dp).testTag("extension-date-clear-$id")) { Text(tr(R.string.extensions_clear_date)) }
     }
     val token = opening
     if (token != null) {
@@ -149,7 +154,7 @@ internal fun NativeFormDatePicker(field: JSONObject, owner: FormFieldOwner?, liv
             var hour by remember { mutableStateOf(time.hour.toString().padStart(2, '0')) }
             var minute by remember { mutableStateOf(time.minute.toString().padStart(2, '0')) }
             var second by remember { mutableStateOf(time.second.toString().padStart(2, '0')) }
-            var message by remember { mutableStateOf<String?>(null) }
+            var message by remember { mutableStateOf<KeptText?>(null) }
             fun selected(): Instant? {
                 val day = state.selectedDateMillis?.let(::formPickerDay) ?: return null
                 val clock = if (allDay) LocalTime.MIDNIGHT else {
@@ -178,23 +183,23 @@ internal fun NativeFormDatePicker(field: JSONObject, owner: FormFieldOwner?, liv
                             Text(title, fontSize = 18.sp, lineHeight = 26.sp, color = PaletteTheme.ink)
                             DatePicker(state, title = null, headline = null, modifier = Modifier.fillMaxWidth().testTag("extension-date-calendar-$id"))
                             if (initial.kind == FormDateKind.DATE_TIME) {
-                                ExtensionCheckboxRow("All day", allDay, { allDay = it; message = null },
+                                ExtensionCheckboxRow(tr(R.string.extensions_all_day_2), allDay, { allDay = it; message = null },
                                     Modifier.testTag("extension-date-all-day-$id"))
                             }
                             if (initial.kind == FormDateKind.DATE_TIME && !allDay) {
-                                Text("Time (${zone.id})", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
+                                Text(tr(R.string.extensions_time, zone.id), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    DateTimeNumber("Hour", hour, 24, { hour = it }, Modifier.weight(1f), "$id-hour")
-                                    DateTimeNumber("Minute", minute, 60, { minute = it }, Modifier.weight(1f), "$id-minute")
-                                    DateTimeNumber("Second", second, 60, { second = it }, Modifier.weight(1f), "$id-second")
+                                    DateTimeNumber(R.string.extensions_hour, R.string.extensions_decrease_hour, R.string.extensions_increase_hour, hour, 24, { hour = it }, Modifier.weight(1f), "$id-hour")
+                                    DateTimeNumber(R.string.extensions_minute, R.string.extensions_decrease_minute, R.string.extensions_increase_minute, minute, 60, { minute = it }, Modifier.weight(1f), "$id-minute")
+                                    DateTimeNumber(R.string.extensions_second, R.string.extensions_decrease_second, R.string.extensions_increase_second, second, 60, { second = it }, Modifier.weight(1f), "$id-second")
                                 }
                             }
-                            message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 20.sp,
+                            message?.let { Text(it.text, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, lineHeight = 20.sp,
                                 modifier = Modifier.testTag("extension-date-picker-error-$id")) }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { if (opening === token) opening = null }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-                                .testTag("extension-date-cancel-$id")) { Text("Cancel") }
+                                .testTag("extension-date-cancel-$id")) { Text(tr(R.string.cancel)) }
                             Button(onClick = {
                                 if (opening !== token) return@Button
                                 val current = owner?.let { liveFormField(it, liveRoot()) }
@@ -206,10 +211,10 @@ internal fun NativeFormDatePicker(field: JSONObject, owner: FormFieldOwner?, liv
                                     opening = null; return@Button
                                 }
                                 val value = selected()
-                                if (value == null) message = "Choose a valid date and time. This local time may not exist when the clocks change."
-                                else if (!formDateWithinBounds(value, requireNotNull(now.kind), now.first, now.last, zone)) message = "Choose a date and time within the allowed range."
+                                if (value == null) message = KeptText(R.string.extensions_choose_a_valid_date_and_time_this_local_time)
+                                else if (!formDateWithinBounds(value, requireNotNull(now.kind), now.first, now.last, zone)) message = KeptText(R.string.extensions_choose_a_date_and_time_within_the_allowed)
                                 else if (change(value)) opening = null
-                            }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("extension-date-confirm-$id")) { Text("Use date") }
+                            }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("extension-date-confirm-$id")) { Text(tr(R.string.extensions_use_date)) }
                         }
                     }
                 }
@@ -219,7 +224,8 @@ internal fun NativeFormDatePicker(field: JSONObject, owner: FormFieldOwner?, liv
 }
 
 @Composable
-private fun DateTimeNumber(title: String, value: String, period: Int, change: (String) -> Unit, modifier: Modifier, tag: String) {
+private fun DateTimeNumber(@StringRes titleId: Int, @StringRes less: Int, @StringRes more: Int, value: String, period: Int, change: (String) -> Unit, modifier: Modifier, tag: String) {
+    val title = tr(titleId)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(title, color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
         OutlinedTextField(value, { if (it.length <= 2 && it.all(Char::isDigit)) change(it) }, singleLine = true,
@@ -228,10 +234,10 @@ private fun DateTimeNumber(title: String, value: String, period: Int, change: (S
         Row(Modifier.fillMaxWidth()) {
             TextButton(onClick = { change(Math.floorMod((value.toIntOrNull() ?: 0) - 1, period).toString().padStart(2, '0')) },
                 contentPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("extension-date-time-minus-$tag")
-                    .semantics { contentDescription = "Decrease $title" }) { Text("−") }
+                    .semantics { contentDescription = tr(less) }) { Text("−") }
             TextButton(onClick = { change(Math.floorMod((value.toIntOrNull() ?: 0) + 1, period).toString().padStart(2, '0')) },
                 contentPadding = PaddingValues(0.dp), modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("extension-date-time-plus-$tag")
-                    .semantics { contentDescription = "Increase $title" }) { Text("+") }
+                    .semantics { contentDescription = tr(more) }) { Text("+") }
         }
     }
 }

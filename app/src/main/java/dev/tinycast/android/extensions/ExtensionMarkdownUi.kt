@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tinycast.android.BoxWithConstraints
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.R
+import dev.tinycast.android.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -37,7 +39,7 @@ internal fun NativeMarkdownContent(source: String, onLink: (MarkdownLink) -> Uni
     image: @Composable (MarkdownInline.Picture, Modifier, Boolean) -> Unit, modifier: Modifier = Modifier,
     loading: @Composable () -> Unit = { LinearProgressIndicator(Modifier.fillMaxWidth().testTag("extension-markdown-loading")) },
     tooLarge: @Composable () -> Unit = {
-        Text("This document is too large to preview.", color = PaletteTheme.secondary,
+        Text(tr(R.string.extensions_this_document_is_too_large_to_preview), color = PaletteTheme.secondary,
             fontSize = 14.sp, lineHeight = 22.sp, modifier = Modifier.testTag("extension-markdown-unavailable"))
     }) {
     val result by produceState<ParsedMarkdown?>(null, source) {
@@ -109,7 +111,7 @@ private fun MarkdownBlocks(blocks: List<MarkdownBlock>, onLink: (MarkdownLink) -
                 Text(block.text, Modifier.testTag("extension-markdown-formula"), color = PaletteTheme.ink,
                     fontFamily = FontFamily.Serif, fontSize = 18.sp, lineHeight = 28.sp, textAlign = TextAlign.Center)
             } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Droidcast cannot draw this formula. This is its TeX source:", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+                Text(tr(R.string.extensions_droidcast_cannot_draw_this_formula_this_is), color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
                 Text(block.source, Modifier.fillMaxWidth().background(PaletteTheme.ink.copy(alpha = .06f), RoundedCornerShape(8.dp)).padding(12.dp)
                     .testTag("extension-markdown-formula-source"), color = PaletteTheme.ink, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 21.sp)
             }
@@ -170,7 +172,7 @@ internal fun MarkdownInlineText(content: List<MarkdownInline>, onLink: (Markdown
                         // The surrounding annotation owns a linked inline image's activation.
                         image(part.copy(link = null), Modifier.fillMaxSize(), true)
                     }
-                    appendInlineContent(key, part.alternative.ifBlank { "Image" })
+                    appendInlineContent(key, part.alternative.ifBlank { tr(R.string.image) })
                 }
             }
             if (linkAnnotation != null) pop()

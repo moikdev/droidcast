@@ -4,9 +4,11 @@ import dev.tinycast.android.extensions.*
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ExtensionHostApisTest {
+    @get:Rule val english = EnglishText()
     private val challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
     private fun url(state: String = "&state=one%2Btwo", method: String = "S256", base: String = "https://auth.example.test/authorize") =
         "$base?client_id=fixture&code_challenge=$challenge&code_challenge_method=$method$state"

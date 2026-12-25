@@ -2,9 +2,13 @@ package dev.tinycast.android.extensions
 
 import android.content.Context
 import dev.tinycast.android.CommandTextInput
+import dev.tinycast.android.KeptText
+import dev.tinycast.android.R
 import dev.tinycast.android.ReviewedTextInput
+import dev.tinycast.android.Said
 import dev.tinycast.android.TextInputPreview
 import dev.tinycast.android.TextInputTarget
+import dev.tinycast.android.said
 import androidx.compose.runtime.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -13,10 +17,14 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URI
 import java.net.URLEncoder
+import java.net.UnknownHostException
 import java.util.UUID
 import java.util.zip.ZipInputStream
+import javax.net.ssl.SSLException
 
 data class StoreExtension(val id: String, val name: String, val title: String, val description: String,
     val author: String, val handle: String, val downloadUrl: String, val sourceUrl: String, val sha: String, val commandCount: Int) {
@@ -42,6 +50,11 @@ data class InstalledExtension(val listing: StoreExtension, val directory: File, 
 }
 fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
+/** Why the Store could not answer. Android's own words for a lost connection are English and name a server. */
+internal fun storeProblem(failure: Throwable): KeptText? =
+    if (failure !is Said && (failure is UnknownHostException || failure is SocketException || failure is SocketTimeoutException || failure is SSLException)) KeptText(R.string.extensions_could_not_reach_raycast_store)
+    else failure.said()
+
 object ExtensionArchive {
     private const val maxFile = 16 * 1024 * 1024
     fun extract(bytes: ByteArray, destination: File): File {
@@ -50,9 +63,9 @@ object ExtensionArchive {
         ZipInputStream(bytes.inputStream()).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
-                require(++count <= 4000) { "Extension has too many files" }
+                requireSaid(++count <= 4000) { KeptText(R.string.extensions_extension_has_too_many_files) }
                 val file = File(destination, entry.name).canonicalFile
-                require(file.path.startsWith(destination.canonicalPath + File.separator)) { "Archive contains an unsafe path" }
+                requireSaid(file.path.startsWith(destination.canonicalPath + File.separator)) { KeptText(R.string.extensions_archive_contains_an_unsafe_path) }
                 if (!entry.isDirectory) {
                     file.parentFile!!.mkdirs()
                     // Droidcast never reads a source map, so one that is too large is left out instead of stopping the install.
@@ -60,7 +73,7 @@ object ExtensionArchive {
                     file.outputStream().use { out ->
                         val buffer = ByteArray(8192); var fileSize = 0
                         while (true) { val n = zip.read(buffer); if (n < 0) break; total += n; fileSize += n
-                            require(total <= 96L * 1024 * 1024 && (fileSize <= maxFile || sourceMap)) { "Expanded extension exceeds the size limit" }
+                            requireSaid(total <= 96L * 1024 * 1024 && (fileSize <= maxFile || sourceMap)) { KeptText(R.string.extensions_expanded_extension_exceeds_the_size_limit) }
                             if (fileSize <= maxFile) out.write(buffer, 0, n) }
                         oversized = fileSize > maxFile
                     }
@@ -70,14 +83,14 @@ object ExtensionArchive {
             }
         }
         val manifests = destination.walkTopDown().maxDepth(3).filter { it.name == "package.json" && it.isFile }.toList()
-        require(manifests.size == 1) { "Download is not a prebuilt Raycast extension" }
+        requireSaid(manifests.size == 1) { KeptText(R.string.extensions_download_is_not_a_prebuilt_raycast_extension) }
         val root = manifests.single().parentFile!!
         val manifest = JSONObject(File(root, "package.json").readText())
-        require(manifest.optJSONArray("commands").objects().isNotEmpty()) { "Extension has no commands" }
+        requireSaid(manifest.optJSONArray("commands").objects().isNotEmpty()) { KeptText(R.string.extensions_extension_has_no_commands) }
         manifest.optJSONArray("commands").objects().forEach {
             val name = it.getString("name")
-            require(Regex("[a-zA-Z0-9_-]+").matches(name)) { "Unsafe command name" }
-            require(File(root, "$name.js").isFile) { "The Store did not provide the built $name command" }
+            requireSaid(Regex("[a-zA-Z0-9_-]+").matches(name)) { KeptText(R.string.extensions_unsafe_command_name) }
+            requireSaid(File(root, "$name.js").isFile) { KeptText(R.string.extensions_the_store_did_not_provide_the_built_command, name) }
         }
         return root
     }
@@ -89,19 +102,26 @@ class ExtensionCatalog(private val context: Context) {
     var inventoryReady by mutableStateOf(false); private set
     var installed by mutableStateOf(emptyList<InstalledExtension>()); private set
     var busy by mutableStateOf<String?>(null)
-    var error by mutableStateOf<String?>(null)
+    internal var failure by mutableStateOf<KeptText?>(null)
+    val error: String? get() = failure?.text
     var running by mutableStateOf<Pair<InstalledExtension, ExtensionCommand>?>(null)
     var runtimeTree by mutableStateOf<JSONObject?>(null)
-    private var runtimeErrorState by mutableStateOf<String?>(null)
+    private var runtimeErrorState by mutableStateOf<KeptText?>(null)
     internal var runtimeEngineProblem by mutableStateOf<ExtensionEngineProblem?>(null); private set
     var runtimeError: String?
+        get() = runtimeErrorState?.text
+        set(value) { runtimeFailure = value?.let(KeptText::raw) }
+    internal var runtimeFailure: KeptText?
         get() = runtimeErrorState
         set(value) {
             runtimeEngineProblem = null
             if (value != null) revokeReviewedText(preservePasteCopy = true)
             runtimeErrorState = value
         }
-    var runtimeStatus by mutableStateOf("")
+    internal var runtimeSaid by mutableStateOf(KeptText.raw(""))
+    var runtimeStatus: String
+        get() = runtimeSaid.text
+        set(value) { runtimeSaid = KeptText.raw(value) }
     /** The running command wanted AI, and no provider is set up. */
     internal var needsAi by mutableStateOf(false)
     /** Extensions whose paste the person refused since they last started a command or chose an action. They must not repeat the question. */
@@ -157,27 +177,27 @@ class ExtensionCatalog(private val context: Context) {
     }
     suspend fun install(listing: StoreExtension) {
         loadInstalled()
-        check(busy == null) { "Another installation is in progress" }
-        busy = listing.id; error = null
+        checkSaid(busy == null) { KeptText(R.string.extensions_another_installation_is_in_progress) }
+        busy = listing.id; failure = null
         try {
             withContext(Dispatchers.IO) {
                 val handle = URLEncoder.encode(listing.handle, "UTF-8")
                 val name = URLEncoder.encode(listing.name, "UTF-8")
                 val fresh = StoreExtension.parse(JSONObject(String(ExtensionHttp.download("https://www.raycast.com/api/v1/extensions/$handle/$name?_=${System.currentTimeMillis()}"), Charsets.UTF_8)))
-                require(fresh.id == listing.id) { "Store identity changed; search again before installing" }
-                require(URI(fresh.downloadUrl).host == "extensions.raycast-releases.com") { "Unexpected Store download host" }
+                requireSaid(fresh.id == listing.id) { KeptText(R.string.extensions_store_identity_changed_search_again_before) }
+                requireSaid(URI(fresh.downloadUrl).host == "extensions.raycast-releases.com") { KeptText(R.string.extensions_unexpected_store_download_host) }
                 val bytes = ExtensionHttp.download(fresh.downloadUrl)
                 val stage = File(context.cacheDir, "extension-${UUID.randomUUID()}")
                 try {
                     val prepared = ExtensionArchive.extract(bytes, stage)
-                    require(JSONObject(File(prepared, "package.json").readText()).getString("name") == fresh.name) { "Downloaded package does not match the Store listing" }
+                    requireSaid(JSONObject(File(prepared, "package.json").readText()).getString("name") == fresh.name) { KeptText(R.string.extensions_downloaded_package_does_not_match_the_store) }
                     File(prepared, ".tinycast-store.json").writeText(fresh.json().toString())
-                    check(root.isDirectory || root.mkdirs() || root.isDirectory) { "Could not create extension storage" }
+                    checkSaid(root.isDirectory || root.mkdirs() || root.isDirectory) { KeptText(R.string.extensions_could_not_create_extension_storage) }
                     val destination = directory(fresh.id)
                     val backup = File(root, ".backup-${fresh.id}")
                     backup.deleteRecursively()
-                    if (destination.exists()) check(destination.renameTo(backup)) { "Could not prepare the update" }
-                    if (!prepared.renameTo(destination)) { backup.renameTo(destination); error("Could not finish installation") }
+                    if (destination.exists()) checkSaid(destination.renameTo(backup)) { KeptText(R.string.extensions_could_not_prepare_the_update) }
+                    if (!prepared.renameTo(destination)) { backup.renameTo(destination); throw HostFailure(KeptText(R.string.extensions_could_not_finish_installation)) }
                     backup.deleteRecursively()
                 } finally { stage.deleteRecursively() }
             }
@@ -187,7 +207,7 @@ class ExtensionCatalog(private val context: Context) {
     }
     suspend fun uninstall(extension: InstalledExtension) {
         loadInstalled()
-        check(busy == null) { "Wait for the installation to finish" }
+        checkSaid(busy == null) { KeptText(R.string.extensions_wait_for_the_installation_to_finish) }
         busy = "uninstall:${extension.listing.id}"
         try {
             if (running?.first?.listing?.id == extension.listing.id) close()
@@ -234,7 +254,7 @@ class ExtensionCatalog(private val context: Context) {
         invocationLaunchProperties = launchProperties; commandHandoffDepth = handoffDepth
         if (handoffDepth == 0) pasteRefused = emptySet()
         if (handoffDepth == 0) aiRefused = emptySet()
-        running = extension to command; arguments = args.toMap(); runtimeTree = null; runtimeError = null; runtimeToast = null; needsAi = false; runtimeStatus = "Starting extension…"; runtimeReady = false; navigationDepth = 1; launchEpoch++
+        running = extension to command; arguments = args.toMap(); runtimeTree = null; runtimeError = null; runtimeToast = null; needsAi = false; runtimeSaid = STARTING; runtimeReady = false; navigationDepth = 1; launchEpoch++
     }
     internal fun launchReviewed(extension: InstalledExtension, command: ExtensionCommand, preview: TextInputPreview, needsSetup: Boolean) {
         val target = TextInputTarget(extension.listing.id,command.name)
@@ -280,25 +300,25 @@ class ExtensionCatalog(private val context: Context) {
     }
     private fun requireLaunchFile(extension: InstalledExtension, command: ExtensionCommand) {
         val directory = extension.directory.canonicalFile
-        require(directory.parentFile == root.canonicalFile && directory.name == extension.listing.id) { "The target extension is no longer installed" }
+        requireSaid(directory.parentFile == root.canonicalFile && directory.name == extension.listing.id) { KeptText(R.string.extensions_the_target_extension_is_no_longer_installed) }
         val script = File(directory, "${command.name}.js")
-        require(script.canonicalFile == script.absoluteFile && script.isFile && script.canRead() && script.length() <= 16L * 1024 * 1024) {
-            "The target command is unavailable; reinstall the extension before launching it"
+        requireSaid(script.canonicalFile == script.absoluteFile && script.isFile && script.canRead() && script.length() <= 16L * 1024 * 1024) {
+            KeptText(R.string.extensions_the_target_command_is_unavailable_reinstall)
         }
     }
     internal fun prepareCommandLaunch(owner: Any, extension: InstalledExtension, source: ExtensionCommand,
                                       request: ExtensionCommandLaunch): PreparedCommandLaunch {
         check(ownsRuntime(owner, extension, source) && runtimeError == null) { "This command session has ended" }
         preparedCommandLaunch = null
-        check(busy == null && installed.any { it === extension }) { "Wait for extension installation to finish before launching a command" }
+        checkSaid(busy == null && installed.any { it === extension }) { KeptText(R.string.extensions_wait_for_extension_installation_to_finish) }
         check(extension.commands.any { it.name == source.name && it.definition === source.definition }) { "The source command has changed" }
         val targetExtension = request.target(extension, installed, { it.listing.name }) {
             listOf(it.listing.handle, it.manifest.optString("owner"), it.manifest.optString("author"))
         }
         val target = targetExtension.commands.filter { it.name == request.name }.singleOrNull()
-            ?: error("The requested command is unavailable in this extension")
-        require(target.mode in listOf("view", "no-view")) { "The target command requires an unsupported desktop mode" }
-        require(!target.definition.optBoolean("disabled") && target.definition.opt("enabled") != false) { "The target command is disabled" }
+            ?: throw HostFailure(KeptText(R.string.extensions_the_requested_command_is_unavailable_in_this))
+        requireSaid(target.mode in listOf("view", "no-view")) { KeptText(R.string.extensions_the_target_command_requires_an_unsupported) }
+        requireSaid(!target.definition.optBoolean("disabled") && target.definition.opt("enabled") != false) { KeptText(R.string.extensions_the_target_command_is_disabled) }
         require(commandHandoffDepth < 16) { "The command launch chain reached its Android limit" }
         requireLaunchFile(targetExtension, target)
         ExtensionCommandLaunch.requireConfigured(targetExtension.fields(target), preferences(targetExtension, target))
@@ -389,11 +409,13 @@ class ExtensionCatalog(private val context: Context) {
         val epoch = launchEpoch
         // Setting the error revokes input and stops the runtime. The native
         // recovery belongs to this failed screen, not to the revoked JS owner.
-        runtimeError = "The JavaScript engine could not pass the startup check."
+        runtimeFailure = KeptText(R.string.extensions_the_javascript_engine_could_not_pass_the)
         if (launchEpoch != epoch || running?.first !== extension || running?.second !== command) return false
         runtimeTree = null
         runtimeEngineProblem = problem
         return true
     }
     fun close() { revokeReviewedText(); running = null; runtimeTree = null; runtimeError = null; runtimeToast = null; needsAi = false; runtimeStatus = ""; runtimeReady = false }
+
+    internal companion object { val STARTING = KeptText(R.string.extensions_starting_extension) }
 }

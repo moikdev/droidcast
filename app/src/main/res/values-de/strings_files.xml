@@ -86,6 +86,7 @@
     <string name="files_this_file_has_no_name">Diese Datei hat keinen Namen.</string>
     <string name="files_too_much_text_for_one_import_import_the">Zu viel Text für einen Import. Importiere die übrigen Dateien getrennt.</string>
     <string name="files_the_storage_provider_took_too_long_try_again">Der Speicheranbieter hat zu lange gebraucht. Versuche es erneut.</string>
+    <string name="files_the_storage_provider_is_busy_try_again">Der Speicheranbieter ist beschäftigt. Versuche es erneut.</string>
     <string name="files_this_file_could_not_be_read">Diese Datei konnte nicht gelesen werden.</string>
     <string name="files_no_notes_imported">Keine Notizen importiert</string>
     <plurals name="files_notes_imported">

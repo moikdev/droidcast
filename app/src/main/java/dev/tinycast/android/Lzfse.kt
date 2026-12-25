@@ -59,7 +59,7 @@ internal object Lzfse {
                 }
                 LZVN -> lzvn()
                 V2 -> v2()
-                V1 -> throw ImportFailure("This file uses an LZFSE variant Droidcast can't read.")
+                V1 -> throw ImportFailure(KeptText(R.string.backup_this_file_uses_an_lzfse_variant_droidcast))
                 else -> damaged()
             }
         }

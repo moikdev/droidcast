@@ -4,8 +4,10 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ResolveInfo
+import dev.tinycast.android.KeptText
 import dev.tinycast.android.PasteResult
 import dev.tinycast.android.PasteTarget
+import dev.tinycast.android.R
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -60,7 +62,7 @@ internal object ExtensionApplications {
     fun default(context: Context, extension: InstalledExtension, target: String): JSONObject {
         val found = context.packageManager.resolveActivity(view(context, extension, target), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
         // "android" is the system's own chooser, which means nothing is the default.
-        return json(context, listOfNotNull(found?.takeIf { it.activityInfo.packageName != "android" })).firstOrNull() ?: error("No default app opens this")
+        return json(context, listOfNotNull(found?.takeIf { it.activityInfo.packageName != "android" })).firstOrNull() ?: throw HostFailure(KeptText(R.string.extensions_no_default_app_opens_this))
     }
 
     private fun view(context: Context, extension: InstalledExtension, target: String) =
@@ -76,12 +78,14 @@ internal object ExtensionApplications {
             if (ExtensionFiles.isPath(target)) return start(context, view(context, extension, target))
             if (!target.contains(':')) packages.getLaunchIntentForPackage(target)?.let { return start(context, it) }
             // Extensions fall back to such a link when another extension is missing.
-            if (target.startsWith("raycast://", true)) error("Droidcast cannot open Raycast links." +
-                (Regex("raycast://extensions/[\\w.-]+/([\\w.-]+).*", RegexOption.IGNORE_CASE).matchEntire(target)?.let { " Look for “${it.groupValues[1]}” in Raycast Store." } ?: ""))
+            if (target.startsWith("raycast://", true)) {
+                val named = Regex("raycast://extensions/[\\w.-]+/([\\w.-]+).*", RegexOption.IGNORE_CASE).matchEntire(target)?.groupValues?.get(1)
+                throw HostFailure(if (named == null) KeptText(R.string.extensions_droidcast_cannot_open_raycast_links) else KeptText(R.string.extensions_droidcast_cannot_open_raycast_links_look_for, named))
+            }
             return openExtensionLink(context, target)
         }
         // Extensions name an app by bundle ID, path or title. Only a package name exists here.
-        if (packages.getLaunchIntentForPackage(app) == null) error("The app “${app.take(100)}” is not installed on this device")
+        if (packages.getLaunchIntentForPackage(app) == null) throw HostFailure(KeptText(R.string.extensions_the_app_is_not_installed_on_this_device, app.take(100)))
         start(context, view(context, extension, target).setPackage(app))
     }
 
@@ -89,8 +93,8 @@ internal object ExtensionApplications {
 
     private fun start(context: Context, intent: Intent) {
         try { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        catch (_: ActivityNotFoundException) { error(if (intent.type == null) "No app can open this link" else "No app on this device can open this kind of file") }
-        catch (_: SecurityException) { error("Android could not open this") }
+        catch (_: ActivityNotFoundException) { throw HostFailure(if (intent.type == null) KeptText(R.string.extensions_no_app_can_open_this_link) else KeptText(R.string.extensions_no_app_on_this_device_can_open_this_kind_of)) }
+        catch (_: SecurityException) { throw HostFailure(KeptText(R.string.extensions_android_could_not_open_this)) }
     }
 }
 
