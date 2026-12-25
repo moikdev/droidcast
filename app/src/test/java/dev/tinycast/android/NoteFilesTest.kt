@@ -52,6 +52,15 @@ class NoteFilesTest {
         assertEquals("a-b-c", NoteFiles.fileName("a/b\\c")); assertEquals("Untitled", NoteFiles.fileName("../..".replace("/", "")))
         assertEquals("-etc-passwd", NoteFiles.fileName("../etc/passwd")); assertEquals("Untitled", NoteFiles.fileName(" . "))
         assertEquals(99, NoteFiles.fileName("x" + "🌱".repeat(80)).length)
+        // Windows keeps these names for devices, with any ending.
+        for ((title, name) in mapOf("CON" to "CON_", "nul" to "nul_", "AUX.txt" to "AUX_.txt", "com1" to "com1_", "LPT9 . x" to "LPT9_ . x", "Console" to "Console", "COM10" to "COM10", "a.con" to "a.con"))
+            assertEquals(name, NoteFiles.fileName(title))
+        // File systems count bytes, and the longest number and ending still have to fit.
+        for (title in listOf("日".repeat(100), "🌱".repeat(100), "é".repeat(300), "a".repeat(300), "a" + "日".repeat(200))) {
+            val bytes = (NoteFiles.fileName(title) + " 2000.md").toByteArray().size
+            assertTrue("$title: $bytes", bytes <= 255 && NoteFiles.fileName(title).toByteArray().toString(Charsets.UTF_8) == NoteFiles.fileName(title))
+        }
+        assertEquals("a-b", NoteFiles.fileName("a\ud83cb"))
         val notes = listOf(note("Same", "one", "1"), note("same", "two 日本", "2"), note("Same 2", "three", "3"), note("../up", "", "4"))
         val output = ByteArrayOutputStream(); NoteFiles.zip(notes, output)
         val files = LinkedHashMap<String, String>()

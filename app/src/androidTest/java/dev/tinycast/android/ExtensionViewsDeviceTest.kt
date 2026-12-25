@@ -51,6 +51,7 @@ class ExtensionViewsDeviceTest {
             directory, JSONObject(File(directory, "package.json").readText()))
         compose.activityRule.scenario.onActivity { it.store.openExtension(extension, extension.commands.first { command -> command.name == name }) }
         compose.waitUntil(25_000) { catalog.runtimeTree != null || catalog.runtimeError != null }
+        org.junit.Assume.assumeFalse("This WebView is too old to run extensions", catalog.runtimeError == "The JavaScript engine could not pass the startup check.")
         assertNull(catalog.runtimeError, catalog.runtimeError); compose.waitForIdle()
     }
     private fun root() = requireNotNull(activeRoot(catalog.runtimeTree))
@@ -169,6 +170,7 @@ class ExtensionViewsDeviceTest {
     @Test fun submenusShortcutsAndDatesRunTheirOwnActions() {
         open("rows"); clearClipboard()
         compose.onNodeWithTag("extension-actions").performClick()
+        compose.waitUntil(5_000) { shown("inline-menu") }
         menuRow(2).assertTextContains("Set priority…").performClick(); compose.waitForIdle()
         compose.onNodeWithTag("inline-menu-heading").assertTextEquals("Set priority")
         menuRow(0).assertTextContains("High")
