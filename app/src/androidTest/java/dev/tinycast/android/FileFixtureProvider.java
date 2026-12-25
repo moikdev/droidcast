@@ -37,5 +37,11 @@ public final class FileFixtureProvider extends ContentProvider {
         return ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.parseMode(mode));
     }
     @Override public int delete(Uri uri, String selection, String[] args) { return file(uri).delete() ? 1 : 0; }
-    @Override public int update(Uri uri, ContentValues values, String selection, String[] args) { return 0; }
+    /** For the file that never arrives: 1 once nobody has it open anymore. */
+    @Override public int update(Uri uri, ContentValues values, String selection, String[] args) {
+        if (stalled == null) return 0;
+        try { android.system.Os.write(stalled[1].getFileDescriptor(), new byte[] {0}, 0, 1); return 0; }
+        catch (android.system.ErrnoException closed) { return closed.errno == android.system.OsConstants.EPIPE ? 1 : 0; }
+        catch (IOException error) { return 0; }
+    }
 }
