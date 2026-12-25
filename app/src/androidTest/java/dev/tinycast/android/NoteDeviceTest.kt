@@ -235,6 +235,42 @@ class NoteDeviceTest {
         compose.waitUntil(10000) { store.message?.startsWith("The file could not be written") == true }
     }
 
+    @Test fun aStalledFileIsSkippedAndTheOthersArrive() {
+        val stamp = SystemClock.elapsedRealtime()
+        val good = context.contentResolver.insert(downloads, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, "Imported good $stamp.md") })!!.also { files += it }
+        context.contentResolver.openOutputStream(good)!!.use { it.write("here".toByteArray()) }
+        ui {
+            store.noteTransfer.readTimeoutMillis = 1_000
+            store.noteTransfer.import(listOf(Uri.parse("content://dev.tinycast.android.test.filefixture/stall.md"), good))
+        }
+        compose.waitUntil(10_000) { store.dialog == "note-import" }
+        compose.onNodeWithTag("note-import-problem").assertTextContains("stall.md").assertTextContains("The storage provider took too long. Try again.")
+        assertEquals("here", store.notes.single { it.title == "Imported good $stamp" }.body)
+    }
+
+    @Test fun keysPreviewAndLeaveAndTextNotSavedYetIsExported() {
+        val id = add("keys", "saved")
+        show(id); type("typed"); saved(id, "typed")
+        field().let { ui { it.requestFocus() } }
+        fun previewed() = compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-rows").fetchSemanticsNodes().isNotEmpty() }
+        press(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON); previewed()
+        // The preview has no text field, and the keys still reach the note.
+        press(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
+        assertEquals("typed", shown())
+        press(KeyEvent.KEYCODE_E, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON); previewed()
+        press(KeyEvent.KEYCODE_ESCAPE)
+        assertNull(store.dialog); assertEquals("typed", body(id))
+        val target = context.contentResolver.insert(downloads, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, "Imported keys ${SystemClock.elapsedRealtime()}.md") })!!.also { files += it }
+        ui { store.message = null; store.noteDrafts.open(id).body = "typed last"; store.noteTransfer.exportNote(id, target) }
+        compose.waitUntil(10000) { store.message == "Note exported" }
+        assertEquals("typed last", context.contentResolver.openInputStream(target)!!.use { it.readBytes() }.toString(Charsets.UTF_8))
+        show(null); click("note-preview")
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-empty").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("note-preview-empty").assertTextEquals("Nothing to preview yet.")
+        ui { store.noteDrafts.open(null).body = "x".repeat(NoteRules.MAX_BODY + 1) }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("This note is too long to preview. You can still edit it.").fetchSemanticsNodes().isNotEmpty() }
+    }
+
     @Test fun theNoteWindowSharesTheTextAndKeepsNotesApart() {
         val first = add("window first", "first saved"); val second = add("window second", "second saved")
         show(first)
