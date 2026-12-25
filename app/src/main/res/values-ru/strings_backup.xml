@@ -210,6 +210,8 @@
     <string name="backup_mac_settings">Настройки Mac</string>
     <string name="backup_they_control_macos_features">Они управляют функциями macOS.</string>
     <string name="backup_they_run_mac_scripts_droidcast_never_imports">Они запускают скрипты Mac. Droidcast никогда не импортирует код.</string>
+    <string name="backup_snippet_messages">Сообщения сниппетов</string>
+    <string name="backup_tinycast_showed_one_after_inserting_them">Tinycast показывал сообщение после вставки. В Droidcast нет такой настройки. Сами сниппеты сохранены.</string>
     <string name="backup_window_layouts">Раскладки окон</string>
     <string name="backup_they_arrange_mac_windows">Они располагают окна Mac.</string>
     <string name="backup_emoji_and_calculator_history">История эмодзи и калькулятора</string>

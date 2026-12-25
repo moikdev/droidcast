@@ -81,6 +81,7 @@
     <string name="files_too_much_text_for_one_import_import_the">1回の読み込みにはテキストが多すぎます。残りのファイルは別に読み込んでください。</string>
     <string name="files_this_file_could_not_be_opened">このファイルを開けませんでした。</string>
     <string name="files_the_storage_provider_took_too_long_try_again">ストレージが時間内に応答しませんでした。もう一度お試しください。</string>
+    <string name="files_the_storage_provider_is_busy_try_again">ストレージが混み合っています。もう一度お試しください。</string>
     <string name="files_this_file_could_not_be_read">このファイルを読み取れませんでした。</string>
     <string name="files_no_notes_imported">読み込んだメモはありません</string>
     <plurals name="files_notes_imported">

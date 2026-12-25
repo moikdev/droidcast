@@ -180,6 +180,8 @@
     <string name="backup_mac_settings">Mac-Einstellungen</string>
     <string name="backup_they_control_macos_features">Sie steuern Funktionen von macOS.</string>
     <string name="backup_they_run_mac_scripts_droidcast_never_imports">Sie führen Mac-Skripte aus. Droidcast importiert nie Code.</string>
+    <string name="backup_snippet_messages">Meldungen für Textbausteine</string>
+    <string name="backup_tinycast_showed_one_after_inserting_them">Tinycast zeigte nach dem Einfügen eine Meldung. Droidcast hat keine solche Einstellung. Die Textbausteine wurden behalten.</string>
     <string name="backup_window_layouts">Fensterlayouts</string>
     <string name="backup_they_arrange_mac_windows">Sie ordnen Fenster auf dem Mac an.</string>
     <string name="backup_emoji_and_calculator_history">Emoji- und Rechnerverlauf</string>

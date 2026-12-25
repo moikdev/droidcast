@@ -165,6 +165,8 @@
     <string name="backup_mac_settings">Mac 설정</string>
     <string name="backup_they_control_macos_features">macOS 기능을 제어하는 항목입니다.</string>
     <string name="backup_they_run_mac_scripts_droidcast_never_imports">Mac 스크립트를 실행하는 항목입니다. Droidcast는 코드를 가져오지 않습니다.</string>
+    <string name="backup_snippet_messages">스니펫 메시지</string>
+    <string name="backup_tinycast_showed_one_after_inserting_them">Tinycast는 삽입한 뒤 메시지를 표시했습니다. Droidcast에는 이 설정이 없습니다. 스니펫은 그대로 가져옵니다.</string>
     <string name="backup_window_layouts">윈도우 레이아웃</string>
     <string name="backup_they_arrange_mac_windows">Mac 윈도우를 정렬하는 항목입니다.</string>
     <string name="backup_emoji_and_calculator_history">이모티콘 및 계산기 기록</string>

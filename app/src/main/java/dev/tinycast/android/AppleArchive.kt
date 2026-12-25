@@ -164,9 +164,10 @@ internal object AppleArchive {
             val decoded = number(sizes, 0)
             val stored = number(sizes, 8)
             if (decoded !in 1..blockSize || stored !in 1..decoded) damaged()
+            // Lets go of the last block first, so three never have to fit in memory.
+            block = ByteArray(0); at = 0
             val bytes = input.readExactly(stored.toInt())
             block = if (stored == decoded) bytes else Lzfse.decode(bytes, decoded.toInt())
-            at = 0
             return true
         }
     }

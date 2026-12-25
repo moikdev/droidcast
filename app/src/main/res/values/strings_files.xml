@@ -87,6 +87,7 @@
     <string name="files_too_much_text_for_one_import_import_the">Too much text for one import. Import the remaining files separately.</string>
     <string name="files_this_file_could_not_be_opened">This file could not be opened.</string>
     <string name="files_the_storage_provider_took_too_long_try_again">The storage provider took too long. Try again.</string>
+    <string name="files_the_storage_provider_is_busy_try_again">The storage provider is busy. Try again.</string>
     <string name="files_this_file_could_not_be_read">This file could not be read.</string>
     <string name="files_no_notes_imported">No notes imported</string>
     <plurals name="files_notes_imported">
