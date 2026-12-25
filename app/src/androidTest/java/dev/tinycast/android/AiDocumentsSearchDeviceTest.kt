@@ -43,6 +43,7 @@ class AiDocumentsSearchDeviceTest {
             val length = head.first { line -> line.startsWith("Content-Length", true) }.substringAfter(':').trim().toInt()
             val body = CharArray(length); var read = 0
             while (read < length) read += input.read(body, read, length - read)
+            if (asksForATitle(String(body))) return@use
             requests += head[0].split(' ')[1] to JSONObject(String(String(body).toByteArray(Charsets.ISO_8859_1)))
             replies.take()(it.getOutputStream())
         } } } } }
@@ -64,7 +65,7 @@ class AiDocumentsSearchDeviceTest {
     private fun chat(text: String) = JSONObject().put("choices", JSONArray().put(JSONObject().put("delta", JSONObject().put("content", text)).put("finish_reason", "stop"))).toString()
     private fun answer(text: String) { replies += { it.say(chat(text)) } }
     private fun setUp(provider: AiProvider, model: AiModel = AiModel("mock", "mock")) {
-        compose.runOnUiThread { runBlocking { ai.configure(provider, AiEndpoint.parse(provider.format, "http://127.0.0.1:${server.localPort}/v1", true), "mock-key-88", model) } }
+        compose.runOnUiThread { runBlocking { ai.configure(provider, AiEndpoint.parse(provider.format, "http://127.0.0.1:${server.localPort}/v1", true), "mock-key-88", model) }; ai.rules.suggests = false }
         compose.waitForIdle()
     }
     private fun run(id: String) { compose.runOnUiThread { compose.activity.execute(requireNotNull(store.command(id)) { "$id is not offered" }) }; compose.waitForIdle() }

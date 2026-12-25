@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chats_one_more_request_for_a_title">Après la première réponse, Droidcast envoie une requête de plus pour obtenir un titre court.</string>
+    <string name="chats_stay_on_this_device">Ces réglages et vos conversations restent sur cet appareil. Ils ne sont pas inclus dans les sauvegardes.</string>
+    <string name="chats_chats">Conversations</string>
+    <string name="chats_suggested_replies">Réponses suggérées</string>
+    <string name="chats_short_answers_as_buttons">De courtes réponses sous forme de boutons sous la dernière réponse, quand le modèle en propose. Chaque message les demande alors aussi au modèle.</string>
+    <string name="chats_ai_chat_opens">« Conversation IA » ouvre</string>
+    <string name="chats_applies_when_you_run_ai_chat">S’applique quand vous lancez « Conversation IA ». Une réponse en cours et un message non envoyé restent toujours.</string>
+    <string name="chats_the_last_chat">La dernière conversation</string>
+    <string name="chats_a_new_chat">Une nouvelle conversation</string>
+    <string name="chats_start_a_new_chat_after">Commencer une nouvelle conversation après</string>
+    <string name="chats_counted_from_the_last_message">Compté depuis le dernier message de la conversation.</string>
+    <string name="chats_never">Jamais</string>
+    <string name="chats_keep_chats_for">Conserver les conversations pendant</string>
+    <string name="chats_older_chats_are_deleted_except_pinned">Compté depuis le dernier message. Les conversations plus anciennes sont supprimées, sauf celles qui sont épinglées et celle qui est ouverte. Cela se produit au démarrage de Droidcast et quand vous ouvrez « Conversation IA » ou vos conversations enregistrées.</string>
+    <string name="chats_forever">Toujours</string>
+    <string name="chats_older_ones_are_deleted">Durée de conservation des conversations : %1$s. Les plus anciennes sont supprimées, sauf celles qui sont épinglées.</string>
+    <string name="chats_reply">Répondre : %1$s</string>
+    <string name="chats_rename">Renommer %1$s</string>
+    <string name="chats_rename_chat">Renommer la conversation</string>
+    <string name="chats_leave_empty_for_the_automatic_title">Laissez vide pour utiliser le titre automatique.</string>
+    <plurals name="chats_delete_chats">
+        <item quantity="one">Supprimer %1$d conversation</item>
+        <item quantity="many">Supprimer %1$d de conversations</item>
+        <item quantity="other">Supprimer %1$d conversations</item>
+    </plurals>
+    <plurals name="chats_delete_chats_now">
+        <item quantity="one">Supprimer %1$d conversation maintenant ? Les conversations épinglées et celle qui est ouverte restent.</item>
+        <item quantity="many">Supprimer %1$d de conversations maintenant ? Les conversations épinglées et celle qui est ouverte restent.</item>
+        <item quantity="other">Supprimer %1$d conversations maintenant ? Les conversations épinglées et celle qui est ouverte restent.</item>
+    </plurals>
+</resources>

@@ -60,7 +60,9 @@ class AiDeviceTest {
             val length = head.firstOrNull { line -> line.startsWith("Content-Length", true) }?.substringAfter(':')?.trim()?.toInt() ?: 0
             val body = CharArray(length); var read = 0
             while (read < length) read += input.read(body, read, length - read)
-            requests += head.joinToString("\n") + "\n\n" + String(String(body).toByteArray(Charsets.ISO_8859_1))
+            val text = String(String(body).toByteArray(Charsets.ISO_8859_1))
+            if (asksForATitle(text)) return@use
+            requests += head.joinToString("\n") + "\n\n" + text
             val out = it.getOutputStream()
             if (head[0].startsWith("GET")) { beforeModels(); out.head("application/json", body = """{"data":[{"id":"mock-chat"},{"id":"mock-other"}]}""") } else replies.take()(out)
         } } } } }
@@ -81,7 +83,7 @@ class AiDeviceTest {
     private fun setUp() {
         compose.runOnUiThread { runBlocking {
             ai.configure(AiProvider.CUSTOM, AiEndpoint.parse(AiFormat.OPENAI, "http://127.0.0.1:${server.localPort}/v1", true), key, AiModel("mock-chat", "mock-chat"))
-        } }
+        }; ai.rules.suggests = false }
         compose.waitForIdle()
     }
     private fun run(id: String) { compose.runOnUiThread { compose.activity.execute(requireNotNull(store.command(id)) { "$id is not offered" }) }; compose.waitForIdle() }
@@ -114,6 +116,7 @@ class AiDeviceTest {
         shows("ai-disclosure", "are sent to 127.0.0.1 (mock-chat)")
         assertTrue(compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0)
         assertTrue(offered())
+        compose.runOnUiThread { ai.rules.suggests = false }
         requests.clear()
 
         answer("The **capital** is Paris.")

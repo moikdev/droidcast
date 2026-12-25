@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chats_one_more_request_for_a_title">最初の返信のあと、短いタイトルを付けるためにDroidcastがもう1回リクエストを送信します。</string>
+    <string name="chats_stay_on_this_device">これらの設定とチャットはこのデバイスに残ります。バックアップには含まれません。</string>
+    <string name="chats_chats">チャット</string>
+    <string name="chats_suggested_replies">返信の候補</string>
+    <string name="chats_short_answers_as_buttons">モデルが候補を出したとき、最後の返信の下に短い返信がボタンで表示されます。オンの間は、メッセージごとに候補を出すようモデルに依頼します。</string>
+    <string name="chats_ai_chat_opens">AIチャットで開くもの</string>
+    <string name="chats_applies_when_you_run_ai_chat">AIチャットを実行したときに適用されます。受信中の返信と未送信のメッセージは常に残ります。</string>
+    <string name="chats_the_last_chat">最後のチャット</string>
+    <string name="chats_a_new_chat">新しいチャット</string>
+    <string name="chats_start_a_new_chat_after">新しいチャットを始めるまでの時間</string>
+    <string name="chats_counted_from_the_last_message">チャットの最後のメッセージから数えます。</string>
+    <string name="chats_never">しない</string>
+    <string name="chats_keep_chats_for">チャットを残す期間</string>
+    <string name="chats_older_chats_are_deleted_except_pinned">最後のメッセージから数えます。固定したチャットと開いているチャットを除き、古いチャットは削除されます。削除は、Droidcastの起動時と、AIチャットまたは保存したチャットを開いたときに行われます。</string>
+    <string name="chats_forever">無期限</string>
+    <string name="chats_older_ones_are_deleted">チャットを残す期間：%1$s。固定したものを除き、古いチャットは削除されます。</string>
+    <string name="chats_reply">返信：%1$s</string>
+    <string name="chats_rename">%1$sの名前を変更</string>
+    <string name="chats_rename_chat">チャットの名前を変更</string>
+    <string name="chats_leave_empty_for_the_automatic_title">空のままにすると、自動のタイトルを使います。</string>
+    <plurals name="chats_delete_chats">
+        <item quantity="other">%1$d件のチャットを削除</item>
+    </plurals>
+    <plurals name="chats_delete_chats_now">
+        <item quantity="other">%1$d件のチャットを今すぐ削除しますか？固定したチャットと開いているチャットは残ります。</item>
+    </plurals>
+</resources>

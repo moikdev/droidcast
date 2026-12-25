@@ -73,7 +73,7 @@ private val settingsPages = listOf(
     SettingsPage("shortcuts", R.string.shortcuts, "keyboard", "commands apps hotkeys aliases bindings reset"),
     SettingsPage("widgets", R.string.settings_widgets, "app", "cards row launcher clock time zone weather city memory network now playing"),
     SettingsPage("folders", R.string.folders, "folder", "search files directory index scope permission refresh"),
-    SettingsPage("ai", R.string.settings_ai, "command", "provider model api key chat text actions prompts presets instructions openai anthropic privacy"),
+    SettingsPage("ai", R.string.settings_ai, "command", "provider model api key chat text actions prompts presets instructions openai anthropic privacy suggested replies keep delete old chats history"),
     SettingsPage("backup", R.string.settings_backup, "clipboard", "import export restore notes links clips preferences"),
     SettingsPage("settings-file", R.string.settings_settings_file, "note", "sync json edit mirror history restore earlier"),
     SettingsPage("updates", R.string.settings_updates, "command", "ota nightly version download install upgrade"),
@@ -162,6 +162,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                         "folders" -> SettingsScrollPane(tr(R.string.folders), tr(R.string.settings_choose_where_file_search_can_look)) { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
                         "ai" -> SettingsScrollPane(tr(R.string.settings_ai), tr(R.string.settings_optional_chat_text_actions_and_mcp_servers)) {
                             AiSetupForm(store.ai, { activity.page == "ai" }) { store.message = it }
+                            AiChatRulesSection(store.ai)
                             AiLibrarySection(store, embedded = true) {}
                             McpSettingsSection(store.ai.mcp, store.ai.config != null)
                         }

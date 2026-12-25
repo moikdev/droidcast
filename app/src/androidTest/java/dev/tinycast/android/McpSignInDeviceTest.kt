@@ -66,7 +66,7 @@ class McpSignInDeviceTest {
         clean()
         instrumentation.addMonitor(browser)
         serve(tls.server, ::answer); serve(plain, ::answer)
-        serve(aiServer) { _, _, _ -> 200 to "data: ${aiReplies.take()}\n\ndata: [DONE]\n\n" }
+        serve(aiServer) { _, _, body -> if (asksForATitle(body)) 404 to "{}" else 200 to "data: ${aiReplies.take()}\n\ndata: [DONE]\n\n" }
     }
     @After fun stop() {
         clean()

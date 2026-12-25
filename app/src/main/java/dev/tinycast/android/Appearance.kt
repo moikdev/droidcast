@@ -114,7 +114,7 @@ private fun LanguageChoice() {
 /** One choice from a few. [options] are id to label; each chip's tag is [tag] and its id. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SettingsChoice(title: String, detail: String, tag: String, options: List<Pair<String, String>>, chosen: String, choose: (String) -> Unit) {
+internal fun SettingsChoice(title: String, detail: String, tag: String, options: List<Pair<String, String>>, chosen: String, choose: (String) -> Unit) {
     Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     Text(detail, fontSize = 11.sp, lineHeight = 16.sp,
         color = PaletteTheme.secondary, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
