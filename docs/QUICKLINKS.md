@@ -37,7 +37,7 @@ The scheme (the part before `:`) must be typed in the link and can be up to 255 
 | `intent:…#Intent;scheme=…;package=…;end` | The scheme and path, limited to that app if a package is given |
 | `javascript:` `vbscript:` `file:` `content:` `data:` `blob:` `filesystem:` `jar:` `view-source:` `android-app:` `android.resource:` | Refused |
 
-An `intent:` link may set only a scheme, a package, the view action and the browsable category. Anything else, including a component, selector, extra, flag or type, refuses the whole link. Droidcast reads these links itself and builds a new view intent, so nothing else in them reaches Android. It never grants file access.
+An `intent:` link may set only a scheme, a package, the view action and the browsable category. The scheme is a bare name, and the scheme and the package can each be set once. Anything else, including a component, selector, extra, flag or type, refuses the whole link. Droidcast reads these links itself and builds a new view intent, so nothing else in them reaches Android. It never grants file access.
 
 The same check runs when a link is saved, when a backup is read, and again on the filled-in link before it opens. A filled-in link can be up to 100,000 characters.
 
