@@ -189,6 +189,9 @@ internal class SnippetWatch(private val service: AccessibilityService) {
             take(got.before, got.after)
             connection.commitText(now.near.before.takeLast(match.length), 1, null)
             if (got.passed.isNotEmpty()) connection.commitText(got.passed, 0, null)
+        } else if (got != null && now.knowsPlace && got.after > 0 && result.cursor == null && got.text.startsWith(result.text)) {
+            // A key typed right before the keyword was selected now stands behind the snippet, and the next one belongs after it.
+            connection.setSelection(start + got.text.length, start + got.text.length)
         }
         run.forget()
         read(field)?.let { run.restart(it.near) }
@@ -225,8 +228,12 @@ internal class SnippetWatch(private val service: AccessibilityService) {
         restartPause()
         val match = run.changed(NearCursor.of(old, then), NearCursor.of(text, cursor), library.keywords) ?: return
         @Suppress("DEPRECATION") val copy = AccessibilityEvent.obtain(event)
-        replacement = Runnable {
-            if (replaceNode(copy, whole, cursor, match)) main.post { run.forget() }
+        replacement = object : Runnable {
+            override fun run() {
+                val done = replaceNode(copy, whole, cursor, match)
+                // Lets go of the text as well.
+                main.post { if (done) run.forget(); if (replacement === this) replacement = null }
+            }
         }.also { worker.postDelayed(it, SETTLE_MILLIS) }
     }
 

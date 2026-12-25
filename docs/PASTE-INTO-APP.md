@@ -98,7 +98,6 @@ These are the Store extensions Change Case and Unicode Symbols on Android 16 emu
 ## Not implemented
 
 - Pasting images ([#171](https://github.com/moikdev/droidcast/pull/171) adds image clips)
-- Replacing a snippet's keyword while you type in another app
 - Pasting several clips in a row
 - Pasting dictated text
 - Placing the cursor at `{cursor}` after pasting

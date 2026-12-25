@@ -6,6 +6,7 @@ Reusable text with the changing parts filled in when you use it. Tracked in [#9]
 - Search by name, text or any part of the keyword, or run **Search snippets** to browse only snippets. An exact keyword ranks first.
 - A snippet that needs nothing from you is copied at once. One with required arguments, which are marked **Required**, or `{selection}` opens its fields with a live preview, then **Copy snippet** (or Ctrl+Enter) copies exactly the text shown. The same screen opens when `{clipboard}` has no text to give, and says so.
 - With [Paste into apps](PASTE-INTO-APP.md) turned on, Enter pastes the snippet into the app behind Droidcast instead, and Ctrl+Enter in the list copies it.
+- With [snippet keywords](SNIPPET-EXPANSION.md) turned on, typing the keyword in another app replaces it with the text.
 - Actions adds **Preview snippet**, **Copy template**, edit, pin, alias, keyboard shortcut and delete.
 
 ## Placeholders
@@ -26,7 +27,7 @@ The grammar follows Tinycast's snippet engine, so templates written for it keep 
 | `{argument name="To" default="team"}` | A named field. With a default it is optional |
 | `{argument name="Tone" options="warm, brief"}` | A choice, starting on the first option |
 | `{snippet:Name}`, `{snippet name="Name"}` | Another snippet, by name and then keyword |
-| `{cursor}` | Removed. Android offers no way to place the cursor after you paste |
+| `{cursor}` | Removed when you copy or paste, since Android offers no way to place the cursor after a paste. When the keyword [expands in another app](SNIPPET-EXPANSION.md), the cursor goes here |
 
 Values accept modifiers in order, as in `{clipboard | trim | uppercase}`: `uppercase`, `lowercase`, `trim`, `percent-encode`, `json-stringify`, `raw`. Clipboard text and typed values are never read as placeholders themselves.
 
@@ -36,7 +37,7 @@ References expand five levels deep. A reference that would repeat an open snippe
 
 ## Not implemented
 
-- Droidcast does not watch what you type in other apps, so a keyword never expands by itself outside the palette.
+- A single snippet cannot be left out when keywords [expand in other apps](SNIPPET-EXPANSION.md). That is off until you turn it on.
 - Snippets come in with a whole [Tinycast backup or Raycast export](FOREIGN-IMPORT.md). A single Markdown snippet file can't be imported by itself ([#24](https://github.com/moikdev/droidcast/issues/24)).
 
 ## Verified on Android
