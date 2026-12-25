@@ -84,7 +84,7 @@ class PasteIntoAppDeviceTest : PasteDeviceTestBase() {
     @Test fun neverPastesIntoAPasswordField() {
         for (focus in listOf("password", "shown", "webpassword")) {
             openFixture(focus, "--ez browser true"); openPalette(); select("Paste test clip"); enter(); closed()
-            assertNotice(PasteResult.PASSWORD)
+            assertNotice(PasteResult.PASSWORD, focus)
             // A password field reports dots, so look at its length instead of its text.
             assertEquals(focus, listOf("Password", "Shown password"), fields().subList(1, 3))
             assertFalse(focus, fields().any { it.length == "PASTED".length })
