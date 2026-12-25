@@ -12,6 +12,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.tinycast.android.extensions.*
 import java.io.File
 import java.time.Year
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -208,6 +209,39 @@ class ExtensionViewsDeviceTest {
         compose.onNodeWithTag("extension-grid-cell-14").assertExists()
         compose.onNodeWithText("File icons are unavailable on Android", useUnmergedTree = true).assertExists()
     }
+    @Test fun picturesAnExtensionDrawsInItsDataFolderAreShownAndAnothersAreNot() {
+        val other = File(instrumentation.targetContext.filesDir, "extension-data/other-fixture").apply { mkdirs() }
+        try {
+            File(other, "drawn.svg").writeText("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/></svg>""")
+            open("drawn")
+            compose.waitUntil(10_000) { shown("extension-grid-image-0") && shown("extension-grid-image-error-1") }
+            // The picture and the small icon beside the title show the same file.
+            fun pictures() = listOf("extension-grid-image-0", "extension-detail-image-content").map { pixel(compose.onNodeWithTag(it, useUnmergedTree = true)) }
+            compose.waitUntil(10_000) { shown("extension-detail-image-content") }
+            assertEquals(List(2) { 0xff1e5096.toInt() }, pictures())
+            // The command draws it again under the same name and renders. Nothing else on screen changes the source.
+            key(KeyEvent.KEYCODE_ENTER)
+            compose.waitUntil(10_000) { compose.onAllNodesWithText("Drawn again: 1", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            runCatching { compose.waitUntil(5_000) { pictures().all { it == 0xff96501e.toInt() } } }
+            assertEquals(List(2) { 0xff96501e.toInt() }, pictures())
+        } finally {
+            other.deleteRecursively(); File(other.parentFile, "view-fixture").deleteRecursively()
+        }
+    }
+    @Test fun aPictureDrawnAgainWithTheSameNameSizeAndTimeIsReadAgain() {
+        val data = File(instrumentation.targetContext.cacheDir, "drawn-again").apply { mkdirs() }; val file = File(data, "drawn.svg")
+        fun draw(color: String) {
+            file.writeText("""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="$color"/></svg>""")
+            assertTrue(file.setLastModified(1_700_000_000_000))
+        }
+        try {
+            ExtensionDetailImages(directory, data).use { images ->
+                fun color() = runBlocking { images.load(file.path, 64) }.getPixel(32, 32)
+                draw("#1e5096"); assertEquals(0xff1e5096.toInt(), color())
+                draw("#96501e"); assertEquals(0xff96501e.toInt(), color())
+            }
+        } finally { data.deleteRecursively() }
+    }
     @Test fun gridPagesArriveByScrollingAndDownKeepsItsPlaceBetweenSections() {
         open("cells")
         repeat(10) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }; clearClipboard(); key(KeyEvent.KEYCODE_ENTER); copied("cell:Filled")
@@ -224,9 +258,16 @@ class ExtensionViewsDeviceTest {
         compose.onNodeWithText("It costs $5 and $6.", substring = true).assertExists()
         compose.onNodeWithTag("extension-markdown-formula-source").assertTextContains("pmatrix", substring = true)
         compose.onNodeWithTag("extension-link-title").assertTextEquals("reference link: Circle geometry, chapter 2")
-        compose.waitUntil(10_000) { shown("icon-check-circle-16") && shown("icon-compass-16") }
+        try { compose.waitUntil(10_000) { shown("icon-check-circle-16") && shown("icon-compass-16") } } catch (error: Throwable) {
+            File(instrumentation.targetContext.filesDir, "fail.txt").writeText(compose.onRoot(useUnmergedTree = true).printToString() + "\n" + root().toString(1))
+            androidx.test.uiautomator.UiDevice.getInstance(instrumentation).takeScreenshot(File(instrumentation.targetContext.filesDir, "fail.png")); throw error }
         compose.onNodeWithText("Ink").assertExists()
         capture("detail-math-meta")
+    }
+    @Test fun onceOneIconIsReadEveryOtherIsReadyWithoutWaiting() {
+        runBlocking { assertNotNull(ExtensionIcons.load(instrumentation.targetContext, "compass-16")) }
+        assertNotNull(ExtensionIcons.cached("airplane-16"))
+        assertNull(ExtensionIcons.cached("not-an-icon-16"))
     }
     @Test fun formDescriptionLinkAndCtrlEnterWork() {
         open("fields"); clearClipboard()

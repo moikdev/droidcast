@@ -154,7 +154,7 @@ class ExtensionGridDeviceTest {
             assertTrue("Primary action retains a 48dp touch target",primary.boundsInWindow.height >= 48*context.resources.displayMetrics.density-1)
             assertTrue("Primary action stays inside the palette",frame.contains(primary.boundsInWindow.topLeft) && frame.contains(primary.boundsInWindow.bottomRight))
         }
-        if (name in setOf("filtered-copy", "caret-preserved", "reordered-selection", "keyboard-selected-visible", "store-palette-contrast", "store-legacy-oklch", "form-regression", "inline-filter-focus", "inline-preferences-return", "single-activation"))
+        if (name in setOf("filtered-copy", "caret-preserved", "reordered-selection", "keyboard-selected-visible", "store-color-hunt-popular", "store-legacy-oklch", "form-regression", "inline-filter-focus", "inline-preferences-return", "single-activation"))
             device.wait(Until.findObject(By.res("com.android.systemui", "dismiss_button")), 1500)
         dismissClipboardForEvidence()
         val folder = File(context.filesDir, "extension-grid-evidence").apply { mkdirs() }
@@ -455,8 +455,7 @@ class ExtensionGridDeviceTest {
         compose.onNodeWithTag("extension-grid-image-error-2", useUnmergedTree = true).assertExists()
         capture("native-grid", "Landscape 00")
         compose.onNodeWithTag("extension-grid").performScrollToIndex(4)
-        compose.waitUntil(10000) { compose.onAllNodesWithTag("extension-grid-image-error-3", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("extension-grid-image-error-4", useUnmergedTree = true).assertExists()
+        for (index in listOf(3, 4)) compose.waitUntil(10000) { compose.onAllNodesWithTag("extension-grid-image-error-$index", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         capture("image-errors", "Image unavailable")
     }
     @Test fun typingFourWaySelectionAndSameTurnActivationUseCurrentItem() {
@@ -658,7 +657,7 @@ class ExtensionGridDeviceTest {
             show("uninstall-$name"); capture("store-inline-return", "Uninstall")
             compose.onNodeWithTag("uninstall-$name").performClick()
             compose.onNodeWithTag("confirm-uninstall").assertIsDisplayed(); sameWindow()
-            capture("store-inline-uninstall-review", "Its commands, preferences and local extension data")
+            capture("store-inline-uninstall-review", "Its commands, preferences, sign-ins and local extension data")
             compose.onNodeWithTag("extension-back").performClick()
             assertTrue(catalog.installed.any { it.listing.name == name })
             show("uninstall-$name"); compose.onNodeWithTag("uninstall-$name").performClick()
