@@ -55,6 +55,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     if (dialog.startsWith("backup")) { BackupDialog(store, run, close); return }
     if (dialog.startsWith("shortcut-") && dialog != "shortcut-help") { ShortcutDialogs(store, globalEnabled, enableGlobal, close); return }
     when (dialog) {
+        MenuSearch.COMMAND -> MenuSearchScreen(enableGlobal, close)
         "updates" -> UpdatesPalette(store.updates, close)
         "file-preview" -> provided?.let { FilePreviewScreen(store, it, run, close) }
         "calculator-history" -> CalculatorHistoryScreen(store, copy, close)

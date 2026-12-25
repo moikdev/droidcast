@@ -183,7 +183,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         super.onSaveInstanceState(outState)
     }
     // Not onPause for links: Android 8 and 9 briefly resume and pause a waiting palette when one reaches it.
-    override fun onStop() { if (!isChangingConfigurations) { store.cancelShortcutRecording(); store.commandLinks.request = null }; super.onStop() }
+    override fun onStop() { if (!isChangingConfigurations) { MenuSearch.paletteStopped(); store.cancelShortcutRecording(); store.commandLinks.request = null }; super.onStop() }
     fun acceptShortcut(token: String?, toggleExisting: Boolean = false) {
         val request = ShortcutRuntime.requests.consume(token)
         cancelDocumentOpen()
@@ -200,6 +200,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     }
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.action == MenuSearch.SHOW) { receive(intent); return }
         cancelDocumentOpen()
         modifierShortcuts.clear(); store.clearModifierRecording()
         if (store.backupBusy) {
@@ -230,6 +231,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             return
         }
         if (store.commandLinks.receive(store, intent)) { scrubTextIntent(intent); return }
+        if (intent.action == MenuSearch.SHOW) { MenuSearch.returned(); store.dialog = MenuSearch.COMMAND; return }
         if (intent.action == "dev.droidcast.SHOW_FILES") { store.filter("Files"); return }
         if (intent.action == ShortcutRuntime.ACTION) { acceptShortcut(intent.getStringExtra(ShortcutRuntime.TOKEN)); return }
         if (isTextIntent(intent)) {
@@ -372,6 +374,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "search-files" -> store.filter("Files")
                 "search-folders" -> openSettings("folders")
                 "folder-add", "folder-reauthorize" -> openSettings("folders")
+                MenuSearch.COMMAND -> { store.dialog = MenuSearch.COMMAND; MenuSearch.read(this) }
                 "shortcuts" -> openSettings("shortcuts")
                 "widgets" -> openSettings("widgets")
                 "configure-command" -> openSettings("shortcuts", command.payload)

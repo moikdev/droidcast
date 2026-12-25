@@ -58,5 +58,10 @@
             android:exported="true" android:launchMode="singleTask"
             android:taskAffinity="dev.tinycast.android.test.clipboardrecovery"
             android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity android:name="dev.tinycast.android.ActionFixtureActivity" android:label="Action fixture"
+            android:exported="true" android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:taskAffinity="dev.tinycast.android.test.actions"
+            android:windowSoftInputMode="stateAlwaysHidden" />
     </application>
 </manifest>
