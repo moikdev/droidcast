@@ -71,6 +71,7 @@ class QuicklinkDeviceTest {
         compose.onNodeWithTag("editor-body").performTextInputSelection(androidx.compose.ui.text.TextRange("https://example.invalid/?q=".length))
         compose.onNodeWithTag("snippet-insert").performClick()
         compose.onNodeWithTag("placeholder-Cursor position").assertDoesNotExist()
+        compose.onNodeWithTag("placeholder-Another snippet").assertDoesNotExist()
         compose.onNodeWithTag("placeholder-Argument").performClick()
         compose.onNodeWithTag("save-editor").performClick(); compose.waitForIdle()
         val link = store.links.first { it.title == "Quicklink repo search" }
@@ -107,8 +108,25 @@ class QuicklinkDeviceTest {
         add("Quicklink alias", "https://example.invalid/{argument name=\"Kind\" default=\"all\"}?q={argument name=\"Words\" | uppercase}", "qltest")
         search("qltest café & 日本")
         assertEquals("Quicklink alias", store.results().first().title)
+        // This link is no search, so TalkBack must not call it one.
+        assertEquals("café & 日本", store.results().first().subtitle)
         open(store.results().first().id)
         assertEquals("https://example.invalid/all?q=CAF%C3%89%20%26%20%E6%97%A5%E6%9C%AC", awaitOpened().dataString)
+    }
+
+    @Test fun theFillInScreenStartsAtTheFieldThatStillNeedsAValue() {
+        fun starts(link: String, typed: String?, at: String) {
+            val item = SavedItem("links:probe", "Quicklink focus", link)
+            compose.runOnUiThread { store.snippetSession = SnippetSession(item, emptyList(), SnippetSession.capture(compose.activity, emptyList()), link = true, typed = typed); store.dialog = "snippet-fill" }
+            compose.waitUntil(5000) { compose.onAllNodes(hasTestTag("snippet-argument-$at") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+            // Filling it in keeps the focus there.
+            compose.onNodeWithTag("snippet-argument-$at").performTextReplacement("typed"); compose.waitForIdle()
+            compose.onNodeWithTag("snippet-argument-$at").assertIsFocused()
+            compose.runOnUiThread { store.dialog = null; store.snippetSession = null }; compose.waitForIdle()
+        }
+        starts("https://example.invalid/{argument name=\"A\"}/{argument name=\"B\"}", "one", "B")
+        starts("https://example.invalid/{argument name=\"Kind\" default=\"all\"}/{argument name=\"Words\"}", null, "Words")
+        starts("https://example.invalid/{argument name=\"Kind\" default=\"all\"}", null, "Kind")
     }
 
     @Test fun clipboardLinkOpensAtOnceWithoutAskingForAnything() {
