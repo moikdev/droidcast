@@ -126,7 +126,7 @@ abstract class PasteDeviceTestBase {
         Thread.sleep(500)
         assertEquals("Pasted once", expected, fields()[index])
     }
-    internal fun assertNotice(result: PasteResult) = assertEquals(result.notice, announced.poll(6, TimeUnit.SECONDS))
+    internal fun assertNotice(result: PasteResult, where: String = "") = announced.poll(6, TimeUnit.SECONDS).let { assertEquals("$where, service ${MenuSearch.service != null}, ${fields()}", result.notice, it) }
     internal fun assertCopied(result: PasteResult, text: String = "PASTED") {
         assertNotice(result)
         assertFalse("${fields()}", fields().any { text in it })
