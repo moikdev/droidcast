@@ -69,7 +69,7 @@ private data class SettingsPage(val id: String, @StringRes val name: Int, val ic
     val title get() = tr(name)
 }
 private val settingsPages = listOf(
-    SettingsPage("general", R.string.settings_general, "settings", "appearance color mode theme light dark system language translation interface size large larger scale global hotkey keyboard service accessibility privacy activation links always allow paste into app insert"),
+    SettingsPage("general", R.string.settings_general, "settings", "appearance color mode theme light dark system language translation interface size large larger scale global hotkey keyboard service accessibility privacy activation links always allow paste into app insert snippet keyword expand typing exclude"),
     SettingsPage("shortcuts", R.string.shortcuts, "keyboard", "commands apps hotkeys aliases bindings reset"),
     SettingsPage("widgets", R.string.settings_widgets, "app", "cards row launcher clock time zone weather city memory network now playing"),
     SettingsPage("folders", R.string.folders, "folder", "search files directory index scope permission refresh"),
@@ -243,7 +243,7 @@ internal fun SettingsSectionLabel(title: String) {
         color = PaletteTheme.tertiary, modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 10.dp).semantics { heading() })
 }
 @Composable
-private fun SettingsPreferenceRow(title: String, detail: String, controls: @Composable () -> Unit) {
+internal fun SettingsPreferenceRow(title: String, detail: String, controls: @Composable () -> Unit) {
     SettingsRow(Modifier.fillMaxWidth().padding(vertical = 8.dp), gap = 16.dp, text = {
         Text(title, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         Text(detail, fontSize = 11.sp, color = PaletteTheme.secondary, lineHeight = 16.sp, modifier = Modifier.padding(top = 4.dp))
@@ -336,6 +336,7 @@ private fun SettingsGeneral(activity: SettingsActivity) {
         Text(tr(R.string.settings_without_keyboard_approval_open_the_app_icon), color = PaletteTheme.secondary, fontSize = 11.sp, lineHeight = 17.sp, modifier = Modifier.padding(bottom = 6.dp).testTag("settings-shortcut-alternatives"))
         TextButton(onClick = activity::returnToPalette, modifier = Modifier.testTag("settings-shortcut-open-palette")) { Text(tr(R.string.open_palette), fontSize = 12.sp) }
         SettingsPaste(activity)
+        SettingsSnippetTyping(activity)
         SettingsSectionLabel(tr(R.string.settings_settings_navigation))
         SettingsCard {
             listOf(tr(R.string.settings_open_settings) to "Ctrl / Meta + ,", tr(R.string.settings_configure_selected_command) to "Ctrl / Meta + Shift + ,", tr(R.string.settings_search_settings) to "Ctrl / Meta + F").forEachIndexed { index, (title, chord) ->

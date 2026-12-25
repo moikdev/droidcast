@@ -1,8 +1,8 @@
 <!-- Android 12 and earlier have no accessibility input method (see xml-v33), so text changes and the changed field are read. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:description="@string/snippet_typing_description"
+    android:description="@string/typing_service_description_before_android_13"
     android:accessibilityEventTypes="typeViewTextChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:canRetrieveWindowContent="true"
     android:notificationTimeout="0"
-    android:settingsActivity="dev.tinycast.android.SettingsActivity"/>
+    android:settingsActivity="dev.tinycast.android.MainActivity"/>

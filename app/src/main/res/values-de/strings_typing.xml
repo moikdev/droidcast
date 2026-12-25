@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="typing_snippet_keywords">Textbaustein-Schlüsselwörter</string>
+    <string name="typing_expand_in_other_apps">Schlüsselwörter in anderen Apps ersetzen</string>
+    <string name="typing_expand_in_other_apps_detail">Tippe das Schlüsselwort eines Textbausteins in einer anderen App, und Droidcast ersetzt es durch den Text des Textbausteins. Wenn der Textbaustein eine Angabe von dir braucht, bleibt das Schlüsselwort stehen.</string>
+    <string name="typing_service">Droidcast-Textbaustein-Schlüsselwörter</string>
+    <string name="typing_service_on">In den Bedienungshilfen von Android eingeschaltet.</string>
+    <string name="typing_service_off">Aus. Bis du diesen Dienst in den Bedienungshilfen von Android einschaltest, bleiben Schlüsselwörter in anderen Apps so stehen, wie du sie tippst.</string>
+    <string name="typing_excluded_apps">Ausgeschlossene Apps</string>
+    <string name="typing_no_excluded_apps">Keine. Du kannst Apps auswählen, in denen Droidcast nicht liest, was du tippst.</string>
+    <string name="typing_excluded_apps_detail">In diesen Apps liest Droidcast nicht, was du tippst.</string>
+    <string name="typing_exclude_an_app">App ausschließen</string>
+    <string name="typing_stop_excluding">%1$s nicht mehr ausschließen</string>
+    <string name="typing_privacy">Aus, bis du es einschaltest. Droidcast liest keine Passwortfelder und sichert, protokolliert oder sendet nicht, was du tippst. Wenn du das ausschaltest, wird auch der Android-Dienst ausgeschaltet.</string>
+    <string name="typing_question">Darf Droidcast lesen, was du in anderen Apps tippst?</string>
+    <string name="typing_what_it_reads">Um ein Schlüsselwort zu finden, liest Droidcast beim Tippen den Text neben dem Cursor: bis zu 128 Zeichen davor und 32 danach. Nach dem Einsetzen eines Textbausteins liest es auch diesen Text noch einmal, um ihn zu prüfen.</string>
+    <string name="typing_what_it_reads_before_android_13">Um ein Schlüsselwort zu finden, erhält Droidcast bei jedem Tippen den ganzen Text des Feldes. Diese Android-Version bietet keinen engeren Weg. Der Android-Dienst kann auch den übrigen Bildschirm lesen, aber Droidcast sieht sich nur das Feld an, in das du tippst.</string>
+    <string name="typing_reads_the_clipboard">Wenn ein Textbaustein {clipboard} enthält, liest Droidcast beim Tippen seines Schlüsselworts auch die Zwischenablage.</string>
+    <string name="typing_what_it_ignores">Als Passwort gekennzeichnete Felder und Apps, die du ausschließt, ignoriert es.</string>
+    <string name="typing_what_it_keeps">Beim Tippen behält es ein kurzes Stück des Textes im Arbeitsspeicher. Es sichert, protokolliert oder sendet den Text nicht.</string>
+    <string name="typing_next_step">Schalte danach „Droidcast-Textbaustein-Schlüsselwörter“ in den Bedienungshilfen von Android ein.</string>
+    <string name="typing_turn_on">Einschalten</string>
+    <string name="typing_service_description">Optional. Während du in einer anderen App tippst, ersetzt dieser Dienst das Schlüsselwort eines Textbausteins durch dessen Text. Er liest den Text neben dem Cursor in dem Feld, in das du tippst: bis zu 128 Zeichen davor und 32 danach. Nach dem Einsetzen eines Textbausteins liest er auch diesen Text noch einmal, um ihn zu prüfen. Wenn der Textbaustein {clipboard} enthält, liest er die Zwischenablage. Den übrigen Bildschirm liest er nicht. Er tut nichts, bis du auch in den Droidcast-Einstellungen die Textbaustein-Schlüsselwörter einschaltest. Als Passwort gekennzeichnete Felder und dort ausgeschlossene Apps ignoriert er. Beim Tippen behält er ein kurzes Stück des Textes im Arbeitsspeicher und sichert, protokolliert oder sendet es nicht. Der Dienst ist unabhängig von „Droidcast-Tastaturkurzbefehle“ und „Droidcast-App-Aktionen“.</string>
+    <string name="typing_service_description_before_android_13">Optional. Während du in einer anderen App tippst, ersetzt dieser Dienst das Schlüsselwort eines Textbausteins durch dessen Text. Er erhält bei jedem Tippen den ganzen Text des Feldes. Er kann auch den übrigen Bildschirm lesen, sieht sich aber nur das Feld an, in das du tippst. Bis Android 9 liest er die Zwischenablage, wenn der Textbaustein {clipboard} enthält. Er tut nichts, bis du auch in den Droidcast-Einstellungen die Textbaustein-Schlüsselwörter einschaltest. Als Passwort gekennzeichnete Felder und dort ausgeschlossene Apps ignoriert er. Beim Tippen behält er ein kurzes Stück des Textes im Arbeitsspeicher und sichert, protokolliert oder sendet es nicht. Der Dienst ist unabhängig von „Droidcast-Tastaturkurzbefehle“ und „Droidcast-App-Aktionen“.</string>
+</resources>

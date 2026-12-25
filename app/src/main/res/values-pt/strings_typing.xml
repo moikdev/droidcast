@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="typing_snippet_keywords">Palavras-chave de trechos</string>
+    <string name="typing_expand_in_other_apps">Substituir palavras-chave em outros apps</string>
+    <string name="typing_expand_in_other_apps_detail">Digite a palavra-chave de um trecho em outro app, e o Droidcast a substitui pelo texto do trecho. Se o trecho precisar de uma resposta sua, a palavra-chave permanece.</string>
+    <string name="typing_service">Palavras-chave de trechos do Droidcast</string>
+    <string name="typing_service_on">Ativado nas configurações de acessibilidade do Android.</string>
+    <string name="typing_service_off">Desativado. Até você ativar este serviço nas configurações de acessibilidade do Android, as palavras-chave em outros apps ficam como você as digita.</string>
+    <string name="typing_excluded_apps">Apps ignorados</string>
+    <string name="typing_no_excluded_apps">Nenhum. Você pode escolher apps em que o Droidcast não lê o que você digita.</string>
+    <string name="typing_excluded_apps_detail">O Droidcast não lê o que você digita nestes apps.</string>
+    <string name="typing_exclude_an_app">Ignorar um app</string>
+    <string name="typing_stop_excluding">Parar de ignorar %1$s</string>
+    <string name="typing_privacy">Desativado até você ativar. O Droidcast não lê campos de senha e não salva, registra nem envia o que você digita. Quando você desativa esta opção, o serviço do Android também é desativado.</string>
+    <string name="typing_question">Permitir que o Droidcast leia o que você digita em outros apps?</string>
+    <string name="typing_what_it_reads">Para encontrar uma palavra-chave, o Droidcast lê o texto ao lado do cursor enquanto você digita: até 128 caracteres antes e 32 depois. Depois de inserir um trecho, ele também relê esse texto para conferi-lo.</string>
+    <string name="typing_what_it_reads_before_android_13">Para encontrar uma palavra-chave, o Droidcast recebe todo o texto de um campo sempre que você digita nele. Esta versão do Android não oferece uma forma mais restrita. O serviço do Android também pode ler o resto da tela, mas o Droidcast só olha o campo em que você digita.</string>
+    <string name="typing_reads_the_clipboard">Se um trecho contiver {clipboard}, digitar a palavra-chave também faz o Droidcast ler a área de transferência.</string>
+    <string name="typing_what_it_ignores">Ele ignora campos marcados como senha e os apps que você escolher.</string>
+    <string name="typing_what_it_keeps">Enquanto você digita, ele mantém um pedaço curto do texto na memória. Não o salva, registra nem envia.</string>
+    <string name="typing_next_step">Depois disso, ative “Palavras-chave de trechos do Droidcast” nas configurações de acessibilidade do Android.</string>
+    <string name="typing_turn_on">Ativar</string>
+    <string name="typing_service_description">Opcional. Enquanto você digita em outro app, este serviço substitui a palavra-chave de um trecho pelo texto do trecho. Ele lê o texto ao lado do cursor no campo em que você digita: até 128 caracteres antes e 32 depois. Depois de inserir um trecho, ele também relê esse texto para conferi-lo. Se o trecho contiver {clipboard}, ele lê a área de transferência. Ele não lê o resto da tela. Não faz nada até você também ativar as palavras-chave de trechos nos ajustes do Droidcast. Ignora campos marcados como senha e os apps que você escolher ali. Enquanto você digita, mantém um pedaço curto do texto na memória, e não o salva, registra nem envia. É separado de “Atalhos de teclado do Droidcast” e de “Ações de apps do Droidcast”.</string>
+    <string name="typing_service_description_before_android_13">Opcional. Enquanto você digita em outro app, este serviço substitui a palavra-chave de um trecho pelo texto do trecho. Ele recebe todo o texto de um campo sempre que você digita nele. Também pode ler o resto da tela, mas só olha o campo em que você digita. No Android 9 e em versões anteriores, lê a área de transferência se o trecho contiver {clipboard}. Não faz nada até você também ativar as palavras-chave de trechos nos ajustes do Droidcast. Ignora campos marcados como senha e os apps que você escolher ali. Enquanto você digita, mantém um pedaço curto do texto na memória, e não o salva, registra nem envia. É separado de “Atalhos de teclado do Droidcast” e de “Ações de apps do Droidcast”.</string>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="typing_snippet_keywords">스니펫 키워드</string>
+    <string name="typing_expand_in_other_apps">다른 앱에서 키워드 바꾸기</string>
+    <string name="typing_expand_in_other_apps_detail">다른 앱에서 스니펫의 키워드를 입력하면 Droidcast가 스니펫의 텍스트로 바꿉니다. 직접 입력해야 할 값이 있는 스니펫이면 키워드가 그대로 남습니다.</string>
+    <string name="typing_service">Droidcast 스니펫 키워드</string>
+    <string name="typing_service_on">Android 접근성 설정에서 켜져 있습니다.</string>
+    <string name="typing_service_off">꺼져 있습니다. Android 접근성 설정에서 이 서비스를 켤 때까지 다른 앱의 키워드는 입력한 그대로 남습니다.</string>
+    <string name="typing_excluded_apps">제외한 앱</string>
+    <string name="typing_no_excluded_apps">없습니다. 입력하는 내용을 Droidcast가 읽지 않을 앱을 선택할 수 있습니다.</string>
+    <string name="typing_excluded_apps_detail">Droidcast는 이 앱에서 입력하는 내용을 읽지 않습니다.</string>
+    <string name="typing_exclude_an_app">앱 제외</string>
+    <string name="typing_stop_excluding">%1$s 제외 해제</string>
+    <string name="typing_privacy">켤 때까지 꺼져 있습니다. Droidcast는 암호 필드를 읽지 않으며, 입력하는 내용을 저장, 기록, 전송하지 않습니다. 이 옵션을 끄면 Android 서비스도 꺼집니다.</string>
+    <string name="typing_question">다른 앱에서 입력하는 내용을 Droidcast가 읽도록 허용할까요?</string>
+    <string name="typing_what_it_reads">키워드를 찾기 위해 Droidcast는 입력하는 동안 커서 옆의 텍스트를 읽습니다. 커서 앞 최대 128자, 뒤 최대 32자입니다. 스니펫을 넣은 후에는 확인하기 위해 그 텍스트도 다시 읽습니다.</string>
+    <string name="typing_what_it_reads_before_android_13">키워드를 찾기 위해 Droidcast는 필드에 입력할 때마다 그 필드의 전체 텍스트를 받습니다. 이 버전의 Android에는 범위를 더 좁히는 방법이 없습니다. Android 서비스는 화면의 나머지 부분도 읽을 수 있지만, Droidcast는 입력 중인 필드만 봅니다.</string>
+    <string name="typing_reads_the_clipboard">스니펫에 {clipboard}가 있으면 그 키워드를 입력할 때 Droidcast가 클립보드도 읽습니다.</string>
+    <string name="typing_what_it_ignores">암호로 표시된 필드와 제외한 앱은 무시합니다.</string>
+    <string name="typing_what_it_keeps">입력하는 동안 텍스트의 짧은 일부를 메모리에 보관합니다. 저장, 기록, 전송하지 않습니다.</string>
+    <string name="typing_next_step">그런 다음 Android 접근성 설정에서 ‘Droidcast 스니펫 키워드’를 켜세요.</string>
+    <string name="typing_turn_on">켜기</string>
+    <string name="typing_service_description">선택 사항입니다. 다른 앱에서 입력하는 동안 스니펫의 키워드를 스니펫의 텍스트로 바꿉니다. 입력 중인 필드에서 커서 옆의 텍스트를 읽습니다. 커서 앞 최대 128자, 뒤 최대 32자입니다. 스니펫을 넣은 후에는 확인하기 위해 그 텍스트도 다시 읽습니다. 스니펫에 {clipboard}가 있으면 클립보드를 읽습니다. 화면의 나머지 부분은 읽지 않습니다. Droidcast 설정에서도 스니펫 키워드를 켤 때까지 아무 일도 하지 않습니다. 암호로 표시된 필드와 설정에서 제외한 앱은 무시합니다. 입력하는 동안 텍스트의 짧은 일부를 메모리에 보관하며, 저장, 기록, 전송하지 않습니다. ‘Droidcast 키보드 단축키’ 및 ‘Droidcast 앱 동작’과는 별개입니다.</string>
+    <string name="typing_service_description_before_android_13">선택 사항입니다. 다른 앱에서 입력하는 동안 스니펫의 키워드를 스니펫의 텍스트로 바꿉니다. 필드에 입력할 때마다 그 필드의 전체 텍스트를 받습니다. 화면의 나머지 부분도 읽을 수 있지만 입력 중인 필드만 봅니다. Android 9 이하에서는 스니펫에 {clipboard}가 있으면 클립보드를 읽습니다. Droidcast 설정에서도 스니펫 키워드를 켤 때까지 아무 일도 하지 않습니다. 암호로 표시된 필드와 설정에서 제외한 앱은 무시합니다. 입력하는 동안 텍스트의 짧은 일부를 메모리에 보관하며, 저장, 기록, 전송하지 않습니다. ‘Droidcast 키보드 단축키’ 및 ‘Droidcast 앱 동작’과는 별개입니다.</string>
+</resources>

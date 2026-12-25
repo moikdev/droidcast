@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="typing_snippet_keywords">Snippet keywords</string>
+    <string name="typing_expand_in_other_apps">Expand keywords in other apps</string>
+    <string name="typing_expand_in_other_apps_detail">Type a snippet’s keyword in another app, and Droidcast replaces it with the snippet’s text. If the snippet needs an answer from you, the keyword stays.</string>
+    <string name="typing_service">Droidcast snippet keywords</string>
+    <string name="typing_service_on">On in Android Accessibility settings.</string>
+    <string name="typing_service_off">Off. Until you turn this service on in Android Accessibility settings, keywords in other apps stay as you type them.</string>
+    <string name="typing_excluded_apps">Excluded apps</string>
+    <string name="typing_no_excluded_apps">None. You can choose apps where Droidcast does not read what you type.</string>
+    <string name="typing_excluded_apps_detail">Droidcast does not read what you type in these apps.</string>
+    <string name="typing_exclude_an_app">Exclude an app</string>
+    <string name="typing_stop_excluding">Stop excluding %1$s</string>
+    <string name="typing_privacy">Off until you turn it on. Droidcast does not read password fields, and it does not save, log or send what you type. When you turn this off, the Android service turns off too.</string>
+    <string name="typing_question">Let Droidcast read what you type in other apps?</string>
+    <string name="typing_what_it_reads">To find a keyword, Droidcast reads the text next to the cursor while you type: up to 128 characters before it and 32 after it. After it puts in a snippet, it also reads that text back to check it.</string>
+    <string name="typing_what_it_reads_before_android_13">To find a keyword, Droidcast gets the whole text of a field each time you type in it. This version of Android has no narrower way. The Android service can also read the rest of the screen, but Droidcast only looks at the field you are typing in.</string>
+    <string name="typing_reads_the_clipboard">If a snippet contains {clipboard}, typing its keyword also makes Droidcast read the clipboard.</string>
+    <string name="typing_what_it_ignores">It ignores fields marked as passwords, and apps you exclude.</string>
+    <string name="typing_what_it_keeps">It keeps a short piece of the text in memory while you type. It does not save, log or send it.</string>
+    <string name="typing_next_step">After this, turn on “Droidcast snippet keywords” in Android Accessibility settings.</string>
+    <string name="typing_turn_on">Turn on</string>
+    <string name="typing_service_description">Optional. While you type in another app, this service replaces a snippet’s keyword with the snippet’s text. It reads the text next to the cursor in the field you are typing in: up to 128 characters before it and 32 after it. After it puts in a snippet, it also reads that text back to check it. If the snippet contains {clipboard}, it reads the clipboard. It does not read the rest of the screen. It does nothing until you also turn on snippet keywords in Droidcast settings. It ignores fields marked as passwords, and apps you exclude there. It keeps a short piece of the text in memory while you type, and does not save, log or send it. It is separate from “Droidcast keyboard shortcuts” and “Droidcast app actions”.</string>
+    <string name="typing_service_description_before_android_13">Optional. While you type in another app, this service replaces a snippet’s keyword with the snippet’s text. It gets the whole text of a field each time you type in it. It can also read the rest of the screen, but only looks at the field you are typing in. On Android 9 and earlier, it reads the clipboard if the snippet contains {clipboard}. It does nothing until you also turn on snippet keywords in Droidcast settings. It ignores fields marked as passwords, and apps you exclude there. It keeps a short piece of the text in memory while you type, and does not save, log or send it. It is separate from “Droidcast keyboard shortcuts” and “Droidcast app actions”.</string>
+</resources>

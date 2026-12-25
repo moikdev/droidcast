@@ -18,6 +18,7 @@ import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.time.LocalDate
+import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -44,6 +45,7 @@ class SnippetTypingDeviceTest {
     private var savedSnippets: String? = null
     private var flags = 0
     private var captured = false
+    private var runs = 0
 
     private fun shell(value: String) = device.executeShellCommand(value).trim()
     private fun setting(name: String, value: String) = shell(if (value == "null") "settings delete secure $name" else "settings put secure $name $value")
@@ -69,8 +71,8 @@ class SnippetTypingDeviceTest {
         val items = JSONArray()
         listOf("!sig" to "Kind regards", "!signature" to "Longest", "sig" to "Shortest", "!full" to "On {date format=yyyy-MM-dd} {snippet:!sig} {uuid} {argument name=\"To\" default=\"team\" | uppercase}",
             "!mid" to "Dear {cursor},\nthanks", "!clip" to "[{clipboard | trim}]", "!ask" to "Hi {argument name=\"Name\"}", "!pick" to "{argument name=\"Tone\" options=\"warm, brief\"}", "!sel" to "Look: {selection}",
-            "住所" to "Address", "!lines" to "One\nTwo").forEach { (keyword, body) ->
-            items.put(JSONObject().put("id", "snippets:test$keyword").put("title", keyword).put("body", body).put("alias", keyword))
+            "住所" to "Address").forEachIndexed { index, (keyword, body) ->
+            items.put(JSONObject().put("id", "snippets:${UUID(0, index.toLong())}").put("title", keyword).put("body", body).put("alias", keyword))
         }
         assertTrue(prefs.edit().putString("snippets", items.toString()).commit())
         onMain { SnippetTyping.excluded(context).forEach { SnippetTyping.exclude(context, it, false) }; SnippetTyping.enable(context, true) }
@@ -94,9 +96,9 @@ class SnippetTypingDeviceTest {
     }
     /** Spaces in [text] are written as underscores. */
     private fun open(focus: String, text: String = "", cursor: Int = text.length) {
-        shell("am force-stop $fixture")
-        shell("am start -W -n $fixture/dev.tinycast.android.TypingFixtureActivity --es focus $focus" + if (text.isEmpty()) "" else " --es text $text --ei cursor $cursor")
-        assertTrue(device.wait(Until.hasObject(By.pkg(fixture).text("Typing ready")), 15_000))
+        // The package is not stopped, because its test keyboard may be in use.
+        shell("am start -W -f 0x10008000 -n $fixture/dev.tinycast.android.TypingFixtureActivity --ei run ${++runs} --es focus $focus" + if (text.isEmpty()) "" else " --es text $text --ei cursor $cursor")
+        assertTrue(device.wait(Until.hasObject(By.pkg(fixture).text("Typing ready $runs")), 15_000))
         Thread.sleep(800)
     }
     private fun type(text: String) { shell("input text $text") }
@@ -122,8 +124,9 @@ class SnippetTypingDeviceTest {
         open("plain", "one__two", 4); type("!SiG"); assertField("plain", "one Kind regards two")
         type("x"); assertField("plain", "one Kind regardsx two")
         type("%s"); type("sig"); assertField("plain", "one Kind regardsx Shortest two")
-        open("plain"); type("!signature"); Thread.sleep(500)
-        assertEquals("As in Tinycast, a keyword expands as soon as it is complete", "Kind regardsnature", field("plain"))
+        // As in Tinycast, a keyword expands as soon as it is complete. Typed faster than that, the longest one wins.
+        open("plain"); type("!sig"); assertField("plain", "Kind regards"); type("nature"); assertField("plain", "Kind regardsnature")
+        open("plain"); type("!signature"); until({ field("plain") }) { field("plain") in setOf("Longest", "Kind regardsnature") }
     }
     @Test fun fillsInEverythingThatNeedsNoAnswer() {
         open("plain"); type("!full")
@@ -141,8 +144,10 @@ class SnippetTypingDeviceTest {
             assertField(focus, if (inputMethod) "${bold}one Kind regards two" else "${bold}one !sig two")
             type("x"); assertField(focus, if (inputMethod) "${bold}one Kind regardsx two" else "${bold}one !sigx two")
             if (!inputMethod) continue
-            open(focus, "one__two", 4); type("!mid"); assertField(focus, "${bold}one Dear ,\nthanks two".let { if (focus == "web") it.replace("\n", " ") else it }.let { wanted -> field(focus).takeIf { focus == "web" && it.filter(Char::isLetter) == wanted.filter(Char::isLetter) } ?: wanted })
-            type("Sari"); assertTrue(field(focus), field(focus).contains("Dear Sari,"))
+            open(focus, "one__two", 4); type("!mid"); 
+            until({ "$focus is «${field(focus)}»" }) { "Dear ," in field(focus) }
+            // A one-line field drops the line break or makes it a space.
+            type("Sari"); until({ "$focus is «${field(focus)}»" }) { Regex("${bold}one Dear Sari,\\s*thanks two").matches(field(focus)) }
         }
     }
     @Test fun undoBringsTheKeywordBack() {
@@ -197,7 +202,28 @@ class SnippetTypingDeviceTest {
         assumeTrue(!inputMethod)
         open("bold", "Hello_"); type("!sig"); assertField("bold", "Hello !sig")
     }
-    /** All keys at once, far faster than a person. Whether the keyword expands may differ, but no key may be lost or moved into the wrong word. */
+    /** Whether the keyword expands may differ, but no key may be lost or end up in the wrong place. */
+    @Test fun typingStraightOnLosesNothing() {
+        val keys = android.view.KeyCharacterMap.load(android.view.KeyCharacterMap.VIRTUAL_KEYBOARD)
+        fun press(text: String, gap: Long) = keys.getEvents(text.toCharArray()).forEach { event ->
+            assertTrue(testAutomation().injectInputEvent(KeyEvent.changeTimeRepeat(event, SystemClock.uptimeMillis(), 0), false))
+            if (event.action == KeyEvent.ACTION_UP && !KeyEvent.isModifierKey(event.keyCode)) Thread.sleep(gap)
+        }
+        val places = if (inputMethod) listOf("plain", "web", "webrich") else listOf("plain")
+        for (focus in places) for (keyword in listOf("!sig", "!mid")) {
+            val seen = mutableMapOf<String, Int>()
+            // The next key comes before, while and after the keyword is replaced.
+            for (gap in if (inputMethod) 0L..60L step 5 else 70L..190L step 8) {
+                open(focus, "a__z", 2); press(keyword, 30); Thread.sleep(gap); press("more", 25); Thread.sleep(700)
+                seen.merge(field(focus).removePrefix("Bold").replace("\n", "|"), 1, Int::plus)
+            }
+            android.util.Log.i("SnippetTypingDeviceTest", "typing on, $focus $keyword: $seen")
+            val whole = if (keyword == "!sig") Regex("a (!sig|Kind regards)more z") else Regex("a (!midmore|Dear more,[| ]?thanks) z")
+            assertTrue("$focus: $seen", seen.keys.all(whole::matches))
+            assertTrue("$focus never expanded: $seen", seen.keys.any { keyword !in it })
+        }
+    }
+    /** All keys at once, far faster than a person. */
     @Test fun veryFastTypingLosesNothing() {
         val seen = mutableMapOf<String, Int>()
         repeat(12) {

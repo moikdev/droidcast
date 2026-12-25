@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="typing_snippet_keywords">スニペットのキーワード</string>
+    <string name="typing_expand_in_other_apps">ほかのアプリでキーワードを置き換える</string>
+    <string name="typing_expand_in_other_apps_detail">ほかのアプリでスニペットのキーワードを入力すると、Droidcastがスニペットの文章に置き換えます。入力が必要なスニペットの場合、キーワードはそのまま残ります。</string>
+    <string name="typing_service">Droidcastスニペットキーワード</string>
+    <string name="typing_service_on">Androidのユーザー補助の設定でオンになっています。</string>
+    <string name="typing_service_off">オフです。Androidのユーザー補助の設定でこのサービスをオンにするまで、ほかのアプリのキーワードは入力したまま残ります。</string>
+    <string name="typing_excluded_apps">除外したアプリ</string>
+    <string name="typing_no_excluded_apps">ありません。Droidcastが入力内容を読み取らないアプリを選べます。</string>
+    <string name="typing_excluded_apps_detail">Droidcastは、これらのアプリでの入力内容を読み取りません。</string>
+    <string name="typing_exclude_an_app">アプリを除外</string>
+    <string name="typing_stop_excluding">%1$sの除外をやめる</string>
+    <string name="typing_privacy">オンにするまでオフです。Droidcastはパスワード欄を読み取りません。入力内容の保存、記録、送信も行いません。これをオフにすると、Androidのサービスもオフになります。</string>
+    <string name="typing_question">ほかのアプリでの入力内容をDroidcastが読み取ることを許可しますか？</string>
+    <string name="typing_what_it_reads">キーワードを見つけるため、入力中にカーソルの近くの文章を読み取ります。範囲はカーソルの前128文字、後ろ32文字までです。スニペットを入れた後は、確認のためその文章も読み取ります。</string>
+    <string name="typing_what_it_reads_before_android_13">キーワードを見つけるため、Droidcastは入力のたびにその欄の文章全体を受け取ります。このバージョンのAndroidには、範囲を絞る方法がありません。Androidのサービスは画面のほかの部分も読み取れますが、Droidcastが見るのは入力中の欄だけです。Android 9以前では、スニペットに{clipboard}が含まれている場合にクリップボードを読み取ります。</string>
+    <string name="typing_reads_the_clipboard">スニペットに{clipboard}が含まれている場合、そのキーワードを入力すると、Droidcastはクリップボードも読み取ります。</string>
+    <string name="typing_what_it_ignores">パスワード用と示されている欄と、除外したアプリは対象外です。</string>
+    <string name="typing_what_it_keeps">入力中は、文章の短い一部をメモリに保持します。保存、記録、送信は行いません。</string>
+    <string name="typing_next_step">この後、Androidのユーザー補助の設定で「Droidcastスニペットキーワード」をオンにしてください。</string>
+    <string name="typing_turn_on">オンにする</string>
+    <string name="typing_service_description">任意です。ほかのアプリで入力中に、スニペットのキーワードをスニペットの文章に置き換えます。入力中の欄で、カーソルの近くの文章を読み取ります。範囲はカーソルの前128文字、後ろ32文字までです。スニペットを入れた後は、確認のためその文章も読み取ります。スニペットに{clipboard}が含まれている場合は、クリップボードを読み取ります。画面のほかの部分は読み取りません。Droidcastの設定でもスニペットのキーワードをオンにするまで、何もしません。パスワード用と示されている欄と、設定で除外したアプリは対象外です。入力中は文章の短い一部をメモリに保持しますが、保存、記録、送信は行いません。「Droidcastキーボードショートカット」や「Droidcastアプリ操作」とは別のサービスです。</string>
+    <string name="typing_service_description_before_android_13">任意です。ほかのアプリで入力中に、スニペットのキーワードをスニペットの文章に置き換えます。入力のたびに、その欄の文章全体を受け取ります。画面のほかの部分も読み取れますが、見るのは入力中の欄だけです。Android 9以前では、スニペットに{clipboard}が含まれている場合にクリップボードを読み取ります。Droidcastの設定でもスニペットのキーワードをオンにするまで、何もしません。パスワード用と示されている欄と、設定で除外したアプリは対象外です。入力中は文章の短い一部をメモリに保持しますが、保存、記録、送信は行いません。「Droidcastキーボードショートカット」や「Droidcastアプリ操作」とは別のサービスです。</string>
+</resources>

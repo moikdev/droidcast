@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="typing_snippet_keywords">Palabras clave de fragmentos</string>
+    <string name="typing_expand_in_other_apps">Sustituir palabras clave en otras apps</string>
+    <string name="typing_expand_in_other_apps_detail">Escribe la palabra clave de un fragmento en otra app y Droidcast la sustituye por el texto del fragmento. Si el fragmento necesita una respuesta tuya, la palabra clave se queda.</string>
+    <string name="typing_service">Palabras clave de fragmentos de Droidcast</string>
+    <string name="typing_service_on">Activado en los ajustes de accesibilidad de Android.</string>
+    <string name="typing_service_off">Desactivado. Hasta que actives este servicio en los ajustes de accesibilidad de Android, las palabras clave en otras apps se quedan como las escribes.</string>
+    <string name="typing_excluded_apps">Apps excluidas</string>
+    <string name="typing_no_excluded_apps">Ninguna. Puedes elegir apps en las que Droidcast no lee lo que escribes.</string>
+    <string name="typing_excluded_apps_detail">Droidcast no lee lo que escribes en estas apps.</string>
+    <string name="typing_exclude_an_app">Excluir una app</string>
+    <string name="typing_stop_excluding">Dejar de excluir %1$s</string>
+    <string name="typing_privacy">Desactivado hasta que lo actives. Droidcast no lee campos de contraseña y no guarda, registra ni envía lo que escribes. Al desactivarlo, también se desactiva el servicio de Android.</string>
+    <string name="typing_question">¿Permitir que Droidcast lea lo que escribes en otras apps?</string>
+    <string name="typing_what_it_reads">Para encontrar una palabra clave, Droidcast lee el texto junto al cursor mientras escribes: hasta 128 caracteres antes y 32 después. Tras insertar un fragmento, también vuelve a leer ese texto para comprobarlo.</string>
+    <string name="typing_what_it_reads_before_android_13">Para encontrar una palabra clave, Droidcast recibe todo el texto de un campo cada vez que escribes en él. Esta versión de Android no ofrece una forma más limitada. El servicio de Android también puede leer el resto de la pantalla, pero Droidcast solo mira el campo en el que escribes.</string>
+    <string name="typing_reads_the_clipboard">Si un fragmento contiene {clipboard}, al escribir su palabra clave Droidcast también lee el portapapeles.</string>
+    <string name="typing_what_it_ignores">Ignora los campos marcados como contraseña y las apps que excluyas.</string>
+    <string name="typing_what_it_keeps">Mientras escribes, mantiene en memoria un trozo corto del texto. No lo guarda, registra ni envía.</string>
+    <string name="typing_next_step">Después, activa “Palabras clave de fragmentos de Droidcast” en los ajustes de accesibilidad de Android.</string>
+    <string name="typing_turn_on">Activar</string>
+    <string name="typing_service_description">Opcional. Mientras escribes en otra app, este servicio sustituye la palabra clave de un fragmento por el texto del fragmento. Lee el texto junto al cursor en el campo en el que escribes: hasta 128 caracteres antes y 32 después. Tras insertar un fragmento, también vuelve a leer ese texto para comprobarlo. Si el fragmento contiene {clipboard}, lee el portapapeles. No lee el resto de la pantalla. No hace nada hasta que actives también las palabras clave de fragmentos en los ajustes de Droidcast. Ignora los campos marcados como contraseña y las apps que excluyas allí. Mientras escribes, mantiene en memoria un trozo corto del texto, y no lo guarda, registra ni envía. Es independiente de “Atajos de teclado de Droidcast” y “Acciones de apps de Droidcast”.</string>
+    <string name="typing_service_description_before_android_13">Opcional. Mientras escribes en otra app, este servicio sustituye la palabra clave de un fragmento por el texto del fragmento. Recibe todo el texto de un campo cada vez que escribes en él. También puede leer el resto de la pantalla, pero solo mira el campo en el que escribes. En Android 9 y versiones anteriores, lee el portapapeles si el fragmento contiene {clipboard}. No hace nada hasta que actives también las palabras clave de fragmentos en los ajustes de Droidcast. Ignora los campos marcados como contraseña y las apps que excluyas allí. Mientras escribes, mantiene en memoria un trozo corto del texto, y no lo guarda, registra ni envía. Es independiente de “Atajos de teclado de Droidcast” y “Acciones de apps de Droidcast”.</string>
+</resources>

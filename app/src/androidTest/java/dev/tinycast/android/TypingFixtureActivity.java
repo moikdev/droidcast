@@ -25,7 +25,7 @@ public class TypingFixtureActivity extends Activity {
         + "<p><textarea id=webarea aria-label='Web area' " + STYLE + "></textarea></p>"
         + "<p><input id=webshort maxlength=10 aria-label='Short web field' " + STYLE + "></p>"
         + "<p><input id=webpassword type=password aria-label='Web password' " + STYLE + "></p>"
-        + "<p><div id=webrich contenteditable role=textbox aria-label='Web editor' style='border:1px solid gray;min-height:1.5em;width:90%'></div></p>";
+        + "<p><div id=webrich contenteditable role=textbox aria-label='Web editor' style='border:1px solid gray;min-height:1.5em;width:90%;white-space:pre-wrap'></div></p>";
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle state) {
@@ -33,6 +33,7 @@ public class TypingFixtureActivity extends Activity {
         String focus = String.valueOf(getIntent().getStringExtra("focus"));
         String text = getIntent().getStringExtra("text") == null ? "" : getIntent().getStringExtra("text").replace('_', ' ');
         int cursor = getIntent().getIntExtra("cursor", text.length());
+        String ready = "Typing ready " + getIntent().getIntExtra("run", 0);
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(60, 100, 60, 60);
@@ -50,7 +51,7 @@ public class TypingFixtureActivity extends Activity {
                     String set = focus.equals("webrich")
                         ? "e.innerHTML='<b>Bold</b>" + text + "';e.focus();getSelection().collapse(e.lastChild," + cursor + ")"
                         : "e.value='" + text + "';e.focus();e.setSelectionRange(" + cursor + "," + cursor + ")";
-                    view.evaluateJavascript("var e=document.getElementById('" + focus + "');" + set, done -> title.setText("Typing ready"));
+                    view.evaluateJavascript("var e=document.getElementById('" + focus + "');" + set, done -> title.setText(ready));
                 }
             });
             web.loadDataWithBaseURL("https://fixture.invalid/", PAGE, "text/html", "utf-8", null);
@@ -79,6 +80,6 @@ public class TypingFixtureActivity extends Activity {
         setContentView(column);
         View target = field;
         target.requestFocus();
-        title.setText("Typing ready");
+        title.setText(ready);
     }
 }

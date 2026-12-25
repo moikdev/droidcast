@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="typing_snippet_keywords">Mots-clés des extraits</string>
+    <string name="typing_expand_in_other_apps">Remplacer les mots-clés dans les autres apps</string>
+    <string name="typing_expand_in_other_apps_detail">Saisissez le mot-clé d’un extrait dans une autre app, et Droidcast le remplace par le texte de l’extrait. Si l’extrait attend une réponse de votre part, le mot-clé reste.</string>
+    <string name="typing_service">Mots-clés des extraits Droidcast</string>
+    <string name="typing_service_on">Activé dans les paramètres d’accessibilité Android.</string>
+    <string name="typing_service_off">Désactivé. Tant que ce service n’est pas activé dans les paramètres d’accessibilité Android, les mots-clés restent tels que vous les saisissez dans les autres apps.</string>
+    <string name="typing_excluded_apps">Apps exclues</string>
+    <string name="typing_no_excluded_apps">Aucune. Vous pouvez choisir des apps dans lesquelles Droidcast ne lit pas ce que vous saisissez.</string>
+    <string name="typing_excluded_apps_detail">Droidcast ne lit pas ce que vous saisissez dans ces apps.</string>
+    <string name="typing_exclude_an_app">Exclure une app</string>
+    <string name="typing_stop_excluding">Ne plus exclure %1$s</string>
+    <string name="typing_privacy">Désactivé tant que vous ne l’activez pas. Droidcast ne lit pas les champs de mot de passe et n’enregistre, ne consigne ni n’envoie ce que vous saisissez. Si vous désactivez cette option, le service Android est désactivé aussi.</string>
+    <string name="typing_question">Autoriser Droidcast à lire ce que vous saisissez dans d’autres apps ?</string>
+    <string name="typing_what_it_reads">Pour trouver un mot-clé, Droidcast lit le texte à côté du curseur pendant la saisie : jusqu’à 128 caractères avant et 32 après. Après avoir inséré un extrait, il relit aussi ce texte pour le vérifier.</string>
+    <string name="typing_what_it_reads_before_android_13">Pour trouver un mot-clé, Droidcast reçoit tout le texte d’un champ à chaque saisie. Cette version d’Android n’offre pas de moyen plus limité. Le service Android peut aussi lire le reste de l’écran, mais Droidcast ne regarde que le champ dans lequel vous écrivez.</string>
+    <string name="typing_reads_the_clipboard">Si un extrait contient {clipboard}, la saisie de son mot-clé amène aussi Droidcast à lire le presse-papiers.</string>
+    <string name="typing_what_it_ignores">Il ignore les champs signalés comme mots de passe et les apps que vous excluez.</string>
+    <string name="typing_what_it_keeps">Pendant la saisie, il garde en mémoire un court morceau du texte. Il ne l’enregistre pas, ne le consigne pas et ne l’envoie pas.</string>
+    <string name="typing_next_step">Activez ensuite « Mots-clés des extraits Droidcast » dans les paramètres d’accessibilité Android.</string>
+    <string name="typing_turn_on">Activer</string>
+    <string name="typing_service_description">Facultatif. Pendant que vous écrivez dans une autre app, ce service remplace le mot-clé d’un extrait par le texte de l’extrait. Il lit le texte à côté du curseur dans le champ où vous écrivez : jusqu’à 128 caractères avant et 32 après. Après avoir inséré un extrait, il relit aussi ce texte pour le vérifier. Si l’extrait contient {clipboard}, il lit le presse-papiers. Il ne lit pas le reste de l’écran. Il ne fait rien tant que vous n’activez pas aussi les mots-clés des extraits dans les réglages de Droidcast. Il ignore les champs signalés comme mots de passe et les apps que vous y excluez. Pendant la saisie, il garde en mémoire un court morceau du texte, sans l’enregistrer, le consigner ni l’envoyer. Il est distinct de « Raccourcis clavier Droidcast » et de « Actions d’apps Droidcast ».</string>
+    <string name="typing_service_description_before_android_13">Facultatif. Pendant que vous écrivez dans une autre app, ce service remplace le mot-clé d’un extrait par le texte de l’extrait. Il reçoit tout le texte d’un champ à chaque saisie. Il peut aussi lire le reste de l’écran, mais ne regarde que le champ dans lequel vous écrivez. Sous Android 9 et versions antérieures, il lit le presse-papiers si l’extrait contient {clipboard}. Il ne fait rien tant que vous n’activez pas aussi les mots-clés des extraits dans les réglages de Droidcast. Il ignore les champs signalés comme mots de passe et les apps que vous y excluez. Pendant la saisie, il garde en mémoire un court morceau du texte, sans l’enregistrer, le consigner ni l’envoyer. Il est distinct de « Raccourcis clavier Droidcast » et de « Actions d’apps Droidcast ».</string>
+</resources>
