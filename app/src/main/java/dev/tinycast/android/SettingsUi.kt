@@ -379,7 +379,7 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
                     Text(Kind.entries.firstOrNull { it.name == category }?.label ?: if (category == "global") "Activation" else "All commands", fontSize = 11.sp)
                 }
                 PaletteChoiceMenu(categoryMenu, { categoryMenu = false },
-                    (listOf("all" to "All commands", "global" to "Activation") + Kind.entries.filter { it != Kind.CALC }.map { it.name to it.label }).map { (id, label) ->
+                    (listOf("all" to "All commands", "global" to "Activation") + Kind.entries.filter { it != Kind.CALC && it != Kind.EVENT }.map { it.name to it.label }).map { (id, label) ->
                         PaletteChoice("settings-category-$id", label, checked = category == id) { category = id; categoryMenu = false }
                     }, title = "Command categories")
             }
