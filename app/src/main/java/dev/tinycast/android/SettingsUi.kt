@@ -57,6 +57,7 @@ private val settingsPages = listOf(
     SettingsPage("shortcuts", "Shortcuts", "keyboard", "commands apps hotkeys aliases bindings reset"),
     SettingsPage("folders", "Folders", "folder", "search files directory index scope permission refresh"),
     SettingsPage("backup", "Backup", "clipboard", "import export restore notes links clips preferences"),
+    SettingsPage("settings-file", "Settings file", "note", "sync json edit mirror history restore earlier"),
     SettingsPage("updates", "Updates", "command", "ota nightly version download install upgrade"),
     SettingsPage("about", "About", "command", "version source license tinycast raycast")
 )
@@ -141,6 +142,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                                 BackupDialog(store, activity::command, activity::back, embedded = true)
                             }
                         }
+                        "settings-file" -> SettingsScrollPane("Settings file", "Keep your settings in a file you can read and edit.") { SettingsFilePage(store) }
                         "updates" -> SettingsScrollPane("Updates", "Keep Droidcast up to date, without leaving the app to download an APK.") { UpdateContent(updates) }
                         "about" -> SettingsAbout(activity)
                         else -> SettingsGeneral(activity)
@@ -201,13 +203,13 @@ private fun SettingsScrollPane(title: String, subtitle: String, content: @Compos
     }
 }
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(color = Color.White.copy(alpha = .025f), shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = .08f)), modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Column(Modifier.padding(16.dp), content = content)
     }
 }
 @Composable
-private fun SettingsSectionLabel(title: String) {
+internal fun SettingsSectionLabel(title: String) {
     Text(title.uppercase(), fontSize = 10.sp, letterSpacing = .9.sp, fontWeight = FontWeight.Medium,
         color = PaletteTheme.tertiary, modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 10.dp))
 }

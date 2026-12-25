@@ -24,7 +24,9 @@ internal class RecentDocumentGrants(
         }
     },
     private val releaseRead: (Uri) -> Unit = {
-        resolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // Only the settings file takes write access. It still needs to read the same document.
+        if (resolver.persistedUriPermissions.none { grant -> grant.uri == it && grant.isWritePermission })
+            resolver.releasePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 ) {
     companion object {
@@ -34,6 +36,16 @@ internal class RecentDocumentGrants(
         private var referenceRevision = 0L
 
         fun referencesChanged() { referenceRevision++ }
+
+        /** The settings file is about to give up a document. When it is still a recent one, its read access belongs here from now on. */
+        suspend fun takeOver(prefs: SharedPreferences, uri: String): Boolean = operations.withLock {
+            val recent = prefs.getString("files", "[]"); val owned = prefs.getStringSet(OWNED, emptySet()).orEmpty()
+            withContext(Dispatchers.IO) {
+                val shared = runCatching { JSONArray(recent).let { rows -> (0 until rows.length()).any { rows.getJSONObject(it).getString("body") == uri } } }.getOrDefault(true)
+                if (shared) prefs.edit().putStringSet(OWNED, owned + uri).commit()
+                shared
+            }
+        }
     }
 
     private fun owned() = prefs.getStringSet(OWNED, emptySet()).orEmpty()

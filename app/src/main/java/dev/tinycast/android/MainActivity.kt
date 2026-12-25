@@ -139,6 +139,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         super.onResume()
         ShortcutRuntime.resumed(this)
         store.folderSearch.revalidate()
+        SettingsFile.get(this).resumed(store)
         if (store.dialog == "updates") store.updates.refresh()
         if (store.dialog == null) store.calculations.refresh()
         if (store.dialog == null) store.rates.recheck()

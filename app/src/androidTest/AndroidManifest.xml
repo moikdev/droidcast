@@ -27,6 +27,13 @@
         </provider>
         <provider android:name="dev.tinycast.android.ClipImageFixtureProvider"
             android:authorities="${applicationId}.clipfixture" android:exported="true" />
+        <provider android:name="dev.tinycast.android.SettingsDocumentsProvider"
+            android:authorities="${applicationId}.settingsdocuments" android:exported="true"
+            android:grantUriPermissions="true" android:permission="android.permission.MANAGE_DOCUMENTS">
+            <intent-filter><action android:name="android.content.action.DOCUMENTS_PROVIDER" /></intent-filter>
+        </provider>
+        <provider android:name="dev.tinycast.android.SettingsDocumentsProvider$Control"
+            android:authorities="${applicationId}.settingscontrol" android:exported="true" />
         <provider android:name="dev.tinycast.android.FileFixtureProvider"
             android:authorities="${applicationId}.filefixture" android:exported="true" />
         <activity android:name="dev.tinycast.android.FormDocumentsFixtureActivity"

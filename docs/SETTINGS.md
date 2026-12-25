@@ -6,6 +6,7 @@ Available in development builds after the original 0.4.0-preview tag. Search **D
 - **Shortcuts:** search command titles, aliases and chords; filter to assigned entries. Select a command to edit its alias or record, clear or reset shortcuts inline. Conflicts identify their owner and disable Save. Clearing a candidate with Escape keeps the saved binding. Tab/Shift+Tab move focus; Enter, keypad Enter and D-pad Center activate the focused control.
 - **Folders:** choose scopes, refresh metadata, reauthorize or remove access. See [Folder search](FOLDER-SEARCH.md).
 - **Backup:** export categories or preview an import; review and confirmation stay in the same pane. See [Backup](BACKUP.md).
+- **Settings file:** keep settings in an editable JSON file and restore earlier ones. See [Settings file](SETTINGS-FILE.md).
 - **About:** version, source and license information.
 
 **Ctrl/Meta+F** focuses settings search, which can jump to a page or a command. **Ctrl/Meta+Shift+,** in the palette, or **Actions → Configure command**, opens the selected command’s settings. Actions → Set alias focuses the alias editor; Set keyboard shortcut opens the inline recorder. These navigation keys take precedence inside Droidcast, preserving existing global assignments outside the app.
