@@ -76,7 +76,7 @@ private fun LinkQuestion(question: CommandLinks.Question, focused: Boolean, unsa
             Text(question.command?.let { CommandLinkPolicy.visible(it.title) } ?: tr(R.string.launcher_search_droidcast), fontSize = 16.sp, lineHeight = 22.sp,
                 fontWeight = FontWeight.Medium, modifier = Modifier.testTag("link-title"))
             question.command?.let { command ->
-                Text(CommandLinkPolicy.visible(command.linkDetail(question.details, fills = question.link.hasInput), lines = command.kind in setOf(Kind.SNIPPET, Kind.CUSTOM)), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,
+                Text(CommandLinkPolicy.visible(command.linkDetail(question.custom?.details()?.map { it.label to it.value }, fills = question.link.hasInput), lines = command.kind in setOf(Kind.SNIPPET, Kind.CUSTOM)), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,
                     modifier = Modifier.padding(top = 4.dp).testTag("link-detail"))
             }
         }

@@ -8,6 +8,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 class NoteTrashTest {
+    @get:Rule val english = EnglishText()
     @get:Rule val temporary = TemporaryFolder()
     private val folder get() = File(temporary.root, "deleted-notes")
     private var now = 1_800_000_000_000L

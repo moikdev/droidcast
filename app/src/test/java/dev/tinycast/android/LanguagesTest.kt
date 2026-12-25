@@ -1,6 +1,9 @@
 package dev.tinycast.android
 
+import dev.tinycast.android.updates.UpdateProblem
+import dev.tinycast.android.updates.UpdateState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -48,5 +51,25 @@ class LanguagesTest {
     @Test fun namesSortTheWayTheLanguageDoes() {
         Languages.use(FileWords("de"))
         assertEquals(listOf("Oper", "Öse", "Post"), listOf("Post", "Öse", "Oper").sortedWith(Languages.byName()))
+    }
+
+    @Test fun namesThatDroidcastGivesAreStoredInEnglish() {
+        val command = SavedItem("custom:1", "Call", CustomSpec(CustomAction.INTENT, intentAction = "android.intent.action.VIEW").encode().toString())
+        val backup = CustomCommands.encodeBackup(listOf(command)).toString()
+        Languages.use(FileWords("de"))
+        assertEquals("Untitled", NoteTitles.claim(emptyList()))
+        assertEquals("Ohne Titel", NoteTitles.shown("Untitled")); assertEquals("Ohne Titel 2", NoteTitles.shown("Untitled 2"))
+        assertEquals("Untitled plans", NoteTitles.shown("Untitled plans"))
+        assertEquals("Argument", TemplateEngine.DEFAULT_ARGUMENT)
+        assertEquals(backup, CustomCommands.encodeBackup(listOf(command)).toString())
+    }
+
+    @Test fun aMessageThatStaysOnTheScreenFollowsTheLanguage() {
+        val update = UpdateState(); val refused = NoteDrafts.NOT_STORED; val failed = UpdateProblem(R.string.custom_invalid_update_version)
+        val english = listOf(update.message, refused.message, failed.message)
+        Languages.use(FileWords("de"))
+        val german = listOf(update.message, refused.message, failed.message)
+        assertEquals("Ungültige Update-Version", failed.message)
+        english.zip(german).forEach { (before, now) -> assertNotEquals(before, now) }
     }
 }

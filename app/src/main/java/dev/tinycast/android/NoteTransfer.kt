@@ -45,20 +45,22 @@ internal object NoteFiles {
     private val device = Regex("""^(con|prn|aux|nul|conin\$|conout\$|(com|lpt)[0-9¹²³])(?=\s*(\.|$))""", RegexOption.IGNORE_CASE)
     private val extensions = setOf("md", "markdown", "txt")
 
-    class Rejected(message: String) : Exception(message)
+    /** The report keeps these, so their text is read each time and follows the language. */
+    class Rejected(private val text: () -> String) : Exception() { override val message get() = text() }
     data class Entry(val title: String, val body: String)
-    data class Problem(val file: String, val reason: String)
+    /** [file] is null when its name could not be read. */
+    class Problem(val file: String?, private val text: () -> String) { val reason get() = text() }
     data class Plan(val added: List<SavedItem>, val duplicates: Int, val problems: List<Problem>)
 
     fun checkName(name: String) {
-        if (name.substringAfterLast('.', "").lowercase() !in extensions) throw Rejected("Only .md, .markdown and .txt files can be imported.")
+        if (name.substringAfterLast('.', "").lowercase() !in extensions) throw Rejected { tr(R.string.files_only_md_markdown_and_txt_files_can_be) }
     }
     fun read(name: String, input: InputStream): Entry {
         checkName(name)
         val bytes = ByteArray(MAX_FILE_BYTES + 1)
         var size = 0
         while (size < bytes.size) { val count = input.read(bytes, size, bytes.size - size); if (count < 0) break; size += count }
-        val tooLong = "This file is too long. Notes hold up to ${"%,d".format(NoteRules.MAX_BODY)} characters."
+        val tooLong = { tr(R.string.files_this_file_is_too_long_notes_hold_up_to, Languages.number(NoteRules.MAX_BODY)) }
         if (size > MAX_FILE_BYTES) throw Rejected(tooLong)
         val body = decode(bytes, size).replace("\r\n", "\n").replace('\r', '\n')
         if (body.length > NoteRules.MAX_BODY) throw Rejected(tooLong)
@@ -76,8 +78,8 @@ internal object NoteFiles {
         val text = try {
             charset.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)
                 .decode(ByteBuffer.wrap(bytes, skip, size - skip)).toString()
-        } catch (_: CharacterCodingException) { throw Rejected("This file isn't UTF-8 text. Save it as UTF-8 and try again.") }
-        if ('\u0000' in text) throw Rejected("This file isn't text.")
+        } catch (_: CharacterCodingException) { throw Rejected { tr(R.string.files_this_file_isnt_utf_8_text_save_it_as_utf_8) } }
+        if ('\u0000' in text) throw Rejected { tr(R.string.files_this_file_isnt_text) }
         return text
     }
 
@@ -90,7 +92,7 @@ internal object NoteFiles {
         var duplicates = 0
         for ((file, entry) in entries) when {
             !known.add(entry) -> duplicates++
-            notes.size + added.size >= NoteRules.MAX_COUNT -> rejected += Problem(file, "Droidcast keeps up to ${"%,d".format(NoteRules.MAX_COUNT)} notes. Delete some first.")
+            notes.size + added.size >= NoteRules.MAX_COUNT -> rejected += Problem(file) { tr(R.string.files_droidcast_keeps_up_to_notes_delete_some, Languages.number(NoteRules.MAX_COUNT)) }
             else -> added += SavedItem("notes:${UUID.randomUUID()}", claim(entry.title, names), entry.body)
         }
         return Plan(added, duplicates, rejected)
@@ -134,24 +136,25 @@ internal class NoteTransfer(private val store: PaletteStore) {
     internal var readTimeoutMillis = 60_000L
 
     fun import(uris: List<Uri>) {
-        if (uris.isEmpty()) { store.message = "Import cancelled"; return }
-        if (uris.size > 1) store.message = "Reading ${uris.size} files…"
+        if (uris.isEmpty()) { store.message = tr(R.string.files_import_cancelled); return }
+        if (uris.size > 1) store.message = trCount(R.plurals.files_reading_files, uris.size)
         store.viewModelScope.launch {
             val entries = ArrayList<Pair<String, NoteFiles.Entry>>(); val problems = ArrayList<NoteFiles.Problem>()
             val names = DocumentProviderQueries(resolver)
             var total = 0
             for (uri in uris) {
-                var file = "File"
+                var file: String? = null
                 try {
-                    file = names.displayName(uri) ?: throw NoteFiles.Rejected("This file has no name.")
-                    if (total > NoteFiles.MAX_IMPORT_CHARS) throw NoteFiles.Rejected("Too much text for one import. Import the remaining files separately.")
-                    val entry = read(file, uri)
+                    val name = names.displayName(uri) ?: throw NoteFiles.Rejected { tr(R.string.files_this_file_has_no_name) }
+                    file = name
+                    if (total > NoteFiles.MAX_IMPORT_CHARS) throw NoteFiles.Rejected { tr(R.string.files_too_much_text_for_one_import_import_the) }
+                    val entry = read(name, uri)
                     total += entry.body.length
-                    entries += file to entry
+                    entries += name to entry
                 } catch (cancelled: CancellationException) { throw cancelled }
-                catch (rejected: NoteFiles.Rejected) { problems += NoteFiles.Problem(file, rejected.message!!) }
-                catch (_: DocumentProviderTimeout) { problems += NoteFiles.Problem(file, "The storage provider took too long. Try again.") }
-                catch (_: Exception) { problems += NoteFiles.Problem(file, "This file could not be read.") }
+                catch (rejected: NoteFiles.Rejected) { problems += NoteFiles.Problem(file) { rejected.message } }
+                catch (_: DocumentProviderTimeout) { problems += NoteFiles.Problem(file) { tr(R.string.files_the_storage_provider_took_too_long_try_again) } }
+                catch (_: Exception) { problems += NoteFiles.Problem(file) { tr(R.string.files_this_file_could_not_be_read) } }
             }
             val plan = NoteFiles.plan(store.notes, entries, problems)
             if (plan.added.isNotEmpty()) store.addNotes(plan.added)
@@ -167,28 +170,28 @@ internal class NoteTransfer(private val store: PaletteStore) {
         return withTimeoutOrNull(readTimeoutMillis) { readDocument(resolver, uri) { NoteFiles.read(file, it) } } ?: throw DocumentProviderTimeout()
     }
     fun summary(plan: NoteFiles.Plan) = buildList {
-        add(when (plan.added.size) { 0 -> "No notes imported"; 1 -> "1 note imported"; else -> "${plan.added.size} notes imported" })
-        if (plan.duplicates > 0) add("${plan.duplicates} already here")
-        if (plan.problems.isNotEmpty()) add("${plan.problems.size} skipped")
+        add(if (plan.added.isEmpty()) tr(R.string.files_no_notes_imported) else trCount(R.plurals.files_notes_imported, plan.added.size))
+        if (plan.duplicates > 0) add(trCount(R.plurals.files_already_here, plan.duplicates))
+        if (plan.problems.isNotEmpty()) add(trCount(R.plurals.files_skipped, plan.problems.size))
     }.joinToString(" · ")
 
     fun exportNote(id: String?, uri: Uri?) {
         val note = id?.let(store.noteDrafts::latest)
-        if (note == null) store.message = "This note was removed"
-        else write(uri, "Note exported") { it.write(note.body.toByteArray(Charsets.UTF_8)) }
+        if (note == null) store.message = tr(R.string.files_this_note_was_removed)
+        else write(uri, { tr(R.string.files_note_exported) }) { it.write(note.body.toByteArray(Charsets.UTF_8)) }
     }
     fun exportAll(uri: Uri?) {
         val notes = store.notes.mapNotNull { store.noteDrafts.latest(it.id) }
-        write(uri, if (notes.size == 1) "1 note exported" else "${notes.size} notes exported") { NoteFiles.zip(notes, it) }
+        write(uri, { trCount(R.plurals.files_notes_exported, notes.size) }) { NoteFiles.zip(notes, it) }
     }
-    private fun write(uri: Uri?, done: String, content: (OutputStream) -> Unit) {
-        if (uri == null) { store.message = "Export cancelled"; return }
+    private fun write(uri: Uri?, done: () -> String, content: (OutputStream) -> Unit) {
+        if (uri == null) { store.message = tr(R.string.files_export_cancelled); return }
         store.viewModelScope.launch {
             store.message = try {
                 withContext(Dispatchers.IO) { requireNotNull(resolver.openOutputStream(uri, "wt")).use(content) }
-                done
+                done()
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { "The file could not be written. It may be incomplete. Check the storage and export again." }
+            catch (_: Exception) { tr(R.string.files_the_file_could_not_be_written_it_may_be) }
         }
     }
 }
@@ -216,7 +219,7 @@ internal class NoteDocuments(private val activity: ComponentActivity, private va
             "search-notes" -> store.filter("Notes")
             "deleted-notes" -> store.dialog = "notes-deleted"
             "import-notes" -> pick { importFiles.launch(arrayOf("text/*", "application/octet-stream")) }
-            "export-notes" -> if (store.notes.isEmpty()) store.message = "There are no notes to export."
+            "export-notes" -> if (store.notes.isEmpty()) store.message = tr(R.string.files_there_are_no_notes_to_export)
                 else pick { exportAll.launch("Droidcast notes ${LocalDate.now()}.zip") }
             "note-export" -> {
                 exporting = command.payload
@@ -234,7 +237,7 @@ internal class NoteDocuments(private val activity: ComponentActivity, private va
         return true
     }
     private fun pick(launch: () -> Unit) {
-        try { launch() } catch (_: ActivityNotFoundException) { store().message = "This device has no file picker." }
+        try { launch() } catch (_: ActivityNotFoundException) { store().message = tr(R.string.files_this_device_has_no_file_picker) }
     }
     private companion object { const val STATE = "note-export" }
 }
@@ -242,13 +245,13 @@ internal class NoteDocuments(private val activity: ComponentActivity, private va
 @Composable
 internal fun NoteImportReport(transfer: NoteTransfer, close: () -> Unit) {
     val plan = transfer.report ?: return
-    Shell("Import finished", transfer.summary(plan), close, footer = {
+    Shell(tr(R.string.files_import_finished), transfer.summary(plan), close, footer = {
         Spacer(Modifier.weight(1f))
-        Button(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("note-import-done")) { Text("Done") }
+        Button(onClick = close, modifier = Modifier.heightIn(min = 48.dp).testTag("note-import-done")) { Text(tr(R.string.done)) }
     }) {
         plan.problems.forEach { problem ->
             Column(Modifier.fillMaxWidth().padding(bottom = 14.dp).semantics(mergeDescendants = true) {}.testTag("note-import-problem")) {
-                Text(problem.file, fontSize = 14.sp, lineHeight = 20.sp)
+                Text(problem.file ?: tr(R.string.file), fontSize = 14.sp, lineHeight = 20.sp)
                 Text(problem.reason, color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp)
             }
         }

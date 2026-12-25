@@ -5,9 +5,12 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class NoteFilesTest {
+    @get:Rule val english = EnglishText()
+
     private fun read(name: String, bytes: ByteArray) = NoteFiles.read(name, ByteArrayInputStream(bytes))
     private fun rejected(name: String, bytes: ByteArray) = assertThrows(NoteFiles.Rejected::class.java) { read(name, bytes) }.message!!
     private fun note(title: String, body: String = "", id: String = "notes:$title") = SavedItem(id, title, body)

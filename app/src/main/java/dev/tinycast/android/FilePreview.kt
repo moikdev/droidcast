@@ -22,6 +22,7 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructPollfd
+import androidx.annotation.StringRes
 import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.io.FileNotFoundException
@@ -48,7 +49,7 @@ internal sealed interface FileContent {
 }
 
 /** [pages] is set when only one page of a PDF failed, so the others can still be reached. */
-internal class FilePreviewFailure(message: String, val retry: Boolean = false, val pages: Int = 0) : IOException(message)
+internal class FilePreviewFailure(@StringRes private val id: Int, val retry: Boolean = false, val pages: Int = 0) : IOException() { override val message: String get() = tr(id) }
 
 internal enum class FilePreviewKind {
     ICON, PICTURE, PDF, MEDIA, TEXT;
@@ -121,19 +122,19 @@ internal class FilePreviews(private val context: Context, private val resolver: 
         queries.query { signal ->
             try { block(uri, signal) }
             catch (failure: FilePreviewFailure) { throw failure }
-            catch (_: OutOfMemoryError) { throw FilePreviewFailure("This file is too large to preview.") }
+            catch (_: OutOfMemoryError) { throw FilePreviewFailure(R.string.files_this_file_is_too_large_to_preview) }
             catch (failure: Exception) {
                 signal.throwIfCanceled()
                 // Providers answer a missing file and a missing permission with the same exceptions.
-                if (!canRead(uri)) throw FilePreviewFailure("Droidcast can no longer read this file. Choose it or its folder again.")
+                if (!canRead(uri)) throw FilePreviewFailure(R.string.files_droidcast_can_no_longer_read_this_file)
                 if (failure is FileNotFoundException || failure is IllegalArgumentException || failure is SecurityException)
-                    throw FilePreviewFailure("This file was moved or deleted." + if (fileFolder(command) != null) " Refresh the index in Search folders." else "", retry = true)
-                throw FilePreviewFailure("This file could not be read.", retry = true)
+                    throw FilePreviewFailure(if (fileFolder(command) != null) R.string.files_this_file_was_moved_or_deleted_refresh_the else R.string.files_this_file_was_moved_or_deleted, retry = true)
+                throw FilePreviewFailure(R.string.files_this_file_could_not_be_read, retry = true)
             }
         }
     } catch (cancelled: CancellationException) { throw cancelled }
     catch (failure: FilePreviewFailure) { throw failure }
-    catch (_: Exception) { throw FilePreviewFailure("The storage app did not answer.", retry = true) }
+    catch (_: Exception) { throw FilePreviewFailure(R.string.files_the_storage_app_did_not_answer, retry = true) }
 
     /** Nothing can interrupt a read from a pipe that stays empty, so this waits in short steps that a cancelled preview can leave. */
     private fun stream(source: ParcelFileDescriptor, signal: CancellationSignal): InputStream = object : ParcelFileDescriptor.AutoCloseInputStream(source) {
@@ -156,7 +157,7 @@ internal class FilePreviews(private val context: Context, private val resolver: 
                     val count = input.read(buffer, 0, buffer.size)
                     if (count < 0) break
                     total += count
-                    if (total > MAX_COPY) throw FilePreviewFailure("This file is too large to preview.")
+                    if (total > MAX_COPY) throw FilePreviewFailure(R.string.files_this_file_is_too_large_to_preview)
                     output.write(buffer, 0, count)
                 }
             } }
@@ -167,11 +168,11 @@ internal class FilePreviews(private val context: Context, private val resolver: 
     private fun picture(file: ParcelFileDescriptor): FileContent {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFileDescriptor(file.fileDescriptor, null, options)
-        val damaged = "This image can't be shown. It may be damaged, or Android can't read its format."
+        val damaged = R.string.files_this_image_cant_be_shown_it_may_be_damaged
         if (options.outWidth <= 0 || options.outHeight <= 0) throw FilePreviewFailure(damaged)
         val pixels = options.outWidth.toLong() * options.outHeight
         // Interlaced and progressive files can be held whole, at 4 bytes a pixel, however small the result and the file are.
-        if (pixels > MAX_PIXELS || pixels * 4 > memoryLeft()) throw FilePreviewFailure("This image is too large to preview.")
+        if (pixels > MAX_PIXELS || pixels * 4 > memoryLeft()) throw FilePreviewFailure(R.string.files_this_image_is_too_large_to_preview)
         val format = options.outMimeType
         options.inSampleSize = sampleSize(options.outWidth, options.outHeight)
         options.inJustDecodeBounds = false
@@ -200,12 +201,12 @@ internal class FilePreviews(private val context: Context, private val resolver: 
 
     private fun pdf(file: ParcelFileDescriptor, page: Int): FileContent {
         val renderer = try { PdfRenderer(file) }
-            catch (_: SecurityException) { throw FilePreviewFailure("This PDF needs a password. Open it in a PDF app.") }
-            catch (_: IOException) { throw FilePreviewFailure("This PDF can't be shown. It may be damaged.") }
+            catch (_: SecurityException) { throw FilePreviewFailure(R.string.files_this_pdf_needs_a_password_open_it_in_a_pdf) }
+            catch (_: IOException) { throw FilePreviewFailure(R.string.files_this_pdf_cant_be_shown_it_may_be_damaged) }
         return renderer.use {
-            if (it.pageCount == 0) throw FilePreviewFailure("This PDF has no pages.")
+            if (it.pageCount == 0) throw FilePreviewFailure(R.string.files_this_pdf_has_no_pages)
             val index = page.coerceIn(0, it.pageCount - 1)
-            fun damaged() = FilePreviewFailure("This page can't be shown. It may be damaged.", pages = it.pageCount)
+            fun damaged() = FilePreviewFailure(R.string.files_this_page_cant_be_shown_it_may_be_damaged, pages = it.pageCount)
             // Some versions of Android refuse a damaged page, others open it without a size.
             val opened = try { it.openPage(index) } catch (_: IllegalStateException) { throw damaged() }
             opened.use { sheet ->
@@ -241,7 +242,7 @@ internal class FilePreviews(private val context: Context, private val resolver: 
             } else null
             val ratio = if (width <= 0 || height <= 0) 16f / 9 else if (turned) height.toFloat() / width else width.toFloat() / height
             return FileContent.Media(video, poster, number(MediaMetadataRetriever.METADATA_KEY_DURATION), ratio)
-        } catch (_: RuntimeException) { throw FilePreviewFailure("This file can't be played. It may be damaged, or Android can't read its format.") }
+        } catch (_: RuntimeException) { throw FilePreviewFailure(R.string.files_this_file_cant_be_played_it_may_be_damaged) }
         finally { retriever.release() }
     }
 }

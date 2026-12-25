@@ -3,9 +3,12 @@ package dev.tinycast.android
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class FileSearchRulesTest {
+    @get:Rule val english = EnglishText()
+
     private val defaults = FileSearchRules()
     private fun failure(block: () -> Unit) = assertThrows(IllegalArgumentException::class.java) { block() }.message
     private fun FileSearchRules.skips(path: String) = Filter().skips(path.substringAfterLast('/'), path)

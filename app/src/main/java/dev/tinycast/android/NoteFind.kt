@@ -94,7 +94,7 @@ internal object NoteSearch {
         if (words.isEmpty()) return emptyList()
         return notes.mapNotNull { note ->
             currentCoroutineContext().ensureActive()
-            val title = plain(NoteTitles.display(note))
+            val title = plain(NoteTitles.shown(NoteTitles.display(note)))
             val missing = words.filterNot { title.contains(it, ignoreCase = true) }
             val body = if (missing.isEmpty()) "" else plain(note.body)
             if (missing.any { !body.contains(it, ignoreCase = true) }) null
@@ -167,9 +167,9 @@ internal class NoteFind {
     suspend fun replaceAll(draft: NoteDraft): String? {
         val text = draft.body; val wanted = query.text; val with = replacement
         val (count, result) = withContext(Dispatchers.Default) { NoteMatches.of(text, wanted).let { it.size to NoteMatches.replaceAll(text, it, with) } }
-        if (result == null) return "Nothing was replaced. The note would be longer than ${"%,d".format(NoteRules.MAX_BODY)} characters."
+        if (result == null) return tr(R.string.files_nothing_was_replaced_the_note_would_be, Languages.number(NoteRules.MAX_BODY))
         val edit = withContext(Dispatchers.Default) { NoteEdit.between(text, result) }
-        if (draft.body != text) return "Nothing was replaced, because the note changed. Try again."
+        if (draft.body != text) return tr(R.string.files_nothing_was_replaced_because_the_note)
         if (edit != null) field?.replace(NoteSpan(edit.start, edit.start + edit.old.length), edit.new)
         replaced = count
         return null
@@ -190,32 +190,32 @@ internal fun NoteFindBar(find: NoteFind, draft: NoteDraft, say: (String) -> Unit
     LaunchedEffect(replaceAll) { if (replaceAll > 0) withContext(Dispatchers.Main.immediate) { find.replaceAll(draft)?.let(say) } }
     val found = find.matches.size > 0
 
-    @Composable fun Query(modifier: Modifier) = FindField("Find in this note", find.query, { find.query = it }, "note-find-query", modifier.paletteFocusBookmark(focus), ImeAction.Search) { back -> find.step(draft, back) }
+    @Composable fun Query(modifier: Modifier) = FindField(tr(R.string.files_find_in_this_note), tr(R.string.files_find_in_this_note_2), find.query, { find.query = it }, "note-find-query", modifier.paletteFocusBookmark(focus), ImeAction.Search) { back -> find.step(draft, back) }
     @Composable fun Count(modifier: Modifier) {
         val replaced = find.replaced
         val label = when {
             find.query.text.isEmpty() -> ""
-            replaced != null -> "${"%,d".format(replaced)} replaced"
-            !found -> if (find.ready) "No matches" else ""
-            find.current >= 0 -> "${"%,d".format(find.current + 1)} of ${"%,d".format(find.matches.size)}"
-            else -> "${"%,d".format(find.matches.size)} found"
+            replaced != null -> trCount(R.plurals.files_replaced, replaced, Languages.number(replaced))
+            !found -> if (find.ready) tr(R.string.files_no_matches) else ""
+            find.current >= 0 -> tr(R.string.files_of, Languages.number(find.current + 1), Languages.number(find.matches.size))
+            else -> trCount(R.plurals.files_found, find.matches.size, Languages.number(find.matches.size))
         }
         // It exists before there is a count, or TalkBack stays silent about the first one.
         Text(label, modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("note-find-count"), color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp)
     }
     @Composable fun Steps() {
-        FindButton("Previous match", "note-find-previous", listOf(5f, 15f, 12f, 8f, 19f, 15f), enabled = found) { find.step(draft, back = true) }
-        FindButton("Next match", "note-find-next", listOf(5f, 9f, 12f, 16f, 19f, 9f), enabled = found) { find.step(draft) }
-        FindButton("Replace", "note-find-replace-toggle", listOf(4f, 8f, 20f, 8f, 16f, 4f), listOf(20f, 16f, 4f, 16f, 8f, 20f), lit = find.replacing) { find.replacing = !find.replacing }
+        FindButton(tr(R.string.files_previous_match), "note-find-previous", listOf(5f, 15f, 12f, 8f, 19f, 15f), enabled = found) { find.step(draft, back = true) }
+        FindButton(tr(R.string.files_next_match), "note-find-next", listOf(5f, 9f, 12f, 16f, 19f, 9f), enabled = found) { find.step(draft) }
+        FindButton(tr(R.string.files_replace), "note-find-replace-toggle", listOf(4f, 8f, 20f, 8f, 16f, 4f), listOf(20f, 16f, 4f, 16f, 8f, 20f), lit = find.replacing) { find.replacing = !find.replacing }
     }
-    @Composable fun Close() = FindButton("Close find", "note-find-close", listOf(6f, 6f, 18f, 18f), listOf(6f, 18f, 18f, 6f), click = close)
+    @Composable fun Close() = FindButton(tr(R.string.files_close_find), "note-find-close", listOf(6f, 6f, 18f, 18f), listOf(6f, 18f, 18f, 6f), click = close)
     @Composable fun With(modifier: Modifier) {
         var value by remember { mutableStateOf(TextFieldValue(find.replacement, TextRange(find.replacement.length))) }
-        FindField("Replace with", value, { value = it; find.replacement = it.text }, "note-find-replacement", modifier.paletteFocusBookmark(), ImeAction.Done) { find.replace(draft) }
+        FindField(tr(R.string.files_replace_with), tr(R.string.files_replace_with_2), value, { value = it; find.replacement = it.text }, "note-find-replacement", modifier.paletteFocusBookmark(), ImeAction.Done) { find.replace(draft) }
     }
     @Composable fun Replaces() {
-        TextButton({ find.replace(draft) }, Modifier.focusProperties { canFocus = false }.heightIn(min = 48.dp).testTag("note-find-replace"), enabled = found) { Text("Replace") }
-        TextButton({ replaceAll++ }, Modifier.focusProperties { canFocus = false }.heightIn(min = 48.dp).testTag("note-find-replace-all"), enabled = found) { Text("Replace all") }
+        TextButton({ find.replace(draft) }, Modifier.focusProperties { canFocus = false }.heightIn(min = 48.dp).testTag("note-find-replace"), enabled = found) { Text(tr(R.string.files_replace)) }
+        TextButton({ replaceAll++ }, Modifier.focusProperties { canFocus = false }.heightIn(min = 48.dp).testTag("note-find-replace-all"), enabled = found) { Text(tr(R.string.files_replace_all)) }
     }
     BoxWithConstraints(Modifier.fillMaxWidth().testTag("note-find").padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp)) {
         val center = Alignment.CenterVertically
@@ -239,7 +239,7 @@ internal fun NoteFindBar(find: NoteFind, draft: NoteDraft, say: (String) -> Unit
 }
 
 @Composable
-private fun FindField(label: String, value: TextFieldValue, change: (TextFieldValue) -> Unit, tag: String, modifier: Modifier, action: ImeAction, enter: (back: Boolean) -> Unit) {
+private fun FindField(label: String, hint: String, value: TextFieldValue, change: (TextFieldValue) -> Unit, tag: String, modifier: Modifier, action: ImeAction, enter: (back: Boolean) -> Unit) {
     val style = TextStyle(color = PaletteTheme.ink, fontSize = 15.sp, lineHeight = 20.sp)
     BasicTextField(value, change, modifier.heightIn(min = 48.dp).semantics { contentDescription = label }.testTag(tag).onPreviewKeyEvent {
         val plain = !it.isCtrlPressed && !it.isMetaPressed && !it.isAltPressed
@@ -247,7 +247,7 @@ private fun FindField(label: String, value: TextFieldValue, change: (TextFieldVa
     }, textStyle = style, singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = action), keyboardActions = KeyboardActions { enter(false) }) { field ->
         Box(contentAlignment = Alignment.CenterStart) {
-            if (value.text.isEmpty()) Text("$label…", style = style, color = PaletteTheme.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics {})
+            if (value.text.isEmpty()) Text(hint, style = style, color = PaletteTheme.secondary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clearAndSetSemantics {})
             field()
         }
     }
@@ -256,7 +256,7 @@ private fun FindField(label: String, value: TextFieldValue, change: (TextFieldVa
 /** These never take the focus, so the field and the keyboard stay as they are. [strokes] are points on a 24 by 24 grid. */
 @Composable
 private fun FindButton(label: String, tag: String, vararg strokes: List<Float>, enabled: Boolean = true, lit: Boolean? = null, click: () -> Unit) {
-    IconButton(click, Modifier.focusProperties { canFocus = false }.size(48.dp).semantics { contentDescription = label; if (lit != null) stateDescription = if (lit) "Shown" else "Hidden" }.testTag(tag), enabled = enabled) {
+    IconButton(click, Modifier.focusProperties { canFocus = false }.size(48.dp).semantics { contentDescription = label; if (lit != null) stateDescription = if (lit) tr(R.string.files_shown) else tr(R.string.files_hidden) }.testTag(tag), enabled = enabled) {
         Box(Modifier.size(38.dp).background(if (lit == true) PaletteTheme.control else Color.Transparent, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(20.dp)) {
                 val unit = size.width / 24f

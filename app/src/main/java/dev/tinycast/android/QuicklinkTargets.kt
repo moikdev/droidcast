@@ -119,7 +119,7 @@ internal class QuicklinkDraft(body: String) {
 internal fun quicklinkCommand(item: SavedItem): Command {
     val file = QuicklinkFile.parse(item.body)
     val shown = quicklinkText(item.body)
-    return Command(item.id, item.title, if (file == null) shown else "${if (file.folder) "Folder" else "File"} · $shown", Kind.LINK,
+    return Command(item.id, item.title, if (file == null) shown else "${if (file.folder) tr(R.string.folder) else tr(R.string.file)} · $shown", Kind.LINK,
         if (file == null) "link" else if (file.folder) "folder" else "note", shown, item.body, item.alias)
 }
 

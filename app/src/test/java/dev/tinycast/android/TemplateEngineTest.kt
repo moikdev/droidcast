@@ -4,10 +4,13 @@ import java.time.ZoneOffset
 import java.time.ZonedDateTime
 import java.util.Locale
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 /** Cases mirror Tinycast's SnippetsTests+Templates.swift; bounds and device patterns are Android's. */
 class TemplateEngineTest {
+    @get:Rule val english = EnglishText()
+
     private val now = ZonedDateTime.of(2026, 7, 24, 13, 5, 0, 0, ZoneOffset.UTC)
     private fun context(clipboard: List<String> = listOf("  newest  ", "older", "oldest"), selection: String = "picked",
                         uuid: () -> String = { "uuid" }, time: String? = null, dateTime: String? = null) =

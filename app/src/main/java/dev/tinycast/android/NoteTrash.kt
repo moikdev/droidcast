@@ -49,7 +49,9 @@ internal data class DeletedNote(val note: SavedItem, val pinned: Boolean = false
  */
 internal class NoteTrash(private val folder: File, private val clock: () -> Long = System::currentTimeMillis) {
     /** One row of the list. */
-    data class Row(val file: String, val title: String, val excerpt: String, val deletedAt: Long)
+    data class Row(val file: String, private val name: String?, val excerpt: String, val deletedAt: Long) {
+        val title get() = name?.let(NoteTitles::shown) ?: tr(R.string.files_this_note_cant_be_read)
+    }
 
     /** Returns after the note is on the disk. */
     @Synchronized fun add(entry: DeletedNote): String {
@@ -79,7 +81,7 @@ internal class NoteTrash(private val folder: File, private val clock: () -> Long
             val title = note?.let(NoteTitles::display)
             // An unnamed note is already listed by its first line.
             val lines = note?.body?.take(EXCERPT * 4).orEmpty().lineSequence().map(String::trim).filter(String::isNotEmpty).drop(if (note != null && NoteTitles.isUnnamed(note.title)) 1 else 0)
-            Row(name, title ?: "This note can’t be read", lines.joinToString(" ").let { if (it.length > EXCERPT) it.take(EXCERPT).dropLastWhile(Char::isHighSurrogate) + "…" else it }, time(name))
+            Row(name, title, lines.joinToString(" ").let { if (it.length > EXCERPT) it.take(EXCERPT).dropLastWhile(Char::isHighSurrogate) + "…" else it }, time(name))
         }
     }
     @Synchronized fun erase(file: String): Boolean = File(folder, file).let { it.delete() || !it.exists() }
@@ -98,7 +100,7 @@ internal class NoteTrash(private val folder: File, private val clock: () -> Long
     companion object {
         /** Android's own trash keeps things as long, and so does the Mac's when it empties itself. */
         const val DAYS = 30
-        const val EXPLAINED = "The note moves to Recently deleted notes. Its text stays on this device for $DAYS days, where you can restore it or erase it sooner. Then it is erased."
+        val EXPLAINED get() = tr(R.string.files_the_note_moves_to_recently_deleted_notes_its, DAYS)
         private const val PART = ".part"
         private const val EXCERPT = 160
         private var shared: NoteTrash? = null
@@ -129,7 +131,7 @@ internal class DeletedNotes(private val store: PaletteStore) {
             val note = saved(id) ?: return@act
             val entry = DeletedNote(note, id in store.pins, store.aliases[id].orEmpty(), store.shortcutConfiguration.bindings[id])
             val file = try { disk { trash.add(entry) } } catch (_: IOException) {
-                store.message = "The note was not deleted, because its copy could not be stored. Free up some space and try again."
+                store.message = tr(R.string.files_the_note_was_not_deleted_because_its_copy)
                 return@act
             }
             if (saved(id) == note) { store.delete(id); return@act }
@@ -140,12 +142,12 @@ internal class DeletedNotes(private val store: PaletteStore) {
 
     fun restore(file: String) = act {
         val entry = disk { trash.read(file) }
-        if (entry == null) { read(); if (rows?.any { it.file == file } == true) store.message = "This note can’t be read, so it can’t be restored."; return@act }
+        if (entry == null) { read(); if (rows?.any { it.file == file } == true) store.message = tr(R.string.files_this_note_cant_be_read_so_it_cant_be); return@act }
         val there = saved(entry.note.id)
-        val lost = ArrayList<String>()
+        var noAlias = false; var noShortcut = false
         // It can be back already, from a backup or a window that still had it open.
         if (there == null || there.title != entry.note.title || there.body != entry.note.body) {
-            if (store.notes.size >= NoteRules.MAX_COUNT) { store.message = "Delete a note first. Droidcast keeps up to ${"%,d".format(NoteRules.MAX_COUNT)}."; return@act }
+            if (store.notes.size >= NoteRules.MAX_COUNT) { store.message = tr(R.string.files_delete_a_note_first_droidcast_keeps_up_to, Languages.number(NoteRules.MAX_COUNT)); return@act }
             val note = if (there == null) entry.note else entry.note.copy(id = "notes:${UUID.randomUUID()}")
             // A text that was too long to save comes back as it was: unsaved, and kept as a draft. Saved, it would make every backup unreadable.
             val fits = if (note.body.length > NoteRules.MAX_BODY) note.body.take(NoteRules.MAX_BODY).dropLastWhile(Char::isHighSurrogate) else note.body
@@ -153,23 +155,29 @@ internal class DeletedNotes(private val store: PaletteStore) {
             if (fits != note.body) store.noteDrafts.open(note.id).body = note.body
             if (there == null) {
                 if (entry.pinned && note.id !in store.pins) store.togglePin(note.id)
-                if (entry.alias.isNotEmpty()) runCatching { store.setAlias(note.id, entry.alias) }.onFailure { lost += "alias" }
-                entry.shortcut?.let { chord -> runCatching { store.setShortcut(note.id, chord) }.onFailure { lost += "keyboard shortcut" } }
+                if (entry.alias.isNotEmpty()) runCatching { store.setAlias(note.id, entry.alias) }.onFailure { noAlias = true }
+                entry.shortcut?.let { chord -> runCatching { store.setShortcut(note.id, chord) }.onFailure { noShortcut = true } }
             }
         }
         val stored = disk { listOf("palette", "note-drafts").all { name -> try { store.getApplication<android.app.Application>().getSharedPreferences(name, Context.MODE_PRIVATE).edit().commit() } catch (_: RuntimeException) { false } } }
         if (stored) disk { trash.erase(file) }
         read()
         store.message = when {
-            !stored -> "The note is back, but could not be stored. Free up some space. It also stays here."
-            lost.isNotEmpty() -> "Note restored without its ${lost.joinToString(" and ")}, which something else uses now."
-            else -> "Note restored"
+            !stored -> tr(R.string.files_the_note_is_back_but_could_not_be_stored)
+            noAlias && noShortcut -> tr(R.string.files_note_restored_without_its_alias_and_keyboard)
+            noAlias -> tr(R.string.files_note_restored_without_its_alias_which)
+            noShortcut -> tr(R.string.files_note_restored_without_its_keyboard_shortcut)
+            else -> tr(R.string.files_note_restored)
         }
     }
     fun erase(files: List<String>) = act {
         val kept = disk { files.count { !trash.erase(it) } }
         read()
-        store.message = if (kept > 0) "Android did not erase ${if (files.size == 1) "the note" else "$kept notes"}. Try again." else if (files.size == 1) "Note erased" else "${files.size} notes erased"
+        store.message = when {
+            files.size == 1 -> if (kept > 0) tr(R.string.files_android_did_not_erase_the_note_try_again) else tr(R.string.files_note_erased)
+            kept > 0 -> trCount(R.plurals.files_android_did_not_erase_notes_try_again, kept)
+            else -> trCount(R.plurals.files_notes_erased, files.size)
+        }
     }
 }
 
@@ -183,9 +191,9 @@ internal fun DeletedNotesScreen(store: PaletteStore, close: () -> Unit) {
     if (target == null) { DeletedNotesList(store, selected, { selected = it }, close) { erasing = it }; return }
     fun back() { erasing = null }
     val one = target.singleOrNull()
-    Shell(if (one != null) "Erase this note?" else "Erase ${target.size} notes?", one?.title ?: "Every recently deleted note", ::back, backLabel = "Back") {
-        Text("You can’t undo this. Droidcast keeps no other copy.", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
-        Choices(::back, if (one != null) "Erase note" else "Erase all", "deleted-note-confirm-erase", destructive = true) { notes.erase(target.map { it.file }); back() }
+    Shell(if (one != null) tr(R.string.files_erase_this_note) else trCount(R.plurals.files_erase_notes, target.size), one?.title ?: tr(R.string.files_every_recently_deleted_note), ::back, backLabel = tr(R.string.back)) {
+        Text(tr(R.string.files_you_cant_undo_this_droidcast_keeps_no_other), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
+        Choices(::back, if (one != null) tr(R.string.files_erase_note) else tr(R.string.files_erase_all), "deleted-note-confirm-erase", destructive = true) { notes.erase(target.map { it.file }); back() }
     }
 }
 
@@ -224,17 +232,17 @@ private fun DeletedNotesList(store: PaletteStore, wanted: Int, select: (Int) -> 
         }
     }.onFocusChanged { focused = it.isFocused }.paletteFocusBookmark(focus).focusable(), tag = "deleted-notes") {
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(close, Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
-            Text("Recently deleted notes", fontSize = 20.sp, lineHeight = 26.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 2.dp).semantics { heading() })
+            IconButton(close, Modifier.size(48.dp).semantics { contentDescription = tr(R.string.back_to_commands) }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
+            Text(tr(R.string.files_recently_deleted_notes), fontSize = 20.sp, lineHeight = 26.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 2.dp).semantics { heading() })
         }
         HorizontalDivider(color = PaletteTheme.separator)
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("deleted-notes-list"), list, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)) {
             item(key = "about") {
-                Text("The text of a deleted note stays on this device for ${NoteTrash.DAYS} days, and anyone who can open Droidcast can restore and read it. Then it is erased. Search and backups leave it out.",
+                Text(tr(R.string.files_the_text_of_a_deleted_note_stays_on_this, NoteTrash.DAYS),
                     color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(8.dp).testTag("deleted-notes-about"))
             }
             if (rows.isNullOrEmpty()) item(key = "empty") {
-                Text(if (rows == null) "Loading…" else "No deleted notes", fontSize = 14.sp, modifier = Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("deleted-notes-empty"))
+                Text(if (rows == null) tr(R.string.loading) else tr(R.string.files_no_deleted_notes), fontSize = 14.sp, modifier = Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("deleted-notes-empty"))
             }
             itemsIndexed(rows.orEmpty(), key = { _, item -> item.file }) { at, item -> DeletedNoteRow(item, at, at == index) { select(at); menu = true } }
         }
@@ -242,11 +250,11 @@ private fun DeletedNotesList(store: PaletteStore, wanted: Int, select: (Int) -> 
         val wide = LocalPaletteWide.current
         PaletteFooter {
             Box {
-                PaletteActionCapsule("Restore note", ::restore, { menu = true }, "deleted-note-restore-button", "deleted-note-actions", compact = !wide, enabled = row != null)
+                PaletteActionCapsule(tr(R.string.files_restore_note), ::restore, { menu = true }, "deleted-note-restore-button", "deleted-note-actions", compact = !wide, enabled = row != null)
                 PaletteChoiceMenu(menu, { menu = false }, listOf(
-                    PaletteChoice("deleted-note-restore", "Restore note", icon = "note", enabled = row != null, shortcut = listOf("↵")) { restore() },
-                    PaletteChoice("deleted-note-erase", "Erase now…", icon = "trash", enabled = row != null) { row?.let { erase(listOf(it)) } },
-                    PaletteChoice("deleted-note-erase-all", "Erase all…", icon = "trash", enabled = row != null, separator = true) { rows?.let(erase) }), title = row?.title, returnFocus = focus)
+                    PaletteChoice("deleted-note-restore", tr(R.string.files_restore_note), icon = "note", enabled = row != null, shortcut = listOf("↵")) { restore() },
+                    PaletteChoice("deleted-note-erase", tr(R.string.files_erase_now), icon = "trash", enabled = row != null) { row?.let { erase(listOf(it)) } },
+                    PaletteChoice("deleted-note-erase-all", tr(R.string.files_erase_all_2), icon = "trash", enabled = row != null, separator = true) { rows?.let(erase) }), title = row?.title, returnFocus = focus)
             }
         }
     }
@@ -255,12 +263,12 @@ private fun DeletedNotesList(store: PaletteStore, wanted: Int, select: (Int) -> 
 @Composable
 private fun DeletedNoteRow(item: NoteTrash.Row, position: Int, active: Boolean, open: () -> Unit) {
     val now = System.currentTimeMillis()
-    val left = ((item.deletedAt + NoteTrash.DAYS * DateUtils.DAY_IN_MILLIS - now + DateUtils.DAY_IN_MILLIS - 1) / DateUtils.DAY_IN_MILLIS).coerceIn(1, NoteTrash.DAYS.toLong())
-    val since = if (now - item.deletedAt < DateUtils.MINUTE_IN_MILLIS) "just now" else DateUtils.getRelativeTimeSpanString(item.deletedAt, now, DateUtils.MINUTE_IN_MILLIS).toString()
+    val left = ((item.deletedAt + NoteTrash.DAYS * DateUtils.DAY_IN_MILLIS - now + DateUtils.DAY_IN_MILLIS - 1) / DateUtils.DAY_IN_MILLIS).toInt().coerceIn(1, NoteTrash.DAYS)
+    val since = if (now - item.deletedAt < DateUtils.MINUTE_IN_MILLIS) tr(R.string.files_deleted_just_now) else tr(R.string.files_deleted, Languages.ago(now - item.deletedAt))
     Column(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius)).background(if (active) PaletteTheme.selection else Color.Transparent)
-        .clickable(onClickLabel = "Open actions", role = Role.Button, onClick = open).padding(8.dp).semantics(mergeDescendants = true) { selected = active }.testTag("deleted-note-$position")) {
+        .clickable(onClickLabel = tr(R.string.open_actions), role = Role.Button, onClick = open).padding(8.dp).semantics(mergeDescendants = true) { selected = active }.testTag("deleted-note-$position")) {
         Text(item.title, fontSize = 14.sp, lineHeight = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (item.excerpt.isNotEmpty()) Text(item.excerpt, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text("Deleted $since · Erased in $left ${if (left == 1L) "day" else "days"}", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp)
+        Text("$since · ${trCount(R.plurals.files_erased_in_days, left)}", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 17.sp)
     }
 }

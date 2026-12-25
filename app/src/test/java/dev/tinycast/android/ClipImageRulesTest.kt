@@ -6,9 +6,12 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ClipImageRulesTest {
+    @get:Rule val english = EnglishText()
+
     private val image = ClipImage("files:image:00000000-0000-0000-0000-000000000001", "Photo", "image/jpeg", 300, 400, 10)
     private fun rejection(block: () -> Unit) = assertThrows(ClipImageRejected::class.java) { block() }.message
 

@@ -14,19 +14,19 @@ import org.json.JSONObject
 import java.lang.ref.WeakReference
 
 object ShortcutCodec {
-    private fun keys(value: JSONObject, expected: Set<String>) = require(value.keys().asSequence().toSet() == expected) { "Invalid keyboard shortcut fields" }
+    private fun keys(value: JSONObject, expected: Set<String>) = require(value.keys().asSequence().toSet() == expected) { tr(R.string.custom_invalid_keyboard_shortcut_fields) }
     fun decode(value: JSONObject): ShortcutConfiguration {
         keys(value, setOf("version", "bindings"))
-        require(value.get("version") is Int && value.getInt("version") in 1..2) { "Unsupported keyboard shortcut version" }
+        require(value.get("version") is Int && value.getInt("version") in 1..2) { tr(R.string.custom_unsupported_keyboard_shortcut_version) }
         val version = value.getInt("version")
         val entries = value.getJSONObject("bindings")
-        require(entries.length() <= ShortcutRules.MAX_BINDINGS) { "Too many keyboard shortcuts" }
+        require(entries.length() <= ShortcutRules.MAX_BINDINGS) { tr(R.string.custom_too_many_keyboard_shortcuts) }
         val configuration = ShortcutConfiguration(entries.keys().asSequence().associateWith { id ->
             val chord = entries.getJSONObject(id)
             keys(chord, if (version == 1) setOf("keyCode", "modifiers") else setOf("keyCode", "modifiers", "trigger", "side"))
-            require(chord.get("keyCode") is Int && chord.get("modifiers") is Int) { "Invalid keyboard shortcut" }
+            require(chord.get("keyCode") is Int && chord.get("modifiers") is Int) { tr(R.string.custom_invalid_keyboard_shortcut) }
             if (version == 1) KeyChord(chord.getInt("keyCode"), chord.getInt("modifiers")) else {
-                require(chord.get("trigger") is String && chord.get("side") is String) { "Invalid modifier shortcut" }
+                require(chord.get("trigger") is String && chord.get("side") is String) { tr(R.string.custom_invalid_modifier_shortcut) }
                 KeyChord(chord.getInt("keyCode"), chord.getInt("modifiers"), ShortcutTrigger.valueOf(chord.getString("trigger")), ModifierSide.valueOf(chord.getString("side")))
             }
         })
@@ -46,7 +46,7 @@ object ShortcutCodec {
     }
     fun load(text: String?): Pair<ShortcutConfiguration, String?> {
         if (text == null) return ShortcutConfiguration() to null
-        return runCatching { decode(JSONObject(text)) }.fold({ it to null }, { ShortcutConfiguration(emptyMap()) to "Saved shortcuts could not be loaded. Reset them in Keyboard shortcuts." })
+        return runCatching { decode(JSONObject(text)) }.fold({ it to null }, { ShortcutConfiguration(emptyMap()) to tr(R.string.custom_saved_shortcuts_could_not_be_loaded_reset) })
     }
 }
 
@@ -68,7 +68,7 @@ fun KeyChord.label(deviceId: Int? = null): String {
             ShortcutRules.CTRL -> "Ctrl"; ShortcutRules.ALT -> "Alt"; ShortcutRules.SHIFT -> "Shift"; ShortcutRules.META -> "Meta"
             else -> "Unsupported modifier"
         }
-        return "Double " + when (side) { ModifierSide.ANY -> ""; ModifierSide.LEFT -> "Left "; ModifierSide.RIGHT -> "Right " } + modifier
+        return when (side) { ModifierSide.ANY -> tr(R.string.custom_double_text, modifier); ModifierSide.LEFT -> tr(R.string.custom_double_left, modifier); ModifierSide.RIGHT -> tr(R.string.custom_double_right, modifier) }
     }
     val special = mapOf(KeyEvent.KEYCODE_SPACE to "Space", KeyEvent.KEYCODE_TAB to "Tab", KeyEvent.KEYCODE_ENTER to "Enter", KeyEvent.KEYCODE_NUMPAD_ENTER to "Keypad Enter",
         KeyEvent.KEYCODE_DEL to "Backspace", KeyEvent.KEYCODE_FORWARD_DEL to "Delete", KeyEvent.KEYCODE_MOVE_HOME to "Home", KeyEvent.KEYCODE_MOVE_END to "End",
@@ -102,7 +102,7 @@ object ShortcutRuntime {
     fun paletteOpening(): Boolean {
         val workspace = settingsWorkspace.get()?.takeUnless { it.isFinishing || it.isDestroyed } ?: return true
         if (workspace.store.backupBusy) {
-            Toast.makeText(workspace, "Finish the backup operation first.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(workspace, tr(R.string.settings_finish_the_backup_operation_first), Toast.LENGTH_SHORT).show()
             return false
         }
         workspace.store.cancelShortcutRecording(false)
@@ -138,7 +138,7 @@ object ShortcutRuntime {
         val token = requests.issue(target, chord)
         if (activity != null) activity.acceptShortcut(token, toggleExisting = true)
         else try { context.startActivity(Intent(context, MainActivity::class.java).setAction(ACTION).putExtra(TOKEN, token).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)) }
-        catch (_: Exception) { requests.consume(token); Toast.makeText(context, "Could not open Droidcast", Toast.LENGTH_SHORT).show() }
+        catch (_: Exception) { requests.consume(token); Toast.makeText(context, tr(R.string.custom_could_not_open_droidcast), Toast.LENGTH_SHORT).show() }
     }
 }
 

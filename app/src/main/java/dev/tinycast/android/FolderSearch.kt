@@ -123,9 +123,14 @@ class FolderSearch internal constructor(
     var searching by mutableStateOf(false); private set
     var matches by mutableStateOf<List<IndexedDocument>>(emptyList()); private set
     var type by mutableStateOf(FileSearchType.ALL); private set
-    var status by mutableStateOf("Choose folders to search."); private set
-    var errors by mutableStateOf<Map<String, String>>(emptyMap()); private set
-    var error by mutableStateOf<String?>(null); private set
+    // These stay on screen for long, so they keep how to read their text and follow the language.
+    private var statusText by mutableStateOf({ tr(R.string.files_choose_folders_to_search) })
+    private var folderErrors by mutableStateOf<Map<String, Int>>(emptyMap())
+    private var errorText by mutableStateOf<(() -> String)?>(null)
+    val status: String get() = statusText()
+    /** Folder address to what is wrong with it. */
+    val errors: Map<String, String> get() = folderErrors.mapValues { tr(it.value) }
+    val error: String? get() = errorText?.invoke()
     var selecting by mutableStateOf(false); private set
     private var reauthorizing: String? = null
     val count get() = entries.size
@@ -163,10 +168,10 @@ class FolderSearch internal constructor(
             } }
             folders = loaded.folders; enabled = loaded.enabled; includeInLauncher = loaded.launcher; searchText = loaded.text; readable = loaded.grants
             publish(loaded.entries)
-            if (loaded.cacheFailed) error = "The local index could not be loaded or cleared. Refresh folders to rebuild it."
-            errors = folders.filter { it.uri !in readable }.associate { it.uri to "Folder access expired. Reauthorize this folder." }
-            status = if (enabled) "$countLabel · Refresh to check for changes." else "Folder search is off."
-        } catch (_: Exception) { error = "Folder settings or index could not be loaded. Remove the local index and choose folders again." }
+            if (loaded.cacheFailed) errorText = { tr(R.string.files_the_local_index_could_not_be_loaded_or) }
+            folderErrors = folders.filter { it.uri !in readable }.associate { it.uri to R.string.files_folder_access_expired_reauthorize_this }
+            statusText = { if (enabled) "$countLabel · ${tr(R.string.files_refresh_to_check_for_changes)}" else tr(R.string.files_folder_search_is_off) }
+        } catch (_: Exception) { errorText = { tr(R.string.files_folder_settings_or_index_could_not_be_loaded) } }
         finally { loading = false; scheduleSearch() }
         // An index from an earlier version or other rules is rebuilt, never shown as current.
         if (outdated) refresh()
@@ -304,18 +309,18 @@ class FolderSearch internal constructor(
         }
     }
     private fun stopScan() { scanRevision.incrementAndGet(); scanJob?.cancel(); scanJob = null; busy = false }
-    fun cancelRefresh() { stopScan(); status = "Refresh cancelled. Previous results kept." }
+    fun cancelRefresh() { stopScan(); statusText = { tr(R.string.files_refresh_cancelled_previous_results_kept) } }
     fun beginSelection(uri: String?): Boolean {
         if (loading || changing || selecting) return false
-        reauthorizing = uri; selecting = true; error = null; return true
+        reauthorizing = uri; selecting = true; errorText = null; return true
     }
     fun selected(uri: Uri?) {
         val replace = reauthorizing; reauthorizing = null; selecting = false
-        if (uri == null) { status = "Folder selection cancelled."; return }
+        if (uri == null) { statusText = { tr(R.string.files_folder_selection_cancelled) }; return }
         val value = uri.toString()
-        if (!validTree(value)) { error = "Choose a document-provider folder."; return }
-        if (replace != null && replace != value) { error = "Choose the same folder to reauthorize it, or use Add folder."; return }
-        if (changing || (folders.size >= FolderIndexRules.MAX_FOLDERS && folders.none { it.uri == value })) { error = "You can select up to ${FolderIndexRules.MAX_FOLDERS} folders."; return }
+        if (!validTree(value)) { errorText = { tr(R.string.files_choose_a_document_provider_folder) }; return }
+        if (replace != null && replace != value) { errorText = { tr(R.string.files_choose_the_same_folder_to_reauthorize_it_or) }; return }
+        if (changing || (folders.size >= FolderIndexRules.MAX_FOLDERS && folders.none { it.uri == value })) { errorText = { tr(R.string.files_you_can_select_up_to_folders, FolderIndexRules.MAX_FOLDERS) }; return }
         stopScan(); changing = true
         scope.launch {
             val ownership = FolderGrantTransaction(
@@ -337,11 +342,11 @@ class FolderSearch internal constructor(
                     next = folders.filterNot { it.uri == value } + added
                     ownership.commit(disk) { check(write(configFile, config(next, true, includeInLauncher, searchText), 65536)) }
                 } finally { ownership.releaseIfUncommitted() }
-                folders = next; enabled = true; readable = readGrants(next); errors = errors - value; error = null
+                folders = next; enabled = true; readable = readGrants(next); folderErrors = folderErrors - value; errorText = null
                 refresh()
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: IndeterminateFolderWrite) { error = "Folder save could not be verified. Permission was retained. Reopen Settings to check the saved folders." }
-            catch (_: Exception) { error = "Folder access could not be kept. Choose an available folder from a provider that supports persistent access." }
+            catch (_: IndeterminateFolderWrite) { errorText = { tr(R.string.files_folder_save_could_not_be_verified_permission) } }
+            catch (_: Exception) { errorText = { tr(R.string.files_folder_access_could_not_be_kept_choose_an) } }
             finally { changing = false }
         }
     }
@@ -371,11 +376,11 @@ class FolderSearch internal constructor(
                 folders = next; enabled = on; includeInLauncher = launcher; searchText = text
                 readable = readGrants(next)
                 publish(if (on) entries.filter { it.folder in next.map(SearchFolder::uri) && it.folder in readable } else emptyList())
-                errors = errors.filterKeys { key -> next.any { it.uri == key } }; error = if (cacheCleared) null else "Settings saved, but the old private index could not be cleared. Try disabling again."
-                status = if (on) "$countLabel · Refresh to check for changes." else "Folder search is off; cached index removed."
+                folderErrors = folderErrors.filterKeys { key -> next.any { it.uri == key } }; errorText = if (cacheCleared) null else ({ tr(R.string.files_settings_saved_but_the_old_private_index) })
+                statusText = { if (on) "$countLabel · ${tr(R.string.files_refresh_to_check_for_changes)}" else tr(R.string.files_folder_search_is_off_cached_index_removed) }
                 if (on && (removed != null || readText || entries.isEmpty())) refresh()
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { error = "Folder settings could not be saved. Try again." }
+            catch (_: Exception) { errorText = { tr(R.string.files_folder_settings_could_not_be_saved_try_again) } }
             finally { changing = false }
         }
     }
@@ -390,9 +395,9 @@ class FolderSearch internal constructor(
                 val revoked = readable - permissions
                 stopScan(); readable = permissions
                 publish(entries.filter { it.folder in permissions })
-                errors = folders.filter { it.uri !in permissions }.associate { it.uri to "Folder access expired. Reauthorize this folder." }
-                status = if (!enabled) "Folder search is off." else countLabel +
-                    if (errors.isNotEmpty()) " · Some folders need attention." else " · Refresh to check for changes."
+                folderErrors = folders.filter { it.uri !in permissions }.associate { it.uri to R.string.files_folder_access_expired_reauthorize_this }
+                statusText = { if (!enabled) tr(R.string.files_folder_search_is_off) else "$countLabel · " +
+                    if (folderErrors.isNotEmpty()) tr(R.string.files_some_folders_need_attention) else tr(R.string.files_refresh_to_check_for_changes) }
                 val revision = scanRevision.get()
                 if (revoked.isNotEmpty()) {
                     val pruned = withContext(Dispatchers.IO) { disk.withLock {
@@ -401,7 +406,7 @@ class FolderSearch internal constructor(
                             if (stillRevoked.isNotEmpty()) pruneIndex(readIndex(), stillRevoked)
                         }.isSuccess
                     } }
-                    if (!pruned && scanRevision.get() == revision) error = "Expired folder entries could not be removed from the local index. Refresh to rebuild it."
+                    if (!pruned && scanRevision.get() == revision) errorText = { tr(R.string.files_expired_folder_entries_could_not_be_removed) }
                 }
             }
         }
@@ -409,16 +414,16 @@ class FolderSearch internal constructor(
     fun refresh() {
         if (!enabled || loading) return
         stopScan(); val revision = scanRevision.get(); val roots = folders.toList(); val rules = rules
-        busy = true; error = null; status = "Indexing selected folders…"
+        busy = true; errorText = null; statusText = { tr(R.string.files_indexing_selected_folders) }
         scanJob = scope.launch {
             try {
-                val permissions = readGrants(roots); val result = ArrayList<IndexedDocument>(); val problems = linkedMapOf<String, String>()
+                val permissions = readGrants(roots); val result = ArrayList<IndexedDocument>(); val problems = linkedMapOf<String, Int>()
                 val retryFolders = mutableSetOf<String>()
                 var limited = false; var remainingBytes = FolderIndexRules.MAX_CACHE_BYTES - 128 * 1024
                 withTimeout(60000) {
                     for (root in roots) {
                         ensureActive()
-                        if (root.uri !in permissions) { problems[root.uri] = "Folder access expired. Reauthorize this folder."; continue }
+                        if (root.uri !in permissions) { problems[root.uri] = R.string.files_folder_access_expired_reauthorize_this; continue }
                         if (result.size >= FolderIndexRules.MAX_ENTRIES) { limited = true; break }
                         try {
                             val built = withTimeout(15000) { withContext(Dispatchers.Default) {
@@ -428,36 +433,38 @@ class FolderSearch internal constructor(
                         } catch (_: TimeoutCancellationException) {
                             currentCoroutineContext().ensureActive()
                             retryFolders.add(root.uri)
-                            problems[root.uri] = "Storage provider took too long. Refresh when it is available."
+                            problems[root.uri] = R.string.files_storage_provider_took_too_long_refresh_when
                         } catch (_: ListingStillLoading) {
                             retryFolders.add(root.uri)
-                            problems[root.uri] = "The provider is still loading this folder. Refresh to try again."
+                            problems[root.uri] = R.string.files_the_provider_is_still_loading_this_folder
                         }
                         catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: SecurityException) { problems[root.uri] = "Folder access expired. Reauthorize this folder." }
+                        catch (_: SecurityException) { problems[root.uri] = R.string.files_folder_access_expired_reauthorize_this }
                         catch (_: Exception) {
                             retryFolders.add(root.uri)
-                            problems[root.uri] = "Folder could not be listed. Check the provider and refresh."
+                            problems[root.uri] = R.string.files_folder_could_not_be_listed_check_the
                         }
                     }
                 }
                 val snapshot = saveRefresh(roots, result, retryFolders, remainingBytes, revision, rules)
                 if (scanRevision.get() != revision) return@launch
                 if (snapshot == null) {
-                    status = "Search folder settings changed. Reopen Search folders to refresh."
+                    statusText = { tr(R.string.files_search_folder_settings_changed_reopen_search) }
                 } else {
                     val (authorized, items, retainedLimited) = snapshot
                     limited = limited || retainedLimited
-                    for (root in roots) if (root.uri !in authorized) problems[root.uri] = "Folder access expired. Reauthorize this folder."
-                    readable = authorized; publish(items); errors = problems
+                    for (root in roots) if (root.uri !in authorized) problems[root.uri] = R.string.files_folder_access_expired_reauthorize_this
+                    readable = authorized; publish(items); folderErrors = problems
                     val textFiles = if (searchText) {
-                        status = "Reading text files…"
+                        statusText = { tr(R.string.files_reading_text_files) }
                         readTexts(items, roots, revision).also { scheduleSearch() }
                     } else null
-                    status = countLabel + (textFiles?.let { " · Text from $it" }).orEmpty() + if (limited) " · Some items omitted by metadata or safety limits." else if (problems.isNotEmpty()) " · Some folders need attention." else if (textFiles == null) " · Metadata only." else "."
+                    val omitted = limited
+                    statusText = { listOfNotNull(countLabel, textFiles?.let { trCount(R.plurals.files_text_from, it) }, if (omitted) tr(R.string.files_some_items_omitted_by_metadata_or_safety)
+                        else if (problems.isNotEmpty()) tr(R.string.files_some_folders_need_attention) else if (textFiles == null) tr(R.string.files_metadata_only) else null).joinToString(" · ") }
                 }
-            } catch (cancelled: CancellationException) { if (scanRevision.get() == revision) status = "Refresh cancelled or timed out. Previous results kept."; throw cancelled }
-            catch (_: Exception) { if (scanRevision.get() == revision) error = "The index could not be saved. Previous results kept." }
+            } catch (cancelled: CancellationException) { if (scanRevision.get() == revision) statusText = { tr(R.string.files_refresh_cancelled_or_timed_out_previous) }; throw cancelled }
+            catch (_: Exception) { if (scanRevision.get() == revision) errorText = { tr(R.string.files_the_index_could_not_be_saved_previous) } }
             finally { if (scanRevision.get() == revision) busy = false }
         }
     }

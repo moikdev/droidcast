@@ -6,9 +6,12 @@ import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class CustomCommandsTest {
+    @get:Rule val english = EnglishText()
+
     private val hostile = "a&b=c#d/../e?f;end \"q\" \$(id) `x` {date}\n日本"
     private val intent = CustomSpec(CustomAction.INTENT, intentAction = "android.intent.action.VIEW")
     private fun CustomSpec.fill(values: Map<String, String> = emptyMap(), clipboard: String = "", selection: String = "") = expand(values) { encode ->
@@ -116,8 +119,8 @@ class CustomCommandsTest {
     }
 
     @Test fun textThatTurnsOutEmptyIsStillNamed() {
-        assertEquals("", CustomSpec(CustomAction.SEND, text = "").details().toMap()["Text"])
-        assertFalse("Text" in CustomSpec(CustomAction.INTENT, intentAction = "a").details().toMap())
+        assertEquals("", CustomSpec(CustomAction.SEND, text = "").details().single { it.id == "Text" }.value)
+        assertTrue(CustomSpec(CustomAction.INTENT, intentAction = "a").details().none { it.id == "Text" })
     }
     @Test fun aBackupPreviewSpellsOutHiddenCharactersAndCutsNone() {
         val spec = CustomSpec(CustomAction.SEND, text = "a\u202Eb\nc")

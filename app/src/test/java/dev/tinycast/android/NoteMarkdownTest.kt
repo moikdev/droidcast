@@ -2,9 +2,12 @@ package dev.tinycast.android
 
 import dev.tinycast.android.extensions.MarkdownInline
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class NoteMarkdownTest {
+    @get:Rule val english = EnglishText()
+
     private fun rows(source: String) = NoteMarkdown.parse(source).rows
     private fun NoteRow.words() = (block as NoteBlock.Words).content.filterIsInstance<MarkdownInline.Words>()
     private fun NoteRow.text() = words().joinToString("") { it.value }

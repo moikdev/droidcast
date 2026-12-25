@@ -30,13 +30,13 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
 
     fun inDefaultApp() = LinkTarget(scheme, uri)
 
-    val unavailable get() = if (app != null) "$app is not installed or does not accept this link."
-        else "No app on this device accepts $scheme: links."
+    val unavailable get() = if (app != null) tr(R.string.custom_is_not_installed_or_does_not_accept_this, app)
+        else tr(R.string.custom_no_app_on_this_device_accepts_links, scheme)
 
     companion object {
         /** An intent is copied to the other app through a buffer of about 1 MB. */
         const val MAX_LENGTH = 100_000
-        const val TOO_LONG = "This link is too long to open. Use less text."
+        val TOO_LONG get() = tr(R.string.custom_this_link_is_too_long_to_open_use_less_text)
         // These reach files, app data or code instead of a screen that expects links.
         private val blocked = setOf("android-app", "android.resource", "blob", "content", "data", "file", "filesystem", "jar", "javascript", "vbscript", "view-source")
         private val schemePattern = Regex("[A-Za-z][A-Za-z0-9+.-]+")
@@ -57,11 +57,11 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
             // `localhost:8080` and `example.com:8080` have the shape of a scheme.
             val address = (scheme == "localhost" || '.' in scheme) && hostAndPort.matches(rest)
             require(written.length <= MAX_PACKAGE && schemePattern.matches(written) && rest.isNotBlank() && !address) {
-                "Start the link with https://, or with an app link such as mailto: or tel:"
+                tr(R.string.custom_start_the_link_with_https_or_with_an_app)
             }
-            require(scheme !in blocked) { "Droidcast does not open $scheme: links" }
+            require(scheme !in blocked) { tr(R.string.custom_droidcast_does_not_open_links, scheme) }
             if (scheme == "intent") return intentLink(rest)
-            if (scheme == "https" || scheme == "http") require(hasHost(rest)) { "Enter a complete https:// or http:// URL" }
+            if (scheme == "https" || scheme == "http") require(hasHost(rest)) { tr(R.string.custom_enter_a_complete_https_or_http_url) }
             return LinkTarget(scheme, "$scheme:$rest")
         }
 
@@ -74,7 +74,7 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
          */
         private fun intentLink(rest: String): LinkTarget {
             val start = rest.lastIndexOf("#Intent;")
-            require(start >= 0 && rest.endsWith(";end")) { "An intent: link ends with #Intent;scheme=…;package=…;end" }
+            require(start >= 0 && rest.endsWith(";end")) { tr(R.string.custom_an_intent_link_ends_with_intent_scheme) }
             var scheme: String? = null
             var app: String? = null
             for (field in rest.substring(start + 8).removeSuffix("end").split(';').filter(String::isNotEmpty)) {
@@ -84,10 +84,10 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
                     field.startsWith("scheme=") && scheme == null && ':' !in value -> scheme = value
                     field.startsWith("package=") && app == null && isPackage(value) -> app = value
                     field == "action=${Intent.ACTION_VIEW}" || field == "category=${Intent.CATEGORY_BROWSABLE}" -> Unit
-                    else -> throw IllegalArgumentException("An intent: link can only set a scheme, a package and the view action")
+                    else -> throw IllegalArgumentException(tr(R.string.custom_an_intent_link_can_only_set_a_scheme_a))
                 }
             }
-            require(!"intent".equals(scheme, ignoreCase = true)) { "An intent: link cannot contain another one" }
+            require(!"intent".equals(scheme, ignoreCase = true)) { tr(R.string.custom_an_intent_link_cannot_contain_another_one) }
             return parse("${scheme.orEmpty()}:${rest.substring(0, start)}").let { LinkTarget(it.scheme, it.uri, app) }
         }
     }
@@ -96,7 +96,7 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
 @Composable
 internal fun LinkField(state: SnippetText, change: (String) -> Unit) {
     OutlinedTextField(state.value, { val edited = it.text != state.value.text; state.value = it; if (edited) change(it.text) },
-        label = { Text("Link", fontSize = 12.sp) }, placeholder = { Text("https://example.com/search?q={query}", fontSize = 13.sp) },
+        label = { Text(tr(R.string.link), fontSize = 12.sp) }, placeholder = { Text("https://example.com/search?q={query}", fontSize = 13.sp) },
         singleLine = true, shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
         modifier = Modifier.paletteFocusBookmark().fillMaxWidth().testTag("editor-body"))
