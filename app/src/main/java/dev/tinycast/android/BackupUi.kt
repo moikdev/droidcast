@@ -90,6 +90,11 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                             add("Emoji favorite ${index + 1}" to (entry?.let { "${it.glyph} · ${it.name}" } ?: "Unavailable emoji · $id"))
                         }
                     }
+                    if (BackupCategory.FILE_RULES in selected) data.fileRules.let { rules ->
+                        add("Hidden files in search" to if (rules.includeHidden) "Included" else "Left out")
+                        rules.added.forEach { add("Ignored in file search" to it) }
+                        rules.removedDefaults.forEach { add("No longer ignored in file search" to it) }
+                    }
                     if (BackupCategory.LEARNING in selected) data.usage.toSortedMap().forEach { (id, count) -> add("Usage · $id" to count.toString()) }
                     if (BackupCategory.SHORTCUTS in selected) data.shortcuts.bindings.toSortedMap().forEach { (id, chord) ->
                         val name = (data.notes + data.links + data.clips + data.snippets + data.custom).firstOrNull { it.id == id }?.title ?: store.shortcutTitle(id)

@@ -335,7 +335,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     if(store.category=="Snippets") TextButton(onClick={run(Command("new-snippet","Create a snippet",""))},modifier=Modifier.testTag("empty-new-snippet")){Text("Create a snippet")}
                     if(store.category==CustomCommands.CATEGORY) TextButton(onClick={run(Command("new-custom-command","Create a custom command",""))},modifier=Modifier.testTag("empty-new-custom")){Text("Create a custom command")}
                     if(store.category=="Extensions") TextButton(onClick={store.dialog="extensions"}){Text("Browse Raycast Store")}
-                } else LazyColumn(state=list,modifier=Modifier.fillMaxWidth().weight(1f).testTag("results"),contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)) {
+                } else FileResults(store,selected,wide) { area -> LazyColumn(state=list,modifier=area.testTag("results"),contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)) {
                     itemsIndexed(results,key={_,c->c.id}){i,c->
                         // Inside the first item, so the row scrolls away with it and no list index moves.
                         if(i==0) WidgetRow(store,run,copy)
@@ -348,9 +348,9 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         if(c.kind==Kind.CALC) LeadCard(c,store.query,store.rates,i==store.selected,{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"}) {
                             CalculatorCard(c,i==store.selected,{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
                         }
-                        else CommandRow(c,i==store.selected && store.widgets.selected==null,store.shortcutConfiguration.bindings[c.id]?.label(),{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                        else CommandRow(c,i==store.selected && store.widgets.selected==null,store.shortcutConfiguration.bindings[c.id]?.label(),{if(showsFilePane(store,wide) && i!=store.selected)choose() else {choose();run(c)}},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
                     }
-                }
+                } }
                 PaletteFooter(leading={
                     Box {
                         Box(Modifier.paletteFocusBookmark().size(48.dp).clip(CircleShape).background(PaletteTheme.control).border(1.dp,PaletteTheme.border,CircleShape)
@@ -380,7 +380,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
     }
 }
 
-private fun sectionTitle(command:Command,store:PaletteStore):String = when {
+private fun sectionTitle(command:Command,store:PaletteStore):String = fileSection(command,store) ?: when {
     command.kind==Kind.CALC -> listOf("Calculator",command.note).filter(String::isNotEmpty).joinToString(" · ")
     store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))"Selected folders" else "Recent documents"
     store.query.isBlank() && command.id in store.pins -> "Favorites"
@@ -534,6 +534,9 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "calendar" -> { rect(4f,5f,16f,16f); line(4f,10f,20f,10f); line(8f,3f,8f,7f); line(16f,3f,16f,7f) }
             "video" -> { rect(3f,7f,12f,10f); line(15f,11f,21f,8f); line(21f,8f,21f,16f); line(21f,16f,15f,13f) }
             "app" -> { for (y in listOf(3f,14f)) for (x in listOf(3f,14f)) rect(x,y,7f,7f,1f) }
+            "play" -> { line(8f,5f,19f,12f); line(19f,12f,8f,19f); line(8f,19f,8f,5f) }
+            "pause" -> { line(9f,5f,9f,19f); line(15f,5f,15f,19f) }
+            "sound" -> { line(4f,10f,4f,14f); line(8f,7f,8f,17f); line(12f,4f,12f,20f); line(16f,8f,16f,16f); line(20f,10f,20f,14f) }
             "pin" -> { line(8f,3f,16f,3f); line(9f,3f,9f,10f); line(15f,3f,15f,10f); line(9f,10f,6f,14f); line(15f,10f,18f,14f); line(6f,14f,18f,14f); line(12f,14f,12f,22f) }
             "link" -> { line(8f,16f,16f,8f); val p=Path().apply { moveTo(7f*scale,12f*scale); cubicTo(-1f*scale,16f*scale,8f*scale,25f*scale,13f*scale,17f*scale); moveTo(11f*scale,7f*scale); cubicTo(16f*scale,-1f*scale,25f*scale,8f*scale,17f*scale,12f*scale) }; drawPath(p,tint,style=Stroke(1.7f*scale,cap=StrokeCap.Round)) }
             "settings" -> { drawCircle(tint,7.5f*scale,style=Stroke(1.6f*scale)); drawCircle(tint,2.5f*scale,style=Stroke(1.6f*scale)); for(i in 0..7) { val a=i*Math.PI/4; line((12+8*kotlin.math.cos(a)).toFloat(),(12+8*kotlin.math.sin(a)).toFloat(),(12+10*kotlin.math.cos(a)).toFloat(),(12+10*kotlin.math.sin(a)).toFloat()) } }

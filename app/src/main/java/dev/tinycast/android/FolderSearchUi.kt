@@ -31,7 +31,7 @@ internal fun FolderSearchDialog(store: PaletteStore, run: (Command) -> Unit, clo
         return
     }
     Shell("Search folders", "Search filenames and paths in folders you choose.", close, embedded = embedded) {
-        Text("Android controls access through its folder chooser. Indexing reads metadata, not file contents. No whole-device storage permission is requested.", fontSize = 12.sp, color = PaletteTheme.secondary)
+        Text("Android controls access through its folder chooser. Indexing reads names, types and dates. It opens a file only if you turn on searching inside text files. No whole-device storage permission is requested.", fontSize = 12.sp, color = PaletteTheme.secondary)
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Enable folder search", Modifier.weight(1f), fontSize = 14.sp)
             Switch(model.enabled, onCheckedChange = { model.changeEnabled(it) }, enabled = !model.loading && !model.changing, modifier = Modifier.testTag("folder-enabled").semantics { contentDescription = "Enable folder search" })
@@ -41,6 +41,7 @@ internal fun FolderSearchDialog(store: PaletteStore, run: (Command) -> Unit, clo
             Switch(model.includeInLauncher, onCheckedChange = { model.changeIncludeInLauncher(it) }, enabled = !model.loading && !model.changing, modifier = Modifier.testTag("folder-launcher").semantics { contentDescription = "Include in main search" })
         }
         Text("The Files filter always searches enabled folders. Main search includes explicit file favorites even when this switch is off.", fontSize = 11.sp, color = PaletteTheme.secondary)
+        FileRulesSection(model)
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { run(Command("folder-add", "Add search folder", "")) }, enabled = !model.changing && !model.loading && !model.selecting, modifier = Modifier.testTag("folder-add")) { Text("Add folder") }
             TextButton(onClick = model::refresh, enabled = model.enabled && !model.changing && !model.busy, modifier = Modifier.testTag("folder-refresh")) { Text("Refresh") }

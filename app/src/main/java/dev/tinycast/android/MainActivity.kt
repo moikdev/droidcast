@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             try {
                 val type = if (indexed) documentReader.indexedMimeType(uri) else reader.mimeType(uri) ?: "*/*"
                 if (!current()) return@launch
-                if (indexed && type == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) {
+                if (type == android.provider.DocumentsContract.Document.MIME_TYPE_DIR) {
                     browseIndexedFolder.launch(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                         .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, uri))
                 } else {
@@ -315,6 +315,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.message = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
+        if (executeFile(command)) return
         if (noteDocuments.run(command)) return
         if (executeClip(command)) return
         if (command.kind !in setOf(Kind.LINK, Kind.CUSTOM) && command.id !in setOf("custom-command-run", "backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-fill", "link-open")) store.used(command.id)

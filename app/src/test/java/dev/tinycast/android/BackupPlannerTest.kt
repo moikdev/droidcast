@@ -36,6 +36,16 @@ class BackupPlannerTest {
         assertTrue(plan(old, BackupData(), RestorePolicy.REPLACE, setOf(BackupCategory.SNIPPETS)).data.snippets.isEmpty())
     }
 
+    @Test fun fileSearchRulesFollowThePolicy() {
+        val rules = FileSearchRules(listOf("*.bak"), listOf("dist"), true)
+        val selected = setOf(BackupCategory.FILE_RULES)
+        val merged = plan(BackupData(), BackupData(fileRules = rules), selected = selected)
+        assertEquals(rules, merged.data.fileRules)
+        assertEquals("Portable settings after restore · ${rules.patterns.size} file search rules", merged.reviewSummary())
+        assertEquals(rules, plan(BackupData(fileRules = rules), BackupData(), RestorePolicy.REPLACE, setOf(BackupCategory.NOTES)).data.fileRules)
+        assertEquals(FileSearchRules(), plan(BackupData(fileRules = rules), BackupData(), RestorePolicy.REPLACE, selected).data.fileRules)
+    }
+
     @Test fun rankingFeedbackDescribesTheResultForMergeAndEmptyReplacement() {
         val selected = setOf(BackupCategory.LEARNING)
         val old = BackupData(usage = mapOf("calculator" to 3))

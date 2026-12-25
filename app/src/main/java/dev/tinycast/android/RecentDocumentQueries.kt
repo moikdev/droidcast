@@ -78,7 +78,8 @@ private class InterruptibleInput(private val descriptor: FileDescriptor, source:
 }
 
 /** getType has no provider cancellation API; abandoned calls still occupy bounded workers. */
-internal class DocumentProviderQueries(private val resolver: ContentResolver, private val timeoutMillis: Long = 3_000) : RecentDocumentReader {
+internal class DocumentProviderQueries(private val resolver: ContentResolver, private val timeoutMillis: Long = 3_000,
+                                       private val workers: ThreadPoolExecutor = RecentDocumentWorkers.queries) : RecentDocumentReader {
     private data class Value<T>(val value: T)
     internal suspend fun <T> query(operation: (CancellationSignal) -> T): T {
         val result = withTimeoutOrNull(timeoutMillis) {
@@ -94,11 +95,11 @@ internal class DocumentProviderQueries(private val resolver: ContentResolver, pr
                     }
                 }
                 continuation.invokeOnCancellation {
-                    task.cancel(true); RecentDocumentWorkers.queries.remove(task)
+                    task.cancel(true); workers.remove(task)
                     // A provider cancellation listener may block. Keep it off the caller/main thread.
                     runCatching { RecentDocumentWorkers.cancellations.execute { runCatching { signal.cancel() } } }
                 }
-                try { RecentDocumentWorkers.queries.execute(task) }
+                try { workers.execute(task) }
                 catch (failure: java.util.concurrent.RejectedExecutionException) {
                     if (continuation.isActive) continuation.resumeWith(Result.failure(IOException("Storage provider is busy. Try again.", failure)))
                 }
