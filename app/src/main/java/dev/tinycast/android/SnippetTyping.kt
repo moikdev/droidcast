@@ -74,8 +74,6 @@ internal class SnippetWatch(private val service: AccessibilityService) {
     class Selection(val start: Int, val end: Int, val composingStart: Int = -1, val composingEnd: Int = -1)
     /** One stay in one text field. */
     private class Field(val connection: InputMethod.AccessibilityInputConnection)
-    /** Web pages do not say where in the field the text starts. */
-    private class Look(val near: NearCursor, val knowsPlace: Boolean) { val composing get() = near.composing != NearCursor.Composing.NONE }
     private class Library(val snippets: List<SavedItem>, val keywords: SnippetKeywords)
 
     private val main = Handler(Looper.getMainLooper())
@@ -144,58 +142,58 @@ internal class SnippetWatch(private val service: AccessibilityService) {
         val seen = read(field)
         if (seen == null) { if (retries++ < 3) worker.postDelayed(look, RETRY_MILLIS); return }
         restartPause()
-        val match = run.look(seen.near, library.keywords) ?: return
+        val match = run.look(seen, library.keywords) ?: return
         replace(field, seen, match)
     }
 
     private fun restartPause() { worker.removeCallbacks(pause); worker.postDelayed(pause, PAUSE_MILLIS) }
 
     /** Null when the field does not answer, or when its text and the last report of its cursor do not match (yet). */
-    @RequiresApi(33) private fun read(field: Field): Look? {
+    @RequiresApi(33) private fun read(field: Field): NearCursor? {
         val selection = selection
         val text = field.connection.getSurroundingText(NearCursor.BEFORE, NearCursor.AFTER, 0) ?: return null
         val at = text.selectionStart
         if (at != text.selectionEnd || at !in 0..text.text.length) return null
         val near = NearCursor.of(text.text, at)
+        // A web page does not say where in the field the text starts, only where the cursor is.
         val cursor = if (text.offset >= 0) text.offset + at else if (at < NearCursor.BEFORE) at else selection.end
-        if (selection.end >= 0 && selection.end != cursor) return null
-        if (selection.composingStart !in 0 until selection.composingEnd) return Look(near.copy(cursor = cursor), text.offset >= 0)
+        if (cursor < 0 || selection.end >= 0 && selection.end != cursor) return null
+        if (selection.composingStart !in 0 until selection.composingEnd) return near.copy(cursor = cursor)
         val length = cursor - selection.composingStart
         val word = selection.composingEnd == cursor && length <= near.before.length &&
             service.inputLanguage()?.let { !convertsText(near.before.takeLast(length), it) } == true
-        return Look(near.copy(cursor = cursor, composing = if (word) NearCursor.Composing.WORD else NearCursor.Composing.CONVERTING), text.offset >= 0)
+        return near.copy(cursor = cursor, composing = if (word) NearCursor.Composing.WORD else NearCursor.Composing.CONVERTING)
     }
 
-    @RequiresApi(33) private fun replace(field: Field, seen: Look, match: SnippetKeywords.Match) {
+    @RequiresApi(33) private fun replace(field: Field, seen: NearCursor, match: SnippetKeywords.Match) {
         // Keys that arrive closer together than anyone types could swap places with the snippet.
         SystemClock.sleep(GAP_MILLIS)
         val result = expand(match.id) ?: return
         val now = read(field)
         // Working out the text can take a moment, and the user may have typed on, moved or left.
-        if (stopped || this.field !== field || !SnippetTyping.enabled(service) || now == null || now.near.copy(composing = seen.near.composing) != seen.near ||
-            now.near.composing == NearCursor.Composing.CONVERTING) return
+        if (stopped || this.field !== field || !SnippetTyping.enabled(service) || now == null || now.copy(composing = seen.composing) != seen ||
+            now.composing == NearCursor.Composing.CONVERTING) return
         val connection = field.connection
-        val start = now.near.cursor - match.length
-        /** Selecting is safer, since a key that arrives in between is then kept. It needs the place in the field. */
-        fun take(before: Int, after: Int) = if (now.knowsPlace) connection.setSelection(start, start + before + after) else connection.deleteSurroundingText(before, after)
+        val start = now.cursor - match.length
         // A commit from here first ends the word the keyboard holds. Until then a web page does not delete that word.
-        if (now.composing) connection.commitText("", 1, null)
-        take(match.length, 0)
+        if (now.composing == NearCursor.Composing.WORD) connection.commitText("", 1, null)
+        // Selected and not deleted before the cursor, so that a key that arrives in between is kept.
+        connection.setSelection(start, now.cursor)
         // In two parts, because moving the cursor afterwards mixes up the undo steps of some fields.
         val cursor = result.cursor ?: result.text.length
         if (cursor > 0) connection.commitText(result.text.substring(0, cursor), 1, null)
         if (cursor < result.text.length) connection.commitText(result.text.substring(cursor), 0, null)
-        val got = inserted(connection, now.near.before.dropLast(match.length), now.near.after, result.text.length)
+        val got = inserted(connection, now.before.dropLast(match.length), now.after, result.text.length)
         if (got != null && isCutShort(result.text, got.text)) {
-            take(got.before, got.after)
-            connection.commitText(now.near.before.takeLast(match.length), 1, null)
+            connection.setSelection(start, start + got.before + got.after)
+            connection.commitText(now.before.takeLast(match.length), 1, null)
             if (got.passed.isNotEmpty()) connection.commitText(got.passed, 0, null)
-        } else if (got != null && now.knowsPlace && got.after > 0 && result.cursor == null && got.text.startsWith(result.text)) {
+        } else if (got != null && got.after > 0 && result.cursor == null && got.text.startsWith(result.text)) {
             // A key typed right before the keyword was selected now stands behind the snippet, and the next one belongs after it.
             connection.setSelection(start + got.text.length, start + got.text.length)
         }
         run.forget()
-        read(field)?.let { run.restart(it.near) }
+        read(field)?.let { run.restart(it) }
     }
 
     /** The [text] that came in, which starts [before] characters before the cursor and ends [after] behind it. [passed] is what the cursor jumped over. */

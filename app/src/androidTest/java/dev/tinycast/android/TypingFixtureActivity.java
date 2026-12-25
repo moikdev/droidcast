@@ -19,6 +19,8 @@ import android.widget.TextView;
 
 /** Another app to type in, in the test APK's own process. "focus" names the field, "text" fills it and "cursor" places the cursor. */
 public class TypingFixtureActivity extends Activity {
+    private WebView web;
+
     private static final String STYLE = "style='font:inherit;width:90%'";
     private static final String PAGE = "<meta name=viewport content='width=device-width'><body style='font:18px sans-serif'>"
         + "<p><input id=web aria-label='Web field' " + STYLE + "></p>"
@@ -42,7 +44,7 @@ public class TypingFixtureActivity extends Activity {
         title.setTextSize(22);
         column.addView(title);
         if (focus.startsWith("web")) {
-            WebView web = new WebView(this);
+            web = new WebView(this);
             web.setBackgroundColor(Color.WHITE);
             web.getSettings().setJavaScriptEnabled(true);
             web.setWebViewClient(new WebViewClient() {
@@ -81,5 +83,9 @@ public class TypingFixtureActivity extends Activity {
         View target = field;
         target.requestFocus();
         title.setText(ready);
+    }
+    @Override protected void onDestroy() {
+        if (web != null) web.destroy();
+        super.onDestroy();
     }
 }
