@@ -65,7 +65,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
         HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = PaletteTheme.separator)
         Text("Backups contain readable text, including notes, saved clips, snippets, custom commands, calculator history and AI prompts. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history, its consent setting and the calculator history switch stay here too. AI keys, addresses and chats, extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
         if (importing) {
-            ForeignImportSummary(preview!!, store.clips, store.restorePolicy)
+            ForeignImportSummary(preview!!, store.clips, store.restoreCategories, store.restorePolicy)
             var inspect by remember(preview) { mutableStateOf(false) }
             TextButton(onClick = { inspect = !inspect }, modifier = Modifier.testTag("backup-inspect")) { Text(if (inspect) "Hide backup contents" else "Inspect backup contents") }
             if (inspect) {
