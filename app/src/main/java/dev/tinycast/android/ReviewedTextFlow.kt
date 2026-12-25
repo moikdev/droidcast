@@ -54,7 +54,7 @@ internal fun PaletteStore.receiveTextReview(origin: TextInputOrigin, decode: () 
     extensionReturnTo = null; extensionSetupFromRun = false
     discardEditorDraft(); editing = null; actionCommand = null; message = null; snippetSession = null
     quicklinkArguments.clear(); quicklinkProblem = null
-    closeClipImage()
+    closeClipImage(); custom.close()
     val flow = TextReviewFlow(origin)
     textReview = flow
     try {
