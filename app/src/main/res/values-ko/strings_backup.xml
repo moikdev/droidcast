@@ -202,7 +202,7 @@
     <string name="backup_they_were_turned_off_in_tinycast">Tinycast에서 꺼져 있었습니다.</string>
     <string name="backup_they_belong_to_mac_apps_or_commands">Droidcast에 없는 Mac 앱이나 명령에 속한 항목입니다.</string>
     <string name="backup_they_use_mac_keys_record_new_ones_in">Mac 키를 사용합니다. ‘키보드 단축키’에서 새로 기록하세요.</string>
-    <string name="backup_droidcast_saves_text_clips_only">Droidcast는 텍스트 클립만 저장합니다.</string>
+    <string name="backup_only_text_clips_are_imported">텍스트 클립만 가져옵니다.</string>
     <string name="backup_the_mac_app_they_opened_in_isnt_available">열 때 쓰던 Mac 앱을 사용할 수 없습니다. 기본 앱에서 열립니다.</string>
     <string name="backup_their_settings_block_cant_be_read">설정 블록을 읽을 수 없습니다.</string>
     <string name="backup_you_can_also_choose_a_tinycast_backup">Tinycast 백업(.tinycast)이나 Raycast 2에서 내보낸 파일(.rayconfig)도 선택할 수 있습니다.</string>
