@@ -22,7 +22,6 @@ internal class PaletteEditorDraft(val identity: EditorIdentity, item: SavedItem?
     var title by mutableStateOf(item?.title.orEmpty())
     var body by mutableStateOf(item?.body.orEmpty())
     var alias by mutableStateOf(initialAlias)
-    var argument by mutableStateOf("")
 }
 
 class PaletteStore(application: Application) : AndroidViewModel(application) {
@@ -160,7 +159,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("search-files", "Search files", "Search names and paths in folders you choose", icon = "folder", keywords = "file folder filename index find"),
         Command("search-folders", "Search folders", "Choose, refresh and manage searchable folders", icon = "folder", keywords = "directory scope grant index"),
         Command("folder-add", "Add search folder", "Choose a folder with Android's system picker", icon = "folder", keywords = "directory scope choose grant"),
-        Command("new-link", "Create a quicklink", "Turn a website or search into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
+        Command("new-link", "Create a quicklink", "Turn a website, search or app link into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
         Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),
         Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
         Command("save-clip", "Save clipboard text", "Keep the current clip in your local collection", icon = "clipboard", keywords = "copy paste history save", alias = "clip"),
@@ -357,7 +356,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             val word = q.substringBefore(' ')
             all.firstOrNull { it.kind == Kind.LINK && it.alias.isNotBlank() && it.alias.equals(word, true) && q.contains(' ') }?.let {
                 result.removeAll { c -> c.id == it.id }
-                result.add(0, it.copy(subtitle = "Search for ${q.substringAfter(' ')}", payload = it.payload.replace("{query}", android.net.Uri.encode(q.substringAfter(' ')))))
+                result.add(0, it.copy(subtitle = "Search for ${q.substringAfter(' ')}", payload = it.payload.replace("{query}", android.net.Uri.encode(q.substringAfter(' '))), argument = q.substringAfter(' ')))
             }
             if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.add(Command("web", "Search the web", q, icon = "search", payload = "https://www.google.com/search?q=${android.net.Uri.encode(q)}"))
         }
@@ -433,8 +432,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         val item = SavedItem(id ?: "$kind:${UUID.randomUUID()}", title.trim(), body, embeddedAlias)
         require(item.title.isNotEmpty()) { "Give it a name first" }
         if (kind == "links") {
-            val uri = android.net.Uri.parse(body.replace("{query}", "test"))
-            require(uri.scheme in listOf("https", "http") && !uri.host.isNullOrBlank()) { "Enter a complete https:// or http:// URL" }
+            LinkTarget.parse(body)
+            require(body.length <= LinkTarget.MAX_LENGTH) { LinkTarget.TOO_LONG }
             if (alias != null && alias.isNotBlank()) {
                 require(Regex("[a-z][a-z0-9_-]{0,23}").matches(alias)) { "Alias must be one lowercase word" }
                 val commands = catalog()
