@@ -147,7 +147,8 @@ class SnippetDeviceTest {
         val before = preview()
         assertTrue(before, Regex("brief \\[[0-9a-f-]{36}\\|Android] Sari").matches(before))
         try {
-            compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
+            // Android 8.0 refuses an orientation for any window that isn't opaque.
+            if (android.os.Build.VERSION.SDK_INT != 26) compose.activityRule.scenario.onActivity { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
             compose.waitForIdle()
             compose.activityRule.scenario.recreate()
             compose.waitForIdle()
@@ -337,6 +338,8 @@ class SnippetDeviceTest {
         action("Copy template")
         assertEquals("Kept {date} as written", copied())
         search("nothing has this name")
+        // On a small phone the notice "Copied to clipboard" would lie over this button.
+        assertNull(store.message)
         compose.onNodeWithTag("empty-new-snippet").performClick(); compose.waitForIdle()
         compose.onNodeWithTag("editor-title").performTextReplacement("$owned draft")
         compose.onNodeWithTag("editor-body").performTextReplacement("Draft body")

@@ -598,7 +598,7 @@ class InlinePaletteDeviceTest {
         sameWindow()
     }
     @Test fun returningFromEditorRetainsTheScrolledLauncherViewport() {
-        // A shown keyboard makes the launcher keep the selected row in view instead of the scroll position.
+        // A phone opens the keyboard after Back. The selected row is one that still fits above it, so the list has no reason to move.
         val previous = device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
         device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 0")
         try {
@@ -607,7 +607,7 @@ class InlinePaletteDeviceTest {
                 activity.store.filter("Notes"); activity.store.search("Scroll fixture")
             }
             hideKeyboard()
-            compose.activityRule.scenario.onActivity { it.store.selected=9 }
+            compose.activityRule.scenario.onActivity { it.store.selected=7 }
             compose.onNodeWithTag("results").performScrollToIndex(5)
             compose.waitForIdle()
             val id=compose.activity.store.results()[5].id
@@ -623,11 +623,38 @@ class InlinePaletteDeviceTest {
             File(folder,"launcher-return-position.json").writeText(org.json.JSONObject().put("before",before.toString()).put("after",after?.toString()).put("selected",compose.activity.store.selected).toString(2))
             device.dumpWindowHierarchy(File(folder,"launcher-return-position.xml")); device.takeScreenshot(File(folder,"launcher-return-position.png"))
             assertEquals("Back retains the same scrolled launcher row",before,after)
-            assertEquals(9,compose.activity.store.selected)
+            assertEquals(7,compose.activity.store.selected)
             compose.onNodeWithTag("search").assertIsFocused().assertTextContains("Scroll fixture")
         } finally {
             device.executeShellCommand(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard"
                 else "settings put secure show_ime_with_hard_keyboard $previous")
+        }
+    }
+    @Test fun openingTheKeyboardKeepsThePlaceSomeoneScrolledTo() {
+        val previous=device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
+        fun keepsPlace(list: String, first: String, last: Int) {
+            hideKeyboard(); compose.onNodeWithTag(first).assertIsDisplayed()
+            compose.onNodeWithTag(list).performScrollToIndex(last); compose.waitForIdle()
+            compose.onNodeWithTag(first).assertDoesNotExist()
+            compose.activityRule.scenario.onActivity {
+                androidx.core.view.WindowCompat.getInsetsController(it.window,it.window.decorView).show(androidx.core.view.WindowInsetsCompat.Type.ime())
+            }
+            compose.waitUntil(10000) { imeVisible() }; Thread.sleep(500); compose.waitForIdle()
+            compose.onNodeWithTag(first).assertDoesNotExist()
+        }
+        try {
+            device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")
+            compose.activityRule.scenario.onActivity { activity ->
+                repeat(40) { activity.store.save("notes","Scroll fixture %02d".format(it),"Public scroll fixture") }
+                activity.store.filter("Notes"); activity.store.search("Scroll fixture")
+            }
+            compose.waitForIdle()
+            keepsPlace("results","result-"+compose.activity.store.results()[0].id,39)
+            // Moving the selection brings it back into view.
+            key(KeyEvent.KEYCODE_DPAD_DOWN); compose.waitForIdle()
+            compose.onNodeWithTag("result-"+compose.activity.store.results()[1].id).assertIsDisplayed()
+        } finally {
+            device.executeShellCommand(if(previous=="null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
         }
     }
     @Test fun editorFooterStaysAboveTheRealDockedKeyboard() {
