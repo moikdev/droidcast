@@ -42,8 +42,10 @@ internal object NoteMarkdown {
     // Each link is its own touch target and each table cell its own text, which cost far more than characters.
     private const val ROW_LINKS = 40
     private const val MAX_COLUMNS = 40
-    private val taskMarker = Regex("""^\[([ xX])](?:\s+|$)""")
+    // A reference repeats its address for every image that uses it, so the address stands in for a missing description only up to here.
+    private const val ADDRESS_CHARS = 200
     private val bareUrl = Regex("""https?://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+    private val webAddress = Regex("""^https?://[^\s<>"]""", RegexOption.IGNORE_CASE)
 
     private fun parser(tables: Boolean) = Parser.builder()
         .extensions(listOfNotNull(StrikethroughExtension.create(),
@@ -60,9 +62,13 @@ internal object NoteMarkdown {
 
     /** Null when the text changed since [document] was read and there is no longer a task there. */
     fun toggleTask(text: String, document: NoteDocument, offset: Int): String? {
-        if (text.length != document.source.length || !taskMarker.containsMatchIn(text.substring(offset, minOf(offset + 4, text.length)))) return null
+        if (text.length != document.source.length || !isTask(text, offset)) return null
         return text.replaceRange(offset + 1, offset + 2, if (text[offset + 1] == ' ') "x" else " ")
     }
+
+    /** Only white space may follow the brackets, so the preview draws a box exactly where one can be ticked. */
+    private fun isTask(text: String, offset: Int) = text.getOrNull(offset) == '[' && text.getOrNull(offset + 1).let { it == ' ' || it == 'x' || it == 'X' } &&
+        text.getOrNull(offset + 2) == ']' && text.getOrNull(offset + 3).let { it == null || it in " \t\n\r\u000B\u000C" }
 
     private fun children(node: Node): List<Node> = generateSequence(node.firstChild) { it.next }.toList()
 
@@ -101,10 +107,9 @@ internal object NoteMarkdown {
             marker = bullet
             (item.firstChild as? Paragraph)?.let { paragraph ->
                 val first = paragraph.firstChild as? Text ?: return@let
-                val found = taskMarker.find(first.literal) ?: return@let
                 val offset = paragraph.sourceSpans.first().inputIndex.let { at -> source.indexOfFirstFrom(at) { it != ' ' && it != '\t' } }
-                if (source.getOrNull(offset) != '[' || source.getOrNull(offset + 2) != ']') return@let
-                first.literal = first.literal.substring(found.range.last + 1)
+                if (!isTask(source, offset) || !first.literal.startsWith(source.substring(offset, offset + 3))) return@let
+                first.literal = first.literal.substring(3).trimStart()
                 task = offset
             }
             visit(item, frames)
@@ -150,7 +155,7 @@ internal object NoteMarkdown {
         }
 
         private fun code(text: String, language: String, frames: String) {
-            val lines = text.removeSuffix("\n").lineSequence().flatMap { if (it.length <= ROW_CHARS) listOf(it) else it.chunked(ROW_CHARS) }
+            val lines = text.removeSuffix("\n").lineSequence().flatMap { if (it.length <= ROW_CHARS) listOf(it) else cut(it) }
             var first = true
             var row = ArrayList<String>(); var chars = 0
             fun flush() {
@@ -167,9 +172,10 @@ internal object NoteMarkdown {
         private fun cell(content: List<MarkdownInline>): List<MarkdownInline> {
             val shown = ArrayList<MarkdownInline>(); var chars = 0; var links = 0
             for (part in content.flatMap(::pieces)) {
+                val fits = if (chars + part.value.length <= ROW_CHARS) part else part.copy(value = start(part.value, ROW_CHARS - chars))
+                shown += if (part.link != null && ++links > ROW_LINKS) fits.copy(link = null) else fits
+                if (fits !== part) return shown + plain("…")
                 chars += part.value.length
-                if (chars > ROW_CHARS) return shown + plain("…")
-                shown += if (part.link != null && ++links > ROW_LINKS) part.copy(link = null) else part
             }
             return shown
         }
@@ -198,6 +204,13 @@ internal object NoteMarkdown {
     }
     private fun plain(value: String) = MarkdownInline.Words(value, dev.tinycast.android.extensions.MarkdownMarks(), null)
 
+    /** The first [chars] characters, without half of a character that takes two. */
+    private fun start(text: String, chars: Int) = text.take(if (chars in 1..<text.length && text[chars - 1].isHighSurrogate()) chars - 1 else chars)
+    private fun cut(text: String) = buildList {
+        var rest = text
+        while (rest.isNotEmpty()) { val head = start(rest, ROW_CHARS); add(head); rest = rest.substring(head.length) }
+    }
+
     /** A long run without line breaks still has to fit in bounded rows. */
     private fun pieces(part: MarkdownInline): List<MarkdownInline.Words> {
         part as MarkdownInline.Words
@@ -219,8 +232,8 @@ internal object NoteMarkdown {
     /** Images become a link to their source, and bare web addresses become links. */
     private fun notePart(part: MarkdownInline): List<MarkdownInline.Words> = when (part) {
         is MarkdownInline.Math -> listOf(plain(part.text ?: part.source).copy(link = part.link))
-        is MarkdownInline.Picture -> listOf(plain(tr(R.string.files_image_2, part.alternative.ifBlank { part.source })).copy(
-            link = part.link ?: MarkdownLink(part.source, null).takeIf { bareUrl.matchesAt(part.source, 0) }))
+        is MarkdownInline.Picture -> listOf(plain(tr(R.string.files_image_2, part.alternative.ifBlank { if (part.source.length <= ADDRESS_CHARS) part.source else start(part.source, ADDRESS_CHARS) + "…" })).copy(
+            link = part.link ?: MarkdownLink(part.source, null).takeIf { webAddress.containsMatchIn(part.source) }))
         is MarkdownInline.Words -> if (part.link != null || part.marks.code) listOf(part) else buildList {
             var end = 0
             for (found in bareUrl.findAll(part.value)) {

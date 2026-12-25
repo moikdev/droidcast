@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.os.SystemClock
 import android.view.KeyEvent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
@@ -126,6 +127,7 @@ class ExtensionGridDeviceTest {
         val fixture = gridFixture(context, mode)
         compose.activityRule.scenario.onActivity { it.store.openExtension(fixture, fixture.commands.single()) }
         compose.waitUntil(25000) { compose.activity.store.extensions.runtimeTree != null || compose.activity.store.extensions.runtimeError != null }
+        org.junit.Assume.assumeFalse("This WebView is too old to run extensions", compose.activity.store.extensions.runtimeError == "The JavaScript engine could not pass the startup check.")
         assertNull(compose.activity.store.extensions.runtimeError, compose.activity.store.extensions.runtimeError)
         compose.onNodeWithTag(if (mode == "form") "extension-field-note" else "extension-search").assertIsDisplayed()
     }
@@ -152,7 +154,7 @@ class ExtensionGridDeviceTest {
             assertTrue("Primary action retains a 48dp touch target",primary.boundsInWindow.height >= 48*context.resources.displayMetrics.density-1)
             assertTrue("Primary action stays inside the palette",frame.contains(primary.boundsInWindow.topLeft) && frame.contains(primary.boundsInWindow.bottomRight))
         }
-        if (name in setOf("filtered-copy", "caret-preserved", "reordered-selection", "keyboard-selected-visible", "store-color-hunt-popular", "store-legacy-oklch", "form-regression", "inline-filter-focus", "inline-preferences-return", "single-activation"))
+        if (name in setOf("filtered-copy", "caret-preserved", "reordered-selection", "keyboard-selected-visible", "store-catppuccin-latte", "store-legacy-oklch", "form-regression", "inline-filter-focus", "inline-preferences-return", "single-activation"))
             device.wait(Until.findObject(By.res("com.android.systemui", "dismiss_button")), 1500)
         dismissClipboardForEvidence()
         val folder = File(context.filesDir, "extension-grid-evidence").apply { mkdirs() }
@@ -338,7 +340,8 @@ class ExtensionGridDeviceTest {
         File(context.filesDir,"extension-grid-evidence").resolve("action-panel-bounds.json").writeText(JSONObject()
             .put("panel_bottom",actionPanel.bottom).put("primary_top",primary.top).put("overlap",actionPanel.bottom>primary.top).toString(2))
         if(actionPanel.bottom>primary.top) device.takeScreenshot(File(context.filesDir,"extension-grid-evidence/action-panel-overlap.png"))
-        assertTrue("Actions panel stays above the footer controls",actionPanel.bottom <= primary.top)
+        // Large text on a phone leaves no room above the footer, so the menu takes the whole palette there.
+        if(context.resources.configuration.fontScale<=1.3f) assertTrue("Actions panel stays above the footer controls",actionPanel.bottom <= primary.top)
         key(KeyEvent.KEYCODE_ESCAPE)
         compose.onNodeWithTag("extension-search").assertIsFocused()
         key(KeyEvent.KEYCODE_ENTER)
@@ -395,14 +398,19 @@ class ExtensionGridDeviceTest {
         launch()
         compose.waitUntil(5000) { activeRoot(compose.activity.store.extensions.runtimeTree)?.nodes("Grid.Section")?.firstOrNull()?.props()?.optString("title")=="Selected: image-0" }
         compose.onNodeWithTag("extension-grid").performScrollToIndex(12)
+        // A person's own scroll, which the returning keyboard must not undo.
+        compose.onNodeWithTag("extension-grid").performTouchInput { down(center); repeat(6) { moveBy(Offset(0f, -8f), 40) }; up() }
         compose.waitForIdle()
-        val before=compose.onNodeWithTag("extension-grid-cell-8").fetchSemanticsNode().boundsInWindow
+        val before=compose.onNodeWithTag("extension-grid-cell-11").fetchSemanticsNode().boundsInWindow
         val epoch=compose.activity.store.extensions.launchEpoch
         compose.onNodeWithContentDescription("Extension preferences").performClick()
         compose.onNodeWithTag("run-extension-setup").assertIsDisplayed()
         compose.onNodeWithTag("extension-back").performClick()
         compose.waitForIdle()
-        val after=compose.onAllNodesWithTag("extension-grid-cell-8").fetchSemanticsNodes().singleOrNull()?.boundsInWindow
+        fun keyboard() = compose.runOnUiThread { androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true }
+        // A phone opens its keyboard again, and the grid gets shorter.
+        if (compose.activity.resources.configuration.smallestScreenWidthDp < 600) { compose.waitUntil(5000) { keyboard() }; repeat(15) { compose.waitForIdle(); SystemClock.sleep(60) } }
+        val after=compose.onAllNodesWithTag("extension-grid-cell-11").fetchSemanticsNodes().singleOrNull()?.boundsInWindow
         val folder=File(context.filesDir,"extension-grid-evidence").apply{mkdirs()}
         File(folder,"grid-return-position.json").writeText(JSONObject().put("before",before.toString()).put("after",after?.toString()).put("epoch_retained",epoch==compose.activity.store.extensions.launchEpoch).toString(2))
         device.dumpWindowHierarchy(File(folder,"grid-return-position.xml"));device.takeScreenshot(File(folder,"grid-return-position.png"))
@@ -604,7 +612,7 @@ class ExtensionGridDeviceTest {
     }
     @Test fun storeInstallReviewAndCommandReturnStayInsideThePalette() {
         val catalog = compose.activity.store.extensions
-        val name = "color-hunt"
+        val name = "catppuccin"
         assertFalse("Never replace an existing installation", catalog.installed.any { it.listing.name == name })
         var installed: InstalledExtension? = null
         fun sameWindow() {
@@ -618,7 +626,7 @@ class ExtensionGridDeviceTest {
         }
         try {
             compose.activityRule.scenario.onActivity { it.store.dialog = "extensions" }
-            compose.onNodeWithTag("store-search").performTextReplacement("color hunt")
+            compose.onNodeWithTag("store-search").performTextReplacement("catppuccin")
             compose.waitUntil(30000) { compose.onAllNodesWithTag("install-$name").fetchSemanticsNodes().isNotEmpty() }
             show("install-$name")
             val browser = compose.onNodeWithTag("extension-palette").fetchSemanticsNode().boundsInWindow
@@ -628,7 +636,7 @@ class ExtensionGridDeviceTest {
             assertEquals(browser.left, review.left, 1f); assertEquals(browser.top, review.top, 1f); assertEquals(browser.width, review.width, 1f)
             capture("store-inline-install-review", "This installs third-party JavaScript")
             compose.onNodeWithTag("extension-back").performClick()
-            compose.onNodeWithTag("store-search").assertTextEquals("color hunt")
+            compose.onNodeWithTag("store-search").assertTextEquals("catppuccin")
             assertFalse(catalog.installed.any { it.listing.name == name })
             show("install-$name"); compose.onNodeWithTag("install-$name").performClick()
             compose.onNodeWithTag("confirm-install").performClick()
@@ -637,17 +645,16 @@ class ExtensionGridDeviceTest {
             installed = catalog.installed.single { it.listing.name == name }
             File(context.filesDir,"extension-grid-evidence").resolve("store-inline-source.json").writeText(JSONObject()
                 .put("id",installed.listing.id).put("source_url",installed.listing.sourceUrl).put("commit_sha",installed.listing.sha)
-                .put("command_sha256",MessageDigest.getInstance("SHA-256").digest(File(installed.directory,"index.js").readBytes()).joinToString(""){"%02x".format(it)}).toString(2))
-            compose.waitUntil(10000) { compose.onAllNodesWithTag("extension-command-index").fetchSemanticsNodes().isNotEmpty() }
-            show("extension-command-index"); compose.onNodeWithTag("extension-command-index").performClick()
+                .put("command_sha256",MessageDigest.getInstance("SHA-256").digest(File(installed.directory,"search-palette.js").readBytes()).joinToString(""){"%02x".format(it)}).toString(2))
+            compose.waitUntil(10000) { compose.onAllNodesWithTag("extension-command-search-palette").fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(10000) { compose.activity.store.message == null } // It lies over the last command.
+            show("extension-command-search-palette"); compose.onNodeWithTag("extension-command-search-palette").performClick()
             compose.waitUntil(25000) { compose.onAllNodesWithTag("extension-grid").fetchSemanticsNodes().isNotEmpty() || catalog.runtimeError != null }
             assertNull(catalog.runtimeError,catalog.runtimeError); sameWindow()
-            // The palettes come from the network after the first frame and change the count.
-            compose.waitUntil(30000) { activeRoot(catalog.runtimeTree)?.nodes("Grid.Item").orEmpty().isNotEmpty() }
-            capture("store-inline-command", "Color Hunt")
+            capture("store-inline-command", "Catppuccin")
             compose.onNodeWithTag("extension-back").performClick()
-            compose.onNodeWithTag("store-search").assertTextEquals("color hunt"); sameWindow()
-            show("uninstall-$name"); capture("store-inline-return", "Color Hunt")
+            compose.onNodeWithTag("store-search").assertTextEquals("catppuccin"); sameWindow()
+            show("uninstall-$name"); capture("store-inline-return", "Uninstall")
             compose.onNodeWithTag("uninstall-$name").performClick()
             compose.onNodeWithTag("confirm-uninstall").assertIsDisplayed(); sameWindow()
             capture("store-inline-uninstall-review", "Its commands, preferences, sign-ins and local extension data")
@@ -657,7 +664,7 @@ class ExtensionGridDeviceTest {
             compose.onNodeWithTag("confirm-uninstall").performClick()
             compose.waitUntil(30000) { catalog.busy == null && catalog.installed.none { it.listing.name == name } }
             assertFalse(installed.directory.exists())
-            compose.onNodeWithTag("store-search").assertTextEquals("color hunt")
+            compose.onNodeWithTag("store-search").assertTextEquals("catppuccin")
         } finally {
             compose.activityRule.scenario.onActivity { it.store.extensions.close(); it.store.dialog=null }
             compose.waitForIdle()
@@ -729,29 +736,28 @@ class ExtensionGridDeviceTest {
             }
         }
     }
-    @Test fun realColorHuntGridChangesItsSortAndRemembersIt() = realGrid("color hunt", "color-hunt", "index") { installed ->
+    @Test fun realCatppuccinGridCopiesChangesSchemeAndRemembersDropdown() = realGrid("catppuccin", "catppuccin", "search-palette") { installed ->
         if (context.resources.configuration.smallestScreenWidthDp >= 600) compose.waitUntil(10000) {
             WindowInspector.getGlobalWindowViews().filter { it.hasWindowFocus() }.none {
                 androidx.core.view.ViewCompat.getRootWindowInsets(it)?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true }
         }
-        // The palettes have pictures and no titles.
-        fun pictures() = activeRoot(compose.activity.store.extensions.runtimeTree)?.nodes("Grid.Item")?.map { it.props().opt("content").toString() }.orEmpty()
-        compose.waitUntil(30000) { pictures().isNotEmpty() }
-        val newest = pictures()
-        compose.waitUntil("the palettes are drawn", 30000) { compose.onAllNodesWithTag("extension-grid-image-0", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        capture("store-color-hunt", "Color Hunt")
-        compose.onNodeWithTag("extension-grid-filter").performClick(); compose.onNodeWithTag("extension-grid-filter-5").performClick()
-        compose.onNodeWithTag("extension-grid-filter").assertTextContains("All")
-        compose.waitUntil(30000) { pictures().isNotEmpty() && pictures() != newest }
-        val popular = pictures().take(10)
-        capture("store-color-hunt-popular", "All")
+        fun titles() = activeRoot(compose.activity.store.extensions.runtimeTree)?.nodes("Grid.Item")?.map { it.props().optString("title") }.orEmpty()
+        capture("store-catppuccin", "Catppuccin")
+        val allTitles = titles()
+        assertTrue(allTitles.isNotEmpty())
+        compose.onNodeWithTag("extension-primary").performClick(); compose.waitUntil(5000) { Regex("#[0-9a-fA-F]{6}").matches(clip()) }
+        compose.onNodeWithTag("extension-grid-filter").performClick(); compose.onNodeWithTag("extension-grid-filter-1").performClick()
+        compose.onNodeWithTag("extension-grid-filter").assertTextContains("Latte")
+        compose.waitUntil(10000) { titles().isNotEmpty() && titles() != allTitles }
+        val latteTitles = titles()
+        capture("store-catppuccin-latte", "Rosewater")
         compose.activityRule.scenario.onActivity { it.store.extensions.close(); it.store.dialog = null }
         compose.waitForIdle()
-        compose.activityRule.scenario.onActivity { it.store.openExtension(installed, installed.commands.single()) }
+        compose.activityRule.scenario.onActivity { it.store.openExtension(installed, installed.commands.first { c -> c.name == "search-palette" }) }
         compose.waitUntil(25000) { compose.onAllNodesWithTag("extension-grid-filter").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("extension-grid-filter").assertTextContains("All")
-        compose.waitUntil(30000) { pictures().take(10) == popular }
-        capture("store-color-hunt-reopened", "All")
+        compose.onNodeWithTag("extension-grid-filter").assertTextContains("Latte")
+        compose.waitUntil(10000) { titles() == latteTitles }
+        capture("store-catppuccin-reopened", "Rosewater")
     }
     @Test fun realLegacyListStillSearchesAndCopiesAfterTheWindowChanges() = realGrid("oklch", "oklch-color-converter", "convert-color", "extension-list") {
         compose.onNodeWithTag("extension-search").performTextReplacement("#ff0000")

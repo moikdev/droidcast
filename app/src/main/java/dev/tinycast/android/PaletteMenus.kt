@@ -9,6 +9,7 @@ import android.view.ViewTreeObserver
 import android.view.KeyEvent
 import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.compose.foundation.*
@@ -33,6 +34,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.layout.Layout
@@ -268,7 +270,7 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
         }
     }
     CompositionLocalProvider(LocalPaletteMenus provides menus) {
-        Box(modifier.fillMaxSize().onPreInterceptKeyBeforeSoftKeyboard { menus.key(it.nativeKeyEvent, "pre-ime") }
+        Box(Modifier.backKeyGoesBack().then(modifier).fillMaxSize().onPreInterceptKeyBeforeSoftKeyboard { menus.key(it.nativeKeyEvent, "pre-ime") }
             .onPreviewKeyEvent { menus.key(it.nativeKeyEvent, "preview") }) {
             content()
             // Routes can register callbacks after this host first composes.
@@ -295,12 +297,34 @@ internal fun PaletteMenuHost(store: PaletteStore, modifier: Modifier = Modifier,
     }
 }
 
+/**
+ * Compose uses a Back key that nothing handled to move the focus one container out, and Android then never sees it.
+ * With the focus inside a form the first Back did nothing. Android 15 and older send Back as a key.
+ */
+@Composable
+private fun Modifier.backKeyGoesBack(): Modifier {
+    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher ?: return this
+    val pressed = remember { longArrayOf(-1) }
+    return onKeyEvent {
+        val event = it.nativeKeyEvent
+        if (event.keyCode != KeyEvent.KEYCODE_BACK) return@onKeyEvent false
+        if (event.action == KeyEvent.ACTION_DOWN) { if (event.repeatCount == 0) pressed[0] = event.downTime }
+        else if (event.action == KeyEvent.ACTION_UP) {
+            val mine = pressed[0] == event.downTime
+            pressed[0] = -1
+            if (!mine) return@onKeyEvent false
+            if (!event.isCanceled) dispatcher.onBackPressed()
+        }
+        true
+    }
+}
+
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-internal fun Modifier.paletteMenuSurface(): Modifier {
+internal fun Modifier.paletteMenuSurface(focus: Boolean = true): Modifier {
     val menus = LocalPaletteMenus.current
-    return onGloballyPositioned { menus.surface = it.boundsInRoot() }
-        .focusRequester(menus.surfaceFocus).focusGroup()
+    val placed = onGloballyPositioned { menus.surface = it.boundsInRoot() }
+    return if (focus) placed.focusRequester(menus.surfaceFocus).focusGroup() else placed
 }
 
 @Composable
@@ -601,6 +625,11 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
     }
 }
 
+/** A message covers a row or a button for a few seconds, so a tap puts it away. Screen readers get "Dismiss" from its host. */
+@Composable
+internal fun TapToCloseMessage(message: SnackbarData) =
+    Snackbar(message, Modifier.pointerInput(message) { detectTapGestures { message.dismiss() } }.testTag("message"))
+
 @Composable
 private fun FeedbackViewport(state: SnackbarHostState, scroll: ScrollState) {
     var overflow by remember(state.currentSnackbarData) { mutableStateOf(false) }
@@ -611,7 +640,7 @@ private fun FeedbackViewport(state: SnackbarHostState, scroll: ScrollState) {
         // natural message height requires scrolling; keep one SnackbarHost so
         // measuring/reflow never restarts its display lifetime.
         Layout(modifier=Modifier.testTag("palette-feedback-scroll").clipToBounds(),content={
-            SnackbarHost(state,modifier=if(usingScroll)Modifier.verticalScroll(scroll) else Modifier)
+            SnackbarHost(state,modifier=if(usingScroll)Modifier.verticalScroll(scroll) else Modifier) { TapToCloseMessage(it) }
         }) { children, constraints ->
             val child=children.single().measure(if(usingScroll)constraints else constraints.copy(maxHeight=Constraints.Infinity))
             val height=child.height.coerceIn(constraints.minHeight,constraints.maxHeight)

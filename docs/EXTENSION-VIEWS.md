@@ -21,7 +21,8 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 - Raycast's Command becomes Ctrl and Option becomes Alt. A shortcut is not shown, and does nothing, when it would take a key from typing or from Ctrl+A, C, V, X, Z, K, L or P, or when it needs both Command and Control. If two actions ask for the same keys, the first one gets them.
 - Ctrl+Enter submits a form once and leaves it open unless the extension closes it.
 - Every action and submenu is also in the **Actions** menu. Back or Escape leaves a submenu first, then the menu. The menu stays with the item it was opened on when results move, and closes if that item goes away.
-- Ctrl+P opens the search-bar dropdown. On a phone, or with large text, the dropdown sits under the search field.
+- Ctrl+P opens the search-bar dropdown. On a phone, or with large text, the dropdown sits under the search field. A grid's result count, **Load more** and dropdown use a second line when they do not fit on one.
+- A grid stays where you scrolled it when the keyboard opens, also after you return from its preferences. Until you scroll, it keeps the selected cell in view.
 - The next page loads when the end of the results is close. **Load more** stays for a page that did not arrive. While you filter results on the device, pages load only when you ask.
 - A list of thousands of items with many actions each can be tens of megabytes on Android. Droidcast draws only the newest state of a view, and reads the actions of an item in a large view when you select it.
 - Turning the device, resizing the window or changing dark mode keeps the open command and what you typed. See [what stays](EXTENSION-ROTATION.md).
