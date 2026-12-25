@@ -14,7 +14,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -208,9 +208,10 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                 val index = store.selected.coerceIn(0, (layout.totalItemsCount - 1).coerceAtLeast(0))
                 val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
                 val visible = item != null && item.offset.y >= layout.viewportStartOffset && item.offset.y + item.size.height <= layout.viewportEndOffset
-                Triple(layout.viewportEndOffset - layout.viewportStartOffset, index, visible)
-            }.collect { (height, index, visible) ->
-                if (scrollHistory.viewportMeasured(height, visible)) grid.requestScrollToItem(index)
+                Triple(layout.viewportEndOffset - layout.viewportStartOffset, index, visible) to grid.isScrollInProgress
+            }.collectLatest { (measured, scrolling) ->
+                val (height, index, visible) = measured
+                if (scrollHistory.viewportMeasured(height, visible, scrolling)) { awaitSettledViewport(); grid.requestScrollToItem(index) }
             }
         }
         fun navigate(event: KeyEvent): Boolean {
