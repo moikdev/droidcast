@@ -57,6 +57,7 @@ class PaletteRotationDeviceTest {
     }
 
     @Test fun aQuicklinksFieldKeepsItsTextAndTheTypingWhenItMoves() {
+        org.junit.Assume.assumeTrue("With large text a turned phone has no room for the field, and Enter opens the full page", compose.activity.resources.configuration.fontScale <= 1.3f)
         val id = compose.runOnUiThread { store.save("links", "Rotation link", "https://example.invalid/?q={argument name=\"Words\"}") }
         compose.onNodeWithTag("search").performTextReplacement("Rotation link"); compose.waitForIdle()
         compose.onNodeWithTag("result-$id").performClick(); compose.waitForIdle()
