@@ -63,7 +63,7 @@ A Raycast export is encrypted and authenticated, so a changed file is refused. A
 
 Captures come from the real app on `Tinycast_Tablet_API_36` emulators (API 36), debug build of `0825036`, driven through Android's own file picker. Phone captures use the same emulators at 1080×2340 and 420 dpi. The fixture files were copied to Downloads first. The device tests also pass on Android 8 (`Tinycast_Phone_API_26`), which covers reading both formats and Raycast's encryption there. Versions in between were not tried.
 
-The captures predate app links and more placeholders in quicklinks. “Mail support” and “Look up clipboard”, listed there as left out, are imported now.
+The two previews and the three lists of what is left out are from a later build, on 25 December 2026, with app links and more placeholders in quicklinks. The other captures are older and may show smaller counts.
 
 | Raycast password | Raycast preview | Tinycast preview |
 | --- | --- | --- |
