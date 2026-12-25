@@ -3,7 +3,7 @@
 Plain Markdown text with a native preview, file import and export, and a window of its own. Tracked in [#10](https://github.com/moikdev/droidcast/issues/10).
 
 - **Create a note**, or choose a note, to write. **Preview** (Ctrl+E) switches between the source and the rendered note. **Save note** is Ctrl+S or Ctrl+Enter.
-- Back and Escape leave without saving and keep the draft. **Discard** drops it. A draft also survives rotation, leaving the app and Android stopping it, and it belongs to one note only. All new notes share one unsaved draft.
+- Back and Escape leave without saving and keep the draft. With the keyboard open, the first Back only hides the keyboard. **Discard** drops it. A draft also survives rotation, leaving the app and Android stopping it, and it belongs to one note only. All new notes share one unsaved draft.
 - **Open the note window**, also in a note's Actions, starts a separate resizable task. Keep it in Recents, put it in split screen, or float it where the device offers freeform windows. It switches between notes and shares drafts with the palette. It needs no overlay permission, so it does not stay above other apps on a device without freeform windows.
 - **Import notes** reads one or more files from Android's file picker. **Export note** writes one `.md` file, and **Export all notes** writes a ZIP with one `.md` file per note. Exports use the text as last typed, including unsaved changes.
 
@@ -46,7 +46,7 @@ Compared with Tinycast's notes on macOS:
 
 ## Verified on Android
 
-Real captures from an API 36 tablet emulator, taken with the debug build just before `708c3b9`. The only app change after them closes the keyboard when a long note switches to its preview. Phone captures use the same emulator at 1080×2340 and 420 dpi. The note was imported through the system file picker, not seeded.
+Real captures from an API 36 tablet emulator, taken with the debug build just before `708c3b9`. Later changes close the keyboard when a long note switches to its preview, and limit very long lines, tables and lists of links. These are not in the captures. Phone captures use the same emulator at 1080×2340 and 420 dpi. The note was imported through the system file picker, not seeded.
 
 | Write | Preview, with Tent just ticked | Imported, one file refused |
 | --- | --- | --- |
@@ -61,5 +61,3 @@ Real captures from an API 36 tablet emulator, taken with the debug build just be
 | ![Phone preview](screenshots/notes/phone-preview.png) | ![Other blocks](screenshots/notes/phone-preview-blocks.png) | ![Phone window](screenshots/notes/phone-window.png) | ![Preview at 200%](screenshots/notes/phone-200-preview.png) |
 
 Freeform windows were not checked, because the emulator did not offer them.
-
-With the keyboard open, Back leaves the editor instead of only hiding the keyboard ([#165](https://github.com/moikdev/droidcast/issues/165)). The text is kept as a draft.
