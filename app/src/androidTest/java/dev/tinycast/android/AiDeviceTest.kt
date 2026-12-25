@@ -150,6 +150,47 @@ class AiDeviceTest {
         compose.runOnUiThread { assertTrue(ai.chat.messages.isEmpty()) }
     }
 
+    @Test fun theChatCardOffersSetupThenOpensASavedChatAndHidesTitles() {
+        val layout = store.widgets.layout
+        fun show() { compose.runOnUiThread { store.reset(); store.widgets.edit { WidgetLayout().add("aiChats") } }; compose.waitForIdle() }
+        fun spoken(text: String) = compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("widget-aiChats") and hasContentDescription(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        val card = compose.onNodeWithTag("widget-aiChats")
+        try {
+            show(); spoken("Set up AI to start a chat")
+            card.performClick(); compose.waitForIdle()
+            assertEquals("ai-setup", store.dialog)
+            setUp(); show(); spoken("No saved chats")
+            run("ai-chat"); answer("Paris."); send("Capital of France?"); shows("ai-answer", "Paris.")
+            val id = ai.chat.id
+            compose.runOnUiThread { ai.newChat() }; show(); spoken("Capital of France?")
+            card.performClick()
+            compose.waitUntil(10_000) { ai.chat.id == id }
+            assertEquals("ai-chat", store.dialog); shows("ai-answer", "Paris.")
+            compose.runOnUiThread { store.widgets.hideTitles(true) }; show(); spoken("1 chat, titles hidden")
+            card.assert(hasContentDescription("Capital", substring = true).not())
+            card.performClick(); compose.waitForIdle()
+            assertEquals("ai-chats", store.dialog)
+        } finally { compose.runOnUiThread { store.widgets.hideTitles(false); store.reset(); store.widgets.edit { layout } } }
+    }
+
+    @Test fun theChatCardSaysWhenSavedChatsCannotBeRead() {
+        val layout = store.widgets.layout
+        val database = (Ai::class.java.getDeclaredField("saved").apply { isAccessible = true }.get(ai) as AiChatStore).writableDatabase
+        setUp()
+        compose.waitUntil(10_000) { compose.runOnUiThread<Boolean> { ai.chats != null } }
+        database.execSQL("ALTER TABLE chat RENAME TO chat_away")
+        try {
+            compose.runOnUiThread {
+                Ai::class.java.getDeclaredMethod("setChats", List::class.java).apply { isAccessible = true }.invoke(ai, null)
+                store.reset(); store.widgets.edit { WidgetLayout().add("aiChats") }
+            }
+            compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("widget-aiChats") and hasContentDescription("Your saved chats couldn’t be read.", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            database.execSQL("ALTER TABLE chat_away RENAME TO chat")
+            compose.runOnUiThread { store.reset(); store.widgets.edit { layout } }
+        }
+    }
+
     @Test fun aReplySurvivesRotationAndCanBeStoppedRetriedOrExplained() {
         setUp(); run("ai-chat")
         val closed = CountDownLatch(1)

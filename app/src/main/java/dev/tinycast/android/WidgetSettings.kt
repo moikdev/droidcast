@@ -72,6 +72,7 @@ internal fun WidgetSettings(store: PaletteStore) {
         }
     }
     layout.slots.forEach { slot -> widgetKinds.first { it.id == slot.id }.let { kind -> kind.settings?.let { SettingsSectionLabel(kind.title); SettingsCard { it(store) } } } }
+    if (layout.has("notes") || layout.has("aiChats")) { SettingsSectionLabel("Notes and AI Chat"); SettingsCard { TitlePrivacySettings(store) } }
     val more = widgetKinds.filter { !layout.has(it.id) }
     if (more.isNotEmpty()) {
         SettingsSectionLabel("Add widgets")
@@ -91,7 +92,7 @@ internal fun WidgetSettings(store: PaletteStore) {
         }
     }
     Note("With a keyboard and an empty search, press ↑ on the first result to reach the widgets, ← and → to move, Enter to run one and Ctrl+K for its actions. By touch, tap to run and hold for actions.\n\n" +
-        "Backups keep the layout and clock cities with “Pins and aliases”. The weather city stays on this device.")
+        "Backups keep the layout and clock cities with “Pins and aliases”. The weather city and “Hide titles” stay on this device.")
 }
 
 @Composable

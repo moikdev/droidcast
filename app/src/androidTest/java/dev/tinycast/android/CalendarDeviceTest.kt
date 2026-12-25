@@ -14,6 +14,9 @@ import android.provider.CalendarContract.Attendees
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
 import android.view.KeyEvent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.ViewCompat
@@ -337,6 +340,67 @@ class CalendarDeviceTest {
         assertTrue(store.calendar.events.isEmpty()); assertNull(store.calendar.card)
         openSchedule()
         compose.onNodeWithText("Turn on calendar").assertIsDisplayed()
+    }
+
+    @Test fun b7_theAgendaCardSkipsTheMeetingRowAndOpensAnEvent() {
+        val work = calendar("Work"); val now = System.currentTimeMillis()
+        event(work, "On the meeting row", now + 10 * minute)
+        for (hour in 3L..6L) event(work, "Agenda $hour", now + hour * 60 * minute)
+        event(work, "Next month", now + 30 * 24 * 60 * minute)
+        turnOn(); reload()
+        val layout = store.widgets.layout
+        try {
+            compose.runOnUiThread { store.reset(); store.widgets.edit { WidgetLayout().add("agenda") } }; compose.waitForIdle()
+            assertEquals("On the meeting row", store.calendar.card?.title)
+            val card = compose.onNodeWithTag("widget-agenda")
+            fun spoken() = card.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
+            for (hour in 3..5) assertTrue(spoken(), spoken().contains("Agenda $hour, "))
+            assertTrue(spoken(), spoken().contains("Page 1 of 2"))
+            assertFalse(spoken(), spoken().contains("On the meeting row") || spoken().contains("Next month"))
+            // Actions reach an event on the other page too.
+            card.performTouchInput { longClick() }; compose.waitForIdle()
+            compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("widget-action-Open Agenda 6"))
+            compose.onNodeWithTag("widget-action-Open Agenda 6").performClick(); compose.waitForIdle()
+            assertEquals("calendar-event", store.dialog); assertEquals(find("Agenda 6").id, store.calendar.shown)
+            compose.runOnUiThread { store.reset() }; compose.waitForIdle()
+            // A tap opens the row under the finger, and TalkBack's double tap the first one.
+            for ((row, title) in listOf("Agenda 3", "Agenda 4", "Agenda 5").withIndex()) {
+                card.performTouchInput { click(Offset(centerX, height * (2 * row + 1) / 6f)) }; compose.waitForIdle()
+                assertEquals("calendar-event", store.dialog); assertEquals(find(title).id, store.calendar.shown)
+                compose.runOnUiThread { store.reset() }; compose.waitForIdle()
+            }
+            card.performSemanticsAction(SemanticsActions.OnClick); compose.waitForIdle()
+            assertEquals("calendar-event", store.dialog); assertEquals(find("Agenda 3").id, store.calendar.shown)
+        } finally { compose.runOnUiThread { store.reset(); store.widgets.edit { layout } } }
+    }
+
+    @Test fun b8_aNarrowAgendaCardShowsTimesAndTellsRepeatsApart() {
+        val work = calendar("Work"); val now = System.currentTimeMillis()
+        event(work, "On the meeting row", now + 10 * minute)
+        event(work, "Standup", now + 60 * minute) { remove(Events.DTEND); put(Events.DURATION, "PT15M"); put(Events.RRULE, "FREQ=DAILY;COUNT=5") }
+        turnOn(); reload()
+        val layout = store.widgets.layout; val card = compose.onNodeWithTag("widget-agenda")
+        fun spoken() = card.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()
+        fun actions() = store.widgets.faces.getValue("agenda").actions.map { it.label }.filter { it.startsWith("Open Standup") }
+        try {
+            compose.runOnUiThread { store.reset(); store.widgets.edit { listOf("agenda", "notes", "memory", "network").fold(WidgetLayout(), WidgetLayout::add) } }; compose.waitForIdle()
+            assertTrue("The card is narrow", card.fetchSemanticsNode().size.width / compose.density.density < 200)
+            assertTrue(spoken(), spoken().contains("Page 1 of 3"))
+            assertEquals(actions().toString(), 5, actions().distinct().size)
+            card.performTouchInput { click(Offset(centerX, height * .7f)) }; compose.waitForIdle()
+            assertEquals("calendar-event", store.dialog)
+            assertEquals(store.calendar.events.filter { it.title == "Standup" }[1].id, store.calendar.shown)
+        } finally { compose.runOnUiThread { store.reset(); store.widgets.edit { layout } } }
+    }
+
+    @Test fun b9_theAgendaCardSaysWhenEveryCalendarIsOff() {
+        event(calendar("Work"), "Hidden", System.currentTimeMillis() + 60 * minute)
+        turnOn(); reload()
+        val layout = store.widgets.layout; val before = store.calendar.calendars.associateWith(store.calendar::isOn)
+        try {
+            compose.runOnUiThread { before.keys.forEach { store.calendar.setOn(it, false) }; store.reset(); store.widgets.edit { WidgetLayout().add("agenda") } }; compose.waitForIdle()
+            compose.onNodeWithTag("widget-agenda").assert(hasContentDescription("All calendars are turned off.", substring = true))
+        } finally { compose.runOnUiThread { before.forEach { (calendar, on) -> store.calendar.setOn(calendar, on) }; store.reset(); store.widgets.edit { layout } } }
     }
 
     @Test fun b6_theScheduleClosesTheKeyboardUntilItsFieldIsTapped() {

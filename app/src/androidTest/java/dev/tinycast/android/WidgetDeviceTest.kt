@@ -166,6 +166,28 @@ class WidgetDeviceTest {
         for (city in listOf("London", "Jakarta", "Cairo", "Auckland")) assertTrue(city, pages.any { it.contains(city) })
     }
 
+    @Test fun theNotesCardOpensANoteAndHidesTitles() {
+        val kept = store.notes
+        try {
+            compose.runOnUiThread { kept.forEach { store.delete(it.id) } }
+            show("notes")
+            assertTrue(spoken("notes"), spoken("notes").contains("No notes yet"))
+            val ids = (1..4).map { number -> var id = ""; compose.runOnUiThread { id = store.save("notes", "Plan $number", "Body") }; id }
+            compose.waitForIdle()
+            assertTrue(spoken("notes"), spoken("notes").contains("Plan 4") && spoken("notes").contains("Page 1 of 2") && !spoken("notes").contains("Plan 1"))
+            press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
+            assertTrue(spoken("notes"), spoken("notes").contains("Plan 1"))
+            press(KeyEvent.KEYCODE_ENTER)
+            assertEquals("note", store.dialog); assertEquals(ids[0], store.editing?.id)
+            compose.runOnUiThread { store.reset(); widgets.hideTitles(true) }; compose.waitForIdle()
+            assertTrue(spoken("notes"), spoken("notes").contains("4 notes, titles hidden") && !spoken("notes").contains("Plan"))
+            card("notes").performClick(); compose.waitForIdle()
+            assertEquals("Notes", store.category)
+        } finally {
+            compose.runOnUiThread { widgets.hideTitles(false); store.notes.forEach { store.delete(it.id) }; store.addNotes(kept) }
+        }
+    }
+
     @Test fun samplingStopsWhenTypingOrHidden() {
         show("memory", "network")
         fun latest() = widgets.memory.samples.lastOrNull()?.time ?: 0
