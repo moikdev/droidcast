@@ -83,8 +83,8 @@ turning history off releases the extra result.
 
 The picker offers 332 families covering 2,040 modified sequences from Unicode
 18.0. It looks up complete entries, including joined hands and couples; it
-offers a tone action only when the data contains variants. Explicit insertion into a destination app remains tracked in
-[#44](https://github.com/moikdev/droidcast/issues/44).
+offers a tone action only when the data contains variants. To insert a symbol
+straight into another app, turn on [Paste into apps](PASTE-INTO-APP.md).
 
 References: [Tinycast baseline picker](https://github.com/abue-ammar/tinycast/blob/37e6043f3f550febb64bdb3cff3ac29a30caad5a/docs/features/emoji.md)
 and [Raycast Emoji & Symbols](https://manual.raycast.com/emoji-symbols).

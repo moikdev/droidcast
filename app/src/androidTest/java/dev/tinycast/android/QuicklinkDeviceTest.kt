@@ -71,6 +71,7 @@ class QuicklinkDeviceTest {
         compose.onNodeWithTag("editor-body").performTextInputSelection(androidx.compose.ui.text.TextRange("https://example.invalid/?q=".length))
         compose.onNodeWithTag("snippet-insert").performClick()
         compose.onNodeWithTag("placeholder-Cursor position").assertDoesNotExist()
+        compose.onNodeWithTag("placeholder-Another snippet").assertDoesNotExist()
         compose.onNodeWithTag("placeholder-Argument").performClick()
         compose.onNodeWithTag("save-editor").performClick(); compose.waitForIdle()
         val link = store.links.first { it.title == "Quicklink repo search" }
@@ -107,8 +108,25 @@ class QuicklinkDeviceTest {
         add("Quicklink alias", "https://example.invalid/{argument name=\"Kind\" default=\"all\"}?q={argument name=\"Words\" | uppercase}", "qltest")
         search("qltest café & 日本")
         assertEquals("Quicklink alias", store.results().first().title)
+        // This link is no search, so TalkBack must not call it one.
+        assertEquals("café & 日本", store.results().first().subtitle)
         open(store.results().first().id)
         assertEquals("https://example.invalid/all?q=CAF%C3%89%20%26%20%E6%97%A5%E6%9C%AC", awaitOpened().dataString)
+    }
+
+    @Test fun theFillInScreenStartsAtTheFieldThatStillNeedsAValue() {
+        fun starts(link: String, typed: String?, at: String) {
+            val item = SavedItem("links:probe", "Quicklink focus", link)
+            compose.runOnUiThread { store.snippetSession = SnippetSession(item, emptyList(), SnippetSession.capture(compose.activity, emptyList()), link = true, typed = typed); store.dialog = "snippet-fill" }
+            compose.waitUntil(5000) { compose.onAllNodes(hasTestTag("snippet-argument-$at") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+            // Filling it in keeps the focus there.
+            compose.onNodeWithTag("snippet-argument-$at").performTextReplacement("typed"); compose.waitForIdle()
+            compose.onNodeWithTag("snippet-argument-$at").assertIsFocused()
+            compose.runOnUiThread { store.dialog = null; store.snippetSession = null }; compose.waitForIdle()
+        }
+        starts("https://example.invalid/{argument name=\"A\"}/{argument name=\"B\"}", "one", "B")
+        starts("https://example.invalid/{argument name=\"Kind\" default=\"all\"}/{argument name=\"Words\"}", null, "Words")
+        starts("https://example.invalid/{argument name=\"Kind\" default=\"all\"}", null, "Kind")
     }
 
     @Test fun clipboardLinkOpensAtOnceWithoutAskingForAnything() {
@@ -140,6 +158,29 @@ class QuicklinkDeviceTest {
         compose.onNodeWithTag("quicklink-argument-Argument").assertTextContains("keep me")
         assertEquals(0, store.usage[id] ?: 0)
         assertNull(store.dialog); assertNull(store.snippetSession)
+    }
+
+    @Test fun aLatePressOpensNothingOnceAnotherQuicklinkIsOpen() {
+        val first = add("Quicklink first", "https://example.invalid/first/{query}"); val second = add("Quicklink second", "https://example.invalid/second/{query}")
+        search("Quicklink first"); open(first)
+        compose.onNodeWithTag("snippet-argument-Argument").performTextReplacement("words")
+        val press = compose.onNodeWithTag("snippet-copy").assertIsEnabled().fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { compose.activity.execute(store.command(second)!!); press() }
+        compose.waitForIdle()
+        assertTrue(opened.isEmpty()); assertEquals(0, store.usage[first] ?: 0); assertEquals(0, store.usage[second] ?: 0)
+        compose.onNodeWithText("Quicklink second").assertExists()
+        compose.onNodeWithTag("snippet-argument-Argument").performTextReplacement("words")
+        compose.onNodeWithTag("snippet-copy").performClick()
+        assertEquals("https://example.invalid/second/words", awaitOpened().dataString)
+    }
+
+    @Test fun aLinkTooLongToOpenIsNotSaved() {
+        search("Create a quicklink"); open("new-link")
+        compose.onNodeWithTag("editor-title").performTextReplacement("Quicklink long")
+        compose.onNodeWithTag("editor-body").performTextReplacement("https://example.invalid/" + "a".repeat(LinkTarget.MAX_LENGTH))
+        compose.onNodeWithTag("save-editor").performClick()
+        compose.onNodeWithText(LinkTarget.TOO_LONG).assertIsDisplayed()
+        assertTrue(store.links.none { it.title == "Quicklink long" })
     }
 
     @Test fun storedUnsafeLinkIsStillRefusedWhenOpened() {
