@@ -109,7 +109,7 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
     // "AI is on" would cover Copy under the first reply on a small phone.
     LaunchedEffect(ai.draft) { if (store.dialog == "ai-chat" && ai.draft.isNotEmpty()) store.message = null }
     when (store.dialog) {
-        "ai-chat" -> AiChatScreen(ai, copy, {
+        "ai-chat" -> AiChatScreen(ai, copy, { store.message = null; ai.send() }, {
             fromChat = true
             store.message = null // "Copied" would cover the next screen's first rows.
             store.dialog = it
@@ -161,7 +161,7 @@ private fun AiFrame(title: String, backLabel: String, back: () -> Unit, actions:
 // Chat
 
 @Composable
-private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, close: () -> Unit) {
+private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, sendDraft: () -> Unit, go: (String) -> Unit, close: () -> Unit) {
     val chat = ai.chat
     val list = rememberLazyListState()
     val focus = remember { FocusRequester() }
@@ -227,7 +227,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
             val stacked = LocalDensity.current.fontScale > 1.3f
             val action = @Composable { modifier: Modifier ->
                 if (chat.replying) Button(onClick = ai::stop, modifier = modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text(tr(R.string.stop)) }
-                else Button(onClick = ai::send, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text(tr(R.string.ai_send)) }
+                else Button(onClick = sendDraft, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text(tr(R.string.ai_send)) }
             }
             if (config != null) Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AiAttachButton(ai)
@@ -242,7 +242,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                 // Enter sends and Shift+Enter adds a line. A touch keyboard inserts text instead of sending this key.
                 fun send(it: KeyEvent): Boolean {
                     if ((it.key != Key.Enter && it.key != Key.NumPadEnter) || it.isShiftPressed || it.isAltPressed) return false
-                    if (it.type == KeyEventType.KeyDown) ai.send()
+                    if (it.type == KeyEventType.KeyDown) sendDraft()
                     return true
                 }
                 // Most keyboards have added the line by now. Older ones pass the key on, and a text field ignores Shift+Enter.
