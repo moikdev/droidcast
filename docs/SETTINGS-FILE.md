@@ -4,7 +4,7 @@ Keep Droidcast's settings in one JSON file you can read, edit and carry between 
 
 Open **Settings → Settings file**, then **Create a file…** or **Use an existing file…**. Android's file chooser decides where it lives. Droidcast keeps read and write access to that one file only.
 
-- **First use.** If the file already has content, Droidcast lists what would change and asks: use the file's settings, or replace the file. Cancel changes nothing. If replacing fails, Droidcast's settings still win at the next check.
+- **First use.** If the file already has content, Droidcast lists what would change and asks: use the file's settings, or replace the file. Cancel or Back changes nothing and gives up access to that file. If replacing fails, Droidcast's settings still win at the next check.
 - **Droidcast → file.** A change in Droidcast is written about a third of a second later.
 - **File → Droidcast.** The file is read each time you open or return to Droidcast. It is also read when the app that stores it reports a change. Many do not, including Android's own device storage, so this is not live watching.
 - **Turn off** stops both directions and gives up access to the file. The file and your settings both stay.
@@ -40,14 +40,14 @@ Open **Settings → Settings file**, then **Create a file…** or **Use an exist
 - **A file that is not valid JSON** changes nothing. The page names the line. Droidcast does not write to the file until you fix it or choose **Replace the file…**.
 - **Unknown keys**, such as Tinycast's Mac settings, are listed and kept.
 - **An alias or shortcut that is already taken** is refused, with the name of what holds it.
-- **The same setting changed in both places** stops the sync. Both values are shown, and you choose. If either value moves on before you answer, you are asked again.
+- **The same setting changed in both places** stops the sync. Both values are shown, and you choose. If either value moves on before you answer, you are asked again. The first question works the same way.
 - **A renamed, moved or deleted file, or removed access,** is explained, with buttons to choose the file again or create a new one. Droidcast never creates it again by itself.
 
 Reading keeps your layout exactly. When Droidcast writes, it changes only the settings that moved, but prints the whole file again with two-space indents.
 
 ## Earlier settings
 
-While the file is on, Droidcast keeps up to 20 earlier versions on the device: before each change from the file, before each restore, and before changes made in Droidcast (changes within ten minutes count as one). **Restore…** shows what would change first. The list stays after you turn the file off, and is not recorded while it is off.
+While the file is on, Droidcast keeps up to 20 earlier versions on the device: before each change from the file, before each restore, and before changes made in Droidcast (changes within ten minutes count as one). **Restore…** shows what would change first. The list stays after you turn the file off, and is not recorded while it is off. Only restoring from it then still keeps the settings it replaces.
 
 ## What never goes in the file
 
@@ -57,8 +57,8 @@ Anyone who can edit the file can change these settings, including which shortcut
 
 ## Limits
 
-- 1 MB, 5,000 entries for each list or map, 32 levels of nesting, and 10 seconds for each request to the app that stores the file.
-- Android documents cannot be swapped atomically. Droidcast checks the file just before it writes and reads it back afterwards. A write that stopped partway is finished at the next check. If the app that stores the file opens it for writing only after the 10 seconds are over, Droidcast no longer writes that older text. The file can then be left empty; Droidcast keeps its settings and offers **Replace the file…**. An edit saved by another app in the instant between the check and the write can still be lost.
+- 1 MB, 5,000 entries for each list or map, 100,000 values in all, 32 levels of nesting, and 10 seconds for each request to the app that stores the file.
+- Android documents cannot be swapped atomically. Droidcast checks the file just before it writes and reads it back afterwards. A write that stopped partway is finished at the next check. Until a write is confirmed, Droidcast remembers what it was sending, so its own values are never taken for someone else's edit and a newer change in Droidcast wins. If the app that stores the file opens it for writing only after the 10 seconds are over, Droidcast no longer writes that older text. The file can then be left empty; Droidcast keeps its settings and offers **Replace the file…**. An edit saved by another app in the instant between the check and the write can still be lost.
 - Nothing syncs while Droidcast is not running.
 
 ## Not implemented

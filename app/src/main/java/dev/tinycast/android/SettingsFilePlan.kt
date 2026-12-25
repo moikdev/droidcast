@@ -6,19 +6,22 @@ internal data class CommandNames(val titles: Map<String, String> = emptyMap(), v
 /**
  * One reconciliation of the app, the file and the values both last agreed on.
  * [conflicts] lists keys changed on both sides. Until a side is chosen, nothing here may be applied.
+ * [held] is what the file holds before [text] is written, without the values that were refused.
  */
-internal class SettingsFilePlan(val settings: AppSettings, val text: String?, val conflicts: List<SettingChange>, val issues: List<FileIssue>) {
+internal class SettingsFilePlan(val settings: AppSettings, val text: String?, val held: MirroredSettings, val conflicts: List<SettingChange>, val issues: List<FileIssue>) {
     companion object {
+        /** [sent] is what an unconfirmed write was carrying. Those values in the file came from the app, not from someone else. */
         fun make(base: MirroredSettings, app: AppSettings, contents: SettingsFileSchema.Contents, names: CommandNames,
-                 linkAliases: Map<String, String> = emptyMap(), prefer: SettingsSide? = null): SettingsFilePlan {
+                 linkAliases: Map<String, String> = emptyMap(), prefer: SettingsSide? = null, sent: MirroredSettings? = null): SettingsFilePlan {
             val mine = app.mirrored(); val theirs = contents.values
             val conflicts = mutableListOf<SettingChange>()
             val merged = buildMap<SettingsPath, Json> {
                 for (path in base.keys + mine.keys + theirs.keys) {
                     val unusable = path.indices.firstNotNullOfOrNull { contents.unusable[path.take(it + 1)] }
+                    val agreed = if (sent != null && sent[path] == theirs[path]) theirs[path] else base[path]
                     val value = when {
-                        mine[path] == theirs[path] || base[path] == mine[path] -> theirs[path]
-                        base[path] == theirs[path] && unusable == null -> mine[path]
+                        mine[path] == theirs[path] || agreed == mine[path] -> theirs[path]
+                        agreed == theirs[path] && unusable == null -> mine[path]
                         else -> {
                             conflicts += SettingChange(path.joinToString("."), SettingsFileSchema.show(mine[path]),
                                 if (unusable == null) SettingsFileSchema.show(theirs[path]) else SettingsFileSchema.show(unusable) + " (can't be used)")
@@ -31,9 +34,13 @@ internal class SettingsFilePlan(val settings: AppSettings, val text: String?, va
             val (settings, taken) = settle(app, app.with(merged), names, linkAliases)
             // A value that lost to an existing alias or shortcut stays in the file, where its owner can fix it.
             val target = settings.mirrored().toMutableMap()
-            taken.keys.forEach { path -> theirs[path]?.let { target[path] = it } ?: target.remove(path) }
+            val held = theirs.toMutableMap()
+            taken.keys.forEach { path ->
+                target[path]?.let { held[path] = it } ?: held.remove(path)
+                theirs[path]?.let { target[path] = it } ?: target.remove(path)
+            }
             val issues = contents.issues + taken.map { (path, message) -> FileIssue(line(contents.root, path), path.joinToString("."), message) }
-            return SettingsFilePlan(settings, if (target == theirs) null else SettingsFileSchema.write(contents.root, theirs, target), conflicts, issues.sortedBy { it.line })
+            return SettingsFilePlan(settings, if (target == theirs) null else SettingsFileSchema.write(contents.root, theirs, target), held, conflicts, issues.sortedBy { it.line })
         }
 
         private fun line(root: Json.Object, path: SettingsPath): Int =
@@ -43,7 +50,7 @@ internal class SettingsFilePlan(val settings: AppSettings, val text: String?, va
         fun settle(app: AppSettings, wanted: AppSettings, names: CommandNames, linkAliases: Map<String, String>): Pair<AppSettings, Map<SettingsPath, String>> {
             fun owner(id: String) = if (id == ShortcutRules.PALETTE) "the palette" else names.titles[id] ?: when (id.substringBefore(':')) {
                 "links" -> "one of your quicklinks"; "notes" -> "one of your notes"; "snippets" -> "one of your snippets"
-                "clips" -> "one of your clips"; "files" -> "one of your files"; "ext" -> "an extension command"; "app" -> "an app"; else -> id
+                "clips" -> "one of your clips"; "custom" -> "one of your custom commands"; "files" -> "one of your files"; "ext" -> "an extension command"; "app" -> "an app"; else -> id
             }
             val (shortcuts, busyShortcuts) = settle(app.shortcuts, wanted.shortcuts) { chord ->
                 if (chord.trigger == ShortcutTrigger.DOUBLE_TAP && chord.side == ModifierSide.ANY)

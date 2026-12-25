@@ -58,11 +58,11 @@ internal object SettingsFileSchema {
     val GRID = listOf("emoji", "gridColumns")
     val FAVORITES = listOf("emoji", "favorites")
     const val AUTOMATIC = "automatic"
+    private const val SHOWN = 200
     /** Record maps and the command ID prefix each one leaves out. */
     val records = linkedMapOf(listOf("commands", "builtIn") to "", listOf("systemSettings", "panes") to "system:", listOf("applications", "apps") to "app:")
     private val fixed = listOf(LAUNCHER_SHORTCUT, PINS, GRID, FAVORITES)
     private val sections = listOf("general", "launcher", "commands", "systemSettings", "applications", "emoji")
-    private const val MAX_ENTRIES = 5000
     private val builtIn = Regex("[a-z0-9][a-z0-9-]{0,127}")
     private val alias = Regex("[a-z][a-z0-9_-]{0,23}")
     private val emoji = Regex("[a-z0-9][a-z0-9_-]{0,127}")
@@ -84,14 +84,13 @@ internal object SettingsFileSchema {
         val values = base.toMutableMap()
         val unusable = mutableMapOf<SettingsPath, Json>()
         val issues = mutableListOf<FileIssue>()
-        fun note(node: Json, path: SettingsPath, message: String) { issues += FileIssue(node.line, path.joinToString("."), message) }
+        fun note(node: Json, path: SettingsPath, message: String) { if (issues.size < SettingsFileFormat.MAX_ENTRIES) issues += FileIssue(node.line, path.joinToString("."), message) }
         fun reject(node: Json, path: SettingsPath, message: String) { unusable[path] = node; note(node, path, message) }
         fun unknownCommand(node: Json, path: SettingsPath, id: String) {
             if (!id.startsWith("app:") && id !in knownCommands) note(node, path, "Droidcast has no command called “$id”. The entry is kept.")
         }
         fun list(node: Json, path: SettingsPath, check: (String) -> String?): List<String>? {
             val items = (node as? Json.Items)?.values ?: run { reject(node, path, "Use a list, such as [\"calculator\"]."); return null }
-            if (items.size > MAX_ENTRIES) throw SettingsFileError("Line ${node.line}: ${path.joinToString(".")} has more than $MAX_ENTRIES entries.")
             val found = linkedSetOf<String>()
             items.forEach { item ->
                 val text = (item as? Json.Text)?.value
@@ -143,7 +142,6 @@ internal object SettingsFileSchema {
                     ?.let { values[path] = texts(it) }
                 prefix != null -> {
                     val entries = (node as? Json.Object)?.members ?: run { reject(node, path, "Use { } with one entry for each command."); return }
-                    if (entries.size > MAX_ENTRIES) throw SettingsFileError("Line ${node.line}: ${path.joinToString(".")} has more than $MAX_ENTRIES entries.")
                     // A record left out has no shortcut and no alias of its own.
                     values.keys.removeAll { it.size == 4 && it.take(2) == path && it[2] !in entries }
                     entries.forEach { (name, value) ->
@@ -196,9 +194,10 @@ internal object SettingsFileSchema {
         null -> "Not set"
         Json.NULL -> "None"
         is Json.Text -> value.value
-        is Json.Items -> value.values.joinToString(", ") { show(it) }.ifEmpty { "Empty" }
-        else -> SettingsFileFormat.print(value).trim()
-    }.let { if (it.length > 200) it.take(200) + "…" else it }
+        // The commas alone pass the limit of what is shown.
+        is Json.Items -> value.values.take(SHOWN).joinToString(", ") { show(it) }.ifEmpty { "Empty" }
+        else -> SettingsFileFormat.start(value, SHOWN + 1)
+    }.let { if (it.length > SHOWN) it.take(SHOWN) + "…" else it }
 
     fun changes(from: MirroredSettings, to: MirroredSettings): List<SettingChange> =
         (from.keys + to.keys).filter { from[it] != to[it] }.map { SettingChange(it.joinToString("."), show(from[it]), show(to[it])) }

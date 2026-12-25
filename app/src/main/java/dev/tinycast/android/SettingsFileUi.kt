@@ -41,6 +41,8 @@ internal fun ColumnScope.SettingsFilePage(store: PaletteStore) {
     if (!file.loaded) return
     file.pickError?.let { SettingsCard { Problem(it, "settings-file-pick-error") } }
     val question = file.question
+    // Leaving the question unanswered would keep access to the file.
+    BackHandler(question != null) { file.cancelQuestion() }
     if (question != null) QuestionCard(question, ready, file)
     else if (status == SettingsFileStatus.Off) SettingsCard {
         Text("Off", fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("settings-file-off"))
@@ -54,7 +56,8 @@ internal fun ColumnScope.SettingsFilePage(store: PaletteStore) {
         SettingsCard {
             Text(file.name, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("settings-file-name"))
             when (status) {
-                is SettingsFileStatus.UpToDate -> Note("Up to date. Checked at ${android.text.format.DateFormat.getTimeFormat(context).format(status.at)}.", Modifier.live("settings-file-status"))
+                is SettingsFileStatus.UpToDate -> Note((if (file.issues.isEmpty()) "Up to date." else if (file.issues.size == 1) "Up to date, except for one entry listed below." else "Up to date, except for ${file.issues.size} entries listed below.") +
+                    " Checked at ${android.text.format.DateFormat.getTimeFormat(context).format(status.at)}.", Modifier.live("settings-file-status"))
                 is SettingsFileStatus.Conflict -> Problem("The same settings changed in Droidcast and in the file. Nothing is copied until you choose.", "settings-file-status")
                 is SettingsFileStatus.Unusable -> Problem("${status.message} Your current settings were kept. Changes you make in Droidcast wait until the file can be used.", "settings-file-status")
                 is SettingsFileStatus.Unavailable -> Problem("${status.message} Your current settings were kept.", "settings-file-status")
@@ -63,6 +66,7 @@ internal fun ColumnScope.SettingsFilePage(store: PaletteStore) {
             if (status is SettingsFileStatus.UpToDate)
                 Note("Changes in Droidcast are saved to the file. Your edits to the file are read when you return to Droidcast, or sooner if the app that stores the file reports them.")
             var replacing by remember(status) { mutableStateOf(false) }
+            BackHandler(replacing) { replacing = false }
             if (replacing) {
                 Note("This deletes what is in ${file.name} now and writes your current settings to it.")
                 Actions {
@@ -106,10 +110,13 @@ internal fun ColumnScope.SettingsFilePage(store: PaletteStore) {
                 if (restoring !== entry) OutlinedButton(onClick = { restoring = entry }, enabled = ready,
                     modifier = Modifier.padding(top = 8.dp).action("settings-file-restore-$index").semantics { contentDescription = "Restore settings from $time" }) { Text("Restore…") }
                 else {
-                    val changes by produceState<List<SettingChange>?>(null, entry, store.pins, store.aliases, store.shortcutConfiguration, store.emoji.favorites, store.emoji.defaultGridColumns) {
+                    val changes by produceState<Result<List<SettingChange>>?>(null, entry, store.pins, store.aliases, store.shortcutConfiguration, store.emoji.favorites, store.emoji.defaultGridColumns) {
                         value = file.changesTo(entry)
                     }
-                    changes?.let { found ->
+                    changes?.onFailure {
+                        Problem(it.message.orEmpty(), "settings-file-restore-problem")
+                        Actions { TextButton(onClick = { restoring = null }, modifier = Modifier.action()) { Text("Cancel") } }
+                    }?.onSuccess { found ->
                         if (found.isEmpty()) Note("These are the same as your current settings.") else Changes(found, "Now", "After restoring")
                         Actions {
                             if (found.isNotEmpty()) Button(onClick = { file.restore(entry); restoring = null }, enabled = ready, modifier = Modifier.action("settings-file-restore-confirm")) { Text("Restore these settings") }
@@ -175,6 +182,6 @@ private fun Note(text: String, modifier: Modifier = Modifier) = Text(text, fontS
 private fun Problem(text: String, tag: String) = Text(text, fontSize = 12.sp, lineHeight = 18.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 6.dp).live(tag))
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Actions(content: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+private fun Actions(content: @Composable () -> Unit) = FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 private fun Modifier.action(tag: String = "settings-file-dismiss") = heightIn(min = 48.dp).testTag(tag)
 private fun Modifier.live(tag: String) = semantics { liveRegion = LiveRegionMode.Polite }.testTag(tag)

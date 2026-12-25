@@ -253,6 +253,7 @@ class SettingsFileDeviceTest {
         put("one", first.replace("\"gridColumns\": 6", "\"gridColumns\": \"many\"").replace("ctrl+space", "space"))
         returnToApp()
         assertEquals(6, store.emoji.defaultGridColumns); assertEquals(KeyChord(KeyEvent.KEYCODE_SPACE, ShortcutRules.CTRL), store.shortcutConfiguration.bindings[ShortcutRules.PALETTE])
+        compose.onNodeWithTag("settings-file-status").assertTextContains("Up to date, except for 2 entries listed below.", substring = true)
         compose.onNodeWithTag("settings-file-issues").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Line 3 · general.launcherShortcut", useUnmergedTree = true).assertExists()
         compose.onNodeWithText(" · emoji.gridColumns", substring = true, useUnmergedTree = true).assertExists()
@@ -262,6 +263,8 @@ class SettingsFileDeviceTest {
         compose.onNodeWithTag("settings-file-status").assertTextContains("Line 4: remove the comma before }.", substring = true)
         grid(7); settle()
         assertEquals("A broken file is never overwritten on its own", broken, text("one")); assertEquals(7, store.emoji.defaultGridColumns)
+        click("settings-file-replace"); back()
+        compose.onNodeWithTag("settings-file-replace-confirm").assertDoesNotExist(); assertEquals(broken, text("one"))
         click("settings-file-replace"); click("settings-file-replace-confirm"); upToDate()
         assertTrue(text("one").contains("\"gridColumns\": 7"))
     }
@@ -282,6 +285,13 @@ class SettingsFileDeviceTest {
         assertTrue(text("one").contains("\"gridColumns\": 2"))
         click("settings-file-keep-app"); upToDate()
         assertEquals(8, store.emoji.defaultGridColumns); assertTrue(text("one").contains("\"gridColumns\": 8"))
+
+        call("slow") { putLong("millis", 700) }
+        grid(9); put("one", first.replace("\"gridColumns\": 6", "\"gridColumns\": 4"))
+        compose.waitUntil(15_000) { !file.busy && file.status is SettingsFileStatus.Conflict }
+        call("slow") { putLong("millis", 0) }
+        click("settings-file-keep-file"); upToDate()
+        assertEquals(4, store.emoji.defaultGridColumns); assertTrue(text("one").contains("\"gridColumns\": 4"))
     }
 
     @Test fun lostAccessAndDeletionAreExplainedAndAnotherFileCanBeChosen() {
@@ -325,6 +335,130 @@ class SettingsFileDeviceTest {
         call("cut") { putInt("bytes", -1) }
         click("settings-file-check"); upToDate()
         assertEquals(first.replace("\"gridColumns\": 6", "\"gridColumns\": 5"), text("one")); assertEquals(5, store.emoji.defaultGridColumns)
+    }
+
+    private fun back() { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; compose.waitForIdle() }
+    private fun grants() = context.contentResolver.persistedUriPermissions.count { it.uri.authority!!.endsWith("settingsdocuments") }
+
+    @Test fun backAndEscapeCancelTheQuestionAndStayInSettings() {
+        val existing = "{ \"emoji\": { \"gridColumns\": 2 } }"
+        listOf<() -> Unit>(::back, { device.pressKeyCode(KeyEvent.KEYCODE_ESCAPE) }).forEach { leave ->
+            pick("one", existing); assertNotNull(file.question); assertEquals(1, grants())
+            leave()
+            compose.waitUntil(5000) { file.question == null && !file.busy }
+            compose.onNodeWithTag("settings-file-off").assertExists(); assertFalse(compose.activity.isFinishing)
+            assertEquals("Access to the file is given back", 0, grants()); assertEquals(existing, text("one"))
+        }
+        // The same while another file is on.
+        enable("two"); pick("one", existing); back()
+        compose.waitUntil(5000) { file.question == null && !file.busy }
+        assertEquals("two.json", file.name); assertEquals(1, grants())
+        val before = text("two")
+        grid(5); compose.waitUntil(10_000) { text("two") != before }; upToDate()
+        returnToApp(); upToDate()
+        click("settings-file-turn-off"); compose.waitUntil(5000) { file.status == SettingsFileStatus.Off && !file.busy }
+        // Back closes the preview of earlier settings first.
+        click("settings-file-restore-0")
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Cancel").fetchSemanticsNodes().isNotEmpty() }
+        back(); compose.onNodeWithTag("settings-file-restore-0").assertExists(); assertFalse(compose.activity.isFinishing)
+    }
+
+    @Test fun aFileThatIsOnStaysInStepAfterARestartWithAnOpenQuestion() {
+        val first = enable()
+        pick("two", "{ \"emoji\": { \"gridColumns\": 2 } }")
+        settle() // Choosing a file stores the app's settings, which makes the running engine check its file.
+        put("one", first.replace("\"gridColumns\": 6", "\"gridColumns\": 3"))
+        withEngine(null) { engine ->
+            compose.runOnUiThread { engine.resumed(store) }
+            compose.waitUntil(10_000) { !engine.busy && store.emoji.defaultGridColumns == 3 }
+            assertEquals("two.json", engine.question!!.name); assertEquals("one.json", engine.name)
+        }
+    }
+
+    @Test fun aSettingChangedWhileAskingIsShownBeforeTheFileIsUsed() {
+        pick("one", "{ \"emoji\": { \"gridColumns\": 2 } }")
+        grid(8); click("settings-file-use")
+        compose.waitUntil(5000) { !file.busy && file.question?.changes?.singleOrNull()?.app == "8" }
+        assertEquals(8, store.emoji.defaultGridColumns)
+        answer("settings-file-use"); upToDate(); assertEquals(2, store.emoji.defaultGridColumns)
+    }
+
+    @Test fun aBrokenFileCanOnlyBeReplacedOnFirstUse() {
+        pick("one", "{ \"emoji\": ")
+        compose.onNodeWithTag("settings-file-question-error").assertTextContains("Line 1", substring = true)
+        compose.onNodeWithTag("settings-file-use").assertDoesNotExist()
+        answer("settings-file-replace-first"); upToDate()
+        assertTrue(text("one").contains("\"gridColumns\": 6")); assertEquals(6, store.emoji.defaultGridColumns)
+    }
+
+    @Test fun turningOffStopsBothDirectionsAndTheHistoryButKeepsWhatIsThere() {
+        val first = enable()
+        grid(5); compose.waitUntil(10_000) { text("one").contains("\"gridColumns\": 5") }; upToDate()
+        val written = text("one"); val history = file.history
+        assertTrue(history.isNotEmpty())
+        pick("readonly", "{}"); compose.onNodeWithTag("settings-file-pick-error").assertExists()
+        click("settings-file-turn-off")
+        compose.waitUntil(10_000) { !file.busy && file.status == SettingsFileStatus.Off }
+        compose.onNodeWithTag("settings-file-pick-error").assertDoesNotExist()
+        assertEquals(written, text("one")); assertEquals(5, store.emoji.defaultGridColumns)
+        grid(7); settle(); assertEquals("The app's changes stay out of the file", written, text("one"))
+        put("one", first.replace("\"gridColumns\": 6", "\"gridColumns\": 3")); returnToApp(); settle()
+        assertEquals("The file's changes stay out of the app", 7, store.emoji.defaultGridColumns)
+        assertEquals("Nothing is recorded while it is off", history, file.history)
+        withEngine(null) { engine ->
+            compose.runOnUiThread { engine.resumed(store) }
+            compose.waitUntil(5000) { engine.loaded && !engine.busy }
+            assertEquals("The list survives a restart", history, engine.history)
+        }
+    }
+
+    @Test fun anUnconfirmedWriteNeverUndoesOrBlocksANewerChange() {
+        enable()
+        listOf(6, 7).forEach { newer ->
+            call("loseAfterWrite") { putBoolean("on", true) }
+            grid(5)
+            compose.waitUntil(10_000) { !file.busy && file.status is SettingsFileStatus.Unavailable }
+            assertTrue("The write itself arrived", text("one").contains("\"gridColumns\": 5"))
+            grid(newer); settle()
+            call("loseAfterWrite") { putBoolean("on", false) }
+            click("settings-file-check"); upToDate()
+            assertEquals(newer, store.emoji.defaultGridColumns); assertTrue(text("one").contains("\"gridColumns\": $newer"))
+        }
+        call("cut") { putInt("bytes", 40) }
+        grid(5)
+        compose.waitUntil(10_000) { !file.busy && file.status is SettingsFileStatus.Unavailable }
+        assertEquals(40, text("one").length)
+        call("cut") { putInt("bytes", -1) }
+        grid(7); upToDate()
+        assertEquals(7, store.emoji.defaultGridColumns); assertTrue(text("one").contains("\"gridColumns\": 7"))
+    }
+
+    @Test fun aChangeAfterAFailedMergeWinsOverTheValueTheFileBrought() {
+        val first = enable()
+        call("refuseWrites") { putBoolean("on", true) }
+        put("one", first.replace("\"gridColumns\": 6", "\"gridColumns\": 4"))
+        compose.runOnUiThread { store.togglePin("calculator") }
+        compose.waitUntil(10_000) { !file.busy && file.status is SettingsFileStatus.Unavailable && store.emoji.defaultGridColumns == 4 }
+        grid(6); settle()
+        call("refuseWrites") { putBoolean("on", false) }
+        click("settings-file-check"); upToDate()
+        assertEquals(6, store.emoji.defaultGridColumns); assertFalse(pins("calculator"))
+        text("one").let { assertTrue(it.contains("\"gridColumns\": 6")); assertFalse(it.contains("\"calculator\",")) }
+    }
+
+    @Test fun whileOffRestoringTellsTheWindowThatIsOpen() {
+        val first = enable()
+        put("one", first.replace("\"gridColumns\": 6", "\"gridColumns\": 3")); returnToApp(); upToDate()
+        click("settings-file-turn-off"); compose.waitUntil(10_000) { !file.busy && file.status == SettingsFileStatus.Off }
+        lateinit var other: PaletteStore
+        compose.runOnUiThread { other = PaletteStore(compose.activity.application) }
+        withEngine(null) { engine ->
+            compose.runOnUiThread { engine.resumed(other) }
+            compose.waitUntil(5000) { engine.loaded && !engine.busy }
+            compose.runOnUiThread { engine.resumed(store); engine.restore(engine.history.first()) }
+            compose.waitUntil(5000) { store.message == "Earlier settings restored" }
+            assertNull(other.message); assertEquals(6, store.emoji.defaultGridColumns)
+        }
     }
 
     @Test fun earlierSettingsCanBeRestoredAndReachTheFile() {
@@ -382,9 +516,9 @@ class SettingsFileDeviceTest {
         assertEquals("", violations.filter { it.contains("dev.tinycast.android.SettingsFile") }.joinToString("\n"))
     }
 
-    /** Real DocumentsUI and Android's own Downloads storage. Edits and the rename come from the shell. */
+    /** Real DocumentsUI and Android's own Downloads storage. The edit and the deletion come from the shell. */
     @SdkSuppress(minSdkVersion = 29)
-    @Test fun systemPickerCreatesAFileThatCanBeEditedAndRenamedOutside() {
+    @Test fun systemPickerCreatesAFileThatCanBeEditedAndDeletedOutside() {
         val name = "droidcast-settings-${System.currentTimeMillis()}.json"
         val path = "/sdcard/Download/$name"
         fun shell(command: String) = device.executeShellCommand(command)

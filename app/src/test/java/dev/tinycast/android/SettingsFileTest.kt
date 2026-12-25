@@ -110,10 +110,20 @@ class SettingsFileTest {
     @Test(timeout = 5000) fun hostileInputIsBounded() {
         assertTrue(error("{\"a\":" + "[".repeat(500_000)).contains("too many nested brackets"))
         error("{\"a\":" + "9".repeat(900_000) + "}")
-        SettingsFileFormat.parse("{\"a\":[" + "0,".repeat(400_000) + "0]}")
+        SettingsFileFormat.parse("{\"a\":[" + "0,".repeat(4_999) + "0]}")
+        assertEquals("Line 2: there are more than 5000 entries here.", error("{\n\"a\":[" + "0,\n".repeat(5_000) + "0]}"))
+        assertEquals("Line 1: there are more than 5000 entries here.", error((0..5000).joinToString(",", "{", "}") { "\"k$it\":0" }))
+        val list = "[" + "0,".repeat(4_900) + "0]"
+        assertTrue(error("{\"a\":[" + "$list,".repeat(40) + "$list]}").contains("more than 100000 values"))
         assertThrows(SettingsFileError::class.java) { SettingsFileFormat.decode(ByteArray(SettingsFileFormat.MAX_BYTES + 1) { ' '.code.toByte() }) }
         assertThrows(SettingsFileError::class.java) { SettingsFileFormat.decode(byteArrayOf(0x7b, 0xff.toByte(), 0x7d)) }
-        assertThrows(SettingsFileError::class.java) { read("{\"launcher\":{\"pins\":[" + "\"a\",".repeat(5000) + "\"a\"]}}") }
+        // Indents make this many times longer than the file. Neither a preview nor a write may build all of it.
+        val deep = "[".repeat(29) + List(19) { list }.joinToString(",") + "]".repeat(29)
+        val preview = SettingsFileSchema.show(SettingsFileFormat.parse("{\"a\":{\"b\":$deep}}").members["a"])
+        assertEquals(201, preview.length); assertTrue(preview, preview.startsWith("{\n  \"b\": ["))
+        assertEquals("With your settings in it, the file would be larger than 1 MB.",
+            assertThrows(SettingsFileError::class.java) { plan("{\"a\":$deep}", app.copy(emojiColumns = 8)) }.message)
+        assertEquals("Nothing has to be written", 6, plan("{\"a\":$deep}").settings.emojiColumns)
         val many = (0 until 5000).joinToString(",") { "\"c$it\":{\"alias\":\"same\"}" }
         assertEquals(5000 - 1, plan("{\"commands\":{\"builtIn\":{$many}}}").issues.count { it.key.endsWith(".alias") })
         val chords = (0 until 3000).joinToString(",") { "\"c$it\":{\"shortcut\":\"ctrl+alt+c\"}" }
@@ -175,6 +185,53 @@ class SettingsFileTest {
         plan(file, mine, SettingsSide.FILE).let { assertEquals(4, it.settings.emojiColumns); assertNull(it.text) }
         plan(file, mine, SettingsSide.APP).let { assertEquals(9, it.settings.emojiColumns); assertEquals(written.replace("\"gridColumns\": 6", "\"gridColumns\": 9"), it.text) }
         assertTrue("The same change on both sides agrees", plan(file, app.copy(emojiColumns = 4)).conflicts.isEmpty())
+    }
+
+    @Test fun valuesOfAnUnconfirmedWriteAreTheAppsOwn() {
+        fun columns(count: Int) = written.replace("\"gridColumns\": 6", "\"gridColumns\": $count")
+        fun after(file: String, current: AppSettings, sent: AppSettings?) = SettingsFilePlan.make(base, current, read(file), names, emptyMap(), null, sent?.mirrored())
+        val sent = app.copy(emojiColumns = 5)
+        // The write of 5 arrived unconfirmed. Then the app went back to 6, or on to 7.
+        listOf(6, 7).forEach { now ->
+            after(columns(5), app.copy(emojiColumns = now), sent).let {
+                assertTrue(it.conflicts.isEmpty()); assertEquals(now, it.settings.emojiColumns); assertEquals(columns(now), it.text)
+            }
+        }
+        assertEquals("Without a write of its own, the file's change is someone else's", 5, after(columns(5), app, null).settings.emojiColumns)
+        // Someone else edited the file after the write.
+        assertEquals(4, after(columns(4), sent, sent).conflicts.single().file.toInt())
+        // The write never arrived, so the file still holds the old value.
+        assertEquals(columns(7), after(written, app.copy(emojiColumns = 7), sent).text)
+        // A record the write removed is not brought back, and one the app adds again stays.
+        val none = app.copy(aliases = app.aliases - "backup")
+        val removed = SettingsFileSchema.write(none.mirrored())
+        assertEquals("bk", after(removed, app, none).settings.aliases["backup"])
+    }
+
+    @Test fun earlierSettingsKeepTwentyAndGroupAppChangesWithinTenMinutes() {
+        val minute = 60_000L; var history = emptyList<EarlierSettings>()
+        fun add(reason: String, at: Long, columns: Int) { history = EarlierSettings.add(history, EarlierSettings(at, reason, app.copy(emojiColumns = columns).mirrored())) }
+        fun columns() = history.map { SettingsFileSchema.show(it.values[SettingsFileSchema.GRID]).toInt() }
+        add(EarlierSettings.APP_CHANGE, 0, 1); add(EarlierSettings.APP_CHANGE, 9 * minute, 2)
+        assertEquals("The version before a run of changes is the one kept", listOf(1), columns())
+        add(EarlierSettings.APP_CHANGE, 10 * minute, 3); assertEquals(listOf(3, 1), columns())
+        add("Before changes from the file", 10 * minute + 1, 4); add(EarlierSettings.APP_CHANGE, 10 * minute + 2, 5)
+        assertEquals("Only changes in the app are grouped", listOf(5, 4, 3, 1), columns())
+        add("Before changes from the file", 11 * minute, 5); assertEquals("The same settings are not kept twice in a row", 4, history.size)
+        add(EarlierSettings.APP_CHANGE, 5 * minute, 6); assertEquals("A clock that was set back does not hide a change", 6, columns().first())
+        repeat(30) { add("Before changes from the file", (20 + it) * minute, 1 + it % 10) }
+        assertEquals(20, history.size); assertEquals(49 * minute, history.first().at); assertEquals(30 * minute, history.last().at)
+    }
+
+    @Test fun whatTheFileHoldsLeavesOutRefusedValues() {
+        val plan = plan("""{ "emoji": { "gridColumns": 4 }, "commands": { "builtIn": { "backup": { "alias": "note" }, "calculator": { "shortcut": "ctrl+alt+c" } } } }""", app.copy(pins = emptySet()))
+        assertEquals(base + (SettingsFileSchema.GRID to Json.Number("4")), plan.held)
+    }
+
+    @Test fun aCustomCommandThatHoldsAShortcutIsNotNamedByItsId() {
+        val holder = app.copy(shortcuts = app.shortcuts + ("custom:1234" to KeyChord(KeyEvent.KEYCODE_J, ctrlAlt)))
+        val issue = plan("""{ "commands": { "builtIn": { "backup": { "alias": "bk", "shortcut": "ctrl+alt+j" }, "calculator": { "shortcut": "ctrl+alt+c" } } } }""", holder).issues.single()
+        assertEquals("“ctrl+alt+j” is already used by one of your custom commands.", issue.message)
     }
 
     @Test fun anUnusableEditIsNotOverwrittenWithoutAsking() {

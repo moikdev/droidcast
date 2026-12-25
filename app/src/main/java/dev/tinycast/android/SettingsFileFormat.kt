@@ -16,6 +16,9 @@ internal sealed class Json {
 
 internal object SettingsFileFormat {
     const val MAX_BYTES = 1024 * 1024
+    /** For each list or map, and for the whole file. */
+    const val MAX_ENTRIES = 5000
+    private const val MAX_VALUES = 100_000
     private const val MAX_DEPTH = 32
     private val number = Regex("-?(0|[1-9][0-9]*)(\\.[0-9]+)?([eE][+-]?[0-9]+)?")
 
@@ -32,6 +35,7 @@ internal object SettingsFileFormat {
     private class Parser(private val text: String) {
         private var at = 0
         private var line = 1
+        private var values = 0
 
         fun file(): Json.Object {
             skipSpace()
@@ -49,6 +53,7 @@ internal object SettingsFileFormat {
         }
         private fun value(depth: Int): Json {
             if (depth > MAX_DEPTH) fail("too many nested brackets")
+            if (++values > MAX_VALUES) fail("the file has more than $MAX_VALUES values")
             val start = line
             val result = when (val c = peek()) {
                 '{' -> members(depth)
@@ -93,9 +98,11 @@ internal object SettingsFileFormat {
             return Json.Items(found)
         }
         private inline fun list(end: Char, entry: () -> Unit) {
+            val start = line; var count = 0
             at++; skipSpace()
             if (peek() == end) { at++; return }
             while (true) {
+                if (++count > MAX_ENTRIES) fail("there are more than $MAX_ENTRIES entries here", start)
                 entry()
                 skipSpace()
                 when (peek()) {
@@ -138,22 +145,27 @@ internal object SettingsFileFormat {
     }
 
     /** Tinycast's layout: two spaces of indent, one entry on each line, a final newline. */
-    fun print(root: Json): String = StringBuilder().also { write(it, root, 0) }.append('\n').toString()
+    fun print(root: Json): String = StringBuilder().also { write(it, root, 0, MAX_BYTES) }.append('\n')
+        .also { if (it.length > MAX_BYTES) throw SettingsFileError("With your settings in it, the file would be larger than 1 MB.") }.toString()
 
-    private fun write(out: StringBuilder, value: Json, indent: Int) {
+    /** The first [length] characters. Indents can make the whole text many times longer than the file it came from. */
+    fun start(value: Json, length: Int): String = StringBuilder().also { write(it, value, 0, length) }.take(length).toString()
+
+    private fun write(out: StringBuilder, value: Json, indent: Int, limit: Int) {
         when (value) {
             is Json.Text -> quote(out, value.value)
             is Json.Number -> out.append(value.raw)
             is Json.Literal -> out.append(value.value.toString())
-            is Json.Items -> block(out, '[', ']', indent, value.values) { write(out, it, indent + 1) }
-            is Json.Object -> block(out, '{', '}', indent, value.members.entries) { (name, member) ->
-                quote(out, name); out.append(": "); write(out, member, indent + 1)
+            is Json.Items -> block(out, '[', ']', indent, limit, value.values) { write(out, it, indent + 1, limit) }
+            is Json.Object -> block(out, '{', '}', indent, limit, value.members.entries) { (name, member) ->
+                quote(out, name); out.append(": "); write(out, member, indent + 1, limit)
             }
         }
     }
-    private fun <T> block(out: StringBuilder, open: Char, close: Char, indent: Int, entries: Collection<T>, write: (T) -> Unit) {
+    private fun <T> block(out: StringBuilder, open: Char, close: Char, indent: Int, limit: Int, entries: Collection<T>, write: (T) -> Unit) {
         out.append(open)
         entries.forEachIndexed { index, entry ->
+            if (out.length > limit) return
             out.append(if (index == 0) "\n" else ",\n"); repeat(indent + 1) { out.append("  ") }
             write(entry)
         }

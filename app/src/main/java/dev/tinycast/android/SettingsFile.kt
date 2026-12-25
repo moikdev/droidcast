@@ -32,7 +32,19 @@ internal sealed interface SettingsFileStatus {
 }
 /** Asked before the first use of a file that already has content. [error] means only replacing it is possible. */
 internal data class SettingsFileQuestion(val name: String, val changes: List<SettingChange>, val issues: List<FileIssue>, val error: String?)
-internal data class EarlierSettings(val at: Long, val reason: String, val values: MirroredSettings)
+internal data class EarlierSettings(val at: Long, val reason: String, val values: MirroredSettings) {
+    companion object {
+        const val LIMIT = 20
+        const val APP_CHANGE = "Before a change in Droidcast"
+        const val APP_CHANGE_GROUP_MS = 10 * 60_000L
+        /** Newest first. A run of small changes in the app is one step back, not many. */
+        fun add(history: List<EarlierSettings>, next: EarlierSettings): List<EarlierSettings> {
+            val latest = history.firstOrNull()
+            if (latest?.values == next.values || (next.reason == APP_CHANGE && latest?.reason == APP_CHANGE && next.at - latest.at in 0 until APP_CHANGE_GROUP_MS)) return history
+            return (listOf(next) + history).take(LIMIT)
+        }
+    }
+}
 private class SettingsFileUnavailable(message: String) : Exception(message)
 
 /**
@@ -41,18 +53,15 @@ private class SettingsFileUnavailable(message: String) : Exception(message)
  */
 internal class SettingsFile(private val context: Context, private val directory: File = File(context.filesDir, "settings-file"), timeoutMillis: Long = 10_000) {
     companion object {
-        private const val HISTORY_LIMIT = 20
-        private const val APP_CHANGE = "Before a change in Droidcast"
-        private const val APP_CHANGE_GROUP_MS = 10 * 60_000L
         private const val DOCUMENT_ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         private val keys = setOf("pins", "aliases", "shortcuts", EmojiStore.FAVORITES_KEY, EmojiStore.GRID_KEY)
         @android.annotation.SuppressLint("StaticFieldLeak") // Holds only the application context.
         private var instance: SettingsFile? = null
         fun get(context: Context) = instance ?: SettingsFile(context.applicationContext).also { instance = it }
     }
-    /** [base] is what the app and the file last agreed on. [writing] is text whose arrival in the file is not confirmed yet. */
+    /** [base] is what the app and the file last agreed on. [writing] is text whose arrival in the file is not confirmed yet, and [sent] the settings it holds. */
     private data class Saved(val uri: String? = null, val name: String = "", val base: MirroredSettings = emptyMap(),
-                             val writing: String? = null, val candidate: String? = null, val announced: String? = null)
+                             val writing: String? = null, val sent: MirroredSettings? = null, val candidate: String? = null, val announced: String? = null)
 
     /** True once the first operation is over. Until then [status] says nothing about the file. */
     var loaded by mutableStateOf(false); private set
@@ -85,8 +94,10 @@ internal class SettingsFile(private val context: Context, private val directory:
     private var visible = WeakReference<PaletteStore>(null)
     private var pending: Job? = null
     private var fetched = ByteArray(0)
-    /** What the file held when the user was asked about it. Replacing it checks that this is still so. */
+    /** What the file in use held when it was called unusable, and what a newly picked one held when the user was asked. Replacing either checks that this is still so. */
     private var seen = ByteArray(0)
+    private var asked = ByteArray(0)
+    private var askedSettings: MirroredSettings = emptyMap()
 
     private val changed = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == null || key in keys) schedule(300) }
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -97,9 +108,13 @@ internal class SettingsFile(private val context: Context, private val directory:
     // Entry points, all on the main thread.
 
     fun resumed(store: PaletteStore) {
-        if (loaded && saved.uri == null && saved.candidate == null) return
         meet(store)
-        perform { if (saved.candidate != null && question == null) examine() else if (saved.uri != null) { observe(); syncAndAnnounce() } }
+        if (loaded && saved.uri == null && saved.candidate == null) return
+        perform {
+            if (saved.candidate != null && question == null) examine()
+            // A file that is on stays in step while the question about another one is open.
+            if (saved.uri != null) { observe(); syncAndAnnounce() }
+        }
     }
     fun picked(store: PaletteStore, uri: Uri?) {
         if (uri == null) return
@@ -122,13 +137,13 @@ internal class SettingsFile(private val context: Context, private val directory:
     fun useFile() = answer(replace = false)
     fun replaceCandidate() = answer(replace = true)
     fun cancelQuestion() = perform { dropCandidate() }
-    fun checkNow() = perform { sync() }
-    fun resolve(side: SettingsSide) { val shown = (status as? SettingsFileStatus.Conflict)?.changes ?: return; perform { sync(side, shown) } }
+    fun checkNow() = perform { pickError = null; sync() }
+    fun resolve(side: SettingsSide) { val shown = (status as? SettingsFileStatus.Conflict)?.changes ?: return; perform { pickError = null; sync(side, shown) } }
     /** For a file whose contents can't be used. */
-    fun replaceUnusable() = perform { if (stillSeen(uri(), name)) { rememberAppChange(readApp().first); replace() } else sync() }
+    fun replaceUnusable() = perform { if (stillHolds(seen, uri(), name)) { rememberAppChange(readApp().first); replace() } else sync() }
     fun turnOff() = perform {
         if (pending?.isActive == true) { pending?.cancel(); runCatching { sync() }.onFailure { if (it is CancellationException) throw it } }
-        dropCandidate()
+        dropCandidate(); pickError = null
         val uri = saved.uri
         save(Saved()); observe()
         status = SettingsFileStatus.Off; issues = emptyList(); name = ""
@@ -142,7 +157,9 @@ internal class SettingsFile(private val context: Context, private val directory:
         visible.get()?.message = if (refused.isEmpty()) "Earlier settings restored" else "Earlier settings restored, except: ${refused.values.first()}"
         if (saved.uri != null) sync()
     }
-    suspend fun changesTo(entry: EarlierSettings): List<SettingChange> = readApp().let { (app, _) -> SettingsFileSchema.changes(app.mirrored(), entry.values) }
+    /** Fails with a message for the user when the current settings can't be read. */
+    suspend fun changesTo(entry: EarlierSettings): Result<List<SettingChange>> =
+        try { Result.success(readApp().let { (app, _) -> SettingsFileSchema.changes(app.mirrored(), entry.values) }) } catch (e: SettingsFileUnavailable) { Result.failure(e) }
 
     private fun meet(store: PaletteStore) {
         visible = WeakReference(store)
@@ -205,7 +222,7 @@ internal class SettingsFile(private val context: Context, private val directory:
                     SettingsFileQuestion(called, SettingsFileSchema.changes(app.mirrored(), plan.settings.mirrored()), plan.issues, null)
                 }
             } catch (e: SettingsFileError) { SettingsFileQuestion(called, emptyList(), emptyList(), e.message) }
-            seen = fetched
+            asked = fetched; askedSettings = app.mirrored()
         } catch (e: SettingsFileUnavailable) { dropCandidate(); pickError = e.message; return }
         // From here the file is on, so a problem writing it belongs to its status.
         if (question == null) adopt(uri, called, replace = true)
@@ -213,7 +230,7 @@ internal class SettingsFile(private val context: Context, private val directory:
     private fun answer(replace: Boolean) = perform {
         val uri = Uri.parse(saved.candidate ?: return@perform)
         val called = question?.name ?: return@perform
-        val same = try { stillSeen(uri, called) } catch (e: SettingsFileUnavailable) { dropCandidate(); pickError = e.message; return@perform }
+        val same = try { stillHolds(asked, uri, called) && readApp().first.mirrored() == askedSettings } catch (e: SettingsFileUnavailable) { dropCandidate(); pickError = e.message; return@perform }
         // The preview must describe what is about to happen.
         if (same) adopt(uri, called, replace) else examine()
     }
@@ -240,16 +257,11 @@ internal class SettingsFile(private val context: Context, private val directory:
     }
     /** A recent document may point at the same file and still need to read it. */
     private suspend fun release(uri: String) {
-        val recent = prefs.getString("files", "[]")
-        val kept = withContext(Dispatchers.IO) {
-            val shared = runCatching { JSONArray(recent).let { rows -> (0 until rows.length()).any { rows.getJSONObject(it).getString("body") == uri } } }.getOrDefault(true)
-            runCatching { resolver.releasePersistableUriPermission(Uri.parse(uri), if (shared) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else DOCUMENT_ACCESS) }
-            shared
-        }
-        if (kept) RecentDocumentGrants.takeOver(prefs, uri)
+        val kept = RecentDocumentGrants.takeOver(prefs, uri)
+        withContext(Dispatchers.IO) { runCatching { resolver.releasePersistableUriPermission(Uri.parse(uri), if (kept) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else DOCUMENT_ACCESS) } }
     }
     private fun observe() {
-        if (observed == saved.uri) return
+        if (observed != null && observed == saved.uri) return
         prefs.unregisterOnSharedPreferenceChangeListener(changed)
         resolver.unregisterContentObserver(observer)
         observed = null
@@ -270,7 +282,7 @@ internal class SettingsFile(private val context: Context, private val directory:
             val text = read(uri)
             // A write that stopped partway leaves the start of its text. Carry on from the full text.
             val interrupted = saved.writing?.takeIf { it != text && it.startsWith(text) }
-            val plan = plan(saved.base, app, interrupted ?: text, links, prefer)
+            val plan = plan(saved.base, app, interrupted ?: text, links, prefer, saved.sent)
             issues = plan.issues
             if (plan.conflicts.isNotEmpty() && (prefer == null || (shown != null && plan.conflicts != shown))) {
                 status = SettingsFileStatus.Conflict(plan.conflicts)
@@ -284,14 +296,16 @@ internal class SettingsFile(private val context: Context, private val directory:
                 if (!withContext(Dispatchers.IO) { prefs.edit().commit() }) throw SettingsFileUnavailable("Droidcast could not save its settings. Check available storage, then try again.")
                 if (stored() != stored) return@repeat
             }
+            // The app has the file's changes now. If the write below fails, a later change in the app must win over what the file still holds.
+            if (plan.held != saved.base) save(saved.copy(base = plan.held))
             val next = plan.text ?: interrupted
             if (next != null) {
                 if (read(uri) != text) return@repeat
-                write(uri, next)
+                write(uri, next, plan.settings.mirrored())
             }
             val base = plan.settings.mirrored()
             val called = displayName(uri)
-            if (base != saved.base || saved.writing != null || called != saved.name) save(saved.copy(base = base, writing = null, name = called))
+            if (base != saved.base || saved.writing != null || called != saved.name) save(saved.copy(base = base, writing = null, sent = null, name = called))
             name = called
             status = SettingsFileStatus.UpToDate(System.currentTimeMillis())
             return updates
@@ -300,13 +314,13 @@ internal class SettingsFile(private val context: Context, private val directory:
     }
     private suspend fun replace() {
         val uri = uri(); val values = readApp().first.mirrored()
-        write(uri, withContext(Dispatchers.Default) { SettingsFileSchema.write(values) })
-        save(saved.copy(base = values, writing = null))
+        write(uri, withContext(Dispatchers.Default) { SettingsFileSchema.write(values) }, values)
+        save(saved.copy(base = values, writing = null, sent = null))
         issues = emptyList(); status = SettingsFileStatus.UpToDate(System.currentTimeMillis())
     }
-    private suspend fun plan(base: MirroredSettings, app: AppSettings, text: String, links: Map<String, String>, prefer: SettingsSide? = null) =
+    private suspend fun plan(base: MirroredSettings, app: AppSettings, text: String, links: Map<String, String>, prefer: SettingsSide? = null, sent: MirroredSettings? = null) =
         withContext(Dispatchers.Default) {
-            SettingsFilePlan.make(base, app, SettingsFileSchema.read(SettingsFileFormat.parse(text), base, names.titles.keys), names, links, prefer)
+            SettingsFilePlan.make(base, app, SettingsFileSchema.read(SettingsFileFormat.parse(text), base, names.titles.keys), names, links, prefer, sent)
         }
 
     /** The raw stored values, read without leaving the main thread so nothing can change in between. */
@@ -349,7 +363,7 @@ internal class SettingsFile(private val context: Context, private val directory:
     private fun uri() = Uri.parse(saved.uri ?: throw SettingsFileUnavailable("No settings file is chosen."))
     private suspend fun displayName(uri: Uri) = runCatching { documents.displayName(uri) }.onFailure { if (it is CancellationException) throw it }.getOrNull()
         ?: name.ifEmpty { "Your settings file" }
-    private suspend fun stillSeen(uri: Uri, called: String): Boolean { fetch(uri, called); return fetched.contentEquals(seen) }
+    private suspend fun stillHolds(contents: ByteArray, uri: Uri, called: String): Boolean { fetch(uri, called); return fetched.contentEquals(contents) }
     /** Providers that are not document providers have no flags to ask about. */
     private suspend fun writable(uri: Uri): Boolean {
         if (!DocumentsContract.isDocumentUri(context, uri)) return true
@@ -372,10 +386,10 @@ internal class SettingsFile(private val context: Context, private val directory:
         output.toByteArray()
     } }
     /** Writes in place, because a document can't be swapped atomically, then reads it back to be sure. */
-    private suspend fun write(uri: Uri, text: String) {
+    private suspend fun write(uri: Uri, text: String, settings: MirroredSettings) {
         val bytes = text.toByteArray()
         if (bytes.size > SettingsFileFormat.MAX_BYTES) throw SettingsFileUnavailable("Your settings are too large for one settings file.")
-        save(saved.copy(writing = text))
+        save(saved.copy(writing = text, sent = settings))
         open(name) { signal -> resolver.openAssetFileDescriptor(uri, "wt", signal)!!.createOutputStream().use {
             // Opening can outlast the time limit. By then newer settings may be in the file, and this text would undo them.
             signal.throwIfCanceled()
@@ -402,7 +416,7 @@ internal class SettingsFile(private val context: Context, private val directory:
             val state = runCatching {
                 JSONObject(read(stateFile) ?: "{}").let { json ->
                     fun text(key: String) = json.optString(key).ifEmpty { null }
-                    Saved(text("uri"), json.optString("name"), text("base")?.let(::values) ?: emptyMap(), text("writing"), text("candidate"), text("announced"))
+                    Saved(text("uri"), json.optString("name"), text("base")?.let(::values) ?: emptyMap(), text("writing"), text("sent")?.let(::values), text("candidate"), text("announced"))
                 }
             }.getOrDefault(Saved())
             val earlier = runCatching {
@@ -415,16 +429,13 @@ internal class SettingsFile(private val context: Context, private val directory:
     }
     private suspend fun save(next: Saved) {
         store(stateFile, JSONObject().put("uri", next.uri).put("name", next.name).put("writing", next.writing).put("candidate", next.candidate)
-            .put("announced", next.announced).put("base", next.uri?.let { SettingsFileSchema.write(next.base) }))
+            .put("announced", next.announced).put("sent", next.sent?.let { SettingsFileSchema.write(it) }).put("base", next.uri?.let { SettingsFileSchema.write(next.base) }))
         saved = next
     }
-    private suspend fun rememberAppChange(app: AppSettings) { if (app.mirrored() != saved.base) remember(APP_CHANGE, saved.base) }
+    private suspend fun rememberAppChange(app: AppSettings) { if (app.mirrored() != saved.base) remember(EarlierSettings.APP_CHANGE, saved.base) }
     private suspend fun remember(reason: String, values: MirroredSettings) {
-        val now = System.currentTimeMillis()
-        val latest = history.firstOrNull()
-        // A run of small changes in the app is one step back, not many.
-        if (latest?.values == values || (reason == APP_CHANGE && latest?.reason == APP_CHANGE && now - latest.at in 0 until APP_CHANGE_GROUP_MS)) return
-        val next = (listOf(EarlierSettings(now, reason, values)) + history).take(HISTORY_LIMIT)
+        val next = EarlierSettings.add(history, EarlierSettings(System.currentTimeMillis(), reason, values))
+        if (next === history) return
         store(historyFile, JSONArray().also { rows -> next.forEach { rows.put(JSONObject().put("at", it.at).put("reason", it.reason).put("settings", SettingsFileSchema.write(it.values))) } })
         history = next
     }

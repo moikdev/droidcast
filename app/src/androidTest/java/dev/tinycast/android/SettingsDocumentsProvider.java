@@ -33,6 +33,8 @@ public final class SettingsDocumentsProvider extends DocumentsProvider {
     private static volatile long slowWriteMillis;
     private static volatile int cutAfter = -1;
     private static volatile boolean refuseWrites;
+    private static volatile boolean loseAfterWrite;
+    private static volatile boolean lost;
     private static volatile int writes;
 
     private static File folder(Context context) { File dir = new File(context.getFilesDir(), "settings-documents"); dir.mkdirs(); return dir; }
@@ -60,9 +62,10 @@ public final class SettingsDocumentsProvider extends DocumentsProvider {
         while (System.currentTimeMillis() < until) try { Thread.sleep(20); } catch (InterruptedException ignored) { /* Model an app that ignores cancellation. */ }
         File file = body(getContext(), id);
         if (!file.isFile()) throw new FileNotFoundException("Missing document");
+        if (!mode.contains("w") && lost) throw new FileNotFoundException("Storage is offline");
         if (!mode.contains("w")) return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
         if (refuseWrites) throw new FileNotFoundException("Storage is offline");
-        writes++;
+        writes++; lost = loseAfterWrite;
         if (cutAfter >= 0) return cutShort(file, cutAfter);
         HandlerThread thread = new HandlerThread("settings-document-close"); thread.start();
         Uri uri = DocumentsContract.buildDocumentUri(getContext().getPackageName() + ".settingsdocuments", id);
@@ -105,9 +108,11 @@ public final class SettingsDocumentsProvider extends DocumentsProvider {
                     case "slow": slowMillis = extras.getLong("millis"); break;
                     case "slowWrites": slowWriteMillis = extras.getLong("millis"); break;
                     case "refuseWrites": refuseWrites = extras.getBoolean("on"); break;
+                    // A write arrives, but nothing can be read from then on, as when the connection drops right after it.
+                    case "loseAfterWrite": loseAfterWrite = extras.getBoolean("on"); lost = false; break;
                     case "cut": cutAfter = extras.getInt("bytes"); break;
                     case "writes": result.putInt("count", writes); break;
-                    case "clear": slowMillis = 0; slowWriteMillis = 0; cutAfter = -1; refuseWrites = false; File[] files = folder(context).listFiles(); if (files != null) for (File file : files) file.delete(); break;
+                    case "clear": slowMillis = 0; slowWriteMillis = 0; cutAfter = -1; refuseWrites = false; loseAfterWrite = false; lost = false; File[] files = folder(context).listFiles(); if (files != null) for (File file : files) file.delete(); break;
                     default: throw new IllegalArgumentException(method);
                 }
             } catch (IOException e) { throw new IllegalStateException(e); }
