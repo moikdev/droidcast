@@ -56,7 +56,16 @@ internal data class AiEndpoint(val format: AiFormat, val base: String) {
 
 internal data class AiModel(val id: String, val name: String, val maxOutput: Int? = null)
 internal data class AiTurn(val user: Boolean, val text: String)
-internal data class AiRequest(val model: String, val turns: List<AiTurn>, val instructions: String? = null, val maxOutput: Int? = null)
+/** Ephemeral round-trip exchange kept only inside one live turn; never saved to chat history. */
+internal data class AiToolExchange(val assistantText: String, val calls: List<McpToolCall>, val results: List<McpToolResult>)
+internal data class AiRequest(
+    val model: String,
+    val turns: List<AiTurn>,
+    val instructions: String? = null,
+    val maxOutput: Int? = null,
+    val tools: List<McpTool> = emptyList(),
+    val toolExchanges: List<AiToolExchange> = emptyList()
+)
 
 /** Android's parser recurses, so deeply nested input overflows the stack instead of failing to parse. */
 private fun json(text: String): JSONObject? = try { JSONObject(text) } catch (_: JSONException) { null } catch (_: StackOverflowError) { null }
@@ -82,7 +91,49 @@ internal object AiProtocol {
         val messages = JSONArray()
         if (format == AiFormat.OPENAI) request.instructions?.let { messages.put(JSONObject().put("role", "system").put("content", it)) }
         request.turns.forEach { messages.put(JSONObject().put("role", if (it.user) "user" else "assistant").put("content", it.text)) }
+        request.toolExchanges.forEach { exchange ->
+            if (format == AiFormat.OPENAI) {
+                val calls = JSONArray()
+                exchange.calls.forEach { call ->
+                    calls.put(JSONObject().put("id", call.id).put("type", "function").apply { call.extra?.let { put("extra_content", json(it)) } }
+                        .put("function", JSONObject().put("name", call.wireName).put("arguments", call.argumentsJson.ifBlank { "{}" })))
+                }
+                messages.put(JSONObject().put("role", "assistant")
+                    .put("content", exchange.assistantText.ifEmpty { JSONObject.NULL })
+                    .put("tool_calls", calls))
+                exchange.results.forEach { res ->
+                    messages.put(JSONObject().put("role", "tool").put("tool_call_id", res.callId).put("content", res.content))
+                }
+            } else {
+                val assistantBlocks = JSONArray()
+                if (exchange.assistantText.isNotEmpty()) assistantBlocks.put(JSONObject().put("type", "text").put("text", exchange.assistantText))
+                exchange.calls.forEach { call ->
+                    val input = json(call.argumentsJson) ?: JSONObject()
+                    assistantBlocks.put(JSONObject().put("type", "tool_use").put("id", call.id).put("name", call.wireName).put("input", input))
+                }
+                messages.put(JSONObject().put("role", "assistant").put("content", assistantBlocks))
+                // Anthropic requires all tool_result blocks from one round in a single user turn.
+                val resultBlocks = JSONArray()
+                exchange.results.forEach { res ->
+                    resultBlocks.put(JSONObject().put("type", "tool_result").put("tool_use_id", res.callId)
+                        .put("content", res.content).put("is_error", res.isError))
+                }
+                messages.put(JSONObject().put("role", "user").put("content", resultBlocks))
+            }
+        }
         val body = JSONObject().put("model", request.model).put("stream", true).put("messages", messages)
+        if (request.tools.isNotEmpty()) {
+            val tools = JSONArray()
+            request.tools.forEach { tool ->
+                if (format == AiFormat.OPENAI) {
+                    tools.put(JSONObject().put("type", "function").put("function", JSONObject()
+                        .put("name", tool.wireName).put("description", tool.description).put("parameters", tool.inputSchema)))
+                } else {
+                    tools.put(JSONObject().put("name", tool.wireName).put("description", tool.description).put("input_schema", tool.inputSchema))
+                }
+            }
+            body.put("tools", tools)
+        }
         if (format == AiFormat.ANTHROPIC) {
             body.put("max_tokens", minOf(request.maxOutput?.takeIf { it > 0 } ?: DEFAULT_MAX_OUTPUT, DEFAULT_MAX_OUTPUT))
             request.instructions?.let { body.put("system", it) }
@@ -149,11 +200,15 @@ internal class SseParser(private val event: (String) -> Unit) {
 }
 
 /** What a finished reply means. [complete] replies are the only ones sent back as history. */
-internal data class AiOutcome(val complete: Boolean, val note: String? = null)
+internal data class AiOutcome(val complete: Boolean, val note: String? = null, val toolCalls: List<McpToolCall> = emptyList())
 
 /** Turns provider events into reply text. Unknown events are ignored, as both formats require. */
 internal class AiReply(private val format: AiFormat, private val key: String?) {
+    private class PendingCall(var id: String = "", var name: String = "", val args: StringBuilder = StringBuilder(), var extra: String? = null)
     private val raw = StringBuilder()
+    private val pendingCalls = sortedMapOf<Int, PendingCall>()
+    /** Where the call that a provider last gave each index is kept. */
+    private val callSlots = mutableMapOf<Int, Int>()
     private var reason: String? = null
     private var ended = false
     val done get() = ended
@@ -166,13 +221,57 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
         if (error is JSONObject || error is String) throw AiFailure(AiErrors.stream(error, key))
         if (format == AiFormat.OPENAI) {
             val choice = json.optJSONArray("choices")?.optJSONObject(0) ?: return
-            append(choice.optJSONObject("delta")?.opt("content") as? String)
+            val delta = choice.optJSONObject("delta")
+            append(delta?.opt("content") as? String)
+            delta?.optJSONArray("tool_calls")?.let { calls ->
+                for (i in 0 until calls.length()) {
+                    val item = calls.optJSONObject(i) ?: continue
+                    val given = item.optInt("index", i).coerceIn(0, MAX_TOOL_CALLS)
+                    val id = (item.opt("id") as? String)?.takeIf(String::isNotBlank)
+                    var idx = callSlots[given] ?: given
+                    // Gemini can number every call of a round 0. A new id with a name is then another call, not more of the same one.
+                    pendingCalls[idx]?.let { if (id != null && it.id.isNotEmpty() && it.id != id && !(item.optJSONObject("function")?.opt("name") as? String).isNullOrBlank()) idx = (pendingCalls.lastKey() + 1).coerceAtMost(MAX_TOOL_CALLS) }
+                    callSlots[given] = idx
+                    val entry = pendingCalls.getOrPut(idx) { PendingCall() }
+                    id?.let { entry.id = it }
+                    item.optJSONObject("extra_content")?.let { entry.extra = it.toString() }
+                    item.optJSONObject("function")?.let { fn ->
+                        (fn.opt("name") as? String)?.let { entry.name += it }
+                        (fn.opt("arguments") as? String)?.let { appendArgs(entry.args, it) }
+                    }
+                }
+            }
             (choice.opt("finish_reason") as? String)?.let { reason = it }
         } else when (json.optString("type")) {
-            "content_block_delta" -> json.optJSONObject("delta")?.takeIf { it.optString("type") == "text_delta" }?.let { append(it.opt("text") as? String) }
+            "content_block_start" -> {
+                val block = json.optJSONObject("content_block") ?: return
+                if (block.optString("type") == "tool_use") {
+                    val idx = json.optInt("index", pendingCalls.size).coerceIn(0, MAX_TOOL_CALLS)
+                    val entry = PendingCall(
+                        id = (block.opt("id") as? String).orEmpty(),
+                        name = (block.opt("name") as? String).orEmpty()
+                    )
+                    block.optJSONObject("input")?.takeIf { it.length() > 0 }?.let { appendArgs(entry.args, it.toString()) }
+                    pendingCalls[idx] = entry
+                }
+            }
+            "content_block_delta" -> {
+                val delta = json.optJSONObject("delta") ?: return
+                when (delta.optString("type")) {
+                    "text_delta" -> append(delta.opt("text") as? String)
+                    "input_json_delta" -> {
+                        val entry = pendingCalls[json.optInt("index", -1)] ?: return
+                        (delta.opt("partial_json") as? String)?.let { appendArgs(entry.args, it) }
+                    }
+                }
+            }
             "message_delta" -> (json.optJSONObject("delta")?.opt("stop_reason") as? String)?.let { reason = it }
             "message_stop" -> ended = true
         }
+    }
+    private fun appendArgs(target: StringBuilder, chunk: String) {
+        if (target.length + chunk.length > MAX_TOOL_ARGS) throw AiFailure("The model sent tool arguments that were too long.")
+        target.append(chunk)
     }
     private fun append(text: String?) {
         if (text == null) return
@@ -192,14 +291,21 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
             val close = raw.indexOf("</think>", start)
             return if (close < 0) "" else raw.substring(close + "</think>".length).trimStart()
         }
-        return if (!ended && raw.length - start < open.length && open.startsWith(raw.substring(start))) "" else raw.toString()
+        return if (!ended && raw.length - start < open.length && open.startsWith(raw.substring(start))) "" else raw.rawOrSelf()
     }
+    private fun StringBuilder.rawOrSelf() = toString()
 
     /** Called once the connection has closed. */
     fun finish(): AiOutcome {
         // A server that names its finish reason has finished, even if it skips the closing [DONE].
         if (!ended && !(format == AiFormat.OPENAI && reason != null)) throw AiFailure("The connection closed before the reply finished.")
         ended = true
+        val calls = pendingCalls.values.filter { it.name.isNotBlank() }.mapIndexed { i, entry ->
+            McpToolCall(entry.id.ifBlank { "call_$i" }, entry.name, entry.args.toString().ifBlank { "{}" }, entry.extra)
+        }
+        if (calls.isNotEmpty() && reason in setOf(null, "tool_calls", "tool_use", "stop", "end_turn")) {
+            return AiOutcome(true, toolCalls = calls)
+        }
         val outcome = when (reason) {
             null, "stop", "end_turn", "stop_sequence" -> AiOutcome(true)
             "length", "max_tokens" -> AiOutcome(true, "The reply reached the model's length limit.")
@@ -210,7 +316,11 @@ internal class AiReply(private val format: AiFormat, private val key: String?) {
         if (outcome.complete && text().isBlank()) throw AiFailure(outcome.note ?: "The provider sent an empty reply.")
         return outcome
     }
-    companion object { const val MAX_REPLY = 200_000 }
+    companion object {
+        const val MAX_REPLY = 200_000
+        private const val MAX_TOOL_CALLS = 32
+        private const val MAX_TOOL_ARGS = 32_000
+    }
 }
 
 internal object AiErrors {
