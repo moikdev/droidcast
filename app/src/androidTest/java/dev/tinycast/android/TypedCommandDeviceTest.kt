@@ -359,7 +359,8 @@ class TypedCommandDeviceTest {
             compose.waitUntil(10000) { keyboardShown() == shown }
             compose.waitUntil(5000) { compose.onAllNodesWithContentDescription((if (shown) "Hide" else "Show") + " action search keyboard").fetchSemanticsNodes().size == 1 }
         }
-        if (!keyboardShown()) button.performClick()
+        // The menu can open the keyboard by itself. A tap while it is still coming up would hide it again.
+        if (runCatching { compose.waitUntil(3000) { keyboardShown() } }.isFailure) button.performClick()
         follows(true)
         key(KeyEvent.KEYCODE_BACK); follows(false)
         compose.onNodeWithTag("inline-menu").assertIsDisplayed()
