@@ -79,7 +79,6 @@
     </plurals>
     <string name="files_this_file_has_no_name">此文件没有名称。</string>
     <string name="files_too_much_text_for_one_import_import_the">一次导入的文本过多。请分开导入其余文件。</string>
-    <string name="files_this_file_could_not_be_opened">无法打开此文件。</string>
     <string name="files_the_storage_provider_took_too_long_try_again">存储提供程序耗时过长。请重试。</string>
     <string name="files_the_storage_provider_is_busy_try_again">存储提供程序正忙。请重试。</string>
     <string name="files_this_file_could_not_be_read">无法读取此文件。</string>
