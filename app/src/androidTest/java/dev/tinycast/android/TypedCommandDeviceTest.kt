@@ -336,11 +336,17 @@ class TypedCommandDeviceTest {
         openEmoji(); type("emoji-search", "rolling")
         key(KeyEvent.KEYCODE_ENTER)
         compose.onNodeWithTag("emoji-copy-status").assertTextContains("Copied rolling on the floor laughing")
-        val palette = compose.onNodeWithTag("emoji-palette").fetchSemanticsNode().boundsInRoot
         for (tag in listOf("emoji-copy", "emoji-actions")) {
-            val button = compose.onNodeWithTag(tag).assertIsDisplayed().fetchSemanticsNode()
-            assertEquals("$tag is not cut off", button.size.height.toFloat(), button.boundsInRoot.height, 1f)
-            assertTrue(button.boundsInRoot.bottom <= palette.bottom)
+            var layout = ""
+            // The palette can still be resizing around the keyboard; what counts is where the buttons come to rest.
+            val whole = runCatching { compose.waitUntil(5000) {
+                val palette = compose.onNodeWithTag("emoji-palette").fetchSemanticsNode().boundsInRoot
+                val button = compose.onNodeWithTag(tag).fetchSemanticsNode()
+                layout = "${button.size.height} px high, ${button.boundsInRoot} visible, palette $palette"
+                kotlin.math.abs(button.size.height - button.boundsInRoot.height) <= 1f && button.boundsInRoot.bottom <= palette.bottom
+            } }
+            assertTrue("$tag is cut off: $layout", whole.isSuccess)
+            compose.onNodeWithTag(tag).assertIsDisplayed()
         }
     }
     @Test fun selectionInATypedQuerySurvivesLeavingAndReturning() {
