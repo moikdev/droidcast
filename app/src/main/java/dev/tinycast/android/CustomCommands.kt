@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Process
 import androidx.annotation.StringRes
 import androidx.compose.runtime.*
@@ -410,7 +411,9 @@ internal class CustomCommandRunner(private val activity: MainActivity) {
     }
 
     companion object {
-        val SHORTCUT_ACCESS get() = tr(R.string.custom_android_shows_app_shortcuts_only_to_your)
+        /** Android gives them to the digital assistant since version 9. */
+        val SHORTCUT_ACCESS get() = if (Build.VERSION.SDK_INT < 28) tr(R.string.custom_before_android_9_only_your_home_app_can)
+            else tr(R.string.custom_android_shows_app_shortcuts_only_to_your)
     }
 }
 
