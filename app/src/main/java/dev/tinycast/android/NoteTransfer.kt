@@ -29,7 +29,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -162,13 +161,10 @@ internal class NoteTransfer(private val store: PaletteStore) {
             else { store.message = summary(plan); if (free) store.filter("Notes") }
         }
     }
-    /** A provider that stops answering cannot be interrupted. Its thread is left behind and the import goes on. */
+    /** A provider that stops answering must not hold up the import. Its file is let go too: Android stops an app that has a file open when the app it came from dies. */
     private suspend fun read(file: String, uri: Uri): NoteFiles.Entry {
         NoteFiles.checkName(file)
-        val reading = store.viewModelScope.async(Dispatchers.IO) {
-            resolver.openInputStream(uri)?.use { NoteFiles.read(file, it) } ?: throw NoteFiles.Rejected("This file could not be opened.")
-        }
-        return withTimeoutOrNull(readTimeoutMillis) { reading.await() } ?: run { reading.cancel(); throw DocumentProviderTimeout() }
+        return withTimeoutOrNull(readTimeoutMillis) { readDocument(resolver, uri) { NoteFiles.read(file, it) } } ?: throw DocumentProviderTimeout()
     }
     fun summary(plan: NoteFiles.Plan) = buildList {
         add(when (plan.added.size) { 0 -> "No notes imported"; 1 -> "1 note imported"; else -> "${plan.added.size} notes imported" })

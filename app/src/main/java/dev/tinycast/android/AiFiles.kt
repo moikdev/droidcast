@@ -98,7 +98,7 @@ internal object AiFiles {
         val name = cleanName(runCatching { documents.displayName(uri) }.getOrNull())
         val image = isImage(name, type) ?: throw AiFailure("$name can't be attached. Choose an image or a text file.")
         val limit = if (image) MAX_IMAGE_BYTES else MAX_TEXT_BYTES
-        val bytes = try { context.contentResolver.openInputStream(uri)?.use { read(it, limit + 1) } } catch (_: Exception) { null }
+        val bytes = try { readDocument(context.contentResolver, uri) { read(it, limit + 1) } } catch (left: kotlinx.coroutines.CancellationException) { throw left } catch (_: Exception) { null }
             ?: throw AiFailure("$name couldn't be read. Choose it again.")
         if (!image) return AiFile(name, text = decodeText(name, bytes))
         if (bytes.size > limit) throw AiFailure("$name is too large. An image can be up to ${MAX_IMAGE_BYTES / 1024 / 1024} MB.")
