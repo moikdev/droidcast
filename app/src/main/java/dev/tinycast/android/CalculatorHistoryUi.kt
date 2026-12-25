@@ -133,6 +133,7 @@ private fun HistoryList(store: PaletteStore, copy: (String) -> Unit, close: () -
     LaunchedEffect(index, selected?.key, history.query) { reveal() }
     // Closing the keyboard makes room and must not undo the reader's own scrolling.
     LaunchedEffect(height) { if (viewport.viewportMeasured(height, visible())) reveal() }
+    LaunchedEffect(list.isScrollInProgress) { if (!list.isScrollInProgress) viewport.viewportMeasured(height, visible(), scrolling = true) }
 
     PaletteFrame(::back, Modifier.onPreInterceptKeyBeforeSoftKeyboard {
         input.takesEscapeFromKeyboard(it.nativeKeyEvent, view).also { taken -> if (taken) { menus.claimPress(it.nativeKeyEvent); back() } }
