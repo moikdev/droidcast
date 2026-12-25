@@ -57,39 +57,54 @@ class CalendarDeviceTest {
     @Before fun reset() { removeCalendars(); compose.runOnUiThread { store.reset() }; compose.waitForIdle() }
     @After fun removeFixtures() = removeCalendars()
 
+    private fun sync(uri: Uri) = uri.buildUpon().appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
+        .appendQueryParameter(Calendars.ACCOUNT_NAME, account).appendQueryParameter(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL).build()
+    /** Lending the shell's identity to the test needs Android 10. Older versions get the same rows from the shell's own command. */
     private fun <T> asShell(block: () -> T): T {
         val automation = testAutomation()
         automation.adoptShellPermissionIdentity(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
         try { return block() } finally { automation.dropShellPermissionIdentity() }
     }
-    private fun sync(uri: Uri) = uri.buildUpon().appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
-        .appendQueryParameter(Calendars.ACCOUNT_NAME, account).appendQueryParameter(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL).build()
-    private fun removeCalendars() { asShell { resolver.delete(sync(Calendars.CONTENT_URI), "${Calendars.ACCOUNT_NAME} = ?", arrayOf(account)) } }
-    private fun calendar(name: String): Long = asShell {
-        ContentUris.parseId(resolver.insert(sync(Calendars.CONTENT_URI), ContentValues().apply {
-            put(Calendars.ACCOUNT_NAME, account); put(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL); put(Calendars.NAME, name)
-            put(Calendars.CALENDAR_DISPLAY_NAME, name); put(Calendars.CALENDAR_COLOR, 0xFF4E8F5C.toInt()); put(Calendars.VISIBLE, 1); put(Calendars.SYNC_EVENTS, 1)
-            put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER); put(Calendars.OWNER_ACCOUNT, "me@example.com")
-        })!!)
+    private fun content(command: String): String {
+        val script = java.io.File(context.externalCacheDir, "calendar-test.sh").apply { writeText("content $command\n") }
+        try { return android.os.ParcelFileDescriptor.AutoCloseInputStream(testAutomation().executeShellCommand("sh ${script.path}")).use { it.readBytes() }.toString(Charsets.UTF_8) }
+        finally { script.delete() }
     }
-    private fun event(calendar: Long, title: String, start: Long, minutes: Long = 30, extra: ContentValues.() -> Unit = {}): Long = asShell {
-        ContentUris.parseId(resolver.insert(sync(Events.CONTENT_URI), ContentValues().apply {
+    private fun quoted(text: String) = "'" + text.replace("'", "'\\''") + "'"
+    private fun insert(uri: Uri, values: ContentValues, rows: Uri = uri): Long {
+        if (android.os.Build.VERSION.SDK_INT >= 29) return asShell { ContentUris.parseId(resolver.insert(uri, values)!!) }
+        content("insert --uri ${quoted(uri.toString())}" + values.valueSet().joinToString("") { (key, value) ->
+            " --bind " + quoted("$key:" + when (value) { is Long -> "l:"; is Int -> "i:"; else -> "s:" } + value) })
+        val ids = content("query --uri ${quoted(rows.toString())} --projection _id --sort '_id DESC'")
+        return requireNotNull(Regex("_id=(\\d+)").find(ids)) { "The shell could not add a row: $ids" }.groupValues[1].toLong()
+    }
+    private fun delete(uri: Uri, where: String? = null) {
+        if (android.os.Build.VERSION.SDK_INT >= 29) asShell { resolver.delete(uri, where, null) }
+        else content("delete --uri ${quoted(uri.toString())}" + where?.let { " --where ${quoted(it)}" }.orEmpty())
+    }
+    private fun removeCalendars() = delete(sync(Calendars.CONTENT_URI), "${Calendars.ACCOUNT_NAME}='$account'")
+    private fun calendar(name: String): Long = insert(sync(Calendars.CONTENT_URI), ContentValues().apply {
+        put(Calendars.ACCOUNT_NAME, account); put(Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL); put(Calendars.NAME, name)
+        put(Calendars.CALENDAR_DISPLAY_NAME, name); put(Calendars.CALENDAR_COLOR, 0xFF4E8F5C.toInt()); put(Calendars.VISIBLE, 1); put(Calendars.SYNC_EVENTS, 1)
+        put(Calendars.CALENDAR_ACCESS_LEVEL, Calendars.CAL_ACCESS_OWNER); put(Calendars.OWNER_ACCOUNT, "me@example.com")
+    })
+    private fun event(calendar: Long, title: String, start: Long, minutes: Long = 30, extra: ContentValues.() -> Unit = {}): Long =
+        insert(sync(Events.CONTENT_URI), ContentValues().apply {
             put(Events.CALENDAR_ID, calendar); put(Events.TITLE, title); put(Events.DTSTART, start); put(Events.DTEND, start + minutes * minute)
             put(Events.EVENT_TIMEZONE, TimeZone.getDefault().id); extra()
-        })!!)
-    }
-    private fun guest(event: Long, name: String, email: String, status: Int, relationship: Int = Attendees.RELATIONSHIP_ATTENDEE) = asShell {
-        resolver.insert(Attendees.CONTENT_URI, ContentValues().apply {
+        })
+    private fun guest(event: Long, name: String, email: String, status: Int, relationship: Int = Attendees.RELATIONSHIP_ATTENDEE) =
+        insert(Attendees.CONTENT_URI, ContentValues().apply {
             put(Attendees.EVENT_ID, event); put(Attendees.ATTENDEE_NAME, name); put(Attendees.ATTENDEE_EMAIL, email)
             put(Attendees.ATTENDEE_STATUS, status); put(Attendees.ATTENDEE_RELATIONSHIP, relationship); put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED)
         })
-    }
 
     private fun search(text: String) { compose.onNodeWithTag("search").performTextReplacement(text); compose.waitForIdle() }
     private fun openSchedule() { search("My schedule"); compose.onNodeWithTag("result-calendar-schedule").performClick(); compose.waitForIdle() }
     /** Granting is the platform's part; turning the feature on still goes through Droidcast's own page. */
     private fun turnOn() {
-        if (!granted) testAutomation().grantRuntimePermission(context.packageName, Manifest.permission.READ_CALENDAR)
+        // The test helper for this needs Android 9; the command works everywhere.
+        if (!granted) device.executeShellCommand("pm grant ${context.packageName} ${Manifest.permission.READ_CALENDAR}")
         openSchedule()
         if (store.calendar.access != CalendarAccess.GRANTED) compose.onNodeWithTag("calendar-allow").performClick()
         compose.waitUntil(10_000) { store.calendar.loaded }
@@ -121,11 +136,13 @@ class CalendarDeviceTest {
         assertNull(store.calendar.card)
         openSchedule()
         compose.onNodeWithText("Event details stay in memory.", substring = true).assertIsDisplayed()
-        assertFalse(device.hasObject(By.pkg(Pattern.compile(".*permissioncontroller"))))
+        assertFalse(device.hasObject(By.pkg(Pattern.compile(".*(permissioncontroller|packageinstaller)"))))
         fun refuse() {
             compose.onNodeWithTag("calendar-allow").performClick()
             val button = device.wait(Until.findObject(By.res(Pattern.compile(".*:id/permission_deny(_and_dont_ask_again)?_button"))), 10_000)
             assertNotNull("Android's request did not open", button)
+            // Android 10 and older asks this with a box, the second time.
+            device.findObject(By.res(Pattern.compile(".*:id/do_not_ask_checkbox")))?.click()
             button.click()
             compose.waitUntil(10_000) { compose.activity.hasWindowFocus() }
             compose.waitForIdle()
@@ -150,7 +167,8 @@ class CalendarDeviceTest {
 
     @Test fun b1_theScheduleShowsWhatIsHappeningAndNothingCancelledOrDeclined() {
         val work = calendar("Work"); val other = calendar("Family")
-        val soon = System.currentTimeMillis() + 30 * minute
+        // Whole seconds: Android 8 rounds occurrences to them, and a cancelled one is found by its exact time.
+        val soon = System.currentTimeMillis() / 1000 * 1000 + 30 * minute
         event(work, "Planning", soon) { put(Events.EVENT_LOCATION, "Room 4") }
         event(work, "Called off", soon) { put(Events.STATUS, Events.STATUS_CANCELED) }
         val declined = event(work, "Not going", soon)
@@ -164,9 +182,9 @@ class CalendarDeviceTest {
         val series = event(work, "Weekday standup", soon) { remove(Events.DTEND); put(Events.DURATION, "PT15M"); put(Events.RRULE, "FREQ=DAILY;COUNT=4")
             // The provider only matches exceptions to a series that has been synced.
             put(Events._SYNC_ID, "series") }
-        asShell { resolver.insert(ContentUris.withAppendedId(Events.CONTENT_EXCEPTION_URI, series), ContentValues().apply {
+        insert(ContentUris.withAppendedId(Events.CONTENT_EXCEPTION_URI, series), ContentValues().apply {
             put(Events.ORIGINAL_INSTANCE_TIME, soon + 24 * 60 * minute); put(Events.STATUS, Events.STATUS_CANCELED)
-        }) }
+        }, Events.CONTENT_URI)
         turnOn(); reload()
         val mine = store.calendar.events.filter { it.calendarName in setOf("Work", "Family") }
         assertEquals(setOf("Planning", "Dentist", "Travel", "Public holiday", "Weekday standup"), mine.map { it.title }.toSet())
@@ -218,7 +236,7 @@ class CalendarDeviceTest {
         compose.runOnUiThread { copied = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString() }
         assertEquals(listOf("Budget review", store.calendar.text().full(find("Budget review")), "Room 4, https://acme.webex.com/acme/j.php?MTID=m1", "https://acme.webex.com/acme/j.php?MTID=m1"), copied.lines())
         // Deleting it elsewhere is noticed on the next read.
-        asShell { resolver.delete(ContentUris.withAppendedId(Events.CONTENT_URI, id), null, null) }
+        delete(ContentUris.withAppendedId(Events.CONTENT_URI, id))
         reload()
         compose.onNodeWithTag("event-missing").assertTextEquals("This event is no longer available.")
         compose.onNodeWithTag("event-copy").assertDoesNotExist()
