@@ -36,6 +36,8 @@ class ActivationDeviceTest {
     private var fixture:File?=null
     private var support:File?=null
     @Before fun ready() {
+        // Older versions have no copy popup to close, and Enter there does not wait for a word that is still being composed.
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 33)
         hostClipboardRecovery=hostRestoresTestClipboard()
         original=context.getSharedPreferences("palette",Context.MODE_PRIVATE).all.toMap()
         prepared=true

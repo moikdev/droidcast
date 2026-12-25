@@ -156,7 +156,8 @@ class AppearanceDeviceTest {
         // Notes use Android's own text field, which does not redraw with Compose.
         fun field(): EditText = main.activity().findViewById(R.id.note_text)
         try {
-            compose.runOnUiThread { store.noteDrafts.open(null).body = "word ".repeat(4_000); store.dialog = "note" }
+            // Kept, because a new note has an ID of its own once it has saved itself.
+            val draft = compose.runOnUiThread { store.noteDrafts.open(null).also { it.body = "word ".repeat(4_000); store.dialog = "note" } }
             compose.waitForIdle()
             compose.runOnUiThread { field().append("end"); field().setSelection(5) }
             compose.waitForIdle()
@@ -167,7 +168,7 @@ class AppearanceDeviceTest {
                 assertEquals("$mode placeholder", PaletteTheme.secondary.toArgb(), field().currentHintTextColor)
                 assertTrue("$mode keeps what was typed", field().text.endsWith("word end"))
                 assertEquals("$mode keeps the cursor", 5, field().selectionStart)
-                assertTrue("$mode keeps the undo history", store.noteDrafts.open(null).canUndo)
+                assertTrue("$mode keeps the undo history", draft.canUndo)
             }
         } finally { compose.runOnUiThread { store.reset(); clearNoteDrafts(context) } }
     }

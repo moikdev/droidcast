@@ -121,6 +121,7 @@ class AiDeviceTest {
         shows("ai-answer", "The capital is Paris.")
         val first = requests.poll(5, TimeUnit.SECONDS)!!
         assertTrue(first, first.contains("Authorization: Bearer $key") && first.contains("\"model\":\"mock-chat\""))
+        assertNull("The notice from the setup leaves room for the reply", store.message)
         compose.onNodeWithTag("ai-copy").performClick()
         compose.runOnUiThread { assertEquals("The **capital** is Paris.", compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()) }
         answer("About 2 million.")
@@ -380,6 +381,8 @@ class AiDeviceTest {
         setUp(); run("ai-chat"); requests.clear()
         compose.onNodeWithTag("ai-input").performClick().performTextReplacement("One")
         press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+        // The on-screen keyboard gets the key first, and can hand it on late.
+        compose.waitUntil(5000) { ai.draft != "One" }
         SystemClock.sleep(300); compose.waitForIdle() // The on-screen keyboard answers late.
         assertEquals("One\n", ai.draft); assertTrue(requests.isEmpty())
         answer("Sent."); press(KeyEvent.KEYCODE_ENTER)

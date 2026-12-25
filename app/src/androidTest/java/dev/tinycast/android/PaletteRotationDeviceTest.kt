@@ -26,6 +26,8 @@ class PaletteRotationDeviceTest {
     @Before fun phone() {
         compose.waitUntil(20000) { !store.loading }
         original = context.getSharedPreferences("palette", Context.MODE_PRIVATE).all.toMap()
+        // Android 8 does not pass a new display size on to an open activity.
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 28)
         screen.shell("wm size 1080x2340"); screen.shell("wm density 420")
         compose.waitUntil(15000) { compose.activity.resources.configuration.run { densityDpi == 420 && screenWidthDp < 600 } }; compose.waitForIdle()
     }
@@ -60,8 +62,9 @@ class PaletteRotationDeviceTest {
         compose.onNodeWithTag("result-$id").performClick(); compose.waitForIdle()
         val field = compose.onNodeWithTag("quicklink-argument-Words")
         field.assertIsFocused().performTextInput("a b")
-        turn(); field.assertIsDisplayed().assertTextContains("a b").assertIsFocused()
-        turnBack(); field.assertIsDisplayed().assertTextContains("a b").assertIsFocused()
+        fun shown() = compose.waitUntil(5000) { runCatching { field.assertIsDisplayed() }.isSuccess }
+        turn(); shown(); field.assertTextContains("a b").assertIsFocused()
+        turnBack(); shown(); field.assertTextContains("a b").assertIsFocused()
     }
 
     @Test fun aNoteIsDrawnAtTheNewTextAndDisplaySize() {
