@@ -27,7 +27,7 @@ It does nothing in fields marked as passwords, in Droidcast itself, in excluded 
 | --- | --- | --- |
 | Method | Accessibility input method (`flagInputMethodEditor`) | Text-changed events, then `ACTION_SET_TEXT` and `ACTION_SET_SELECTION` |
 | What Android gives Droidcast | The text around the cursor that Droidcast asks for: 128 characters before it and 32 after it | The whole text of a field each time it changes. The service could also read the screen, but only looks at that field |
-| When | At once | After a pause of half a second |
+| When | At once, after a gap of 20 ms | After a pause of half a second |
 | Rest of the text and its formatting | Kept | Kept, because a field with formatting is left alone |
 | Undo | Brings the keyword back, sometimes in more than one step | The field may forget its earlier undo steps |
 | Web pages | Text fields, text areas and editors | Text fields and text areas, if the page's browser says where the cursor is. Editors are left alone |
@@ -60,7 +60,7 @@ Tried on API 26 (WebView 58) and API 36 (WebView 133) in a test app, in an ordin
 - Terminals, games, remote desktops and apps that draw their own text fields often offer no text field to read, so nothing expands there.
 - Before Android 13, if you type again in the very moment the keyword is replaced, letters can end up in the wrong place. The pause makes that unlikely, not impossible.
 - Before Android 13, formatting that an app draws in its own way cannot be seen from outside, and may be lost.
-- From Android 13, a key that arrives within the same millisecond as the replacement is kept, but can stand behind the ones typed after it. This happened in 1 of 24 tries with all keys sent at once, and never in 78 tries at the speed of a person.
+- Keys that arrive only a few milliseconds apart, as from a barcode scanner or another program, are all kept, but two of them can change places if a keyword is replaced in between. From Android 13 Droidcast first waits for a gap of 20 ms. In 30 such bursts on API 36 this still happened once.
 - A web page does not say where in the field the cursor is. There the keyword is deleted and the text put in as two steps, about a millisecond apart.
 - If a web field with a length limit has more than 32 characters after the cursor, a snippet that does not fit can stay cut short.
 - While `{clipboard}` is read, for up to a second, keys go to the invisible window. Droidcast passes them on to the field, and then leaves the keyword alone. The app and a web page can notice that they were not in front for that moment.
