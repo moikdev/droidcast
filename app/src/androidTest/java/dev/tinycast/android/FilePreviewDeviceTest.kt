@@ -90,6 +90,32 @@ class FilePreviewDeviceTest {
         }
         return java.io.ByteArrayOutputStream().also(document::writeTo).toByteArray().also { document.close() }
     }
+    /** Encrypted with a password nobody knows. */
+    private fun lockedPdf(): ByteArray {
+        val key = "<" + "28BF4E5E4E758A4164004E56FFFA01082E2E00B6D0683E802F0CA9FE6453697A" + ">"
+        val out = StringBuilder("%PDF-1.4\n"); val table = StringBuilder("xref\n0 5\n0000000000 65535 f \n")
+        for ((index, body) in listOf("<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] >>",
+            "<< /Filter /Standard /V 1 /R 2 /O $key /U $key /P -4 >>").withIndex()) {
+            table.append("%010d 00000 n \n".format(out.length)); out.append("${index + 1} 0 obj\n$body\nendobj\n")
+        }
+        val start = out.length
+        return out.append(table).append("trailer\n<< /Size 5 /Root 1 0 R /Encrypt 4 0 R /ID [<0123456789ABCDEF0123456789ABCDEF> <0123456789ABCDEF0123456789ABCDEF>] >>\nstartxref\n$start\n%%EOF\n")
+            .toString().toByteArray()
+    }
+    /** A complete black-and-white PNG, tiny as a file however many pixels it has. */
+    private fun plainPng(width: Int, height: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream(); val data = java.io.DataOutputStream(out)
+        fun chunk(name: String, body: ByteArray) {
+            val named = name.toByteArray() + body
+            data.writeInt(body.size); data.write(named); data.writeInt(java.util.zip.CRC32().apply { update(named) }.value.toInt())
+        }
+        data.write(byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))
+        chunk("IHDR", ByteBuffer.allocate(13).putInt(width).putInt(height).put(byteArrayOf(1, 0, 0, 0, 0)).array())
+        val packed = java.io.ByteArrayOutputStream()
+        java.util.zip.DeflaterOutputStream(packed).use { deflater -> ByteArray(1 + (width + 7) / 8).let { row -> repeat(height) { deflater.write(row) } } }
+        chunk("IDAT", packed.toByteArray()); chunk("IEND", ByteArray(0))
+        return out.toByteArray()
+    }
     /** Three pages, of which the second is listed but missing from the file. */
     private fun pdfWithDamagedPage(): ByteArray {
         val page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] >>"
@@ -202,6 +228,14 @@ class FilePreviewDeviceTest {
         assertTrue(previews(needed).load("photo.jpg") is FileContent.Picture)
     }
 
+    @Test fun imagesOver200MegapixelsAndPdfsWithAPasswordSaySo() {
+        val storage = Storage().apply { put("poster.png", "image/png", plainPng(20_000, 10_001)); put("small.png", "image/png", plainPng(200, 100)); put("locked.pdf", "application/pdf", lockedPdf()) }
+        val previews = FilePreviews(context, ContentResolver.wrap(storage), memoryLeft = { Long.MAX_VALUE }) { true }
+        assertEquals("This image is too large to preview.", previews.problem("poster.png").message)
+        assertEquals(200, (previews.load("small.png") as FileContent.Picture).bitmap.width)
+        assertEquals("This PDF needs a password. Open it in a PDF app.", previews.problem("locked.pdf").message)
+    }
+
     @Test fun streamedFilesAreCopiedWithinALimitAndLeaveNothingBehind() {
         val storage = Storage()
         storage.stream("streamed.pdf", "application/pdf", pdf(2), 1)
@@ -277,7 +311,7 @@ class FilePreviewDeviceTest {
         put("Trip/Zürich-notes.txt", "Bring the quartz lantern.\nPlatform 9.".toByteArray()); put("Trip/broken.jpg", ByteArray(60) { 7 })
         put("Trip/.secret.txt", "hidden words".toByteArray()); put("Trip/node_modules/skip.txt", "skipped words".toByteArray())
     }
-    private fun choose() {
+    private fun choose(expected: Int = 6) {
         scenario?.close()
         scenario = ActivityScenario.launch(SettingsActivity::class.java).also { it.onActivity { activity -> store = activity.store; activity.selectPage("folders") } }
         compose.waitUntil(10_000) { !files.loading }
@@ -291,7 +325,7 @@ class FilePreviewDeviceTest {
         device.wait(Until.findObject(By.text("USE THIS FOLDER")), 5000).click()
         device.wait(Until.findObject(By.text("ALLOW")), 3000)?.click()
         settle()
-        assertNull(files.error); assertEquals(files.status, 6, files.count)
+        assertNull(files.error); assertEquals(files.status, expected, files.count)
         compose.runOnUiThread { launcher.unregister() }
     }
     private fun settle() = compose.waitUntil(20_000) { !files.loading && !files.selecting && !files.changing && !files.busy && files.folders.isNotEmpty() }
@@ -318,6 +352,30 @@ class FilePreviewDeviceTest {
         val file = compose.runOnUiThread { store.results()[store.selected] }
         val action = compose.runOnUiThread { fileActions(store, file).single { it.first == label }.second }
         scenario!!.onActivity { (it as MainActivity).execute(action) }
+    }
+    /** Lists files of another storage app as recent documents. */
+    private fun recent(vararg names: String) {
+        val authority = "${instrumentation.context.packageName}.filefixture"
+        for (name in names) context.contentResolver.openOutputStream(Uri.parse("content://$authority/$name"))!!.use { it.write("Sent by $name".toByteArray()) }
+        scenario!!.onActivity { activity -> for (name in names) (activity as MainActivity).rememberDocument(Uri.parse("content://$authority/$name")) }
+        compose.waitUntil(8000) { compose.runOnUiThread { store.files.map { it.title }.containsAll(names.toList()) } }
+    }
+    /** Keeps the app's own requests from leaving it, and records them. */
+    private fun intercepting(vararg actions: String, block: (List<Intent>) -> Unit) {
+        val started = CopyOnWriteArrayList<Intent>()
+        val monitor = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
+                if (intent.action !in actions) return null
+                started.add(intent); return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+            }
+        }
+        instrumentation.addMonitor(monitor)
+        try { block(started) } finally { instrumentation.removeMonitor(monitor) }
+    }
+    private fun leaveAndReturn(change: () -> Unit) {
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        change()
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
     }
     private fun clip() = context.getSystemService(ClipboardManager::class.java)
     private val wide get() = context.resources.displayMetrics.run { widthPixels / density } >= 700
@@ -372,6 +430,126 @@ class FilePreviewDeviceTest {
         compose.onNodeWithTag("file-preview-problem", true).assertTextContains("can't be shown", substring = true)
         info("Name").assertTextEquals("broken.jpg")
         key(KeyEvent.KEYCODE_ESCAPE)
+    }
+
+    @Test fun previewPageScrollsWithTheArrowKeysAndOpensWithEnter() {
+        writeFiles(); put("Trip/Zürich-notes.txt", (1..400).joinToString("\n") { "Line $it" }.toByteArray())
+        choose(); openFiles("zurich")
+        act("Preview")
+        fun line(number: Int) = compose.onAllNodesWithText("Line $number").fetchSemanticsNodes().isNotEmpty()
+        compose.waitUntil(10_000) { line(1) }
+        repeat(12) { key(KeyEvent.KEYCODE_DPAD_DOWN) }
+        compose.waitUntil(5000) { !line(1) }
+        repeat(14) { key(KeyEvent.KEYCODE_DPAD_UP) }
+        compose.waitUntil(5000) { line(1) }
+        intercepting(Intent.ACTION_VIEW) { started ->
+            key(KeyEvent.KEYCODE_ENTER)
+            compose.waitUntil(8000) { started.isNotEmpty() }
+            assertTrue(Uri.decode(started.single().data.toString()).endsWith("Trip/Zürich-notes.txt")); assertEquals("text/plain", started.single().type)
+        }
+    }
+
+    @Test fun aFileChangedOrDeletedInAnotherAppIsReadAgainOnReturn() {
+        writeFiles(); choose(); openFiles("zurich")
+        act("Preview")
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Platform 9.").fetchSemanticsNodes().isNotEmpty() }
+        leaveAndReturn { put("Trip/Zürich-notes.txt", "Now platform 12, not 9.".toByteArray(), "202601031030") }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Now platform 12, not 9.").fetchSemanticsNodes().isNotEmpty() }
+        info("Size").assertTextContains("23", substring = true)
+        leaveAndReturn { device.executeShellCommand("rm /sdcard/Download/$root/Trip/Zürich-notes.txt") }
+        waitFor("file-preview-problem")
+        leaveAndReturn { put("Trip/Zürich-notes.txt", "Back again".toByteArray()) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Back again").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun soundStopsWhenTheAppIsPausedAndWhenThePreviewCloses() {
+        val audio = context.getSystemService(android.media.AudioManager::class.java)
+        writeFiles(); put("Trip/chime.wav", wav(60)); choose(); openFiles("chime")
+        fun button(label: String) { compose.waitUntil(8000) { compose.onAllNodes(hasTestTag("file-media-play") and hasContentDescription(label)).fetchSemanticsNodes().isNotEmpty() } }
+        act("Preview"); waitFor("file-media-play")
+        assertFalse("Nothing plays by itself", audio.isMusicActive)
+        compose.onNodeWithTag("file-media-play").performScrollTo().performClick()
+        button("Pause"); compose.waitUntil(5000) { audio.isMusicActive }
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        val deadline = System.currentTimeMillis() + 8000
+        while (audio.isMusicActive && System.currentTimeMillis() < deadline) Thread.sleep(50)
+        assertFalse("Paused with the app", audio.isMusicActive)
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); button("Play")
+        compose.onNodeWithTag("file-media-play").performScrollTo().performClick()
+        button("Pause"); compose.waitUntil(5000) { audio.isMusicActive }
+        key(KeyEvent.KEYCODE_ESCAPE)
+        compose.waitUntil(8000) { !audio.isMusicActive }
+    }
+
+    @Test fun mainSearchEndsWithAtMostFiveFilesFromThreeCharacters() {
+        writeFiles(); for (number in 1..7) put("Trip/lantern-$number.txt", "Light $number".toByteArray())
+        choose(13)
+        compose.runOnUiThread { files.changeIncludeInLauncher(true) }; settle()
+        scenario!!.close()
+        scenario = ActivityScenario.launch(MainActivity::class.java).also { it.onActivity { activity -> store = activity.store } }
+        compose.waitUntil(10_000) { !files.loading }
+        compose.runOnUiThread { store.save("notes", "Lantern repairs", "Wick and oil") }
+        fun kinds() = compose.runOnUiThread { store.results().filter { it.id != "web" }.map { it.kind } }
+        search("la"); assertFalse(Kind.FILE in kinds())
+        search("lantern")
+        compose.waitUntil(8000) { Kind.FILE in kinds() }
+        assertEquals(List(5) { Kind.FILE }, kinds().takeLast(5)); assertEquals(5, kinds().count { it == Kind.FILE })
+        assertEquals("Lantern repairs", titles().first())
+    }
+
+    @Test fun filesFromOtherStorageAppsWaitForPermissionToLoad() {
+        Assume.assumeTrue("Needs a wide screen", wide)
+        openFiles(""); recent("cloud-memo.txt"); search("cloud-memo")
+        waitFor("file-preview-waiting")
+        compose.onNodeWithText("Sent by cloud-memo.txt").assertDoesNotExist()
+        compose.onNodeWithTag("file-preview-waiting-action").performScrollTo().performClick()
+        compose.waitUntil(8000) { compose.onAllNodesWithText("Sent by cloud-memo.txt").fetchSemanticsNodes().isNotEmpty() }
+        scenario!!.recreate(); scenario!!.onActivity { store = (it as MainActivity).store }
+        compose.waitUntil(8000) { compose.onAllNodesWithText("Sent by cloud-memo.txt").fetchSemanticsNodes().isNotEmpty() }
+        val file = compose.runOnUiThread { store.results().first { it.title == "cloud-memo.txt" } }
+        assertNull("This storage app does not say where the file is", filePath(file))
+        assertFalse("Copy path" in compose.runOnUiThread { fileActions(store, file).map { it.first } })
+        assertEquals("Below the chosen folder", "Work/2026/plan.txt", filePath(file.copy(id = "files:index:1", title = "plan.txt", keywords = "Work/2026/plan.txt")))
+    }
+
+    @Test fun shareGivesReadAccessAndMissingFilesAreReportedHere() {
+        writeFiles(); choose(); openFiles("report")
+        intercepting(Intent.ACTION_CHOOSER) { started ->
+            device.executeShellCommand("rm /sdcard/Download/$root/Trip/report.pdf")
+            compose.runOnUiThread { clip().setPrimaryClip(ClipData.newPlainText("before", "before")) }
+            for (label in listOf("Share", "Copy file")) {
+                compose.runOnUiThread { store.message = null }
+                act(label)
+                compose.waitUntil(8000) { store.message == "This file was moved or deleted. Refresh the index in Search folders." }
+            }
+            assertEquals("before", compose.runOnUiThread { clip().primaryClip!!.getItemAt(0).text.toString() })
+            assertEquals(emptyList<Intent>(), started)
+
+            search("zurich"); act("Share")
+            compose.waitUntil(8000) { started.isNotEmpty() }
+            val chooser = started.single(); val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+            val uri = send.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
+            assertTrue(uri.toString().endsWith("-notes.txt")); assertEquals(uri, send.clipData!!.getItemAt(0).uri)
+            assertEquals(Intent.ACTION_SEND to "text/plain", send.action to send.type)
+            assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION, send.flags and (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION))
+            assertEquals("Droidcast is not offered", listOf(context.packageName), chooser.getParcelableArrayExtra(Intent.EXTRA_EXCLUDE_COMPONENTS)!!.map { (it as ComponentName).packageName })
+        }
+    }
+
+    @Test fun aSlowShareOrCopyEndsWhenTheUserMovesOn() {
+        openFiles(""); recent("slow-memo.txt"); search("slow-memo")
+        intercepting(Intent.ACTION_CHOOSER) { started ->
+            act("Share")
+            compose.runOnUiThread { store.dialog = "note" }
+            Thread.sleep(3500)
+            assertEquals("Another page is open", emptyList<Intent>(), started); assertEquals("note", store.dialog)
+            compose.runOnUiThread { store.dialog = null }
+            act("Copy file"); act("Copy name")
+            Thread.sleep(3500)
+            assertEquals("The later copy stays", "slow-memo.txt", compose.runOnUiThread { clip().primaryClip!!.getItemAt(0).text?.toString() })
+            act("Share")
+            compose.waitUntil(8000) { started.isNotEmpty() }
+        }
     }
 
     @Test fun wideScreensShowTheSelectedFileBesideTheResults() {
@@ -458,6 +636,31 @@ class FilePreviewDeviceTest {
         compose.runOnUiThread { files.changeSearchText(true) }; settle()
         compose.waitUntil(20_000) { "Text from" in files.status }
         assertTrue(database.exists())
+
+        // A copy that cannot be read says so instead of finding nothing, and Refresh makes a new one.
+        database.writeBytes(ByteArray(8192) { 7 })
+        repeat(2) { round ->
+            search("quartz lantern $round"); search("quartz lantern")
+            assertEquals(emptyList<String>(), titles())
+            compose.onNodeWithTag("file-search-status", true).assertTextEquals("Text inside files could not be searched")
+        }
+        compose.runOnUiThread { files.refresh() }; settle()
+        compose.waitUntil(20_000) { "Text from" in files.status && titles() == listOf("Zürich-notes.txt") }
+        compose.onNodeWithTag("file-search-status", true).assertTextEquals(files.countLabel)
+
+        fun copied() = database.exists() && "quartz" in database.readBytes().toString(Charsets.ISO_8859_1)
+        assertTrue(copied())
+        compose.runOnUiThread { files.changeEnabled(false) }
+        compose.waitUntil(10_000) { !files.enabled && !files.changing }
+        assertFalse("Turning folder search off deletes the copy", database.exists())
+        compose.runOnUiThread { files.changeEnabled(true) }; settle()
+        compose.waitUntil(20_000) { "Text from" in files.status && copied() }
+        val folder = files.folders.single()
+        context.contentResolver.releasePersistableUriPermission(Uri.parse(folder.uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        compose.runOnUiThread { files.revalidate() }
+        compose.waitUntil(10_000) { files.count == 0 && !copied() }
+
+        choose(); compose.waitUntil(20_000) { "Text from" in files.status && copied() }
         compose.runOnUiThread { files.remove(files.folders.single()) }
         compose.waitUntil(10_000) { files.folders.isEmpty() && !files.changing && !files.busy }
         assertFalse("Removing the folder deletes the copy", database.exists() && "quartz" in database.readBytes().toString(Charsets.ISO_8859_1))
@@ -470,6 +673,7 @@ class FilePreviewDeviceTest {
         compose.onNodeWithTag("folder-ignore-field").performScrollTo().performTextReplacement("Old backups")
         compose.waitForIdle(); settings.recreate(); waitFor("folder-ignore")
         compose.onNodeWithTag("folder-ignore-field").assertTextContains("Old backups")
+            .assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.TextSelectionRange, androidx.compose.ui.text.TextRange(11)))
     }
 
     @Test fun ignoreRulesRebuildTheIndexAndOldIndexesAreReplaced() {

@@ -14,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,7 +56,14 @@ internal fun FileRulesSection(model: FolderSearch) {
         runCatching { rules.add(draft) }.onSuccess { model.changeRules(it); draft = ""; error = null }.onFailure { error = it.message }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(draft, { draft = it; error = null }, label = { Text("Name or pattern", fontSize = 12.sp) }, placeholder = { Text("Old backups, *.tmp or Documents/Archive", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        // After a rotation, typing goes on after the text that is already there.
+        var typed by remember { mutableStateOf(TextFieldValue(draft, TextRange(draft.length))) }
+        val field = if (typed.text == draft) typed else TextFieldValue(draft, TextRange(draft.length))
+        SideEffect { if (typed != field) typed = field }
+        OutlinedTextField(field, { next ->
+            if (next.text != typed.text) { draft = next.text; error = null }
+            typed = next
+        }, label = { Text("Name or pattern", fontSize = 12.sp) }, placeholder = { Text("Old backups, *.tmp or Documents/Archive", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             singleLine = true, shape = RoundedCornerShape(10.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp), modifier = Modifier.weight(1f).paletteFocusBookmark().testTag("folder-ignore-field"),
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { add() }))

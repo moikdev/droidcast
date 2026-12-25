@@ -37,6 +37,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -61,7 +64,7 @@ private fun FilePreview(store: PaletteStore, command: Command, full: Boolean, fo
     // A refresh or a lost grant can drop the file while it is shown.
     val listed = !command.id.startsWith("files:index:") || store.folderSearch.document(command.id) != null
     var attempt by remember(command.id) { mutableIntStateOf(0) }
-    var allowed by remember(command.id) { mutableStateOf(full) }
+    var allowed by rememberSaveable(command.id) { mutableStateOf(full) }
     var savedPage by rememberSaveable(command.id) { mutableIntStateOf(0) }
     val state = remember(command.id, command.payload, attempt, listed) { FilePreviewState().apply { page = savedPage } }
     LaunchedEffect(state, state.page, allowed) {
@@ -74,6 +77,15 @@ private fun FilePreview(store: PaletteStore, command: Command, full: Boolean, fo
             else state.waiting = true
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: FilePreviewFailure) { state.failure = failure; state.content = null }
+    }
+    // Another app may have changed the file while this one was away.
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(state, owner) {
+        var returning = false
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (returning && (state.failure != null || try { previews.details(command) } catch (_: FilePreviewFailure) { null } != state.details)) attempt++
+            returning = true
+        }
     }
     val textScroll = rememberLazyListState()
     val scroll = rememberScrollState()

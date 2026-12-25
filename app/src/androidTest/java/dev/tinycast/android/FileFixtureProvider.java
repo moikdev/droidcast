@@ -10,7 +10,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 
-/** Holds files for tests before Android 10, which has no shared Downloads collection yet, and one that never arrives. */
+/** Holds files for tests before Android 10, which has no shared Downloads collection yet, one that never arrives and one that answers late. */
 public final class FileFixtureProvider extends ContentProvider {
     private static ParcelFileDescriptor[] stalled;
     private File file(Uri uri) {
@@ -24,6 +24,7 @@ public final class FileFixtureProvider extends ContentProvider {
         return uri.buildUpon().appendPath(values.getAsString("_display_name")).build();
     }
     @Override public Cursor query(Uri uri, String[] projection, String selection, String[] args, String order) {
+        if (uri.getLastPathSegment().startsWith("slow")) android.os.SystemClock.sleep(1500);
         MatrixCursor cursor = new MatrixCursor(new String[] {"_display_name", "_size"});
         cursor.addRow(new Object[] {uri.getLastPathSegment(), file(uri).length()});
         return cursor;

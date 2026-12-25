@@ -33,7 +33,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private val modifierShortcuts = ModifierShortcutObserver()
     private val calendar = CalendarActions(this)
     private var documentNameJob: Job? = null
-    private var documentOpenJob: Job? = null
+    internal var documentOpenJob: Job? = null
     private val documentReader by lazy { DocumentProviderQueries(applicationContext.contentResolver) }
     private val noteDocuments = NoteDocuments(this) { store }
     private fun cancelDocumentOpen() { documentOpenJob?.cancel(); documentOpenJob = null; calendar.cancelJoin() }

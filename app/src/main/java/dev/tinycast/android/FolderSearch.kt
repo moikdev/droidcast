@@ -117,6 +117,8 @@ class FolderSearch internal constructor(
     var searchText by mutableStateOf(false); private set
     /** The tail of [matches] that was found by contents, not by name. */
     var textMatches by mutableStateOf<Set<String>>(emptySet()); private set
+    /** The last search could not look inside files, so finding nothing there says nothing. */
+    var textFailed by mutableStateOf(false); private set
     var loading by mutableStateOf(true); private set
     var busy by mutableStateOf(false); private set
     var changing by mutableStateOf(false); private set
@@ -288,7 +290,7 @@ class FolderSearch internal constructor(
         scheduleSearch()
     }
     private fun scheduleSearch() {
-        val revision = searchRevision.incrementAndGet(); searchJob?.cancel(); matches = emptyList(); textMatches = emptySet()
+        val revision = searchRevision.incrementAndGet(); searchJob?.cancel(); matches = emptyList(); textMatches = emptySet(); textFailed = false
         if (!enabled || !searchActive || loading) { searching = false; return }
         val snapshot = entries; val query = currentQuery.take(256); val filter = type
         searching = true
@@ -297,9 +299,9 @@ class FolderSearch internal constructor(
                 delay(75)
                 val result = withContext(Dispatchers.Default) { val context = currentCoroutineContext(); FolderIndexRules.search(snapshot, query, filter) { context.ensureActive() } }
                 val named = result.mapTo(HashSet()) { it.id }
-                val inText = if (!searchText || result.size == FolderIndexRules.MAX_RESULTS) emptyList() else texts.search(query, FolderIndexRules.MAX_RESULTS)
-                    .filter { it !in named }.mapNotNull(byId::get).filter(filter::accepts).take(FolderIndexRules.MAX_RESULTS - result.size)
-                if (searchRevision.get() == revision) { textMatches = inText.mapTo(HashSet()) { it.id }; matches = result + inText }
+                val found = if (!searchText || result.size == FolderIndexRules.MAX_RESULTS) emptyList() else texts.search(query, FolderIndexRules.MAX_RESULTS)
+                val inText = found.orEmpty().filter { it !in named }.mapNotNull(byId::get).filter(filter::accepts).take(FolderIndexRules.MAX_RESULTS - result.size)
+                if (searchRevision.get() == revision) { textFailed = found == null; textMatches = inText.mapTo(HashSet()) { it.id }; matches = result + inText }
             } finally { if (searchRevision.get() == revision) searching = false }
         }
     }

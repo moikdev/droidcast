@@ -82,9 +82,10 @@ internal fun MainActivity.executeFile(command: Command): Boolean {
 
 /** Asks the provider first, so a missing file is reported here and not by the app that receives it. */
 private fun MainActivity.withFileType(file: Command, act: (String) -> Unit) {
-    val query = store.query; val epoch = store.focusEpoch
-    lifecycleScope.launch {
-        fun current() = !isFinishing && store.query == query && store.focusEpoch == epoch && window.decorView.hasWindowFocus()
+    val query = store.query; val category = store.category; val route = store.dialog; val epoch = store.focusEpoch
+    // The next command, or leaving the palette, cancels this like a file that is still opening.
+    documentOpenJob = lifecycleScope.launch {
+        fun current() = !isFinishing && store.query == query && store.category == category && store.dialog == route && store.focusEpoch == epoch && window.decorView.hasWindowFocus()
         try {
             val type = FilePreviews(applicationContext).details(file).mime
             if (current()) act(type)

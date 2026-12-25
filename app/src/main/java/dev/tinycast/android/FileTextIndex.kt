@@ -85,10 +85,11 @@ internal class FileTextIndex(private val app: Application) {
         catch (_: RuntimeException) { delete() }
     }
 
-    /** Ids of files holding every term, newest first. An unreadable index finds nothing; the next refresh rebuilds it. */
-    suspend fun search(query: String, limit: Int): List<String> {
+    /** Ids of files holding every term, newest first. Null when there is no copy or it could not be searched; the next refresh makes a new one. */
+    suspend fun search(query: String, limit: Int): List<String>? {
         val terms = FileMatching.terms(query)
-        if (terms.isEmpty() || terms.size > 8 || query.trim().length < MIN_QUERY || !file.exists()) return emptyList()
+        if (terms.isEmpty() || terms.size > 8 || query.trim().length < MIN_QUERY) return emptyList()
+        if (!file.exists()) return null
         return try {
             DocumentProviderQueries(app.contentResolver, 3_000, searcher).query { signal ->
                 SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
@@ -97,7 +98,7 @@ internal class FileTextIndex(private val app: Application) {
                         terms.toTypedArray(), signal).use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0)) } }
                 }
             }
-        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { emptyList() }
+        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }
     }
 
     private class Row(val entry: IndexedDocument, val body: String)
