@@ -85,7 +85,7 @@ class CalendarModelTest {
     }
 
     @Test fun searchLooksAtTitlesAndCalendarNames() {
-        val named = { title: String, calendar: String, id: Long -> timed("2026-12-23T10:00", "2026-12-23T10:30", title = title, id = id).copy(calendarName = calendar) }
+        val named = { title: String, calendar: String, id: Long -> MeetingEvent.from(InstanceRow(id, 0, 1, title, false, 1, 1, 7, calendar, 0, null, null), jakarta)!! }
         val events = listOf(named("Dentist", "Family", 1), named("Standup", "Work", 2), named("Family dinner", "Personal", 3))
         fun ids(query: String) = Agenda.search(events, query).map { it.eventId }
         assertEquals(listOf(1L, 3L), ids(" family ")); assertEquals(listOf(2L), ids("WORK")); assertEquals(listOf(2L), ids("stand")); assertEquals(emptyList<Long>(), ids("zoom"))
