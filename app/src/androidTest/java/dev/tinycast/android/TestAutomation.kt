@@ -14,9 +14,9 @@ internal fun android.content.ClipboardManager.resetClipboardForTest() {
     else setPrimaryClip(android.content.ClipData.newPlainText("Droidcast test reset", ""))
 }
 
-/** Reset cached nodes on the modern path; legacy automation has no such requirement. */
+/** Reset cached nodes. Before Android 14 setting the service info does it. */
 internal fun UiAutomation.clearCacheForTest() {
-    if(android.os.Build.VERSION.SDK_INT>=34) clearCache()
+    if(android.os.Build.VERSION.SDK_INT>=34) clearCache() else serviceInfo = serviceInfo
 }
 
 /** Guarded host runs restore the original clipboard independently after the
@@ -45,3 +45,8 @@ internal fun android.view.View.afterNextFrame(done: () -> Unit) {
     if (android.os.Build.VERSION.SDK_INT >= 29) viewTreeObserver.registerFrameCommitCallback(done)
     else postOnAnimation { post(done) }
 }
+
+/** The app that shows Android's file picker. Images with Google's modules have their own copy of it. */
+internal fun documentPickerPackage(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageManager
+    .resolveActivity(android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("*/*"), 0)!!
+    .activityInfo.packageName
