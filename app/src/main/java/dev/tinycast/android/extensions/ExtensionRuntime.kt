@@ -32,6 +32,7 @@ import dev.tinycast.android.R
 import dev.tinycast.android.Said
 import dev.tinycast.android.TextInputProblem
 import dev.tinycast.android.TextInputRejected
+import dev.tinycast.android.readText
 import dev.tinycast.android.said
 import dev.tinycast.android.tr
 
@@ -414,8 +415,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                     clipboard.setPrimaryClip(ClipData.newPlainText(extension.listing.title, text).apply {
                         if (a.optJSONObject(1)?.opt("concealed") == true) description.extras = PersistableBundle().apply { putBoolean(CLIP_IS_SENSITIVE, true) }
                     }); catalog.runtimeSaid = KeptText(R.string.copied_to_clipboard); null }
-                "readText" -> clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-                "read" -> JSONObject().put("text", clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty())
+                "readText" -> clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.readText(context)
+                "read" -> JSONObject().put("text", clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.readText(context).orEmpty())
                 "clear" -> { clipboard.setPrimaryClip(ClipData.newPlainText("", "")); null }
                 else -> error(unsupportedApi(api, method))
             }

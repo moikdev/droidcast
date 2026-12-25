@@ -229,7 +229,7 @@
     <string name="files_replace_all">Alle ersetzen</string>
     <string name="files_this_image_could_not_be_read_the_app_that">Dieses Bild konnte nicht gelesen werden. Vielleicht hat die App, die es geteilt hat, es geschlossen. Teile oder kopiere es erneut.</string>
     <string name="files_this_file_cant_be_opened_as_an_image">Diese Datei lässt sich nicht als Bild öffnen. Droidcast behält PNG, JPEG, WebP, GIF, HEIF und AVIF.</string>
-    <string name="files_this_image_is_too_large_droidcast_keeps">Dieses Bild ist zu groß. Droidcast behält Bilder bis 20 MB und 64 Megapixel.</string>
+    <string name="files_this_image_is_too_large_droidcast_keeps">Dieses Bild ist zu groß. Droidcast behält Bilder bis 20 MB, 64 Megapixel und 32.768 Pixel pro Seite.</string>
     <string name="files_not_enough_free_storage_to_save_this_image">Nicht genug freier Speicher, um dieses Bild zu sichern. Gib etwas Speicherplatz frei und versuche es erneut.</string>
     <string name="files_delete_an_image_first_droidcast_keeps_up_to">Lösche zuerst ein Bild. Droidcast behält höchstens %1$s.</string>
     <string name="files_delete_some_images_first_droidcast_keeps_up">Lösche zuerst einige Bilder. Droidcast behält höchstens 500 MB davon.</string>
