@@ -71,6 +71,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         get() = selectedValue
         set(value) { if (value != selectedValue) { calculatorSelectionRevision++; selectedValue = value } }
     var focusEpoch by mutableIntStateOf(0)
+    /** The window this palette opened over, kept until the palette leaves the screen. See [PasteIntoApp]. */
+    internal var pasteTarget: Int? = null
     var closing = false
     var extensionReturnTo: String? = null
     var extensionSetupFromRun = false
@@ -221,7 +223,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extensions.access[extension.listing.id].subtitles[cmd.name] ?: extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
         notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
         links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
-        clips.map { Command(it.id, it.title, "${ClipText.type(it.body).rowLabel} · Enter to copy", Kind.CLIP, "clipboard", it.body, it.body) } +
+        clips.map { Command(it.id, it.title, "${ClipText.type(it.body).rowLabel} · Enter to ${if (PasteIntoApp.active(getApplication())) "paste" else "copy"}", Kind.CLIP, "clipboard", it.body, it.body) } +
         clipImages.items.map { it.command() } +
         snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", "${it.alias} ${it.body}".trim(), it.body, keyword = it.alias) } +
         custom.commands() +
