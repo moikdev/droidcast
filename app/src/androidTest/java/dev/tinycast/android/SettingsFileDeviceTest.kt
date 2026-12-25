@@ -77,6 +77,11 @@ class SettingsFileDeviceTest {
         compose.waitForIdle(); compose.waitUntil(10_000) { !file.busy }; compose.waitForIdle()
     }
     private fun click(tag: String) { compose.onNodeWithTag(tag).performScrollTo().performClick(); compose.waitForIdle() }
+    /** A check that starts by itself disables the buttons for a moment, and a click then does nothing. */
+    private fun answer(tag: String) = compose.waitUntil(10_000) {
+        if (!file.busy && file.question != null) click(tag)
+        file.question == null
+    }
     private fun grid(value: Int?) = compose.runOnUiThread { store.emoji.saveGridColumns(value) }
     private fun pins(id: String) = id in store.pins
     private fun settle() { Thread.sleep(1500); compose.waitUntil(10_000) { !file.busy } }
@@ -137,15 +142,15 @@ class SettingsFileDeviceTest {
         compose.onNodeWithTag("settings-file-question").assertTextEquals("one.json already has settings")
         compose.onNodeWithText("Droidcast: 6", useUnmergedTree = true).assertExists(); compose.onNodeWithText("File: 2", useUnmergedTree = true).assertExists()
         assertEquals(6, store.emoji.defaultGridColumns); assertEquals(existing, text("one"))
-        click("settings-file-cancel")
+        answer("settings-file-cancel")
         compose.waitUntil(5000) { file.question == null && !file.busy }
         compose.onNodeWithTag("settings-file-off").assertExists(); assertEquals(existing, text("one"))
 
-        pick("one", existing); click("settings-file-use"); upToDate()
+        pick("one", existing); answer("settings-file-use"); upToDate()
         assertEquals(2, store.emoji.defaultGridColumns); assertEquals(existing, text("one"))
         assertEquals(6, file.history.first().values[SettingsFileSchema.GRID].let { SettingsFileSchema.show(it).toInt() })
 
-        pick("two", "{ \"emoji\": { \"gridColumns\": 9 } }"); click("settings-file-replace-first"); upToDate()
+        pick("two", "{ \"emoji\": { \"gridColumns\": 9 } }"); answer("settings-file-replace-first"); upToDate()
         assertEquals(2, store.emoji.defaultGridColumns); assertTrue(text("two").contains("\"gridColumns\": 2"))
         assertEquals("The former file is released", 1, context.contentResolver.persistedUriPermissions.count { it.uri.authority!!.endsWith("settingsdocuments") })
     }
@@ -153,7 +158,7 @@ class SettingsFileDeviceTest {
     @Test fun aReplacementThatCouldNotBeWrittenNeverBringsTheFilesSettingsBack() {
         pick("one", "{ \"emoji\": { \"gridColumns\": 2 }, \"mine\": 1 }")
         call("refuseWrites") { putBoolean("on", true) }
-        click("settings-file-replace-first")
+        answer("settings-file-replace-first")
         compose.waitUntil(10_000) { !file.busy && file.status is SettingsFileStatus.Unavailable }
         assertTrue(text("one").contains("\"gridColumns\": 2"))
         returnToApp()
@@ -291,7 +296,7 @@ class SettingsFileDeviceTest {
         call("delete", "two"); returnToApp()
         compose.waitUntil(5000) { file.status is SettingsFileStatus.Unavailable }
         assertThrows(Exception::class.java) { text("two") } // Not created again behind the user's back.
-        pick("three", "{ \"emoji\": { \"gridColumns\": 9 } }"); click("settings-file-use"); upToDate()
+        pick("three", "{ \"emoji\": { \"gridColumns\": 9 } }"); answer("settings-file-use"); upToDate()
         assertEquals(9, store.emoji.defaultGridColumns)
     }
 
@@ -326,6 +331,7 @@ class SettingsFileDeviceTest {
         val first = enable()
         put("one", first.replace("\"gridColumns\": 6", "\"gridColumns\": 3").replace("\"calculator\",", "")); returnToApp(); upToDate()
         assertEquals(3, store.emoji.defaultGridColumns); assertFalse(pins("calculator"))
+        assertNull("The page shows this itself", store.message)
         click("settings-file-restore-0")
         compose.waitUntil(5000) { compose.onAllNodesWithTag("settings-file-restore-confirm").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("After restoring: 6", useUnmergedTree = true).assertExists()
@@ -395,7 +401,8 @@ class SettingsFileDeviceTest {
             device.findObject(By.text("SAVE")).click()
             compose.waitUntil(20_000) { file.name == name && !file.busy && file.status is SettingsFileStatus.UpToDate }
             assertTrue(shell("cat $path").contains("\"gridColumns\": 6"))
-            grid(5); compose.waitUntil(10_000) { shell("cat $path").contains("\"gridColumns\": 5") }
+            // An edit that lands before Droidcast has read its own text back would be a conflict.
+            grid(5); compose.waitUntil(10_000) { shell("cat $path").contains("\"gridColumns\": 5") }; upToDate()
             shell("sed -i s/\"gridColumns\":.5/\"gridColumns\":3/ $path")
             assertTrue(shell("cat $path"), shell("cat $path").contains("\"gridColumns\":3"))
             returnToApp(); upToDate()
