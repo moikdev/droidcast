@@ -358,7 +358,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                         // One keyboard focus stop for the grid; arrows move its selection.
                         // Cells remain individually clickable and named for accessibility.
                         .focusProperties { canFocus = false }
-                        .clickable { store.selected = index; copyEntry(entry) }
+                        .clickable(role = Role.Button) { store.selected = index; copyEntry(entry) }
                         .semantics { this.selected = index == store.selected; contentDescription = "${entry.name}, ${entry.category}" + if (entry.id in store.favorites) ", favorite" else "" }
                         .testTag("emoji-cell-${entry.id}"), contentAlignment = Alignment.Center) {
                         Text(entry.glyph, fontSize = (28 * sizeRatio).coerceIn(24f, 44f).sp)

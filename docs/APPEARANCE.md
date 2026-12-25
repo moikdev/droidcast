@@ -27,7 +27,7 @@ When you add a screen, read `PaletteTheme` where you draw. A top-level `val ink 
 
 ## TalkBack
 
-`TalkBackSemanticsDeviceTest` checks that every control on the palette, its menus, the note editor and each Settings page has a name and a role. It also checks headings, the selected row, the open Settings page, the current menu choice and unavailable actions.
+`TalkBackSemanticsDeviceTest` checks that every control on the palette, its menus, the emoji picker, the note editor and each Settings page has a name and a role. It also checks headings, the selected row, the open Settings page, the current menu choice and unavailable actions.
 
 ## Limits
 

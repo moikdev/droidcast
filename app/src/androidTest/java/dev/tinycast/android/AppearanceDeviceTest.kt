@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.widget.EditText
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
@@ -62,7 +63,14 @@ class AppearanceDeviceTest {
     }
     /** Mean luminance of what is really drawn for a node. */
     private fun brightness(node: SemanticsNodeInteraction): Float {
-        val pixels = node.captureToImage().toPixelMap()
+        // The on-screen keyboard can shrink the window mid-capture, which leaves the bottom of the picture empty.
+        lateinit var pixels: PixelMap
+        compose.waitUntil(10000) {
+            val bounds = node.fetchSemanticsNode().boundsInWindow
+            pixels = node.captureToImage().toPixelMap()
+            compose.waitForIdle()
+            bounds == node.fetchSemanticsNode().boundsInWindow
+        }
         var sum = 0f; var count = 0
         for (x in 0 until pixels.width step 7) for (y in 0 until pixels.height step 7) { sum += pixels[x, y].luminance(); count++ }
         return sum / count
@@ -197,8 +205,9 @@ class AppearanceDeviceTest {
             store(mode)
             val main = launch<MainActivity>()
             main.onActivity {
-                val fill = it.window.decorView.background as? android.graphics.drawable.ColorDrawable
-                assertEquals("$mode window fill", 0, fill?.alpha ?: 0)
+                val pixel = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+                it.window.decorView.background?.run { setBounds(0, 0, 1, 1); draw(android.graphics.Canvas(pixel)) }
+                assertEquals("$mode window fill", 0, pixel.getPixel(0, 0))
                 val style = it.theme.obtainStyledAttributes(intArrayOf(android.R.attr.windowIsTranslucent, android.R.attr.backgroundDimEnabled))
                 try { assertTrue("$mode shows the app behind", style.getBoolean(0, false)); assertFalse("$mode dims it", style.getBoolean(1, true)) } finally { style.recycle() }
             }
