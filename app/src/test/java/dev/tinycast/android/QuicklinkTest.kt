@@ -21,6 +21,15 @@ class QuicklinkTest {
         assertEquals("https://Example.com/A", LinkTarget.parse("HTTPS://Example.com/A").uri)
     }
 
+    @Test fun punctuationThatUriEncodeLeavesAloneIsEncoded() {
+        assertEquals("https://example.com/?q=a%21%27%28%29%2A-._~", session("https://example.com/?q={query}", typed = "a!'()*-._~").opens())
+    }
+
+    @Test fun aLinkWithTooManyFieldsDoesNotMentionSnippets() {
+        val link = "https://example.com/" + (0..TemplateEngine.MAX_ARGUMENTS).joinToString("") { "{argument name=\"f$it\"}" }
+        assertEquals("This asks for too many values. Use up to 40 arguments and 200 choices.", (session(link).expansion as SnippetExpansion.Failed).message)
+    }
+
     @Test fun appLinksAreAccepted() {
         listOf("mailto:{argument name=\"To\"}?subject=Hi", "tel:5551234", "tel:{argument}", "geo:0,0?q={argument name=\"Place\"}", "sms:911",
             "spotify:search:{query}", "market://details?id=x", "com.example.app://open", "web+thing:a").forEach { assertEquals(it, LinkTarget.parse(it).uri) }
@@ -46,7 +55,14 @@ class QuicklinkTest {
         listOf("intent://x", "intent://x#Intent;scheme=zxing", "intent://x#Intent;end", "intent://x#Intent;scheme=javascript;end", "intent:/sdcard/x#Intent;scheme=file;end",
             "intent://a#Intent;scheme=content;end", "intent://x#Intent;scheme={argument};end", "intent:https:#Intent;scheme=https;end",
             "intent:x#Intent;scheme=INTENT;end").forEach { rejected(it) }
+        // The scheme is written once, as a bare name. A pasted value can neither replace it nor add a host or a package.
+        listOf("intent:x#Intent;scheme=https://example.com/{clipboard | raw};end", "intent:x#Intent;scheme=https://example.com/a;scheme=tel:5551234#;package=com.example.dialer;end",
+            "intent://x#Intent;scheme={clipboard | raw};scheme=https;end", "intent://x#Intent;scheme=https;scheme=tel;end",
+            "intent://x#Intent;scheme=zxing;package=com.a.b;package=com.c.d;end", "intent:x#Intent;scheme=https;end#Intent;scheme=intent://example.com/;end")
+            .forEach { assertTrue(it, rejected(it).contains("can only set")) }
         rejected("intent:" + "#Intent;scheme=intent;end".repeat(5000))
+        // This one overflowed the stack, and so closed the app when a backup held it.
+        rejected("intent:x" + "#Intent;scheme=intent:;end".repeat(5000))
         assertTrue(rejected("intent://x#Intent;scheme=zxing;package=a${".a".repeat(65_000)};end").contains("can only set"))
         // The scheme is shown in messages, so an imported one must stay short enough to read.
         assertEquals("a".repeat(255), LinkTarget.parse("a".repeat(255) + ":x").scheme)
