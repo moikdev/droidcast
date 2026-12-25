@@ -283,7 +283,7 @@ class PasteIntoAppDeviceTest {
     @Test fun pastesIntoTheHalfOfASplitScreenThatWasInUse() {
         shell("am start -W -S -a android.settings.SETTINGS"); openFixture("plain")
         if (Build.VERSION.SDK_INT < 32) {
-            assertTrue(instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN))
+            assertTrue(testAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TOGGLE_SPLIT_SCREEN))
             Thread.sleep(2000); shell("am start -a android.settings.SETTINGS")
         } else {
             val task = Regex("""Task\{\S+ #(\d+)[^}]*com\.android\.settings""").find(shell("dumpsys activity activities"))!!.groupValues[1]

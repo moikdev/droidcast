@@ -63,7 +63,7 @@ internal suspend fun <T> readDocument(resolver: ContentResolver, uri: Uri, read:
 }
 
 /** Interrupting a thread doesn't end its read from a pipe, so this waits for data in short steps first. */
-private class InterruptibleInput(private val descriptor: FileDescriptor, source: InputStream) : FilterInputStream(source) {
+internal class InterruptibleInput(private val descriptor: FileDescriptor, source: InputStream) : FilterInputStream(source) {
     override fun read(): Int { awaitData(); return super.read() }
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int { awaitData(); return super.read(buffer, offset, length) }
 

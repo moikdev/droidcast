@@ -16,6 +16,7 @@ import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import kotlinx.coroutines.*
@@ -143,7 +144,9 @@ class FolderDeviceTest {
         assertTrue(device.takeScreenshot(File(dir, "$name.png")))
     }
     private fun clickText(text: String) {
-        val node = device.wait(Until.findObject(By.text(text)), 5000) ?: run {
+        // Android's own lists need scrolling at large text sizes.
+        val node = device.wait(Until.findObject(By.text(text)), 5000) ?: device.findObjects(By.scrollable(true)).asReversed()
+            .firstNotNullOfOrNull { list -> runCatching { list.scrollUntil(Direction.DOWN, Until.findObject(By.text(text))) }.getOrNull() } ?: run {
             val dir=File(context.filesDir,"folder-evidence").apply { mkdirs() }
             device.dumpWindowHierarchy(File(dir,"picker-missing-control.xml"))
             device.takeScreenshot(File(dir,"picker-missing-control.png"))
