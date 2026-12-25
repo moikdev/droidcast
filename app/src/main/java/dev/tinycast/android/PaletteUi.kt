@@ -56,10 +56,7 @@ private val categories = listOf("All", "Pinned", "Apps", "Notes", "Quicklinks", 
 @Composable
 fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> Unit, copy: (String) -> Unit,
                 enableGlobal: () -> Unit, dismiss: () -> Unit, shortcut: (String, KeyChord) -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(primary = PaletteTheme.ink, onPrimary = PaletteTheme.background,
-        surface = PaletteTheme.surface, background = PaletteTheme.background, onSurface = PaletteTheme.ink,
-        onBackground = PaletteTheme.ink, outline = PaletteTheme.border, secondary = PaletteTheme.secondary,
-        surfaceContainer = PaletteTheme.surface)) {
+    MaterialTheme(colorScheme = PaletteTheme.materialColors()) {
       CompositionLocalProvider(LocalContentColor provides PaletteTheme.ink) {
        PaletteMenuHost(store, contextEpoch = store.focusEpoch, feedback = true) {
         // These survive a route being replaced, including caret and scroll position.
@@ -282,11 +279,11 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     androidx.core.view.ViewCompat.getWindowInsetsController(view)?.hide(androidx.core.view.WindowInsetsCompat.Type.ime())
                 }
             }
-            Box(Modifier.fillMaxSize().clickable(indication=null, interactionSource=remember { MutableInteractionSource() }) { if(store.dialog==null) dismiss() }.testTag("palette-backdrop"))
+            Box(Modifier.fillMaxSize().clickable(indication=null, interactionSource=remember { MutableInteractionSource() }) { if(store.dialog==null) dismiss() }.semantics { role=Role.Button;contentDescription="Dismiss Droidcast" }.testTag("palette-backdrop"))
             PaletteColumn(Modifier.padding(top=top).padding(horizontal=12.dp).widthIn(max=PaletteTheme.width).fillMaxWidth().height(paletteHeight).align(Alignment.TopCenter)
                 .shadow(24.dp,RoundedCornerShape(PaletteTheme.radius))
                 .clip(RoundedCornerShape(PaletteTheme.radius))
-                .background(Brush.linearGradient(listOf(Color(0xFF292929),Color(0xFF141414),Color(0xFF242424))))
+                .background(Brush.linearGradient(PaletteTheme.panel))
                 .border(1.dp,PaletteTheme.border,RoundedCornerShape(PaletteTheme.radius))
                 .pointerInput(Unit) { detectTapGestures {} }.testTag("palette").paletteMenuSurface()) {
                 Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(horizontal=16.dp,vertical=4.dp).testTag("palette-header"),verticalAlignment=Alignment.CenterVertically) {
@@ -338,7 +335,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         val section=sectionTitle(c,store)
                         val previous=results.getOrNull(i-1)?.let { sectionTitle(it,store) }
                         if(i==0 || section!=previous) Text(section,color=PaletteTheme.secondary,fontSize=12.sp,fontWeight=FontWeight.Medium,
-                            modifier=Modifier.fillMaxWidth().padding(start=8.dp,end=8.dp,top=if(i==0)4.dp else 12.dp,bottom=4.dp))
+                            modifier=Modifier.fillMaxWidth().padding(start=8.dp,end=8.dp,top=if(i==0)4.dp else 12.dp,bottom=4.dp).semantics { heading() })
                         if(c.kind==Kind.CALC) LeadCard(c,store.query,store.rates,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"}) {
                             CalculatorCard(c,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
                         }

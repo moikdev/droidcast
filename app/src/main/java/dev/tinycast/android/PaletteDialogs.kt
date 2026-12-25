@@ -20,7 +20,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -31,6 +30,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -38,9 +38,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ink = PaletteTheme.ink
-private val muted = PaletteTheme.secondary
-private val line = PaletteTheme.separator
+private val ink get() = PaletteTheme.ink
+private val muted get() = PaletteTheme.secondary
+private val line get() = PaletteTheme.separator
 
 @Composable
 fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boolean, enableGlobal: () -> Unit,
@@ -110,7 +110,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
                 else "This removes the item from Droidcast. Original documents are kept on your device.", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = close) { Text("Cancel") }; Spacer(Modifier.width(10.dp))
-                Button(onClick = { store.delete(selected.id); close() }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEBABAA)), modifier = Modifier.testTag("confirm-delete")) { Text(if (selected.kind == Kind.FILE) "Remove" else "Delete") }
+                Button(onClick = { store.delete(selected.id); close() }, colors = ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive), modifier = Modifier.testTag("confirm-delete")) { Text(if (selected.kind == Kind.FILE) "Remove" else "Delete") }
             }
         }
     }
@@ -249,7 +249,7 @@ internal fun Shell(title: String, subtitle: String, close: () -> Unit, modifier:
             .focusRequester(focus).onFocusChanged { hasFocus = it.hasFocus }.onGloballyPositioned { ready = true }
             .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) { close(); true } else false }.focusable()) {
             Column(Modifier.padding(16.dp)) {
-                Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
                 Text(subtitle, fontSize = 11.sp, color = muted, modifier = Modifier.padding(top = 6.dp, bottom = 16.dp))
                 content()
                 footer?.let { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, content = it) }
@@ -267,7 +267,7 @@ internal fun Shell(title: String, subtitle: String, close: () -> Unit, modifier:
         Row(Modifier.fillMaxWidth().heightIn(min=PaletteTheme.header).paletteHeaderSurface().padding(end=8.dp,top=4.dp,bottom=4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = close, modifier = Modifier.size(48.dp).semantics { contentDescription = backLabel }.testTag("inline-back")) { Glyph("back",PaletteTheme.ink,24) }
             Spacer(Modifier.width(2.dp))
-            Text(title, fontSize = 20.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(title, fontSize = 20.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
         }
         HorizontalDivider(color = line)
         Column(Modifier.weight(1f).fillMaxWidth().testTag("shell-content-scroll").verticalScroll(rememberScrollState()).padding(18.dp)) {

@@ -42,8 +42,10 @@ class EmojiSelectionActivity : ComponentActivity() {
         }
         // The selected text is never needed to search the catalog or send the result.
         setIntent(Intent(this, EmojiSelectionActivity::class.java))
+        Appearance.follow(this, R.style.SettingsTheme, R.style.SettingsTheme_Light, edgeToEdge = false)
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = PaletteTheme.accent, surface = PaletteTheme.surface)) {
+            MaterialTheme(colorScheme = if (Appearance.dark) darkColorScheme(primary = PaletteTheme.accent, surface = PaletteTheme.surface)
+                else lightColorScheme(primary = PaletteTheme.accent, surface = PaletteTheme.surface)) {
                 SelectionScreen(request, ::finish) { confirmation ->
                     if (!isFinishing && hasWindowFocus() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                         request.problem == null && request.choice === confirmation) {

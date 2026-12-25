@@ -17,8 +17,6 @@ import android.view.WindowManager
 import android.hardware.input.InputManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.SystemBarStyle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.*
@@ -100,7 +98,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         super.onCreate(savedInstanceState)
         if (!ShortcutRuntime.paletteOpening()) { finish(); return }
         getSystemService(InputManager::class.java).registerInputDeviceListener(this, null)
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        Appearance.follow(this, R.style.AppTheme, R.style.AppTheme_Light)
         if (resources.configuration.smallestScreenWidthDp >= 600) window.setSoftInputMode((window.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE.inv()) or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
         if (savedInstanceState == null) receive(intent)
         else if (store.textReview != null || savedInstanceState.getBoolean("text-review-active")) {

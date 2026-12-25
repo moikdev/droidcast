@@ -30,6 +30,7 @@ The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown
 | `usage` | Selected launcher learning; document references excluded |
 | `shortcuts` | Selected keyboard bindings; recent and indexed-document bindings excluded and preserved locally |
 | `custom` | Selected content category |
+| `appearance` | Excluded: [color mode](APPEARANCE.md) stays on this device |
 | `customEnabled` | Excluded: which commands are on is decided on each device |
 | Calendar: whether it is on and which calendars are shown | Excluded: a separate store that a backup never reads or turns on. See [Calendar](CALENDAR.md#access) |
 | `files` | Excluded: recent/indexed-document URIs, folder scopes/indexes and grants are device-specific |

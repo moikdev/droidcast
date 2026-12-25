@@ -1,12 +1,13 @@
 package dev.tinycast.android.extensions
 
+import dev.tinycast.android.themedVariant
 import org.json.JSONObject
 
 /** Immutable values matching the currently rendered metadata visual. */
 internal data class MetadataIconSignature(val visual: GridVisual, val literalCircle: String?, val tint: String)
 
 internal fun metadataColorName(value: Any?): String = when (value) {
-    is JSONObject -> (value.opt("dark") as? String) ?: (value.opt("light") as? String).orEmpty()
+    is JSONObject -> (themedVariant(value) as? String).orEmpty()
     is String -> value
     else -> ""
 }
