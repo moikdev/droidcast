@@ -63,7 +63,7 @@ class ModifierTapDeviceTest {
         compose.waitForIdle()
         val folder = File(context.filesDir, "modifier-tap-evidence").apply { mkdirs() }
         device.waitForIdle()
-        if (android.os.Build.VERSION.SDK_INT >= 34) testAutomation().clearCacheForTest()
+        testAutomation().clearCacheForTest()
         assertTrue(device.wait(Until.hasObject(By.pkg(context.packageName).textContains(marker)), 5000))
         device.dumpWindowHierarchy(folder.resolve("$name.xml"))
         val text = folder.resolve("$name.xml").readText()
@@ -92,7 +92,7 @@ class ModifierTapDeviceTest {
     }
     @Test fun actualRightModifierCanBeRestrictedToRightAndReopened() {
         recordGlobal(); doubleModifier(KeyEvent.KEYCODE_CTRL_RIGHT); compose.waitForIdle()
-        compose.onNodeWithTag("shortcut-side-RIGHT").performClick()
+        compose.onNodeWithTag("shortcut-side-RIGHT").performScrollTo().performClick()
         compose.onNodeWithTag("shortcut-candidate").onChild().assertTextEquals("Double Right Ctrl")
         capture("right-only-recording", "Double Right Ctrl")
         compose.onNodeWithTag("shortcut-save").performScrollTo().performClick()

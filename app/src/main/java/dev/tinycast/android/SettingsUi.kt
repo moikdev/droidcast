@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private val LocalSettingsCompact = compositionLocalOf { false }
+
+/**
+ * Stays compact while a field of the page has focus. Going back to the wide spacing when the keyboard closes takes
+ * room from the page, and Compose answers that by scrolling back to the field, whatever the user was reading.
+ */
+private class PageSpacing { var compact = false }
 private data class SettingsPage(val id: String, @StringRes val name: Int, val icon: String, val keywords: String) {
     val title get() = tr(name)
 }
@@ -103,15 +110,22 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
         CompositionLocalProvider(LocalContentColor provides PaletteTheme.ink) {
         PaletteMenuHost(store, modifier = Modifier.onPreInterceptKeyBeforeSoftKeyboard { activity.handleNavigationKey(it.nativeKeyEvent) },
             openChanged = { if(it) activity.cancelShortcutProbe() }) {
-        BoxWithConstraints(Modifier.fillMaxSize().focusRequester(initialFocus).onFocusChanged { hasFocus = it.hasFocus }.onGloballyPositioned { placed = true }.background(PaletteTheme.settingsBackground).safeDrawingPadding().semantics { testTagsAsResourceId = true }
+        // A closed menu gives the focus back to its button. By touch a button takes none, and the page's first field would open the keyboard.
+        BoxWithConstraints(Modifier.fillMaxSize().focusRequester(LocalPaletteMenus.current.surfaceFocus).focusRequester(initialFocus).onFocusChanged { hasFocus = it.hasFocus }.onGloballyPositioned { placed = true }.background(PaletteTheme.settingsBackground).safeDrawingPadding().semantics { testTagsAsResourceId = true }
             .testTag("settings-workspace").onPreviewKeyEvent { event ->
                 activity.handleNavigationKey(event.nativeKeyEvent)
             }.onKeyEvent { if (it.nativeKeyEvent.action == KeyEvent.ACTION_DOWN && it.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_ESCAPE && it.nativeKeyEvent.asChord().modifiers == 0) { activity.onBackPressedDispatcher.onBackPressed(); true } else false }.focusable()) {
             val wide = maxWidth >= 760.dp
-            val compactHeight = maxHeight < 540.dp
+            var pageFocused by remember { mutableStateOf(false) }
+            val spacing = remember { PageSpacing() }
+            if (maxHeight < 540.dp) spacing.compact = true else if (!pageFocused) spacing.compact = false
+            val compactHeight = spacing.compact
+            var searching by remember { mutableStateOf(false) }
+            // On a phone on its side the keyboard leaves room for the page's field or for this header, not for both.
+            val header = !wide && (maxHeight >= 280.dp || searching || query.isNotEmpty())
             CompositionLocalProvider(LocalSettingsCompact provides compactHeight) {
             Box(Modifier.fillMaxSize().testTag("settings-viewport")) {
-            Row(Modifier.fillMaxSize().background(PaletteTheme.settingsBackground).testTag("settings-frame").paletteMenuSurface()) {
+            Row(Modifier.fillMaxSize().background(PaletteTheme.settingsBackground).testTag("settings-frame").paletteMenuSurface(focus = false)) {
                 if (wide) Column(Modifier.width(204.dp).fillMaxHeight().background(PaletteTheme.settingsSidebar).padding(12.dp)) {
                     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
                     Row(Modifier.padding(10.dp, 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -128,13 +142,13 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                     TextButton(onClick = activity::returnToPalette, modifier = Modifier.testTag("settings-return-palette")) { Text(tr(R.string.open_palette), fontSize = 12.sp) }
                     Text(tr(R.string.settings_development_build), color = PaletteTheme.tertiary, fontSize = 10.sp, modifier = Modifier.padding(10.dp, 6.dp))
                 }
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    if (!wide) {
+                Column(Modifier.weight(1f).fillMaxHeight().onFocusChanged { pageFocused = it.hasFocus }) {
+                    if (header) {
                         Row(Modifier.fillMaxWidth().padding(12.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(tr(R.string.settings_droidcast_settings), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                             TextButton(onClick = activity::returnToPalette, modifier = Modifier.testTag("settings-return-palette")) { Text(tr(R.string.settings_palette), fontSize = 12.sp) }
                         }
-                        Box(Modifier.padding(horizontal = 14.dp)) { SettingsSearchField(query, ::changeSearch, searchFocus) }
+                        Box(Modifier.padding(horizontal = 14.dp).onFocusChanged { searching = it.hasFocus }) { SettingsSearchField(query, ::changeSearch, searchFocus) }
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp, 6.dp)) {
                             settingsPages.forEach { page ->
                                 TextButton(onClick = { leaveSearch(); activity.selectPage(page.id) }, modifier = Modifier.background(if (page.id == activity.page && query.isEmpty()) PaletteTheme.selection else Color.Transparent, RoundedCornerShape(8.dp)).semantics { role = Role.Tab; selected = page.id == activity.page && query.isEmpty() }.testTag("settings-nav-${page.id}")) { Text(page.title, fontSize = 12.sp) }
@@ -166,7 +180,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
             }
             }
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(20.dp))
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(20.dp)) { TapToCloseMessage(it) }
         }
         }
         }
@@ -396,26 +410,43 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
             (!assigned || row.id in store.shortcutConfiguration.bindings || row.alias.isNotBlank()) &&
             (query.isBlank() || "${row.title} ${row.englishName} ${row.detail} ${row.alias} ${store.shortcutConfiguration.bindings[row.id]?.label().orEmpty()}".contains(query, true))
     }
-    Column(Modifier.fillMaxSize().padding(if (LocalSettingsCompact.current) 16.dp else 24.dp)) {
-        SettingsHeading(tr(R.string.shortcuts), tr(R.string.settings_manage_command_aliases_and_keyboard))
-        SettingsRow(Modifier.fillMaxWidth(), gap = 8.dp, text = {
-            SettingsInput(query, { query = it }, tr(R.string.settings_search_commands_aliases_or_hotkeys), "settings-command-search", Modifier.fillMaxWidth(), leading = true)
-        }) {
+    val edge = if (LocalSettingsCompact.current) 16.dp else 24.dp
+    BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = edge)) {
+    val split = maxWidth >= 740.dp
+    // One command covers the list on a phone, so the controls of the list would only take its room.
+    val detail = !split && mobileDetail
+    // On a small phone the keyboard leaves room for the matches or for what surrounds them, not for both.
+    val searchingCommands = !split && !detail && LocalSettingsCompact.current && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val categoryLabel = Kind.entries.firstOrNull { it.name == category }?.label ?: if (category == "global") tr(R.string.settings_activation) else tr(R.string.settings_all_commands)
+    // With large text or long words the two filters would leave the field no room for a word.
+    val measurer = rememberTextMeasurer(); val filterStyle = LocalTextStyle.current.copy(fontSize = 11.sp)
+    val filterText = with(LocalDensity.current) { listOf(categoryLabel, tr(R.string.settings_assigned)).sumOf { measurer.measure(it, filterStyle).size.width }.toDp() }
+    val filtersBelow = maxWidth - filterText - 70.dp < 100.dp * LocalDensity.current.fontScale
+    Column(Modifier.fillMaxSize().padding(vertical = if (searchingCommands) 8.dp else edge)) {
+        if (!searchingCommands) SettingsHeading(tr(R.string.shortcuts), tr(R.string.settings_manage_command_aliases_and_keyboard))
+        if (!detail) {
+        val filters: @Composable () -> Unit = {
             Box {
                 OutlinedButton(onClick = { focusManager.clearFocus(); keyboard?.hide(); categoryMenu = true }, contentPadding = PaddingValues(10.dp, 5.dp), modifier = Modifier.heightIn(min = 40.dp).testTag("settings-category").paletteFocusBookmark()) {
-                    Text(Kind.entries.firstOrNull { it.name == category }?.label ?: if (category == "global") tr(R.string.settings_activation) else tr(R.string.settings_all_commands), fontSize = 11.sp)
+                    Text(categoryLabel, fontSize = 11.sp)
                 }
                 PaletteChoiceMenu(categoryMenu, { categoryMenu = false },
                     (listOf("all" to tr(R.string.settings_all_commands), "global" to tr(R.string.settings_activation)) + Kind.entries.filter { it != Kind.CALC }.map { it.name to it.label }).map { (id, label) ->
                         PaletteChoice("settings-category-$id", label, checked = category == id) { category = id; categoryMenu = false }
                     }, title = tr(R.string.settings_command_categories))
             }
+            Spacer(Modifier.width(10.dp))
             FilterChip(assigned, onClick = { assigned = !assigned }, label = { Text(tr(R.string.settings_assigned), fontSize = 11.sp) }, modifier = Modifier.testTag("settings-assigned"))
         }
-        Spacer(Modifier.height(16.dp))
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val split = maxWidth >= 740.dp
-            if (!split && mobileDetail) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SettingsInput(query, { query = it }, tr(R.string.settings_search_commands_aliases_or_hotkeys), "settings-command-search", Modifier.weight(1f), leading = true)
+            if (!filtersBelow) { Spacer(Modifier.width(8.dp)); filters() }
+        }
+        if (filtersBelow) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) { filters() }
+        Spacer(Modifier.height(if (searchingCommands) 8.dp else 16.dp))
+        }
+        Box(Modifier.weight(1f)) {
+            if (detail) {
                 BackHandler(enabled = store.recordingTarget == null && store.dialog != "shortcut-reset") { mobileDetail = false; activity.clearCommandRequest() }
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).onPreviewKeyEvent {
                     if (it.nativeKeyEvent.action == KeyEvent.ACTION_DOWN && it.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_ESCAPE && store.recordingTarget == null && store.dialog != "shortcut-reset") {
@@ -428,15 +459,17 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
             } else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 Surface(Modifier.weight(1f).fillMaxHeight(), color = PaletteTheme.ink.copy(alpha = .018f), shape = RoundedCornerShape(10.dp), border = BorderStroke(1.dp, PaletteTheme.separator)) {
                     Column {
-                        Row(Modifier.fillMaxWidth().height(36.dp).background(PaletteTheme.ink.copy(alpha = .025f)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(tr(R.string.settings_command), fontSize = 9.sp, letterSpacing = .7.sp, color = PaletteTheme.tertiary, modifier = Modifier.weight(1f))
-                            if (split) { Text(tr(R.string.settings_alias), fontSize = 9.sp, color = PaletteTheme.tertiary, modifier = Modifier.width(70.dp)); Text(tr(R.string.settings_hotkey), fontSize = 9.sp, color = PaletteTheme.tertiary, modifier = Modifier.width(112.dp)) }
+                        if (!searchingCommands) {
+                            Row(Modifier.fillMaxWidth().height(36.dp).background(PaletteTheme.ink.copy(alpha = .025f)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(tr(R.string.settings_command), fontSize = 9.sp, letterSpacing = .7.sp, color = PaletteTheme.tertiary, modifier = Modifier.weight(1f))
+                                if (split) { Text(tr(R.string.settings_alias), fontSize = 9.sp, color = PaletteTheme.tertiary, modifier = Modifier.width(70.dp)); Text(tr(R.string.settings_hotkey), fontSize = 9.sp, color = PaletteTheme.tertiary, modifier = Modifier.width(112.dp)) }
+                            }
+                            HorizontalDivider(color = PaletteTheme.separator)
                         }
-                        HorizontalDivider(color = PaletteTheme.separator)
                         LazyColumn(Modifier.fillMaxSize().testTag("settings-command-list")) {
                             val grouped = visible.groupBy { if (it.id == ShortcutRules.PALETTE) tr(R.string.settings_activation) else it.kind?.label ?: tr(R.string.settings_unavailable) }
                             grouped.forEach { (group, commands) ->
-                                item(key = "section:$group") { Text(group, color = PaletteTheme.tertiary, fontSize = 10.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(14.dp, 10.dp).semantics { heading() }) }
+                                if (!searchingCommands) item(key = "section:$group") { Text(group, color = PaletteTheme.tertiary, fontSize = 10.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(14.dp, 10.dp).semantics { heading() }) }
                                 items(commands, key = { it.id }) { row ->
                                     Row(Modifier.fillMaxWidth().background(if (row.id == selectedId) PaletteTheme.ink.copy(alpha = .08f) else Color.Transparent)
                                         .clickable(role = Role.Button) { focusManager.clearFocus(); keyboard?.hide(); activity.configure(row.id); mobileDetail = true }
@@ -460,9 +493,10 @@ private fun SettingsShortcuts(activity: SettingsActivity) {
                 if (split) Column(Modifier.width(310.dp).fillMaxHeight().verticalScroll(rememberScrollState())) { ShortcutInspector(activity, selected) }
             }
         }
-        SettingsRow(Modifier.fillMaxWidth().padding(top = 12.dp), text = { Text(trCount(R.plurals.settings_commands, visible.size), fontSize = 11.sp, color = PaletteTheme.secondary) }) {
+        if (!searchingCommands && (!detail || !LocalSettingsCompact.current)) SettingsRow(Modifier.fillMaxWidth().padding(top = 12.dp), text = { Text(trCount(R.plurals.settings_commands, visible.size), fontSize = 11.sp, color = PaletteTheme.secondary) }) {
             TextButton(onClick = { store.cancelShortcutRecording(false); store.dialog = "shortcut-reset"; mobileDetail = true }, modifier = Modifier.testTag("settings-reset-shortcuts")) { Text(tr(R.string.settings_reset_shortcuts), fontSize = 11.sp) }
         }
+    }
     }
 }
 

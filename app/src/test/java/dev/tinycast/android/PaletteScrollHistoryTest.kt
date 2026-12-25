@@ -13,4 +13,16 @@ class PaletteScrollHistoryTest {
         assertTrue("A real smaller viewport still recovers hidden selection",history.viewportMeasured(300,false))
         assertFalse(history.viewportMeasured(200,true))
     }
+    @Test fun aShorterViewportKeepsThePlaceSomeoneScrolledTo() {
+        val history = PaletteScrollHistory()
+        history.update("", "", listOf("a", "b"), 0, true)
+        assertFalse(history.viewportMeasured(500, true))
+        assertFalse(history.viewportMeasured(500, false, scrolling = true))
+        assertFalse("The keyboard must not undo a scroll", history.viewportMeasured(300, false))
+        assertFalse(history.viewportMeasured(500, true)) // Back in view: followed again.
+        assertTrue(history.viewportMeasured(300, false))
+        history.viewportMeasured(500, false, scrolling = true)
+        history.update("", "", listOf("a", "b"), 1, false)
+        assertTrue("Moving the selection follows it again", history.viewportMeasured(300, false))
+    }
 }
