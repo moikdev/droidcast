@@ -25,4 +25,15 @@ class PaletteScrollHistoryTest {
         history.update("", "", listOf("a", "b"), 1, false)
         assertTrue("Moving the selection follows it again", history.viewportMeasured(300, false))
     }
+    @Test fun aKeyboardThatSettlesAtALargerSizeStillBringsTheSelectionBack() {
+        val history = PaletteScrollHistory()
+        assertFalse(history.viewportMeasured(1500, true))
+        assertTrue(history.viewportMeasured(180, false))
+        assertTrue("Larger again, but the row is still covered", history.viewportMeasured(990, false))
+        assertFalse(history.viewportMeasured(990, true))
+        assertFalse("Room again: nothing is left to do", history.viewportMeasured(1500, false))
+        assertTrue(history.viewportMeasured(180, false))
+        assertFalse("A scroll of one's own wins", history.viewportMeasured(180, false, scrolling = true))
+        assertFalse(history.viewportMeasured(990, false))
+    }
 }
