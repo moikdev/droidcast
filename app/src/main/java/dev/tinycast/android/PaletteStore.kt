@@ -18,11 +18,12 @@ import org.json.JSONObject
 import java.util.UUID
 import dev.tinycast.android.extensions.*
 
-data class SavedItem(val id: String, val title: String, val body: String, val alias: String = "")
+data class SavedItem(val id: String, val title: String, val body: String, val alias: String = "",
+                     /** Only quicklinks have these two. An empty icon is chosen by the kind of link. */ val icon: String = "", val hidden: Boolean = false)
 
 internal data class EditorIdentity(val kind: String, val item: String?, val epoch: Int)
 internal open class PaletteEditorDraft(val identity: EditorIdentity, val item: SavedItem?, val initialAlias: String) {
-    val quicklink = if (identity.kind == "link") QuicklinkDraft(item?.body.orEmpty()) else null
+    val quicklink = if (identity.kind == "link") QuicklinkDraft(item?.body.orEmpty(), item?.icon.orEmpty(), item?.hidden == true) else null
     open var title by mutableStateOf(item?.title.orEmpty())
     open var body by mutableStateOf(quicklink?.link ?: item?.body.orEmpty())
     var alias by mutableStateOf(initialAlias)
@@ -237,7 +238,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         builtIn("backup", R.string.backup_and_restore, R.string.commands_export_your_collections_or_preview_an_import, icon = "folder", keywords = "export import restore json data transfer"),
         builtIn("backup-export", R.string.commands_export_droidcast_backup, R.string.commands_choose_categories_and_save_a_json_backup, icon = "folder", keywords = "backup save collections"),
         builtIn("backup-import", R.string.commands_import_droidcast_backup, R.string.commands_preview_a_backup_before_applying_changes, icon = "folder", keywords = "backup restore collections tinycast raycast rayconfig")
-    ) + aiCommands(ai) + CalendarCommands.catalog() + AppActions.commands() + SystemSettings.commands() + SystemActions.commands() + listOf(builtIn("extensions", R.string.commands_raycast_store, R.string.commands_find_install_manage_extensions, icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
+    ) + ItemFileDocuments.commands() + aiCommands(ai) + CalendarCommands.catalog() + AppActions.commands() + SystemSettings.commands() + SystemActions.commands() + listOf(builtIn("extensions", R.string.commands_raycast_store, R.string.commands_find_install_manage_extensions, icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extensions.access[extension.listing.id].subtitles[cmd.name] ?: extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
         notes.map { Command(it.id, NoteTitles.shown(NoteTitles.display(it)), it.body.lineSequence().firstOrNull().orEmpty().ifBlank { tr(R.string.commands_empty_note) }, Kind.NOTE, "note", it.body, it.body) } +
         links.map(::quicklinkCommand) +
@@ -356,8 +357,10 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             finally { backupBusy = false }
         }
     }
-    fun readBackup(uri: android.net.Uri?, password: String? = null) {
-        if (uri == null) { message = tr(R.string.commands_import_cancelled); return }
+    fun readBackup(uri: android.net.Uri?, password: String? = null) = readImport(listOfNotNull(uri), password)
+    /** Several files make one preview. Only a single one can be a backup. */
+    internal fun readImport(uris: List<android.net.Uri>, password: String? = null) {
+        if (uris.isEmpty()) { message = tr(R.string.commands_import_cancelled); return }
         if (backupBusy) return
         // The new operation replaces prior feedback, which could cover preview controls.
         message = null
@@ -365,12 +368,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         val aliasOwners = commands().filter { it.alias.isNotEmpty() }.associate { it.alias to (it.id to it.title) }
         val job = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
-                val document = readDocument(getApplication<Application>().contentResolver, uri) {
-                    ForeignImport(ForeignImport::validateForBackup, aliasOwners::get).read(it, password, BackupCodec::read)
-                }
+                val icons = withContext(Dispatchers.IO) { ExtensionIcons.names(getApplication()) }
+                val document = ForeignImport(ForeignImport::validateForBackup, aliasOwners::get, icons = icons).read(getApplication<Application>().contentResolver, uris, password)
                 lockedImport = null; backupDocument = document; restoreCategories = document.categories; restorePolicy = RestorePolicy.MERGE; dialog = "backup-preview"
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: PasswordNeeded) { lockedImport = uri; backupFailure = e.said; dialog = "backup-password" }
+            catch (e: PasswordNeeded) { lockedImport = uris.single(); backupFailure = e.said; dialog = "backup-password" }
             catch (e: Exception) { lockedImport = null; backupFailure = e.said() ?: KeptText(R.string.commands_could_not_read_backup); dialog = "backup" }
             // A cancelled import can end after the next one has started.
             finally { if (importJob === coroutineContext[kotlinx.coroutines.Job]) { backupBusy = false; importJob = null } }
@@ -444,6 +446,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             .filter { it.kind != Kind.CUSTOM || category == CustomCommands.CATEGORY || custom.isEnabled(it.id) }
             .filter { category != "Files" || folderSearch.type == FileSearchType.ALL || it.mimeType?.let(folderSearch.type::acceptsMime) == true }
             .filter { category != "Clips" || clipType.accepts(it) }
+            .let { rows -> if (category != "All" || prefixKind != null) rows else links.filter { it.hidden }.mapTo(HashSet()) { it.id }.let { hidden -> rows.filter { it.id !in hidden } } }
         val result = rankResults(all, q)
         if (category == "All" && (prefixKind == null || prefixKind == Kind.NOTE)) LeadCards.add(result, query, rates)
         // A keyword may start with one of those characters too, and typing it still has to find its snippet.
@@ -541,7 +544,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 tr(R.string.commands_the_alias_changed_in_settings_reopen_the)
             }
         }
-        val saved = saveItem(kind, draft.title, draft.quicklink?.body(draft.body) ?: draft.body, alias, id)
+        val saved = saveItem(kind, draft.title, draft.quicklink?.body(draft.body) ?: draft.body, alias, id, draft.quicklink)
         if (draft.quicklink != null) quicklinkFileSaved(saved, draft.quicklink.chosen.takeIf { draft.quicklink.file != null })
     }
     /** Keeps access to a file chosen for a quicklink, and gives up access nothing uses any more. */
@@ -558,18 +561,26 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     }
     internal fun duplicateQuicklink(id: String) {
         val item = links.firstOrNull { it.id == id } ?: return
-        val copy = save("links", "${item.title} copy", item.body)
+        val copy = saveItem("links", "${item.title} copy", item.body, "", null, QuicklinkDraft(item.body, item.icon, item.hidden))
         quicklinkFiles.address(item)?.let { quicklinkFiles.put(links.first { it.id == copy }, it) }
         message = tr(R.string.commands_quicklink_duplicated)
+    }
+
+    internal fun setQuicklinkHidden(id: String, hidden: Boolean) {
+        val item = links.firstOrNull { it.id == id } ?: return
+        val next = links.map { if (it.id == id) it.copy(hidden = hidden) else it }
+        write("links", next); links = next
+        message = tr(if (hidden) R.string.itemfiles_is_now_only_in_quicklinks else R.string.itemfiles_is_in_main_search_again, item.title)
     }
 
     fun save(kind: String, title: String, body: String, alias: String = "", id: String? = null): String =
         saveItem(kind, title, body, alias, id)
 
-    private fun saveItem(kind: String, title: String, body: String, alias: String?, id: String?): String {
+    private fun saveItem(kind: String, title: String, body: String, alias: String?, id: String?, look: QuicklinkDraft? = null): String {
         // An untouched alias in an existing link editor preserves both portable fields.
         val embeddedAlias = alias?.trim() ?: links.first { it.id == id }.alias
-        val item = SavedItem(id ?: "$kind:${UUID.randomUUID()}", title.trim(), body, embeddedAlias)
+        val before = if (kind == "links" && look == null) links.firstOrNull { it.id == id } else null
+        val item = SavedItem(id ?: "$kind:${UUID.randomUUID()}", title.trim(), body, embeddedAlias, look?.icon ?: before?.icon.orEmpty(), look?.hidden ?: (before?.hidden == true))
         require(item.title.isNotEmpty()) { tr(R.string.commands_give_it_a_name_first) }
         if (kind == "links") {
             LinkTarget.parse(body)
@@ -637,7 +648,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         val raw = prefs.getString(key, "[]")!!
         parsedCollections[key]?.takeIf { it.first == raw }?.let { return it.second }
         val array = JSONArray(raw)
-        (0 until array.length()).map { array.getJSONObject(it).let { o -> SavedItem(o.getString("id"), o.getString("title"), o.getString("body"), o.optString("alias")) } }
+        (0 until array.length()).map { array.getJSONObject(it).let { o -> SavedItem(o.getString("id"), o.getString("title"), o.getString("body"), o.optString("alias"), o.optString("icon"), o.optBoolean("hidden")) } }
             .also { parsedCollections[key] = raw to it }
     }.getOrDefault(emptyList())
     private fun write(key: String, items: List<SavedItem>) {
@@ -646,7 +657,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     }
     private fun encodeItems(items: List<SavedItem>): String {
         val array = JSONArray()
-        items.forEach { array.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("alias", it.alias)) }
+        items.forEach { array.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("alias", it.alias).putLook(it, true)) }
         return array.toString()
     }
     private fun readPins(): Set<String> =

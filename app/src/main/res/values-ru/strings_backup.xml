@@ -203,7 +203,7 @@
     <string name="backup_choose_backup_to_preview">Выбрать копию для просмотра…</string>
     <string name="backup_this_backup_is_larger_than_mib">Эта копия больше %1$s МиБ.</string>
     <string name="backup_this_export_is_larger_than_mib_export_it">Этот экспорт больше %1$s МиБ. Экспортируйте ещё раз без истории буфера обмена.</string>
-    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">Выберите копию Droidcast, копию .tinycast или экспорт .rayconfig из Raycast 2.</string>
+    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">Выберите копию Droidcast или Tinycast, экспорт .rayconfig из Raycast 2 или файл JSON или Markdown с быстрыми ссылками или сниппетами.</string>
     <string name="backup_this_file_is_damaged_or_could_not_be_read_to">Файл повреждён, или его не удалось прочитать до конца.</string>
     <string name="backup_opening_this_file_needs_more_memory_than">Для открытия этого файла на устройстве не хватает памяти.</string>
     <string name="backup_they_arent_readable_text">Это нечитаемый текст.</string>

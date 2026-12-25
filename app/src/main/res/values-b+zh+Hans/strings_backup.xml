@@ -158,7 +158,7 @@
     <string name="backup_choose_backup_to_preview">选取要预览的备份…</string>
     <string name="backup_this_backup_is_larger_than_mib">此备份大于 %1$s MiB。</string>
     <string name="backup_this_export_is_larger_than_mib_export_it">此导出文件大于 %1$s MiB。请在不含剪贴板历史记录的情况下重新导出。</string>
-    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">请选取 Droidcast 备份、.tinycast 备份或从 Raycast 2 导出的 .rayconfig 文件。</string>
+    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">请选取 Droidcast 或 Tinycast 备份、从 Raycast 2 导出的 .rayconfig 文件，或包含快速链接或文本片段的 JSON 或 Markdown 文件。</string>
     <string name="backup_this_file_is_damaged_or_could_not_be_read_to">此文件已损坏或无法读取到末尾。</string>
     <string name="backup_opening_this_file_needs_more_memory_than">打开此文件所需的内存超过了此设备的内存。</string>
     <string name="backup_they_arent_readable_text">不是可读文本。</string>

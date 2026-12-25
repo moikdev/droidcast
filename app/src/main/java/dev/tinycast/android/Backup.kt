@@ -177,8 +177,12 @@ object BackupCodec {
                 allow(array.length() <= if (category == BackupCategory.CLIPS) 100 else 2000) { KeptText(R.string.backup_too_many, KeptText(category.title)) }
                 return (0 until array.length()).map { index ->
                     val item = array.getJSONObject(index)
-                    keys(item, setOf("id", "title", "body", "alias"))
-                    SavedItem(string(item, "id", 100), string(item, "title", 512), string(item, "body", 131072), string(item, "alias", if (category == BackupCategory.SNIPPETS) SnippetRules.MAX_KEYWORD else 24)).also {
+                    // Additive within every version, as widgets are. Older readers reject a backup that has them.
+                    val look = if (category == BackupCategory.LINKS) listOf("icon", "hidden").filter(item::has) else emptyList()
+                    keys(item, setOf("id", "title", "body", "alias") + look)
+                    if ("icon" in look) allow(QuicklinkIcons.valid(string(item, "icon", QuicklinkIcons.MAX_NAME))) { KeptText(R.string.backup_invalid, "icon") }
+                    if ("hidden" in look) allow(item.get("hidden") == 1) { KeptText(R.string.backup_invalid, "hidden") }
+                    SavedItem(string(item, "id", 100), string(item, "title", 512), string(item, "body", 131072), string(item, "alias", if (category == BackupCategory.SNIPPETS) SnippetRules.MAX_KEYWORD else 24), item.optString("icon"), "hidden" in look).also {
                         allow(Regex("$prefix:[A-Za-z0-9_-]{1,80}").matches(it.id) && it.title.isNotBlank()) { KeptText(R.string.backup_invalid_item, KeptText(category.title)) }
                         if (category == BackupCategory.SNIPPETS) SnippetRules.validate(it)
                         else allow(it.alias.isEmpty() || (category == BackupCategory.LINKS && aliasPattern.matches(it.alias))) { KeptText(R.string.backup_invalid_item_alias) }
@@ -244,7 +248,7 @@ object BackupCodec {
                 BackupCategory.NOTES, BackupCategory.LINKS, BackupCategory.CLIPS, BackupCategory.SNIPPETS -> {
                     val items = when (category) { BackupCategory.NOTES -> data.notes; BackupCategory.LINKS -> data.links; BackupCategory.SNIPPETS -> data.snippets; else -> data.clips }
                     val array = JSONArray()
-                    items.forEach { array.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("alias", it.alias)) }
+                    items.forEach { array.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("alias", it.alias).putLook(it, 1)) }
                     sections.put(category.name, array)
                 }
                 BackupCategory.PREFERENCES -> sections.put(category.name, JSONObject().put("pins", JSONArray(data.pins.filterNot { it.startsWith("files:") }.sorted())).put("aliases", JSONObject(data.aliases.filterKeys { !it.startsWith("files:") })).putOpt("widgets", data.widgets?.encode()))
@@ -276,7 +280,8 @@ object BackupPlanner {
             val next = old.toMutableList()
             incoming.forEach { item ->
                 val existing = next.firstOrNull { it.id == item.id }
-                    ?: next.firstOrNull { it.title == item.title && it.body == item.body && it.alias == item.alias }
+                    // Another app's file carries a quicklink's alias apart from it.
+                    ?: next.firstOrNull { it.title == item.title && it.body == item.body && (it.alias == item.alias || (category == BackupCategory.LINKS && document.source != null)) }
                 if (existing != null) { skipped++; remap[item.id] = existing.id } else { next.add(item); added++ }
             }
             allow(category != BackupCategory.CLIPS || next.size <= 100) { KeptText(R.string.backup_merge_would_exceed_100_saved_clips_replace) }

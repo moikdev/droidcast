@@ -534,6 +534,7 @@ internal fun KeyCap(text:String){Text(text,color=PaletteTheme.secondary,fontSize
 
 @Composable
 fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
+    if (name.endsWith(QuicklinkIcons.SUFFIX)) { dev.tinycast.android.extensions.BuiltInIcon(name, tint, Modifier.size(size.dp)); return }
     val rtl=LocalLayoutDirection.current==LayoutDirection.Rtl
     Canvas(Modifier.size(size.dp)) {
         val scale = this.size.width / 24f

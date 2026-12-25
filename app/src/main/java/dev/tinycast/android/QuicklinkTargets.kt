@@ -79,12 +79,14 @@ internal data class QuicklinkFile(val name: String, val folder: Boolean, val app
 }
 
 /** The part of the link editor's draft that the plain text field cannot hold. */
-internal class QuicklinkDraft(body: String) {
+internal class QuicklinkDraft(body: String, icon: String = "", hidden: Boolean = false) {
     private val parts = QuicklinkApps.split(body)
     var file by mutableStateOf(QuicklinkFile.parse(body))
     var app by mutableStateOf(if (file != null) file?.app else parts.second)
     /** Set when a file is chosen in this editor; an untouched one keeps its saved address. */
     var chosen by mutableStateOf<String?>(null)
+    var icon by mutableStateOf(icon)
+    var hidden by mutableStateOf(hidden)
     val link = if (file != null) "" else parts.first
 
     fun body(link: String): String {
@@ -120,8 +122,10 @@ internal fun quicklinkCommand(item: SavedItem): Command {
     val file = QuicklinkFile.parse(item.body)
     val shown = quicklinkText(item.body)
     return Command(item.id, item.title, if (file == null) shown else "${if (file.folder) tr(R.string.folder) else tr(R.string.file)} · $shown", Kind.LINK,
-        if (file == null) "link" else if (file.folder) "folder" else "note", shown, item.body, item.alias)
+        item.icon.ifEmpty { quicklinkGlyph(file) }, shown, item.body, item.alias)
 }
+
+internal fun quicklinkGlyph(file: QuicklinkFile?) = if (file == null) "link" else if (file.folder) "folder" else "note"
 
 /** A link without its app, or a file's name. */
 internal fun quicklinkText(body: String): String = QuicklinkFile.parse(body)?.name ?: QuicklinkApps.split(body).first
@@ -131,9 +135,11 @@ internal data class QuicklinkAction(val label: String, val key: String, val perf
 internal fun quicklinkActions(store: PaletteStore, command: Command, run: (Command) -> Unit): List<QuicklinkAction> {
     if (command.kind != Kind.LINK) return emptyList()
     val app = QuicklinkFile.parse(command.payload).let { if (it != null) it.app else QuicklinkApps.split(command.payload).second }
+    val hidden = store.links.firstOrNull { it.id == command.id }?.hidden == true
     return listOfNotNull(
         if (app == null) null else QuicklinkAction(tr(R.string.launcher_open_with_default_app), "Ctrl Enter") {
             run(Command("link-default-app", command.title, "", payload = command.id, argument = command.argument))
         },
-        QuicklinkAction(tr(R.string.launcher_duplicate_quicklink), "") { store.duplicateQuicklink(command.id) })
+        QuicklinkAction(tr(R.string.launcher_duplicate_quicklink), "") { store.duplicateQuicklink(command.id) },
+        QuicklinkAction(tr(if (hidden) R.string.itemfiles_show_in_main_search else R.string.itemfiles_hide_from_main_search), "") { store.setQuicklinkHidden(command.id, !hidden) })
 }
