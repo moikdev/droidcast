@@ -259,7 +259,7 @@
     <string name="files_replace_all">Заменить все</string>
     <string name="files_this_image_could_not_be_read_the_app_that">Не удалось прочитать это изображение. Возможно, приложение, которое им поделилось, закрыло его. Поделитесь им или скопируйте его снова.</string>
     <string name="files_this_file_cant_be_opened_as_an_image">Этот файл нельзя открыть как изображение. Droidcast хранит PNG, JPEG, WebP, GIF, HEIF и AVIF.</string>
-    <string name="files_this_image_is_too_large_droidcast_keeps">Изображение слишком большое. Droidcast хранит изображения до 20 МБ и 64 мегапикселей.</string>
+    <string name="files_this_image_is_too_large_droidcast_keeps">Изображение слишком большое. Droidcast хранит изображения до 20 МБ, 64 мегапикселей и 32 768 пикселей по каждой стороне.</string>
     <string name="files_not_enough_free_storage_to_save_this_image">Недостаточно свободного места, чтобы сохранить это изображение. Освободите место и повторите попытку.</string>
     <string name="files_delete_an_image_first_droidcast_keeps_up_to">Сначала удалите одно изображение. Droidcast хранит не больше %1$s.</string>
     <string name="files_delete_some_images_first_droidcast_keeps_up">Сначала удалите несколько изображений. Droidcast хранит до 500 МБ изображений.</string>

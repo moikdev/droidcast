@@ -214,7 +214,7 @@
     <string name="files_replace_all">すべて置き換える</string>
     <string name="files_this_image_could_not_be_read_the_app_that">この画像を読み取れませんでした。共有元のアプリが閉じた可能性があります。もう一度共有またはコピーしてください。</string>
     <string name="files_this_file_cant_be_opened_as_an_image">このファイルは画像として開けません。Droidcastに保存できるのは、PNG、JPEG、WebP、GIF、HEIF、AVIFです。</string>
-    <string name="files_this_image_is_too_large_droidcast_keeps">この画像は大きすぎます。Droidcastに保存できるのは、20 MB、6400万画素までの画像です。</string>
+    <string name="files_this_image_is_too_large_droidcast_keeps">この画像は大きすぎます。Droidcastに保存できるのは、20 MB、6400万画素、1辺32,768ピクセルまでの画像です。</string>
     <string name="files_not_enough_free_storage_to_save_this_image">空き容量が足りないため、この画像を保存できません。空き容量を増やしてもう一度お試しください。</string>
     <string name="files_delete_an_image_first_droidcast_keeps_up_to">先に画像を1つ削除してください。Droidcastに保存できるのは%1$s個までです。</string>
     <string name="files_delete_some_images_first_droidcast_keeps_up">先に画像をいくつか削除してください。Droidcastに保存できる画像は合計500 MBまでです。</string>
