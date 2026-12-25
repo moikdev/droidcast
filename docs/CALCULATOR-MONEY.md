@@ -37,7 +37,8 @@ With a decimal comma, `12,50 € + 7,50 €` is `20,00 EUR` and `1.234,56 + 0,44
 
 - **Settings > General > Number format** follows the region of the device, or always uses `1,234.5`. The choice stays on the device and is not in backups.
 - With a decimal comma, a semicolon separates the values of a function: `max(1,5; 2)`. A comma followed by a space still separates a list.
-- What can be read two ways has no answer. With a decimal comma these are `1.5 + 1`, `$1.50 + $2` and `1,2,3 + 1`; with a decimal point, `1,5 + 2` and `1.234,56 + 1`.
+- What can be read two ways has no answer. With a decimal comma these are `1.5 + 1`, `$1.50 + $2` and `1,2,3 + 1`; with a decimal point, `1,5 + 2` and `1.234,56 + 1`. On a device with a decimal comma, `1.5 + 1` was 2.5 before; choose **English** to type points.
+- Only the no-break spaces that phones and web pages put into numbers group digits. An ordinary space does not: `1 500 + 2` has no answer.
 - Dates, times and addresses such as `25.8.27`, `20:30` and `192.168.1.1` are not numbers.
 - With a decimal point, nothing is read differently. Two regions see new thousands separators: India `12,34,567`, Switzerland `1’234’567`. This is as in Tinycast, and the setting turns it off.
 - A region whose decimal separator is neither a point nor a comma, such as the Arabic one, uses `1,234.5`.
@@ -69,3 +70,27 @@ Also different, outside those counts:
 
 - Money in other languages, such as `10 dólares más 5`.
 - Regional signs with letters, such as `R$`, `C$`, `kr` and `zł`. Use the code: `50 brl to usd`.
+
+## Captures
+
+Real app on an API 36 tablet emulator (`Tinycast_Tablet_API_36_C`) with live rates of 25 December 2026. Before is `fb6f1ea9`, after is `9e6c8ba1`. The phone captures use the same emulator at 1080×2340 and 420 dpi. Nothing is seeded.
+
+| Before | After |
+| --- | --- |
+| ![A sum of dollars and euros offers only a web search](screenshots/calculator-money/before-sum.png) | ![24.01 GBP with the date of the rates](screenshots/calculator-money/tablet-sum.png) |
+| ![A loan in dollars offers only a web search](screenshots/calculator-money/before-loan.png) | ![1,342.05 USD a month, without rates](screenshots/calculator-money/tablet-loan.png) |
+| ![Chinese new year offers only a web search](screenshots/calculator-money/before-holiday.png) | ![43 days, until 6 February 2027](screenshots/calculator-money/tablet-holiday.png) |
+
+| Bare amount, region United States | Price by unit | Offline, nothing saved |
+| --- | --- | --- |
+| ![20 EUR is 21.38 USD](screenshots/calculator-money/tablet-bare.png) | ![40 liters cost 51.30 USD](screenshots/calculator-money/tablet-price.png) | ![Couldn't get rates, with Try again](screenshots/calculator-money/tablet-offline.png) |
+
+With the region of the tablet set to Germany in Android's settings:
+
+| Decimal commas | Bare amount | Setting |
+| --- | --- | --- |
+| ![12,50 eur + 7,50 usd is 20,86 USD](screenshots/calculator-money/tablet-comma-sum.png) | ![20 USD is 18,71 EUR](screenshots/calculator-money/tablet-comma-bare.png) | ![Number format: System 1.234,5 or English 1,234.5](screenshots/calculator-money/tablet-setting.png) |
+
+| Phone | 200% font | Setting at 200% font |
+| --- | --- | --- |
+| ![Sum on a phone](screenshots/calculator-money/phone-sum.png) | ![Sum at 200% font](screenshots/calculator-money/phone-200-sum.png) | ![Number format at 200% font](screenshots/calculator-money/phone-200-setting.png) |
