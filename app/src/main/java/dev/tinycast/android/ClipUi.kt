@@ -3,6 +3,8 @@ package dev.tinycast.android
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.content.ContentResolver
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.text.format.Formatter
@@ -31,10 +33,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.text.DateFormat
 import java.util.Date
 
@@ -117,14 +123,45 @@ private fun MainActivity.saveClipboard() {
     val image = clip?.takeIf { it.description.hasMimeType("image/*") }
         ?.let { (0 until it.itemCount).firstNotNullOfOrNull { index -> it.getItemAt(index).uri } }
     if (image != null) { store.openNewClipImage(image); return }
-    val text = clip?.getItemAt(0)?.coerceToText(this)?.toString()
-    if (text.isNullOrBlank()) store.message = "Nothing to save. Copy some text or an image first."
-    else {
-        store.discardEditorDraft()
-        store.editing = SavedItem("", text.lineSequence().first(String::isNotBlank).trim().take(60), text)
-        store.dialog = "clip"
+    val item = clip?.getItemAt(0)
+    fun place() = listOf(store.query, store.category, store.dialog, store.focusEpoch)
+    val asked = place()
+    // Runs at once unless another app has to hand over the text first.
+    lifecycleScope.launch(Dispatchers.Main.immediate) {
+        val text = item?.readText(applicationContext)
+        if (place() != asked || isFinishing) return@launch
+        if (text.isNullOrBlank()) store.message = "Nothing to save. Copy some text or an image first."
+        else {
+            store.discardEditorDraft()
+            store.editing = SavedItem("", text.lineSequence().first(String::isNotBlank).trim().take(60), text)
+            store.dialog = "clip"
+        }
     }
 }
+
+/**
+ * The text of a copied item. Some apps copy only a link to their text. ClipData.Item.coerceToText would read that on
+ * the calling thread and without a limit, so a slow app could freeze Droidcast. Null when the link has no text.
+ */
+internal suspend fun ClipData.Item.readText(context: Context): String? {
+    val link = uri?.takeIf { text == null && htmlText == null && it.scheme == ContentResolver.SCHEME_CONTENT } ?: return coerceToText(context).toString()
+    return try {
+        DocumentProviderQueries(context.contentResolver).query { signal ->
+            context.contentResolver.openTypedAssetFileDescriptor(link, "text/*", null, signal)?.createInputStream()?.use { input ->
+                val bytes = ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    bytes.write(buffer, 0, count)
+                    if (bytes.size() > MAX_LINKED_TEXT) throw IOException("The copied text is too long")
+                }
+                bytes.toString(Charsets.UTF_8.name())
+            }
+        }
+    } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+}
+private const val MAX_LINKED_TEXT = 1024 * 1024
 
 /** The clipboard gets a link. Android lets only the app that pastes it read the image. */
 internal fun MainActivity.copyClipImage(id: String) {
