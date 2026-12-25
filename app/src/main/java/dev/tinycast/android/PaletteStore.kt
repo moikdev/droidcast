@@ -499,7 +499,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         when (kind) { "notes" -> notes = next; "links" -> links = next; "clips" -> clips = next; "snippets" -> snippets = next; else -> files = next }
         return item.id
     }
-    internal fun saveNote(draft: NoteDraft): String = save("notes", draft.title, draft.body, id = draft.noteId).also { noteDrafts.discard(draft) }
+    internal fun saveNote(draft: NoteDraft): String = save("notes", draft.title, draft.body, id = draft.noteId).also { id -> draft.saved(notes.first { it.id == id }) }
     internal fun addNotes(items: List<SavedItem>) { val next = items + notes; write("notes", next); notes = next }
     fun delete(id: String) {
         custom.remove(id)
