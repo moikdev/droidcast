@@ -101,7 +101,7 @@ internal object AiFiles {
         val pdf = AiDocuments.isPdf(name, type)
         val image = !pdf && isImage(name, type) ?: throw AiFailure("$name can't be attached. Choose an image, a PDF or a text file.")
         val limit = if (pdf) AiDocuments.MAX_BYTES else if (image) MAX_IMAGE_BYTES else MAX_TEXT_BYTES
-        val bytes = try { context.contentResolver.openInputStream(uri)?.use { read(it, limit + 1) } } catch (_: Exception) { null }
+        val bytes = try { readDocument(context.contentResolver, uri) { read(it, limit + 1) } } catch (left: kotlinx.coroutines.CancellationException) { throw left } catch (_: Exception) { null }
             ?: throw AiFailure("$name couldn't be read. Choose it again.")
         if (pdf) return AiDocuments.read(context, name, bytes)
         if (!image) return AiFile(name, text = decodeText(name, bytes))

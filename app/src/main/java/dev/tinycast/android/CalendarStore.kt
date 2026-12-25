@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 internal data class DeviceCalendar(val id: Long, val name: String, val account: String, val color: Int, val visible: Boolean)
 
 /** Every read of the calendar provider. Callers run these off the main thread. */
-internal class CalendarReader(private val resolver: ContentResolver) {
+internal open class CalendarReader(private val resolver: ContentResolver) {
     private fun unavailable(): Nothing = throw IllegalStateException("Calendar unavailable")
 
     fun calendars(): List<DeviceCalendar> {
@@ -35,7 +35,7 @@ internal class CalendarReader(private val resolver: ContentResolver) {
     }
 
     /** The provider expands recurring events, including moved and cancelled occurrences. */
-    fun events(now: Long, zone: ZoneId): List<MeetingEvent> {
+    open fun events(now: Long, zone: ZoneId): List<MeetingEvent> {
         val columns = arrayOf(Instances.EVENT_ID, Instances.BEGIN, Instances.END, Instances.TITLE, Instances.ALL_DAY, Instances.STATUS,
             Instances.SELF_ATTENDEE_STATUS, Instances.CALENDAR_ID, Instances.CALENDAR_DISPLAY_NAME, Instances.DISPLAY_COLOR,
             Instances.EVENT_LOCATION, Instances.DESCRIPTION)
@@ -95,7 +95,8 @@ internal class CalendarReader(private val resolver: ContentResolver) {
  */
 internal class CalendarStore(private val app: Context, private val scope: CoroutineScope, private val cardMoved: (Int) -> Unit) {
     private val prefs = app.getSharedPreferences("calendar", Context.MODE_PRIVATE)
-    private val reader = CalendarReader(app.contentResolver)
+    /** Replaced only by tests, to see what a failing provider does. */
+    internal var reader = CalendarReader(app.contentResolver)
     private var job: Job? = null
     private var all by mutableStateOf<List<MeetingEvent>>(emptyList())
 
@@ -122,7 +123,9 @@ internal class CalendarStore(private val app: Context, private val scope: Corout
         all.filter { it.calendarId !in off }
     }
     val card by derivedStateOf { Agenda.card(events, now) }
-    val granted get() = app.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
+    /** Android's answer as of the last look, so a page that names it follows a change made in Settings. */
+    var granted by mutableStateOf(permitted()); private set
+    private fun permitted() = app.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 
     fun event(id: String?) = events.firstOrNull { it.id == id }
 
@@ -156,7 +159,7 @@ internal class CalendarStore(private val app: Context, private val scope: Corout
     suspend fun details(event: MeetingEvent): MeetingDetails? = withContext(Dispatchers.IO) { reader.details(event) }
 
     private fun updateAccess(rationale: Boolean) {
-        val granted = granted
+        granted = permitted()
         if (granted) { unanswered = false; prefs.edit().remove(DENIED).apply() } else if (rationale) prefs.edit().putBoolean(DENIED, true).apply()
         access = CalendarAccess.of(prefs.getBoolean(ENABLED, false), granted, rationale, prefs.getBoolean(DENIED, false))
         if (access != CalendarAccess.GRANTED) clear()

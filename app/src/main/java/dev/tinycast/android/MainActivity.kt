@@ -35,7 +35,7 @@ class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
     private var documentOpenJob: Job? = null
     private val documentReader by lazy { DocumentProviderQueries(applicationContext.contentResolver) }
     private val noteDocuments = NoteDocuments(this) { store }
-    private fun cancelDocumentOpen() { documentOpenJob?.cancel(); documentOpenJob = null }
+    private fun cancelDocumentOpen() { documentOpenJob?.cancel(); documentOpenJob = null; calendar.cancelJoin() }
     private val createBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { store.writeExport(it) }
     private val importBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { store.readBackup(it) }
     private val openDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { rememberDocument(it) }
