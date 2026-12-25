@@ -46,7 +46,7 @@ class CommandLinkDeviceTest {
     private fun shell(command: String) = device.executeShellCommand(command)
     private fun send(link: String) { shell("am start -W -a android.intent.action.VIEW -d $link") }
     private fun await(what: String, condition: () -> Boolean) = try { compose.waitUntil(20_000, condition) } catch (e: ComposeTimeoutException) { throw AssertionError(what, e) }
-    private fun shown(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+    private fun shown(tag: String) = runCatching { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }.getOrDefault(false)
     private fun ready() = await("palette ready") { activity()?.let { !it.store.loading && it.hasWindowFocus() } == true }
     private fun open() { context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); ready() }
     private fun question(title: String) {
