@@ -7,13 +7,14 @@ internal enum class CalculatorAction { COPY_ANSWER, PUT_ANSWER, COPY_CALCULATION
 /** A result ID is shared by every calculation, so it cannot identify an action's owner. */
 internal data class CalculatorSelection(
     val query: String, val category: String, val index: Int, val revision: Long,
-    val focusEpoch: Int, val route: String?, val command: Command?
+    val focusEpoch: Int, val route: String?, val command: Command?,
+    val numbers: CalcNumberFormat = CalcNumberFormat.ENGLISH
 )
 
 internal data class CalculatorActionSnapshot private constructor(val selection: CalculatorSelection) {
     val answer: String get() = selection.command!!.payload
     val calculation: String get() = selection.command!!.subtitle.trim().removePrefix("=").trimStart() + " = " + answer
-    val chainQuery: String? = ("= " + answer).takeIf { Calculator.evaluateSearch(it)?.copy == answer }
+    val chainQuery: String? = ("= " + answer).takeIf { Calculator.evaluateSearch(it, numbers = selection.numbers)?.copy == answer }
     fun isCurrent(current: CalculatorSelection): Boolean = selection == current
 
     companion object {

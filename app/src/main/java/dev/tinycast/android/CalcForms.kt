@@ -8,8 +8,12 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
 
-/** When, where and in which style an answer is read and written. Nothing else in the calculator reads the clock. */
-data class CalcClock(val now: ZonedDateTime, val locale: Locale, val use24Hour: Boolean, val labels: CalcDateLabels = CalcDateLabels(locale)) {
+/**
+ * When, where and in which style an answer is read and written. Nothing else in the calculator reads the clock, or the [quotes]:
+ * the exchange rates that are loaded.
+ */
+internal data class CalcClock(val now: ZonedDateTime, val locale: Locale, val use24Hour: Boolean, val labels: CalcDateLabels = CalcDateLabels(locale),
+                              val numbers: CalcNumberFormat = CalcNumberFormat.ENGLISH, val currency: Currency? = null, val quotes: Map<RateFeed, Map<String, Quote>> = emptyMap()) {
     /** For the two sides of a card. An answer uses [format], [time] and [date], because it can be copied. */
     fun label(at: ZonedDateTime, pattern: String): String =
         DateTimeFormatter.ofPattern(labels.pattern(pattern), labels.locale).format(at).replace('\u202f', ' ').replace('\u00a0', ' ')
@@ -41,7 +45,7 @@ open class CalcDateLabels(val locale: Locale) {
 /** One query read as arithmetic, units and worded sums, and with a clock as dates and time zones. Adapted from Tinycast's CalculatorEngine (AGPL-3.0). */
 internal object CalcForms {
     private val spaces = Regex("[\\s\\p{Z}]+")
-    private val question = Regex("^(?:what is|what's|whats|how much is|calculate|compute|evaluate) ", RegexOption.IGNORE_CASE)
+    val question = Regex("^(?:what is|what's|whats|how much is|calculate|compute|evaluate) ", RegexOption.IGNORE_CASE)
     /** `5pm + 20%` is an unfinished time and not a sum of picometers, which `5 pm to nm` still converts. */
     private val afternoon = Regex("(?<![\\d.])(?:1[0-2]|[1-9]) ?pm(?! +(?:to|in|as) )\\b", RegexOption.IGNORE_CASE)
     /** `555-123-4567`, `1-800-555-0199`, `+62-812-3456-7890` and `0812-3456-7890`. */
@@ -54,22 +58,32 @@ internal object CalcForms {
     // `2026-08-01 - 2026-07-24` is two dates, not five subtractions, and `3pm` is no length in picometers.
     private val dated = Regex("\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}/(?:19|20)\\d{2}|\\p{L}|\\d:\\d")
 
-    fun evaluate(input: String, clock: CalcClock?, explicit: Boolean): Calculation? {
+    fun evaluate(input: String, clock: CalcClock?, numbers: CalcNumberFormat, explicit: Boolean): Calculation? {
         val source = input.trim()
         if (source.length > 256) return null
-        val typed = source.removePrefix("=").replace('’', '\'').trim().split(spaces).joinToString(" ").trimEnd('?', ' ')
+        fun shown(question: String) = (if (source.startsWith('=')) "= " else "") + question
+        val written = numbers.marked(source.removePrefix("=")).replace('’', '\'').trim().split(spaces).joinToString(" ").trimEnd('?', ' ')
+        // Quoted text is no number, whatever is in it.
+        if (written.any { it in "\"“”" }) attempt { CalcText.evaluate(written.replace(question, ""), source) }?.let {
+            return Calculation(shown(source.removePrefix("=").trim().trimEnd('?', ' ')), it.result, "Computed on device", it.copy, it.source to it.target)
+        }
+        val (typed, places) = numbers.canonical(written) ?: return null
         val asked = typed.replace(question, "")
         if (asked.isEmpty() || (!explicit && phone.matches(asked))) return null
         // A lone word is a search, even when it names a moment.
         val moment = { text: String -> if (clock == null || (!explicit && ' ' !in text)) null else moment(text.lowercase(Locale.ROOT), clock, explicit) }
-        val engine = CalcEngine(explicit, source, moment)
+        val money = CalcMoney(clock?.quotes.orEmpty(), clock?.currency)
+        val engine = CalcEngine(explicit, money, moment)
         val sums = clock == null || explicit || !(afternoon.containsMatchIn(asked) || slashes.matches(asked))
         val sum = { if (sums) attempt { engine.evaluate(asked) } else null }
         val answer = (if (dated.containsMatchIn(asked)) moment(typed) ?: sum() else sum() ?: moment(typed)) ?: return null
-        val shown = StringBuilder(typed)
-        for (at in engine.multiplications) shown[typed.length - asked.length + at] = '×'
-        val question = if (engine.readsText) source.removePrefix("=").trim().trimEnd('?', ' ') else shown.replace(times, " × ").trimEnd()
-        return Calculation((if (source.startsWith('=')) "= " else "") + question, answer.result, "Computed on device", answer.copy, answer.source to answer.target)
+        val rates = money.rates()
+        // Without a clock nobody waits for the rates.
+        if (rates?.missing != null && clock == null) return null
+        val question = StringBuilder(written)
+        for (at in engine.multiplications) question[places[typed.length - asked.length + at]] = '×'
+        return Calculation(answer.expression?.let(numbers::localized) ?: shown(numbers.unmarked(question.replace(times, " × ").trimEnd())),
+            if (rates?.missing != null) "" else numbers.localized(answer.result), "Computed on device", if (rates?.missing != null) "" else numbers.localized(answer.copy), answer.source to answer.target, rates)
     }
 
     private fun moment(written: String, clock: CalcClock, explicit: Boolean): CalcAnswer? {

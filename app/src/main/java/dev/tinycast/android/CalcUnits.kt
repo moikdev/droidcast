@@ -9,14 +9,16 @@ import kotlin.math.sqrt
 // Units, their dimensions and conversions. Ported from Tinycast's CalcUnits, UnitCategory, CalcDimension, CalcUnitExpression, CalcMixedUnits and
 // CalcPixelDensity (AGPL-3.0).
 
-/** Powers of length, mass, time, data, electric current, pixels and amount of substance. */
+/** Powers of length, mass, time, data, electric current, pixels, amount of substance, temperature and money. */
 internal data class CalcDimension(private val powers: List<Double>) {
     fun times(other: CalcDimension, scale: Double = 1.0) = CalcDimension(powers.zip(other.powers) { a, b -> a + b * scale })
     // Adding zero turns -0.0, which is not equal to 0.0 here, back into 0.0.
     fun raised(power: Double) = CalcDimension(powers.map { it * power + 0.0 })
     val time get() = powers[2]
+    val temperature get() = powers[7]
+    val money get() = powers[8]
     companion object {
-        fun of(vararg powers: Double) = CalcDimension(List(7) { powers.getOrElse(it) { 0.0 } })
+        fun of(vararg powers: Double) = CalcDimension(List(9) { powers.getOrElse(it) { 0.0 } })
         val NONE = of()
     }
 }
@@ -29,12 +31,12 @@ internal enum class UnitKind(vararg powers: Double) {
     CAPACITANCE(-2.0, -1.0, 4.0, 0.0, 2.0), INDUCTANCE(2.0, 1.0, -2.0, 0.0, -2.0), CONDUCTANCE(-2.0, -1.0, 3.0, 0.0, 2.0),
     MAGNETIC_FLUX(2.0, 1.0, -2.0, 0.0, -1.0), MAGNETIC_FLUX_DENSITY(0.0, 1.0, -2.0, 0.0, -1.0), TORQUE(2.0, 1.0, -2.0),
     SUBSTANCE(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0), FUEL_ECONOMY(-2.0), FUEL_CONSUMPTION(2.0), PIXELS(0.0, 0.0, 0.0, 0.0, 0.0, 1.0),
-    PIXEL_AREA(0.0, 0.0, 0.0, 0.0, 0.0, 2.0), PIXEL_DENSITY(-1.0, 0.0, 0.0, 0.0, 0.0, 1.0), COMPOUND;
+    PIXEL_AREA(0.0, 0.0, 0.0, 0.0, 0.0, 2.0), PIXEL_DENSITY(-1.0, 0.0, 0.0, 0.0, 0.0, 1.0), CURRENCY(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0), COMPOUND;
     val dimension = if (powers.isEmpty()) null else CalcDimension.of(*powers)
 }
 
-/** One [factor] base units, after adding [offset], which only temperatures have. */
-internal class CalcUnit(val symbol: String, val name: String, val kind: UnitKind, val factor: Double, val offset: Double = 0.0, val dimension: CalcDimension? = kind.dimension) {
+/** One [factor] base units, after adding [offset], which only temperatures have. [price] is the currency in it. */
+internal class CalcUnit(val symbol: String, val name: String, val kind: UnitKind, val factor: Double, val offset: Double = 0.0, val dimension: CalcDimension? = kind.dimension, val price: CalcPrice? = null) {
     /** A workday is eight hours of work, so it measures hours. A calendar week does not hold 21 of them. */
     val isWorkday get() = symbol == "workdays"
     fun fits(other: CalcUnit) = if (kind != UnitKind.COMPOUND && kind == other.kind) true else dimension != null && dimension == other.dimension
@@ -84,6 +86,8 @@ internal object CalcUnits {
 
     /** Null when the answer is too large, or so small that it would read as zero. */
     fun convert(amount: Double, from: CalcUnit, to: CalcUnit): Double? {
+        meet(from, to)
+        if (from.kind == UnitKind.CURRENCY && to.kind == UnitKind.CURRENCY) return from.price!!.convert(amount, to.price!!).takeIf { it.isFinite() && (it != 0.0 || amount == 0.0) }
         if ((from.isWorkday && !to.isWorkday && to.factor >= 86400) || (to.isWorkday && !from.isWorkday && from.factor >= 86400)) return null
         // `-459.67 f to k` is zero, without the last binary digits of 255.37.
         if (from.offset != to.offset) return (amount * from.factor + from.offset - to.offset).let { if (abs(it) < 1e-12) 0.0 else it / to.factor }.takeIf(Double::isFinite)
@@ -91,6 +95,9 @@ internal object CalcUnits {
         if (direct.isFinite() && (direct != 0.0 || amount == 0.0)) return direct
         return (amount * (from.factor / to.factor)).takeIf { it.isFinite() && it != 0.0 }
     }
+
+    /** Two amounts of money together need their rate. */
+    fun meet(a: CalcUnit, b: CalcUnit) { if (a.price != null && b.price != null) a.price.meet(b.price) }
 
     /** `60 mph * 2 h` is miles and `100 W * 10 h` watt hours, rather than meters and joules. */
     fun product(a: CalcUnit, b: CalcUnit): CalcUnit? {
@@ -146,20 +153,32 @@ internal object CalcUnitExpression {
     fun factor(tokens: CalcTokens, from: Int): Pair<CalcUnit, Int>? = Reader(tokens, from).run { factor()?.let { it to at } }
 
     fun combine(a: CalcUnit, b: CalcUnit, dividing: Boolean): CalcUnit? {
-        val dimension = (a.dimension ?: return null).times(b.dimension ?: return null, if (dividing) -1.0 else 1.0)
+        if (a.price != null && b.price != null) return null
+        val dimension = dimension(a, b, dividing) ?: return null
         val right = if (dividing && b.symbol.any { it in "/·" }) "(${b.symbol})" else b.symbol
-        return compound(a.symbol + (if (dividing) "/" else "·") + right, if (dividing) a.factor / b.factor else a.factor * b.factor, dimension)
+        return compound(a.symbol + (if (dividing) "/" else "·") + right, if (dividing) a.factor / b.factor else a.factor * b.factor, dimension, a.price ?: b.price)
     }
+
+    /** Null when the two do not combine. A temperature has no dimension of its own, because degrees do not add up, but kelvins do in `J/K`. */
+    fun dimension(a: CalcUnit, b: CalcUnit, dividing: Boolean): CalcDimension? {
+        fun CalcUnit.beside(other: CalcUnit) = dimension ?: kelvin.takeIf { symbol == "K" && other.dimension != null && (other.dimension.temperature != 0.0 || other.kind == if (dividing) UnitKind.ENERGY else UnitKind.SUBSTANCE) }
+        return (a.dimension ?: if (dividing) return null else a.beside(b) ?: return null).times(b.beside(a) ?: return null, if (dividing) -1.0 else 1.0).takeIf { abs(it.money) <= 1 }
+    }
+    private val kelvin = CalcDimension.of(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
 
     fun power(unit: CalcUnit, exponent: Double): CalcUnit? {
         val symbol = if (unit.symbol.any { it in "/·" }) "(${unit.symbol})" else unit.symbol
         val suffix = when (exponent) { 2.0 -> "²"; 3.0 -> "³"; else -> "^" + CalcFormat.copy(exponent) }
         CalcUnits.byName[CalcTokenizer.superscripts(symbol + suffix)]?.let { return it }
-        return compound(symbol + suffix, unit.factor.pow(exponent), (unit.dimension ?: return null).raised(exponent))
+        return compound(symbol + suffix, unit.factor.pow(exponent), (unit.dimension ?: return null).raised(exponent).takeIf { abs(it.money) <= 1 } ?: return null, unit.price)
     }
 
-    private fun compound(symbol: String, factor: Double, dimension: CalcDimension) =
-        if (factor.isFinite() && factor > 0) CalcUnit(symbol, "Compound units", UnitKind.COMPOUND, factor, dimension = dimension) else null
+    private fun compound(symbol: String, factor: Double, dimension: CalcDimension, price: CalcPrice?) =
+        if (factor.isFinite() && factor > 0) CalcUnit(symbol, "Compound units", UnitKind.COMPOUND, factor, dimension = dimension, price = price) else null
+
+    /** [unit] with its currency exchanged for [to]: `USD/gal` as `GBP/gal`. */
+    fun priced(unit: CalcUnit, to: CalcPrice): CalcUnit? = if (unit.kind == UnitKind.CURRENCY) to.unit else
+        compound(unit.symbol.replaceFirst(unit.price!!.unit.symbol, to.unit.symbol), unit.factor / unit.price.unit.factor * to.unit.factor, unit.dimension!!, to)
 
     private class Reader(private val tokens: CalcTokens, var at: Int) {
         private val op get() = (tokens.getOrNull(at) as? CalcToken.Sign)?.op
@@ -176,7 +195,7 @@ internal object CalcUnitExpression {
         }
 
         fun factor(): CalcUnit? {
-            val unit = if (op == CalcOp.OPEN) { at++; product()?.takeIf { op == CalcOp.CLOSE } } else if (CalcMath.isCall(tokens, at)) null else CalcUnits.byName[tokens.getOrNull(at).name]
+            val unit = if (op == CalcOp.OPEN) { at++; product()?.takeIf { op == CalcOp.CLOSE } } else if (CalcMath.isCall(tokens, at)) null else tokens.getOrNull(at).unit
             at++
             if (unit == null || op != CalcOp.POWER) return unit
             at++

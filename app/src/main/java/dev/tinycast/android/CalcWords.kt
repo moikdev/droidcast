@@ -220,7 +220,7 @@ internal object CalcStatistics {
         val end = items.indices.lastOrNull { at -> items[at] == CalcToken.Comma && items.take(at).let { it.count(sign(CalcOp.OPEN)::equals) == it.count(sign(CalcOp.CLOSE)::equals) } } ?: return null
         if (items.drop(end + 1).isSum() && !items.take(end).isSum()) return null
         val function = listOf(word(name.function)) + bracketed(items)
-        if (target < typed.size) return CalcQuantity.evaluate(function + typed.drop(target))?.let { if (it === CalcAnswer.MISMATCH) it else it.copy(source = name.label) }
+        if (target < typed.size) return CalcQuantity.evaluate(function + typed.drop(target))?.let { if (it === CalcAnswer.MISMATCH) it else it.copy(source = name.label, expression = null) }
         return CalcParser.value(function)?.let { CalcAnswer.of(it, name.label) }
     }
 }
@@ -416,6 +416,6 @@ internal object CalcSplit {
         // The division comes before any conversion and rounding.
         val end = CalcQuantity.target(amount)?.first ?: amount.size
         val tokensEach = combined(amount.take(end), CalcOp.DIVIDE, listOf(CalcToken.Number(count))) + amount.drop(end)
-        return CalcQuantity.evaluate(tokensEach)?.let { if (it === CalcAnswer.MISMATCH) it else it.copy(target = "Per person") }
+        return CalcQuantity.evaluate(tokensEach)?.let { if (it === CalcAnswer.MISMATCH) it else it.copy(target = "Per person", expression = null) }
     }
 }

@@ -22,7 +22,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-/** Color and currency answers above the search results. [Command.icon] tells the kinds apart. */
+/** Color and calculator answers above the search results. [Command.icon] tells the kinds apart. */
 internal object LeadCards {
     const val COLOR = "color"
     const val PENDING = "rates-pending"
@@ -30,10 +30,8 @@ internal object LeadCards {
     private val date get() = DateTimeFormatter.ofPattern(tr(R.string.launcher_date_pattern), Languages.locale)
 
     /** [results] are already the matches for [query]. A leading # also searches notes, which keep working below the card. */
-    fun add(results: MutableList<Command>, query: String, rates: ExchangeRates) {
-        val askedAt = rates.askedAt(query)
-        val card = color(query) ?: CurrencyConversion.parse(query)?.let { conversion(it, rates, askedAt) } ?: return
-        if (Calculator.evaluateSearch(query) != null) return
+    fun add(results: MutableList<Command>, query: String) {
+        val card = color(query) ?: return
         // `#add` and `#2024` are colors and note searches. A note with that word in its title, or a number at its start, stays first.
         val word = query.trim().removePrefix("#")
         val first = if (!query.startsWith('#')) 0 else results.takeWhile { if (word.all(Char::isLetter)) it.title.contains(word, true) else it.title.startsWith(word, true) }.size
@@ -44,19 +42,16 @@ internal object LeadCards {
         Command("result", it.hex, query.trim(), Kind.CALC, COLOR, payload = it.hex)
     }
 
-    private fun conversion(conversion: CurrencyConversion, rates: ExchangeRates, askedAt: Long): Command {
-        fun card(title: String, icon: String) = Command("result", title, conversion.expression, Kind.CALC, icon)
-        return when (val state = rates.state(conversion.feeds, askedAt)) {
+    /** An answer that used exchange rates shows their date. Without them the card says what is missing. */
+    fun calculation(calculation: Calculation, query: String, rates: ExchangeRates): Command {
+        fun card(title: String, icon: String) = Command("result", title, calculation.expression, Kind.CALC, icon)
+        val answer = card(calculation.result, "calculator").copy(payload = calculation.copy, badges = calculation.badges)
+        val used = calculation.rates ?: return answer
+        return when (val state = rates.state(used.feeds, rates.askedAt(query))) {
             ExchangeRates.State.Pending -> card(tr(R.string.launcher_getting_rates), PENDING)
             is ExchangeRates.State.Failed -> card(if (state.offline) tr(R.string.launcher_couldnt_get_rates_check_your_connection) else tr(R.string.launcher_the_rate_service_isnt_working_right_now), FAILED)
-            is ExchangeRates.State.Ready -> {
-                val answer = conversion.convert(state.quotes::get) ?: return card(tr(R.string.launcher_no_rate_for_to, conversion.from.code, conversion.to.code), FAILED)
-                val note = answer.date?.let {
-                    listOfNotNull(tr(R.string.launcher_couldnt_update).takeIf { !state.current }, tr(R.string.launcher_rates_from, date.format(it)), conversion.feeds.joinToString { feed -> feed.source }).joinToString(" · ")
-                }.orEmpty()
-                card(CurrencyConversion.format(answer.value, conversion.to, grouped = true), "calculator")
-                    .copy(payload = CurrencyConversion.format(answer.value, conversion.to, grouped = false), note = note)
-            }
+            is ExchangeRates.State.Ready -> if (used.missing != null) card(tr(R.string.launcher_no_rate_for_to, used.missing.first, used.missing.second), FAILED)
+                else answer.copy(note = listOfNotNull(tr(R.string.launcher_couldnt_update).takeIf { !state.current }, tr(R.string.launcher_rates_from, date.format(used.date)), used.feeds.joinToString { it.source }).joinToString(" · "))
         }
     }
 
@@ -67,15 +62,14 @@ internal object LeadCards {
         else -> tr(R.string.launcher_copy_answer)
     }
     fun colorFormats(command: Command): List<String> = if (command.icon == COLOR) ColorValue.parse(command.subtitle)?.formats.orEmpty() else emptyList()
-    fun retry(query: String, rates: ExchangeRates) { CurrencyConversion.parse(query)?.let { rates.refresh(it.feeds, force = true) } }
 }
 
-/** Draws color and rate cards; [calculator] draws everything that has a plain answer. */
+/** Draws color and rate cards; [calculator] draws everything that has a plain answer. [load] gets the rates a card waits for. */
 @Composable
-internal fun LeadCard(command: Command, query: String, rates: ExchangeRates, active: Boolean, run: () -> Unit, actions: () -> Unit, calculator: @Composable () -> Unit) {
+internal fun LeadCard(command: Command, query: String, load: () -> Unit, active: Boolean, run: () -> Unit, actions: () -> Unit, calculator: @Composable () -> Unit) {
     if (command.icon == LeadCards.PENDING) LaunchedEffect(query) {
         delay(200) // Someone still typing may be on the way to another query.
-        CurrencyConversion.parse(query)?.let { rates.refresh(it.feeds) }
+        load()
     }
     when (command.icon) {
         LeadCards.COLOR -> {

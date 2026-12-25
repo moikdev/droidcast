@@ -365,7 +365,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                             modifier=Modifier.fillMaxWidth().padding(start=8.dp,end=8.dp,top=if(i==0)4.dp else 12.dp,bottom=4.dp).semantics { heading() })
                         // Choosing a result by touch leaves the cards, or the footer would keep showing a card's actions.
                         fun choose() { store.selected=i;store.widgets.selected=null }
-                        if(c.kind==Kind.CALC) LeadCard(c,store.query,store.rates,i==store.selected,{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"}) {
+                        if(c.kind==Kind.CALC) LeadCard(c,store.query,store::loadRates,i==store.selected,{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"}) {
                             CalculatorCard(c,i==store.selected,{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
                         }
                         else CommandRow(c,i==store.selected && store.widgets.selected==null,store.shortcutConfiguration.bindings[c.id]?.label(),{if(showsFilePane(store,wide) && i!=store.selected)choose() else {choose();run(c)}},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
@@ -474,33 +474,25 @@ internal fun spokenCalculation(command:Command):String {
 
 @Composable
 private fun CalculatorCard(command:Command,active:Boolean,run:()->Unit,actions:()->Unit,compact:Boolean){
-    val conversion=if(command.badges!=null)null else Regex("^(.+?)\\s+(?:to|in)\\s+([a-zA-Z°]+)$").matchEntire(command.subtitle)
     val reflow=compact || LocalDensity.current.fontScale>1.3f
-    val expression=conversion?.groupValues?.get(1) ?: command.subtitle
-    val inputUnit=conversion?.groupValues?.get(1)?.substringAfterLast(' ')?.let(::unitBadge) ?: CalcLabels.shown(command.badges?.first ?: "Expression")
+    val inputUnit=CalcLabels.shown(command.badges?.first ?: "Expression")
     // The card scrolls with the list, so an answer is always shown in full. Of a long calculation two lines are
     // enough, because its answer has to stay in view; a conversion, a place or a date is written out.
-    val lines=if(conversion!=null || command.badges!=null || command.note.isNotEmpty())Int.MAX_VALUE else 2
-    val outputUnit=conversion?.groupValues?.get(2)?.let(::unitBadge) ?: CalcLabels.shown(command.badges?.second ?: "Result")
+    val lines=if(command.badges!=null || command.note.isNotEmpty())Int.MAX_VALUE else 2
+    val outputUnit=CalcLabels.shown(command.badges?.second ?: "Result")
     val card=Modifier.fillMaxWidth().heightIn(min=118.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else PaletteTheme.hover).border(1.dp,PaletteTheme.separator,RoundedCornerShape(PaletteTheme.rowRadius))
         .combinedClickable(onClick=run,onLongClick=actions,onLongClickLabel=tr(R.string.open_actions),role=Role.Button)
         .semantics{selected=active;contentDescription=spokenCalculation(command)}.testTag("result-${command.id}")
     if(reflow) Column(card.padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-        CalculatorColumn(expression,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
+        CalculatorColumn(command.subtitle,inputUnit,false,Modifier.fillMaxWidth(),alignedStart=true,lines=lines)
         HorizontalDivider(color=PaletteTheme.separator)
         CalculatorColumn(command.title,outputUnit,true,Modifier.fillMaxWidth(),alignedStart=true)
     } else Row(card.padding(horizontal=12.dp,vertical=28.dp),verticalAlignment=Alignment.CenterVertically){
-        CalculatorColumn(expression,inputUnit,false,Modifier.weight(1f),lines=lines)
+        CalculatorColumn(command.subtitle,inputUnit,false,Modifier.weight(1f),lines=lines)
         Glyph("arrow",PaletteTheme.tertiary,20)
         CalculatorColumn(command.title,outputUnit,true,Modifier.weight(1f))
     }
-}
-
-private fun unitBadge(unit:String):String = when(unit.lowercase()) {
-    "mm"->tr(R.string.launcher_millimeters);"cm"->tr(R.string.launcher_centimeters);"m"->tr(R.string.launcher_meters);"km"->tr(R.string.launcher_kilometers);"in"->tr(R.string.launcher_inches);"ft"->tr(R.string.launcher_feet);"mi"->tr(R.string.launcher_miles)
-    "g"->tr(R.string.launcher_grams);"kg"->tr(R.string.launcher_kilograms);"lb"->tr(R.string.launcher_pounds);"oz"->tr(R.string.launcher_ounces);"ms"->tr(R.string.launcher_milliseconds);"s"->tr(R.string.launcher_seconds);"min"->tr(R.string.launcher_minutes);"h"->tr(R.string.launcher_hours);"day"->tr(R.string.launcher_days)
-    "c","°c"->tr(R.string.launcher_celsius);"f","°f"->tr(R.string.launcher_fahrenheit);"k"->tr(R.string.launcher_kelvin);else->Currencies.find(unit)?.shownName ?: unit.uppercase()
 }
 
 @Composable

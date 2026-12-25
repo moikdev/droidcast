@@ -17,7 +17,8 @@ Type a color or a currency conversion in the launcher and the answer appears abo
 `100 usd in eur`, `€20 to idr`, `eur to usd`, `100 usd eur`, `10k usd to jpy`, `$2M to eur`, `13 million idr to usd`, `2*50 usd to eur` and `0.5 btc to idr` all work, with codes, signs or names. There are 158 currencies and 21 coins, plus `sats`. The 158 include gold and silver, priced per troy ounce, and the IMF's special drawing rights.
 
 - A word several countries share means the one Tinycast picks: `dollars` is USD, `pounds` is GBP. `krona` is left unassigned. `$100 cad` has no answer, because it is how 100 Canadian dollars are written; `$100 to cad` converts US dollars. `£100 egp` and `¥100 cny` work the same way.
-- Amounts use a dot for decimals and may use commas for thousands, whatever the device language.
+- Amounts use the [separators of your region](CALCULATOR-MONEY.md#decimal-commas-and-other-separators).
+- [Sums with money and bare amounts](CALCULATOR-MONEY.md) have their own page.
 - Answers have two decimals, or four significant digits below 1. Coins have up to eight decimals, and four significant digits below 0.00001. The copied amount has no thousands separators.
 - Copy Calculation gives `100 USD to EUR = 93.47 EUR`.
 
@@ -32,7 +33,7 @@ Neither needs a key. Frankfurter's site allows use in products and encourages ca
 
 Above each answer is the source and the date the source gives. If two rates have different dates, the older one is shown.
 
-- A request is made only after you type a conversion that needs rates, and only when the saved ones are missing or too old. There is no background refresh.
+- A request is made only after you type a question that needs rates, and only when the saved ones are missing or too old. There is no background refresh.
 - Each request asks for the same fixed list. It never contains the amount, the currencies or your search. As with any web request, the source can see your IP address.
 - HTTPS only, no redirects, five seconds to connect or read, ten seconds in all, 256 KB at most. An incomplete, malformed, negative or zero rate is dropped, and so is one dated more than a day ahead. A broken response, or one with fewer than half of the saved rates, never replaces them.
 - If an update fails, the card says **Couldn't update** and shows the saved rates with their date. With nothing saved it says so and offers **Try again**. Otherwise it tries by itself at the next check, after at least a minute when offline or 30 minutes when the source is at fault.
@@ -43,9 +44,7 @@ Rates are for reference. A bank, card or exchange will charge something differen
 
 ## Not implemented
 
-- Arithmetic between currencies (`$10 + €5`), a conversion inside a longer calculation, and rates such as `25 USD/hr to EUR/hr`.
-- A bare amount such as `100 usd` stays a search. Tinycast converts it to your region's currency.
-- **Put Answer in Search Bar** is turned off for money and not offered for colors.
+- **Put Answer in Search Bar** is not offered for colors.
 - BSV, LUNA and CLF, which neither source prices.
 - Color swatches on saved clips.
 

@@ -33,9 +33,10 @@ class ExchangeRatesTest {
     private fun rates(scope: CoroutineScope) = ExchangeRates(directory, scope, Dispatchers.Unconfined).apply {
         now = { time }; fetch = { requests += it; respond(it) }
     }
-    private fun card(query: String, rates: ExchangeRates): Command = mutableListOf<Command>().also { LeadCards.add(it, query, rates) }.single()
+    private fun calculation(query: String, rates: ExchangeRates) = MoneyFixture.ask(query, quotes = rates.loaded)!!
+    private fun card(query: String, rates: ExchangeRates): Command = LeadCards.calculation(calculation(query, rates), query, rates)
     private suspend fun ExchangeRates.ask(query: String, force: Boolean = false): Command {
-        refresh(CurrencyConversion.parse(query)!!.feeds, force).join()
+        refresh(calculation(query, this).rates!!.feeds, force).join()
         return card(query, this)
     }
 

@@ -69,7 +69,7 @@ private data class SettingsPage(val id: String, @StringRes val name: Int, val ic
     val title get() = tr(name)
 }
 private val settingsPages = listOf(
-    SettingsPage("general", R.string.settings_general, "settings", "appearance color mode theme light dark system language translation interface size large larger scale global hotkey keyboard service accessibility privacy activation links always allow paste into app insert"),
+    SettingsPage("general", R.string.settings_general, "settings", "appearance color mode theme light dark system language translation interface size large larger scale global hotkey keyboard service accessibility privacy activation links always allow paste into app insert calculator number format decimal comma separator"),
     SettingsPage("shortcuts", R.string.shortcuts, "keyboard", "commands apps hotkeys aliases bindings reset"),
     SettingsPage("widgets", R.string.settings_widgets, "app", "cards row launcher clock time zone weather city memory network now playing"),
     SettingsPage("folders", R.string.folders, "folder", "search files directory index scope permission refresh"),
