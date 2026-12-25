@@ -48,6 +48,7 @@ class ExtensionTypingDeviceTest {
             directory, JSONObject(File(directory, "package.json").readText()))
         compose.activityRule.scenario.onActivity { it.store.openExtension(extension, extension.commands.first { command -> command.name == name }) }
         compose.waitUntil(25_000) { catalog.runtimeTree != null || catalog.runtimeError != null }
+        org.junit.Assume.assumeFalse("This WebView is too old to run extensions", catalog.runtimeError == "The JavaScript engine could not pass the startup check.")
         assertNull(catalog.runtimeError, catalog.runtimeError); compose.waitForIdle()
     }
     /**
