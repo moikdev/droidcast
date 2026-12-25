@@ -362,7 +362,7 @@ internal class SettingsFile(private val context: Context, private val directory:
     private suspend fun fetch(uri: Uri, called: String) { fetched = open(called) { signal ->
         val output = java.io.ByteArrayOutputStream()
         val buffer = ByteArray(16 * 1024)
-        resolver.openAssetFileDescriptor(uri, "r", signal)!!.createInputStream().use { input ->
+        resolver.openAssetFileDescriptor(uri, "r", signal)!!.let { InterruptibleInput(it.fileDescriptor, it.createInputStream()) }.use { input ->
             while (output.size() <= SettingsFileFormat.MAX_BYTES) {
                 val count = input.read(buffer)
                 if (count < 0) break

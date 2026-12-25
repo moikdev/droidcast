@@ -113,34 +113,15 @@ internal data class CommandLink(val target: String? = null, val text: String? = 
                 .decode(ByteBuffer.wrap(bytes.toByteArray())).toString()
         }
 
-        /** One flat JSON object. The check runs first because org.json recurses into nesting and accepts loose syntax. */
+        /** One flat JSON object, by the letter of the standard. */
         private fun arguments(raw: String): Map<String, String> {
-            val json = raw.trim(' ', '\t', '\n', '\r')
-            var quoted = false
-            var escaped = false
-            // The object with one quote in place of each string.
-            val shape = buildString {
-                json.forEach { c ->
-                    if (quoted) when { escaped -> escaped = false; c == '\\' -> escaped = true; c == '"' -> quoted = false }
-                    else { quoted = c == '"'; append(c) }
-                }
-            }
-            require(shape.startsWith('{') && shape.endsWith('}') && !quoted)
-            val members = shape.substring(1, shape.lastIndex)
-            require(members.isBlank() || members.split(',').all(MEMBER::matches))
-            val values = JSONObject(json)
-            require(values.length() <= MAX_ARGUMENTS)
-            return values.keys().asSequence().associate { name ->
-                value(name) to value(when (val value = values.get(name)) {
-                    is String -> value
-                    is Number, is Boolean -> value.toString()
-                    JSONObject.NULL -> ""
-                    else -> throw IllegalArgumentException()
-                })
-            }
+            val json = BoundedJson(raw.toByteArray().inputStream())
+            val values = LinkedHashMap<String, String>()
+            json.members { name -> require(values.put(value(name), value(json.plainText())) == null && values.size <= MAX_ARGUMENTS) }
+            require(json.isEnd)
+            return values
         }
         private const val HEX = "0123456789abcdef"
-        private val MEMBER = Regex("""[ \t\n\r]*"[ \t\n\r]*:[ \t\n\r]*("|true|false|null|-?[0-9]+([.][0-9]+)?([eE][+-]?[0-9]+)?)[ \t\n\r]*""")
     }
 }
 
