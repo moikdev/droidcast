@@ -32,7 +32,7 @@ internal object CalendarCommands {
     fun catalog() = listOf(
         Command(SCHEDULE, "My schedule", "Upcoming events and meetings from your calendar", icon = "calendar", keywords = "calendar events meetings agenda upcoming today tomorrow search"),
         Command(JOIN_NEXT, "Join next meeting", "Open the link of your current or next meeting", icon = "video", keywords = "call meet zoom teams webex video calendar"),
-        Command(CREATE, "Create event", "Start a new event in your calendar app", icon = "calendar", keywords = "new meeting appointment add schedule calendar")
+        Command(CREATE, "Create event", "Start a new event in your calendar app", icon = "calendar", keywords = "new event meeting appointment add schedule calendar")
     )
 
     fun command(event: MeetingEvent, now: Long, text: MeetingText) = Command(event.id, event.title, text.summary(event, now), Kind.EVENT,

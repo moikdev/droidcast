@@ -71,6 +71,7 @@ class QuicklinkDeviceTest {
         compose.onNodeWithTag("editor-body").performTextInputSelection(androidx.compose.ui.text.TextRange("https://example.invalid/?q=".length))
         compose.onNodeWithTag("snippet-insert").performClick()
         compose.onNodeWithTag("placeholder-Cursor position").assertDoesNotExist()
+        compose.onNodeWithTag("placeholder-Another snippet").assertDoesNotExist()
         compose.onNodeWithTag("placeholder-Argument").performClick()
         compose.onNodeWithTag("save-editor").performClick(); compose.waitForIdle()
         val link = store.links.first { it.title == "Quicklink repo search" }
@@ -107,8 +108,25 @@ class QuicklinkDeviceTest {
         add("Quicklink alias", "https://example.invalid/{argument name=\"Kind\" default=\"all\"}?q={argument name=\"Words\" | uppercase}", "qltest")
         search("qltest café & 日本")
         assertEquals("Quicklink alias", store.results().first().title)
+        // This link is no search, so TalkBack must not call it one.
+        assertEquals("café & 日本", store.results().first().subtitle)
         open(store.results().first().id)
         assertEquals("https://example.invalid/all?q=CAF%C3%89%20%26%20%E6%97%A5%E6%9C%AC", awaitOpened().dataString)
+    }
+
+    @Test fun theFillInScreenStartsAtTheFieldThatStillNeedsAValue() {
+        fun starts(link: String, typed: String?, at: String) {
+            val item = SavedItem("links:probe", "Quicklink focus", link)
+            compose.runOnUiThread { store.snippetSession = SnippetSession(item, emptyList(), SnippetSession.capture(compose.activity, emptyList()), link = true, typed = typed); store.dialog = "snippet-fill" }
+            compose.waitUntil(5000) { compose.onAllNodes(hasTestTag("snippet-argument-$at") and isFocused()).fetchSemanticsNodes().isNotEmpty() }
+            // Filling it in keeps the focus there.
+            compose.onNodeWithTag("snippet-argument-$at").performTextReplacement("typed"); compose.waitForIdle()
+            compose.onNodeWithTag("snippet-argument-$at").assertIsFocused()
+            compose.runOnUiThread { store.dialog = null; store.snippetSession = null }; compose.waitForIdle()
+        }
+        starts("https://example.invalid/{argument name=\"A\"}/{argument name=\"B\"}", "one", "B")
+        starts("https://example.invalid/{argument name=\"Kind\" default=\"all\"}/{argument name=\"Words\"}", null, "Words")
+        starts("https://example.invalid/{argument name=\"Kind\" default=\"all\"}", null, "Kind")
     }
 
     @Test fun clipboardLinkOpensAtOnceWithoutAskingForAnything() {
@@ -116,6 +134,32 @@ class QuicklinkDeviceTest {
         compose.runOnUiThread { compose.activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("test", " x#y ")) }
         search("Quicklink clipboard"); open(id)
         assertEquals("https://example.invalid/?q=x%23y", awaitOpened().dataString)
+    }
+
+    @Test fun anEmptyClipboardIsNamedWhenItBreaksTheLink() {
+        fun clipboard(text: String) = compose.runOnUiThread { compose.activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("test", text)) }
+        val id = add("Quicklink call", "tel:{clipboard}")
+        clipboard("")
+        search("Quicklink call"); open(id)
+        compose.onNodeWithTag("snippet-error").assertIsDisplayed()
+        compose.onNodeWithTag("snippet-error-clipboard").assertIsDisplayed()
+        compose.onNodeWithTag("snippet-copy").assertIsNotEnabled()
+        assertTrue(opened.isEmpty())
+        compose.runOnUiThread { store.dialog = null; store.snippetSession = null }; compose.waitForIdle()
+        clipboard("5551234")
+        open(id)
+        assertEquals("tel:5551234", awaitOpened().dataString)
+    }
+
+    @Test fun theKeyboardsDoneKeyOpensTheFilledInLink() {
+        val id = add("Quicklink done", "https://example.invalid/{argument name=\"Kind\"}?q={selection}")
+        search("Quicklink done"); open(id)
+        compose.onNodeWithTag("snippet-argument-Kind").performImeAction(); compose.waitForIdle()
+        assertTrue("Nothing opens while a field is empty", opened.isEmpty())
+        compose.onNodeWithTag("snippet-selection").performScrollTo().performTextReplacement("words")
+        compose.onNodeWithTag("snippet-argument-Kind").performScrollTo().performTextReplacement("a b")
+        compose.onNodeWithTag("snippet-argument-Kind").performImeAction()
+        assertEquals("https://example.invalid/a%20b?q=words", awaitOpened().dataString)
     }
 
     @Test fun appLinkCarriesOnlyTheViewActionAndPackage() {
@@ -184,6 +228,9 @@ class QuicklinkDeviceTest {
         assertEquals(links, BackupCodec.decode(encoded).data.links)
         val old = """{"format":"dev.droidcast.backup","version":1,"categories":{"LINKS":[{"id":"links:old","title":"Old","body":"http://例え.テスト/a b?q={query}","alias":"old"}]}}"""
         assertEquals(SavedItem("links:old", "Old", "http://例え.テスト/a b?q={query}", "old"), BackupCodec.decode(old).data.links.single())
+        // Saved before the editor had a limit. It can't open, but it must not stop the whole backup either.
+        val long = listOf(SavedItem("links:long", "Long", "https://example.com/" + "a".repeat(LinkTarget.MAX_LENGTH)))
+        assertEquals(long, BackupCodec.decode(BackupCodec.encode(BackupData(links = long), setOf(BackupCategory.LINKS))).data.links)
         for (unsafe in listOf("javascript:alert(1)", "file:///sdcard/x", "content://a/b", "data:text/html,x", "intent://x#Intent;scheme=zxing;component=a.b/.C;end",
             "intent://x#Intent;scheme=file;end", "{clipboard | raw}", "https://")) {
             val root = JSONObject(encoded)

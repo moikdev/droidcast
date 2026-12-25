@@ -143,6 +143,18 @@ class CommandLinkDeviceTest {
         assertEquals("zebra", store.query)
     }
 
+    @Test fun aNewQuicklinkAndANewSnippetStartWithTheLinksText() {
+        for ((id, title, text) in listOf(Triple("new-link", "Create a quicklink", "https://example.com/a"), Triple("new-snippet", "Create a snippet", "Hello there"))) {
+            send("${url(id)}?fallbackText=${Uri.encode(text)}"); question(title); answer("link-once")
+            compose.onNodeWithTag("editor-body").assertTextContains(text)
+            compose.onNodeWithTag("editor-title").performTextReplacement("$owned $id")
+            compose.onNodeWithTag("save-editor").performScrollTo().performClick(); compose.waitForIdle()
+        }
+        assertEquals("https://example.com/a", store.links.single { it.title == "$owned new-link" }.body)
+        assertEquals("Hello there", store.snippets.single { it.title == "$owned new-snippet" }.body)
+        assertTrue((store.links + store.snippets).all { CommandLink.url(it.id) != null })
+    }
+
     @Test fun textFillsAQuicklinkAndASnippetButOpensAndCopiesNothing() {
         val (link, snippet) = main {
             store.save("links", "$owned search", "https://example.com/?q={query}") to

@@ -64,11 +64,13 @@ class CommandLinksTest {
         fun arguments(json: String) = CommandLink.parse("droidcast://ext/a/b?arguments=" + java.net.URLEncoder.encode(json, "UTF-8").replace("+", "%20"))
         assertEquals(mapOf("To" to "Sari {x}", "n" to "3", "on" to "true", "none" to ""), arguments("""{"To":"Sari {x}","n":3,"on":true,"none":null}""")!!.arguments)
         assertEquals(mapOf("a" to "", "b" to "-1.5"), arguments(" { \"a\" : \"\" ,\n\"b\":-1.5 }\n")!!.arguments)
+        // As they were written, so an order number keeps every digit.
+        assertEquals(mapOf("a" to "12345678901234567890", "b" to "007"), arguments("{\"a\":12345678901234567890,\"b\":007}")!!.arguments)
         assertEquals(emptyMap<String, String>(), arguments("{ }")!!.arguments)
         assertEquals(mapOf("q" to "a\"}[/#'\\"), arguments("""{"q":"a\"}[/#'\\"}""")!!.arguments)
         listOf("", "{", "}", "[]", "[\"a\"]", "{\"a\":{\"b\":1}}", "{\"a\":[1]}", "{\"a\":\"b\"} x", "{\"a\":\"b\"}{}", "{'a':'b'}", "{\"a\":\"b}", "{\"a\":\"b\"}//",
             "{\"a\":\"\\u0000\"}", "[".repeat(8000), "{\"a\":".repeat(1500), "nul", "\u0000{\"a\":\"b\"}", "{\"\\u0000\":\"b\"}",
-            "{a:b}", "{\"a\":b}", "{\"a\"=\"b\"}", "{\"a\":\"b\";\"c\":1}", "{\"a\":1,}", "{,}", "{\"a\":0x1F}", "{" + (0..64).joinToString(",") { "\"a$it\":1" } + "}").forEach {
+            "{a:b}", "{\"a\":b}", "{\"a\"=\"b\"}", "{\"a\":\"b\";\"c\":1}", "{\"a\":1,}", "{,}", "{\"a\":0x1F}", "{\"a\":\"\\q\"}", "{\"a\":\"\\u+041\"}", "{\"a\":\"b\nc\"}", "{\"a\":\"1\",\"a\":\"2\"}", "{" + (0..64).joinToString(",") { "\"a$it\":1" } + "}").forEach {
             assertNull(it.take(80), arguments(it))
         }
     }
@@ -138,6 +140,12 @@ class CommandLinksTest {
         assertEquals("[U+3164][U+115F][U+2800][U+034F][U+E0100]", CommandLinkPolicy.visible("\u3164\u115F\u2800\u034F\uDB40\uDD00"))
         assertEquals("[U+D800]", CommandLinkPolicy.visible("\uD800"))
         listOf("می\u200Cخواهم", "👩\u200D💻", "❤\uFE0F", "日本 é שלום").forEach { assertEquals(it, CommandLinkPolicy.visible(it)) }
+    }
+
+    @Test fun aSnippetQuestionSaysWhetherItCopiesOrFillsIn() {
+        val command = Command("snippets:1", "Reply", "", Kind.SNIPPET, payload = "Hi {argument}")
+        assertEquals("Snippet · Copies this text to your clipboard:\nHi {argument}", command.linkDetail(null))
+        assertEquals("Snippet · Fills in this text:\nHi {argument}", command.linkDetail(null, fills = true))
     }
 
     @Test fun aLineBreakInACustomCommandCannotAddARowToTheQuestion() {

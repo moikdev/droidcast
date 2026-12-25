@@ -246,6 +246,8 @@ class NoteDeviceTest {
         compose.waitUntil(10_000) { store.dialog == "note-import" }
         compose.onNodeWithTag("note-import-problem").assertTextContains("stall.md").assertTextContains("The storage provider took too long. Try again.")
         assertEquals("here", store.notes.single { it.title == "Imported good $stamp" }.body)
+        // Android would stop Droidcast together with the other app while the file is still open.
+        compose.waitUntil(5_000) { context.contentResolver.update(Uri.parse("content://dev.tinycast.android.test.filefixture/stall.md"), ContentValues(), null, null) == 1 }
     }
 
     @Test fun keysPreviewAndLeaveAndTextNotSavedYetIsExported() {

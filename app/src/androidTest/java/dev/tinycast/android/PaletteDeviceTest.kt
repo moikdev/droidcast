@@ -41,6 +41,39 @@ class PaletteDeviceTest {
     private fun search(text: String) { compose.onNodeWithTag("search").performTextReplacement(text); compose.waitForIdle() }
     private fun key(code: Int, ctrl: Boolean = false) { device.pressKeyCode(code, if (ctrl) KeyEvent.META_CTRL_ON else 0); compose.waitForIdle() }
 
+    // Android 15 and older send Back as a key. Compose used that press to take the cursor out of the field, and the form stayed.
+    @Test fun oneBackClosesTheKeyboardAndTheNextLeavesTheForm() {
+        fun keyboard() = compose.runOnUiThread { androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
+            ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true }
+        fun settle() = repeat(15) { compose.waitForIdle(); android.os.SystemClock.sleep(60) }
+        listOf("new-snippet" to "Create a snippet", "new-link" to "Create a quicklink", "new-note" to "Create a note").forEach { (id, title) ->
+            search(title)
+            compose.onNodeWithTag("result-$id").performClick()
+            compose.waitUntil(10_000) { compose.activity.store.dialog != null && keyboard() }
+            settle() // The keyboard slides in, and the palette's own may still be leaving.
+            device.pressBack()
+            compose.waitUntil(5000) { !keyboard() }
+            assertNotNull("$title stays open while its keyboard closes", compose.activity.store.dialog)
+            settle()
+            device.pressBack()
+            compose.waitUntil(5000) { compose.activity.store.dialog == null }
+            assertEquals("Only the form closes", androidx.lifecycle.Lifecycle.State.RESUMED, compose.activityRule.scenario.state)
+        }
+    }
+
+    // A message lies over the lowest row or button for a few seconds.
+    @Test fun aTapPutsAMessageAway() {
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.runOnUiThread { compose.activity.store.message = "Fixture message" }
+            compose.mainClock.advanceTimeBy(400)
+            compose.onNodeWithText("Fixture message").assertIsDisplayed().performTouchInput { click() }
+            compose.mainClock.advanceTimeBy(600)
+            compose.onNodeWithText("Fixture message").assertDoesNotExist()
+            assertNull(compose.activity.store.message)
+        } finally { compose.mainClock.autoAdvance = true }
+    }
+
     // Command names, aliases and links are not prose, so the keyboard must not rewrite them.
     @Test fun searchesAliasesAndLinksAreNotAutocorrected() {
         fun check(tag: String, scroll: Boolean = false, autoCorrect: Boolean = false) {
@@ -75,6 +108,11 @@ class PaletteDeviceTest {
         search("Calculator")
         key(KeyEvent.KEYCODE_K, true)
         check("inline-menu-search")
+    }
+    @Test fun newFindsTheCommandsThatCreateSomething() {
+        for ((query, id) in listOf("new note" to "new-note", "new quicklink" to "new-link", "new snippet" to "new-snippet", "new custom command" to "new-custom-command", "new event" to CalendarCommands.CREATE)) {
+            search(query); assertEquals(query, id, compose.activity.store.results().first().id)
+        }
     }
     @Test fun splitWordStillFindsTheCommand() {
         search("Create a quick link")
@@ -148,9 +186,14 @@ class PaletteDeviceTest {
         key(KeyEvent.KEYCODE_ESCAPE)
         assertEquals("", compose.activity.store.query)
     }
+    /** Android 8 shows a search button there, newer versions a search field. */
+    private fun rootSettingsSearch() = androidx.test.uiautomator.By.pkg("com.android.settings").let {
+        if (android.os.Build.VERSION.SDK_INT >= 28) it.text("Search Settings")
+        else it.desc(java.util.regex.Pattern.compile("search.*", java.util.regex.Pattern.CASE_INSENSITIVE)).clickable(true)
+    }
     @Test fun launchingSettingsWorks() {
         compose.activityRule.scenario.onActivity { it.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)) }
-        val settingsSearch = device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.pkg("com.android.settings").text("Search Settings")), 7000)
+        val settingsSearch = device.wait(androidx.test.uiautomator.Until.findObject(rootSettingsSearch()), 7000)
         assertNotNull("Root Settings search entry", settingsSearch)
         settingsSearch!!.click()
         assertTrue("Warm Settings search must open", device.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.clazz("android.widget.EditText")), 7000))
@@ -159,7 +202,7 @@ class PaletteDeviceTest {
         search("Android settings"); compose.onNodeWithTag("result-settings").performClick()
         device.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.pkg("com.android.settings")), 5000)
         assertEquals("com.android.settings", device.currentPackageName)
-        assertTrue("Root command must leave the warm search page", device.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.pkg("com.android.settings").text("Search Settings")), 7000))
+        assertTrue("Root command must leave the warm search page", device.wait(androidx.test.uiautomator.Until.hasObject(rootSettingsSearch()), 7000))
         device.waitForIdle()
         val evidence = java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "shortcut-evidence").apply { mkdirs() }
         device.takeScreenshot(java.io.File(evidence, "root-settings.png"))
@@ -219,7 +262,7 @@ class PaletteDeviceTest {
     @Test fun documentPickerGrantsAndStoresRecentFile() {
         search("Open a document")
         compose.onNodeWithTag("result-browse-files").performClick()
-        assertTrue(device.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.pkg("com.google.android.documentsui")), 5000))
+        assertTrue(device.wait(androidx.test.uiautomator.Until.hasObject(androidx.test.uiautomator.By.pkg(documentPickerPackage())), 5000))
         val menu = device.findObject(androidx.test.uiautomator.By.desc("Show roots"))
         menu?.click()
         device.waitForIdle()
@@ -230,7 +273,7 @@ class PaletteDeviceTest {
         val pickerSearch = device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.descContains("Search")), 5000)
         assertNotNull("Document picker search control", pickerSearch)
         pickerSearch!!.click()
-        val query = device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.res("com.google.android.documentsui:id/search_src_text")), 5000)
+        val query = device.wait(androidx.test.uiautomator.Until.findObject(androidx.test.uiautomator.By.res(java.util.regex.Pattern.compile(".*:id/search_src_text"))), 5000)
         assertNotNull("Document picker search field", query)
         query!!.text = "tinycast-test-image.png"
         device.pressKeyCode(KeyEvent.KEYCODE_ENTER)

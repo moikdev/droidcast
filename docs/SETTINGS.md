@@ -11,6 +11,8 @@ Available in development builds after the original 0.4.0-preview tag. Search **D
 
 **Ctrl/Meta+F** focuses settings search, which can jump to a page or a command. **Ctrl/Meta+Shift+,** in the palette, or **Actions → Configure command**, opens the selected command’s settings. Actions → Set alias focuses the alias editor; Set keyboard shortcut opens the inline recorder. These navigation keys take precedence inside Droidcast, preserving existing global assignments outside the app.
 
+On a small screen the headings make room while the keyboard is open, so command matches and the alias field stay in view. A tap on a message puts it away.
+
 Back/Escape cancels the current recorder or backup review before closing the workspace. Open palette returns to a fresh preferences snapshot. Leaving to an external app cancels an unsaved recorded chord. Android service consent and document/folder pickers remain Android-owned surfaces. Full keyboard remapping and other unsupported Raycast settings are not presented as working options.
 
 With a large font on a narrow screen, a control moves under its title when the title’s longest word no longer fits beside it. `SettingsWordsDeviceTest` checks every page for words broken across lines; run it at phone size with a 200% font.

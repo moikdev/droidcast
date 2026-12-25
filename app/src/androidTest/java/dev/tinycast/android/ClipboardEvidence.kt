@@ -20,7 +20,8 @@ internal fun dismissClipboardForEvidence(
     val automation=InstrumentationRegistry.getInstrumentation().getUiAutomation(mode)
     val previousFlags=automation.serviceInfo.flags
     val started=SystemClock.uptimeMillis()
-    val deadline=started+5000
+    // The popup can come without a close button. It then goes away by itself, after six seconds or longer.
+    val deadline=started+15000
     val snapshots=ArrayDeque<String>()
     try {
         val required=AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or

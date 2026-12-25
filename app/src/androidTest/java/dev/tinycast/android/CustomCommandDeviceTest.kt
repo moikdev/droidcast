@@ -292,7 +292,9 @@ class CustomCommandDeviceTest {
         search("$owned long"); open(item.id)
         compose.onNodeWithText("Only the first 4,000 of 4,019 characters are shown.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("custom-detail-Data-1").assertDoesNotExist()
+        compose.onNodeWithTag("custom-detail-all-Data").assertContentDescriptionEquals("Show all of Data")
         tap("custom-detail-all-Data")
+        compose.activityRule.scenario.recreate(); compose.waitForIdle()
         compose.onNodeWithTag("custom-detail-Data-1").performScrollTo().assertTextEquals(address.substring(4000))
         compose.onNodeWithTag("custom-detail-all-Data").assertDoesNotExist()
         tap("custom-cancel")
@@ -323,7 +325,18 @@ class CustomCommandDeviceTest {
         compose.runOnUiThread { compose.activity.execute(store.command(second.id)!!); run() }; compose.waitForIdle()
         assertTrue(started.toString(), started.isEmpty())
         compose.onNodeWithTag("custom-detail-Data").performScrollTo().assertTextEquals("https://second.example")
+        // While the notification shade is open, the window has no focus and a late tap must not run anything.
+        val late = compose.onNodeWithTag("custom-run").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        device.openNotification(); compose.waitUntil(5000) { compose.runOnUiThread { !compose.activity.hasWindowFocus() } }
+        compose.runOnUiThread { late() }; assertTrue(started.toString(), started.isEmpty())
+        device.pressBack(); compose.waitUntil(10_000) { compose.runOnUiThread { compose.activity.hasWindowFocus() } }
         tap("custom-run"); assertEquals("https://second.example", started.single().dataString)
+    }
+    @Test fun textFromAnotherAppClosesAnOpenCommand() {
+        compose.runOnUiThread { editCustomCommand(store, null); store.custom.draft!!.run { title = "$owned late"; choose(CustomAction.SEND); text = "late" } }; compose.waitForIdle()
+        val save = compose.onNodeWithTag("custom-save").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { store.receiveTextReview(TextInputOrigin.SHARE) { TextIntentPayload("shared", true) }; save() }; compose.waitForIdle()
+        assertNull(store.custom.draft); assertTrue(store.custom.items.none { it.title == "$owned late" }); assertNull(store.message)
     }
     @Test fun turningOffOrDeletingDuringARestoreLeavesTheCommandsToIt() {
         val item = add("kept", view("https://kept.example"))

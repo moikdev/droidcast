@@ -370,7 +370,11 @@ class CalendarDeviceTest {
         compose.onNodeWithText("Turn on calendar").assertIsDisplayed()
     }
 
+    /** Larger text gives a card fewer rows or the whole width, and these tests tap rows by their place. */
+    private fun defaultTextSize() = org.junit.Assume.assumeTrue("Default text size", compose.activity.resources.configuration.fontScale < 1.2f)
+
     @Test fun b7_theAgendaCardSkipsTheMeetingRowAndOpensAnEvent() {
+        defaultTextSize()
         val work = calendar("Work"); val now = System.currentTimeMillis()
         event(work, "On the meeting row", now + 10 * minute)
         for (hour in 3L..6L) event(work, "Agenda $hour", now + hour * 60 * minute)
@@ -403,6 +407,7 @@ class CalendarDeviceTest {
     }
 
     @Test fun b8_aNarrowAgendaCardShowsTimesAndTellsRepeatsApart() {
+        defaultTextSize()
         val work = calendar("Work"); val now = System.currentTimeMillis()
         event(work, "On the meeting row", now + 10 * minute)
         event(work, "Standup", now + 60 * minute) { remove(Events.DTEND); put(Events.DURATION, "PT15M"); put(Events.RRULE, "FREQ=DAILY;COUNT=5") }

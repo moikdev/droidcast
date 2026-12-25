@@ -203,7 +203,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("emoji", "Search Emoji & Symbols", "Offline emoji, flags and common text symbols", icon = "keyboard", keywords = "emoji smiley face unicode characters picker symbols"),
         Command("calculator-history", "Calculator history", "Find and copy answers you used before", icon = "calculator", keywords = "math previous results past saved calculations"),
         Command("define", "Define word", "Look up a word offline, or type define and the word", icon = "book", keywords = "dictionary definition meaning synonym thesaurus lookup"),
-        Command("new-note", "Create a note", "Capture a thought without breaking your flow", icon = "note", keywords = "write markdown new memo", alias = "note"),
+        Command("new-note", "Create a note", "Capture a thought without breaking your flow", icon = "note", keywords = "new note write markdown memo", alias = "note"),
         Command("note-window", "Open the note window", "Write in a separate window beside your other apps", icon = "note", keywords = "floating scratchpad split screen resize companion"),
         Command("search-notes", "Search notes", "Find a note by its name or text", icon = "note", keywords = "browse list markdown memo"),
         Command("deleted-notes", "Recently deleted notes", "Restore a note, or erase it now", icon = "trash", keywords = "trash bin recover undelete removed markdown"),
@@ -214,12 +214,12 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("search-folders", "Search folders", "Choose, refresh and manage searchable folders", icon = "folder", keywords = "directory scope grant index"),
         Command(MenuSearch.COMMAND, "Search app actions", "Find and press a control in the app behind Droidcast", icon = "app", keywords = "menu bar items buttons controls frontmost screen"),
         Command("folder-add", "Add search folder", "Choose a folder with Android's system picker", icon = "folder", keywords = "directory scope choose grant"),
-        Command("new-link", "Create a quicklink", "Turn a website, search or app link into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
+        Command("new-link", "Create a quicklink", "Turn a website, search or app link into a command", icon = "link", keywords = "new quicklink url custom bookmark", alias = "link"),
         Command("search-quicklinks", "Search quicklinks", "Find and open your saved links, files and folders", icon = "link", keywords = "url bookmark library browse"),
-        Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),
+        Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "new snippet template text expand placeholder variable"),
         Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
         Command("open-camera", "Open camera", "See yourself live and take a photo", icon = "camera", keywords = "photo picture selfie webcam mirror capture"),
-        Command("new-custom-command", "Create a custom command", "Open an app, send text or start an Android intent", icon = "terminal", keywords = "automation intent shortcut action new"),
+        Command("new-custom-command", "Create a custom command", "Open an app, send text or start an Android intent", icon = "terminal", keywords = "new custom command automation intent shortcut action"),
         Command("search-custom-commands", "Search custom commands", "Run, edit or turn on your saved commands", icon = "terminal", keywords = "automation library browse intent"),
         Command("save-clip", "Save clipboard", "Keep the text or image you just copied", icon = "clipboard", keywords = "copy paste history save text image picture", alias = "clip"),
         Command("search-clips", "Search saved clips", "Find text, links, images and colors you saved", icon = "clipboard", keywords = "clipboard history paste image link color browse"),
@@ -443,8 +443,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (category == "All" && (prefixKind == null || prefixKind == Kind.NOTE)) LeadCards.add(result, query, rates)
         // A keyword may start with one of those characters too, and typing it still has to find its snippet.
         val typed = query.trim()
-        if (prefixKind != null && category == "All" && typed.length > 1) result.addAll(0, commands()
-            .filter { it.kind == Kind.SNIPPET && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
+        if (prefixKind != null && category in setOf("All", "Pinned") && typed.length > 1) result.addAll(0, commands()
+            .filter { it.kind == Kind.SNIPPET && (category == "All" || it.id in pins) && it.keyword.startsWith(typed, true) }.sortedBy { it.keyword.length })
         if (filter == null && category != "Pinned") {
             val calculation = calculations.answer(q)
             // One answer only: the list needs every id once, and the calculator goes before a color or a currency.
@@ -459,7 +459,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             val word = q.substringBefore(' ')
             all.firstOrNull { it.kind == Kind.LINK && it.alias.isNotBlank() && it.alias.equals(word, true) && q.contains(' ') }?.let {
                 result.removeAll { c -> c.id == it.id }
-                result.add(0, it.copy(subtitle = "Search for ${q.substringAfter(' ')}", payload = it.payload.replace("{query}", android.net.Uri.encode(q.substringAfter(' '))), argument = q.substringAfter(' ')))
+                // Only a search is announced as one. A link with other fields shows just what goes into it.
+                result.add(0, it.copy(subtitle = if ("{query}" in it.payload) "Search for ${q.substringAfter(' ')}" else q.substringAfter(' '), payload = it.payload.replace("{query}", android.net.Uri.encode(q.substringAfter(' '))), argument = q.substringAfter(' ')))
             }
             if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.add(Command("web", "Search the web", q, icon = "search", payload = "https://www.google.com/search?q=${android.net.Uri.encode(q)}"))
             if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.addAll(QuicklinkFallbacks.rows(textQuicklinks, q, pins))

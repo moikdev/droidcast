@@ -69,7 +69,7 @@ internal fun aiCommands(ai: Ai): List<Command> = if (ai.config == null) listOfNo
     Command(TextAction.TRANSLATE.id, "Translate text", "Translate with AI", icon = "note", keywords = "ai language"),
     Command(TextAction.SUMMARIZE.id, "Summarize text", "Shorten text to its main points with AI", icon = "note", keywords = "ai summary tldr"),
     *ai.library.actions.filter { it.builtIn == null }.map { Command(it.id, it.name, "Your text action", icon = "note", keywords = "ai text prompt") }.toTypedArray(),
-    Command("ai-new-action", "Create a text action", "Save a prompt you can run on any text", icon = "note", keywords = "ai prompt custom new quick action"),
+    Command("ai-new-action", "Create a text action", "Save a prompt you can run on any text", icon = "note", keywords = "new text action ai prompt custom quick"),
     Command("ai-library", "AI actions and presets", "Edit prompts, chat presets and custom instructions", icon = "settings", keywords = "ai prompt model edit system instructions"),
     Command("ai-setup", "AI settings", "Provider, model and API key", icon = "settings", keywords = "ai provider key model openai anthropic remove")
 )
@@ -97,7 +97,7 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
     val editor = viewModel<AiEditor>()
     store.dialog?.takeIf { it.startsWith("ai-edit ") }?.let { route -> LaunchedEffect(route) { editor.open(route.removePrefix("ai-edit ")); store.dialog = "ai-library" } }
     when (store.dialog) {
-        "ai-chat" -> AiChatScreen(ai, copy, {
+        "ai-chat" -> AiChatScreen(ai, copy, { store.message = null; ai.send() }, {
             fromChat = true
             store.message = null // "Copied" would cover the next screen's first rows.
             store.dialog = it
@@ -148,7 +148,7 @@ private fun AiFrame(title: String, backLabel: String, back: () -> Unit, actions:
 // Chat
 
 @Composable
-private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, close: () -> Unit) {
+private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, sendDraft: () -> Unit, go: (String) -> Unit, close: () -> Unit) {
     val chat = ai.chat
     val list = rememberLazyListState()
     val focus = remember { FocusRequester() }
@@ -218,7 +218,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                 // Enter sends and Shift+Enter adds a line. A touch keyboard inserts text instead of sending this key.
                 fun send(it: KeyEvent): Boolean {
                     if ((it.key != Key.Enter && it.key != Key.NumPadEnter) || it.isShiftPressed || it.isAltPressed) return false
-                    if (it.type == KeyEventType.KeyDown) ai.send()
+                    if (it.type == KeyEventType.KeyDown) sendDraft()
                     return true
                 }
                 // Most keyboards have added the line by now. Older ones pass the key on, and a text field ignores Shift+Enter.
@@ -237,7 +237,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                         // Gboard turns Enter into a line break before the field sees the key. Text being converted keeps its Enter.
                         .onPreInterceptKeyBeforeSoftKeyboard { !message.isConverting(view) && send(it) }.onPreviewKeyEvent { send(it) || addLine(it) })
                 if (chat.replying) Button(onClick = ai::stop, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-stop")) { Text("Stop") }
-                else Button(onClick = ai::send, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text("Send") }
+                else Button(onClick = sendDraft, enabled = ai.draft.isNotBlank() && !ai.attaching, modifier = Modifier.heightIn(min = 56.dp).testTag("ai-send")) { Text("Send") }
             }
         }
     }

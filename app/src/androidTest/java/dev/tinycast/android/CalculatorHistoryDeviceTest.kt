@@ -129,6 +129,18 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         choose("calc-pin"); compose.mainClock.advanceTimeBy(1000); compose.waitForIdle(); keyboardIs(false)
     }
 
+    @Test fun closingTheKeyboardWithBackKeepsItClosedAfterActions() {
+        seed(SavedCalculation("6 x 7", "42", "42", date)); open()
+        compose.onNodeWithTag("calc-history-search").assertAutoCorrect("calc-history-search", false)
+        compose.onNodeWithTag("calc-history-search").performClick(); keyboardIs(true)
+        // An open keyboard still returns after Actions.
+        choose("calc-pin"); keyboardIs(true)
+        androidx.test.uiautomator.UiDevice.getInstance(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()).pressBack(); keyboardIs(false)
+        choose("calc-pin"); compose.mainClock.advanceTimeBy(1000); compose.waitForIdle()
+        android.os.SystemClock.sleep(1500); keyboardIs(false)
+        assertEquals("calculator-history", store.dialog)
+    }
+
     @Test fun unpinningWorksAndAFullSetOfPinsIsExplained() {
         seed(SavedCalculation("1 + 1", "2", "2", date + 200), *Array(CalculationRules.MAX_PINNED) { SavedCalculation("$it + 0", "$it", "$it", date - it, pinned = true) })
         open()
@@ -150,6 +162,10 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         compose.runOnUiThread { WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).hide(WindowInsetsCompat.Type.ime()) }
         keyboardIs(false); compose.mainClock.advanceTimeBy(1000); compose.waitForIdle()
         compose.onNodeWithTag("calc-history-39").assertIsDisplayed()
+        // Neither does opening it again. The last row can end up behind the keyboard, but the list must not go back to the first.
+        compose.runOnUiThread { WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).show(WindowInsetsCompat.Type.ime()) }
+        keyboardIs(true); compose.mainClock.advanceTimeBy(1000); compose.waitForIdle()
+        compose.onNodeWithTag("calc-history-0").assertDoesNotExist()
         // Moving the selection still brings it back into view.
         key(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("calc-history-1").assertIsDisplayed()
     }

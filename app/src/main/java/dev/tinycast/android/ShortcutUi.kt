@@ -5,6 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -14,12 +16,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun ShortcutDialogs(store: PaletteStore, enabled: Boolean, enable: () -> Unit, close: () -> Unit, embedded: Boolean = false) {
     when (store.dialog) {
         "shortcut-record" -> {
             val target = store.recordingTarget ?: return
             val captured = remember(target) { mutableSetOf<Pair<Int, Int>>() }
+            val candidateVisibility = remember { BringIntoViewRequester() }
+            val errorVisibility = remember { BringIntoViewRequester() }
+            // Keys do not scroll. On a small screen or with large text the reason a shortcut cannot be saved was below the edge.
+            LaunchedEffect(store.recordingCandidate, store.recordingError) {
+                withFrameNanos { }
+                if (store.recordingError != null) errorVisibility.bringIntoView()
+                else if (store.recordingCandidate != null) candidateVisibility.bringIntoView()
+            }
             Shell("Record a shortcut", store.shortcutTitle(target), { store.cancelShortcutRecording() }, Modifier.onPreviewKeyEvent { composeEvent ->
                 val event = composeEvent.nativeKeyEvent
                 val key = event.deviceId to event.keyCode
@@ -37,7 +48,7 @@ internal fun ShortcutDialogs(store: PaletteStore, enabled: Boolean, enable: () -
                     else -> { captured.add(key); store.captureShortcut(event.asChord()); true }
                 }
             }, embedded = embedded) {
-                Surface(border = BorderStroke(1.dp, PaletteTheme.border), modifier = Modifier.fillMaxWidth().testTag("shortcut-candidate")) {
+                Surface(border = BorderStroke(1.dp, PaletteTheme.border), modifier = Modifier.fillMaxWidth().bringIntoViewRequester(candidateVisibility).testTag("shortcut-candidate")) {
                     Text(store.recordingCandidate?.label() ?: store.recordingTap?.label() ?: "Press a shortcut…", fontSize = if (embedded) 18.sp else 21.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(if (embedded) 14.dp else 20.dp))
                 }
                 Text("Use Ctrl, Alt or Meta with a key, F1–F12, or quickly tap the same Ctrl, Alt, Shift or Meta key twice. Release between taps; holding or using another key cancels a tap sequence. Tab / Shift+Tab move focus; Escape cancels.", fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 14.dp).testTag("shortcut-record-help"))
@@ -53,8 +64,8 @@ internal fun ShortcutDialogs(store: PaletteStore, enabled: Boolean, enable: () -
                     }
                 }
                 Text("Global shortcuts are paused until you save or cancel.", fontSize = 11.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 10.dp))
-                store.recordingError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp).testTag("shortcut-record-error")) }
-                Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
+                store.recordingError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp).bringIntoViewRequester(errorVisibility).testTag("shortcut-record-error")) }
+                FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
                     if (target in store.shortcutConfiguration.bindings) TextButton(onClick = { store.setShortcut(target, null); store.cancelShortcutRecording() }, modifier = Modifier.testTag("shortcut-clear")) { Text(if (embedded) "Clear" else "Clear binding", fontSize = 12.sp) }
                     TextButton(onClick = { store.cancelShortcutRecording() }) { Text("Cancel", fontSize = 12.sp) }
                     Button(onClick = store::saveRecordedShortcut, enabled = store.recordingCandidate != null && store.recordingError == null, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), modifier = Modifier.testTag("shortcut-save")) { Text("Save shortcut", fontSize = 12.sp) }
@@ -63,7 +74,7 @@ internal fun ShortcutDialogs(store: PaletteStore, enabled: Boolean, enable: () -
         }
         "shortcut-reset" -> Shell("Reset all shortcuts?", "Restore the original keyboard configuration.", { store.dialog = "shortcut-settings" }, embedded = embedded) {
             Text("This removes all command bindings and restores Ctrl + Space for showing or hiding Droidcast. Your notes, links, pins and Android service consent stay unchanged.", fontSize = 13.sp)
-            Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
+            FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = { store.dialog = "shortcut-settings" }) { Text("Cancel", fontSize = 12.sp) }
                 Button(onClick = { store.resetShortcuts(); store.dialog = "shortcut-settings" }, modifier = Modifier.testTag("shortcut-reset-confirm")) { Text("Reset shortcuts") }
             }
@@ -71,7 +82,7 @@ internal fun ShortcutDialogs(store: PaletteStore, enabled: Boolean, enable: () -
         "shortcut-settings" -> Shell("Keyboard shortcuts", "Your commands, one key combination away.", close, embedded = embedded) {
             Text("SHOW OR HIDE DROIDCAST", fontSize = 11.sp, color = PaletteTheme.secondary)
             Text(store.shortcutConfiguration.bindings[ShortcutRules.PALETTE]?.label() ?: "Not assigned", fontSize = 20.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp).testTag("shortcut-global-value"))
-            Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+            FlowRow(Modifier.fillMaxWidth().padding(top = 10.dp)) {
                 Button(onClick = { store.beginShortcutRecording(ShortcutRules.PALETTE) }, modifier = Modifier.testTag("shortcut-global-record")) { Text("Change global shortcut") }
                 TextButton(onClick = { runCatching { store.setShortcut(ShortcutRules.PALETTE, ShortcutConfiguration().bindings.getValue(ShortcutRules.PALETTE)) }.onFailure { store.shortcutError = it.message } }) { Text("Restore default") }
             }

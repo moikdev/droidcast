@@ -121,7 +121,7 @@ class AiDeviceTest {
         shows("ai-answer", "The capital is Paris.")
         val first = requests.poll(5, TimeUnit.SECONDS)!!
         assertTrue(first, first.contains("Authorization: Bearer $key") && first.contains("\"model\":\"mock-chat\""))
-        compose.onNodeWithTag("ai-copy").performClick()
+        compose.onNodeWithTag("ai-copy").performScrollTo().performClick()
         compose.runOnUiThread { assertEquals("The **capital** is Paris.", compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()) }
         answer("About 2 million.")
         send("Population?")
@@ -228,7 +228,7 @@ class AiDeviceTest {
 
     @Test fun aReaderKeepsTheirPlaceWhileAReplyGrowsFinishesAndRotates() {
         // Taken early, because connecting is what turns announcements on.
-        val accessibility = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val accessibility = testAutomation()
         setUp(); run("ai-chat")
         val more = CountDownLatch(1); val finish = CountDownLatch(1)
         replies += { out -> out.head(); out.say((1..120).joinToString("\n\n") { "Line $it" }); more.await(20, TimeUnit.SECONDS)

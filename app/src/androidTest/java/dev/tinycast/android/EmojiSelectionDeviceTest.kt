@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -74,6 +76,33 @@ class EmojiSelectionDeviceTest {
         assertTrue(device.wait(Until.hasObject(By.text("$status · Clipboard preserved")), 10000))
         assertEquals(text, device.findObject(By.res("android:id/edit")).text)
         capture(phase, instrumentation.context.packageName)
+    }
+
+    @Test fun searchKeyPutsTheKeyboardAwayAndKeepsTheSearch() {
+        val previous = device.executeShellCommand("settings get secure show_ime_with_hard_keyboard").trim()
+        device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")
+        try {
+            start()
+            compose.onNode(hasSetTextAction()).performTextReplacement(glyph)
+            compose.onNode(hasSetTextAction()).performClick()
+            compose.waitUntil(10000) { keyboardVisible() }
+            compose.onNode(hasSetTextAction()).performImeAction()
+            compose.waitUntil(5000) { !keyboardVisible() }
+            compose.onNode(hasSetTextAction()).assertTextContains(glyph)
+            compose.onNodeWithText("Replace selection").assertDoesNotExist()
+        } finally {
+            device.executeShellCommand(if (previous == "null") "settings delete secure show_ime_with_hard_keyboard" else "settings put secure show_ime_with_hard_keyboard $previous")
+        }
+    }
+
+    private fun keyboardVisible(): Boolean {
+        var visible = false
+        instrumentation.runOnMainSync {
+            visible = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).any {
+                ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+        }
+        return visible
     }
 
     @Test fun replacesOnlyTheRequestedRangeWithTheExactMixedToneSequence() {
