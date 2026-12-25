@@ -76,6 +76,18 @@ class CalendarModelTest {
         assertEquals("A room name keeps its letters", "https://meet.jit.si/Café会議", MeetingLink.detect("https://meet.jit.si/Café会議")?.url)
     }
 
+    @Test fun aLinkEndsAtAnyKindOfSpace() {
+        val url = "https://zoom.us/j/42?pwd=ab"
+        listOf("\u00A0", "\u202F", "\u3000", "\u2009", "\u2028").forEach { assertEquals("U+%04X".format(it[0].code), url, MeetingLink.detect("Join $url${it}now")?.url) }
+    }
+
+    @Test fun searchLooksAtTitlesAndCalendarNames() {
+        val named = { title: String, calendar: String, id: Long -> timed("2026-12-23T10:00", "2026-12-23T10:30", title = title, id = id).copy(calendarName = calendar) }
+        val events = listOf(named("Dentist", "Family", 1), named("Standup", "Work", 2), named("Family dinner", "Personal", 3))
+        fun ids(query: String) = Agenda.search(events, query).map { it.eventId }
+        assertEquals(listOf(1L, 3L), ids(" family ")); assertEquals(listOf(2L), ids("WORK")); assertEquals(listOf(2L), ids("stand")); assertEquals(emptyList<Long>(), ids("zoom"))
+    }
+
     @Test fun aPathThatABrowserWouldRewriteIsNotOffered() {
         listOf("https://zoom.us/j/../download", "https://zoom.us/j/42/%2E%2e/%2e./signin", "https://acme.webex.com/meet/../downloads/app", "https://meet.jit.si/./static/dialInInfo.html")
             .forEach { assertNull(it, MeetingLink.detect(it)) }
@@ -239,6 +251,12 @@ class CalendarModelTest {
         val event = timed("2026-12-23T10:00", "2026-12-23T10:30")
         assertFalse(ShortcutRules.targetAllowed(event.id))
         assertTrue(CalendarCommands.catalog().all { ShortcutRules.targetAllowed(it.id) })
-        assertFalse(CalendarCommands.actions(event, CalendarCommands.DETAILS).any { it.second in setOf(CalendarCommands.JOIN, CalendarCommands.COPY_LINK, CalendarCommands.DETAILS) })
+    }
+
+    @Test fun anEventOffersOnlyWhatItCanDo() {
+        val plain = timed("2026-12-23T10:00", "2026-12-23T10:30"); val call = timed("2026-12-23T10:00", "2026-12-23T10:30", link = true)
+        assertEquals(listOf(CalendarCommands.OPEN, CalendarCommands.COPY), CalendarCommands.actions(plain, CalendarCommands.DETAILS).map { it.second })
+        assertEquals(listOf(CalendarCommands.JOIN, CalendarCommands.OPEN, CalendarCommands.COPY, CalendarCommands.COPY_LINK), CalendarCommands.actions(call, CalendarCommands.DETAILS).map { it.second })
+        assertEquals(listOf(CalendarCommands.DETAILS, CalendarCommands.OPEN, CalendarCommands.COPY, CalendarCommands.COPY_LINK), CalendarCommands.actions(call, CalendarCommands.JOIN).map { it.second })
     }
 }
