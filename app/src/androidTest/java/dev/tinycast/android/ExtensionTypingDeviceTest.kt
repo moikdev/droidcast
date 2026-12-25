@@ -90,7 +90,7 @@ class ExtensionTypingDeviceTest {
     private fun clipboard(): String { var text = ""; compose.runOnUiThread { text = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text.toString() }; return text }
     private fun press(code: Int, meta: Int = 0) {
         val now = SystemClock.uptimeMillis()
-        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) assertTrue(instrumentation.uiAutomation.injectInputEvent(KeyEvent(now, now, action, code, 0, meta), true))
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) assertTrue(testAutomation().injectInputEvent(KeyEvent(now, now, action, code, 0, meta), true))
         SystemClock.sleep(25); compose.waitForIdle()
     }
     private fun capture(name: String) {
