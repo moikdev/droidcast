@@ -17,7 +17,9 @@ data class BackupData(
     val aliases: Map<String, String> = emptyMap(), val usage: Map<String, Int> = emptyMap(), val shortcuts: ShortcutConfiguration = ShortcutConfiguration(),
     val emoji: PortableEmojiSettings = PortableEmojiSettings(), val snippets: List<SavedItem> = emptyList(),
     val custom: List<SavedItem> = emptyList(),
-    val calculations: List<SavedCalculation> = emptyList()
+    val calculations: List<SavedCalculation> = emptyList(),
+    /** Carried by [BackupCategory.PREFERENCES]. Null when the backup has no widget layout. */
+    val widgets: WidgetLayout? = null
 ) {
     fun count(category: BackupCategory): Int = when (category) {
         BackupCategory.NOTES -> notes.size; BackupCategory.LINKS -> links.size; BackupCategory.CLIPS -> clips.size; BackupCategory.SNIPPETS -> snippets.size
@@ -46,6 +48,7 @@ data class RestorePlan(
             if (BackupCategory.PREFERENCES in categories) {
                 add(count(data.pins.size, "pin", "pins"))
                 add(count(data.aliases.size, "alias override", "alias overrides"))
+                data.widgets?.let { add(count(it.slots.size, "widget", "widgets")) }
             }
             if (BackupCategory.EMOJI in categories) {
                 add(count(data.emoji.favorites.size, "emoji favorite", "emoji favorites"))
@@ -164,10 +167,13 @@ object BackupCodec {
                     }
                 }.also { require(it.map(SavedItem::id).toSet().size == it.size) { "Duplicate item identities" } }
             }
+            var widgets: WidgetLayout? = null
             var pins = emptySet<String>(); var aliases = emptyMap<String, String>()
             if (BackupCategory.PREFERENCES in categories) {
                 val preferences = sections.getJSONObject("PREFERENCES")
-                keys(preferences, setOf("pins", "aliases"))
+                // Additive within every version, as SHORTCUTS was. Older readers reject a backup that has it.
+                if (preferences.has("widgets")) widgets = WidgetLayout.decode(preferences.getJSONObject("widgets"))
+                keys(preferences, setOf("pins", "aliases") + listOf("widgets").filter(preferences::has))
                 val array = preferences.getJSONArray("pins")
                 require(array.length() <= 5000) { "Too many pins" }
                 pins = (0 until array.length()).map { require(array.get(it) is String); array.getString(it).also { id -> require(reference(id)) { "Invalid pin reference" } } }.toSet()
@@ -205,7 +211,7 @@ object BackupCodec {
             } else PortableEmojiSettings()
             val calculations = if (BackupCategory.CALCULATIONS in categories) CalculationRules.decodeBackup(sections.getJSONArray("CALCULATIONS")) else emptyList()
             return BackupDocument(BackupData(items(BackupCategory.NOTES, "notes"), items(BackupCategory.LINKS, "links"), items(BackupCategory.CLIPS, "clips"), pins, aliases, usage, shortcuts, emoji, items(BackupCategory.SNIPPETS, "snippets"),
-                if (BackupCategory.CUSTOM in categories) CustomCommands.decodeBackup(sections.getJSONArray("CUSTOM")) else emptyList(), calculations), categories)
+                if (BackupCategory.CUSTOM in categories) CustomCommands.decodeBackup(sections.getJSONArray("CUSTOM")) else emptyList(), calculations, widgets), categories)
         } catch (e: IllegalArgumentException) { throw e }
         catch (_: Exception) { throw IllegalArgumentException("Invalid Droidcast backup") }
     }
@@ -220,7 +226,7 @@ object BackupCodec {
                     items.forEach { array.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body).put("alias", it.alias)) }
                     sections.put(category.name, array)
                 }
-                BackupCategory.PREFERENCES -> sections.put(category.name, JSONObject().put("pins", JSONArray(data.pins.filterNot { it.startsWith("files:") }.sorted())).put("aliases", JSONObject(data.aliases.filterKeys { !it.startsWith("files:") })))
+                BackupCategory.PREFERENCES -> sections.put(category.name, JSONObject().put("pins", JSONArray(data.pins.filterNot { it.startsWith("files:") }.sorted())).put("aliases", JSONObject(data.aliases.filterKeys { !it.startsWith("files:") })).putOpt("widgets", data.widgets?.encode()))
                 BackupCategory.CUSTOM -> sections.put(category.name, CustomCommands.encodeBackup(data.custom))
                 BackupCategory.LEARNING -> sections.put(category.name, JSONObject(data.usage.filterKeys { !it.startsWith("files:") }))
                 BackupCategory.EMOJI -> sections.put(category.name, JSONObject()
@@ -262,6 +268,7 @@ object BackupPlanner {
         fun ref(id: String) = remap[id] ?: id
         val preferences = BackupCategory.PREFERENCES in selected
         val pins = if (!preferences) current.pins else document.data.pins.map(::ref).toSet().let { if (policy == RestorePolicy.MERGE) current.pins + it else it }
+        val widgets = if (!preferences) current.widgets else if (policy == RestorePolicy.MERGE) current.widgets ?: document.data.widgets else document.data.widgets ?: current.widgets
         val importedAliases = mutableMapOf<String, String>()
         if (preferences) document.data.aliases.forEach { (id, alias) ->
             val target = ref(id)
@@ -293,6 +300,6 @@ object BackupPlanner {
         require(emoji.favorites.size <= 5000 || BackupCategory.EMOJI !in selected) { "Too many emoji favorites after merge" }
         val calculations = if (BackupCategory.CALCULATIONS !in selected) current.calculations
             else CalculationRules.restore(current.calculations, document.data.calculations, policy) { new, same, dropped -> added += new; skipped += same; removed += dropped }
-        return RestorePlan(BackupData(notes, links, clips, pins, aliases, usage, shortcuts, emoji, snippets, custom, calculations), added, skipped, removed, selected.toSet())
+        return RestorePlan(BackupData(notes, links, clips, pins, aliases, usage, shortcuts, emoji, snippets, custom, calculations, widgets), added, skipped, removed, selected.toSet())
     }
 }

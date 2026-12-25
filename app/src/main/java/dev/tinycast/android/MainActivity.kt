@@ -366,6 +366,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "search-folders" -> openSettings("folders")
                 "folder-add", "folder-reauthorize" -> openSettings("folders")
                 "shortcuts" -> openSettings("shortcuts")
+                "widgets" -> openSettings("widgets")
                 "configure-command" -> openSettings("shortcuts", command.payload)
                 "configure-shortcut" -> openSettings("shortcuts", command.payload, "hotkey")
                 "configure-alias" -> openSettings("shortcuts", command.payload, "alias")

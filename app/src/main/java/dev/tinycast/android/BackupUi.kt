@@ -76,6 +76,10 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                     if (BackupCategory.CALCULATIONS in selected) data.calculations.forEach { add("Saved answer · ${it.asked}" to it.answer.take(200) + if (it.copy == it.answer) "" else "\nCopies: ${it.copy.take(200)}") }
                     if (BackupCategory.PREFERENCES in selected) {
                         data.pins.sorted().forEach { add("Pin" to it) }
+                        data.widgets?.let { layout ->
+                            layout.slots.forEach { slot -> add("Widget · ${widthLabel(slot.span)}" to widgetKinds.first { it.id == slot.id }.title) }
+                            add("World clocks" to layout.zones.joinToString(", "))
+                        }
                         data.aliases.toSortedMap().forEach { (id, alias) -> add("Alias · $id" to alias.ifEmpty { "Disabled" }) }
                     }
                     if (BackupCategory.EMOJI in selected) {

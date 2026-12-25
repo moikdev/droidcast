@@ -58,6 +58,7 @@ private data class SettingsPage(val id: String, val title: String, val icon: Str
 private val settingsPages = listOf(
     SettingsPage("general", "General", "settings", "appearance color mode theme light dark system global hotkey keyboard service accessibility privacy activation links always allow"),
     SettingsPage("shortcuts", "Shortcuts", "keyboard", "commands apps hotkeys aliases bindings reset"),
+    SettingsPage("widgets", "Widgets", "app", "cards row launcher clock time zone weather city memory network now playing"),
     SettingsPage("folders", "Folders", "folder", "search files directory index scope permission refresh"),
     SettingsPage("backup", "Backup", "clipboard", "import export restore notes links clips preferences"),
     SettingsPage("settings-file", "Settings file", "note", "sync json edit mirror history restore earlier"),
@@ -136,6 +137,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                     if (query.isNotEmpty()) SettingsSearchResults(activity, query, ::leaveSearch)
                     else if (firstFrameDone) when (activity.page) {
                         "shortcuts" -> SettingsShortcuts(activity)
+                        "widgets" -> SettingsScrollPane("Widgets", "Up to four live cards above the results while search is empty.") { WidgetSettings(store) }
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
                         // Each step of an import starts at its top.
                         "backup" -> key(store.backupDocument != null, store.lockedImport != null, store.dialog == "backup-confirm") {

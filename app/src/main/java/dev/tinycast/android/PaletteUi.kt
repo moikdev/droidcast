@@ -146,10 +146,12 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         fun currentSelection(): Command? {
             // Reading the derived State here observes invalidations immediately,
             // while selection-only events reuse its cached command search.
+            if (store.widgets.selected != null) return null
             val current = results
             return current.getOrNull(store.selected.coerceIn(0, current.lastIndex.coerceAtLeast(0)))
         }
         fun activateCurrent() {
+            store.widgets.selected?.let { store.widgets.runPrimary(it); return }
             if (searchValue.text == store.query && !searchValue.isConverting(view)) currentSelection()?.let(run)
         }
         fun activateExplicitly() {
@@ -196,6 +198,8 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             }
             if (calculatorTypingRequest === request) calculatorTypingRequest = null
         }
+        val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        LaunchedEffect(store.widgets.selected) { if (store.widgets.selected != null) list.requestScrollToItem(0) }
         val handleKey: (KeyEvent) -> Boolean = { event ->
             val currentResults = results
             val currentSelected = currentSelection()
@@ -225,6 +229,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             else if (event.action != KeyEvent.ACTION_DOWN) false
             else if (event.keyCode == KeyEvent.KEYCODE_ESCAPE) { escape(); true }
             else if (store.dialog != null) false
+            else if (store.widgets.key(event, store, rtl)) true
             else when {
                 ctrl && event.keyCode == KeyEvent.KEYCODE_L -> { keyboardRequested = true; focus.requestFocus(); keyboard?.show(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_K -> { if(currentSelected != null) { store.actionCommand = currentSelected; store.dialog = "actions" }; true }
@@ -332,14 +337,18 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     if(store.category=="Extensions") TextButton(onClick={store.dialog="extensions"}){Text("Browse Raycast Store")}
                 } else LazyColumn(state=list,modifier=Modifier.fillMaxWidth().weight(1f).testTag("results"),contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)) {
                     itemsIndexed(results,key={_,c->c.id}){i,c->
+                        // Inside the first item, so the row scrolls away with it and no list index moves.
+                        if(i==0) WidgetRow(store,run,copy)
                         val section=sectionTitle(c,store)
                         val previous=results.getOrNull(i-1)?.let { sectionTitle(it,store) }
                         if(i==0 || section!=previous) Text(section,color=PaletteTheme.secondary,fontSize=12.sp,fontWeight=FontWeight.Medium,
                             modifier=Modifier.fillMaxWidth().padding(start=8.dp,end=8.dp,top=if(i==0)4.dp else 12.dp,bottom=4.dp).semantics { heading() })
-                        if(c.kind==Kind.CALC) LeadCard(c,store.query,store.rates,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"}) {
-                            CalculatorCard(c,i==store.selected,{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                        // Choosing a result by touch leaves the cards, or the footer would keep showing a card's actions.
+                        fun choose() { store.selected=i;store.widgets.selected=null }
+                        if(c.kind==Kind.CALC) LeadCard(c,store.query,store.rates,i==store.selected,{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"}) {
+                            CalculatorCard(c,i==store.selected,{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
                         }
-                        else CommandRow(c,i==store.selected,store.shortcutConfiguration.bindings[c.id]?.label(),{store.selected=i;run(c)},{store.selected=i;store.actionCommand=c;store.dialog="actions"},compact=!wide)
+                        else CommandRow(c,i==store.selected && store.widgets.selected==null,store.shortcutConfiguration.bindings[c.id]?.label(),{choose();run(c)},{choose();store.actionCommand=c;store.dialog="actions"},compact=!wide)
                     }
                 }
                 PaletteFooter(leading={
@@ -355,7 +364,8 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         ), title = "Droidcast", returnFocus = focus)
                     }
                 },showActions=selected!=null) {
-                    if(selected!=null) Box {
+                    if(store.widgets.selected!=null) WidgetFooterActions(store,compact=!wide)
+                    else if(selected!=null) Box {
                         PaletteActionCapsule(primaryActionTitle(selected), {activateExplicitly()}, {currentSelection()?.let { store.actionCommand=it;store.dialog="actions" }},
                             "primary-action", "actions-button", compact=!wide)
                         if(store.dialog=="actions") ActionsMenu(store,store.actionCommand ?: selected,run,copy,::close) { owner, action ->
