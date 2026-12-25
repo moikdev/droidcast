@@ -475,7 +475,9 @@ internal class Ai private constructor(private val app: Application) {
     fun prune(cutoff: Long? = rules.keep.cutoff(System.currentTimeMillis())) {
         if (cutoff == null || config == null) return
         val open = chat.id
-        store { saved.prune(cutoff, open) }
+        val done = store { saved.prune(cutoff, open) }
+        // Saved chats can still be on screen behind the settings.
+        scope.launch { if (done.await() != null) chats = chats?.filter { it.pinned || it.updated >= cutoff || it.id == open } }
     }
     /** How many chats [prune] would delete now. Null when they can't be counted. */
     suspend fun expired(cutoff: Long): Int? { opening?.join(); val open = chat.id; return store { saved.expired(cutoff, open) }.await() }

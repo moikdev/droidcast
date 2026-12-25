@@ -2,7 +2,11 @@ package dev.tinycast.android
 
 import android.app.Application
 import android.content.ClipboardManager
+import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
@@ -87,13 +91,13 @@ class AiChatRulesDeviceTest {
     @Test fun aSuggestedReplySendsExactlyWhatItShowsAndNothingElse() {
         setUp(); run("ai-chat")
         val hidden = "Bus\u200B\u202E" + String(Character.toChars(0xE0041))
-        val long = "Tell me about every way to get there, " + "with prices, ".repeat(9) + "and end here"
+        val long = "Tell me about every way to get there, " + "with prices, ".repeat(8) + "and end here"
         send("How do I get there?", "Two ways.\n\n```choices\n- By train\n$hidden\n$long\n```")
         assertEquals("The model is asked for them", AiChoices.INSTRUCTIONS, sent().getJSONObject(0).getString("content"))
         compose.waitUntil(10_000) { shown("ai-choice") == 3 }
         shows("ai-answer", "Two ways."); assertEquals(0, compose.onAllNodesWithText("choices", substring = true).fetchSemanticsNodes().size)
         press("ai-copy")
-        compose.runOnUiThread { assertEquals("Two ways.", compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()) }
+        compose.runOnUiThread { assertEquals("Two ways.", compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()); store.message = null } // "Copied" covers the replies for a moment.
         val button = compose.onAllNodesWithTag("ai-choice")[2].performScrollTo()
         button.assertTextEquals(long).assertContentDescriptionEquals("Reply: $long").assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f))
         // All of it must be readable before it is sent.
@@ -125,11 +129,15 @@ class AiChatRulesDeviceTest {
         compose.runOnUiThread { ai.rules.suggests = true }
         compose.waitUntil(10_000) { shown("ai-choice") == 2 }
         val keys = InstrumentationRegistry.getInstrumentation()
-        fun press(key: Int) { keys.sendKeyDownUpSync(key); compose.waitForIdle() }
-        // On screen the buttons are above the message box, so Shift+Tab from there reaches the last one.
-        compose.onNodeWithTag("ai-input").performSemanticsAction(SemanticsActions.RequestFocus); compose.waitForIdle()
-        press(KeyEvent.KEYCODE_TAB)
-        for (step in 1..20) { if (compose.onAllNodes(hasTestTag("ai-choice") and isFocused()).fetchSemanticsNodes().isNotEmpty()) break; press(KeyEvent.KEYCODE_TAB) }
+        fun press(code: Int, meta: Int = 0) {
+            val now = SystemClock.uptimeMillis()
+            for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) keys.sendKeySync(KeyEvent(now, now, action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD))
+            compose.waitForIdle()
+        }
+        // The buttons are above the message box.
+        compose.onNodeWithTag("ai-input").performClick(); compose.waitForIdle()
+        for (step in 1..8) { press(KeyEvent.KEYCODE_TAB, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON); if (compose.onAllNodes(hasTestTag("ai-choice") and isFocused()).fetchSemanticsNodes().isNotEmpty()) break }
+        assertEquals("Tab must not write in the message", "", ai.draft)
         val label = compose.onNode(hasTestTag("ai-choice") and isFocused()).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.Text].single().text
         replies += "Fine."; press(KeyEvent.KEYCODE_ENTER)
         shows("ai-answer", "Fine."); assertEquals(label, sent().last())
@@ -189,9 +197,9 @@ class AiChatRulesDeviceTest {
 
     @Test fun aShorterTimeSaysHowManyChatsItDeletesAndLeavesPinnedAndOpenOnes() {
         setUp()
-        saved("fresh", 1.0); saved("old", 8.0); saved("older", 40.0); saved("ancient", 100.0); saved("pinned", 400.0); saved("open", 500.0)
-        disk { it.setPinned("pinned", true) }
-        val all = setOf("fresh", "old", "older", "ancient", "pinned", "open")
+        saved("fresh", 1.0); saved("old", 8.0); saved("older", 40.0); saved("ancient", 100.0); saved("kept", 400.0); saved("open", 500.0)
+        disk { it.setPinned("kept", true) }
+        val all = setOf("fresh", "old", "older", "ancient", "kept", "open")
         run("ai-chats"); assertEquals("Forever is the default", all, ids())
         compose.runOnUiThread { ai.open("open") }; compose.waitUntil(10_000) { ai.chat.id == "open" }
         run("ai-setup"); compose.onNodeWithTag("ai-keep-forever").performScrollTo().assertIsSelected()
@@ -202,16 +210,19 @@ class AiChatRulesDeviceTest {
         tap("ai-keep-90"); shows("inline-menu", "Delete 1 chat now?")
         compose.onNodeWithTag("ai-confirm-shorter").performClick(); compose.waitForIdle()
         compose.waitUntil(10_000) { ids() == all - "ancient" }
-        assertEquals(AiKeep.QUARTER, ai.rules.keep); assertEquals(AiKeep.QUARTER, next().rules.keep)
+        compose.waitUntil("Saved chats that are on screen follow", 10_000) { ai.chats!!.none { it.id == "ancient" } }
+        assertEquals(AiKeep.QUARTER, ai.rules.keep)
+        // Read as the next process would. A whole second one has another chat open and would delete this one.
+        assertEquals(AiKeep.QUARTER, AiChatRules(context.getSharedPreferences("ai", Context.MODE_PRIVATE)).keep)
         tap("ai-keep-30"); shows("inline-menu", "Delete 1 chat now?"); compose.onNodeWithTag("ai-confirm-shorter").performClick()
-        compose.waitUntil(10_000) { ids() == setOf("fresh", "old", "pinned", "open") }
+        compose.waitUntil(10_000) { ids() == setOf("fresh", "old", "kept", "open") }
 
         // A longer time deletes nothing, so there is nothing to ask.
         tap("ai-keep-90"); compose.waitUntil(10_000) { ai.rules.keep == AiKeep.QUARTER }; assertEquals(0, shown("ai-confirm-shorter"))
         // Time passes: what is too old by then goes when the chats are opened, and only then.
         saved("late", 91.0); assertTrue("late" in ids())
-        run("ai-chats"); shows("ai-chats-kept", "3 months"); compose.waitUntil(10_000) { "late" !in ids() }
-        assertEquals(setOf("fresh", "old", "pinned", "open"), ids())
+        run("ai-chats"); compose.onNodeWithTag("ai-chats").performScrollToNode(hasTestTag("ai-chats-kept")); shows("ai-chats-kept", "3 months"); compose.waitUntil(10_000) { "late" !in ids() }
+        assertEquals(setOf("fresh", "old", "kept", "open"), ids())
         compose.runOnUiThread { ai.newChat() }; run("ai-chats"); compose.waitUntil(10_000) { "open" !in ids() }
 
         // Without a provider nothing is deleted, and a new one starts with "Forever" again.

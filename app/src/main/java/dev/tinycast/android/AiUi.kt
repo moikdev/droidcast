@@ -24,6 +24,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -31,6 +32,7 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
@@ -184,7 +186,7 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
         else if (waiting) { waiting = false; if (message?.state == AiMessageState.COMPLETE && message.note == null) view.announceForAccessibility(tr(R.string.ai_reply_finished)) }
     }
     AiFrame(chat.title ?: tr(R.string.commands_ai_chat), tr(R.string.back_to_commands), close, {
-        AiIcon("menu", tr(R.string.ai_saved_chats), "ai-open-chats") { go("ai-chats") }
+        AiIcon("menu", tr(R.string.ai_saved_chats), "ai-open-chats") { ai.prune(); go("ai-chats") }
         AiIcon("settings", tr(R.string.commands_ai_settings), "ai-open-setup") { go("ai-setup") }
         AiIcon("plus", tr(R.string.ai_new_chat), "ai-new", enabled = chat.messages.isNotEmpty()) { ai.newChat(); runCatching { focus.requestFocus() } }
     }) {
@@ -247,11 +249,18 @@ private fun AiChatScreen(ai: Ai, copy: (String) -> Unit, go: (String) -> Unit, c
                     }
                     return true
                 }
+                // The field would write a tab, and keys could never reach the reply above it.
+                val focusManager = LocalFocusManager.current
+                fun leave(it: KeyEvent): Boolean {
+                    if (it.key != Key.Tab || it.isAltPressed || it.isCtrlPressed || it.isMetaPressed) return false
+                    if (it.type == KeyEventType.KeyDown) focusManager.moveFocus(if (it.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
+                    return true
+                }
                 OutlinedTextField(message, { typed = it; if (it.text != ai.draft) { ai.draft = it.text; ai.problem = null } }, placeholder = { Text(tr(R.string.ai_message), fontSize = 14.sp) }, maxLines = 5,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
                     modifier = Modifier.weight(1f).paletteFocusBookmark(focus).testTag("ai-input").semantics { contentDescription = tr(R.string.ai_message) }
                         // Gboard turns Enter into a line break before the field sees the key. Text being converted keeps its Enter.
-                        .onPreInterceptKeyBeforeSoftKeyboard { !message.isConverting(view) && send(it) }.onPreviewKeyEvent { send(it) || addLine(it) })
+                        .onPreInterceptKeyBeforeSoftKeyboard { !message.isConverting(view) && send(it) }.onPreviewKeyEvent { send(it) || addLine(it) || leave(it) })
                 if (!stacked) action(Modifier)
             }
             if (config != null && stacked) action(Modifier.align(Alignment.End).padding(top = 6.dp))
@@ -307,7 +316,7 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
     var query by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf<AiSavedChat?>(null) }
     var clearing by remember { mutableStateOf(false) }
-    var renaming by remember { mutableStateOf<AiSavedChat?>(null) }
+    var renaming by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(query) { ai.find(query) }
     val chats = ai.chats
     val list = rememberLazyListState()
@@ -329,7 +338,7 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
                                 Text(chat.title, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(chatTime(chat.updated), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 2.dp))
                             }
-                            AiIcon("edit", tr(R.string.chats_rename, chat.title), "ai-chat-rename") { renaming = chat }
+                            AiIcon("edit", tr(R.string.chats_rename, chat.title), "ai-chat-rename") { renaming = chat.id }
                             AiIcon("pin", if (chat.pinned) tr(R.string.ai_unpin, chat.title) else tr(R.string.ai_pin, chat.title), "ai-chat-pin") { atTop = !list.canScrollBackward; ai.setPinned(chat.id, !chat.pinned, query) }
                             AiIcon("trash", tr(R.string.ai_delete, chat.title), "ai-chat-delete") { deleting = chat }
                         }
@@ -348,7 +357,7 @@ private fun AiChatsScreen(ai: Ai, open: () -> Unit, backLabel: String, close: ()
             }
             ai.problem?.let { AiNote(it.text, true, "ai-problem") }
         }
-        renaming?.let { chat -> AiRenameDialog(chat.title, { renaming = null }) { ai.rename(chat.id, it); renaming = null } }
+        chats?.firstOrNull { it.id == renaming }?.let { chat -> AiRenameDialog(chat.title, { renaming = null }) { ai.rename(chat.id, it); renaming = null } }
         val target = deleting
         PaletteChoiceMenu(target != null, { deleting = null }, listOf(
             PaletteChoice("ai-confirm-delete", tr(R.string.ai_delete_chat), icon = "trash") { target?.let { ai.delete(it.id, query) }; deleting = null },
