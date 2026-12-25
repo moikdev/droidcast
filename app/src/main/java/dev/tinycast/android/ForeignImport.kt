@@ -373,7 +373,7 @@ internal class ForeignImport(
         private val DISABLED = KeptText(R.string.backup_they_were_turned_off_in_tinycast)
         private val NO_TARGET = KeptText(R.string.backup_they_belong_to_mac_apps_or_commands)
         private val SHORTCUTS = KeptText(R.string.backup_they_use_mac_keys_record_new_ones_in)
-        private val TEXT_ONLY = KeptText(R.string.backup_droidcast_saves_text_clips_only)
+        private val TEXT_ONLY = KeptText(R.string.backup_only_text_clips_are_imported)
         private val DEFAULT_APP = KeptText(R.string.backup_the_mac_app_they_opened_in_isnt_available)
         private val ALIAS = Regex("[a-z][a-z0-9_-]{0,23}")
         /** Tinycast opens `example.com/path` as a website too. */

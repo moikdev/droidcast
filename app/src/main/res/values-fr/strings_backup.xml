@@ -232,7 +232,7 @@
     <string name="backup_they_were_turned_off_in_tinycast">Désactivés dans Tinycast.</string>
     <string name="backup_they_belong_to_mac_apps_or_commands">Liés à des apps Mac ou à des commandes que Droidcast n’a pas.</string>
     <string name="backup_they_use_mac_keys_record_new_ones_in">Touches du Mac. Enregistrez-en de nouveaux dans Raccourcis clavier.</string>
-    <string name="backup_droidcast_saves_text_clips_only">Droidcast n’enregistre que les clips de texte.</string>
+    <string name="backup_only_text_clips_are_imported">Seuls les clips de texte sont importés.</string>
     <string name="backup_the_mac_app_they_opened_in_isnt_available">L’app Mac d’origine n’est pas disponible. Ils s’ouvrent dans votre app par défaut.</string>
     <string name="backup_their_settings_block_cant_be_read">Leur bloc de réglages est illisible.</string>
     <string name="backup_you_can_also_choose_a_tinycast_backup">Vous pouvez aussi choisir une sauvegarde Tinycast (.tinycast) ou une exportation de Raycast 2 (.rayconfig).</string>

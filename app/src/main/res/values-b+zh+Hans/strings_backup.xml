@@ -202,7 +202,7 @@
     <string name="backup_they_were_turned_off_in_tinycast">在 Tinycast 中已关闭。</string>
     <string name="backup_they_belong_to_mac_apps_or_commands">它们属于 Droidcast 没有的 Mac App 或命令。</string>
     <string name="backup_they_use_mac_keys_record_new_ones_in">使用了 Mac 按键。请在“键盘快捷键”中录制新的。</string>
-    <string name="backup_droidcast_saves_text_clips_only">Droidcast 只存储文本剪贴内容。</string>
+    <string name="backup_only_text_clips_are_imported">仅导入文本剪贴内容。</string>
     <string name="backup_the_mac_app_they_opened_in_isnt_available">原先用来打开的 Mac App 不可用。将在你的默认 App 中打开。</string>
     <string name="backup_their_settings_block_cant_be_read">无法读取其设置块。</string>
     <string name="backup_you_can_also_choose_a_tinycast_backup">你也可以选取 Tinycast 备份（.tinycast）或从 Raycast 2 导出的文件（.rayconfig）。</string>
