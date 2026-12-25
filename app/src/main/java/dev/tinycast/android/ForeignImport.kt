@@ -368,7 +368,7 @@ internal class ForeignImport(
         private const val DISABLED = "They were turned off in Tinycast."
         private const val NO_TARGET = "They belong to Mac apps or commands Droidcast doesn't have."
         private const val SHORTCUTS = "They use Mac keys. Record new ones in Keyboard shortcuts."
-        private const val TEXT_ONLY = "Droidcast saves text clips only."
+        private const val TEXT_ONLY = "Only text clips are imported."
         private const val DEFAULT_APP = "The Mac app they opened in isn't available. They open in your default app."
         private val ALIAS = Regex("[a-z][a-z0-9_-]{0,23}")
         /** Tinycast opens `example.com/path` as a website too. */
