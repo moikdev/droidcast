@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -51,6 +52,7 @@ internal object CalendarCommands {
 internal class CalendarActions(private val activity: MainActivity) {
     private val calendar get() = activity.store.calendar
     private val rationale get() = activity.shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)
+    private var joining: Job? = null
     private val request = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { calendar.requestFinished(it, rationale) }
 
     /** Call once from onCreate. Reads only while the palette is in front, and only after the user opted in. */
@@ -102,15 +104,22 @@ internal class CalendarActions(private val activity: MainActivity) {
         activity.open(Intent(Intent.ACTION_VIEW, Uri.parse(link.url).normalizeScheme()).addCategory(Intent.CATEGORY_BROWSABLE), "No app can open this meeting link")
     }
 
+    /** Whatever the user does next wins over a meeting that is still being looked up. */
+    fun cancelJoin() { joining?.cancel(); joining = null }
+
     private fun joinNext() {
         // A global shortcut can arrive before the first read, so always wait for a fresh one.
         val read = calendar.refresh(rationale) ?: run { show("calendar"); return }
-        activity.lifecycleScope.launch {
+        val store = activity.store
+        val query = store.query; val category = store.category; val dialog = store.dialog; val epoch = store.focusEpoch
+        joining = activity.lifecycleScope.launch {
             val done = withTimeoutOrNull(5_000) { read.join() } != null
-            if (!done || calendar.failed) { activity.store.message = "Couldn’t read your calendar. Try again."; return@launch }
-            if (activity.isFinishing || !activity.window.decorView.hasWindowFocus()) return@launch
+            if (store.query != query || store.category != category || store.dialog != dialog || store.focusEpoch != epoch ||
+                activity.isFinishing || !activity.window.decorView.hasWindowFocus()) return@launch
+            if (calendar.access != CalendarAccess.GRANTED) { show("calendar"); return@launch }
+            if (!done || calendar.failed) { store.message = "Couldn’t read your calendar. Try again."; return@launch }
             Agenda.joinable(calendar.events, System.currentTimeMillis(), calendar.zone)?.let(::join)
-                ?: run { activity.store.message = "No meetings to join today or tomorrow" }
+                ?: run { store.message = "No meetings to join today or tomorrow" }
         }
     }
 

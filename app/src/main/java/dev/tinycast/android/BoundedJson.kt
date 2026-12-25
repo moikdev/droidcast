@@ -20,6 +20,16 @@ internal class BoundedJson(input: InputStream) {
     /** The next value as a Map, List, String, Double, Boolean or null. */
     fun value(): Any? { held = 0; return parse(true) }
     fun skip() { held = 0; parse(false) }
+    /** The next text, or a number, `true` or `false` as it is written. Null is empty, and an object or list is refused. */
+    fun plainText(): String {
+        held = 0
+        val start = peek()
+        return when {
+            start == '"'.code -> text(true)
+            start == '-'.code || start in '0'.code..'9'.code -> digits()
+            else -> parse(true).let { if (it == null) "" else if (it is Boolean) it.toString() else damaged() }
+        }
+    }
 
     /** Each member in turn. [each] must consume its value. */
     fun members(each: (String) -> Unit) = members(true, each)
@@ -71,14 +81,15 @@ internal class BoundedJson(input: InputStream) {
         return value
     }
 
-    private fun number(): Double {
+    private fun number(): Double = digits().toDouble()
+    private fun digits(): String {
         val text = StringBuilder()
         while (next >= 0 && (next.toChar() in '0'..'9' || next.toChar() in "+-.eE")) {
             if (text.length >= 64) damaged()
             text.append(next.toChar())
             advance()
         }
-        return text.toString().toDoubleOrNull() ?: damaged()
+        return text.toString().also { if (it.toDoubleOrNull() == null) damaged() }
     }
 
     /** Text past [MAX_TEXT] is cut one character over the limit, so whoever validates it still refuses it. */
