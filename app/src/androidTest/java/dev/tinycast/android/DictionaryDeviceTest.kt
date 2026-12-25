@@ -136,6 +136,12 @@ class DictionaryDeviceTest {
         compose.onNodeWithTag("dictionary-search").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         compose.waitUntil(5000) { keyboard() }
         compose.mainClock.advanceTimeBy(2500); compose.waitForIdle(); assertTrue(keyboard())
+        // Back closes only the keyboard, and Actions does not bring it back.
+        androidx.test.uiautomator.UiDevice.getInstance(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()).pressBack()
+        compose.waitUntil(5000) { !keyboard() }
+        press(KeyEvent.KEYCODE_K, KeyEvent.META_CTRL_ON); compose.onNodeWithTag("inline-menu").assertIsDisplayed()
+        press(KeyEvent.KEYCODE_ESCAPE); compose.waitUntil(5000) { compose.onAllNodesWithTag("inline-menu").fetchSemanticsNodes().isEmpty() }
+        android.os.SystemClock.sleep(1500); compose.waitForIdle(); assertTrue(!keyboard())
     }
 
     @Test fun openingTheKeyboardKeepsTheSelectedSenseInView() {

@@ -1,6 +1,7 @@
 package dev.tinycast.android
 
 import android.os.Build
+import android.view.View
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -39,6 +40,9 @@ private const val WITHDRAW_MS = 100L
  * without touching it, so [open] has to run for that click too.
  */
 internal fun Modifier.onSearchFieldClick(open: () -> Unit) = semantics { onClick { open(); true } }
+
+/** Whether the keyboard is open right now. Back and its own button close it without telling the search field. */
+internal fun View.showsKeyboard() = ViewCompat.getRootWindowInsets(this)?.isVisible(WindowInsetsCompat.Type.ime()) == true
 
 /** Set an explicit visibility state without replacing the editor's text or focus. */
 @Composable
