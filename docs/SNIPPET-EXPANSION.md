@@ -75,3 +75,30 @@ Tried on API 26 (WebView 58) and API 36 (WebView 133) in a test app, in an ordin
 - A sound or a message when a keyword is replaced
 - Expanding only in chosen apps, or only after a space
 
+## Checked on Android
+
+Real captures from the API 36 tablet emulator (1920×1200, and the same kind of emulator at 1080×2340 and 420 dpi as a phone) and the API 26 phone emulator. The build is commit `c2cccc28d`, except for Android's service page and the Settings page at 200%, which show `4fd68e4fa` with the same Settings and texts. The snippets were seeded into app storage, the Android service was approved with a shell setting, and the keywords were typed with injected keys. The web page is a small form served locally to Chrome 133.
+
+| Before: the keyword stays | Expanded in Contacts | In Chrome, with a date, another snippet and `{cursor}`, then typed on |
+| --- | --- | --- |
+| ![!co in the Company field](screenshots/snippet-expansion/phone-contacts-before.png) | ![Orchard Road Books in the Company field](screenshots/snippet-expansion/phone-contacts.png) | ![Hi Sari in the filled-in message](screenshots/snippet-expansion/phone-chrome.png) |
+
+| Question before it is turned on | On, Android service still off | Both on | Android's page for the service |
+| --- | --- | --- | --- |
+| ![What Droidcast can read with Cancel and Turn on](screenshots/snippet-expansion/phone-question.png) | ![Enable service in Settings](screenshots/snippet-expansion/phone-settings-service-missing.png) | ![Manage service in Settings](screenshots/snippet-expansion/phone-settings-on.png) | ![The service with its description](screenshots/snippet-expansion/phone-android-service.png) |
+
+| Exclude an app | Excluded |
+| --- | --- |
+| ![List of apps with a search field](screenshots/snippet-expansion/phone-exclude-menu.png) | ![Chrome with Remove](screenshots/snippet-expansion/phone-excluded.png) |
+
+| 200% text: question | Contacts | Chrome | Settings |
+| --- | --- | --- | --- |
+| ![The question scrolls above its buttons at 200%](screenshots/snippet-expansion/phone200-question.png) | ![Orchard Road Books at 200%](screenshots/snippet-expansion/phone200-contacts.png) | ![The filled-in message at 200%](screenshots/snippet-expansion/phone200-chrome.png) | ![The switch at 200%](screenshots/snippet-expansion/phone200-settings.png) |
+
+| Tablet: question | Contacts | Settings |
+| --- | --- | --- |
+| ![The question on a tablet](screenshots/snippet-expansion/tablet-light-question.png) | ![Orchard Road Books on a tablet](screenshots/snippet-expansion/tablet-light-contacts.png) | ![Snippet keywords on a tablet](screenshots/snippet-expansion/tablet-light-settings-on.png) |
+
+| API 26: before | API 26: question, which says that the whole field is read | API 26: expanded | API 26: Settings |
+| --- | --- | --- | --- |
+| ![!co in the name field](screenshots/snippet-expansion/api26-contacts-before.png) | ![The question on Android 8](screenshots/snippet-expansion/api26-question.png) | ![Orchard Road Books in the name field](screenshots/snippet-expansion/api26-contacts.png) | ![Service on](screenshots/snippet-expansion/api26-settings-on.png) |
