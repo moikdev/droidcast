@@ -64,7 +64,7 @@ internal fun ForeignImportSummary(document: BackupDocument, saved: List<SavedIte
             fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("import-source"))
         if (skipped.isEmpty()) return@Column
         TextButton(onClick = { open = !open }, modifier = Modifier.testTag("import-skipped")) {
-            Text(if (open) "Hide what is not imported" else "Show what is not imported (${skipped.size})")
+            Text(if (open) "Hide what is not imported" else "Show what is not imported (${skipped.sumOf { it.count }})")
         }
         if (open) skipped.forEach { skip ->
             Column(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}) {
