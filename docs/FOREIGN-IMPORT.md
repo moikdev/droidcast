@@ -9,12 +9,14 @@ Bring notes, quicklinks, snippets, text clips, aliases, favorites and launcher r
 
 Nothing is saved before you apply. Importing the same file twice adds nothing the second time.
 
+To move only quicklinks or snippets, in either direction, use [separate files](ITEM-FILES.md).
+
 ## What comes across
 
 | In the file | Tinycast | Raycast 2 |
 | --- | --- | --- |
 | Notes | Yes. An untitled note takes its first line as the title | Not in the export |
-| Quicklinks | Web links and app links such as `mailto:`, with their [placeholders](QUICKLINKS.md#placeholders) | Same |
+| Quicklinks | Web links and app links such as `mailto:`, with their [placeholders](QUICKLINKS.md#placeholders), [icon](ITEM-FILES.md#icons) and whether main search shows them | Same, with their icon |
 | Snippets | Yes, with keywords and pins | Yes, with keywords |
 | Text clips | The pinned and newest 100 | Same |
 | Aliases | For imported items and commands Droidcast also has | For built-in commands Droidcast also has |
@@ -53,9 +55,8 @@ A Raycast export is encrypted and authenticated, so a changed file is refused. A
 
 - Raycast 1 exports, and Tinycast formats other than 2.
 - Uncompressed archives, and archives compressed with anything but LZFSE. Within LZFSE, the older `bvx1` block type is refused with a message. Apple's current encoder doesn't write it.
-- A single Markdown snippet file or a quicklink JSON file by itself.
 - Raycast aliases for quicklinks, snippets and extensions. The format of those command ids isn't known.
-- Writing either format.
+- Writing either format. Quicklinks and snippets can be [exported as separate files](ITEM-FILES.md) instead.
 
 ## Verified on Android
 

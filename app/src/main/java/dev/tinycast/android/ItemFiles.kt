@@ -16,11 +16,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.OutputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.CancellationException
-import org.json.JSONArray
 import org.json.JSONObject
 
 /** Writes quicklinks and snippets as Tinycast and Raycast do. [ForeignImport] reads the files back. */
@@ -31,10 +31,9 @@ internal object ItemExport {
     /** Only this device can open a file quicklink, so it isn't written. */
     fun portable(links: List<SavedItem>) = links.filter { QuicklinkFile.parse(it.body) == null }
 
-    /** One list that both apps read. Each ignores the fields it doesn't know, and `droidcast` holds what neither has. */
-    fun quicklinks(links: List<SavedItem>, pins: Set<String>, aliases: Map<String, String>, now: Instant): String {
-        val list = JSONArray()
-        portable(links).forEach { item ->
+    /** One list with the fields of both apps. `droidcast` holds what neither has. Tinycast ignores fields it doesn't know. */
+    fun quicklinks(links: List<SavedItem>, pins: Set<String>, aliases: Map<String, String>, now: Instant, output: OutputStream) =
+        write(portable(links), output) { item ->
             val link = portable(item.body)
             val entry = JSONObject().put("name", item.title).put("link", link)
             if (item.icon.isNotEmpty()) entry.put("iconName", item.icon).putOpt("iconSymbol", QuicklinkIcons.symbol(item.icon))
@@ -46,20 +45,22 @@ internal object ItemExport {
             val alias = aliases[item.id] ?: item.alias
             if (alias.isNotEmpty()) own.put("alias", alias)
             if (own.length() > 0) entry.put("droidcast", own)
-            list.put(entry)
+            entry
         }
-        return list.toString(2)
+
+    fun snippets(snippets: List<SavedItem>, pins: Set<String>, output: OutputStream) = write(snippets, output) { item ->
+        val entry = JSONObject().put("name", item.title).put("text", item.body)
+        if (item.alias.isNotEmpty()) entry.put("keyword", item.alias)
+        if (item.id in pins) entry.put("pinned", true)
+        entry
     }
 
-    fun snippets(snippets: List<SavedItem>, pins: Set<String>): String {
-        val list = JSONArray()
-        snippets.forEach { item ->
-            val entry = JSONObject().put("name", item.title).put("text", item.body)
-            if (item.alias.isNotEmpty()) entry.put("keyword", item.alias)
-            if (item.id in pins) entry.put("pinned", true)
-            list.put(entry)
-        }
-        return list.toString(2)
+    /** One entry at a time, because a library can be far larger than the memory left for one more copy of it. */
+    private fun write(items: List<SavedItem>, output: OutputStream, entry: (SavedItem) -> JSONObject) = output.bufferedWriter().run {
+        write("[")
+        items.forEachIndexed { index, item -> write(if (index == 0) "\n" else ",\n"); write(entry(item).toString(2)) }
+        write("\n]\n")
+        flush()
     }
 
     /** Tinycast keeps each snippet in a Markdown file of its own. */
@@ -88,15 +89,15 @@ internal class ItemFileDocuments(private val activity: ComponentActivity, privat
     private val import = activity.registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { store().readImport(it) }
     private val quicklinks = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         store().run {
-            val written = ItemExport.portable(links).size; val left = links.size - written
-            val text = ItemExport.quicklinks(links, pins, aliases, Instant.now())
+            val items = links; val pinned = pins; val names = aliases
+            val written = ItemExport.portable(items).size; val left = items.size - written
             noteTransfer.write(uri, {
                 listOfNotNull(trCount(R.plurals.itemfiles_quicklinks_exported, written), if (left == 0) null else trCount(R.plurals.itemfiles_files_and_folders_left_out, left)).joinToString(" · ")
-            }) { it.write(text.toByteArray()) }
+            }) { ItemExport.quicklinks(items, pinned, names, Instant.now(), it) }
         }
     }
     private val snippets = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        store().run { val items = snippets; val pinned = pins; noteTransfer.write(uri, { exported(items) }) { it.write(ItemExport.snippets(items, pinned).toByteArray()) } }
+        store().run { val items = snippets; val pinned = pins; noteTransfer.write(uri, { exported(items) }) { ItemExport.snippets(items, pinned, it) } }
     }
     private val markdown = activity.registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         store().run { val items = snippets; val pinned = pins; noteTransfer.write(uri, { exported(items) }) { NoteFiles.zip(ItemExport.markdown(items, pinned), it) } }

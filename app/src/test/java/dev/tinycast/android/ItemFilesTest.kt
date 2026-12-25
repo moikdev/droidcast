@@ -30,6 +30,7 @@ class ItemFilesTest {
     private fun zip(vararg files: Pair<String, ByteArray>) = ByteArrayOutputStream().also { out ->
         ZipOutputStream(out).use { zip -> files.forEach { (name, content) -> zip.putNextEntry(ZipEntry(name)); zip.write(content); zip.closeEntry() } }
     }.toByteArray()
+    private fun written(work: (ByteArrayOutputStream) -> Unit) = ByteArrayOutputStream().also(work).toByteArray().decodeToString()
     private fun List<SavedItem>.bare() = map { it.copy(id = "", alias = "") }
 
     @Test fun readsTinycastsQuicklinkDocument() {
@@ -140,7 +141,7 @@ class ItemFilesTest {
             SavedItem("links:3", "App", "intent://example.com/a#Intent;scheme=https;package=com.example.browser;end", icon = "airplane-takeoff-16"),
             SavedItem("links:4", "Café 🚀", "mailto:a@example.com"),
             SavedItem("links:5", "File", "droidcast-file:report.pdf"))
-        val text = ItemExport.quicklinks(links, setOf("links:4", "links:5"), mapOf("links:3" to "app", "links:1" to "d"), Instant.parse("2026-12-25T10:20:30.456Z"))
+        val text = written { ItemExport.quicklinks(links, setOf("links:4", "links:5"), mapOf("links:3" to "app", "links:1" to "d"), Instant.parse("2026-12-25T10:20:30.456Z"), it) }
         val document = ForeignImport(validate, { null }, icons = setOf("book-16", "airplane-takeoff-16")).read(text.byteInputStream(), null, "x.json") { throw AssertionError() }
         assertEquals(emptyList<ImportSkip>(), document.skipped)
         val back = document.data.links
@@ -164,7 +165,7 @@ class ItemFilesTest {
             SavedItem("snippets:3", "Same name", "  Windows\r\nlines\r\n\r\n"),
             SavedItem("snippets:4", "a/b: c", "Tab\tand 🚀"))
         val zipped = ByteArrayOutputStream().also { NoteFiles.zip(ItemExport.markdown(snippets, setOf("snippets:2")), it) }.toByteArray()
-        for (document in listOf(read(ItemExport.snippets(snippets, setOf("snippets:2"))), read(zipped, "x.zip"))) {
+        for (document in listOf(read(written { ItemExport.snippets(snippets, setOf("snippets:2"), it) }), read(zipped, "x.zip"))) {
             assertEquals(emptyList<ImportSkip>(), document.skipped)
             assertEquals(snippets.map { it.copy(id = "") }, document.data.snippets.map { it.copy(id = "") })
             assertEquals(setOf(document.data.snippets[1].id), document.data.pins)
@@ -175,7 +176,7 @@ class ItemFilesTest {
 
     @Test fun importingAnExportAgainAddsNothing() {
         val current = BackupData(links = listOf(SavedItem("links:1", "Docs", "https://example.com/?q={query}", "docs", "book-16")), snippets = listOf(SavedItem("snippets:1", "Sig", "Bye", "!s")), aliases = mapOf("links:1" to "docs"))
-        for (text in listOf(ItemExport.quicklinks(current.links, emptySet(), current.aliases, Instant.EPOCH), ItemExport.snippets(current.snippets, emptySet()))) {
+        for (text in listOf(written { ItemExport.quicklinks(current.links, emptySet(), current.aliases, Instant.EPOCH, it) }, written { ItemExport.snippets(current.snippets, emptySet(), it) })) {
             val document = read(text)
             val plan = BackupPlanner.plan(current, document, document.categories, RestorePolicy.MERGE, emptyMap())
             assertEquals(0 to 1, plan.added to plan.skipped); assertEquals(current, plan.data)

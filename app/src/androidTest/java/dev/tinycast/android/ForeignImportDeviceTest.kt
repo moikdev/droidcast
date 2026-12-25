@@ -215,7 +215,7 @@ class ForeignImportSettingsDeviceTest {
 }
 
 /** Reads a file that keeps arriving, so the import is certainly still running when [stop] runs. */
-private fun ComposeTestRule.whileReading(store: () -> PaletteStore, stop: () -> Unit) {
+internal fun ComposeTestRule.whileReading(store: () -> PaletteStore, stop: () -> Unit) {
     val pipe = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "slow.tinycast").apply { delete() }
     Os.mkfifo(pipe.path, 384)
     val writer = Thread {
