@@ -45,6 +45,8 @@ internal class NoteDraft(private val owner: NoteDrafts, val key: String, saved: 
         base = saved
         if (keep) owner.persist(this) else revert()
     }
+    /** While a backup is being restored the store does not tell drafts about changes, so a save says it here. */
+    fun saved(note: SavedItem) { if (noteId != null) base = note; revert() }
     fun revert() {
         super.title = base?.title.orEmpty()
         super.body = base?.body.orEmpty()
