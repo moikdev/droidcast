@@ -773,7 +773,8 @@ class InlinePaletteDeviceTest {
             compose.waitUntil(10000) { compose.runOnUiThread { field.hasWindowFocus() && input.isActive(field) } && imeVisible() }
             deliverBack()
             compose.onNodeWithTag("palette-screen").assertDoesNotExist()
-            assertTrue("The other window keeps its keyboard", imeVisible())
+            // Android 8 can take the keyboard away for a moment while the window below changes.
+            compose.waitUntil("The other window keeps its keyboard", 5000) { imeVisible() }
         } finally { compose.runOnUiThread { dialog.dismiss() } }
     }
     private fun deliverBack() {

@@ -77,7 +77,7 @@ If the provider pauses a long search, the reply ends with a note and you can ask
 
 - type or paste in the palette,
 - share to Droidcast, or select and open with Droidcast, then choose **Fix, rewrite, translate or summarize…**,
-- select in another app, then choose **Edit with AI** from Android's selection menu.
+- select in another app, then choose **Edit with AI** from Android's selection menu. Android 8.0 shows no text actions there: use **Share** and choose Droidcast.
 
 **Replace selection** appears only when Android opened the action from an editable selection. A summary, a partial reply or a reply cut off by a length limit can only be copied. Spaces and line breaks around the selection are kept.
 
