@@ -40,6 +40,8 @@
         </provider>
         <provider android:name="dev.tinycast.android.SettingsDocumentsProvider$Control"
             android:authorities="${applicationId}.settingscontrol" android:exported="true" />
+        <provider android:name="dev.tinycast.android.FileFixtureProvider"
+            android:authorities="${applicationId}.filefixture" android:exported="true" />
         <activity android:name="dev.tinycast.android.FormDocumentsFixtureActivity"
             android:exported="true" android:theme="@android:style/Theme.NoDisplay" />
         <activity android:name="dev.tinycast.android.FilePasteActivity"
