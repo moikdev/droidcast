@@ -184,7 +184,7 @@ internal class NoteTransfer(private val store: PaletteStore) {
         val notes = store.notes.mapNotNull { store.noteDrafts.latest(it.id) }
         write(uri, { trCount(R.plurals.files_notes_exported, notes.size) }) { NoteFiles.zip(notes, it) }
     }
-    private fun write(uri: Uri?, done: () -> String, content: (OutputStream) -> Unit) {
+    internal fun write(uri: Uri?, done: () -> String, content: (OutputStream) -> Unit) {
         if (uri == null) { store.message = tr(R.string.files_export_cancelled); return }
         store.viewModelScope.launch {
             store.message = try {

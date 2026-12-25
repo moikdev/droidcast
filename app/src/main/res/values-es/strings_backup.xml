@@ -188,7 +188,7 @@
     <string name="backup_choose_backup_to_preview">Elegir copia para previsualizar…</string>
     <string name="backup_this_backup_is_larger_than_mib">Esta copia supera los %1$s MiB.</string>
     <string name="backup_this_export_is_larger_than_mib_export_it">Esta exportación supera los %1$s MiB. Expórtala de nuevo sin el historial del portapapeles.</string>
-    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">Elige una copia de Droidcast, una copia .tinycast o una exportación .rayconfig de Raycast 2.</string>
+    <string name="backup_choose_a_droidcast_backup_a_tinycast_backup">Elige una copia de Droidcast o Tinycast, una exportación .rayconfig de Raycast 2 o un archivo JSON o Markdown de enlaces rápidos o fragmentos.</string>
     <string name="backup_this_file_is_damaged_or_could_not_be_read_to">Este archivo está dañado o no se pudo leer hasta el final.</string>
     <string name="backup_opening_this_file_needs_more_memory_than">Para abrir este archivo hace falta más memoria de la que tiene este dispositivo.</string>
     <string name="backup_they_arent_readable_text">No son texto legible.</string>

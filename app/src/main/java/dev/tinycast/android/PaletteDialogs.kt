@@ -181,6 +181,7 @@ private fun Editor(store: PaletteStore, kind: String, close: () -> Unit) {
         if (kind == "link") {
             QuicklinkTargetFields(store, draft, snippetText) { error = null }
             Spacer(Modifier.height(16.dp)); Field(tr(R.string.launcher_alias_optional), alias, { alias = it; error = null }, tr(R.string.launcher_e_g_g), "editor-alias", autoCorrect = false)
+            draft.quicklink?.let { QuicklinkLookFields(it) }
         } else if (kind == "snippet") {
             SnippetBodyField(snippetText) { body = it; error = null }
             Spacer(Modifier.height(16.dp)); Field(tr(R.string.launcher_keyword_optional), alias, { alias = it; error = null }, tr(R.string.launcher_e_g_sig), "editor-alias", autoCorrect = false)

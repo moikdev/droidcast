@@ -184,7 +184,7 @@ class ForeignImportDeviceTest {
         compose.onNodeWithTag("backup-error").performScrollTo().assertTextContains("damaged", substring = true)
             .assert(SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.LiveRegion, androidx.compose.ui.semantics.LiveRegionMode.Polite))
         choose(file("photo.tinycast", ByteArray(100) { 0x55 }))
-        compose.onNodeWithTag("backup-error").performScrollTo().assertTextContains("Choose a Droidcast backup", substring = true)
+        compose.onNodeWithTag("backup-error").performScrollTo().assertTextContains("Choose a Droidcast or Tinycast backup", substring = true)
         assertNull(store.backupDocument)
         assertEquals(before, saved())
     }
@@ -215,7 +215,7 @@ class ForeignImportSettingsDeviceTest {
 }
 
 /** Reads a file that keeps arriving, so the import is certainly still running when [stop] runs. */
-private fun ComposeTestRule.whileReading(store: () -> PaletteStore, stop: () -> Unit) {
+internal fun ComposeTestRule.whileReading(store: () -> PaletteStore, stop: () -> Unit) {
     val pipe = File(InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "slow.tinycast").apply { delete() }
     Os.mkfifo(pipe.path, 384)
     val writer = Thread {
