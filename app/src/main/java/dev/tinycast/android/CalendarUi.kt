@@ -29,9 +29,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -98,6 +100,9 @@ private fun Schedule(store: PaletteStore, run: (Command) -> Unit, close: () -> U
     val calendar = store.calendar
     var query by calendar::query
     var selected by calendar::selected
+    // Coming back from an event, typing goes on after the search that is already there.
+    var typed by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
+    val field = if (typed.text == query) typed else TextFieldValue(query, TextRange(query.length))
     var searching by remember { mutableStateOf(false) }
     val text = remember(calendar.now, calendar.zone) { calendar.text() }
     val events = remember(calendar.events, calendar.now, calendar.zone, query) {
@@ -149,7 +154,7 @@ private fun Schedule(store: PaletteStore, run: (Command) -> Unit, close: () -> U
     }) {
         Row(Modifier.fillMaxWidth().heightIn(min = PaletteTheme.header).paletteHeaderSurface().padding(end = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(close, Modifier.size(48.dp).semantics { contentDescription = "Back to commands" }.testTag("inline-back")) { Glyph("back", PaletteTheme.ink, 24) }
-            BasicTextField(query, { query = it; selected = 0 }, Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }
+            BasicTextField(field, { typed = it; if (it.text != query) { query = it.text; selected = 0 } }, Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }
                 .semantics { contentDescription = "Search events" }.testTag("calendar-search"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), singleLine = true, cursorBrush = SolidColor(PaletteTheme.accent),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = false), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -242,7 +247,8 @@ private fun EventPage(calendar: CalendarStore, run: (Command) -> Unit, back: () 
         }
     }
     val details = (state as? EventState.Ready)?.details
-    val gone = (event == null && calendar.loaded) || (state as? EventState.Ready)?.let { it.details == null } == true
+    // A failed read leaves no events either, and says nothing about this one.
+    val gone = (event == null && calendar.loaded && !calendar.failed) || (state as? EventState.Ready)?.let { it.details == null } == true
     val link = event?.link
     Shell("Event details", if (event == null) "" else "${event.calendarName}${link?.let { " · ${it.provider.title}" }.orEmpty()}", back,
         Modifier.onPreviewKeyEvent {
@@ -258,7 +264,7 @@ private fun EventPage(calendar: CalendarStore, run: (Command) -> Unit, back: () 
             }
         } }) {
         if (event == null || gone) {
-            Text(if (gone) "This event is no longer available." else "Loading event…", fontSize = 14.sp, modifier = Modifier.testTag("event-missing").semantics { liveRegion = LiveRegionMode.Polite })
+            Text(if (gone) "This event is no longer available." else if (calendar.failed) "Couldn’t read your calendars. Droidcast tries again every minute." else "Loading event…", fontSize = 14.sp, modifier = Modifier.testTag("event-missing").semantics { liveRegion = LiveRegionMode.Polite })
             return@Shell
         }
         val text = remember(calendar.now, calendar.zone) { calendar.text() }
