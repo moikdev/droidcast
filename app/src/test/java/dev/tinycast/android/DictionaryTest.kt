@@ -94,6 +94,13 @@ class DictionaryTest {
         assertTrue(missing("xq").isEmpty())
     }
 
+    @Test fun aShortenedWordLeadsOnlyToItsFullOne() {
+        for ((typed, full) in mapOf("can't" to "can", "can’t" to "can", "won't" to "will", "doesn't" to "does", "teacher's" to "teacher"))
+            assertEquals(typed, listOf(full), missing(typed))
+        // The dictionary has no pronouns, and a word that only looks like this one is no help.
+        assertEquals(emptyList<String>(), missing("we'll"))
+    }
+
     @Test fun hostileInputIsJustNotFound() {
         for (term in listOf("", " ", "\u0000", "a".repeat(100_000), "%s{clipboard}", "../../etc", "слово", "日本語", "😀", "\uD800", "---", "'"))
             assertTrue(term.take(20), dictionary.lookup(term) is DictionaryResult.Missing || term == "'")

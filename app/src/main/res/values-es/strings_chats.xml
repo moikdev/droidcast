@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chats_one_more_request_for_a_title">Después de la primera respuesta, Droidcast envía una solicitud más para obtener un título corto.</string>
+    <string name="chats_stay_on_this_device">Estos ajustes y tus chats se quedan en este dispositivo. No se incluyen en las copias de seguridad.</string>
+    <string name="chats_chats">Chats</string>
+    <string name="chats_suggested_replies">Respuestas sugeridas</string>
+    <string name="chats_short_answers_as_buttons">Respuestas cortas como botones bajo la última respuesta, cuando el modelo las ofrece. Cada mensaje también se las pide al modelo.</string>
+    <string name="chats_ai_chat_opens">El chat de IA abre</string>
+    <string name="chats_applies_when_you_run_ai_chat">Se aplica cuando ejecutas el chat de IA. Una respuesta que aún está llegando y un mensaje sin enviar siempre se conservan.</string>
+    <string name="chats_the_last_chat">El último chat</string>
+    <string name="chats_a_new_chat">Un chat nuevo</string>
+    <string name="chats_start_a_new_chat_after">Empezar un chat nuevo después de</string>
+    <string name="chats_counted_from_the_last_message">Se cuenta desde el último mensaje del chat.</string>
+    <string name="chats_never">Nunca</string>
+    <string name="chats_keep_chats_for">Conservar los chats durante</string>
+    <string name="chats_older_chats_are_deleted_except_pinned">Se cuenta desde el último mensaje. Los chats más antiguos se eliminan, excepto los fijados y el que está abierto. Ocurre cuando Droidcast se inicia y cuando abres el chat de IA o tus chats guardados.</string>
+    <string name="chats_forever">Para siempre</string>
+    <string name="chats_older_ones_are_deleted">Tiempo que se conservan los chats: %1$s. Los más antiguos se eliminan, excepto los fijados.</string>
+    <string name="chats_reply">Responder: %1$s</string>
+    <string name="chats_rename">Cambiar el nombre de %1$s</string>
+    <string name="chats_rename_chat">Cambiar el nombre del chat</string>
+    <string name="chats_leave_empty_for_the_automatic_title">Déjalo vacío para usar el título automático.</string>
+    <plurals name="chats_delete_chats">
+        <item quantity="one">Eliminar %1$d chat</item>
+        <item quantity="many">Eliminar %1$d de chats</item>
+        <item quantity="other">Eliminar %1$d chats</item>
+    </plurals>
+    <plurals name="chats_delete_chats_now">
+        <item quantity="one">¿Eliminar %1$d chat ahora? Los chats fijados y el chat abierto se conservan.</item>
+        <item quantity="many">¿Eliminar %1$d de chats ahora? Los chats fijados y el chat abierto se conservan.</item>
+        <item quantity="other">¿Eliminar %1$d chats ahora? Los chats fijados y el chat abierto se conservan.</item>
+    </plurals>
+</resources>

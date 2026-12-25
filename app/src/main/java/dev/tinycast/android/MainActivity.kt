@@ -37,6 +37,7 @@ class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
     private var documentOpenJob: Job? = null
     private val documentReader by lazy { DocumentProviderQueries(applicationContext.contentResolver) }
     private val noteDocuments = NoteDocuments(this) { store }
+    private val itemFiles = ItemFileDocuments(this) { store }
     private fun cancelDocumentOpen() { documentOpenJob?.cancel(); documentOpenJob = null }
     private val createBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { store.writeExport(it) }
     private val importBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { store.readBackup(it) }
@@ -400,7 +401,7 @@ class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
         if (executeFile(command)) return
-        if (noteDocuments.run(command)) return
+        if (noteDocuments.run(command) || itemFiles.run(command)) return
         if (executeClip(command)) return
         if (runAppCommand(command)) return
         if (command.kind !in setOf(Kind.LINK, Kind.CUSTOM) && command.id !in setOf("custom-command-run", "backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", PasteIntoApp.COPY, "link-fill", "link-open", "link-default-app")) store.used(command.id)
@@ -426,10 +427,11 @@ class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
                 val entry = extension?.commands?.firstOrNull { it.name == parts.getOrNull(1) }
                 if (extension != null && entry != null) store.openExtension(extension, entry, draft = dev.tinycast.android.extensions.ExtensionDrafts.isRow(command.id)) else store.message = tr(R.string.commands_this_extension_is_no_longer_installed)
             }
-            Kind.COMMAND -> if (!store.runAiCommand(command.id)) when (command.id) {
+            Kind.COMMAND -> if (!store.runAiCommand(command.id, asked = true)) when (command.id) {
                 "check-updates" -> { store.updates.check(); store.dialog = "updates" }
                 "backup", "backup-export" -> openSettings("backup")
                 "backup-import" -> openSettings("backup", operation = "import")
+                "import-quicklinks", "import-snippets" -> openSettings("backup", operation = "import-items")
                 "backup-write" -> store.prepareExport { createBackup.launch("Droidcast-${java.time.LocalDate.now()}.json") }
                 "backup-read" -> importBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                 "extensions" -> store.dialog = "extensions"

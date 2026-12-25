@@ -14,6 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import org.junit.Assume.assumeTrue
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -132,6 +133,8 @@ class EmojiSelectionDeviceTest {
         val match = By.text(java.util.regex.Pattern.compile("Replace with emoji", java.util.regex.Pattern.CASE_INSENSITIVE))
         if (!device.wait(Until.hasObject(match), 1000)) {
             val more = device.wait(Until.findObject(By.desc("More options")), 3000)
+            // Android 8.0 lists no app's text actions there, not even in its own apps.
+            assumeTrue("This Android's selection menu has no text actions", more != null || android.os.Build.VERSION.SDK_INT > 26 || !device.hasObject(By.text(java.util.regex.Pattern.compile("Share", java.util.regex.Pattern.CASE_INSENSITIVE))))
             assertNotNull("Android text selection overflow is missing", more)
             more.click()
         }

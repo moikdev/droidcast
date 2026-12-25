@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 @RunWith(AndroidJUnit4::class)
 class BackupDeviceTest {
+    private val picker by lazy(::documentPickerPackage)
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val device get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
@@ -59,7 +60,7 @@ class BackupDeviceTest {
             "preview-cancel", "document-import-opened", "document-import-preview" -> By.text("Preview backup")
             "export-categories", "export-import-complete" -> By.text("Backup and restore")
             "document-export-picker" -> By.text("SAVE")
-            "document-import-picker" -> By.res("com.google.android.documentsui", "breadcrumb_text").text("Downloads")
+            "document-import-picker" -> By.res(picker, "breadcrumb_text").text("Downloads")
             "inspect-backup" -> By.text("Hide backup contents")
             "replace-confirmation" -> By.text("Apply this backup?")
             "restored-search" -> By.text("Restored tablet note")
@@ -94,7 +95,7 @@ class BackupDeviceTest {
     private fun clickPickerNode(label: String, match: (android.view.accessibility.AccessibilityNodeInfo) -> Boolean) {
         val automation=testAutomation()
         fun find(node: android.view.accessibility.AccessibilityNodeInfo): android.view.accessibility.AccessibilityNodeInfo? {
-            if(node.packageName?.toString()=="com.google.android.documentsui" && node.isVisibleToUser && match(node)) return node
+            if(node.packageName?.toString()==picker && node.isVisibleToUser && match(node)) return node
             for(index in 0 until node.childCount) node.getChild(index)?.let { find(it)?.let { found -> return found } }
             return null
         }
@@ -103,7 +104,7 @@ class BackupDeviceTest {
                 automation.clearCacheForTest()
                 var target=automation.windows.asSequence().mapNotNull { it.root }.mapNotNull(::find).firstOrNull()
                 while(target!=null && !target.isClickable) target=target.parent
-                target?.takeIf { it.packageName?.toString()=="com.google.android.documentsui" && it.isEnabled && it.isVisibleToUser }
+                target?.takeIf { it.packageName?.toString()==picker && it.isEnabled && it.isVisibleToUser }
                     ?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)==true
             }
         } catch(error: Throwable) {
@@ -117,7 +118,7 @@ class BackupDeviceTest {
         clickPickerNode("Show roots") { it.contentDescription?.toString()=="Show roots" }
         clickPickerNode("Downloads") { it.viewIdResourceName=="android:id/title" && it.text?.toString()=="Downloads" }
         automation.clearCacheForTest(); device.waitForIdle()
-        assertTrue("Downloads breadcrumb",device.wait(Until.hasObject(By.res("com.google.android.documentsui","breadcrumb_text").text("Downloads")),7000))
+        assertTrue("Downloads breadcrumb",device.wait(Until.hasObject(By.res(picker,"breadcrumb_text").text("Downloads")),7000))
     }
     @Test fun codecRoundTripRejectsCapabilitiesMalformedVersionAndOversize() {
         val data = BackupData(notes = listOf(SavedItem("notes:test", "日本語", "Line one\nLine two")), links = listOf(SavedItem("links:test", "Docs", "https://example.com?q={query}", "docs-test")), pins = setOf("calculator", "files:private"), aliases = mapOf("calculator" to "math", "files:private" to "private"), usage = mapOf("calculator" to 3))
@@ -606,7 +607,7 @@ class BackupDeviceTest {
         openBackup()
         evidence("export-categories")
         compose.onNodeWithTag("backup-export").performScrollTo().performClick()
-        assertTrue(device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 10000))
+        assertTrue(device.wait(Until.hasObject(By.pkg(picker)), 10000))
         pickerDownloads()
         val name = "droidcast-roundtrip-${System.currentTimeMillis()}.json"
         val nameField = device.wait(Until.findObject(By.res("android:id/title").clazz("android.widget.EditText")), 7000)
@@ -620,11 +621,11 @@ class BackupDeviceTest {
         assertTrue(device.wait(Until.hasObject(By.pkg(context.packageName).text("Backup and restore")),10000))
         compose.onNodeWithTag("backup-import").performScrollTo().performClick()
         pickerDownloads()
-        var document = device.wait(Until.findObject(By.pkg("com.google.android.documentsui").text(name)), 1500)
+        var document = device.wait(Until.findObject(By.pkg(picker).text(name)), 1500)
         if(document==null) {
-            val files=UiScrollable(UiSelector().packageName("com.google.android.documentsui").scrollable(true)).setMaxSearchSwipes(20)
-            files.scrollIntoView(UiSelector().packageName("com.google.android.documentsui").text(name))
-            document=device.wait(Until.findObject(By.pkg("com.google.android.documentsui").text(name)),5000)
+            val files=UiScrollable(UiSelector().packageName(picker).scrollable(true)).setMaxSearchSwipes(20)
+            files.scrollIntoView(UiSelector().packageName(picker).text(name))
+            document=device.wait(Until.findObject(By.pkg(picker).text(name)),5000)
         }
         if(document==null) {
             val folder=File(context.filesDir,"backup-evidence").apply { mkdirs() }
@@ -682,7 +683,7 @@ class BackupDeviceTest {
         openBackup()
         val before = compose.activity.store.backupSnapshot()
         compose.onNodeWithTag("backup-import").performScrollTo().performClick()
-        assertTrue(device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 10000))
+        assertTrue(device.wait(Until.hasObject(By.pkg(picker)), 10000))
         device.pressBack()
         try {
         compose.onNodeWithText("Portable collections and settings").performScrollTo().assertIsDisplayed()
@@ -718,7 +719,7 @@ class BackupDeviceTest {
         val folder=File(context.filesDir,"backup-evidence").apply { mkdirs() }
         File(folder,"export-after-cancel-routing.json").writeText(routing.toString(2))
         exportAfterCancel.performClick()
-        val exportOpened=device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 10000)
+        val exportOpened=device.wait(Until.hasObject(By.pkg(picker)), 10000)
         routing.put("export_picker_opened",exportOpened).put("pending_export_after_click",compose.activity.store.pendingExport!=null)
             .put("backup_busy_after_click",compose.activity.store.backupBusy)
         File(folder,"export-after-cancel-routing.json").writeText(routing.toString(2))

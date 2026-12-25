@@ -26,6 +26,8 @@ class PaletteRotationDeviceTest {
     @Before fun phone() {
         compose.waitUntil(20000) { !store.loading }
         original = context.getSharedPreferences("palette", Context.MODE_PRIVATE).all.toMap()
+        // Android 8 does not pass a new display size on to an open activity.
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= 28)
         screen.shell("wm size 1080x2340"); screen.shell("wm density 420")
         compose.waitUntil(15000) { compose.activity.resources.configuration.run { densityDpi == 420 && screenWidthDp < 600 } }; compose.waitForIdle()
     }
@@ -55,13 +57,15 @@ class PaletteRotationDeviceTest {
     }
 
     @Test fun aQuicklinksFieldKeepsItsTextAndTheTypingWhenItMoves() {
+        org.junit.Assume.assumeTrue("With large text a turned phone has no room for the field, and Enter opens the full page", compose.activity.resources.configuration.fontScale <= 1.3f)
         val id = compose.runOnUiThread { store.save("links", "Rotation link", "https://example.invalid/?q={argument name=\"Words\"}") }
         compose.onNodeWithTag("search").performTextReplacement("Rotation link"); compose.waitForIdle()
         compose.onNodeWithTag("result-$id").performClick(); compose.waitForIdle()
         val field = compose.onNodeWithTag("quicklink-argument-Words")
         field.assertIsFocused().performTextInput("a b")
-        turn(); field.assertIsDisplayed().assertTextContains("a b").assertIsFocused()
-        turnBack(); field.assertIsDisplayed().assertTextContains("a b").assertIsFocused()
+        fun shown() = compose.waitUntil(5000) { runCatching { field.assertIsDisplayed() }.isSuccess }
+        turn(); shown(); field.assertTextContains("a b").assertIsFocused()
+        turnBack(); shown(); field.assertTextContains("a b").assertIsFocused()
     }
 
     @Test fun aNoteIsDrawnAtTheNewTextAndDisplaySize() {

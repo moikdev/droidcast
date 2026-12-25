@@ -60,7 +60,8 @@ internal fun ForeignImportSummary(document: BackupDocument, saved: List<SavedIte
         listOf(ImportSkip(R.string.saved_clips, KeptText(R.string.backup_droidcast_keeps_up_to_and_yours_are_kept, ForeignImport.MAX_CLIPS), full, emptyList()))
     var open by remember(document) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
-        Text(if (document.categories.isEmpty()) tr(R.string.backup_nothing_in_this_file_can_be_imported, source) else tr(R.string.backup_read_from_a_file_nothing_is_saved_until_you, source),
+        Text(if (source.isEmpty()) tr(if (document.categories.isEmpty()) R.string.itemfiles_nothing_in_the_chosen_files_can_be_imported else R.string.itemfiles_nothing_is_saved_until_you_apply_it)
+            else if (document.categories.isEmpty()) tr(R.string.backup_nothing_in_this_file_can_be_imported, source) else tr(R.string.backup_read_from_a_file_nothing_is_saved_until_you, source),
             fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("import-source"))
         if (skipped.isEmpty()) return@Column
         TextButton(onClick = { open = !open }, modifier = Modifier.testTag("import-skipped")) {

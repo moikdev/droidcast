@@ -66,6 +66,7 @@ internal data class AiSavedTool(val server: String, val tool: String, val state:
 /** [files] holds the names of attached files. Their contents are never saved. */
 internal data class AiSavedMessage(val user: Boolean, val text: String, val state: AiMessageState, val note: KeptText?, val files: List<String> = emptyList(), val tools: List<AiSavedTool> = emptyList(),
                                   val searches: List<AiSearchUse>? = null)
+/** [title] is the one to show: the name the user gave it, else the one the model gave it, else its first message. */
 internal data class AiSavedChat(val id: String, val title: String, val updated: Long, val pinned: Boolean = false, val search: Boolean = false)
 
 /** What a chat was started with. Later changes to its preset, the custom instructions or AI settings don't reach it. */
@@ -79,7 +80,7 @@ internal data class AiChatSettings(val preset: String?, val instructions: String
 }
 
 /** Saved chats, in app-private storage only. Every call belongs off the main thread. */
-internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQLiteOpenHelper(context, name, null, 4) {
+internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQLiteOpenHelper(context, name, null, 5) {
     private val resources = context.resources
     // A write-ahead log would keep deleted text until its next checkpoint.
     init { setWriteAheadLoggingEnabled(false) }
@@ -90,7 +91,7 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
         db.rawQuery("PRAGMA journal_mode = TRUNCATE", null).use { it.moveToFirst() }
     }
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE chat (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated INTEGER NOT NULL, settings TEXT, pinned INTEGER NOT NULL DEFAULT 0, search INTEGER NOT NULL DEFAULT 0)")
+        db.execSQL("CREATE TABLE chat (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated INTEGER NOT NULL, settings TEXT, pinned INTEGER NOT NULL DEFAULT 0, search INTEGER NOT NULL DEFAULT 0, named TEXT, renamed TEXT)")
         db.execSQL("CREATE TABLE message (chat TEXT NOT NULL REFERENCES chat(id) ON DELETE CASCADE, position INTEGER NOT NULL, " +
             "user INTEGER NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL, note TEXT, files TEXT, tools TEXT, searches TEXT, PRIMARY KEY (chat, position))")
     }
@@ -101,6 +102,7 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
             db.execSQL("ALTER TABLE chat ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0"); db.execSQL("ALTER TABLE chat ADD COLUMN search INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE message ADD COLUMN searches TEXT")
         }
+        if (oldVersion < 5) { db.execSQL("ALTER TABLE chat ADD COLUMN named TEXT"); db.execSQL("ALTER TABLE chat ADD COLUMN renamed TEXT") }
     }
 
     /** A reply still marked as running belongs to a process that ended. */
@@ -109,11 +111,11 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
             arrayOf(AiMessageState.FAILED.name, KeptText(R.string.ai_the_reply_was_interrupted).encode(resources), AiMessageState.REPLYING.name))
     }
 
-    /** Writes [messages] from [changed] on, and any earlier ones that a failed save left out. Only [setPinned] changes a pin. */
+    /** Writes [messages] from [changed] on, and any earlier ones that a failed save left out. Only [setPinned] changes a pin, and only [name] and [rename] change a saved title. */
     fun put(chat: AiSavedChat, changed: Int, messages: List<AiSavedMessage>, settings: AiChatSettings? = null) = transaction { db ->
-        val row = ContentValues().apply { put("id", chat.id); put("title", chat.title); put("updated", chat.updated); put("settings", settings?.encode()); put("search", chat.search) }
+        val row = ContentValues().apply { put("id", chat.id); put("updated", chat.updated); put("settings", settings?.encode()); put("search", chat.search) }
         if (db.update("chat", row, "id = ?", arrayOf(chat.id)) == 0) {
-            db.insertOrThrow("chat", null, row)
+            db.insertOrThrow("chat", null, row.apply { put("title", chat.title) })
             db.execSQL("DELETE FROM chat WHERE pinned = 0 AND id != ?1 AND id NOT IN (SELECT id FROM chat WHERE pinned = 0 ORDER BY id = ?1 DESC, updated DESC LIMIT $MAX_CHATS)", arrayOf(chat.id))
         }
         val stored = DatabaseUtils.queryNumEntries(db, "message", "chat = ?", arrayOf(chat.id)).toInt()
@@ -131,7 +133,7 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
 
     fun chats(query: String): List<AiSavedChat> {
         val words = "%${query.trim().take(200).replace(Regex("[\\\\%_]")) { "\\" + it.value }}%"
-        return readableDatabase.rawQuery("SELECT $SUMMARY FROM chat WHERE title LIKE ?1 ESCAPE '\\' OR EXISTS " +
+        return readableDatabase.rawQuery("SELECT $SUMMARY FROM chat WHERE $TITLE LIKE ?1 ESCAPE '\\' OR EXISTS " +
             "(SELECT 1 FROM message WHERE chat = chat.id AND text LIKE ?1 ESCAPE '\\') ORDER BY pinned DESC, updated DESC", arrayOf(words)).use {
             buildList { while (it.moveToNext()) add(summary(it)) }
         }
@@ -140,6 +142,15 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
     fun chat(id: String): AiSavedChat? = readableDatabase.rawQuery("SELECT $SUMMARY FROM chat WHERE id = ?", arrayOf(id)).use { if (it.moveToFirst()) summary(it) else null }
     /** The chat that changed last, pinned or not. */
     fun recent(): AiSavedChat? = readableDatabase.rawQuery("SELECT $SUMMARY FROM chat ORDER BY updated DESC LIMIT 1", null).use { if (it.moveToFirst()) summary(it) else null }
+    /** Whether neither the user nor the model has named this chat. */
+    fun unnamed(id: String): Boolean = DatabaseUtils.queryNumEntries(readableDatabase, "chat", "id = ? AND $UNNAMED", arrayOf(id)) > 0
+    /** Keeps the model's title. False when the chat has a name by now, or is gone. */
+    fun name(id: String, title: String): Boolean = writableDatabase.update("chat", ContentValues().apply { put("named", title) }, "id = ? AND $UNNAMED", arrayOf(id)) > 0
+    /** Keeps the user's title, or goes back to the automatic one for null. Returns the title to show, or null when the chat is gone. */
+    fun rename(id: String, title: String?): String? {
+        writableDatabase.update("chat", ContentValues().apply { put("renamed", title) }, "id = ?", arrayOf(id))
+        return chat(id)?.title
+    }
     fun setPinned(id: String, on: Boolean) = set(id, "pinned", on)
     fun setSearch(id: String, on: Boolean) = set(id, "search", on)
     private fun set(id: String, column: String, on: Boolean) { writableDatabase.update("chat", ContentValues().apply { put(column, on) }, "id = ?", arrayOf(id)) }
@@ -169,10 +180,17 @@ internal class AiChatStore(context: Context, name: String? = "ai-chats.db") : SQ
     /** Pinned chats stay. */
     fun deleteAll() { writableDatabase.delete("chat", "pinned = 0", null) }
 
+    /** How many chats [prune] would delete. */
+    fun expired(cutoff: Long, open: String): Int = DatabaseUtils.queryNumEntries(readableDatabase, "chat", expiredBefore(cutoff), arrayOf(open)).toInt()
+    /** Deletes the chats whose last message is from before [cutoff], except pinned ones and the [open] one. */
+    fun prune(cutoff: Long, open: String) { writableDatabase.delete("chat", expiredBefore(cutoff), arrayOf(open)) }
+    private fun expiredBefore(cutoff: Long) = "pinned = 0 AND updated < $cutoff AND id != ?"
+
     private fun transaction(work: (SQLiteDatabase) -> Unit) = writableDatabase.run {
         beginTransaction()
         try { work(this); setTransactionSuccessful() } finally { endTransaction() }
     }
 
-    companion object { const val MAX_CHATS = 500; private const val SUMMARY = "id, title, updated, pinned, search" }
+    companion object { const val MAX_CHATS = 500; private const val TITLE = "COALESCE(renamed, named, title)"
+        private const val UNNAMED = "named IS NULL AND renamed IS NULL"; private const val SUMMARY = "id, $TITLE, updated, pinned, search" }
 }

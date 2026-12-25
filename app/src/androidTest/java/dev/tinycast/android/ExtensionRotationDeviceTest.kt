@@ -154,8 +154,12 @@ class ExtensionRotationDeviceTest {
             compose.onNodeWithTag("extension-actions").performClick()
             compose.waitUntil(5000) { compose.onAllNodesWithTag("inline-menu").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithText(search, substring = true, useUnmergedTree = true).assertExists()
-            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-            compose.waitUntil(5000) { compose.onAllNodesWithTag("inline-menu").fetchSemanticsNodes().isEmpty() }; compose.waitForIdle()
+            // On a phone the first Back closes the keyboard of the menu's search.
+            compose.waitUntil(5000) {
+                val closed = compose.onAllNodesWithTag("inline-menu").fetchSemanticsNodes().isEmpty()
+                if (!closed) compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+                closed
+            }
         }
         try {
             check("Search for actions")

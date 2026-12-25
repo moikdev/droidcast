@@ -60,7 +60,9 @@ class AiDeviceTest {
             val length = head.firstOrNull { line -> line.startsWith("Content-Length", true) }?.substringAfter(':')?.trim()?.toInt() ?: 0
             val body = CharArray(length); var read = 0
             while (read < length) read += input.read(body, read, length - read)
-            requests += head.joinToString("\n") + "\n\n" + String(String(body).toByteArray(Charsets.ISO_8859_1))
+            val text = String(String(body).toByteArray(Charsets.ISO_8859_1))
+            if (asksForATitle(text)) return@use
+            requests += head.joinToString("\n") + "\n\n" + text
             val out = it.getOutputStream()
             if (head[0].startsWith("GET")) { beforeModels(); out.head("application/json", body = """{"data":[{"id":"mock-chat"},{"id":"mock-other"}]}""") } else replies.take()(out)
         } } } } }
@@ -81,7 +83,7 @@ class AiDeviceTest {
     private fun setUp() {
         compose.runOnUiThread { runBlocking {
             ai.configure(AiProvider.CUSTOM, AiEndpoint.parse(AiFormat.OPENAI, "http://127.0.0.1:${server.localPort}/v1", true), key, AiModel("mock-chat", "mock-chat"))
-        } }
+        }; ai.rules.suggests = false }
         compose.waitForIdle()
     }
     private fun run(id: String) { compose.runOnUiThread { compose.activity.execute(requireNotNull(store.command(id)) { "$id is not offered" }) }; compose.waitForIdle() }
@@ -114,6 +116,7 @@ class AiDeviceTest {
         shows("ai-disclosure", "are sent to 127.0.0.1 (mock-chat)")
         assertTrue(compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE == 0)
         assertTrue(offered())
+        compose.runOnUiThread { ai.rules.suggests = false }
         requests.clear()
 
         answer("The **capital** is Paris.")
@@ -121,6 +124,7 @@ class AiDeviceTest {
         shows("ai-answer", "The capital is Paris.")
         val first = requests.poll(5, TimeUnit.SECONDS)!!
         assertTrue(first, first.contains("Authorization: Bearer $key") && first.contains("\"model\":\"mock-chat\""))
+        assertNull("The notice from the setup leaves room for the reply", store.message)
         compose.onNodeWithTag("ai-copy").performClick()
         compose.runOnUiThread { assertEquals("The **capital** is Paris.", compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()) }
         answer("About 2 million.")
@@ -380,6 +384,9 @@ class AiDeviceTest {
         setUp(); run("ai-chat"); requests.clear()
         compose.onNodeWithTag("ai-input").performClick().performTextReplacement("One")
         press(KeyEvent.KEYCODE_ENTER, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+        // The on-screen keyboard gets the key first, and can hand it on late.
+        compose.waitUntil(5000) { ai.draft != "One" }
+        SystemClock.sleep(300); compose.waitForIdle() // The on-screen keyboard answers late.
         assertEquals("One\n", ai.draft); assertTrue(requests.isEmpty())
         answer("Sent."); press(KeyEvent.KEYCODE_ENTER)
         assertEquals("Enter did not send", "", ai.draft)

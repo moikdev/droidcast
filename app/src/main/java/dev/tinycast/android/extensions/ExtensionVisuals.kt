@@ -141,9 +141,10 @@ internal object ExtensionIcons {
     fun cached(name: String): Path? = paths[name] ?: table?.let { path(it, name) }
     private fun path(rows: Map<String, String>, name: String): Path? =
         rows[name]?.let { data -> PathParser().parsePathString(data).toPath().also { paths[name] = it } }
-    suspend fun load(context: Context, name: String): Path? = paths[name] ?: withContext(Dispatchers.IO) {
-        path(table ?: parse(context.assets.open("extension-icons.tsv").bufferedReader().use { it.readText() }).also { table = it }, name)
-    }
+    suspend fun load(context: Context, name: String): Path? = paths[name] ?: withContext(Dispatchers.IO) { path(rows(context), name) }
+    /** Reads the table from the app's package, so not on the main thread. */
+    fun names(context: Context): Set<String> = rows(context).keys
+    private fun rows(context: Context) = table ?: parse(context.assets.open("extension-icons.tsv").bufferedReader().use { it.readText() }).also { table = it }
 }
 
 /**

@@ -353,7 +353,8 @@ internal enum class MenuList(@StringRes val search: Int, @StringRes val empty: I
     ACTIONS(R.string.launcher_search_for_actions, R.string.launcher_no_matching_actions), MODELS(R.string.launcher_search_for_models, R.string.launcher_no_matching_models),
     CHOICES(R.string.launcher_search_for_choices, R.string.launcher_no_matching_choices), LANGUAGES(R.string.launcher_search_for_languages, R.string.launcher_no_matching_languages),
     NOTES(R.string.launcher_search_for_notes, R.string.launcher_no_matching_notes), APPS(R.string.launcher_search_for_apps, R.string.launcher_no_matching_apps),
-    QUICKLINKS(R.string.launcher_search_for_quicklinks, R.string.launcher_no_matching_quicklinks), OPTIONS(R.string.launcher_search_for_options, R.string.launcher_no_matching_options)
+    QUICKLINKS(R.string.launcher_search_for_quicklinks, R.string.launcher_no_matching_quicklinks), OPTIONS(R.string.launcher_search_for_options, R.string.launcher_no_matching_options),
+    ICONS(R.string.itemfiles_search_for_icons, R.string.itemfiles_no_matching_icons)
 }
 
 /** More choices than this are slow to scroll through, so their menu gets a search field. */

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chats_one_more_request_for_a_title">收到第一条回复后，Droidcast 会再发送一次请求，以获取简短的标题。</string>
+    <string name="chats_stay_on_this_device">这些设置和你的聊天保留在此设备上，不包含在备份中。</string>
+    <string name="chats_chats">聊天</string>
+    <string name="chats_suggested_replies">建议的回复</string>
+    <string name="chats_short_answers_as_buttons">当模型提供选项时，最后一条回复下方会以按钮显示简短的回答。开启后，每条消息都会同时请模型提供选项。</string>
+    <string name="chats_ai_chat_opens">AI 聊天打开时显示</string>
+    <string name="chats_applies_when_you_run_ai_chat">在你运行 AI 聊天时生效。仍在接收的回复和未发送的消息始终会保留。</string>
+    <string name="chats_the_last_chat">上次的聊天</string>
+    <string name="chats_a_new_chat">新聊天</string>
+    <string name="chats_start_a_new_chat_after">多久后开始新聊天</string>
+    <string name="chats_counted_from_the_last_message">从聊天中的最后一条消息开始计算。</string>
+    <string name="chats_never">永不</string>
+    <string name="chats_keep_chats_for">聊天保留时间</string>
+    <string name="chats_older_chats_are_deleted_except_pinned">从最后一条消息开始计算。较旧的聊天会被删除，已置顶的和当前打开的除外。删除发生在 Droidcast 启动时，以及你打开 AI 聊天或已存储的聊天时。</string>
+    <string name="chats_forever">永久</string>
+    <string name="chats_older_ones_are_deleted">聊天保留时间：%1$s。较旧的聊天会被删除，已置顶的除外。</string>
+    <string name="chats_reply">回复：%1$s</string>
+    <string name="chats_rename">重命名 %1$s</string>
+    <string name="chats_rename_chat">重命名聊天</string>
+    <string name="chats_leave_empty_for_the_automatic_title">留空则使用自动标题。</string>
+    <plurals name="chats_delete_chats">
+        <item quantity="other">删除 %1$d 个聊天</item>
+    </plurals>
+    <plurals name="chats_delete_chats_now">
+        <item quantity="other">现在删除 %1$d 个聊天吗？已置顶的聊天和当前打开的聊天会保留。</item>
+    </plurals>
+</resources>

@@ -526,6 +526,7 @@ internal fun KeyCap(text:String){Text(text,color=PaletteTheme.secondary,fontSize
 
 @Composable
 fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
+    if (name.endsWith(QuicklinkIcons.SUFFIX)) { dev.tinycast.android.extensions.BuiltInIcon(name, tint, Modifier.size(size.dp)); return }
     val rtl=LocalLayoutDirection.current==LayoutDirection.Rtl
     Canvas(Modifier.size(size.dp)) {
         val scale = this.size.width / 24f
@@ -550,6 +551,7 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "folder" -> { val p = Path().apply { moveTo(3f*scale,7f*scale); lineTo(3f*scale,5f*scale); lineTo(10f*scale,5f*scale); lineTo(12f*scale,8f*scale); lineTo(21f*scale,8f*scale); lineTo(21f*scale,20f*scale); lineTo(3f*scale,20f*scale); close() }; drawPath(p,tint,style=Stroke(1.6f*scale)) }
             "clipboard" -> { rect(5f, 5f, 14f, 17f); rect(9f, 2f, 6f, 5f, 1f); line(9f,12f,15f,12f); line(9f,16f,14f,16f) }
             "image" -> { rect(3f,4f,18f,16f); drawCircle(tint,1.6f*scale,androidx.compose.ui.geometry.Offset(8f*scale,9f*scale),style=Stroke(1.5f*scale)); line(4f,18f,10f,13f); line(10f,13f,13f,15.5f); line(13f,15.5f,16f,12f); line(16f,12f,20f,16f) }
+            "edit" -> { line(4f,20f,5f,15f); line(5f,15f,16f,4f); line(16f,4f,20f,8f); line(20f,8f,9f,19f); line(9f,19f,4f,20f); line(13f,7f,17f,11f) }
             "trash" -> { line(5f,6f,19f,6f); line(9f,3f,15f,3f); line(7f,6f,8f,21f); line(8f,21f,16f,21f); line(16f,21f,17f,6f); line(10f,10f,10f,17f); line(14f,10f,14f,17f) }
             "star", "star-filled" -> { val p=Path(); for(i in 0 until 10) { val angle=-Math.PI/2+i*Math.PI/5; val radius=if(i%2==0)9f else 4f; val x=(12f+kotlin.math.cos(angle)*radius).toFloat()*scale; val y=(12f+kotlin.math.sin(angle)*radius).toFloat()*scale; if(i==0)p.moveTo(x,y)else p.lineTo(x,y) }; p.close(); drawPath(p,tint,style=if(name=="star-filled")androidx.compose.ui.graphics.drawscope.Fill else Stroke(1.6f*scale)) }
             "keyboard" -> { rect(2f, 5f, 20f, 14f); for (y in listOf(9f,12f)) for (x in listOf(6f,10f,14f,18f)) line(x,y,x+.4f,y); line(7f,16f,17f,16f) }

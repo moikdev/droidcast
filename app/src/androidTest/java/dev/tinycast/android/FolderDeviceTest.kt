@@ -511,7 +511,7 @@ class FolderDeviceTest {
         evidence("one-item-settings", "1 indexed item")
         status.assertTextContains("1 indexed item ·", substring = true)
         compose.activityRule.scenario.onActivity { it.openFileSearch() }
-        compose.onNodeWithTag("file-search-status").assertTextEquals("1 indexed item")
+        compose.waitUntil(5000) { runCatching { compose.onNodeWithTag("file-search-status").assertTextEquals("1 indexed item") }.isSuccess }
         assertTrue(device.wait(Until.hasObject(By.pkg(context.packageName).text("1 indexed item")), 5000))
         val evidence = File(context.filesDir, "folder-evidence").apply { mkdirs() }
         device.dumpWindowHierarchy(File(evidence, "one-item-files.xml"))

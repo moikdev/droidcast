@@ -43,6 +43,7 @@ class AiDocumentsSearchDeviceTest {
             val length = head.first { line -> line.startsWith("Content-Length", true) }.substringAfter(':').trim().toInt()
             val body = CharArray(length); var read = 0
             while (read < length) read += input.read(body, read, length - read)
+            if (asksForATitle(String(body))) return@use
             requests += head[0].split(' ')[1] to JSONObject(String(String(body).toByteArray(Charsets.ISO_8859_1)))
             replies.take()(it.getOutputStream())
         } } } } }
@@ -64,7 +65,7 @@ class AiDocumentsSearchDeviceTest {
     private fun chat(text: String) = JSONObject().put("choices", JSONArray().put(JSONObject().put("delta", JSONObject().put("content", text)).put("finish_reason", "stop"))).toString()
     private fun answer(text: String) { replies += { it.say(chat(text)) } }
     private fun setUp(provider: AiProvider, model: AiModel = AiModel("mock", "mock")) {
-        compose.runOnUiThread { runBlocking { ai.configure(provider, AiEndpoint.parse(provider.format, "http://127.0.0.1:${server.localPort}/v1", true), "mock-key-88", model) } }
+        compose.runOnUiThread { runBlocking { ai.configure(provider, AiEndpoint.parse(provider.format, "http://127.0.0.1:${server.localPort}/v1", true), "mock-key-88", model) }; ai.rules.suggests = false }
         compose.waitForIdle()
     }
     private fun run(id: String) { compose.runOnUiThread { compose.activity.execute(requireNotNull(store.command(id)) { "$id is not offered" }) }; compose.waitForIdle() }
@@ -196,7 +197,7 @@ class AiDocumentsSearchDeviceTest {
         setUp(AiProvider.OPENAI); run("ai-chat"); toggle().performClick()
         val hold = CountDownLatch(1)
         replies += { it.say(started, end = false); hold.await(20, TimeUnit.SECONDS) }
-        send("Look"); shows("ai-search", "Searching the web…"); compose.onNodeWithTag("ai-stop").performClick(); shows("ai-search", "Web search stopped"); hold.countDown()
+        send("Look"); shows("ai-search", "Searching the web…"); compose.onNodeWithTag("ai-stop").performScrollTo().performClick(); shows("ai-search", "Web search stopped"); hold.countDown()
         sent()
         // The connection is lost during a search.
         replies += { it.say(started, words("Half"), end = false) }
@@ -302,12 +303,12 @@ class AiDocumentsSearchDeviceTest {
         compose.waitUntil(10_000) { ai.chats!!.map { it.title } == listOf("First", "Third", "Second") }
         compose.onNodeWithText("Pinned").assertExists(); compose.onNodeWithText("Other chats").assertExists(); compose.onNodeWithContentDescription("Unpin First").assertExists()
         openSaved("First"); run("ai-chats")
-        compose.onNodeWithTag("ai-delete-all").performClick(); compose.onNodeWithText("Delete every chat that isn't pinned?").assertExists()
+        compose.onNodeWithTag("ai-chats").performScrollToNode(hasTestTag("ai-delete-all")); compose.onNodeWithTag("ai-delete-all").performClick(); compose.onNodeWithText("Delete every chat that isn't pinned?").assertExists()
         compose.onNodeWithTag("ai-confirm-delete-all").performClick()
         compose.waitUntil(10_000) { ai.chats!!.map { it.title } == listOf("First") }
         assertEquals("An open pinned chat stays open", "First", ai.chat.title); compose.onNodeWithTag("ai-delete-all").assertDoesNotExist()
         compose.onNodeWithContentDescription("Unpin First").performClick(); compose.waitUntil(10_000) { !ai.chats!!.single().pinned }
-        compose.onNodeWithTag("ai-delete-all").performClick(); compose.onNodeWithText("Delete every saved chat?").assertExists(); compose.onNodeWithTag("ai-confirm-delete-all").performClick()
+        compose.onNodeWithTag("ai-chats").performScrollToNode(hasTestTag("ai-delete-all")); compose.onNodeWithTag("ai-delete-all").performClick(); compose.onNodeWithText("Delete every saved chat?").assertExists(); compose.onNodeWithTag("ai-confirm-delete-all").performClick()
         compose.waitUntil(10_000) { ai.chats!!.isEmpty() }; assertTrue(ai.chat.messages.isEmpty())
     }
 }

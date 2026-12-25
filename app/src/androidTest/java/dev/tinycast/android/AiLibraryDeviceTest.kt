@@ -58,6 +58,7 @@ class AiLibraryDeviceTest {
             val length = head.firstOrNull { line -> line.startsWith("Content-Length", true) }?.substringAfter(':')?.trim()?.toInt() ?: 0
             val body = CharArray(length); var read = 0
             while (read < length) read += input.read(body, read, length - read)
+            if (asksForATitle(String(body))) return@use
             val (status, reply) = if (head[0].startsWith("GET")) "200 OK".also { beforeModels() } to """{"data":[{"id":"mock-chat"},{"id":"mock-other"},{"id":"gpt-5.6"}]}""" else {
                 requests += JSONObject(String(String(body).toByteArray(Charsets.ISO_8859_1)))
                 replies.take()
@@ -79,7 +80,7 @@ class AiLibraryDeviceTest {
     }
     private fun answer(text: String) { replies += "" to text }
     private fun setUp(provider: AiProvider = AiProvider.CUSTOM, model: AiModel = AiModel("mock-chat", "mock-chat")) {
-        compose.runOnUiThread { runBlocking { ai.configure(provider, AiEndpoint.parse(provider.format, "http://127.0.0.1:${server.localPort}/v1", true), "mock-key-51", model) } }
+        compose.runOnUiThread { runBlocking { ai.configure(provider, AiEndpoint.parse(provider.format, "http://127.0.0.1:${server.localPort}/v1", true), "mock-key-51", model) }; ai.rules.suggests = false }
         compose.waitForIdle()
     }
     private fun run(id: String) { compose.runOnUiThread { compose.activity.execute(requireNotNull(store.command(id)) { "$id is not offered" }) }; compose.waitForIdle() }
@@ -90,7 +91,7 @@ class AiLibraryDeviceTest {
     private fun tap(tag: String) { field(tag).performClick(); compose.waitForIdle() }
     private fun send(text: String) {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-input").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("ai-input").performTextReplacement(text); compose.onNodeWithTag("ai-send").performClick()
+        compose.onNodeWithTag("ai-input").performTextReplacement(text); compose.onNodeWithTag("ai-send").performScrollTo().performClick()
     }
     private fun pickModel(id: String) {
         tap("ai-edit-models")
@@ -203,7 +204,7 @@ class AiLibraryDeviceTest {
             assertTrue("The draft must not land in the older chat", it.chat.messages.isEmpty())
         }
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        answer("Where to?"); compose.onNodeWithTag("ai-send").performClick(); shows("ai-answer", "Where to?")
+        answer("Where to?"); compose.onNodeWithTag("ai-send").performScrollTo().performClick(); shows("ai-answer", "Where to?")
         assertEquals("Plan trips.", sent().message(0).get("content"))
         next().let { assertNull("A started chat must not leave its preset behind", it.preset); assertEquals("Travel", it.chat.settings?.preset) }
     }
