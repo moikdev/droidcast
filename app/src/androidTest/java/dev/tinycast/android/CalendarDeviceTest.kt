@@ -165,6 +165,17 @@ class CalendarDeviceTest {
         assertEquals(Events.CONTENT_URI, launched(Intent.ACTION_INSERT) { compose.onNodeWithTag("result-calendar-create").performClick() }.data)
     }
 
+    @Test fun a2_thePageFollowsAPermissionGivenInSettings() {
+        assumeFalse("Needs a device where calendar access was not given yet", granted)
+        // Forget the refusals of the test before this one. Nothing else in this file reads them.
+        compose.runOnUiThread { context.getSharedPreferences("calendar", 0).edit().clear().commit(); store.calendar.refresh(false) }
+        openSchedule()
+        compose.onNodeWithTag("calendar-allow").assertTextEquals("Allow calendar access")
+        device.executeShellCommand("pm grant ${context.packageName} ${Manifest.permission.READ_CALENDAR}")
+        compose.runOnUiThread { store.calendar.refresh(false) }; compose.waitForIdle()
+        compose.onNodeWithTag("calendar-allow").assertTextEquals("Turn on calendar")
+    }
+
     @Test fun b1_theScheduleShowsWhatIsHappeningAndNothingCancelledOrDeclined() {
         val work = calendar("Work"); val other = calendar("Family")
         // Whole seconds: Android 8 rounds occurrences to them, and a cancelled one is found by its exact time.
@@ -174,6 +185,7 @@ class CalendarDeviceTest {
         val declined = event(work, "Not going", soon)
         guest(declined, "Me", "me@example.com", Attendees.ATTENDEE_STATUS_DECLINED)
         event(other, "Dentist", soon + 60 * minute)
+        event(other, "School play", soon + 12 * 24 * 60 * minute)
         event(work, "Finished", System.currentTimeMillis() - 90 * minute)
         event(work, "Travel", System.currentTimeMillis() - 26 * 60 * minute, 60 * 48)
         val tomorrow = java.time.LocalDate.now().plusDays(1)
@@ -187,13 +199,18 @@ class CalendarDeviceTest {
         }, Events.CONTENT_URI)
         turnOn(); reload()
         val mine = store.calendar.events.filter { it.calendarName in setOf("Work", "Family") }
-        assertEquals(setOf("Planning", "Dentist", "Travel", "Public holiday", "Weekday standup"), mine.map { it.title }.toSet())
+        assertEquals(setOf("Planning", "Dentist", "School play", "Travel", "Public holiday", "Weekday standup"), mine.map { it.title }.toSet())
         assertEquals("one of four occurrences was cancelled", 3, mine.count { it.title == "Weekday standup" })
         val holiday = find("Public holiday")
         assertEquals(tomorrow, java.time.Instant.ofEpochMilli(holiday.start).atZone(store.calendar.zone).toLocalDate())
         assertTrue(holiday.allDay)
 
         compose.onNodeWithTag("calendar-search").assertAutoCorrect("Event search", false)
+        // The list covers a week and the search a month, by event or calendar name.
+        fun listed(title: String) = runCatching { compose.onNodeWithTag("calendar-events").performScrollToNode(hasTestTag("schedule-${find(title).id}")) }.isSuccess
+        assertTrue(listed("Dentist")); assertFalse("twelve days away", listed("School play"))
+        compose.onNodeWithTag("calendar-search").performTextReplacement(" family"); compose.waitForIdle()
+        assertTrue(listed("Dentist")); assertTrue(listed("School play")); assertFalse(listed("Planning"))
         compose.onNodeWithTag("calendar-search").performTextReplacement("standup"); compose.waitForIdle()
         // With the keyboard open, only the first rows are on screen.
         for (standup in mine.filter { it.title == "Weekday standup" }) compose.onNodeWithTag("calendar-events").performScrollToNode(hasTestTag("schedule-${standup.id}"))
@@ -244,7 +261,8 @@ class CalendarDeviceTest {
         compose.onNodeWithTag("inline-back").performClick(); compose.waitForIdle()
         assertEquals("calendar", store.dialog)
         // Back returns to the search the event was opened from. Opening the schedule again starts a new one.
-        compose.onNodeWithTag("calendar-search").assertTextContains("budget")
+        compose.onNodeWithTag("calendar-search").assertTextContains("budget").performTextInput("s"); compose.waitForIdle()
+        assertEquals("typing goes on at the end", "budgets", store.calendar.query)
         compose.runOnUiThread { store.reset() }; openSchedule()
         assertEquals("", store.calendar.query)
     }
@@ -268,7 +286,7 @@ class CalendarDeviceTest {
         assertEquals(held, store.results()[store.selected].id)
         compose.runOnUiThread { store.calendar.setOn(store.calendar.calendars.first { it.id == work }, true); store.selected = 0 }
         compose.waitForIdle()
-        compose.onNodeWithTag("primary-action", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("primary-action").assert(hasText("Join Meeting", substring = true))
         val intent = launched(Intent.ACTION_VIEW) { compose.onNodeWithTag("result-${card.id}").performClick() }
         assertEquals("https://us02web.zoom.us/j/8901234567?pwd=abc", intent.dataString)
     }
@@ -427,5 +445,97 @@ class CalendarDeviceTest {
         compose.waitUntil(5000) { keyboard() }
         Thread.sleep(1000)
         assertTrue("the keyboard did not stay", keyboard())
+    }
+
+    @Test fun b7_openInCalendarNamesTheOccurrenceThatWasOpened() {
+        val start = System.currentTimeMillis() / 1000 * 1000 + 90 * minute
+        val series = event(calendar("Work"), "Weekly sync", start) { remove(Events.DTEND); put(Events.DURATION, "PT15M"); put(Events.RRULE, "FREQ=DAILY;COUNT=3") }
+        turnOn(); reload()
+        val second = store.calendar.events.filter { it.title == "Weekly sync" }[1]
+        compose.onNodeWithTag("calendar-search").performTextReplacement("weekly sync"); compose.waitForIdle()
+        compose.onNodeWithTag("calendar-events").performScrollToNode(hasTestTag("schedule-${second.id}"))
+        compose.onNodeWithTag("schedule-${second.id}").performClick(); compose.waitForIdle()
+        val intent = launched(Intent.ACTION_VIEW) { compose.onNodeWithTag("event-open").performClick() }
+        assertEquals(ContentUris.withAppendedId(Events.CONTENT_URI, series), intent.data)
+        assertEquals(second.instanceBegin, intent.getLongExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0))
+        assertEquals(second.instanceEnd, intent.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, 0))
+        assertTrue(second.instanceBegin > start)
+    }
+
+    @Test fun b8_aRunningCallIsJoinedFromItsRow() {
+        event(calendar("Work"), "Workshop", System.currentTimeMillis() - 40 * minute, 120) { put(Events.EVENT_LOCATION, "https://meet.google.com/abc-defg-hij") }
+        turnOn(); reload()
+        val intent = launched(Intent.ACTION_VIEW) { compose.onNodeWithTag("join-${find("Workshop").id}").performClick() }
+        assertEquals("https://meet.google.com/abc-defg-hij", intent.dataString)
+    }
+
+    @Test fun b8_ctrlEnterJoinsFromTheSchedule() {
+        event(calendar("Work"), "Workshop", System.currentTimeMillis() + 120 * minute) { put(Events.EVENT_LOCATION, "https://meet.google.com/abc-defg-hij") }
+        turnOn(); reload()
+        compose.onNodeWithTag("calendar-search").performTextReplacement("workshop"); compose.waitForIdle()
+        val intent = launched(Intent.ACTION_VIEW) { device.pressKeyCode(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON) }
+        assertEquals("https://meet.google.com/abc-defg-hij", intent.dataString)
+    }
+
+    @Test fun b9_theEventsMenuCopiesItsLinkAndItsPageJoins() {
+        event(calendar("Work"), "Workshop", System.currentTimeMillis() + 120 * minute) { put(Events.EVENT_LOCATION, "https://meet.google.com/abc-defg-hij") }
+        turnOn(); reload()
+        compose.runOnUiThread { store.reset() }; search("workshop")
+        assertEquals("Workshop", store.results().first().title)
+        compose.onNodeWithTag("primary-action").assert(hasText("Show Details", substring = true))
+        compose.runOnUiThread { store.actionCommand = store.results().first(); store.dialog = "actions" }; compose.waitForIdle()
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-Copy meeting link"))
+        compose.onNodeWithTag("action-Copy meeting link").performClick()
+        compose.waitUntil(5000) { store.message == "Copied to clipboard" }
+        var copied = ""
+        compose.runOnUiThread { copied = compose.activity.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString() }
+        assertEquals("https://meet.google.com/abc-defg-hij", copied)
+        compose.runOnUiThread { compose.activity.execute(store.results().first()) }; compose.waitForIdle()
+        val intent = launched(Intent.ACTION_VIEW) { compose.onNodeWithTag("event-join").performClick() }
+        assertEquals("https://meet.google.com/abc-defg-hij", intent.dataString)
+    }
+
+    @Test fun c1_aFailedReadIsNotADeletedEvent() {
+        event(calendar("Work"), "Budget review", System.currentTimeMillis() + 90 * minute)
+        turnOn(); reload()
+        compose.onNodeWithTag("calendar-search").performTextReplacement("budget"); compose.waitForIdle()
+        row("Budget review").performClick(); compose.waitForIdle()
+        val reader = store.calendar.reader
+        compose.runOnUiThread { store.calendar.reader = object : CalendarReader(resolver) {
+            override fun events(now: Long, zone: java.time.ZoneId): List<MeetingEvent> = throw IllegalStateException("test")
+        } }
+        reload()
+        compose.onNodeWithTag("event-missing").assertTextEquals("Couldn’t read your calendars. Droidcast tries again every minute.")
+        compose.runOnUiThread { store.calendar.reader = reader }
+        reload()
+        compose.onNodeWithTag("event-missing").assertDoesNotExist()
+        compose.onNodeWithTag("event-when").assertIsDisplayed()
+    }
+
+    @Test fun c2_aMeetingStillBeingLookedUpGivesWayToTheNextCommand() {
+        event(calendar("Work"), "Workshop", System.currentTimeMillis() - 40 * minute, 120) { put(Events.EVENT_LOCATION, "https://meet.google.com/abc-defg-hij") }
+        turnOn()
+        val reader = store.calendar.reader
+        val gate = java.util.concurrent.CountDownLatch(1)
+        var intents = 0
+        val monitor = object : Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: Intent) = if (intent.action == Intent.ACTION_VIEW) { intents++; Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null) } else null
+        }
+        instrumentation.addMonitor(monitor)
+        try {
+            compose.runOnUiThread {
+                store.reset()
+                store.calendar.reader = object : CalendarReader(resolver) {
+                    override fun events(now: Long, zone: java.time.ZoneId): List<MeetingEvent> { gate.await(); return reader.events(now, zone) }
+                }
+                compose.activity.execute(CalendarCommands.catalog().first { it.id == CalendarCommands.JOIN_NEXT })
+                compose.activity.execute(CalendarCommands.catalog().first { it.id == CalendarCommands.SCHEDULE })
+            }
+            val before = store.calendar.now
+            gate.countDown()
+            compose.waitUntil(10_000) { store.calendar.now > before }
+            compose.waitForIdle(); Thread.sleep(500)
+            assertEquals(0, intents); assertEquals("calendar", store.dialog); assertFalse(compose.activity.isFinishing)
+        } finally { gate.countDown(); instrumentation.removeMonitor(monitor) }
     }
 }
