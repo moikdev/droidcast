@@ -136,7 +136,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                         "shortcuts" -> SettingsShortcuts(activity)
                         "folders" -> SettingsScrollPane("Folders", "Choose where file search can look.") { FolderSearchDialog(store, activity::command, activity::back, embedded = true) }
                         // Each step of an import starts at its top.
-                        "backup" -> key(store.backupDocument != null, store.dialog == "backup-confirm") {
+                        "backup" -> key(store.backupDocument != null, store.lockedImport != null, store.dialog == "backup-confirm") {
                             SettingsScrollPane("Backup", "Export your data or inspect an import before applying it.") {
                                 BackupDialog(store, activity::command, activity::back, embedded = true)
                             }
