@@ -122,12 +122,12 @@ internal data class CustomSpec(
         else if (action == CustomAction.SEND) add("App" to "You choose each time")
         if (className.isNotEmpty()) add("Activity" to className)
         if (data.isNotEmpty()) add("Data" to data)
-        if (text.isNotEmpty()) add("Text" to text)
+        if (text.isNotEmpty() || action == CustomAction.SEND) add("Text" to text)
         extras.forEach { add("Extra ${it.name} · ${it.type.label}" to it.value) }
     }
 
     /** For lists of many commands, where one long value would hold up scrolling. */
-    fun preview(): String = details().joinToString("\n") { (label, value) -> "$label: ${if (value.length > 200) value.take(200) + "…" else value}" }
+    fun preview(): String = details().joinToString("\n") { (label, value) -> spellHidden("$label: ${pieces(value, 200).firstOrNull().orEmpty()}", lines = true) + if (value.length > 200) "…" else "" }
 
     fun encode(): JSONObject = JSONObject().put("action", action.name).put("package", packageName).put("activity", className)
         .put("shortcutId", shortcutId).put("shortcutLabel", shortcutLabel).put("intentAction", intentAction)
@@ -188,6 +188,15 @@ internal fun spellHidden(text: String, lines: Boolean = false): String = buildSt
             else -> c in BLANK || c in 0xE0100..0xE01EF
         }
         if (hidden) append("[U+%04X]".format(Locale.ROOT, c)) else appendCodePoint(c)
+    }
+}
+/** Parts of at most [size] characters that together are the whole text, without cutting a character in two. */
+internal fun pieces(text: String, size: Int): List<String> = buildList {
+    var start = 0
+    while (start < text.length) {
+        var end = minOf(start + size, text.length)
+        if (end < text.length && end - start > 1 && text[end - 1].isHighSurrogate() && text[end].isLowSurrogate()) end--
+        add(text.substring(start, end)); start = end
     }
 }
 private val BLANK = setOf(0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180C, 0x180D, 0x180F, 0x2800, 0x3164, 0xFFA0)
@@ -264,6 +273,7 @@ internal class CustomCommands(private val prefs: SharedPreferences) {
     fun isEnabled(id: String) = id in enabled
     fun close() { draft = null; session = null; review = null }
     fun reload(key: String?) {
+        if (writing) return
         if (key == null || key == ITEMS) items = read()
         if (key == null || key == ENABLED) enabled = readEnabled()
     }
@@ -272,6 +282,8 @@ internal class CustomCommands(private val prefs: SharedPreferences) {
         Command(it.id, it.title, if (on) "Custom command" else "Off", Kind.CUSTOM, "terminal", payload = if (on) "" else OFF)
     }
 
+    /** An open draft is saved once: a second tap or key can arrive before its editor is gone. */
+    fun saveOpen(draft: CustomDraft): SavedItem? = if (this.draft !== draft) null else save(draft).also { this.draft = null }
     fun save(draft: CustomDraft): SavedItem {
         requireIdle()
         require(draft.id == null || items.any { it.id == draft.id }) { "This command was deleted. Copy what you need, then create a new one." }
@@ -287,20 +299,26 @@ internal class CustomCommands(private val prefs: SharedPreferences) {
     fun enable(reviewed: SavedItem) {
         requireIdle()
         require(reviewed in items) { "This command changed. Close this and review it again." }
-        write(items, enabled + reviewed.id)
+        switch(enabled + reviewed.id)
     }
-    fun disable(id: String) = write(items, enabled - id)
-    fun remove(id: String) { if (items.any { it.id == id }) write(items.filter { it.id != id }, enabled - id) }
+    /** Allowed during a restore, because it can only stop something. It leaves the commands to the restore, which may have to put them back. */
+    fun disable(id: String) = switch(enabled - id)
+    fun remove(id: String) {
+        if (items.none { it.id == id }) return
+        requireIdle()
+        write(items.filter { it.id != id }, enabled - id)
+    }
 
     /** A merge keeps existing commands as they are; anything the backup brings in arrives off. */
     fun restored(next: List<SavedItem>, policy: RestorePolicy): Map<String, Any> = mapOf(ITEMS to encode(next),
         ENABLED to if (policy == RestorePolicy.MERGE) enabled intersect items.map { it.id }.toSet() else emptySet<String>())
 
-    private fun requireIdle() = require(!PalettePreferences.restoring) { "Wait for the backup to finish" }
-    private fun write(next: List<SavedItem>, on: Set<String>) {
-        PalettePreferences.write(prefs, mapOf(ITEMS to encode(next), ENABLED to on))
-        items = next; enabled = on
-    }
+    private fun requireIdle() = require(!PalettePreferences.restoring) { WAIT }
+    private var writing = false
+    private fun write(next: List<SavedItem>, on: Set<String>) { store(mapOf(ITEMS to encode(next), ENABLED to on)); items = next; enabled = on }
+    private fun switch(on: Set<String>) { store(mapOf(ENABLED to on)); enabled = on }
+    /** This library knows what it writes. Reading it back would parse every command again. */
+    private fun store(values: Map<String, Any>) { writing = true; try { PalettePreferences.write(prefs, values) } finally { writing = false } }
     private fun encode(items: List<SavedItem>): String = JSONArray().also { array ->
         items.forEach { array.put(JSONObject().put("id", it.id).put("title", it.title).put("body", it.body)) }
     }.toString()
@@ -312,6 +330,7 @@ internal class CustomCommands(private val prefs: SharedPreferences) {
 
     companion object {
         const val OFF = "off"
+        const val WAIT = "Wait for the backup to finish"
         const val CATEGORY = "Custom commands"
         private const val ITEMS = "custom"
         private const val ENABLED = "customEnabled"
