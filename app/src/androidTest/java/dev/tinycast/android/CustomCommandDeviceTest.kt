@@ -159,7 +159,7 @@ class CustomCommandDeviceTest {
         compose.onNodeWithTag("custom-argument-Place").assertTextContains("Required")
         field("custom-argument-Place", "A&B #1")
         val now = android.os.SystemClock.uptimeMillis()
-        fun enter(action: Int, repeat: Int) = assertTrue(instrumentation.uiAutomation.injectInputEvent(KeyEvent(now, android.os.SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_ENTER, repeat, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON,
+        fun enter(action: Int, repeat: Int) = assertTrue(testAutomation().injectInputEvent(KeyEvent(now, android.os.SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_ENTER, repeat, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON,
             android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, android.view.InputDevice.SOURCE_KEYBOARD), true))
         enter(KeyEvent.ACTION_DOWN, 1); enter(KeyEvent.ACTION_UP, 0); compose.waitForIdle()
         assertTrue("A held key answered the confirmation", started.isEmpty())
