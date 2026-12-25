@@ -33,7 +33,7 @@ Your own data wins when merging. An alias already in use here stays where it is 
 
 ## How the file is read
 
-The file type is decided by its content, not its name. Reading happens in the background and can be cancelled. Archive entries are never written to storage, and entries with unsafe paths or links make the whole file fail. A damaged, cut-off or unsupported file changes nothing. So does a file that needs more memory than the device has.
+The file type is decided by its content, not its name. Reading happens in the background and can be cancelled, also while the app that holds the file doesn't answer. Archive entries are never written to storage, and entries with unsafe paths or links make the whole file fail. A damaged, cut-off or unsupported file changes nothing. So does a file that needs more memory than the device has.
 
 The password is used once in memory. It is not saved or logged, and the field empties after each attempt.
 
