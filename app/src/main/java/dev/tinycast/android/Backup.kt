@@ -285,7 +285,7 @@ object BackupPlanner {
             BackupCategory.AI !in selected -> old
             policy == RestorePolicy.REPLACE -> incoming
             else -> old + incoming.filter { item ->
-                val existing = old.firstOrNull { it.id == item.id } ?: old.firstOrNull { it.copy(id = item.id) == item }
+                val existing = old.firstOrNull { it.id == item.id } ?: old.firstOrNull { it.portable().copy(id = item.id) == item }
                 if (existing != null) remap[item.id] = existing.id
                 existing == null
             }

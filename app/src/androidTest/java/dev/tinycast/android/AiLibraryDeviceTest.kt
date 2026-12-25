@@ -333,7 +333,7 @@ class AiLibraryDeviceTest {
         replies += "400 Bad Request" to """{"error":{"message":"image input is not supported"}}"""
         send("What is this?")
         shows("ai-note", "This model may not accept images."); shows("ai-note", "image input is not supported")
-        shows("ai-note", "Start a new chat with another model, or send the message without images.") // This one keeps its model.
+        shows("ai-note", "Start a new chat with another model, or send the message without them.") // This one keeps its model.
         assertTrue(ai.files.isEmpty())
         compose.onNodeWithTag("ai-messages").performScrollToNode(hasTestTag("ai-question-files"))
         shows("ai-question-files", "Attached: cat.png, shopping.kt")
