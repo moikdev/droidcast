@@ -106,17 +106,18 @@ private fun Details(spec: CustomSpec) {
         SelectionContainer {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 spec.details { app }.forEach { (label, value) -> key(label) {
-                    var all by remember { mutableStateOf(false) }
+                    var all by rememberSaveable { mutableStateOf(false) }
                     Column(Modifier.fillMaxWidth()) {
                         Text(spellHidden(label), fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
-                        if (value.isEmpty()) Text("Empty", fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, color = PaletteTheme.secondary, modifier = Modifier.testTag("custom-detail-$label"))
+                        if (value.isEmpty()) Text("Empty", fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, color = PaletteTheme.secondary,
+                            modifier = Modifier.semantics { contentDescription = "No text" }.testTag("custom-detail-$label"))
                         val parts = remember(value) { pieces(value, DETAIL_LIMIT) }
                         (if (all) parts else parts.take(1)).forEachIndexed { index, part ->
                             Text(spellHidden(part, lines = true), fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag(if (index == 0) "custom-detail-$label" else "custom-detail-$label-$index"))
                         }
                         if (parts.size > 1 && !all) {
                             Text("Only the first ${"%,d".format(parts[0].length)} of ${"%,d".format(value.length)} characters are shown.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.ink, modifier = Modifier.padding(top = 6.dp))
-                            TextButton(onClick = { all = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("custom-detail-all-$label")) { Text("Show all of it") }
+                            TextButton(onClick = { all = true }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Show all of $label" }.testTag("custom-detail-all-$label")) { Text("Show all of it") }
                         }
                     }
                 } }
