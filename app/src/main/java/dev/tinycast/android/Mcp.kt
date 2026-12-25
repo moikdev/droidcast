@@ -34,7 +34,11 @@ internal data class McpServerConfig(
     val headerName: String = "",
     val hasSecret: Boolean = false,
     val enabled: Boolean = true,
-    val trust: McpTrust = McpTrust.ASK
+    val trust: McpTrust = McpTrust.ASK,
+    /** Signs in with the browser instead of a header. [hasSecret] then means signed in. */
+    val oauth: Boolean = false,
+    /** Typed by the user for a service that doesn't let Droidcast register itself. Not a secret. */
+    val clientId: String = ""
 )
 
 internal data class McpTool(
@@ -58,7 +62,15 @@ internal data class McpToolUse(
     val summary: String,
     val running: Boolean = false,
     val failed: Boolean = false
-)
+) {
+    /** For a saved chat: which tool ran and how it ended, never what was sent to it or came back. */
+    fun saved() = AiSavedTool(serverName.take(128), toolName.take(128), if (running) "running" else if (failed) "failed" else if (status == STOPPED) "stopped" else "done")
+    companion object {
+        const val STOPPED = "Stopped"
+        /** A tool still marked as running belongs to a process that ended. */
+        fun of(tool: AiSavedTool) = McpToolUse("", tool.server, tool.tool, when (tool.state) { "done" -> "Done"; "failed" -> "Failed"; else -> STOPPED }, "", failed = tool.state == "failed")
+    }
+}
 
 internal data class McpMentionResult(val slug: String?, val prompt: String)
 

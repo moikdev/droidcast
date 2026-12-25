@@ -1,8 +1,12 @@
 package dev.tinycast.android
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.*
+import dev.tinycast.android.extensions.ExtensionPrompts
+import dev.tinycast.android.extensions.ExtensionSignIn
+import dev.tinycast.android.extensions.ExtensionSignInRequest
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -20,6 +24,51 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLException
 
+/** Runs [work] on a connection that follows no redirect by itself and closes as soon as the caller is cancelled. */
+internal suspend fun <T> mcpExchange(url: String, host: String, connectMillis: Int, readMillis: Int, work: suspend (HttpURLConnection) -> T): T = coroutineScope {
+    val connection = URL(url).openConnection() as HttpURLConnection
+    val closer = launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) {
+        try { awaitCancellation() } finally { withContext(NonCancellable + Dispatchers.IO) { connection.disconnect() } }
+    }
+    try {
+        withContext(Dispatchers.IO) {
+            connection.instanceFollowRedirects = false
+            connection.useCaches = false
+            connection.connectTimeout = connectMillis
+            connection.readTimeout = readMillis
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            connection.setRequestProperty("User-Agent", "Droidcast")
+            work(connection)
+        }
+    } catch (failure: IOException) {
+        currentCoroutineContext().ensureActive()
+        throw when (failure) {
+            is HttpRetryException -> failure
+            is SocketTimeoutException -> AiFailure("$host took too long to answer. Try again.")
+            is SSLException -> AiFailure("Couldn't make a secure connection to $host.")
+            else -> AiFailure("Couldn't reach $host. Check your connection and the address.")
+        }
+    } finally { closer.cancel() }
+}
+
+internal fun readBounded(stream: InputStream?, limit: Int, millis: Int, sender: String = "The MCP server", cut: Boolean = false): ByteArray {
+    if (stream == null) return ByteArray(0)
+    // The read timeout starts again with every byte, so it doesn't stop a server that sends them slowly forever.
+    val deadline = System.nanoTime() + millis * 1_000_000L
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val count = stream.read(buffer)
+        if (count < 0) return out.toByteArray()
+        if (System.nanoTime() > deadline) throw SocketTimeoutException()
+        if (out.size() + count > limit) {
+            if (cut) return out.apply { write(buffer, 0, limit - size()) }.toByteArray()
+            throw AiFailure("$sender sent too much data, so Droidcast stopped it.")
+        }
+        out.write(buffer, 0, count)
+    }
+}
+
 /**
  * Streamable HTTP MCP transport (JSON-RPC 2.0 over HTTPS POST, or loopback HTTP when opted in).
  * Replies may be `application/json` or `text/event-stream`. Same-origin redirects only.
@@ -30,17 +79,20 @@ internal class McpHttpClient(
     private val headerValue: String? = null,
     private val connectMillis: Int = 15_000,
     private val readMillis: Int = 15_000,
-    private val callReadMillis: Int = 60_000
+    private val callReadMillis: Int = 60_000,
+    /** Set for a server with browser sign-in. It then replaces the header. */
+    private val bearer: McpBearer? = null
 ) {
     private val ids = AtomicInteger(1)
     // A key is often typed after its scheme, such as "Bearer …", and a server may repeat only the key.
-    private val secrets = headerValue?.let { value -> listOf(value, value.substringAfter(' ').trim()).filter { it == value || it.length >= MIN_SECRET } }.orEmpty().filter(String::isNotEmpty)
+    private var secrets = headerValue?.let { value -> listOf(value, value.substringAfter(' ').trim()).filter { it == value || it.length >= MIN_SECRET } }.orEmpty().filter(String::isNotEmpty)
     @Volatile var sessionId: String? = null; private set
     @Volatile private var version: String? = null
     @Volatile private var activeUrl: String = endpoint.url
     @Volatile private var initialized = false
 
     private class SessionEnded : Exception()
+    private class Unauthorized : Exception()
 
     suspend fun initialize() {
         sessionId = null; version = null; initialized = false
@@ -96,11 +148,21 @@ internal class McpHttpClient(
         return reply.optJSONObject("result") ?: JSONObject()
     }
 
+    /** A server refuses an expired token before it runs anything, so the request is sent once more with a new one. */
     private suspend fun post(payload: String, timeoutMillis: Int, expectId: Int?): JSONObject? {
+        if (bearer == null) return post(payload, timeoutMillis, expectId, headerValue)
+        val token = bearer.token(null)
+        try { return post(payload, timeoutMillis, expectId, token) } catch (_: Unauthorized) { }
+        val fresh = bearer.token(token)
+        try { return post(payload, timeoutMillis, expectId, fresh) } catch (_: Unauthorized) { throw bearer.refused(fresh) }
+    }
+
+    private suspend fun post(payload: String, timeoutMillis: Int, expectId: Int?, credential: String?): JSONObject? {
+        if (bearer != null && credential != null && credential !in secrets) secrets = secrets + credential
         var url = activeUrl
         val bytes = payload.toByteArray(Charsets.UTF_8)
         for (hop in 0..MAX_REDIRECTS) {
-            val result = singlePost(url, bytes, timeoutMillis, expectId)
+            val result = singlePost(url, bytes, timeoutMillis, expectId, credential)
             if (result.redirect == null) {
                 activeUrl = url
                 return result.message
@@ -114,64 +176,50 @@ internal class McpHttpClient(
 
     private data class PostOutcome(val message: JSONObject?, val redirect: String?)
 
-    private suspend fun singlePost(url: String, body: ByteArray, timeoutMillis: Int, expectId: Int?): PostOutcome = coroutineScope {
-        val connection = URL(url).openConnection() as HttpURLConnection
-        val closer = launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) {
-            try { awaitCancellation() } finally { withContext(NonCancellable + Dispatchers.IO) { connection.disconnect() } }
-        }
-        try {
-            withContext(Dispatchers.IO) {
-                connection.instanceFollowRedirects = false
-                connection.useCaches = false
-                connection.connectTimeout = connectMillis
-                connection.readTimeout = timeoutMillis
-                connection.requestMethod = "POST"
-                connection.setRequestProperty("Accept", "application/json, text/event-stream")
-                connection.setRequestProperty("Accept-Encoding", "identity")
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.setRequestProperty("User-Agent", "Droidcast")
-                val session = sessionId?.also { connection.setRequestProperty("Mcp-Session-Id", it) }
-                version?.let { connection.setRequestProperty("MCP-Protocol-Version", it) }
-                if (headerName.isNotEmpty() && !headerValue.isNullOrEmpty() && McpEndpoint.validHeaderName(headerName)) {
-                    connection.setRequestProperty(headerName, headerValue)
-                }
-                connection.doOutput = true
-                connection.setFixedLengthStreamingMode(body.size)
-                connection.outputStream.use { it.write(body) }
+    private suspend fun singlePost(url: String, body: ByteArray, timeoutMillis: Int, expectId: Int?, credential: String?): PostOutcome = try {
+        mcpExchange(url, endpoint.host, connectMillis, timeoutMillis) { connection ->
+            connection.requestMethod = "POST"
+            connection.setRequestProperty("Accept", "application/json, text/event-stream")
+            connection.setRequestProperty("Content-Type", "application/json")
+            val session = sessionId?.also { connection.setRequestProperty("Mcp-Session-Id", it) }
+            version?.let { connection.setRequestProperty("MCP-Protocol-Version", it) }
+            if (bearer != null) connection.setRequestProperty("Authorization", "Bearer $credential")
+            else if (headerName.isNotEmpty() && !credential.isNullOrEmpty() && McpEndpoint.validHeaderName(headerName)) connection.setRequestProperty(headerName, credential)
+            connection.doOutput = true
+            connection.setFixedLengthStreamingMode(body.size)
+            connection.outputStream.use { it.write(body) }
 
-                val status = connection.responseCode
-                if (status in listOf(301, 302, 303, 307, 308)) {
-                    val location = connection.getHeaderField("Location").orEmpty()
-                    if (location.isBlank()) throw AiFailure("The MCP server returned an empty redirect.")
-                    return@withContext PostOutcome(null, location)
-                }
-                if (status == 404 && session != null) throw SessionEnded()
-                connection.getHeaderField("Mcp-Session-Id")?.trim()
-                    ?.takeIf { it.isNotEmpty() && it.length <= 256 && it.all { char -> char in '!'..'~' } }
-                    ?.let { sessionId = it }
-
-                if (status == 202 || status == 204) return@withContext PostOutcome(null, null)
-                if (status !in 200..299) {
-                    val detail = try { String(readBounded(connection.errorStream, MAX_ERROR_BYTES, ERROR_MILLIS, cut = true), Charsets.UTF_8) }
-                        catch (_: IOException) { "" }
-                    throw AiFailure(problem(status, connection.getHeaderField("Retry-After"), detail))
-                }
-                if (expectId == null) return@withContext PostOutcome(null, null)
-
-                val contentType = connection.contentType?.substringBefore(';')?.trim()?.lowercase().orEmpty()
-                val found = if (contentType == "text/event-stream") readSseReply(connection.inputStream, expectId, timeoutMillis)
-                else readJsonReply(connection.inputStream, expectId, timeoutMillis)
-                PostOutcome(found, null)
+            val status = connection.responseCode
+            if (status in listOf(301, 302, 303, 307, 308)) {
+                val location = connection.getHeaderField("Location").orEmpty()
+                if (location.isBlank()) throw AiFailure("The MCP server returned an empty redirect.")
+                return@mcpExchange PostOutcome(null, location)
             }
-        } catch (failure: IOException) {
-            currentCoroutineContext().ensureActive()
-            throw AiFailure(when (failure) {
-                is HttpRetryException -> problem(failure.responseCode(), null, "")
-                is SocketTimeoutException -> "${endpoint.host} took too long to answer. Try again."
-                is SSLException -> "Couldn't make a secure connection to ${endpoint.host}."
-                else -> "Couldn't reach ${endpoint.host}. Check your connection and the address."
-            })
-        } finally { closer.cancel() }
+            if (status == 401 && bearer != null) throw Unauthorized()
+            if (status == 404 && session != null) throw SessionEnded()
+            connection.getHeaderField("Mcp-Session-Id")?.trim()
+                ?.takeIf { it.isNotEmpty() && it.length <= 256 && it.all { char -> char in '!'..'~' } }
+                ?.let { sessionId = it }
+
+            if (status == 202 || status == 204) return@mcpExchange PostOutcome(null, null)
+            if (status !in 200..299) {
+                if (status == 401 && McpOAuth.challenge(connection.getHeaderField("WWW-Authenticate")).containsKey("resource_metadata"))
+                    throw AiFailure("This server wants you to sign in. Edit it in AI settings and choose Browser sign-in.")
+                val detail = try { String(readBounded(connection.errorStream, MAX_ERROR_BYTES, ERROR_MILLIS, cut = true), Charsets.UTF_8) }
+                    catch (_: IOException) { "" }
+                throw AiFailure(problem(status, connection.getHeaderField("Retry-After"), detail))
+            }
+            if (expectId == null) return@mcpExchange PostOutcome(null, null)
+
+            val contentType = connection.contentType?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+            val found = if (contentType == "text/event-stream") readSseReply(connection.inputStream, expectId, timeoutMillis)
+            else readJsonReply(connection.inputStream, expectId, timeoutMillis)
+            PostOutcome(found, null)
+        }
+    } catch (failure: HttpRetryException) {
+        // Some platforms report a 401 this way when the request body was streamed.
+        if (failure.responseCode() == 401 && bearer != null) throw Unauthorized()
+        throw AiFailure(problem(failure.responseCode(), null, ""))
     }
 
     private fun problem(status: Int, retryAfter: String?, body: String): String {
@@ -233,24 +281,6 @@ internal class McpHttpClient(
     private fun matchesResponse(obj: JSONObject, expectId: Int): Boolean =
         (obj.opt("id") as? Number)?.toInt() == expectId && (obj.has("result") || obj.has("error"))
 
-    private fun readBounded(stream: InputStream?, limit: Int, millis: Int, cut: Boolean = false): ByteArray {
-        if (stream == null) return ByteArray(0)
-        // The read timeout starts again with every byte, so it doesn't stop a server that sends them slowly forever.
-        val deadline = System.nanoTime() + millis * 1_000_000L
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        while (true) {
-            val count = stream.read(buffer)
-            if (count < 0) return out.toByteArray()
-            if (System.nanoTime() > deadline) throw SocketTimeoutException()
-            if (out.size() + count > limit) {
-                if (cut) return out.apply { write(buffer, 0, limit - size()) }.toByteArray()
-                throw AiFailure("The MCP server sent too much data, so Droidcast stopped it.")
-            }
-            out.write(buffer, 0, count)
-        }
-    }
-
     private fun scrub(text: String): String = secrets.fold(text) { result, secret -> result.replace(secret, "[redacted]") }
 
     companion object {
@@ -293,7 +323,7 @@ internal class McpApprovalRequest(
  * Owns MCP server configs, live HTTP sessions, per-chat consent and pending trust dialogs.
  * Off out of the box; disabling MCP or removing AI drops every live session and pending grant.
  */
-internal class McpManager private constructor(app: Application) {
+internal class McpManager private constructor(private val app: Application) {
     private val prefs = McpPrefs(app.getSharedPreferences("mcp", Context.MODE_PRIVATE))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val promptLock = Mutex()
@@ -306,6 +336,19 @@ internal class McpManager private constructor(app: Application) {
     var servers by mutableStateOf(prefs.loadServers()); private set
     val statuses = mutableStateMapOf<String, McpStatus>()
     var pendingApproval by mutableStateOf<McpApprovalRequest?>(null); private set
+
+    private val sessions = McpSessions(prefs.secrets, current = { server -> servers.any { it.id == server.id && it.url == server.url && it.oauth } }) {
+        servers = servers.map { server ->
+            server.copy(hasSecret = prefs.hasSecret(server.id, server.oauth)).also { if (server.hasSecret && !it.hasSecret) signInNotes.remove(server.id) } // "Signed in."
+        }
+    }
+    /** The question before the browser opens, and the one while it is open. */
+    val prompts = ExtensionPrompts()
+    /** The server being signed in to. Only one at a time. */
+    var signingIn by mutableStateOf<String?>(null); private set
+    /** How the last sign-in of each server ended, and whether that was a failure. */
+    val signInNotes = mutableStateMapOf<String, Pair<String, Boolean>>()
+    private var signIn: Job? = null
 
     private var aiActive = false
 
@@ -336,28 +379,41 @@ internal class McpManager private constructor(app: Application) {
         secretInput: String,
         clearSecret: Boolean,
         serverEnabled: Boolean,
-        trust: McpTrust
+        trust: McpTrust,
+        oauth: Boolean = false,
+        clientIdInput: String = "",
+        clientSecretInput: String = "",
+        clearClientSecret: Boolean = false
     ): McpServerConfig {
         val cleanName = name.trim().take(80)
         if (cleanName.isEmpty()) throw AiFailure("Enter a name for this server.")
         val endpoint = McpEndpoint.parse(urlInput, localHttp)
-        val headerName = headerNameInput.trim()
+        val headerName = if (oauth) "" else headerNameInput.trim()
         if (!McpEndpoint.validHeaderName(headerName)) throw AiFailure("Enter a valid HTTP header name.")
         val existing = editingId?.let { id -> servers.firstOrNull { it.id == id } }
         val urlChanged = existing != null && existing.url != endpoint.url
         val id = existing?.id ?: UUID.randomUUID().toString()
-        val secret = secretInput.trim()
+        val secret = if (oauth) "" else secretInput.trim()
         if (secret.isNotEmpty() && headerName.isEmpty()) throw AiFailure("Enter a header name for this credential.")
         if (secret.length > AiProtocol.MAX_KEY || secret.any { it !in ' '..'~' })
             throw AiFailure("This credential has invalid characters.")
+        val clientId = if (oauth) clientIdInput.trim() else ""
+        val clientSecret = if (oauth) clientSecretInput.trim() else ""
+        if (!McpOAuth.validClient(clientId)) throw AiFailure("This client ID has invalid characters.")
+        if (clientSecret.isNotEmpty() && clientId.isEmpty()) throw AiFailure("Enter the client ID that belongs to this secret.")
+        if (clientSecret.length > AiProtocol.MAX_KEY || clientSecret.any { it !in ' '..'~' }) throw AiFailure("This client secret has invalid characters.")
 
+        cancelSignIn(id)
+        signInNotes.remove(id)
+        // A sign-in belongs to one address and one client.
+        if (!oauth || urlChanged) sessions.forget(id)
+        else if (clientSecret.isNotEmpty() || clearClientSecret || existing?.clientId != clientId) {
+            sessions.forgetClient(id)
+            if (clearClientSecret || clientId.isEmpty()) prefs.secrets.remove(McpSessions.clientKey(id))
+        }
+        if (clientSecret.isNotEmpty()) prefs.secrets.write(McpSessions.clientKey(id), endpoint.url, clientSecret)
         when {
-            secret.isNotEmpty() -> {
-                runCatching { prefs.secrets.write(id, endpoint.url, secret) }
-                    // A damaged Keystore entry can't read any saved credential, so a new one replaces it. Full storage is not that.
-                    .recoverCatching { if (it is AiFailure) throw it; prefs.secrets.clearAll(); prefs.secrets.write(id, endpoint.url, secret) }
-                    .getOrElse { throw it as? AiFailure ?: AiFailure("This device couldn't store the server credential safely.") }
-            }
+            secret.isNotEmpty() -> prefs.secrets.write(id, endpoint.url, secret)
             clearSecret || urlChanged || headerName.isEmpty() -> {
                 // Never lend an existing secret to a changed endpoint URL or dropped header.
                 prefs.secrets.remove(id)
@@ -365,8 +421,8 @@ internal class McpManager private constructor(app: Application) {
         }
         val taken = servers.filter { it.id != id }.map { it.slug }.toSet()
         val slug = if (existing != null && existing.name == cleanName) existing.slug else McpSlug.make(cleanName, taken)
-        val saved = McpServerConfig(id, cleanName, slug, endpoint.url, endpoint.local, headerName, prefs.secrets.has(id), serverEnabled, trust)
-        val updated = (if (existing == null) servers + saved else servers.map { if (it.id == id) saved else it }).map { it.copy(hasSecret = prefs.secrets.has(it.id)) }
+        val saved = McpServerConfig(id, cleanName, slug, endpoint.url, endpoint.local, headerName, prefs.hasSecret(id, oauth), serverEnabled, trust, oauth, clientId)
+        val updated = (if (existing == null) servers + saved else servers.map { if (it.id == id) saved else it }).map { it.copy(hasSecret = prefs.hasSecret(it.id, it.oauth)) }
         dropServer(id)
         servers = updated
         prefs.saveServers(updated)
@@ -388,8 +444,11 @@ internal class McpManager private constructor(app: Application) {
     }
 
     fun removeServer(id: String) {
+        cancelSignIn(id)
+        signInNotes.remove(id)
         dropServer(id)
         prefs.secrets.remove(id)
+        sessions.forget(id)
         val updated = servers.filterNot { it.id == id }
         servers = updated
         prefs.saveServers(updated)
@@ -398,9 +457,49 @@ internal class McpManager private constructor(app: Application) {
     fun signOutServer(id: String) {
         dropServer(id)
         prefs.secrets.remove(id)
-        val updated = servers.map { if (it.id == id) it.copy(hasSecret = false) else it }
-        servers = updated
-        prefs.saveServers(updated)
+        sessions.signOut(id)
+    }
+
+    fun hasClientSecret(id: String) = prefs.secrets.has(McpSessions.clientKey(id))
+
+    /** Signs in to a saved server in the browser. It goes on while the screen rotates, and [returnTo] shows again afterwards. */
+    fun signIn(id: String, returnTo: Class<out Activity>) {
+        val server = servers.firstOrNull { it.id == id && it.oauth } ?: return
+        if (signingIn != null) { signInNotes[id] = "Another sign-in is still open. Finish or cancel it first." to true; return }
+        signingIn = id
+        signInNotes.remove(id)
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                sessions.signIn(server) { page -> openSignIn(server, page, returnTo) }
+                dropServer(id)
+                servers = servers.map { it.copy(hasSecret = prefs.hasSecret(it.id, it.oauth)) }
+                signInNotes[id] = "Signed in." to false
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (failure: Exception) {
+                signInNotes[id] = aiProblem(failure) to true
+            } finally { if (signIn === coroutineContext[Job]) signingIn = null }
+        }
+        signIn = job
+        job.start()
+    }
+
+    private suspend fun openSignIn(server: McpServerConfig, page: McpSignInPage, returnTo: Class<out Activity>): String = try {
+        val host = McpEndpoint(server.url).host
+        val request = ExtensionSignInRequest.parse(page.url, McpOAuth.SCHEME, server.localHttp)
+        ExtensionSignIn.authorize(prompts, server.name, request, SIGN_IN_MILLIS, returnTo,
+            "$host asks you to sign in there. It then gets the access you approve on that page. Droidcast opens the page in your browser and keeps the sign-in encrypted on this device." +
+                if (page.tokenHost == request.host) "" else " The sign-in is completed with ${page.tokenHost}.") { ExtensionSignIn.openBrowser(app, it) }
+    } catch (cancel: CancellationException) { throw cancel }
+    catch (failure: IllegalStateException) { throw AiFailure(failure.message!!) }
+    catch (failure: IllegalArgumentException) { throw AiFailure(failure.message!!) }
+
+    /** Ends the sign-in for server [id], or any. */
+    fun cancelSignIn(id: String? = signingIn) {
+        if (id == null || signingIn != id) return
+        signIn?.cancel()
+        signIn = null
+        signingIn = null
     }
 
     /** Runs a real MCP handshake + tools/list without enabling the server globally. */
@@ -410,8 +509,12 @@ internal class McpManager private constructor(app: Application) {
         localHttp: Boolean,
         headerNameInput: String,
         secretInput: String,
-        clearSecret: Boolean
+        clearSecret: Boolean,
+        oauth: Boolean = false
     ): Int {
+        if (oauth) servers.first { it.id == existingId }.let { server ->
+            return client(server, null).listTools(server).size.also { count -> if (servers.any { it.id == server.id && it.url == server.url }) statuses[server.id] = McpStatus.Ready(count) }
+        }
         val endpoint = McpEndpoint.parse(urlInput, localHttp)
         val headerName = headerNameInput.trim()
         if (!McpEndpoint.validHeaderName(headerName)) throw AiFailure("Enter a valid HTTP header name.")
@@ -532,16 +635,20 @@ internal class McpManager private constructor(app: Application) {
 
     private suspend fun getOrCreateClient(server: McpServerConfig): McpHttpClient {
         clients[server.id]?.let { return it }
-        val endpoint = McpEndpoint.parse(server.url, server.localHttp)
         val secret = if (server.hasSecret && server.headerName.isNotEmpty())
-            withContext(Dispatchers.IO) { prefs.secrets.read(server.id, endpoint.url) }
+            withContext(Dispatchers.IO) { prefs.secrets.read(server.id, server.url) }
         else null
         if (!unchanged(server)) throw AiFailure("${server.name} was changed or turned off.")
-        return McpHttpClient(endpoint, server.headerName, secret).also { clients[server.id] = it }
+        return client(server, secret).also { clients[server.id] = it }
     }
+    private fun client(server: McpServerConfig, secret: String?) =
+        McpHttpClient(McpEndpoint.parse(server.url, server.localHttp), server.headerName, secret, bearer = if (server.oauth) sessions.bearer(server) else null)
 
     /** Whether [server] can still be contacted the way it was when a request for it started. */
-    private fun unchanged(server: McpServerConfig) = enabled && aiActive && servers.any { it.copy(trust = server.trust) == server }
+    private fun unchanged(server: McpServerConfig) = enabled && aiActive && servers.any {
+        // A sign-in that has just ended is the reason for a failure, not a change that makes it out of date.
+        it.copy(trust = server.trust, hasSecret = if (server.oauth) server.hasSecret else it.hasSecret) == server
+    }
 
     private fun dropServer(id: String) {
         clients.remove(id)
@@ -552,6 +659,7 @@ internal class McpManager private constructor(app: Application) {
     }
 
     private fun dropAllSessions() {
+        cancelSignIn()
         clients.clear()
         catalogs.clear()
         chatAllowed.clear()
@@ -560,6 +668,7 @@ internal class McpManager private constructor(app: Application) {
     }
 
     companion object {
+        private const val SIGN_IN_MILLIS = 5 * 60_000L
         private var instance: McpManager? = null
         @Synchronized fun get(app: Application): McpManager = instance ?: McpManager(app).also { instance = it }
     }

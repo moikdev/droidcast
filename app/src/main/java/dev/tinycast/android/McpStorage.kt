@@ -17,8 +17,14 @@ import javax.crypto.spec.GCMParameterSpec
  * AAD binds the ciphertext to both the server ID and exact endpoint URL, so editing a server's
  * URL can never lend an existing credential to the new destination.
  */
-internal class McpSecretStore(private val prefs: SharedPreferences) {
-    fun write(serverId: String, url: String, secret: String) {
+internal class McpSecretStore(private val prefs: SharedPreferences) : McpSecrets {
+    override fun write(serverId: String, url: String, secret: String) = try { encrypt(serverId, url, secret) } catch (failure: AiFailure) { throw failure } catch (_: Exception) {
+        // A damaged Keystore entry can't read any saved credential, so a new one replaces it. Full storage is not that.
+        clearAll()
+        try { encrypt(serverId, url, secret) } catch (failure: AiFailure) { throw failure } catch (_: Exception) { throw AiFailure("This device couldn't store the server credential safely.") }
+    }
+
+    private fun encrypt(serverId: String, url: String, secret: String) {
         val cipher = Cipher.getInstance(TRANSFORMATION).apply {
             init(Cipher.ENCRYPT_MODE, key())
             updateAAD(binding(serverId, url))
@@ -28,14 +34,14 @@ internal class McpSecretStore(private val prefs: SharedPreferences) {
             throw AiFailure("Couldn't save the server credential. Check available storage.")
     }
 
-    fun read(serverId: String, url: String): String? {
+    override fun read(serverId: String, url: String): String? {
         val stored = prefs.getString(prefKey(serverId), null) ?: return null
         return try {
             val parts = stored.split('.')
             if (parts.size != 2) return null
             val iv = Base64.decode(parts[0], Base64.NO_WRAP)
             val data = Base64.decode(parts[1], Base64.NO_WRAP)
-            val secret = keyStore().getKey(ALIAS, null) as? SecretKey ?: return null
+            val secret = keyStore().getKey(ALIAS, null) as SecretKey // A key that is gone is a failure too, not "nothing saved".
             Cipher.getInstance(TRANSFORMATION).run {
                 init(Cipher.DECRYPT_MODE, secret, GCMParameterSpec(128, iv))
                 updateAAD(binding(serverId, url))
@@ -46,7 +52,7 @@ internal class McpSecretStore(private val prefs: SharedPreferences) {
         }
     }
 
-    fun remove(serverId: String) { prefs.edit().remove(prefKey(serverId)).commit() }
+    override fun remove(serverId: String) { prefs.edit().remove(prefKey(serverId)).commit() }
 
     fun has(serverId: String): Boolean = prefs.contains(prefKey(serverId))
 
@@ -90,6 +96,8 @@ internal class McpPrefs(private val prefs: SharedPreferences, val secrets: McpSe
         get() = McpRounds.fromId(prefs.getString("rounds", null))
         set(value) { prefs.edit().putString("rounds", value.id).apply() }
 
+    fun hasSecret(id: String, oauth: Boolean) = secrets.has(if (oauth) McpSessions.tokenKey(id) else id)
+
     fun loadServers(): List<McpServerConfig> {
         val raw = prefs.getString("servers", null) ?: return emptyList()
         val array = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
@@ -99,6 +107,7 @@ internal class McpPrefs(private val prefs: SharedPreferences, val secrets: McpSe
             val name = obj.optString("name").takeIf(String::isNotBlank) ?: return@mapNotNull null
             val slug = obj.optString("slug").takeIf(String::isNotBlank) ?: return@mapNotNull null
             val url = obj.optString("url").takeIf(String::isNotBlank) ?: return@mapNotNull null
+            val oauth = obj.optBoolean("oauth", false)
             McpServerConfig(
                 id = id,
                 name = name,
@@ -106,9 +115,11 @@ internal class McpPrefs(private val prefs: SharedPreferences, val secrets: McpSe
                 url = url,
                 localHttp = obj.optBoolean("localHttp", false),
                 headerName = obj.optString("headerName", ""),
-                hasSecret = secrets.has(id),
+                hasSecret = hasSecret(id, oauth),
                 enabled = obj.optBoolean("enabled", true),
-                trust = McpTrust.fromId(obj.optString("trust", null))
+                trust = McpTrust.fromId(obj.optString("trust", null)),
+                oauth = oauth,
+                clientId = obj.optString("clientId", "")
             )
         }
     }
@@ -119,7 +130,8 @@ internal class McpPrefs(private val prefs: SharedPreferences, val secrets: McpSe
             array.put(JSONObject()
                 .put("id", s.id).put("name", s.name).put("slug", s.slug).put("url", s.url)
                 .put("localHttp", s.localHttp).put("headerName", s.headerName)
-                .put("enabled", s.enabled).put("trust", s.trust.id))
+                .put("enabled", s.enabled).put("trust", s.trust.id)
+                .put("oauth", s.oauth).put("clientId", s.clientId))
         }
         prefs.edit().putString("servers", array.toString()).commit()
     }

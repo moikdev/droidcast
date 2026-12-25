@@ -287,6 +287,31 @@ class AiLibraryDeviceTest {
         context.deleteDatabase(name)
     }
 
+    @Test fun chatsSavedBeforeToolRowsWereKeptStillOpen() {
+        val name = "ai-upgrade-test.db"; context.deleteDatabase(name)
+        context.openOrCreateDatabase(name, 0, null).use {
+            it.execSQL("CREATE TABLE chat (id TEXT PRIMARY KEY, title TEXT NOT NULL, updated INTEGER NOT NULL, settings TEXT)")
+            it.execSQL("CREATE TABLE message (chat TEXT NOT NULL REFERENCES chat(id) ON DELETE CASCADE, position INTEGER NOT NULL, user INTEGER NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL, note TEXT, files TEXT, PRIMARY KEY (chat, position))")
+            it.execSQL("INSERT INTO chat VALUES ('a', 'Old', 5, NULL)"); it.execSQL("INSERT INTO message VALUES ('a', 0, 1, 'hi', 'COMPLETE', NULL, '[\"a.txt\"]')")
+            it.version = 2
+        }
+        val chats = AiChatStore(context, name)
+        java.io.Closeable(chats::close).use {
+            val old = AiSavedMessage(true, "hi", AiMessageState.COMPLETE, null, listOf("a.txt"))
+            assertEquals(listOf(old), chats.messages("a"))
+            val tools = AiSavedMessage(false, "Done.", AiMessageState.COMPLETE, null, tools = listOf(AiSavedTool("My \"notes\"", "look, up", "done"), AiSavedTool("Docs", "read", "running")))
+            chats.put(AiSavedChat("a", "Old", 6), 1, listOf(old, tools), null)
+            assertEquals(tools, chats.messages("a").last())
+            assertEquals(listOf("Done", "Stopped"), chats.messages("a").last().tools.map { McpToolUse.of(it).status })
+            // A damaged row costs its tool rows, not the chat.
+            for (damaged in listOf("", "[", "{}", "[1]", "[[\"Docs\"]]", "[null]")) {
+                chats.writableDatabase.execSQL("UPDATE message SET tools = ? WHERE position = 1", arrayOf(damaged))
+                assertEquals(damaged, listOf(old, tools.copy(tools = emptyList())), chats.messages("a"))
+            }
+        }
+        context.deleteDatabase(name)
+    }
+
     private fun fixture(name: String) = Uri.parse("content://${context.packageName}.test.aifiles/$name")
     private fun attach(vararg names: String) {
         compose.runOnUiThread { ai.attach(names.map(::fixture)) }
