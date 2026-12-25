@@ -229,6 +229,7 @@
     <string name="launcher_this_closes_the_form_you_have_open_anything">開いているフォームが閉じます。入力した内容は失われます。</string>
     <string name="launcher_another_link_was_ignored_while_this_was_open">これを開いている間に届いた別のリンクは無視されました。</string>
     <string name="launcher_copies_this_text_to_your_clipboard">このテキストをクリップボードにコピーします:</string>
+    <string name="launcher_fills_in_this_text">次のテキストに入力します:</string>
     <string name="launcher_off_so_it_opens_for_review">オフのため、確認画面が開きます</string>
     <string name="launcher_copy_link">リンクをコピー</string>
     <string name="launcher_add_to_home_screen">ホーム画面に追加</string>

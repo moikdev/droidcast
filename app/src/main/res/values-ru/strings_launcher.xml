@@ -229,6 +229,7 @@
     <string name="launcher_this_closes_the_form_you_have_open_anything">Открытая форма закроется. Всё введённое в неё будет потеряно.</string>
     <string name="launcher_another_link_was_ignored_while_this_was_open">Пока это было открыто, другая ссылка была пропущена.</string>
     <string name="launcher_copies_this_text_to_your_clipboard">Копирует этот текст в буфер обмена:</string>
+    <string name="launcher_fills_in_this_text">Заполняет этот текст:</string>
     <string name="launcher_off_so_it_opens_for_review">Выключена, поэтому откроется для проверки</string>
     <string name="launcher_copy_link">Скопировать ссылку</string>
     <string name="launcher_add_to_home_screen">Добавить на главный экран</string>
