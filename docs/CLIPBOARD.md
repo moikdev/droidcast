@@ -25,7 +25,7 @@ Droidcast keeps the original file, unchanged. That includes animation and anythi
 
 The file itself decides the format, not the name or type its sender claims. Its size is checked before any pixels are decoded, and pictures are decoded at a reduced size away from the main thread. Thumbnails are held in memory only.
 
-Files live in private app storage. An image that is cancelled, refused or interrupted is deleted; anything a killed process leaves behind is removed at the next start. If the list of images cannot be read, nothing is deleted.
+Files live in private app storage. An image that is cancelled, refused or interrupted is deleted; anything a killed process leaves behind is removed at the next start. If the list of images is damaged, Droidcast rebuilds it from the files. Such an image keeps its picture but is then called "Recovered image".
 
 Copying puts a link on the clipboard. Android grants the app you paste into permission to read that one image. Sharing grants the same to the app you choose. The provider is not exported and cannot reach any other file. After you delete an image, a link still on the clipboard stops working.
 
