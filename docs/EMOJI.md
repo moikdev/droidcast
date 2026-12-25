@@ -65,6 +65,8 @@ and order from the earlier picker. For a mixed-tone handshake, search for
 Copy transfers the exact two modifiers and joiner. Android's font determines
 how the result looks on a particular device. [Catalog sources and generation](../third_party/unicode-emoji/UPSTREAM.md)
 
+The picker shows only the entries the system font can draw. See [Android 8](ANDROID-8-INPUT.md#emoji-the-device-cannot-draw).
+
 The footer displays English names. To change the tone for a copy, select any
 member of a supported family and open **Actions → Copy with skin tone…**.
 Choose the unmodified default, a single tone, or a combination in Unicode

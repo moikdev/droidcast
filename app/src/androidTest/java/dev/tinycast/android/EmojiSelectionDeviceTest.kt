@@ -24,7 +24,8 @@ class EmojiSelectionDeviceTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val source = "Before chosen words after"
-    private val glyph = "🫱🏽‍🫲🏻"
+    // The picker leaves out what the device cannot draw; Android 8 has no mixed tones.
+    private val glyph = "🫱🏽‍🫲🏻".takeIf(android.graphics.Paint()::hasGlyph) ?: "✌🏽"
 
     private fun capture(name: String, pkg: String) {
         assertTrue(device.wait(Until.hasObject(By.pkg(pkg).depth(0)), 10000))
