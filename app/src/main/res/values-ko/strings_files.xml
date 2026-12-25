@@ -222,6 +222,7 @@
     <string name="files_this_image_is_already_saved_in_droidcast">이 이미지는 이미 Droidcast에 저장되어 있습니다.</string>
     <string name="files_the_other_app_took_too_long_to_send_this">다른 앱에서 이미지를 보내는 데 너무 오래 걸렸습니다. 다시 시도하세요.</string>
     <string name="files_this_image_was_removed">이 이미지는 제거되었습니다</string>
+    <string name="files_recovered_image">복구된 이미지</string>
     <string name="files_this_file_is_too_large_to_preview">이 파일은 너무 커서 미리 볼 수 없습니다.</string>
     <string name="files_droidcast_can_no_longer_read_this_file">Droidcast에서 더 이상 이 파일을 읽을 수 없습니다. 파일이나 해당 폴더를 다시 선택하세요.</string>
     <string name="files_this_file_was_moved_or_deleted_refresh_the">이 파일은 이동되었거나 삭제되었습니다. ‘검색 폴더’에서 색인을 새로 고치세요.</string>
