@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -24,10 +25,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,7 +43,13 @@ internal fun CustomCommandDialogs(store: PaletteStore, run: (Command) -> Unit, c
     val library = store.custom
     when (store.dialog) {
         "custom-edit" -> library.draft?.let { draft -> key(draft) { if (draft.picking) TargetPicker(store, draft) else CustomEditor(store, draft, close) } }
-        "custom-run" -> library.session?.let { session -> key(session) { CustomRun(session, { run(Command("custom-command-run", "Run command", "")) }, close) } }
+        "custom-run" -> library.session?.let { session -> key(session) {
+            val view = LocalView.current
+            CustomRun(session, {
+                // A key or tap can arrive after another command has taken this one's place. It must not answer for that command.
+                if (library.session === session && store.dialog == "custom-run" && view.hasWindowFocus()) run(Command("custom-command-run", "Run command", ""))
+            }, close)
+        } }
         "custom-review" -> library.review?.let { item -> key(item) { CustomReview(store, item, close) } }
     }
 }
@@ -95,13 +105,21 @@ private fun Details(spec: CustomSpec) {
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("custom-details")) {
         SelectionContainer {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                spec.details { app }.forEach { (label, value) ->
+                spec.details { app }.forEach { (label, value) -> key(label) {
+                    var all by remember { mutableStateOf(false) }
                     Column(Modifier.fillMaxWidth()) {
                         Text(spellHidden(label), fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
-                        Text(spellHidden(value.take(DETAIL_LIMIT), lines = true).ifEmpty { "Empty" }, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag("custom-detail-$label"))
-                        if (value.length > DETAIL_LIMIT) Note("Showing the first $DETAIL_LIMIT of ${value.length} characters.")
+                        if (value.isEmpty()) Text("Empty", fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, color = PaletteTheme.secondary, modifier = Modifier.testTag("custom-detail-$label"))
+                        val parts = remember(value) { pieces(value, DETAIL_LIMIT) }
+                        (if (all) parts else parts.take(1)).forEachIndexed { index, part ->
+                            Text(spellHidden(part, lines = true), fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag(if (index == 0) "custom-detail-$label" else "custom-detail-$label-$index"))
+                        }
+                        if (parts.size > 1 && !all) {
+                            Text("Only the first ${"%,d".format(parts[0].length)} of ${"%,d".format(value.length)} characters are shown.", fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.ink, modifier = Modifier.padding(top = 6.dp))
+                            TextButton(onClick = { all = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("custom-detail-all-$label")) { Text("Show all of it") }
+                        }
                     }
-                }
+                } }
             }
         }
     }
@@ -196,7 +214,7 @@ private fun CustomEditor(store: PaletteStore, draft: CustomDraft, close: () -> U
     var fieldReady by remember { mutableStateOf(false) }
     LaunchedEffect(fieldReady) { if (fieldReady && draft.title.isEmpty()) focus.requestFocus() }
     fun save() {
-        runCatching { store.custom.save(draft) }
+        runCatching { store.custom.saveOpen(draft) ?: return }
             .onSuccess { close(); store.message = if (store.custom.isEnabled(it.id)) "Custom command saved" else "Saved. This command is still off." }
             .onFailure { error = it.message ?: "Could not save" }
     }
@@ -344,8 +362,8 @@ private fun TargetPicker(store: PaletteStore, draft: CustomDraft) {
     val targets by produceState<Targets?>(null, draft.action, store.apps, store.loading) {
         value = if (store.apps.isEmpty() && store.loading) null else loadTargets(context, draft.action, store.apps)
     }
-    var query by remember { mutableStateOf("") }
-    val found = targets?.items.orEmpty().filter { "${it.title} ${it.detail}".contains(query.trim(), true) }
+    var query by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    val found = targets?.items.orEmpty().filter { "${it.title} ${it.detail}".contains(query.text.trim(), true) }
     fun choose(target: Target) { target.choose(draft); draft.picking = false }
     val shortcuts = draft.action == CustomAction.SHORTCUT
     Shell(if (shortcuts) "Choose an app shortcut" else "Choose an app", if (shortcuts) "Shortcuts your installed apps offer to home screens." else "Apps on this device.",
@@ -359,7 +377,7 @@ private fun TargetPicker(store: PaletteStore, draft: CustomDraft) {
             LaunchedEffect(fieldReady) { if (fieldReady) focus.requestFocus() }
             OutlinedTextField(query, { query = it }, label = { Text("Search", fontSize = 12.sp) }, singleLine = true, shape = RoundedCornerShape(10.dp),
                 textStyle = TextStyle(fontSize = 14.sp), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (query.isNotBlank()) found.firstOrNull()?.let(::choose) }),
+                keyboardActions = KeyboardActions(onDone = { if (query.text.isNotBlank()) found.firstOrNull()?.let(::choose) }),
                 modifier = Modifier.focusRequester(focus).onGloballyPositioned { fieldReady = true }.fillMaxWidth().testTag("custom-target-search"))
             Spacer(Modifier.height(8.dp))
             found.take(SHOWN).forEachIndexed { index, target ->
