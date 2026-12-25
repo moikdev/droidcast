@@ -33,13 +33,14 @@ class SettingsDeviceTest {
     }
     @After fun restore() { restorePalettePreferences(context, original) }
     private fun key(code: Int, meta: Int = 0) { compose.waitForIdle(); device.pressKeyCode(code, meta); compose.waitForIdle() }
+    private val documentPicker by lazy(::documentPickerPackage)
     private fun cancelDocumentPicker() {
         repeat(6) {
-            if (device.currentPackageName != "com.google.android.documentsui") return
+            if (device.currentPackageName != documentPicker) return
             device.pressBack()
-            if (device.wait(Until.gone(By.pkg("com.google.android.documentsui")), 1000)) return
+            if (device.wait(Until.gone(By.pkg(documentPicker)), 1000)) return
         }
-        assertFalse("Document picker must actually close", device.hasObject(By.pkg("com.google.android.documentsui")))
+        assertFalse("Document picker must actually close", device.hasObject(By.pkg(documentPicker)))
     }
     private fun evidence(name: String, marker: String) {
         compose.waitForIdle()
@@ -65,17 +66,36 @@ class SettingsDeviceTest {
         compose.onNodeWithTag("settings-alias").performScrollTo().assertIsDisplayed()
         assertEquals("system:wifi", compose.activity.requestedCommand)
         compose.onAllNodes(isDialog()).assertCountEquals(0)
-        evidence("command-inspector", "KEYBOARD SHORTCUT")
+        compose.onNodeWithTag("settings-selected-shortcut").performScrollTo()
+        evidence("command-inspector", "Not assigned")
         if (compose.activity.resources.configuration.screenWidthDp < 760) {
             compose.onNodeWithTag("settings-workspace").performSemanticsAction(SemanticsActions.RequestFocus)
             key(KeyEvent.KEYCODE_ESCAPE)
             compose.onNodeWithTag("settings-command-list").assertIsDisplayed()
         }
-        compose.onNodeWithTag("settings-nav-folders").performClick()
-        compose.onNodeWithTag("folder-add").assertIsDisplayed()
-        compose.onNodeWithTag("settings-nav-backup").performClick()
+        compose.onNodeWithTag("settings-nav-folders").performScrollTo().performClick()
+        compose.onNodeWithTag("folder-add").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("settings-nav-backup").performScrollTo().performClick()
         compose.onNodeWithTag("backup-export").performScrollTo().assertIsDisplayed()
         compose.onAllNodes(isDialog()).assertCountEquals(0)
+    }
+    @Test fun aMatchShowsAboveTheKeyboardWhileACommandIsTyped() {
+        fun keyboard() = compose.runOnUiThread { androidx.core.view.ViewCompat.getRootWindowInsets(compose.activity.window.decorView)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())?.bottom ?: 0 }
+        compose.onNodeWithTag("settings-nav-shortcuts").performScrollTo().performClick()
+        compose.onNodeWithTag("settings-command-search").performClick()
+        compose.waitUntil(10_000) { keyboard() > 0 }
+        android.os.SystemClock.sleep(600) // The keyboard slides in.
+        compose.onNodeWithTag("settings-command-search").performTextReplacement("Wi-Fi settings")
+        val row = compose.onNodeWithTag("settings-command-system:wifi").assertIsDisplayed().fetchSemanticsNode()
+        val shown = row.boundsInWindow
+        assertTrue("$shown", shown.height * 2 > row.size.height)
+        assertTrue("$shown", shown.bottom <= compose.activity.window.decorView.height - keyboard() + 1)
+        evidence("command-search-typing", "Wi-Fi settings")
+        compose.runOnUiThread { androidx.core.view.WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).hide(androidx.core.view.WindowInsetsCompat.Type.ime()) }
+        compose.waitUntil(10_000) { keyboard() == 0 }
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("settings-reset-shortcuts").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("settings-reset-shortcuts").assertIsDisplayed()
     }
     @Test fun commandCategoryAndAssignedFiltersReflectStoredBindings() {
         compose.onNodeWithTag("settings-nav-shortcuts").performClick()
@@ -84,6 +104,9 @@ class SettingsDeviceTest {
         compose.waitUntil(5000) { compose.onAllNodesWithTag("settings-category-APP").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("settings-category-APP").performScrollTo().performClick()
         compose.onNodeWithText("No matching commands").assertIsDisplayed()
+        // By touch a button keeps no focus. The page's first field took it and opened the keyboard.
+        android.os.SystemClock.sleep(600); compose.waitForIdle()
+        compose.onNodeWithTag("settings-search").assertIsNotFocused()
         compose.onNodeWithTag("settings-category").performClick()
         compose.waitUntil(5000) { compose.onAllNodesWithTag("settings-category-COMMAND").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("settings-category-COMMAND").performScrollTo().performClick()
@@ -92,7 +115,7 @@ class SettingsDeviceTest {
         compose.onNodeWithText("No matching commands").assertIsDisplayed()
         compose.activityRule.scenario.onActivity { it.store.setShortcut("system:wifi", KeyChord(KeyEvent.KEYCODE_W, ShortcutRules.CTRL or ShortcutRules.ALT)) }
         compose.onNodeWithTag("settings-command-system:wifi").assertIsDisplayed().performClick()
-        compose.onNodeWithTag("settings-selected-shortcut").assertTextEquals("Ctrl + Alt + W")
+        compose.onNodeWithTag("settings-selected-shortcut").performScrollTo().assertTextEquals("Ctrl + Alt + W")
         evidence("filtered-commands", "Ctrl + Alt + W")
     }
     @Test fun inlineRecorderPreservesBackwardFocusAndActivationKeys() {
@@ -121,7 +144,7 @@ class SettingsDeviceTest {
                 assertEquals(expected, compose.activity.store.recordingCandidate)
                 assertNull(compose.activity.store.recordingError)
                 compose.onNodeWithTag("shortcut-save").assertIsEnabled()
-                if (index == 0) evidence("inline-recording", expected.label())
+                if (index == 0) { compose.onNodeWithTag("shortcut-candidate").performScrollTo(); evidence("inline-recording", expected.label()) }
             } finally { inject(KeyEvent.ACTION_UP) }
             compose.waitForIdle()
             assertNull(ShortcutRuntime.recordingOwner)
@@ -136,7 +159,7 @@ class SettingsDeviceTest {
             it.configure("calculator", "hotkey")
         }
         key(KeyEvent.KEYCODE_W, ctrlAlt)
-        compose.onNodeWithTag("shortcut-record-error").assertTextContains("Wi-Fi settings", substring = true)
+        compose.onNodeWithTag("shortcut-record-error").assertIsDisplayed().assertTextContains("Wi-Fi settings", substring = true)
         compose.onNodeWithTag("shortcut-save").assertIsNotEnabled()
         evidence("inline-conflict", "Already assigned")
         key(KeyEvent.KEYCODE_ESCAPE)
@@ -171,7 +194,7 @@ class SettingsDeviceTest {
         evidence("alias-saved", "mathinline")
     }
     @Test fun backupPreviewEscapeAndSystemPickerCancellationStayInWorkspace() {
-        compose.onNodeWithTag("settings-nav-backup").performClick()
+        compose.onNodeWithTag("settings-nav-backup").performScrollTo().performClick()
         val before = compose.activity.store.backupSnapshot()
         val file = File(context.cacheDir, "settings-preview.json").apply {
             writeText(BackupCodec.encode(BackupData(notes = listOf(SavedItem("notes:settings-test", "Settings preview fixture", "Never imported"))), setOf(BackupCategory.NOTES)))
@@ -191,13 +214,15 @@ class SettingsDeviceTest {
         assertFalse(compose.activity.isFinishing)
         assertEquals(before, compose.activity.store.backupSnapshot())
         compose.onNodeWithTag("backup-import").performScrollTo().performClick()
-        assertTrue(device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 7000))
+        assertTrue(device.wait(Until.hasObject(By.pkg(documentPicker)), 7000))
         cancelDocumentPicker()
+        compose.waitUntil(10_000) { compose.activity.store.message == null } // Its message covers the button for a moment.
         compose.onNodeWithTag("backup-export").performScrollTo().performClick()
-        assertTrue(device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 7000))
+        assertTrue(device.wait(Until.hasObject(By.pkg(documentPicker)), 7000))
         cancelDocumentPicker()
         compose.waitUntil(5000) { !compose.activity.store.backupBusy && compose.activity.store.pendingExport == null }
         assertEquals(before, compose.activity.store.backupSnapshot())
+        compose.onNodeWithText("Portable collections", substring = true).performScrollTo()
         evidence("inline-backup", "Portable collections")
     }
     @Test fun resetAndRecreationPreserveCollectionAndServiceConsent() {
@@ -215,8 +240,8 @@ class SettingsDeviceTest {
         compose.onNodeWithTag("settings-reset-shortcuts").performClick()
         compose.onNodeWithTag("shortcut-reset-confirm").assertIsDisplayed()
         assertNull(ShortcutRuntime.recordingOwner)
-        compose.waitForIdle(); device.pressBack(); compose.waitForIdle()
-        assertNull(compose.activity.store.dialog)
+        compose.waitForIdle(); device.pressBack()
+        compose.waitUntil(5000) { compose.activity.store.dialog == null }
         compose.onNodeWithTag("settings-selected-shortcut").assertTextEquals("Ctrl + Alt + M")
         compose.onNodeWithTag("settings-reset-shortcuts").performClick()
         compose.onNodeWithTag("shortcut-reset-confirm").performScrollTo().performClick()

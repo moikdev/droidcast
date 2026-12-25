@@ -45,6 +45,9 @@ class AppSwitchingDeviceTest {
         compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("action-$label"))
         compose.onNodeWithTag("action-$label").performClick()
     }
+    private fun needs(sdk: Int, what: String) = org.junit.Assume.assumeTrue("$what needs API $sdk", android.os.Build.VERSION.SDK_INT >= sdk)
+    /** Android 8 writes its own buttons in capitals. */
+    private fun label(text: String) = By.text(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(text), java.util.regex.Pattern.CASE_INSENSITIVE))
     private fun shown(text: String) = device.wait(Until.findObject(By.textStartsWith(text)), 10_000)?.text ?: error("Not shown: $text")
     private fun startFixture() { shell("am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10008000 -n $fixture") }
     private fun palette(): MainActivity {
@@ -149,24 +152,29 @@ class AppSwitchingDeviceTest {
         val labels = AppActions.forApp(compose.activity, entry).map { it.label }
         assertFalse("Android cannot uninstall a system app", "Uninstall…" in labels)
         action(entry, "App info")
-        assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings").text("Force stop")), 10_000))
+        assertTrue(device.wait(Until.hasObject(label("Force stop").pkg("com.android.settings")), 10_000))
         assertTrue(device.hasObject(By.text("Clock")))
         val activity = palette()
         InstrumentationRegistry.getInstrumentation().runOnMainSync { activity.execute(entry.copy(id = "app-notifications")) }
-        assertTrue(device.wait(Until.hasObject(By.text("All Clock notifications")), 10_000))
+        if (android.os.Build.VERSION.SDK_INT >= 29) assertTrue(device.wait(Until.hasObject(By.text("All Clock notifications")), 10_000))
+        else {
+            assertTrue(device.wait(Until.hasObject(By.pkg("com.android.settings").text("Notifications")), 10_000))
+            assertTrue(device.hasObject(By.text("Clock")))
+        }
     }
 
     @Test fun uninstallIsLeftToAndroidsConfirmation() {
         val entry = app(fixture, "Fixture")
         assertTrue("Uninstall…" in AppActions.forApp(compose.activity, entry).map { it.label })
         run(entry.copy(id = "app-uninstall"))
-        val cancel = device.wait(Until.findObject(By.text("Cancel")), 10_000)
+        val cancel = device.wait(Until.findObject(label("Cancel")), 10_000)
         assertNotNull("Android asks before removing", cancel)
         cancel.click()
         assertTrue(shell("pm path $palettePackage.test").startsWith("package:"))
     }
 
     @Test fun shortcutsNeedTheAssistantRole() {
+        needs(29, "The assistant role")
         val role = "android.app.role.ASSISTANT"
         val before = shell("cmd role get-role-holders $role")
         val entry = store.command("app:$settings")!!
@@ -212,6 +220,7 @@ class AppSwitchingDeviceTest {
     }
 
     @Test fun aWorkProfileCopyIsNeverTakenForTheAppOfThisProfile() {
+        needs(29, "The assistant role")
         val role = "android.app.role.ASSISTANT"
         val before = shell("cmd role get-role-holders $role")
         val name = contacts.substringBefore('/')
@@ -280,6 +289,7 @@ class AppSwitchingDeviceTest {
     }
 
     @Test fun twoAppsOpenSideBySideFromFullScreenAndFromAnExistingSplit() {
+        needs(32, "Side by side")
         device.pressHome()
         pair(clock, settings)
         val before = split()
@@ -295,6 +305,7 @@ class AppSwitchingDeviceTest {
     }
 
     @Test fun anAppThatRefusesResizingStillOpens() {
+        needs(32, "Side by side")
         val fixed = fixture + "\$Fixed"
         // Large screens put it in split screen anyway. On a phone Android opens it alone. The second time it is already open.
         repeat(2) { openPairWith(fixed, clock); assertTrue("Round $it: ${split()}", device.hasObject(By.textStartsWith("Fixture first screen"))) }
@@ -316,6 +327,10 @@ class AppSwitchingDeviceTest {
 
     @Test fun theSecondAppIsChosenFromEveryOtherApp() {
         action(store.command("app:$clock")!!, "Open beside another app…")
+        if (android.os.Build.VERSION.SDK_INT < 32) {
+            compose.onNodeWithText("Opening two apps side by side needs Android 12L", substring = true).assertIsDisplayed()
+            return
+        }
         compose.waitUntil(10_000) { store.shownAppView != null }
         compose.onNodeWithText("Open beside Clock").assertIsDisplayed()
         val offered = store.results().map { it.payload }
