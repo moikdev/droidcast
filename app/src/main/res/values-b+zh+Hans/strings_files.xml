@@ -214,7 +214,7 @@
     <string name="files_replace_all">全部替换</string>
     <string name="files_this_image_could_not_be_read_the_app_that">无法读取此图像。共享它的 App 可能已将其关闭。请重新共享或拷贝。</string>
     <string name="files_this_file_cant_be_opened_as_an_image">此文件无法作为图像打开。Droidcast 可保留 PNG、JPEG、WebP、GIF、HEIF 和 AVIF。</string>
-    <string name="files_this_image_is_too_large_droidcast_keeps">此图像过大。Droidcast 可保留不超过 20 MB 和 6400 万像素的图像。</string>
+    <string name="files_this_image_is_too_large_droidcast_keeps">此图像过大。Droidcast 可保留不超过 20 MB、6400 万像素且每边不超过 32,768 像素的图像。</string>
     <string name="files_not_enough_free_storage_to_save_this_image">可用存储空间不足，无法存储此图像。请释放一些空间后重试。</string>
     <string name="files_delete_an_image_first_droidcast_keeps_up_to">请先删除一个图像。Droidcast 最多保留 %1$s 个。</string>
     <string name="files_delete_some_images_first_droidcast_keeps_up">请先删除一些图像。Droidcast 最多保留 500 MB 图像。</string>
