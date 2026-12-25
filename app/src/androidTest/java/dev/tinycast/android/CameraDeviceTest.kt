@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CameraDeviceTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
-    private val automation get() = InstrumentationRegistry.getInstrumentation().uiAutomation
+    private val automation get() = testAutomation()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val store get() = compose.activity.store
     private val saved = mutableListOf<Photo>()
