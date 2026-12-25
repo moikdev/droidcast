@@ -75,20 +75,20 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
         private fun intentLink(rest: String): LinkTarget {
             val start = rest.lastIndexOf("#Intent;")
             require(start >= 0 && rest.endsWith(";end")) { "An intent: link ends with #Intent;scheme=…;package=…;end" }
-            var scheme = ""
+            var scheme: String? = null
             var app: String? = null
             for (field in rest.substring(start + 8).removeSuffix("end").split(';').filter(String::isNotEmpty)) {
                 val value = field.substringAfter('=', "")
                 when {
                     // Written once and as a bare name, a filled-in value can neither replace it nor add a host or another link.
-                    field.startsWith("scheme=") && scheme.isEmpty() && ':' !in value -> scheme = value
+                    field.startsWith("scheme=") && scheme == null && ':' !in value -> scheme = value
                     field.startsWith("package=") && app == null && isPackage(value) -> app = value
                     field == "action=${Intent.ACTION_VIEW}" || field == "category=${Intent.CATEGORY_BROWSABLE}" -> Unit
                     else -> throw IllegalArgumentException("An intent: link can only set a scheme, a package and the view action")
                 }
             }
-            require(!scheme.equals("intent", ignoreCase = true)) { "An intent: link cannot contain another one" }
-            return parse("$scheme:${rest.substring(0, start)}").let { LinkTarget(it.scheme, it.uri, app) }
+            require(!"intent".equals(scheme, ignoreCase = true)) { "An intent: link cannot contain another one" }
+            return parse("${scheme.orEmpty()}:${rest.substring(0, start)}").let { LinkTarget(it.scheme, it.uri, app) }
         }
     }
 }
