@@ -118,6 +118,30 @@ class CustomCommandsTest {
         listOf("می\u200Cخواهم", "👩\u200D💻", "❤\uFE0F", "日本 é שלום").forEach { assertEquals(it, spellHidden(it)) }
     }
 
+    @Test fun textThatTurnsOutEmptyIsStillNamed() {
+        assertEquals("", CustomSpec(CustomAction.SEND, text = "").details().single { it.id == "Text" }.value)
+        assertTrue(CustomSpec(CustomAction.INTENT, intentAction = "a").details().none { it.id == "Text" })
+    }
+    @Test fun aBackupPreviewSpellsOutHiddenCharactersAndCutsNone() {
+        val spec = CustomSpec(CustomAction.SEND, text = "a\u202Eb\nc")
+        assertTrue(spec.preview(), spec.preview().endsWith("Text: a[U+202E]b\nc"))
+        val cut = CustomSpec(CustomAction.SEND, text = "x".repeat(199) + "\uD83C\uDF31tail").preview()
+        assertTrue(cut, cut.endsWith("x".repeat(199) + "…"))
+    }
+    @Test fun aLongValueIsShownInPiecesThatLoseNothing() {
+        assertEquals(emptyList<String>(), pieces("", 4)); assertEquals(listOf("abcd"), pieces("abcd", 4)); assertEquals(listOf("abcd", "e"), pieces("abcde", 4))
+        // The plant takes two characters and must not be cut in half.
+        assertEquals(listOf("abc", "\uD83C\uDF31de"), pieces("abc\uD83C\uDF31de", 4))
+        val long = "https://trusted.example.com." + "a".repeat(3980) + "@evil.test/"
+        assertEquals(2, pieces(long, 4000).size); assertEquals(long, pieces(long, 4000).joinToString(""))
+        assertEquals(listOf("\uD83C\uDF31"), pieces("\uD83C\uDF31", 1).filter { it.isNotEmpty() }.joinToString("").let(::listOf))
+    }
+    @Test fun changingCaseAfterEncodingKeepsAnAddressEncoded() {
+        val turkish = java.util.Locale.forLanguageTag("tr-TR")
+        fun fill(modifiers: String, value: String) = CustomSpec(CustomAction.INTENT, intentAction = "a", data = "https://x/{argument name=\"n\" | percent-encode | $modifiers}")
+            .expand(mapOf("n" to value)) { TemplateEngine.Context({ "" }, "", java.time.ZonedDateTime.now(), turkish, { "" }, null, null, it) }.spec.data
+        assertEquals("https://x/i", fill("lowercase", "I")); assertEquals("https://x/I", fill("uppercase", "i"))
+    }
     @Test fun missingClipboardTextIsShownBeforeAnythingRuns() {
         fun session(text: String, vararg clips: String) = session(CustomSpec(CustomAction.SEND, text = text), *clips)
         assertTrue(session("{clipboard}").asksFirst); assertTrue(session("{clipboard offset=1}", "now").asksFirst)
