@@ -130,19 +130,29 @@ class CommandLinkDeviceTest {
     }
 
     @Test fun enterAndEscapeCancelAndASearchLinkFillsTheSearch() {
-        // Buttons take no focus while the screen is being touched.
-        instrumentation.setInTouchMode(false)
-        try {
-            for (key in listOf(android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_ESCAPE)) {
-                send("droidcast://search?fallbackText=zebra"); question("Search Droidcast")
-                await("Cancel has the focus") { runCatching { compose.onNodeWithTag("link-cancel").assertIsFocused() }.isSuccess }
-                instrumentation.sendKeyDownUpSync(key)
-                await("back to the sender") { activity() == null }
-            }
-        } finally { instrumentation.setInTouchMode(true) }
+        for (key in listOf(android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_ESCAPE)) {
+            // Buttons take no focus while the screen is being touched. A key press ends that.
+            device.pressKeyCode(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+            send("droidcast://search?fallbackText=zebra"); question("Search Droidcast")
+            await("Cancel has the focus") { runCatching { compose.onNodeWithTag("link-cancel").assertIsFocused() }.isSuccess }
+            device.pressKeyCode(key)
+            await("back to the sender") { activity() == null }
+        }
         send("droidcast://search?fallbackText=zebra"); question("Search Droidcast"); assertEquals("", store.query)
         answer("link-once")
         assertEquals("zebra", store.query)
+    }
+
+    @Test fun aNewQuicklinkAndANewSnippetStartWithTheLinksText() {
+        for ((id, title, text) in listOf(Triple("new-link", "Create a quicklink", "https://example.com/a"), Triple("new-snippet", "Create a snippet", "Hello there"))) {
+            send("${url(id)}?fallbackText=${Uri.encode(text)}"); question(title); answer("link-once")
+            compose.onNodeWithTag("editor-body").assertTextContains(text)
+            compose.onNodeWithTag("editor-title").performTextReplacement("$owned $id")
+            compose.onNodeWithTag("save-editor").performScrollTo().performClick(); compose.waitForIdle()
+        }
+        assertEquals("https://example.com/a", store.links.single { it.title == "$owned new-link" }.body)
+        assertEquals("Hello there", store.snippets.single { it.title == "$owned new-snippet" }.body)
+        assertTrue((store.links + store.snippets).all { CommandLink.url(it.id) != null })
     }
 
     @Test fun textFillsAQuicklinkAndASnippetButOpensAndCopiesNothing() {
