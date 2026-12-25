@@ -162,6 +162,10 @@ class CalculatorHistoryDeviceTest : CalculatorDeviceFixture() {
         compose.runOnUiThread { WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).hide(WindowInsetsCompat.Type.ime()) }
         keyboardIs(false); compose.mainClock.advanceTimeBy(1000); compose.waitForIdle()
         compose.onNodeWithTag("calc-history-39").assertIsDisplayed()
+        // Neither does opening it again. The last row can end up behind the keyboard, but the list must not go back to the first.
+        compose.runOnUiThread { WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).show(WindowInsetsCompat.Type.ime()) }
+        keyboardIs(true); compose.mainClock.advanceTimeBy(1000); compose.waitForIdle()
+        compose.onNodeWithTag("calc-history-0").assertDoesNotExist()
         // Moving the selection still brings it back into view.
         key(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("calc-history-1").assertIsDisplayed()
     }
