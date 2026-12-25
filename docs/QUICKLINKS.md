@@ -48,7 +48,7 @@ Quicklinks are included in [backups](BACKUP.md). The format is unchanged and old
 - Links to files and folders, and choosing an app from a list. An `intent:` link with a package is the only way to pick one.
 - A link made only of a placeholder, such as `{clipboard | raw}`, and links without `https://`. Tinycast accepts both.
 - Argument fields beside the search field. Droidcast uses a separate screen.
-- Running Droidcast commands from a `tinycast://` link, copying a deeplink, icons per link, duplicate, separate import and export, and Raycast import.
+- Running Droidcast commands from a `tinycast://` link, copying a deeplink, icons per link, duplicate, and separate import and export. A Tinycast backup or a Raycast 2 export can bring quicklinks along: see [Import from Tinycast or Raycast](FOREIGN-IMPORT.md).
 - Apps that accept a link only from other apps, not from browsers, are not found.
 
 ## Verified on Android
