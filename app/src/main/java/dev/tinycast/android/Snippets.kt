@@ -21,6 +21,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -207,9 +208,10 @@ internal fun SnippetFill(session: SnippetSession, current: () -> Boolean, use: (
     val palette = LocalActivity.current as? MainActivity
     // Turning the service off while this is open leaves an ordinary copy.
     val paste = session.paste && palette != null && PasteIntoApp.active(palette)
+    val view = LocalView.current
     fun submit(paste: Boolean) {
-        // A press can still arrive after text shared by another app has replaced this screen.
-        if (!current()) return
+        // A press can still arrive after another quicklink, shared text or another app has replaced this screen.
+        if (!current() || !view.hasWindowFocus()) return
         val text = (session.expansion as? SnippetExpansion.Ready)?.text ?: return
         if (!paste) use(text)
         else { palette?.pasteText(text); if (palette?.isFinishing != true) close() }

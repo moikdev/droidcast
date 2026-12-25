@@ -80,8 +80,9 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
             for (field in rest.substring(start + 8).removeSuffix("end").split(';').filter(String::isNotEmpty)) {
                 val value = field.substringAfter('=', "")
                 when {
-                    field.startsWith("scheme=") -> scheme = value
-                    field.startsWith("package=") && isPackage(value) -> app = value
+                    // Written once and as a bare name, a filled-in value can neither replace it nor add a host or another link.
+                    field.startsWith("scheme=") && scheme.isEmpty() && ':' !in value -> scheme = value
+                    field.startsWith("package=") && app == null && isPackage(value) -> app = value
                     field == "action=${Intent.ACTION_VIEW}" || field == "category=${Intent.CATEGORY_BROWSABLE}" -> Unit
                     else -> throw IllegalArgumentException("An intent: link can only set a scheme, a package and the view action")
                 }
