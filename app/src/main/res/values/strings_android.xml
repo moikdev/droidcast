@@ -11,4 +11,6 @@
     <string name="android_search_tile">Droidcast search</string>
     <string name="shortcut_description">Optional keyboard shortcuts: show or hide Droidcast and run commands with the combinations you configure. This service filters matching hardware key pairs. It does not retrieve window content, inspect screen text, or store keystrokes. Enable only if you want shortcuts from other apps.</string>
     <string name="menu_search_description">Optional. Lets Search app actions list the buttons and controls of the app behind Droidcast, and press the one you choose. If you also turn on pasting in Droidcast settings, it finds the selected text field in the app behind Droidcast and pastes the item you chose. Pasting is off until you turn it on there. This service can read the screen. It does so only for these two things. Lock screen and Power menu also use this service, and read nothing. Fields marked as passwords are skipped, and nothing is pasted into them. What was read is not saved, logged or sent. It is separate from Droidcast keyboard shortcuts.</string>
+    <string name="android_snippet_typing_service">Droidcast snippet keywords</string>
+    <string name="snippet_typing_description">probe</string>
 </resources>

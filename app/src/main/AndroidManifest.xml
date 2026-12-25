@@ -114,6 +114,11 @@
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/menu_search_service"/>
         </service>
+        <!-- Sees typed text, so it is a service of its own. Never merge it with the two above. -->
+        <service android:name=".SnippetTypingService" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true" android:label="@string/android_snippet_typing_service">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/snippet_typing_service"/>
+        </service>
         <!-- Connected only while Dismiss notifications runs. -->
         <service android:name=".NotificationDismissService" android:label="@string/android_dismiss_service" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>

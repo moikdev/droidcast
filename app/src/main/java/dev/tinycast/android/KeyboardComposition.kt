@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import android.content.Context
 import android.os.Build
 import android.os.LocaleList
 import android.view.KeyEvent
@@ -16,11 +17,13 @@ private val convertedLanguages = setOf("zh", "yue", "ja", "ko")
 internal fun convertsText(composing: String, inputLanguage: String): Boolean =
     inputLanguage in convertedLanguages || composing.codePoints().anyMatch { Character.UnicodeScript.of(it) in convertedScripts }
 
-private fun View.inputLanguage(): String {
-    val subtype = context.getSystemService(InputMethodManager::class.java).currentInputMethodSubtype
+/** The language of the keyboard in use, or null when the keyboard does not say. */
+internal fun Context.inputLanguage(): String? {
+    val subtype = getSystemService(InputMethodManager::class.java).currentInputMethodSubtype
     @Suppress("DEPRECATION") val tag = subtype?.languageTag?.ifEmpty { subtype.locale.replace('_', '-') }.orEmpty()
-    return if (tag.isEmpty()) LocaleList.getDefault()[0].language else Locale.forLanguageTag(tag).language
+    return if (tag.isEmpty()) null else Locale.forLanguageTag(tag).language
 }
+private fun View.inputLanguage(): String = context.inputLanguage() ?: LocaleList.getDefault()[0].language
 
 /**
  * Whether the keyboard owns the next command. Android 8's stock keyboard keeps every typed word

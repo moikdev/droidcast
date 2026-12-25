@@ -84,5 +84,20 @@
             android:theme="@android:style/Theme.Material.Light.NoActionBar"
             android:taskAffinity="dev.tinycast.android.test.paste"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+        <service android:name="dev.tinycast.android.ComposingTestIme$English" android:label="Composing test keyboard en"
+            android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/composing_ime_en" />
+        </service>
+        <service android:name="dev.tinycast.android.ComposingTestIme$Japanese" android:label="Composing test keyboard ja"
+            android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/composing_ime_ja" />
+        </service>
+        <activity android:name="dev.tinycast.android.TypingFixtureActivity" android:label="Typing fixture"
+            android:exported="true" android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:taskAffinity="dev.tinycast.android.test.typing"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
     </application>
 </manifest>

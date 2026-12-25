@@ -1,0 +1,7 @@
+<!-- Android 13 and later: only the text next to the cursor of the selected field. No events and no window content. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/snippet_typing_description"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagInputMethodEditor"
+    android:canRetrieveWindowContent="false"
+    android:settingsActivity="dev.tinycast.android.SettingsActivity"/>

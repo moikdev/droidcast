@@ -88,7 +88,7 @@ internal object TemplateEngine {
     }
 
     /** Equal exactly when `equals(ignoreCase = true)` is, so it can key a map. */
-    private fun fold(value: String): String = String(CharArray(value.length) { value[it].uppercaseChar().lowercaseChar() })
+    internal fun fold(value: String): String = String(CharArray(value.length) { value[it].uppercaseChar().lowercaseChar() })
 
     internal sealed interface Segment {
         class Literal(val text: String) : Segment

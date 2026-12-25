@@ -2,6 +2,7 @@
 
 package dev.tinycast.android
 
+import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.format.DateFormat
@@ -143,7 +144,8 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
     } catch (e: IllegalArgumentException) { SnippetExpansion.Failed(e.message!!, result) }
 
     companion object {
-        fun capture(context: Context, clips: List<SavedItem>): Capture {
+        /** [clipboard] is for [SnippetWatch], which has no window in front to read it with. */
+        fun capture(context: Context, clips: List<SavedItem>, clipboard: (() -> ClipData?)? = null): Capture {
             val locale = Languages.device.first()
             // The clipboard is read later, and the session must not keep the activity alive until then.
             val application = context.applicationContext
@@ -153,7 +155,7 @@ internal class SnippetSession(val item: SavedItem, snippets: List<SavedItem>, pr
                 DateFormat.getBestDateTimePattern(locale, "yMMMd$hours"), { sensitive }) {
                 // Android keeps no clipboard history, so older offsets read explicitly saved clips.
                 // coerceToText would open a copied URI's provider here, on the main thread.
-                val clip = application.getSystemService(ClipboardManager::class.java).primaryClip
+                val clip = if (clipboard != null) clipboard() else application.getSystemService(ClipboardManager::class.java).primaryClip
                 sensitive = clip?.isSensitive == true
                 val current = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.let { it.text ?: it.uri }?.toString().orEmpty()
                 listOf(current) + clips.map { it.body }.filter { it != current }
