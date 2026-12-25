@@ -214,7 +214,7 @@
     <string name="files_replace_all">모두 교체</string>
     <string name="files_this_image_could_not_be_read_the_app_that">이 이미지를 읽을 수 없습니다. 공유한 앱에서 이미지를 닫았을 수 있습니다. 다시 공유하거나 복사하세요.</string>
     <string name="files_this_file_cant_be_opened_as_an_image">이 파일은 이미지로 열 수 없습니다. Droidcast는 PNG, JPEG, WebP, GIF, HEIF, AVIF를 보관합니다.</string>
-    <string name="files_this_image_is_too_large_droidcast_keeps">이 이미지는 너무 큽니다. Droidcast는 20MB, 6400만 화소 이하의 이미지를 보관합니다.</string>
+    <string name="files_this_image_is_too_large_droidcast_keeps">이 이미지는 너무 큽니다. Droidcast는 20MB, 6400만 화소, 한 변 32,768픽셀 이하의 이미지를 보관합니다.</string>
     <string name="files_not_enough_free_storage_to_save_this_image">저장 공간이 부족하여 이 이미지를 저장할 수 없습니다. 저장 공간을 확보한 다음 다시 시도하세요.</string>
     <string name="files_delete_an_image_first_droidcast_keeps_up_to">먼저 이미지를 하나 삭제하세요. Droidcast는 최대 %1$s개까지 보관합니다.</string>
     <string name="files_delete_some_images_first_droidcast_keeps_up">먼저 이미지를 몇 개 삭제하세요. Droidcast는 이미지를 최대 500MB까지 보관합니다.</string>

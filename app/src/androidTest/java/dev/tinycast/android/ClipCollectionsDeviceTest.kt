@@ -187,6 +187,24 @@ class ClipCollectionsDeviceTest {
         assertEquals("This image is no longer available. Delete it and save it again.", store.message)
     }
 
+    @Test fun aCopiedLinkToTextIsReadFromItsAppWithoutWaitingForeverOrWithoutLimit() {
+        fun save(uri: Uri) {
+            compose.runOnUiThread {
+                store.message = null
+                clipboard.setPrimaryClip(ClipData(ClipDescription("Fixture", arrayOf("text/plain")), ClipData.Item(uri))); store.filter("Clips")
+            }
+            compose.waitForIdle(); compose.onNodeWithTag("clip-save-clipboard").performClick()
+            compose.waitUntil(10_000) { store.editing != null || store.message != null }
+        }
+        fun text(name: String) = fixture(name).buildUpon().appendQueryParameter("type", "text/plain").build()
+        for (unreadable in listOf(text("refused"), text("endless"), text("silent"), fixture("landscape.png"))) {
+            save(unreadable)
+            assertNull("$unreadable", store.editing); assertEquals("Nothing to save. Copy some text or an image first.", store.message)
+        }
+        save(text("words"))
+        assertEquals("Words from another app é", store.editing!!.body); assertEquals("clip", store.dialog)
+    }
+
     @Test fun sensitiveClipboardContentIsNotSaved() {
         fun copy(sensitive: Boolean) = compose.runOnUiThread {
             clipboard.setPrimaryClip(ClipData.newPlainText("Fixture", "$owned secret").apply {
@@ -205,6 +223,8 @@ class ClipCollectionsDeviceTest {
 
     @Test fun previewRenamePinAndDeleteCoverEverythingAnImageOwns() {
         val saved = saveShared("landscape.png", "$owned old name")
+        val size = kotlinx.coroutines.runBlocking { images.picture(saved, 64) }!!.width
+        assertEquals(size, images.cachedPicture(saved, 64)!!.width)
         actions(saved.id)
         compose.onNodeWithTag("action-Edit saved clip").assertDoesNotExist()
         action("Preview image")
@@ -226,6 +246,7 @@ class ClipCollectionsDeviceTest {
         actions(saved.id); action("Delete from Droidcast")
         compose.onNodeWithTag("confirm-delete").performClick(); compose.waitForIdle()
         assertNull(store.command(saved.id)); assertFalse(saved.id in store.pins); assertFalse(saved.id in store.aliases); waitForFiles(0)
+        assertNull("A deleted picture stays out of memory", images.cachedPicture(saved, 64))
         assertTrue(ClipImages(app).items.isEmpty())
     }
 
@@ -242,8 +263,9 @@ class ClipCollectionsDeviceTest {
         fun file(asset: String, mime: String, title: String) = ClipImage(ClipImageRules.PREFIX + UUID.randomUUID(), title, mime, 0, 0, 0)
             .also { File(folder, it.fileName).writeBytes(asset(asset)) }
         val named = file("landscape.png", "image/png", "Named"); val turned = file("rotated.jpg", "image/jpeg", "Lost name")
-        // Only the second entry is damaged, then the whole list is.
-        for ((stored, names) in listOf(ClipImageRules.encode(listOf(named)).dropLast(1) + ",{}]" to setOf("Named", "Recovered image"), "[{broken" to setOf("Recovered image"))) {
+        // Only the second entry is damaged, then the whole list is, then Android lost it.
+        for ((stored, names) in listOf(ClipImageRules.encode(listOf(named)).dropLast(1) + ",{}]" to setOf("Named", "Recovered image"), "[{broken" to setOf("Recovered image"),
+                null to setOf("Recovered image"))) {
             prefs.edit().putString("items", stored).commit()
             val images = open()
             // Saving before the rebuild is done must not turn the other files into leftovers.
