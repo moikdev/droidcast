@@ -157,7 +157,8 @@ class CustomCommandDeviceTest {
         compose.onNodeWithTag("custom-argument-Place").assertTextContains("Required")
         field("custom-argument-Place", "A&B #1")
         val now = android.os.SystemClock.uptimeMillis()
-        fun enter(action: Int, repeat: Int) = instrumentation.sendKeySync(KeyEvent(now, android.os.SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_ENTER, repeat, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON))
+        fun enter(action: Int, repeat: Int) = assertTrue(instrumentation.uiAutomation.injectInputEvent(KeyEvent(now, android.os.SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_ENTER, repeat, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON,
+            android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, android.view.InputDevice.SOURCE_KEYBOARD), true))
         enter(KeyEvent.ACTION_DOWN, 1); enter(KeyEvent.ACTION_UP, 0); compose.waitForIdle()
         assertTrue("A held key answered the confirmation", started.isEmpty())
         enter(KeyEvent.ACTION_DOWN, 0); enter(KeyEvent.ACTION_UP, 0)
@@ -255,7 +256,8 @@ class CustomCommandDeviceTest {
 
     @Test fun aReviewShowsHiddenCharactersAndDoesNotCallAHiddenAppMissing() {
         val packages = compose.activity.packageManager
-        val hidden = shell("pm list packages").lines().map { it.removePrefix("package:").trim() }
+        // Android hides apps from each other since version 11. Before that, only a missing app can't be found.
+        val hidden = if (android.os.Build.VERSION.SDK_INT < 30) "com.example.missing" else shell("pm list packages").lines().map { it.removePrefix("package:").trim() }
             .first { name -> name.isNotEmpty() && runCatching { packages.getApplicationInfo(name, 0) }.isFailure }
         val item = add("hidden", view("https://\u202Emoc.elpmaxe@evil.test/").copy(packageName = hidden))
         compose.runOnUiThread { store.custom.disable(item.id); compose.activity.execute(store.command(item.id)!!) }; compose.waitForIdle()
@@ -282,8 +284,16 @@ class CustomCommandDeviceTest {
         assertFalse(item.id in prefs.getStringSet("customEnabled", emptySet())!!)
     }
 
+    @Test fun beforeAndroid9TheAssistantIsNotSuggestedForAppShortcuts() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT < 28)
+        compose.runOnUiThread { editCustomCommand(store, null) }; compose.waitForIdle(); tap("custom-action-SHORTCUT"); tap("custom-target")
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("custom-target-problem").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("custom-target-problem").assertTextEquals("Before Android 9, only your home app can see app shortcuts. Choose another action.")
+    }
+
     @Test fun appShortcutsNeedTheAssistantRoleThenOpenForReal() {
         val role = "android.app.role.ASSISTANT"; val mine = instrumentation.targetContext.packageName
+        org.junit.Assume.assumeTrue("Roles exist since Android 10", android.os.Build.VERSION.SDK_INT >= 29)
         val holders = shell("cmd role get-role-holders $role").lines().filter { it.isNotBlank() }
         fun picker() { compose.runOnUiThread { editCustomCommand(store, null) }; compose.waitForIdle(); tap("custom-action-SHORTCUT"); tap("custom-target") }
         try {
