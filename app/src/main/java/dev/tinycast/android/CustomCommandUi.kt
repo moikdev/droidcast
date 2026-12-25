@@ -108,17 +108,19 @@ private fun Details(spec: CustomSpec) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 spec.details { app }.forEach { detail -> key(detail.id) {
                     val value = detail.value
-                    var all by remember { mutableStateOf(false) }
+                    val none = tr(R.string.custom_no_text); val showAll = tr(R.string.custom_show_all_of, detail.label)
+                    var all by rememberSaveable { mutableStateOf(false) }
                     Column(Modifier.fillMaxWidth()) {
                         Text(spellHidden(detail.label), fontSize = 11.sp, lineHeight = 16.sp, color = PaletteTheme.secondary)
-                        if (value.isEmpty()) Text(tr(R.string.empty), fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, color = PaletteTheme.secondary, modifier = Modifier.testTag("custom-detail-${detail.id}"))
+                        if (value.isEmpty()) Text(tr(R.string.empty), fontSize = 14.sp, lineHeight = 20.sp, fontStyle = FontStyle.Italic, color = PaletteTheme.secondary,
+                            modifier = Modifier.semantics { contentDescription = none }.testTag("custom-detail-${detail.id}"))
                         val parts = remember(value) { pieces(value, DETAIL_LIMIT) }
                         (if (all) parts else parts.take(1)).forEachIndexed { index, part ->
                             Text(spellHidden(part, lines = true), fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.testTag(if (index == 0) "custom-detail-${detail.id}" else "custom-detail-${detail.id}-$index"))
                         }
                         if (parts.size > 1 && !all) {
                             Text(tr(R.string.custom_only_the_first_of_characters_are_shown, Languages.number(parts[0].length), Languages.number(value.length)), fontSize = 12.sp, lineHeight = 17.sp, color = PaletteTheme.ink, modifier = Modifier.padding(top = 6.dp))
-                            TextButton(onClick = { all = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("custom-detail-all-${detail.id}")) { Text(tr(R.string.custom_show_all_of_it)) }
+                            TextButton(onClick = { all = true }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = showAll }.testTag("custom-detail-all-${detail.id}")) { Text(tr(R.string.custom_show_all_of_it)) }
                         }
                     }
                 } }
