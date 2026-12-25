@@ -22,7 +22,7 @@ Run **Manage widgets**, or open Settings and choose **Widgets**, to add the firs
 
 ## What each card may use
 
-A card never turns on its own source. Work stops when you type, choose a category, switch the row off or leave the palette.
+A card never turns on its own source. Work, including a forecast you asked for with **Try again**, stops when you type, choose a category, switch the row off or leave the palette.
 
 - **Weather** sends nothing until you choose a city. Android's geocoder looks up the name, so the device's geocoding provider sees the text you search for. A device without a geocoder says so. Droidcast then asks [MET Norway](https://api.met.no/) over HTTPS for the city's coordinates rounded to three decimals. It keeps one forecast, waits at least three hours and until the service's own expiry, and asks only for changes after that. The request names the app, its version and this repository.
 - **Now Playing** needs notification access, because Android protects other apps' media sessions with it. Settings explains this and opens the Android page. Droidcast disconnects its listener as soon as Android starts it and does not read notifications. Newer Android versions may block this access for apps installed outside a store until you allow restricted settings in App info.
@@ -56,12 +56,12 @@ The row, keys, actions, Settings page and backup read that list. The settings bl
 
 - **CPU:** current Android versions do not let ordinary apps read total processor use.
 - **Flight Tracker:** Tinycast uses its own service. No general keyless source was found that Droidcast may use.
-- **Agenda, Notes and AI Chat:** these belong to [#172](https://github.com/moikdev/droidcast/issues/172), [#173](https://github.com/moikdev/droidcast/issues/173) and [#178](https://github.com/moikdev/droidcast/issues/178) and can be registered once those merge. The switch that hides their titles belongs with them.
+- **Agenda, Notes and AI Chat:** these cards come with [#214](https://github.com/moikdev/droidcast/pull/214), together with the switch that hides their titles.
 - **AI Usage, extension widgets, the compact palette's row, and the live preview in Settings.**
 
 ## Verified on Android
 
-Real captures from debug builds on API 36 emulators. The three rows of cards are from `155857d1` on `Tinycast_Tablet_API_36_B`. The Now Playing track is from `e6dcc549` on the same emulator, and the rest are from `9bbd2cb5` on `Tinycast_Tablet_API_36_C`. Phone captures use the same emulators at 1080×2340 and 420 dpi.
+Real captures from debug builds on API 36 emulators. The three rows of cards are from `155857d1` on `Tinycast_Tablet_API_36_B`. The Now Playing track is from `e6dcc549` on the same emulator, the three tablet pictures of Settings are from `4a054eb3` there too, and the rest are from `9bbd2cb5` on `Tinycast_Tablet_API_36_C`. Phone captures use the same emulators at 1080×2340 and 420 dpi.
 
 The cards were added in Settings, the city came from Android's geocoder, and the forecast from MET Norway. Offline captures used airplane mode. The track is a media session created by the device test.
 

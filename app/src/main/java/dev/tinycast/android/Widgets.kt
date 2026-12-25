@@ -123,6 +123,7 @@ internal class Widgets(application: Application, private val prefs: SharedPrefer
     var layout by mutableStateOf(readLayout()); private set
     var place by mutableStateOf(readPlace()); private set
     val weather = Weather(File(application.cacheDir, "weather-forecast.json"))
+    val cities = CitySearch(application)
     val memory = MetricHistory()
     val network = MetricHistory()
     val pages = mutableStateMapOf<String, Int>()

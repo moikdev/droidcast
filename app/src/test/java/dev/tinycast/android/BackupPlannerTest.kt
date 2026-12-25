@@ -22,6 +22,13 @@ class BackupPlannerTest {
         assertEquals("Portable settings after restore · 4 emoji favorites, 4 grid columns", merged.reviewSummary())
     }
 
+    @Test fun aWidgetLayoutIsCountedWithPinsAndAliases() {
+        val data = BackupData(widgets = WidgetLayout().add("weather").add("memory"))
+        assertEquals("A backup that carries only widgets must not say 0", 2, data.count(BackupCategory.PREFERENCES))
+        assertEquals(4, data.copy(pins = setOf("calculator"), aliases = mapOf("calculator" to "sum")).count(BackupCategory.PREFERENCES))
+        assertEquals(0, BackupData().count(BackupCategory.PREFERENCES))
+    }
+
     @Test fun snippetsMergeByIdentityThenContentAndRemapTheirReferences() {
         val signature = SavedItem("snippets:sig", "Signature", "Regards, {argument}", "!sig")
         val old = BackupData(snippets = listOf(signature))
@@ -158,5 +165,4 @@ class BackupPlannerTest {
             assertEquals(right, BackupPlanner.plan(BackupData(), document, document.categories, policy, emptyMap(), mapOf("files:local" to left)).data.shortcuts.bindings["calculator"])
         }
     }
-
 }

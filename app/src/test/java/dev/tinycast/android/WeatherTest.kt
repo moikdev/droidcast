@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import androidx.compose.ui.unit.dp
 import java.io.File
 import java.io.IOException
 import java.time.Instant
@@ -52,6 +53,12 @@ class WeatherTest {
         assertEquals("thunder" to "Thunder", of("lightssnowshowersandthunder_day")); assertEquals("sleet" to "Sleet", of("heavysleet"))
         assertEquals("rain" to "Rain", of("lightrainshowers_polartwilight")); assertEquals("snow" to "Snow", of("snow"))
         assertEquals("21°", degrees(21.4, false)); assertEquals("71°", degrees(21.4, true)); assertEquals("0°", degrees(-0.4, false))
+    }
+
+    @Test fun aWiderCardShowsMoreHours() {
+        assertEquals("Four pages of one hour on the narrowest card", 1, hoursPerPage(170.dp))
+        assertEquals(1, hoursPerPage(219.dp)); assertEquals(2, hoursPerPage(220.dp))
+        assertEquals("Four pages of nine hours on a full-width card", 9, hoursPerPage(612.dp)); assertEquals(9, hoursPerPage(2000.dp))
     }
 
     @Test fun waitsForTheServicesExpiryThenRevalidatesAndKeepsTheSavedHours() = runBlocking {

@@ -24,9 +24,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.ZoneId
@@ -114,7 +116,15 @@ private fun Choices(label: String, description: String, tag: String, choices: Li
 @Composable
 private fun SearchField(label: String, value: String, tag: String, change: (String) -> Unit, search: () -> Unit = {}) {
     val keyboard = LocalSoftwareKeyboardController.current
-    OutlinedTextField(value, { change(it.take(80)) }, label = { Text(label, fontSize = 12.sp) }, singleLine = true, shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
+    // After a rotation, typing goes on after the text that is already there.
+    var typed by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val field = if (typed.text == value) typed else TextFieldValue(value, TextRange(value.length))
+    SideEffect { if (typed != field) typed = field }
+    OutlinedTextField(field, { next ->
+        val before = typed.text
+        typed = next.copy(text = next.text.take(80))
+        if (typed.text != before) change(typed.text)
+    }, label = { Text(label, fontSize = 12.sp) }, singleLine = true, shape = RoundedCornerShape(10.dp), textStyle = TextStyle(fontSize = 14.sp),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); search() }),
         modifier = Modifier.paletteFocusBookmark().fillMaxWidth().testTag(tag))
 }
@@ -165,7 +175,7 @@ internal fun WeatherSettings(store: PaletteStore) {
     val widgets = store.widgets
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    val search = remember { CitySearch(context.applicationContext) }
+    val search = widgets.cities
     val tasks = rememberCoroutineScope()
     val place = widgets.place
     var changing by rememberSaveable { mutableStateOf(false) }
@@ -193,7 +203,7 @@ internal fun WeatherSettings(store: PaletteStore) {
         IconControl("Remove ${place.city}", "weather-remove", true, { widgets.choosePlace(null); changing = false }) { Glyph("trash", it, 20) }
     }
     if (place == null || changing) {
-        if (!search.available) Note("This device has no city search, so Weather cannot be set up here. Android’s location services usually provide it.")
+        if (!search.available()) Note("This device has no city search, so Weather cannot be set up here. Android’s location services usually provide it.")
         else {
             SearchField("City", query, "weather-search", { query = it; reset() }, ::find)
             TextButton(onClick = ::find, enabled = query.isNotBlank() && job == null, modifier = Modifier.heightIn(min = 48.dp).testTag("weather-find")) { Text(if (job != null) "Searching…" else "Search", fontSize = 12.sp) }

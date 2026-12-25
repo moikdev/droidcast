@@ -1,6 +1,7 @@
 package dev.tinycast.android
 
 import android.content.Context
+import android.location.Address
 import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
@@ -13,13 +14,18 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.text.TextRange
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import java.time.Instant
+import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.awaitCancellation
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.*
@@ -173,8 +179,14 @@ class WidgetDeviceTest {
         fun assertStill(state: String) { Thread.sleep(300); val at = latest() to widgets.network.samples.lastOrNull()?.time; Thread.sleep(2500); assertEquals(state, at, latest() to widgets.network.samples.lastOrNull()?.time) }
         compose.onNodeWithTag("search").performTextInput("a"); compose.waitForIdle()
         assertStill("typing")
-        compose.onNodeWithTag("search").performTextClearance()
-        val before = latest(); compose.waitUntil(5000) { latest() > before }
+        fun assertResumes() { val before = latest(); compose.waitUntil(5000) { latest() > before } }
+        compose.onNodeWithTag("search").performTextClearance(); assertResumes()
+        compose.runOnUiThread { store.filter("Notes") }; compose.waitForIdle()
+        assertStill("another category")
+        compose.runOnUiThread { store.reset() }; assertResumes()
+        compose.runOnUiThread { widgets.edit { it.copy(hidden = true) } }; compose.waitForIdle()
+        assertStill("switched off")
+        compose.runOnUiThread { widgets.edit { it.copy(hidden = false) } }; assertResumes()
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         assertStill("hidden")
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
@@ -197,6 +209,64 @@ class WidgetDeviceTest {
         compose.runOnUiThread { widgets.choosePlace(null) }; compose.waitForIdle()
         assertTrue(spoken("weather").contains("No city chosen"))
         assertFalse(context.cacheDir.resolve("weather-forecast.json").exists())
+    }
+
+    @Test fun weatherTurnsItsPagesAndSaysWhenItCannotUpdate() {
+        var answer: () -> WeatherResponse = { WeatherResponse(forecast(), 0, null) }
+        compose.runOnUiThread { widgets.weather.fetch = { _, _ -> requests.incrementAndGet(); answer() } }
+        fun choose(city: String, latitude: Double) = compose.runOnUiThread { widgets.choosePlace(WeatherPlace.of(city, latitude, 10.0)) }
+        fun says(text: String) = compose.waitUntil("$text, not ${spoken("weather")}", 5000) { spoken("weather").contains(text) }
+        show("weather", "worldClocks", "memory", "network")
+        choose("Oslo", 59.9); says("Oslo. Now")
+        press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_ENTER)
+        says("Page 2 of 4"); assertTrue(spoken("weather"), spoken("weather").contains("In 1 hour"))
+
+        answer = { throw java.io.IOException() }
+        choose("Bergen", 60.3); says("No connection")
+        assertEquals("Waits before asking again by itself", 2, requests.get())
+        compose.onNodeWithTag("primary-action").assertTextContains("Try again", substring = true)
+        answer = { WeatherResponse(forecast(), 0, null) }
+        press(KeyEvent.KEYCODE_ENTER); says("Bergen. ")
+        assertEquals(3, requests.get())
+
+        // Four hours later the service cannot be reached. The saved hours are still useful.
+        answer = { throw java.io.IOException() }
+        compose.runOnUiThread { widgets.weather.now = { System.currentTimeMillis() + 4 * Forecast.HOUR } }
+        compose.onNodeWithTag("search").performTextInput("a"); compose.onNodeWithTag("search").performTextClearance()
+        says("Not updated"); assertTrue(spoken("weather"), spoken("weather").contains("Bergen. "))
+
+        answer = { throw WeatherThrottled() }
+        choose("Bodo", 67.2); says("The service is busy")
+    }
+
+    @Test fun tryingAgainStopsWhenThePaletteIsLeft() {
+        val started = CountDownLatch(1); val stopped = CountDownLatch(1)
+        compose.runOnUiThread { widgets.weather.fetch = { _, _ -> throw java.io.IOException() } }
+        show("weather"); compose.runOnUiThread { widgets.choosePlace(WeatherPlace.of("Oslo", 59.9139, 10.7522)) }
+        compose.waitUntil(5000) { spoken("weather").contains("No connection") }
+        compose.runOnUiThread { widgets.weather.fetch = { _, _ -> started.countDown(); try { awaitCancellation() } finally { stopped.countDown() } } }
+        card("weather").performClick()
+        assertTrue("Asks again at once", started.await(5, TimeUnit.SECONDS))
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        // A request that nothing stops runs into its own time limit after 20 seconds.
+        assertTrue("The request outlived the palette", stopped.await(5, TimeUnit.SECONDS))
+    }
+
+    @Test fun graphCardsOpenAndroidsOwnScreens() {
+        show("memory", "network")
+        val instrumentation = instrumentation
+        val opened = java.util.Collections.synchronizedList(mutableListOf<String?>())
+        // Answering the request keeps the palette and the device where they are.
+        val monitor = object : android.app.Instrumentation.ActivityMonitor() {
+            override fun onStartActivity(intent: android.content.Intent) = android.app.Instrumentation.ActivityResult(0, null).also { opened += intent.action }
+        }
+        compose.waitUntil(8000) { spoken("memory").contains(" used") && spoken("network").contains("Download") }
+        instrumentation.addMonitor(monitor)
+        try {
+            compose.runOnUiThread { widgets.runPrimary("network"); widgets.runPrimary("memory") }
+            compose.waitUntil(5000) { opened.size == 2 }
+        } finally { instrumentation.removeMonitor(monitor) }
+        assertEquals(listOf(android.provider.Settings.ACTION_WIFI_SETTINGS, android.provider.Settings.ACTION_APPLICATION_SETTINGS), opened.toList())
     }
 
     @Test fun cardsStayWholeAndReachableAtLargeText() {
@@ -250,7 +320,10 @@ class WidgetDeviceTest {
             }
             access(true)
             compose.waitUntil(5000) { MediaAccessService.granted(context) }
-            Thread.sleep(1500) // Android connects the service, which then disconnects itself.
+            // Android connects the service, which then disconnects itself. Android lists it as snoozed only after that.
+            compose.waitUntil("the listener disconnects", 10000) {
+                device.executeShellCommand("dumpsys notification").substringAfter("Snoozed notification listeners", "").substringBefore("\n\n").contains("MediaAccessService")
+            }
             compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
             compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
             compose.waitUntil(5000) { spoken("nowPlaying").contains("Test song") }
@@ -299,8 +372,51 @@ class WidgetDeviceTest {
             compose.onNodeWithTag("weather-search").performScrollTo().performTextReplacement("Bergen, Norway")
             compose.waitForIdle()
             settings.recreate(); compose.waitForIdle()
-            compose.onNodeWithTag("clock-search").assertTextContains("jakarta")
-            compose.onNodeWithTag("weather-search").assertTextContains("Bergen, Norway")
+            for ((tag, text) in listOf("clock-search" to "jakarta", "weather-search" to "Bergen, Norway")) {
+                compose.onNodeWithTag(tag).assertTextContains(text)
+                assertEquals("Typing goes on after the text", TextRange(text.length), compose.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+            }
+        }
+    }
+
+    @Test fun citySearchNamesEveryOutcomeAndDropsALateAnswer() {
+        show("weather")
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        ActivityScenario.launch<SettingsActivity>(android.content.Intent(context, SettingsActivity::class.java).putExtra("page", "widgets")).use { settings ->
+            fun change(edit: (Widgets) -> Unit) { settings.onActivity { edit(it.store.widgets) }; compose.waitForIdle() }
+            change { it.weather.fetch = { _, _ -> requests.incrementAndGet(); throw java.io.IOException() } }
+            // Choosing and removing a city draws the section again.
+            fun geocoder(present: Boolean) = change { it.cities.available = { present }; it.choosePlace(WeatherPlace.of("Oslo", 59.9139, 10.7522)) }.also { change { it.choosePlace(null) } }
+            geocoder(false)
+            compose.onNodeWithText("This device has no city search", substring = true).assertExists()
+            compose.onNodeWithTag("weather-search").assertDoesNotExist()
+            geocoder(true)
+            val late = CountDownLatch(1); val answered = CountDownLatch(1)
+            fun address(city: String) = Address(Locale.US).apply { locality = city; countryName = "Norway"; latitude = 60.39299; longitude = 5.32415 }
+            change { it.cities.lookup = { text, _ -> when (text) {
+                "Nowhere" -> emptyList()
+                "Offline" -> throw java.io.IOException()
+                "Slow" -> { late.await(10, TimeUnit.SECONDS); answered.countDown(); listOf(address("Slow")) }
+                else -> listOf(address("Bergen"))
+            } } }
+            fun search(text: String) {
+                compose.onNodeWithTag("weather-search").performScrollTo().performTextReplacement(text)
+                compose.onNodeWithTag("weather-find").performScrollTo().performClick()
+            }
+            fun message(text: String) = compose.waitUntil(text, 5000) { compose.onAllNodes(hasTestTag("weather-message") and hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+            search("Nowhere"); message("No city found")
+            search("Offline"); message("City search is unavailable right now")
+            search("Slow"); compose.onNodeWithTag("weather-find").assertTextContains("Searching…")
+            compose.onNodeWithTag("weather-search").performTextReplacement("Bergen")
+            late.countDown(); assertTrue(answered.await(5, TimeUnit.SECONDS)); Thread.sleep(500); compose.waitForIdle()
+            compose.onNodeWithTag("weather-pick-0").assertDoesNotExist(); compose.onNodeWithTag("weather-message").assertDoesNotExist()
+            compose.onNodeWithTag("weather-find").performScrollTo().performClick()
+            compose.waitUntil(5000) { compose.onAllNodesWithTag("weather-pick-0").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("weather-pick-0").performScrollTo().performClick(); compose.waitForIdle()
+            compose.onNodeWithTag("weather-city").assertTextEquals("Bergen")
+            change { assertEquals(WeatherPlace.of("Bergen", 60.393, 5.324), it.place) }
+            compose.onNodeWithText("Weather data from MET Norway, licensed under CC BY 4.0", substring = true).assertExists()
+            assertEquals("Choosing a city asks for no forecast by itself", 0, requests.get())
         }
     }
 

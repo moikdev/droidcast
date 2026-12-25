@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.text.util.LocalePreferences
@@ -23,6 +24,7 @@ import java.util.Locale
 import javax.net.ssl.HttpsURLConnection
 import kotlin.concurrent.thread
 import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
@@ -190,17 +192,19 @@ internal class Weather(private val file: File, private val io: CoroutineDispatch
     }
 }
 
-/** Cities from Android's own geocoder. Null means this device has none. */
-internal class CitySearch(private val context: Context) {
+/** Cities from Android's own geocoder. */
+internal class CitySearch(context: Context) {
     data class Match(val place: WeatherPlace, val detail: String)
-    val available get() = Geocoder.isPresent()
+    /** False on a device without a geocoder. */
+    var available: () -> Boolean = Geocoder::isPresent
+    @Suppress("DEPRECATION")
+    var lookup: (String, Locale) -> List<Address> = { text, locale -> Geocoder(context, locale).getFromLocationName(text, 5).orEmpty() }
 
     /** Throws [IOException] or a timeout when the provider cannot be reached. */
     suspend fun find(text: String, locale: Locale): List<Match> {
         val answer = CompletableDeferred<Result<List<Address>>>()
         // The lookup blocks and cannot be interrupted, so it gets a thread that a timeout can leave behind.
-        @Suppress("DEPRECATION")
-        thread(name = "city-search") { answer.complete(runCatching { Geocoder(context, locale).getFromLocationName(text, 5).orEmpty() }) }
+        thread(name = "city-search") { answer.complete(runCatching { lookup(text, locale) }) }
         return withTimeout(15_000) { answer.await() }.getOrThrow().mapNotNull(::match).distinctBy { it.place }
     }
     private fun match(address: Address): Match? {
@@ -213,16 +217,22 @@ internal class CitySearch(private val context: Context) {
 internal fun usesFahrenheit(locale: Locale): Boolean = LocalePreferences.getTemperatureUnit(locale) == LocalePreferences.TemperatureUnit.FAHRENHEIT
 internal fun degrees(celsius: Double, fahrenheit: Boolean) = "${Math.round(if (fahrenheit) celsius * 9 / 5 + 32 else celsius)}°"
 
+internal fun hoursPerPage(room: Dp) = 1 + ((room - 164.dp) / 56.dp).toInt().coerceIn(0, 8)
+
 @Composable
 internal fun weatherFace(scope: WidgetScope): WidgetFace {
     val widgets = scope.store.widgets
     val settings = WidgetAction(if (widgets.place == null) "Choose a city" else "Change city", "settings") { scope.openSettings() }
     val place = widgets.place ?: return WidgetFace("No city chosen", listOf(settings)) { WidgetStatus("cloud-sun", "Weather", "Choose a city") }
     val weather = widgets.weather
-    val tasks = rememberCoroutineScope()
     val now = rememberMinute()
-    WhileShown(place) { while (true) { weather.refresh(place); delay(60_000) } }
-    val retry = WidgetAction("Try again", "command") { tasks.launch { weather.refresh(place, retry = true) } }
+    // Trying again wakes the same loop, so that request also stops when the palette is left.
+    val retries = remember(place) { Channel<Unit>(Channel.CONFLATED) }
+    WhileShown(place) {
+        var retry = false
+        while (true) { weather.refresh(place, retry); retry = withTimeoutOrNull(60_000) { retries.receive() } != null }
+    }
+    val retry = WidgetAction("Try again", "command") { retries.trySend(Unit) }
     val source = WidgetAction("Forecast by MET Norway", "link") { scope.run(Command("web", "MET Norway", "", payload = Weather.SOURCE)) }
     // The saved forecast can be newer than the minute the card last ticked on.
     val hours = weather.forecast?.takeIf { it.place == place }?.let { it.remaining(maxOf(now, it.fetched)) }.orEmpty()
@@ -233,7 +243,7 @@ internal fun weatherFace(scope: WidgetScope): WidgetFace {
         Weather.Failure.THROTTLED -> WidgetFace("The service is busy. Droidcast will try again later", listOf(settings, source)) { WidgetStatus("cloud-sun", place.city, "The service is busy. Trying again later.") }
     }
     val fahrenheit = usesFahrenheit(LocalConfiguration.current.locales[0])
-    val capacity = 1 + ((scope.room - 164.dp) / 56.dp).toInt().coerceIn(0, 8)
+    val capacity = hoursPerPage(scope.room)
     val pages = scope.pages(hours.size, capacity).coerceAtMost(4)
     val page = scope.page(pages)
     val shown = hours.drop(page * capacity).take(capacity)

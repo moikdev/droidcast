@@ -23,7 +23,7 @@ data class BackupData(
 ) {
     fun count(category: BackupCategory): Int = when (category) {
         BackupCategory.NOTES -> notes.size; BackupCategory.LINKS -> links.size; BackupCategory.CLIPS -> clips.size; BackupCategory.SNIPPETS -> snippets.size
-        BackupCategory.PREFERENCES -> pins.size + aliases.size; BackupCategory.LEARNING -> usage.size; BackupCategory.SHORTCUTS -> shortcuts.bindings.size
+        BackupCategory.PREFERENCES -> pins.size + aliases.size + (widgets?.slots?.size ?: 0); BackupCategory.LEARNING -> usage.size; BackupCategory.SHORTCUTS -> shortcuts.bindings.size
         BackupCategory.CUSTOM -> custom.size
         BackupCategory.EMOJI -> emoji.favorites.size + if (emoji.gridColumns == null) 0 else 1
         BackupCategory.CALCULATIONS -> calculations.size
