@@ -63,7 +63,7 @@ internal object NoteFiles {
         if (size > MAX_FILE_BYTES) throw Rejected(tooLong)
         val body = decode(bytes, size).replace("\r\n", "\n").replace('\r', '\n')
         if (body.length > NoteRules.MAX_BODY) throw Rejected(tooLong)
-        return Entry(name.substringBeforeLast('.').trim().take(NoteRules.MAX_TITLE).ifEmpty { "Untitled" }, body)
+        return Entry(NoteMarkdown.start(name.substringBeforeLast('.').trim(), NoteRules.MAX_TITLE).ifEmpty { "Untitled" }, body)
     }
     /** UTF-8, or UTF-16 with a byte order mark. Guessing any other encoding could silently corrupt the text. */
     private fun decode(bytes: ByteArray, size: Int): String {
@@ -98,13 +98,13 @@ internal object NoteFiles {
     }
     private fun claim(name: String, taken: MutableSet<String>): String {
         var candidate = name; var number = 2
-        while (!taken.add(candidate.lowercase())) candidate = "${name.take(NoteRules.MAX_TITLE - 6)} ${number++}"
+        while (!taken.add(candidate.lowercase())) candidate = "${NoteMarkdown.start(name, NoteRules.MAX_TITLE - 6)} ${number++}"
         return candidate
     }
 
     /** A name every common file system accepts. */
     fun fileName(title: String): String {
-        val safe = title.replace(Regex("""[\\/:*?"<>|\p{Cntrl}\p{Cs}]"""), "-").trim(' ', '.').replace(device, "$1_")
+        val safe = title.replace(Regex("""[\\/:*?"<>|\p{Cntrl}\p{Cs}]"""), "-").trim(' ', '.')
         var end = 0; var bytes = 0
         while (end < safe.length) {
             val point = safe.codePointAt(end)
@@ -112,7 +112,8 @@ internal object NoteFiles {
             if (bytes > MAX_NAME_BYTES || end + Character.charCount(point) > MAX_NAME) break
             end += Character.charCount(point)
         }
-        return safe.take(end).trim(' ', '.').ifEmpty { "Untitled" }
+        // Cutting can leave one of the names that Windows keeps.
+        return safe.take(end).trim(' ', '.').replace(device, "$1_").ifEmpty { "Untitled" }
     }
     fun zip(notes: List<SavedItem>, output: OutputStream) {
         val names = HashSet<String>()
