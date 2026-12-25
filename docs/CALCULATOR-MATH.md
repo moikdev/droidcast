@@ -12,7 +12,7 @@ The calculator answers the same offline questions as Tinycast's: sums with units
 | Rounding and number forms | `2.567 to 1 dp`, `17 rounded to nearest 5`, `0.75 as fraction`, `255 to hex`, `12345 in scientific notation` |
 | Operators | `12 % 5`, `5!`, `2 ** 3`, `6 & 3`, `5 xor 3`, `1 << 4`, `3 km > 2 mi` |
 | Units | `(10kg + 5kg) * 3%`, `60 mph * 2 h`, `100 km / 2 h`, `5'10" + 3 cm`, `30 mpg to l/100km`, `24px to rem`, `ppi of 27 inch display at 3840x2160` |
-| Science | `speed of light`, `molar mass of H2O`, `planck constant * 5` |
+| Science | `speed of light`, `molar mass of H2O`, `planck constant * 5`, `boltzmann constant * 300` |
 | Cooking and music | `2 cups butter to g`, `density of honey`, `a4 to hz`, `440 hz to note` |
 | Text | `length of "hello world"`, `"hello" in uppercase`, `reverse "abc"` |
 
@@ -43,15 +43,14 @@ So are phone numbers with hyphens, such as `555-123-4567`, `1-800-555-0199` and 
 
 ## Compared with Tinycast
 
-`CalcUpstreamTest` runs Tinycast's own test inputs and expected answers. Of its 2,085 cases, 260 need money or exchange rates, 85 are about other decimal separators and 40 are repeats. The other 1,700 are in [upstream-cases.tsv](../app/src/test/resources/calculator/upstream-cases.tsv).
+`CalcUpstreamTest` runs Tinycast's own test inputs and expected answers. Of its 2,085 cases, 365 are about money, exchange rates or other separators and are [counted separately](CALCULATOR-MONEY.md#compared-with-tinycast); the rest are repeats. The other 1,700 are in [upstream-cases.tsv](../app/src/test/resources/calculator/upstream-cases.tsv).
 
 | | Cases |
 | --- | --- |
-| Same before this change | 839 |
-| **Same now** | **1,559** |
-| Different now | 141 |
+| **Same** | **1,560** |
+| Different | 140 |
 
-The test fails if any of these 141 changes:
+The test fails if any of these 140 changes:
 
 | Cases | Difference | Why |
 | --- | --- | --- |
@@ -63,13 +62,12 @@ The test fails if any of these 141 changes:
 | 1 | `10kg + -20%` is `8 kg`; Tinycast says `9.8 kg` | A percentage with a minus is still a share of the 10 kg |
 | 1 | `feet in mile` is `5,280 ft`, as `feet in a mile` is; Tinycast converts one foot | The question asks for feet |
 | 1 | `hrs till july` shows the day beside both times | Two clock times do not say that the count ends on another day |
-| 1 | `chinese new year 2027` has no answer | Needs an astronomical calendar |
 
 Also different, outside those counts:
 
 - When Tinycast explains that kilograms cannot become meters, Droidcast shows no answer.
 - Labels are in sentence case: `Miles per gallon`.
-- Number words (`two plus three`) work in Droidcast only. They need the whole question in words, so `one plus 12` stays a search.
+- Number words (`two plus three`) work in Droidcast only. They need the whole question in words, so `one plus 12` stays a search. Fractions with a hyphen or an `of` are the exception: `one-half`, `two-thirds of 90`. `two-half` and `one-half marathon` have no answer.
 - `1h 30m + 45m` reads `m` as minutes beside hours. Tinycast reads meters and gives no answer.
 - `5 m^2` is five square meters, so `5 m^3 to l` is `5,000 L`. Tinycast raises the 5 as well. `(5 m)^2` is `25 m²` in both.
 - `0.1 + 0.2 - 0.3` is `0` and `1.005 to 2 dp` is `1.01`. Tinycast shows what binary arithmetic leaves.
@@ -90,15 +88,17 @@ Also different, outside those counts:
 
 ## Not implemented
 
-- Money in a longer sum. [Currency and crypto](CALCULATOR-COLORS-RATES.md) convert one amount, and loans and tips take plain numbers, not `$`.
-- Chinese holidays and decimal commas. A comma groups thousands, as in `1,234,567` and `12,34,567`, or separates a list. `1,5 + 2` has no answer. `1,234` means one thousand two hundred thirty-four. Only in the brackets of a list function without spaces, as in `max(5,100)` but not in `log(1,234)`, does the comma part two numbers. With spaces, `sum(1,000, 2,000)` is 3,000.
 - Questions in languages other than English.
+
+## Commas
+
+[Money, decimal commas and other separators](CALCULATOR-MONEY.md) have their own page. With a decimal point, a comma groups thousands, as in `1,234,567` and `12,34,567`, or separates a list. `1,5 + 2` has no answer. `1,234` means one thousand two hundred thirty-four. Only in the brackets of a list function without spaces, as in `max(5,100)` but not in `log(1,234)`, does the comma part two numbers. With spaces, `sum(1,000, 2,000)` is 3,000.
 
 ## Limits
 
 Numbers are kept to about 16 digits: `9007199254740993` is worked out as `9,007,199,254,740,992`. A whole number that long has no answer in another base.
 
-A question can have 256 characters and brackets can nest 31 deep. Tests give the calculator deep brackets, towers of powers, huge factorials and combinations, and 80,000 random questions. Each hand-written case must answer or give up within a second.
+A question can have 256 characters and brackets can nest 31 deep. Tests give the calculator deep brackets, towers of powers, huge factorials and combinations, and 80,000 random questions, each with three regions and number formats. Each hand-written case must answer or give up within a second.
 
 The engine, unit table and test cases are ported from [Tinycast](https://github.com/abue-ammar/tinycast)'s CalculatorEngine under AGPL-3.0.
 

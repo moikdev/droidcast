@@ -23,6 +23,7 @@ Type a question about a date, a clock or an amount and the answer appears above 
 - In a span or difference, a year on one side, also one of two digits, places the other: `jan 5 to mar 1 2025` and `jan 5 to mar 1 25` are 55 days. The other day is the nearest one that keeps the order asked for, so `jan 5 - mar 1 2025` is 310 days, to 5 January 2026. Without a year a span runs forward: `dec 25 to jan 5` is 11 days, `sep 1 to apr 1` is 212 days (-153 in Tinycast), `today to jan 5` ends at the next one, `dec 1 to today` starts at the last one, and `days between monday and friday` is 4 days.
 - Anywhere else it means this year's date, even if that has passed: `jan 5 - 3 days`, `weekday on jan 5`, `jan 5 1pm ET`. `feb 29 + 1 day` has no answer in a year without that day.
 - `(tomorrow)` beside a converted time is a note, counted from today in the place the question starts from. Copying gives only the time. `diff London Tokyo` copies only the difference, `+8h`. A list of places copies each name with its time. `(±1 day)` beside a holiday is not copied either.
+- `chinese new year`, `lunar new year` and `spring festival`, and the eve of the first two, have dates from 1901 to 2100. They come from a table, because Java has no Chinese calendar. [generate-lunar-new-years.py](../scripts/generate-lunar-new-years.py) computes it from the new moons and the winter solstice. On 2026-12-25 all 200 dates were the same as in the [Hong Kong Observatory's conversion tables](https://www.hko.gov.hk/en/gts/time/conversion.htm).
 - An answer keeps the moment it was asked at, so the card, its menu and the copy agree. It is read again when Droidcast returns to the front.
 - Time zones and daylight saving come from Android's own zone data. Places are its zone cities plus a small table of other cities, countries and abbreviations. A name that is also a day is the day beside a clock: `christmas at 5pm in tokyo` is 25 December, and `christmas island` is the place. Everyday words such as `wake` or `nice` need a destination: `5pm nice in london`.
 - A clock that daylight saving skips on the day you name has no answer: `march 8 2026 at 2:30am` in New York. Neither has a bare clock on such a day, as in `2:30am + 1 hour`. `until 2:30am` and `since 2:30am` pass over today if it skips that clock, and have no answer if the next or last day does.
@@ -44,7 +45,7 @@ Type a question about a date, a clock or an amount and the answer appears above 
 ## Not implemented
 
 - [Currency and crypto rates, and colors](CALCULATOR-COLORS-RATES.md) have their own page.
-- Chinese holidays and locale number formats.
+- [Money and number formats](CALCULATOR-MONEY.md) have their own page.
 - [Sums, units, finance and statistics](CALCULATOR-MATH.md) have their own page.
 - Questions in languages other than English.
 

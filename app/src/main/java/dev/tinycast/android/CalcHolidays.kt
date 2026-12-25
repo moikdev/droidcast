@@ -29,8 +29,8 @@ internal object CalcHolidays {
     }
 
     /**
-     * The days from 21 January to the Chinese new year of 1901 to 2100, one base-36 digit for each year. Made by scripts/generate-lunar-new-years.py
-     * from the Hong Kong Observatory's tables: java.time has no Chinese calendar, and ICU's is a day off in some years.
+     * The days from 21 January to the Chinese new year of 1901 to 2100, one base-36 digit for each year. Computed by scripts/generate-lunar-new-years.py,
+     * and the same as the Hong Kong Observatory's tables. java.time has no Chinese calendar, and ICU 78's is a day off in some years.
      */
     private const val lunarNewYears = "ti8qe4nc1k9sg5od2lbui7qf3nc2k9rg5oe3lati6pf4nc1k8rg6od3masi7pf4nc0j9rg6pd2lash7qf4ncuj8rg6pe2kath7qf" +
         "3mb1j8sh5od2kati7qf4mb1k8rg5nd2lati7pe3mb1k9rg5oc2lbti7pe3mc0j8rf5od2lath6pf3mc1j8rg5od3k9sh6pf4mb0j"
