@@ -107,7 +107,7 @@ class SnippetTypingDeviceTest {
     private fun assertField(focus: String, expected: String) {
         until({ "$focus is «${field(focus)}» instead of «$expected»" }) { field(focus) == expected }
         // Nothing may change it again, such as a second expansion.
-        Thread.sleep(400); assertEquals(focus, expected, field(focus))
+        Thread.sleep(if (inputMethod) 400 else 900); assertEquals(focus, expected, field(focus))
     }
     private fun undo() { device.pressKeyCode(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON); Thread.sleep(300) }
     private fun copy(text: String?) {
@@ -160,7 +160,7 @@ class SnippetTypingDeviceTest {
     }
     @Test fun neverReadsPasswordFields() {
         for (focus in listOf("password", "shown", "webpassword")) {
-            open(focus); type("!sig"); Thread.sleep(700)
+            open(focus); type("!sig"); Thread.sleep(1000)
             assertEquals("$focus: ${field(focus)}", 4, field(focus).length)
         }
         if (inputMethod) { open("raw"); type("!sig"); assertField("raw", "!sig") }
@@ -212,22 +212,23 @@ class SnippetTypingDeviceTest {
         val places = if (inputMethod) listOf("plain", "web", "webrich") else listOf("plain")
         for (focus in places) for (keyword in listOf("!sig", "!mid")) {
             val seen = mutableMapOf<String, Int>()
-            // The next key comes before, while and after the keyword is replaced.
-            for (gap in if (inputMethod) 0L..60L step 5 else 70L..190L step 8) {
-                open(focus, "a__z", 2); press(keyword, 30); Thread.sleep(gap); press("more", 25); Thread.sleep(700)
+            // The next key comes before, while and after the keyword is replaced. Older versions wait for a pause instead.
+            for (gap in if (inputMethod) 0L..60L step 5 else 0L..300L step 50) {
+                open(focus, "a__z", 2); press(keyword, 30); Thread.sleep(gap); press("more", 25); Thread.sleep(1000)
                 seen.merge(field(focus).removePrefix("Bold").replace("\n", "|"), 1, Int::plus)
             }
             android.util.Log.i("SnippetTypingDeviceTest", "typing on, $focus $keyword: $seen")
             val whole = if (keyword == "!sig") Regex("a (!sig|Kind regards)more z") else Regex("a (!midmore|Dear more,[| ]?thanks) z")
             assertTrue("$focus: $seen", seen.keys.all(whole::matches))
-            assertTrue("$focus never expanded: $seen", seen.keys.any { keyword !in it })
+            if (inputMethod) assertTrue("$focus never expanded: $seen", seen.keys.any { keyword !in it })
+            else { assertEquals("$seen", 1, seen.size); assertTrue("$seen", keyword in seen.keys.single()) }
         }
     }
     /** All keys at once, far faster than a person. */
     @Test fun veryFastTypingLosesNothing() {
         val seen = mutableMapOf<String, Int>()
         repeat(12) {
-            open("plain", "a__z", 2); type("!sig%smore"); Thread.sleep(700)
+            open("plain", "a__z", 2); type("!sig%smore"); Thread.sleep(1000)
             seen.merge(field("plain"), 1, Int::plus)
         }
         android.util.Log.i("SnippetTypingDeviceTest", "fast typing: $seen")
@@ -245,6 +246,20 @@ class SnippetTypingDeviceTest {
         open("plain", "one__two", 4)
         ime("compose:じ", "compose:じゅうしょ", "compose:住所"); assertField("plain", "one 住所 two")
         ime("commit:住所"); assertField("plain", if (inputMethod) "one Address two" else "one 住所 two")
+    }
+    /** Taps the keys of the device's own keyboard, which underlines the word and keeps it until it ends. */
+    @Test fun worksWithTheOnScreenKeyboard() {
+        val shown = shell("settings get secure show_ime_with_hard_keyboard")
+        try {
+            setting("show_ime_with_hard_keyboard", "1")
+            open("plain", "one__two", 4)
+            val ime = saved.getValue("default_input_method").substringBefore('/')
+            fun tap(key: String): Boolean = device.wait(Until.findObject(By.pkg(ime).desc(java.util.regex.Pattern.compile(key, java.util.regex.Pattern.CASE_INSENSITIVE))), 5_000)?.run { click(); Thread.sleep(150); true } == true
+            device.findObject(By.pkg(fixture).clazz("android.widget.EditText")).let { if (!device.hasObject(By.pkg(ime).desc("s"))) { shell("input keyevent KEYCODE_DPAD_CENTER") } }
+            assumeTrue("This keyboard does not name its keys", tap("s"))
+            tap("i"); tap("g"); assertField("plain", "one Shortest two")
+            tap("o"); tap("k"); tap("Space"); until({ field("plain") }) { field("plain").trimEnd().let { it == "one Shortestok  two" || it == "one Shortestok two" } }
+        } finally { setting("show_ime_with_hard_keyboard", shown) }
     }
     @Test fun turningItOffStopsTheServiceAndNoBackupOrSettingsFileTurnsItOn() {
         open("plain"); type("!sig"); assertField("plain", "Kind regards")

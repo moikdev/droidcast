@@ -29,7 +29,7 @@ class SnippetTypingSettingsDeviceTest {
     @After fun restore() { reset(); restorePalettePreferences(context, original) }
 
     @Test fun asksBeforeItIsTurnedOn() {
-        compose.onNodeWithTag("settings-typing").assertIsOff().assertHeightIsAtLeast(androidx.compose.ui.unit.Dp(48f)).performClick()
+        compose.onNodeWithTag("settings-typing").assertIsOff().assertTouchHeightIsEqualTo(androidx.compose.ui.unit.Dp(48f)).performClick()
         compose.onNodeWithTag("typing-question").assertIsDisplayed()
         compose.onNodeWithTag("typing-question-cancel").assertIsDisplayed().assertIsFocused().performClick()
         compose.onNodeWithTag("settings-typing").assertIsOff(); assertFalse(SnippetTyping.enabled(context))

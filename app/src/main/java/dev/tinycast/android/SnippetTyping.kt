@@ -74,8 +74,8 @@ internal class SnippetWatch(private val service: AccessibilityService) {
     class Selection(val start: Int, val end: Int, val composingStart: Int = -1, val composingEnd: Int = -1)
     /** One stay in one text field. */
     private class Field(val connection: InputMethod.AccessibilityInputConnection)
-    /** [composing] characters before the cursor still belong to the keyboard. Web pages do not say where in the field the text starts. */
-    private class Look(val near: NearCursor, val composing: Int, val knowsPlace: Boolean)
+    /** Web pages do not say where in the field the text starts. */
+    private class Look(val near: NearCursor, val knowsPlace: Boolean) { val composing get() = near.composing != NearCursor.Composing.NONE }
     private class Library(val snippets: List<SavedItem>, val keywords: SnippetKeywords)
 
     private val main = Handler(Looper.getMainLooper())
@@ -86,6 +86,7 @@ internal class SnippetWatch(private val service: AccessibilityService) {
     @Volatile private var field: Field? = null
     @Volatile private var selection = Selection(-1, -1)
     @Volatile private var stopped = false
+    @Volatile private var retries = 0
     /** Used by one thread only: the worker on Android 13 and later, the main thread before that. */
     private val run = TypedRun()
     private val runner = if (Build.VERSION.SDK_INT >= 33) worker else main
@@ -131,14 +132,18 @@ internal class SnippetWatch(private val service: AccessibilityService) {
     @RequiresApi(33) fun moved(to: Selection) {
         selection = to
         if (field == null) return
+        retries = 0
         worker.removeCallbacks(look); worker.post(look)
     }
 
     private val look = Runnable { if (Build.VERSION.SDK_INT >= 33) field?.let(::look) }
     @RequiresApi(33) private fun look(field: Field) {
+        // Without a keyword there is nothing to read the field for.
+        if (library.keywords.isEmpty) return run.forget()
         val selection = selection
         if (selection.start != selection.end) return run.selected(minOf(selection.start, selection.end))
-        val seen = read(field) ?: return
+        val seen = read(field)
+        if (seen == null) { if (retries++ < 3) worker.postDelayed(look, RETRY_MILLIS); return }
         restartPause()
         val match = run.look(seen.near, library.keywords) ?: return
         replace(field, seen, match)
@@ -146,7 +151,7 @@ internal class SnippetWatch(private val service: AccessibilityService) {
 
     private fun restartPause() { runner.removeCallbacks(pause); runner.postDelayed(pause, PAUSE_MILLIS) }
 
-    /** Null when the field does not answer, or has moved on since the keyboard's last report. Then another report follows. */
+    /** Null when the field does not answer, or when its text and the last report of its cursor do not match (yet). */
     @RequiresApi(33) private fun read(field: Field): Look? {
         val selection = selection
         val text = field.connection.getSurroundingText(NearCursor.BEFORE, NearCursor.AFTER, 0) ?: return null
@@ -155,11 +160,11 @@ internal class SnippetWatch(private val service: AccessibilityService) {
         val near = NearCursor.of(text.text, at)
         val cursor = if (text.offset >= 0) text.offset + at else if (at < NearCursor.BEFORE) at else selection.end
         if (selection.end >= 0 && selection.end != cursor) return null
-        if (selection.composingStart !in 0 until selection.composingEnd) return Look(near.copy(cursor = cursor), 0, text.offset >= 0)
+        if (selection.composingStart !in 0 until selection.composingEnd) return Look(near.copy(cursor = cursor), text.offset >= 0)
         val length = cursor - selection.composingStart
         val word = selection.composingEnd == cursor && length <= near.before.length &&
             service.inputLanguage()?.let { !convertsText(near.before.takeLast(length), it) } == true
-        return Look(near.copy(cursor = cursor, composing = if (word) NearCursor.Composing.WORD else NearCursor.Composing.CONVERTING), length, text.offset >= 0)
+        return Look(near.copy(cursor = cursor, composing = if (word) NearCursor.Composing.WORD else NearCursor.Composing.CONVERTING), text.offset >= 0)
     }
 
     @RequiresApi(33) private fun replace(field: Field, seen: Look, match: SnippetKeywords.Match) {
@@ -172,58 +177,56 @@ internal class SnippetWatch(private val service: AccessibilityService) {
         val start = now.near.cursor - match.length
         /** Selecting is safer, since a key that arrives in between is then kept. It needs the place in the field. */
         fun take(before: Int, after: Int) = if (now.knowsPlace) connection.setSelection(start, start + before + after) else connection.deleteSurroundingText(before, after)
-        // Ends the word the keyboard holds, which a commit would replace instead of the keyword.
-        if (now.composing > 0) connection.commitText(now.near.before.takeLast(now.composing), 1, null)
+        // A commit from here first ends the word the keyboard holds. Until then a web page does not delete that word.
+        if (now.composing) connection.commitText("", 1, null)
         take(match.length, 0)
         // In two parts, because moving the cursor afterwards mixes up the undo steps of some fields.
         val cursor = result.cursor ?: result.text.length
         if (cursor > 0) connection.commitText(result.text.substring(0, cursor), 1, null)
         if (cursor < result.text.length) connection.commitText(result.text.substring(cursor), 0, null)
         val got = inserted(connection, now.near.before.dropLast(match.length), now.near.after, result.text.length)
-        if (got != null && isCutShort(result.text, got.first + got.second)) {
-            take(got.first.length, got.second.length)
+        if (got != null && isCutShort(result.text, got.text)) {
+            take(got.before, got.after)
             connection.commitText(now.near.before.takeLast(match.length), 1, null)
+            if (got.passed.isNotEmpty()) connection.commitText(got.passed, 0, null)
         }
         run.forget()
         read(field)?.let { run.restart(it.near) }
     }
 
-    /** What now stands between [before] and [after], up to the cursor and behind it. Null when that cannot be told. */
-    @RequiresApi(33) private fun inserted(connection: InputMethod.AccessibilityInputConnection, before: String, after: String, length: Int): Pair<String, String>? {
-        val text = connection.getSurroundingText(before.length + length, length + NearCursor.AFTER, 0) ?: return null
-        val at = text.selectionStart
-        if (at != text.selectionEnd || at !in 0..text.text.length) return null
-        val head = text.text.substring(0, at); val tail = text.text.substring(at)
-        val from = head.indexOf(before)
+    /** The [text] that came in, which starts [before] characters before the cursor and ends [after] behind it. [passed] is what the cursor jumped over. */
+    private class Inserted(val text: String, val before: Int, val after: Int, val passed: String)
+
+    /** What now stands between [before] and [after]. Null when that cannot be told. */
+    @RequiresApi(33) private fun inserted(connection: InputMethod.AccessibilityInputConnection, before: String, after: String, length: Int): Inserted? {
+        // A web field that cuts the text short moves the cursor to its end.
+        val near = connection.getSurroundingText(before.length + length + NearCursor.AFTER, length + NearCursor.AFTER, 0) ?: return null
+        val text = near.text.toString(); val at = near.selectionStart
+        val from = text.indexOf(before) + before.length
         // Less than was asked for is all there is, up to the end of the field.
-        val to = if (after.length < NearCursor.AFTER) (tail.length - after.length).takeIf { it >= 0 && tail.endsWith(after) } ?: -1 else tail.indexOf(after)
-        return if (from < 0 || to < 0) null else head.substring(from + before.length) to tail.substring(0, to)
+        val to = if (after.length < NearCursor.AFTER) (text.length - after.length).takeIf { text.endsWith(after) } ?: -1 else text.indexOf(after, from)
+        if (at != near.selectionEnd || from < before.length || to < from || at !in from..text.length) return null
+        return Inserted(text.substring(from, to), at - from, maxOf(0, to - at), if (at > to) text.substring(to, at) else "")
     }
 
     // --- Before Android 13 ------------------------------------------------------------------------------------------
 
-    /** While a keyword is being replaced: the text of its field, with the keys typed after it. */
-    @Volatile private var typedOn: String? = null
     private var replacement: Runnable? = null
 
     fun textChanged(event: AccessibilityEvent) {
-        if (event.isPassword || !SnippetTyping.watches(service, event.packageName?.toString())) return
+        if (event.isPassword || library.keywords.isEmpty || !SnippetTyping.watches(service, event.packageName?.toString())) return
         val text = event.text.firstOrNull() ?: return
         val old = event.beforeText ?: return
         val then = event.fromIndex + event.removedCount
         val cursor = event.fromIndex + event.addedCount
         if (event.fromIndex < 0 || then !in 0..old.length || cursor !in 0..text.length) return
         val whole = text.toString()
-        if (event.removedCount == 0 && old.toString() == typedOn) typedOn = whole
         replacement?.let(worker::removeCallbacks); replacement = null
         restartPause()
         val match = run.changed(NearCursor.of(old, then), NearCursor.of(text, cursor), library.keywords) ?: return
         @Suppress("DEPRECATION") val copy = AccessibilityEvent.obtain(event)
         replacement = Runnable {
-            typedOn = whole
-            val done = replaceNode(copy, whole, cursor, match)
-            typedOn = null
-            main.post { if (done) run.forget(); if (typedOn == null) replacement = null }
+            if (replaceNode(copy, whole, cursor, match)) main.post { run.forget() }
         }.also { worker.postDelayed(it, SETTLE_MILLIS) }
     }
 
@@ -232,7 +235,7 @@ internal class SnippetWatch(private val service: AccessibilityService) {
         if (service.inputLanguage()?.let { convertsText("", it) } != false) return false
         val result = expand(match.id) ?: return false
         if (stopped || !SnippetTyping.enabled(service)) return false
-        return event.source?.let { FieldNode.replace(it, whole, cursor, match.length, result) { typedOn } } == true
+        return event.source?.let { FieldNode.replace(it, whole, cursor, match.length, result) } == true
     }
 
     // --- The clipboard ----------------------------------------------------------------------------------------------
@@ -269,9 +272,13 @@ internal class SnippetWatch(private val service: AccessibilityService) {
     private companion object {
         /** As in Tinycast: what was typed before a pause is not kept to complete a keyword. */
         const val PAUSE_MILLIS = 15_000L
-        /** Before Android 13 a key typed while the text is being set can be lost, so this waits for a gap between two keys. */
-        const val SETTLE_MILLIS = 100L
+        /**
+         * Before Android 13, wait until the user pauses. A keyboard loses its place when the text of a field is set. On
+         * Android 8 a key within the next 80 ms or so ended up in the wrong place, or twice, and could not be put right.
+         */
+        const val SETTLE_MILLIS = 500L
         const val CLIPBOARD_MILLIS = 1000L
+        const val RETRY_MILLIS = 40L
         /** Longer text would not fit in one message to the other app. */
         const val MAX_TEXT = 100_000
     }
@@ -281,13 +288,9 @@ internal class SnippetWatch(private val service: AccessibilityService) {
 internal object FieldNode {
     private const val MAX_FIELD = 100_000
     private const val WAIT_MILLIS = 500L
-    private const val REPORT_MILLIS = 50L
 
-    /**
-     * Leaves the field as it is when it changed meanwhile, or when setting its text would lose formatting or the cursor.
-     * A key can arrive while the text is being set. [typedOn] is what the field held before that, with such a key.
-     */
-    fun replace(node: AccessibilityNodeInfo, whole: String, cursor: Int, length: Int, result: TemplateEngine.Result, typedOn: () -> String? = { null }): Boolean {
+    /** Leaves the field as it is when it changed meanwhile, or when setting its text would lose formatting or the cursor. */
+    fun replace(node: AccessibilityNodeInfo, whole: String, cursor: Int, length: Int, result: TemplateEngine.Result): Boolean {
         if (!node.refresh() || !node.isEditable || !node.isFocused || node.isPassword || PasteIntoApp.isPasswordType(node.inputType)) return false
         val text = node.text
         // A formatted web editor lists its parts as children. An old WebView does not say where the cursor is.
@@ -301,24 +304,9 @@ internal object FieldNode {
         val got = node.text?.toString() ?: return false
         if (got == whole) return false
         if (isCutShort(wanted, got)) { set(node, whole); select(node, cursor); return false }
-        val at = start + (result.cursor ?: result.text.length)
-        val head = wanted.substring(0, at); val tail = wanted.substring(at)
-        select(node, at)
-        // The cursor is at the end until it is put in its place, so a key typed in between lands there.
-        node.refresh()
-        val misplaced = if (tail.isEmpty()) "" else between(node.text, wanted, "").orEmpty()
-        // Android reports a key typed right before the text was set a little later.
-        SystemClock.sleep(REPORT_MILLIS)
-        val lost = between(typedOn(), whole.substring(0, cursor), whole.substring(cursor)).orEmpty()
-        if (misplaced.isEmpty() && lost.isEmpty()) return true
-        node.refresh()
-        val typed = lost + if (misplaced.isEmpty()) between(node.text, head, tail) ?: return true else between(node.text, wanted, "") ?: return true
-        if (set(node, head + typed + tail)) select(node, at + typed.length)
+        select(node, start + (result.cursor ?: result.text.length))
         return true
     }
-
-    private fun between(text: CharSequence?, head: String, tail: String): String? =
-        text?.toString()?.takeIf { it.length >= head.length + tail.length && it.startsWith(head) && it.endsWith(tail) }?.let { it.substring(head.length, it.length - tail.length) }
 
     /** Pictures and an app's own formatting cannot be seen from here, except for the character that stands for a picture. */
     private fun isFormatted(text: CharSequence): Boolean = '\uFFFC' in text || text is Spanned &&
