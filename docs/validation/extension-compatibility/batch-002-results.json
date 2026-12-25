@@ -1,0 +1,712 @@
+{
+  "schema_version": 1,
+  "batch_id": "current-002",
+  "scope": "Each row covers only its listed workflow, through the real app. Installing or opening is not a pass.",
+  "bundles": "batch-002-snapshot.json",
+  "runs": {
+    "tablet": {
+      "abi": "arm64-v8a",
+      "api": "36",
+      "app_sha256": "8ca1bb9606fb9966f56b04290a3316bed76396e1364e98b60fee167ea8010fd8",
+      "density": "240",
+      "size": "1920x1200",
+      "test_app_sha256": "88102da49d2f1452cf4e31891e06efc0f7243150ebc665044f4f01665126b023",
+      "webview": "133.0.6943.137",
+      "app_build_commit": "b4411f6a6e185022817d096414232d530904ed3e",
+      "date": "2026-12-24"
+    },
+    "phone": {
+      "abi": "arm64-v8a",
+      "api": "36",
+      "app_sha256": "8ca1bb9606fb9966f56b04290a3316bed76396e1364e98b60fee167ea8010fd8",
+      "density": "420",
+      "size": "1080x2340",
+      "test_app_sha256": "88102da49d2f1452cf4e31891e06efc0f7243150ebc665044f4f01665126b023",
+      "webview": "133.0.6943.137",
+      "app_build_commit": "b4411f6a6e185022817d096414232d530904ed3e",
+      "date": "2026-12-24"
+    }
+  },
+  "commands": [
+    {
+      "extension": "uuid-generator",
+      "handle": "jmaeso",
+      "command": "generateV7",
+      "mode": "no-view",
+      "archive_sha256": "6a930f875a85a943e7e86fe4f540481e48f1780f62a4930f518f33cd32a5e2ba",
+      "command_sha256": "7a25933c1b8e1e0ff08145d58cbd9d06f74e1532e5b50cd77a055ff1ffb4f78c",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Type a count of 3, run, read the clipboard: three distinct UUIDs with version 7, the RFC variant and a time inside the run",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied 3 new UUIDs."
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied 3 new UUIDs."
+        }
+      }
+    },
+    {
+      "extension": "uuid-generator",
+      "handle": "jmaeso",
+      "command": "generateUlid",
+      "mode": "no-view",
+      "archive_sha256": "6a930f875a85a943e7e86fe4f540481e48f1780f62a4930f518f33cd32a5e2ba",
+      "command_sha256": "b77ea4ed9a3cf13da20193cae737a3b0a62dea50ab5fbeaaa05de5c6e0769e8d",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Type a count of 3, run, read the clipboard: three distinct, increasing ULIDs with a time inside the run",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied 3 new ULIDs."
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied 3 new ULIDs."
+        }
+      }
+    },
+    {
+      "extension": "uuid-generator",
+      "handle": "jmaeso",
+      "command": "generateTypeID",
+      "mode": "no-view",
+      "archive_sha256": "6a930f875a85a943e7e86fe4f540481e48f1780f62a4930f518f33cd32a5e2ba",
+      "command_sha256": "1f422411133bbe10cb7cd532e136e4fe9f990c75db11dabac8d7e8ee7258e71b",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Type the prefix “user” and a count of 2, run, read the clipboard: two TypeIDs whose suffix decodes to a UUID v7 made during the run",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied 2 new UUIDs."
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied 2 new UUIDs."
+        }
+      }
+    },
+    {
+      "extension": "uuid-generator",
+      "handle": "jmaeso",
+      "command": "parseTypeID",
+      "mode": "no-view",
+      "archive_sha256": "6a930f875a85a943e7e86fe4f540481e48f1780f62a4930f518f33cd32a5e2ba",
+      "command_sha256": "c3e251849d24a5eb1eb7865141af64325a781e88cc5c149dcafe4028e0af70cc",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Type the example from the TypeID specification, run, read the clipboard: the UUID the specification gives",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied decoded UUID: 01890a5d-ac96-774b-bcce-b302099a8057"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied decoded UUID: 01890a5d-ac96-774b-bcce-b302099a8057"
+        }
+      }
+    },
+    {
+      "extension": "uuid-generator",
+      "handle": "jmaeso",
+      "command": "formatUuid",
+      "mode": "no-view",
+      "archive_sha256": "6a930f875a85a943e7e86fe4f540481e48f1780f62a4930f518f33cd32a5e2ba",
+      "command_sha256": "29e73d55a4d9616e9493a8c64bbaa2019d76d00c81752eccb765532bb77b821f",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Type a UUID in capitals without hyphens, run, read the clipboard: the same digits with hyphens",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied formatted UUID: 550E8400-E29B-41D4-A716-446655440000"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied formatted UUID: 550E8400-E29B-41D4-A716-446655440000"
+        }
+      }
+    },
+    {
+      "extension": "uuid-generator",
+      "handle": "jmaeso",
+      "command": "packTypeID",
+      "mode": "no-view",
+      "archive_sha256": "6a930f875a85a943e7e86fe4f540481e48f1780f62a4930f518f33cd32a5e2ba",
+      "command_sha256": "d26c2f2e6f2f41ff513f37a93230b3a22dbe1ae7b38381c8ab28f867ef32e880",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Type the prefix “order” and a UUID, run, read the clipboard: the TypeID computed from the specification",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied packed type ID: order_7r3n7twzfc278aes80m34hwtzp"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✅ Copied packed type ID: order_7r3n7twzfc278aes80m34hwtzp"
+        }
+      }
+    },
+    {
+      "extension": "json-format",
+      "handle": "destiner",
+      "command": "formatSelection",
+      "mode": "no-view",
+      "archive_sha256": "216de3c0a35f03ccffa0bf35111cdf1c8d81ccb5d78f5e82a2e8d6ed250f7cf1",
+      "command_sha256": "cd4f2765d49319dcd1339a82617e255b5dcdb3f4a03de42fc3362c95094db997",
+      "store_reported_commit_sha": "5806341cdc64f47220f1681642d8ec46d1b86ea2",
+      "workflow": "Select Unicode JSON in another app, review it, run, read the clipboard: the exact text indented with tabs; the source is unchanged",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied to clipboard"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied to clipboard"
+        }
+      }
+    },
+    {
+      "extension": "json-format",
+      "handle": "destiner",
+      "command": "formatJsonLines",
+      "mode": "view",
+      "archive_sha256": "216de3c0a35f03ccffa0bf35111cdf1c8d81ccb5d78f5e82a2e8d6ed250f7cf1",
+      "command_sha256": "3ef7fcc325ba15249bbb31029be23854e0e0623507dd5f3b59f9d884ed3b2f66",
+      "store_reported_commit_sha": "5806341cdc64f47220f1681642d8ec46d1b86ea2",
+      "workflow": "Paste a Unicode JSON array into the form, choose View Result, copy it: one compact JSON value on each line",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied three lines"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied three lines"
+        }
+      }
+    },
+    {
+      "extension": "json-format",
+      "handle": "destiner",
+      "command": "formatToJsonValue",
+      "mode": "view",
+      "archive_sha256": "216de3c0a35f03ccffa0bf35111cdf1c8d81ccb5d78f5e82a2e8d6ed250f7cf1",
+      "command_sha256": "1367d9a2247ea560b69c9b84496d3424b41647f037d303e0ea4e3c99e71bfa1d",
+      "store_reported_commit_sha": "5806341cdc64f47220f1681642d8ec46d1b86ea2",
+      "workflow": "Paste text with quotes, a backslash, a line break and Japanese, copy it: the exact JSON string. Open the command again: the text is still there",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied the JSON string; it was kept after the app was stopped and opened again"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied the JSON string; it was kept after the app was stopped and opened again"
+        }
+      }
+    },
+    {
+      "extension": "lorem-ipsum",
+      "handle": "AntonNiklasson",
+      "command": "paragraphs",
+      "mode": "no-view",
+      "archive_sha256": "3dc00fdb93783a8592b4351653a36ff70d7fe97870cfb18c59575370a321fc35",
+      "command_sha256": "43299518c1818470a9f1360e55c45841e52c0142cdb4b10766039d86327a9205",
+      "store_reported_commit_sha": "a638ff22dbb5599151a227fa9e4ae1dba3692f3f",
+      "workflow": "Type 3, run, read the clipboard: three paragraphs of 4 to 8 sentences",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied to clipboard! 📋"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied to clipboard! 📋"
+        }
+      }
+    },
+    {
+      "extension": "lorem-ipsum",
+      "handle": "AntonNiklasson",
+      "command": "sentences",
+      "mode": "no-view",
+      "archive_sha256": "3dc00fdb93783a8592b4351653a36ff70d7fe97870cfb18c59575370a321fc35",
+      "command_sha256": "fb49a0db93c8768e643853eaa456c2c0ff8e75dfcdcfb273efeab19fa63fe61b",
+      "store_reported_commit_sha": "a638ff22dbb5599151a227fa9e4ae1dba3692f3f",
+      "workflow": "Type 5, run, read the clipboard: five sentences of 4 to 16 words",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied to clipboard! 📋"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied to clipboard! 📋"
+        }
+      }
+    },
+    {
+      "extension": "lorem-ipsum",
+      "handle": "AntonNiklasson",
+      "command": "ai-generate",
+      "mode": "no-view",
+      "archive_sha256": "3dc00fdb93783a8592b4351653a36ff70d7fe97870cfb18c59575370a321fc35",
+      "command_sha256": "683503a416bcd07ebf5214876867abc27019a79c900c19dddbb671caf0b020dc",
+      "store_reported_commit_sha": "a638ff22dbb5599151a227fa9e4ae1dba3692f3f",
+      "workflow": "Type a topic and run. AI is not available to extensions, so the command must say so and leave the clipboard alone",
+      "results": {
+        "tablet": {
+          "status": "observed-failed",
+          "observed": "You don't have access to AI."
+        },
+        "phone": {
+          "status": "observed-failed",
+          "observed": "You don't have access to AI."
+        }
+      }
+    },
+    {
+      "extension": "weather",
+      "handle": "tonka3000",
+      "command": "menubar",
+      "mode": "menu-bar",
+      "archive_sha256": "afc715bd444bf54d3e6c66a61d0ae55227f9107de62cf7e161736a9eaef69e29",
+      "command_sha256": "c726744da2edf2cee6987ef86f0a4496a1311c7498df700a75f96a33e3bf6907",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Open the command from search: Droidcast must explain that it cannot run",
+      "results": {
+        "tablet": {
+          "status": "platform-unsupported-with-specific-reason",
+          "observed": "This command needs a desktop menu bar. It can be installed, but cannot run on Android."
+        },
+        "phone": {
+          "status": "platform-unsupported-with-specific-reason",
+          "observed": "This command needs a desktop menu bar. It can be installed, but cannot run on Android."
+        }
+      }
+    },
+    {
+      "extension": "translate",
+      "handle": "gebeto",
+      "command": "translate-form",
+      "mode": "view",
+      "archive_sha256": "eb86a30a36e15714fd98ec51d5caf330997c438695232523e696afbd34042b31",
+      "command_sha256": "913e2e854bbe35ccb6cd8ee5609a2f2feaa6e887f01661f5478b06015eedf4df",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "workflow": "Choose Japanese in the preferences, type “hello”, wait for the translation, copy it",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
+        }
+      }
+    },
+    {
+      "extension": "translate",
+      "handle": "gebeto",
+      "command": "instant-translate-copy",
+      "mode": "no-view",
+      "archive_sha256": "eb86a30a36e15714fd98ec51d5caf330997c438695232523e696afbd34042b31",
+      "command_sha256": "3673f6e8377eae8ead3652a21cf1481a895c77a1a852f0dcf888c16d66569cde",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "workflow": "Select “hello” in another app, review it, run, read the clipboard: the Japanese greeting; the source is unchanged",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✓ Copied To Clipboard"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "✓ Copied To Clipboard"
+        }
+      }
+    },
+    {
+      "extension": "translate",
+      "handle": "gebeto",
+      "command": "instant-translate-paste",
+      "mode": "no-view",
+      "archive_sha256": "eb86a30a36e15714fd98ec51d5caf330997c438695232523e696afbd34042b31",
+      "command_sha256": "8183e48a34cfa12f270ea2af2843613e30924b60fc0db454952ba5727d9c08c9",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "workflow": "Select “hello” in another app, review it, run. Android cannot paste into that app, so Droidcast offers a copy; copy and return",
+      "results": {
+        "tablet": {
+          "status": "tested-partial",
+          "observed": "Paste is unavailable. The translation was copied with the button instead"
+        },
+        "phone": {
+          "status": "tested-partial",
+          "observed": "Paste is unavailable. The translation was copied with the button instead"
+        }
+      }
+    },
+    {
+      "extension": "translate",
+      "handle": "gebeto",
+      "command": "instant-translate-view",
+      "mode": "no-view",
+      "archive_sha256": "eb86a30a36e15714fd98ec51d5caf330997c438695232523e696afbd34042b31",
+      "command_sha256": "e71f40dbef825cfd36ea75d500ead8902c8abcdec034d7d1ddd01457a18128c6",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "workflow": "Select “hello” in another app, review it, run: the Japanese greeting is shown; the source is unchanged",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
+        }
+      }
+    },
+    {
+      "extension": "translate",
+      "handle": "gebeto",
+      "command": "translate",
+      "mode": "view",
+      "archive_sha256": "eb86a30a36e15714fd98ec51d5caf330997c438695232523e696afbd34042b31",
+      "command_sha256": "0a745f2acba2e5bc62f6cfe5917cf984365b416cc39582fe0e9d40ab3a3d95c0",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "workflow": "Type “hello” in the search field, wait for the Japanese row, copy it",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
+        }
+      }
+    },
+    {
+      "extension": "translate",
+      "handle": "gebeto",
+      "command": "quick-translate-view",
+      "mode": "view",
+      "archive_sha256": "eb86a30a36e15714fd98ec51d5caf330997c438695232523e696afbd34042b31",
+      "command_sha256": "bc1d6ce5da37d57f95f4e68460c5f5cd389d9b231e2eb7e409ea7a08a5c7744c",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "workflow": "Type “hello” in the search field, wait for the Japanese and English rows, copy the first",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
+        }
+      }
+    },
+    {
+      "extension": "translate",
+      "handle": "gebeto",
+      "command": "quick-translate",
+      "mode": "no-view",
+      "archive_sha256": "eb86a30a36e15714fd98ec51d5caf330997c438695232523e696afbd34042b31",
+      "command_sha256": "597e079da9f40604482472c94e3810d6654415aaf04477371441c9c7fbfdf521",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "workflow": "Select “hello” in another app, review it, run: the results command opens with the text already filled in; copy the Japanese row",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "こんにちは"
+        }
+      }
+    },
+    {
+      "extension": "change-case",
+      "handle": "erics118",
+      "command": "convert-kebab-case",
+      "mode": "no-view",
+      "archive_sha256": "07d0aa24111776e7da8fb286f961a2305d0706040857c957dad46c018e75f485",
+      "command_sha256": "2140e0907ff94b3c3276bc10dede0136f7d34a2b06a25812124feefe8066109e",
+      "store_reported_commit_sha": "076c6a501be87cb46ae8008a2184350d4c3111a2",
+      "workflow": "Select “Hello Big World” in another app, review it, run with the default Paste action. Android cannot paste into that app, so Droidcast offers a copy; copy and return",
+      "results": {
+        "tablet": {
+          "status": "tested-partial",
+          "observed": "Paste is unavailable. The converted text was copied with the button instead"
+        },
+        "phone": {
+          "status": "tested-partial",
+          "observed": "Paste is unavailable. The converted text was copied with the button instead"
+        }
+      }
+    },
+    {
+      "extension": "change-case",
+      "handle": "erics118",
+      "command": "change-case",
+      "mode": "view",
+      "archive_sha256": "07d0aa24111776e7da8fb286f961a2305d0706040857c957dad46c018e75f485",
+      "command_sha256": "ef26e50671ba89ad16e0fe25a4272149b76516c7ab244fc6046ddf255caff86d",
+      "store_reported_commit_sha": "076c6a501be87cb46ae8008a2184350d4c3111a2",
+      "workflow": "Copy “hello big world”, open the list, find Constant Case, copy it",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "HELLO_BIG_WORLD"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "HELLO_BIG_WORLD"
+        }
+      }
+    },
+    {
+      "extension": "word-count",
+      "handle": "itsmingjie",
+      "command": "count",
+      "mode": "view",
+      "archive_sha256": "6dc5ca977919111780af1dfbb2084e4e5c2bca3957781bb86471a0a50ba931e5",
+      "command_sha256": "8453c623f31e5668554b208d29cb7bf216835067dd4a30e762aed5797e483fdf",
+      "store_reported_commit_sha": "ebebe8ac30497422ce7b29b71e1b0f726c23a2d3",
+      "workflow": "Copy two lines of text, open the form: characters, words, sentences and paragraphs match a hand count. Turn off whitespace: the characters without spaces",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "36 characters · 7 words, 3 sentences · 2 paragraphs"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "36 characters · 7 words, 3 sentences · 2 paragraphs"
+        }
+      }
+    },
+    {
+      "extension": "unix-timestamp",
+      "handle": "destiner",
+      "command": "current-timestamp",
+      "mode": "no-view",
+      "archive_sha256": "c775abf1fda254e702cc7cea06a41f496be6caa71022b9b2ed5e256504c5a4f3",
+      "command_sha256": "b43e2ecf445178bc842e794ebd52ae48c35267c8faa03ba2fa3dddf242154637",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Run, read the clipboard: the time of the run in seconds",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied to clipboard"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied to clipboard"
+        }
+      }
+    },
+    {
+      "extension": "unix-timestamp",
+      "handle": "destiner",
+      "command": "timestamp-to-date",
+      "mode": "view",
+      "archive_sha256": "c775abf1fda254e702cc7cea06a41f496be6caa71022b9b2ed5e256504c5a4f3",
+      "command_sha256": "2dbac87c187cd140373b4b6e26a6b766ea34e0d4060257ab523f70be3e17077a",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Type 1700000000, convert: 14 November 2023, 10:13:20 PM UTC",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Nov 14, 2023, 10:13:20 PM UTC (3y ago)"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Nov 14, 2023, 10:13:20 PM UTC (3y ago)"
+        }
+      }
+    },
+    {
+      "extension": "unix-timestamp",
+      "handle": "destiner",
+      "command": "date-to-timestamp",
+      "mode": "view",
+      "archive_sha256": "c775abf1fda254e702cc7cea06a41f496be6caa71022b9b2ed5e256504c5a4f3",
+      "command_sha256": "d78ad90eedaf1c6d1c27541d94a2353da0d85d54f908c20e5f157810bd627da9",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "workflow": "Type 2026-02-03 04:05:06 into six fields, convert, read the clipboard: the UTC time in seconds",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "1770091506"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "1770091506"
+        }
+      }
+    },
+    {
+      "extension": "password-generator",
+      "handle": "joshuaiz",
+      "command": "copy-random-password",
+      "mode": "no-view",
+      "archive_sha256": "ec3146bc4f88ae67d404b11d03ba776e4e5e5299cc96fb70cb43ecf3d7210f82",
+      "command_sha256": "5db365cc08a1df63e49137b61df3927b6127ecbd59b8d9dee2872b4249cb3b1d",
+      "store_reported_commit_sha": "f84dbbf4808bfbd5c1f2bb814326d2317e539a41",
+      "workflow": "Run twice, read the clipboard: two different 16-character passwords with a digit and a special character",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied Password 🎉"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied Password 🎉"
+        }
+      }
+    },
+    {
+      "extension": "password-generator",
+      "handle": "joshuaiz",
+      "command": "generate-random-password",
+      "mode": "view",
+      "archive_sha256": "ec3146bc4f88ae67d404b11d03ba776e4e5e5299cc96fb70cb43ecf3d7210f82",
+      "command_sha256": "9b09b57179a8fb807676c8457de8f381dd961122fc00951e7b19f11c1f018501",
+      "store_reported_commit_sha": "f84dbbf4808bfbd5c1f2bb814326d2317e539a41",
+      "workflow": "Type a length of 24, turn off special characters, generate, read the clipboard: 24 letters and digits",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied 24 letters and digits"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied 24 letters and digits"
+        }
+      }
+    },
+    {
+      "extension": "cron-description",
+      "handle": "niall-maloney",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "465fd7c78746e0bb7ce43113749b3880a4690b825cbcc88df64f17a8bfb1bc0b",
+      "command_sha256": "0c1d99d9a8029d51a7bc9aaee0d03d8ca56319417a5af23978bf2eeaebabb82d",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "workflow": "Type “30 4 * * 1”: the description and the next Monday at 4:30; copy the description. Then a wrong expression shows an error",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "At 04:30 AM, only on Monday; next run 2026-12-28 4:30; an invalid expression says so"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "At 04:30 AM, only on Monday; next run 2026-12-28 4:30; an invalid expression says so"
+        }
+      }
+    },
+    {
+      "extension": "diff-checker",
+      "handle": "destiner",
+      "command": "check-diff",
+      "mode": "view",
+      "archive_sha256": "062e65bf81b968a07dac35efe1e652903765ff123680cc69a4a29081cd2c1972",
+      "command_sha256": "2533007fa3cd3f8df03e8973bf9bd8eb4ed5f554d7cb42ad1469dbc0cf1b5efa",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "workflow": "Type two three-line texts that differ in the second line, find the difference: one removed and one added line",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "One removed and one added line"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "One removed and one added line"
+        }
+      }
+    },
+    {
+      "extension": "hacker-news",
+      "handle": "thomas",
+      "command": "frontpage",
+      "mode": "view",
+      "archive_sha256": "ffc99116df88d7faceb4a546cf0f4b78d8a07d1c87c381e0ebe273783053965d",
+      "command_sha256": "51d223cdaaba3cb7e28649e4962b57547e853bbecbcb9c1551df76947b0b5fb6",
+      "store_reported_commit_sha": "8e676d3a059933328d4e371c8f65fb518e3a001f",
+      "workflow": "Open the front page: the listed stories are those of the same public feed; copy the first link",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "5 visible stories match the feed"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "3 visible stories match the feed"
+        }
+      }
+    },
+    {
+      "extension": "unicode-symbols",
+      "handle": "mmazzarolo",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "d3933f4185df1461b5ba7446ba9ab1d2130917b02271415cd43ce0e624567736",
+      "command_sha256": "32ae8b49f4c4f6095c7a58e78d6a3804df24a9d60455a8493d822794e90d25fa",
+      "store_reported_commit_sha": "e52959fd2ba8446f559af7e73355cb9743731c03",
+      "workflow": "Search “snowman” in the grid, copy the first symbol: U+2603. Open the command again: it comes first, as a recently used symbol",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied U+2603; listed first after the app was opened again"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Copied U+2603; listed first after the app was opened again"
+        }
+      }
+    },
+    {
+      "extension": "todo-list",
+      "handle": "maggie",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "1bdc444d281ce81e2644d50933fd89c5d66d9b746972202bc841b61334531d1a",
+      "command_sha256": "d8f7118efe44415c45ddc186bae20b7e027f3c5d034855091f78a9658cb46e97",
+      "store_reported_commit_sha": "eb711e05870440e012d06bfeb43fea8c0319b9c4",
+      "workflow": "Type “Buy tea”, create it, stop the app and open the command again: the item is still there; mark it as completed and open the command once more: it is still completed",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The item and its completion were kept each time the app was stopped"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "The item and its completion were kept each time the app was stopped"
+        }
+      }
+    },
+    {
+      "extension": "xkcd",
+      "handle": "maggie",
+      "command": "index",
+      "mode": "view",
+      "archive_sha256": "c01a5cfffb1316c89dfe8569d14d0e3cc6ebcca891a1fa75d4af2b6162972c1e",
+      "command_sha256": "41232f17da6c70875471717ef06bdad8d87ff1179c0774d5e410d28540ce0f33",
+      "store_reported_commit_sha": "9a98d1ffc37321a56af12b06c887e8f99d27465a",
+      "workflow": "Find comic 2347: its title, text and picture; open the command again: Last Viewed shows the same comic",
+      "results": {
+        "tablet": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Dependency, kept as Last Viewed after the app was stopped"
+        },
+        "phone": {
+          "status": "tested-working-for-listed-workflow",
+          "observed": "Dependency, kept as Last Viewed after the app was stopped"
+        }
+      }
+    }
+  ]
+}

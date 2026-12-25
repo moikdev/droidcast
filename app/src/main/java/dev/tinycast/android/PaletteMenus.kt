@@ -314,6 +314,9 @@ internal fun Modifier.paletteFocusBookmark(requester: FocusRequester = remember 
     return focusRequester(requester).onFocusChanged { menus.focusChanged(requester, it.isFocused) }
 }
 
+/** More choices than this are slow to scroll through, so their menu gets a search field. */
+internal const val LONG_CHOICE_LIST = 10
+
 @Composable
 internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, choices: List<PaletteChoice>, title: String? = null, returnFocus: FocusRequester? = null, searchable: Boolean = false, noun: String = "actions") {
     val menus = LocalPaletteMenus.current

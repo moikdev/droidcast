@@ -1,0 +1,2232 @@
+{
+  "batch_id": "current-002",
+  "extensions": [
+    {
+      "archive_bytes": 75452,
+      "archive_cache_path": "archives/e34e4512815e96b67e47c9666f0307e501d9dfa1619bba4be8290c6205a55897.zip",
+      "archive_sha256": "6a930f875a85a943e7e86fe4f540481e48f1780f62a4930f518f33cd32a5e2ba",
+      "commands": [
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "numberOfUUIDsToGenerate",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 2720,
+          "file_sha256": "bca54a948e8d074bf64ed363d733e614fff8d65d3f418a08bd705f8208f4e12d",
+          "mode": "no-view",
+          "name": "generate",
+          "preferences": [],
+          "title": "Generate UUIDs",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "name",
+              "required": true,
+              "type": "text"
+            },
+            {
+              "has_default": false,
+              "name": "numberOfUUIDsToGenerate",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 4034,
+          "file_sha256": "bddd72775e132e2a1c9184cf86fa7837d54197602f811cfb0b8d35dee82b9ed3",
+          "mode": "no-view",
+          "name": "generateV5",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "uuidNamespace",
+              "required": false,
+              "type": "textfield"
+            }
+          ],
+          "title": "Generate V5 UUIDs",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "numberOfUUIDsToGenerate",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 3296,
+          "file_sha256": "7a25933c1b8e1e0ff08145d58cbd9d06f74e1532e5b50cd77a055ff1ffb4f78c",
+          "mode": "no-view",
+          "name": "generateV7",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "base32Encoding",
+              "required": false,
+              "type": "checkbox"
+            }
+          ],
+          "title": "Generate V7 UUIDs",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "numberOfULIDsToGenerate",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 5471,
+          "file_sha256": "b77ea4ed9a3cf13da20193cae737a3b0a62dea50ab5fbeaaa05de5c6e0769e8d",
+          "mode": "no-view",
+          "name": "generateUlid",
+          "preferences": [],
+          "title": "Generate ULIDs",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "prefix",
+              "required": true,
+              "type": "text"
+            },
+            {
+              "has_default": false,
+              "name": "numberOfUUIDsToGenerate",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 4,
+          "declared_platforms": null,
+          "file_bytes": 2232,
+          "file_sha256": "1f422411133bbe10cb7cd532e136e4fe9f990c75db11dabac8d7e8ee7258e71b",
+          "mode": "no-view",
+          "name": "generateTypeID",
+          "preferences": [],
+          "title": "Generate TypeIDs",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "typeID",
+              "required": true,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 5,
+          "declared_platforms": null,
+          "file_bytes": 1021,
+          "file_sha256": "c3e251849d24a5eb1eb7865141af64325a781e88cc5c149dcafe4028e0af70cc",
+          "mode": "no-view",
+          "name": "parseTypeID",
+          "preferences": [],
+          "title": "Parse TypeIDs",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "uuid",
+              "required": true,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 6,
+          "declared_platforms": null,
+          "file_bytes": 1217,
+          "file_sha256": "29e73d55a4d9616e9493a8c64bbaa2019d76d00c81752eccb765532bb77b821f",
+          "mode": "no-view",
+          "name": "formatUuid",
+          "preferences": [],
+          "title": "Format UUID",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "suffix",
+              "required": true,
+              "type": "text"
+            },
+            {
+              "has_default": false,
+              "name": "uuid",
+              "required": true,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 7,
+          "declared_platforms": null,
+          "file_bytes": 2226,
+          "file_sha256": "d26c2f2e6f2f41ff513f37a93230b3a22dbe1ae7b38381c8ab28f867ef32e880",
+          "mode": "no-view",
+          "name": "packTypeID",
+          "preferences": [],
+          "title": "Pack TypeID",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 8,
+          "declared_platforms": null,
+          "file_bytes": 3178,
+          "file_sha256": "3087afde1f4236f8ff4fcc0647582f67eafa0d0b1df4655d7a625410d378e29d",
+          "mode": "view",
+          "name": "viewHistory",
+          "preferences": [],
+          "title": "View History",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.90.0",
+          "typeid-js": "^1.2.0",
+          "ulidx": "^2.4.1",
+          "uuid": "^11.0.5"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^1.0.11",
+          "@types/node": "20.8.10",
+          "@types/react": "18.3.3",
+          "@types/uuid": "^10.0.0",
+          "eslint": "^8.57.0",
+          "prettier": "^3.3.3",
+          "typescript": "^5.4.5"
+        }
+      },
+      "directory": "uuid-generator",
+      "expanded_bytes": 197705,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "upperCaseLetters",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "defaultAction",
+          "required": false,
+          "type": "dropdown"
+        }
+      ],
+      "file_inventory_sha256": "d154b2a39a119fae6556808331f36a8499fa4c8483eadc424345ba23e6776ba4",
+      "files": 26,
+      "handle": "jmaeso",
+      "manifest_path": "uuid-generator/package.json",
+      "manifest_sha256": "44f8e9716cd72864b538da53cd8a1a3c70da2e141428f0465c9c0b5b55e51285",
+      "metadata_sha256": "075f8bf40e0d61181739d8b1ad1071a3794ac5a45bd3d8837e1aa5907a9f52b7",
+      "name": "uuid-generator",
+      "package_name": "uuid-generator",
+      "planned_commands": [
+        "generateV7",
+        "generateUlid",
+        "generateTypeID",
+        "parseTypeID",
+        "formatUuid",
+        "packTypeID"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "jmaeso",
+      "store_id": "6d6a05b4-6003-4d28-afae-a9b721d11594",
+      "store_name": "uuid-generator",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "title": "UUID Generator",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 682611,
+      "archive_cache_path": "archives/223987eaca2c894e37ada9e087669f260cda79d6a3b88ff11463f429cc952e6a.zip",
+      "archive_sha256": "216de3c0a35f03ccffa0bf35111cdf1c8d81ccb5d78f5e82a2e8d6ed250f7cf1",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 3722,
+          "file_sha256": "8f282a8c0934c7417abcbefbbde41ecdf0f4a50dd1d675cefebf151403a3c6a7",
+          "mode": "no-view",
+          "name": "formatClipboard",
+          "preferences": [],
+          "title": "Format Clipboard JSON",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 3718,
+          "file_sha256": "cd4f2765d49319dcd1339a82617e255b5dcdb3f4a03de42fc3362c95094db997",
+          "mode": "no-view",
+          "name": "formatSelection",
+          "preferences": [],
+          "title": "Format Selected JSON",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 4549,
+          "file_sha256": "f479c9056c5a419e4d8775d1ae500c2afb5a9bfbcda7c4aeb088248ce6acc32b",
+          "mode": "view",
+          "name": "formatSelectionAndShow",
+          "preferences": [],
+          "title": "Format Selected JSON and Show",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 5647,
+          "file_sha256": "af15ead6f409e02ec5daa6bf6a4448ff63574added1be7ac1cb6aafdd0304b84",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Format JSON",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 4,
+          "declared_platforms": null,
+          "file_bytes": 3689,
+          "file_sha256": "3ef7fcc325ba15249bbb31029be23854e0e0623507dd5f3b59f9d884ed3b2f66",
+          "mode": "view",
+          "name": "formatJsonLines",
+          "preferences": [],
+          "title": "Format Array of JSON to JSONLines",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 5,
+          "declared_platforms": null,
+          "file_bytes": 1105,
+          "file_sha256": "1367d9a2247ea560b69c9b84496d3424b41647f037d303e0ea4e3c99e71bfa1d",
+          "mode": "view",
+          "name": "formatToJsonValue",
+          "preferences": [],
+          "title": "Format Text into Valid JSON Value",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.81.2",
+          "@raycast/utils": "^1.16.5",
+          "js-beautify": "^1.15.1"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^1.0.11",
+          "@types/js-beautify": "^1.14.3",
+          "@types/node": "^22.5.0",
+          "@types/react": "^18.3.4",
+          "eslint": "^8.57.0",
+          "prettier": "^3.3.3",
+          "typescript": "^5.5.4"
+        }
+      },
+      "directory": "json-format",
+      "expanded_bytes": 2337947,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "autopaste",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "indent",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "prettierStyle",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "maxInitialLines",
+          "required": false,
+          "type": "textfield"
+        }
+      ],
+      "file_inventory_sha256": "b7ca7e094d6741d4fee431ba072bb63761b20ca082a63840c41543f3a59de03a",
+      "files": 66,
+      "handle": "destiner",
+      "manifest_path": "json-format/package.json",
+      "manifest_sha256": "feed457e639d3f1f1a341d0d449653dc2dfa3e646584ef7a8c83222f61cdbd07",
+      "metadata_sha256": "7a0353b18221a72bb1b26cbf4ebfd6cb9d5d15ac9fd8c3667a8deeef0235a68f",
+      "name": "json-format",
+      "package_name": "json-format",
+      "planned_commands": [
+        "formatSelection",
+        "formatJsonLines",
+        "formatToJsonValue"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "destiner",
+      "store_id": "2278bb97-e6f6-44ef-bdcd-937fc20bd0c2",
+      "store_name": "json-format",
+      "store_reported_commit_sha": "5806341cdc64f47220f1681642d8ec46d1b86ea2",
+      "title": "Format JSON",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 52003,
+      "archive_cache_path": "archives/2803877a52b0cb51da9647dd0c31661a1d8e7714c4b748ec39440da57a5b5d24.zip",
+      "archive_sha256": "3dc00fdb93783a8592b4351653a36ff70d7fe97870cfb18c59575370a321fc35",
+      "commands": [
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "numberOfParagraphs",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 1970,
+          "file_sha256": "43299518c1818470a9f1360e55c45841e52c0142cdb4b10766039d86327a9205",
+          "mode": "no-view",
+          "name": "paragraphs",
+          "preferences": [],
+          "title": "Generate Paragraphs",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "numberOfSentences",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 1815,
+          "file_sha256": "fb49a0db93c8768e643853eaa456c2c0ff8e75dfcdcfb273efeab19fa63fe61b",
+          "mode": "no-view",
+          "name": "sentences",
+          "preferences": [],
+          "title": "Generate Sentences",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "numberOfWords",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 1803,
+          "file_sha256": "8efe782b4aa1291353bcb4e307ef6b2e1b2c690d1dce77be7f8a7093a72a62c0",
+          "mode": "no-view",
+          "name": "words",
+          "preferences": [],
+          "title": "Generate Words",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 2644,
+          "file_sha256": "42b6f65e9a36cc6d14064e6e9e9d923bfa1165ccf60ee8e89de25e4b982af678",
+          "mode": "no-view",
+          "name": "markdown",
+          "preferences": [],
+          "title": "Generate Markdown",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 4,
+          "declared_platforms": null,
+          "file_bytes": 2743,
+          "file_sha256": "e63a1667bb2009ba308f5553a20b964cf1bdd4aea32e29f8b678317e7e397d5a",
+          "mode": "no-view",
+          "name": "html",
+          "preferences": [],
+          "title": "Generate HTML",
+          "verification": "untested"
+        },
+        {
+          "arguments": [
+            {
+              "has_default": false,
+              "name": "topic",
+              "required": false,
+              "type": "text"
+            }
+          ],
+          "declaration_index": 5,
+          "declared_platforms": null,
+          "file_bytes": 2306,
+          "file_sha256": "683503a416bcd07ebf5214876867abc27019a79c900c19dddbb671caf0b020dc",
+          "mode": "no-view",
+          "name": "ai-generate",
+          "preferences": [],
+          "title": "Generate with AI",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^2.12.1",
+          "lorem-ipsum": "^3.0.0"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.2.0",
+          "@types/node": "^26.6.6",
+          "@types/react": "^19.3.0",
+          "eslint": "^10.14.0",
+          "prettier": "^3.10.1",
+          "typescript": "^6.0.3"
+        }
+      },
+      "directory": "lorem-ipsum",
+      "expanded_bytes": 113733,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "action",
+          "required": false,
+          "type": "dropdown"
+        }
+      ],
+      "file_inventory_sha256": "0b48889171f401005dd87d9ab9dc83d5ea9dcef697fb852bc7ebc72f74b55753",
+      "files": 21,
+      "handle": "AntonNiklasson",
+      "manifest_path": "lorem-ipsum/package.json",
+      "manifest_sha256": "2b3cc2323c4befe41c252b4a90e195941961f242ecaaaecd2068b67ad281f282",
+      "metadata_sha256": "fc9ee486056d3c6af7c0ad60e4a6741f72d00619676d8a9b71f76097a50c2831",
+      "name": "lorem-ipsum",
+      "package_name": "lorem-ipsum",
+      "planned_commands": [
+        "paragraphs",
+        "sentences",
+        "ai-generate"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "AntonNiklasson",
+      "store_id": "d3e7311b-4072-498b-aeb6-4da257176d80",
+      "store_name": "lorem-ipsum",
+      "store_reported_commit_sha": "a638ff22dbb5599151a227fa9e4ae1dba3692f3f",
+      "title": "Lorem Ipsum",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 1014574,
+      "archive_cache_path": "archives/909c8a3916ca91612bb610da257f5718af2ef25f303ea95371e907eaa1cf7d69.zip",
+      "archive_sha256": "eb86a30a36e15714fd98ec51d5caf330997c438695232523e696afbd34042b31",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 32965,
+          "file_sha256": "0a745f2acba2e5bc62f6cfe5917cf984365b416cc39582fe0e9d40ab3a3d95c0",
+          "mode": "view",
+          "name": "translate",
+          "preferences": [],
+          "title": "Translate",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 21034,
+          "file_sha256": "913e2e854bbe35ccb6cd8ee5609a2f2feaa6e887f01661f5478b06015eedf4df",
+          "mode": "view",
+          "name": "translate-form",
+          "preferences": [],
+          "title": "Translate Form",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 776,
+          "file_sha256": "597e079da9f40604482472c94e3810d6654415aaf04477371441c9c7fbfdf521",
+          "mode": "no-view",
+          "name": "quick-translate",
+          "preferences": [],
+          "title": "Quick Translate",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 18590,
+          "file_sha256": "bc1d6ce5da37d57f95f4e68460c5f5cd389d9b231e2eb7e409ea7a08a5c7744c",
+          "mode": "view",
+          "name": "quick-translate-view",
+          "preferences": [],
+          "title": "Quick Translate Results",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 4,
+          "declared_platforms": null,
+          "file_bytes": 7904,
+          "file_sha256": "3673f6e8377eae8ead3652a21cf1481a895c77a1a852f0dcf888c16d66569cde",
+          "mode": "no-view",
+          "name": "instant-translate-copy",
+          "preferences": [],
+          "title": "Instant Translate Copy",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 5,
+          "declared_platforms": null,
+          "file_bytes": 7892,
+          "file_sha256": "8183e48a34cfa12f270ea2af2843613e30924b60fc0db454952ba5727d9c08c9",
+          "mode": "no-view",
+          "name": "instant-translate-paste",
+          "preferences": [],
+          "title": "Instant Translate Paste",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 6,
+          "declared_platforms": null,
+          "file_bytes": 8028,
+          "file_sha256": "e71f40dbef825cfd36ea75d500ead8902c8abcdec034d7d1ddd01457a18128c6",
+          "mode": "no-view",
+          "name": "instant-translate-view",
+          "preferences": [],
+          "title": "Instant Translate View",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.104.16",
+          "@raycast/utils": "^2.2.4",
+          "google-tts-api": "^2.0.2",
+          "https-proxy-agent": "^7.0.6",
+          "undici": "^5.12.0"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.0.4",
+          "@types/node": "22.13.10",
+          "@types/react": "19.0.10",
+          "eslint": "^9.22.0",
+          "prettier": "^3.5.3",
+          "typescript": "^5.8.2"
+        }
+      },
+      "directory": "google-translate",
+      "expanded_bytes": 3748987,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "langFrom",
+          "required": true,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "lang1",
+          "required": true,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "lang2",
+          "required": true,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "autoInput",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "defaultAction",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "prioritizeCrossLanguage",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": false,
+          "name": "proxy",
+          "required": false,
+          "type": "textfield"
+        }
+      ],
+      "file_inventory_sha256": "617a7f35052209fd4b0d4de86caee5877f5415f0c6bc7dbb712ce1a221448087",
+      "files": 160,
+      "handle": "gebeto",
+      "manifest_path": "translate/package.json",
+      "manifest_sha256": "52ec7dc174c2dc9ba4b377ad672fa4af79c53ec4009e2491a69dad26b1e0fc20",
+      "metadata_sha256": "2e4822c3bad010f8a760470424fb3f9b4baeae9bc18437af644302eb362f3b63",
+      "name": "google-translate",
+      "package_name": "translate",
+      "planned_commands": [
+        "translate-form",
+        "instant-translate-copy",
+        "instant-translate-paste",
+        "instant-translate-view",
+        "translate",
+        "quick-translate-view",
+        "quick-translate"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "gebeto",
+      "store_id": "0e43920f-bbf6-4582-bc3f-5f63092c915f",
+      "store_name": "translate",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "title": "Google Translate",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 500804,
+      "archive_cache_path": "archives/e5e72beb4e3c6926d3dc9e3e2ef7833ba50cd919c2460a782b244fd071e920de.zip",
+      "archive_sha256": "afc715bd444bf54d3e6c66a61d0ae55227f9107de62cf7e161736a9eaef69e29",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 29342,
+          "file_sha256": "21dd35671d7ef3e6e707e11c488311ef8686d008da57fdd10e9631fea4139b99",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Show Weather",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 29802,
+          "file_sha256": "c726744da2edf2cee6987ef86f0a4496a1311c7498df700a75f96a33e3bf6907",
+          "mode": "menu-bar",
+          "name": "menubar",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "showmenuicon",
+              "required": false,
+              "type": "checkbox"
+            },
+            {
+              "has_default": true,
+              "name": "showmenutext",
+              "required": false,
+              "type": "checkbox"
+            },
+            {
+              "has_default": true,
+              "name": "menutemperature",
+              "required": false,
+              "type": "dropdown"
+            }
+          ],
+          "title": "Weather Menu Bar",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.104.8",
+          "@raycast/utils": "^2.2.3",
+          "javascript-time-ago": "^2.6.4",
+          "moment": "^2.30.1"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.1.1",
+          "@types/moment": "^2.13.0",
+          "@types/node": "22.13.10",
+          "@types/react": "19.0.10",
+          "eslint": "^9.22.0",
+          "prettier": "^3.5.3",
+          "typescript": "^5.8.2"
+        }
+      },
+      "directory": "weather",
+      "expanded_bytes": 1520780,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "unitsystem",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "defaultquery",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "clockformat",
+          "required": false,
+          "type": "dropdown"
+        }
+      ],
+      "file_inventory_sha256": "291c98469196109a3d69e109e04ed4509375fadecdbff9da0ee6e095ded56e61",
+      "files": 55,
+      "handle": "tonka3000",
+      "manifest_path": "weather/package.json",
+      "manifest_sha256": "a8a19957c4da36db39d8268365b485e781515b6853a7584be94c36d8a3ec8032",
+      "metadata_sha256": "c430df23c0bc6d8c6de17ebcde2991a2222a7b46889a3158fc89e963e06afdc7",
+      "name": "weather",
+      "package_name": "weather",
+      "planned_commands": [
+        "menubar"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "tonka3000",
+      "store_id": "c460fc92-202d-49bf-b9c4-e486b58a0189",
+      "store_name": "weather",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "title": "Weather",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 376414,
+      "archive_cache_path": "archives/a08dd84e202792ddf0c3a1365f05a016d6cca1c360349aafcf73776ae74bb5b1.zip",
+      "archive_sha256": "07d0aa24111776e7da8fb286f961a2305d0706040857c957dad46c018e75f485",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 8687,
+          "file_sha256": "ef26e50671ba89ad16e0fe25a4272149b76516c7ab244fc6046ddf255caff86d",
+          "mode": "view",
+          "name": "change-case",
+          "preferences": [],
+          "title": "Change Case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 3597,
+          "file_sha256": "4bc30b561e24364984b6bd2d8587bbe1b36390886311ebcea655fbd6972eda2d",
+          "mode": "no-view",
+          "name": "convert-camel-case",
+          "preferences": [],
+          "title": "Convert to camelCase",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 3599,
+          "file_sha256": "6dbfc4ad3989c66d1c87e0513be2459afaabffaf97d76d2ae0ce96185f40ec44",
+          "mode": "no-view",
+          "name": "convert-capital-case",
+          "preferences": [],
+          "title": "Convert to Capital Case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 3600,
+          "file_sha256": "2039bd76ac823f4e482bf11104ce2d3e73856d308da9034df7a0cd901e44d510",
+          "mode": "no-view",
+          "name": "convert-constant-case",
+          "preferences": [],
+          "title": "Convert to CONSTANT_CASE",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 4,
+          "declared_platforms": null,
+          "file_bytes": 3595,
+          "file_sha256": "85eb2dc0858a0e9aa6dfccbf12589a203c9ba85803bac39ea5f735036017b898",
+          "mode": "no-view",
+          "name": "convert-dot-case",
+          "preferences": [],
+          "title": "Convert to dot.case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 5,
+          "declared_platforms": null,
+          "file_bytes": 3598,
+          "file_sha256": "f8378e09c6195108039dddbc49bb1ae45fc6843eb1ab8e258c23ddd4edc9108d",
+          "mode": "no-view",
+          "name": "convert-header-case",
+          "preferences": [],
+          "title": "Convert to Header-Case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 6,
+          "declared_platforms": null,
+          "file_bytes": 3597,
+          "file_sha256": "1bca17d3cf8e8f49a128d68a0b6ea132ccfeb6761b3ee26cce483a278612fbdb",
+          "mode": "no-view",
+          "name": "convert-lower-case",
+          "preferences": [],
+          "title": "Convert to lower case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 7,
+          "declared_platforms": null,
+          "file_bytes": 3598,
+          "file_sha256": "5abb934cb7c4305f901837bf8295d6fa83ce7c2d8557ceab0824bac4d0c9c0db",
+          "mode": "no-view",
+          "name": "convert-lower-first",
+          "preferences": [],
+          "title": "Convert to lower First",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 8,
+          "declared_platforms": null,
+          "file_bytes": 3594,
+          "file_sha256": "20548f985e623ad1593c238396230ee30649cf8be4333fa66716356fa83c7f64",
+          "mode": "no-view",
+          "name": "convert-no-case",
+          "preferences": [],
+          "title": "Convert to no case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 9,
+          "declared_platforms": null,
+          "file_bytes": 3597,
+          "file_sha256": "2140e0907ff94b3c3276bc10dede0136f7d34a2b06a25812124feefe8066109e",
+          "mode": "no-view",
+          "name": "convert-kebab-case",
+          "preferences": [],
+          "title": "Convert to kebab-case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 10,
+          "declared_platforms": null,
+          "file_bytes": 3603,
+          "file_sha256": "a33ad6f14a9bdb386d673ec03ed9ec9fc7e9faa1a39f42459ffa233da9dffff0",
+          "mode": "no-view",
+          "name": "convert-kebab-upper-case",
+          "preferences": [],
+          "title": "Convert to KEBAB-UPPER-CASE",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 11,
+          "declared_platforms": null,
+          "file_bytes": 3598,
+          "file_sha256": "b33f7ca4a4a50d715db0768b17bd0f52ee866d39685df7b58528da02f7c2fc61",
+          "mode": "no-view",
+          "name": "convert-pascal-case",
+          "preferences": [],
+          "title": "Convert to PascalCase",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 12,
+          "declared_platforms": null,
+          "file_bytes": 3604,
+          "file_sha256": "87c3a7c1a272eb008947096101f829818e45182900b734edd28e837c573a0b59",
+          "mode": "no-view",
+          "name": "convert-pascal-snake-case",
+          "preferences": [],
+          "title": "Convert to Pascal_Snake_Case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 13,
+          "declared_platforms": null,
+          "file_bytes": 3596,
+          "file_sha256": "8999be5031a076c7a104e27d3094270da61d53c5268df988a1603e4adf39ba27",
+          "mode": "no-view",
+          "name": "convert-path-case",
+          "preferences": [],
+          "title": "Convert to path/case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 14,
+          "declared_platforms": null,
+          "file_bytes": 3598,
+          "file_sha256": "b5f0d8ccd83c253412dbcd404c619a6dd3c701f2f4efcadff98121d137758f2a",
+          "mode": "no-view",
+          "name": "convert-random-case",
+          "preferences": [],
+          "title": "Convert to rAndOm cAsE",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 15,
+          "declared_platforms": null,
+          "file_bytes": 3600,
+          "file_sha256": "c0e39fff94a19a4e3f7ac3e66aba98590fa02e5fe41a30efcaad574c2cb763b8",
+          "mode": "no-view",
+          "name": "convert-sentence-case",
+          "preferences": [],
+          "title": "Convert to Sentence case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 16,
+          "declared_platforms": null,
+          "file_bytes": 3597,
+          "file_sha256": "cf059062fa0d5989855c8ceaf04702148bac60f62fea17815def3ad6f3d7588e",
+          "mode": "no-view",
+          "name": "convert-snake-case",
+          "preferences": [],
+          "title": "Convert to snake_case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 17,
+          "declared_platforms": null,
+          "file_bytes": 3603,
+          "file_sha256": "ead9d167aaf51b75d034bde7151209fb1a49291418dbe5b88ff436b2d433ca91",
+          "mode": "no-view",
+          "name": "convert-alternating-case",
+          "preferences": [],
+          "title": "Convert to aLtErNaTiNg cAsE",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 18,
+          "declared_platforms": null,
+          "file_bytes": 3596,
+          "file_sha256": "e55b044e0336a5a03acd891460f81a806f715ddc6ad5d23018044cd85e9e9c31",
+          "mode": "no-view",
+          "name": "convert-swap-case",
+          "preferences": [],
+          "title": "Convert to sWAP cASE",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 19,
+          "declared_platforms": null,
+          "file_bytes": 3597,
+          "file_sha256": "a185583f832460a1f07b5c107704d6c4bf0d6a688426986abb835e13bde1f4dc",
+          "mode": "no-view",
+          "name": "convert-title-case",
+          "preferences": [],
+          "title": "Convert to Title Case",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 20,
+          "declared_platforms": null,
+          "file_bytes": 3597,
+          "file_sha256": "e0af2420ad3c828e887039c4c1bedc2a7d8a55cd24b313c82f759fbafb15c9f8",
+          "mode": "no-view",
+          "name": "convert-upper-case",
+          "preferences": [],
+          "title": "Convert to UPPER CASE",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 21,
+          "declared_platforms": null,
+          "file_bytes": 3598,
+          "file_sha256": "ee5e1cef554ff99c1c86633d38cda48d4332b57b2681175ba9a6b7f8bcb28252",
+          "mode": "no-view",
+          "name": "convert-upper-first",
+          "preferences": [],
+          "title": "Convert to Upper first",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.104.5",
+          "change-case": "^5.4.4",
+          "swap-case": "^3.0.3",
+          "title-case": "^4.3.2"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.1.1",
+          "@types/node": "^25.2.2",
+          "@types/react": "^19.2.13",
+          "eslint": "^9.0.0",
+          "prettier": "^3.8.1",
+          "typescript": "^5.9.3"
+        }
+      },
+      "directory": "change-case",
+      "expanded_bytes": 643206,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "preserveReadableCase",
+          "required": true,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "popToRoot",
+          "required": true,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "hideHUD",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "exceptions",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "source",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "action",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "prefixCharacters",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "suffixCharacters",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "CamelCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "CapitalCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "ConstantCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "DotCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "HeaderCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "LowerCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "LowerFirst",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "NoCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "KebabCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "KebabUpperCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "PascalCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "PascalSnakeCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "PathCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "RandomCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "SentenceCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "SnakeCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "AlternatingCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "SwapCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "TitleCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "UpperCase",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "UpperFirst",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "fefe322d36ed662e6b7f90adcd44a6622a42855959a0aba92a2bf8ffc5ce52c6",
+      "files": 60,
+      "handle": "erics118",
+      "manifest_path": "change-case/package.json",
+      "manifest_sha256": "bb70487cf627c463c8a6972a1e596340876bac069d699f18a70c9a246b0f5704",
+      "metadata_sha256": "daceb4405d616a648221598b297568087918ef3e7a8471fc30a9fb74ae5a9976",
+      "name": "change-case",
+      "package_name": "change-case",
+      "planned_commands": [
+        "convert-kebab-case",
+        "change-case"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "erics118",
+      "store_id": "cd1bf1c8-96f3-4490-bf00-2530bb47306b",
+      "store_name": "change-case",
+      "store_reported_commit_sha": "076c6a501be87cb46ae8008a2184350d4c3111a2",
+      "title": "Change Case",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 338915,
+      "archive_cache_path": "archives/8f6a788939ca730f226789b44f0f84dccd7180cb140215cc3afd97fe53e2d1d4.zip",
+      "archive_sha256": "6dc5ca977919111780af1dfbb2084e4e5c2bca3957781bb86471a0a50ba931e5",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 3289,
+          "file_sha256": "8453c623f31e5668554b208d29cb7bf216835067dd4a30e762aed5797e483fdf",
+          "mode": "view",
+          "name": "count",
+          "preferences": [],
+          "title": "Count",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 106967,
+          "file_sha256": "9fe5ee47655a08ac4cae76d459a21fe73a27787558a00bc49ea3106e7bd72dc3",
+          "mode": "no-view",
+          "name": "count-screenshot",
+          "preferences": [],
+          "title": "Count from Screenshot",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 2244,
+          "file_sha256": "8c184e3345d125c5cd528b0ebf6104bf97571b749b6d745c222dbbde8c73b474",
+          "mode": "no-view",
+          "name": "count-overlay",
+          "preferences": [],
+          "title": "Word Count in Overlay",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.104.1",
+          "@raycast/utils": "^2.2.2",
+          "raycast-cross-extension": "^0.2.3",
+          "react": "^19.2.0"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.1.1",
+          "@types/jest": "^30.0.0",
+          "@types/node": "^22.13.10",
+          "@types/react": "^19.0.10",
+          "eslint": "^9.39.1",
+          "jest": "^30.2.0",
+          "prettier": "^3.6.2",
+          "ts-jest": "^29.4.5",
+          "typescript": "^5.9.3"
+        }
+      },
+      "directory": "word-count",
+      "expanded_bytes": 681617,
+      "extension_preferences": [],
+      "file_inventory_sha256": "6e6867cdeb882ee4b4d94fbe8d614d07425692c784921a9a40a1690fee8dadbc",
+      "files": 9,
+      "handle": "itsmingjie",
+      "manifest_path": "word-count/package.json",
+      "manifest_sha256": "3b2c891bbd8893d6490e2e76e7722d3ed5c6be2995e45536f2b3f7b5665eb82b",
+      "metadata_sha256": "f560f286cbe298f72274d026da148d73a04898795172acd9fc7f60a382d7cafb",
+      "name": "word-count",
+      "package_name": "word-count",
+      "planned_commands": [
+        "count"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "itsmingjie",
+      "store_id": "b8425c46-9ad0-47ba-bc1d-f66bbf82998a",
+      "store_name": "word-count",
+      "store_reported_commit_sha": "ebebe8ac30497422ce7b29b71e1b0f726c23a2d3",
+      "title": "Word Count",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 249837,
+      "archive_cache_path": "archives/68f886e8b492fce5c9bdd9a7618132dddbcd1e1b905332b2c7a709feb14c2fba.zip",
+      "archive_sha256": "c775abf1fda254e702cc7cea06a41f496be6caa71022b9b2ed5e256504c5a4f3",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 798,
+          "file_sha256": "b43e2ecf445178bc842e794ebd52ae48c35267c8faa03ba2fa3dddf242154637",
+          "mode": "no-view",
+          "name": "current-timestamp",
+          "preferences": [],
+          "title": "Get Current Timestamp",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 2322,
+          "file_sha256": "2dbac87c187cd140373b4b6e26a6b766ea34e0d4060257ab523f70be3e17077a",
+          "mode": "view",
+          "name": "timestamp-to-date",
+          "preferences": [],
+          "title": "Convert Timestamp to Date",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 3049,
+          "file_sha256": "d78ad90eedaf1c6d1c27541d94a2353da0d85d54f908c20e5f157810bd627da9",
+          "mode": "view",
+          "name": "date-to-timestamp",
+          "preferences": [],
+          "title": "Convert Date to Timestamp",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.102.3"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.0.4",
+          "@types/node": "~22.17.0",
+          "@types/react": "^19.1.9",
+          "eslint": "^9.32.0",
+          "eslint-config-prettier": "^10.1.8",
+          "prettier": "^3.6.2",
+          "typescript": "^5.8.2"
+        }
+      },
+      "directory": "unix-timestamp",
+      "expanded_bytes": 274455,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "format",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "isUTC",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "851120456d10bef60ee7ab8a093c0b70684ee5c2d269612a918fb3c79aee8371",
+      "files": 9,
+      "handle": "destiner",
+      "manifest_path": "unix-timestamp/package.json",
+      "manifest_sha256": "8ce60336c309213bf3e6bce0e852704ae222d2bcc963b7a1373e13a8693d62f4",
+      "metadata_sha256": "34184fa01d70ea56899fbb92cde550bd5e9ec5f7d629c4d6380cf86b264ab50c",
+      "name": "unix-timestamp",
+      "package_name": "unix-timestamp",
+      "planned_commands": [
+        "current-timestamp",
+        "timestamp-to-date",
+        "date-to-timestamp"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "destiner",
+      "store_id": "a8d461aa-3521-46b6-8f42-4c561a8f8368",
+      "store_name": "unix-timestamp",
+      "store_reported_commit_sha": "886cbd73fe377ad1d8f0c17083e6cd4c96748a33",
+      "title": "Unix Timestamp",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 2542280,
+      "archive_cache_path": "archives/40db6e644d2c565169416b836b541140ad2fe097ab9a8ec2830a07794410d1fc.zip",
+      "archive_sha256": "ec3146bc4f88ae67d404b11d03ba776e4e5e5299cc96fb70cb43ecf3d7210f82",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 2261,
+          "file_sha256": "9b09b57179a8fb807676c8457de8f381dd961122fc00951e7b19f11c1f018501",
+          "mode": "view",
+          "name": "generate-random-password",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "storePasswordLength",
+              "required": false,
+              "type": "checkbox"
+            },
+            {
+              "has_default": true,
+              "name": "rememberNumbersAndCharacters",
+              "required": false,
+              "type": "checkbox"
+            }
+          ],
+          "title": "Generate Random Password",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 1639,
+          "file_sha256": "5db365cc08a1df63e49137b61df3927b6127ecbd59b8d9dee2872b4249cb3b1d",
+          "mode": "no-view",
+          "name": "copy-random-password",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "length",
+              "required": false,
+              "type": "textfield"
+            },
+            {
+              "has_default": true,
+              "name": "useNumbers",
+              "required": false,
+              "type": "checkbox"
+            },
+            {
+              "has_default": true,
+              "name": "useChars",
+              "required": false,
+              "type": "checkbox"
+            }
+          ],
+          "title": "Copy Random Password",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 4607927,
+          "file_sha256": "fbb067f1e8a639ae8566e50ac1b65966536d2d9ec70d9d5be0a51f5db46fb0fe",
+          "mode": "view",
+          "name": "generate-memorable-password",
+          "preferences": [
+            {
+              "has_default": true,
+              "name": "rememberCustomFormat",
+              "required": false,
+              "type": "checkbox"
+            }
+          ],
+          "title": "Generate Memorable Password",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.104.1"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.0.4",
+          "@trivago/prettier-plugin-sort-imports": "^4.3.0",
+          "@types/bun": "latest",
+          "@types/node": "22.13.10",
+          "@types/react": "19.0.10",
+          "eslint": "^9.22.0",
+          "prettier": "^3.5.3",
+          "typescript": "^5.8.2"
+        }
+      },
+      "directory": "password-generator",
+      "expanded_bytes": 13387310,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "hideAfterCopy",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "e92ba0672d4eeb0921c20029b2b64a9c95e51edb4cac9c565346aa1137e86933",
+      "files": 9,
+      "handle": "joshuaiz",
+      "manifest_path": "password-generator/package.json",
+      "manifest_sha256": "c72ccd65de4d7e1c4506b0fd4bb940cce0daee5dd8f0d83f48d4dc3243d6299a",
+      "metadata_sha256": "4dff1477c2ad701a1985b1cae26f94ea9f4764217f3e4a697f9ddfeb0b506463",
+      "name": "password-generator",
+      "package_name": "password-generator",
+      "planned_commands": [
+        "copy-random-password",
+        "generate-random-password"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "joshuaiz",
+      "store_id": "df95ad4a-0c62-446d-85b3-eeb0be5816da",
+      "store_name": "password-generator",
+      "store_reported_commit_sha": "f84dbbf4808bfbd5c1f2bb814326d2317e539a41",
+      "title": "Password Generator",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 384577,
+      "archive_cache_path": "archives/65f84bbb8401b3e31e944f72b86fecc1168a85de8ace46061d6e6fa3ae34ca9c.zip",
+      "archive_sha256": "465fd7c78746e0bb7ce43113749b3880a4690b825cbcc88df64f17a8bfb1bc0b",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 123441,
+          "file_sha256": "0c1d99d9a8029d51a7bc9aaee0d03d8ca56319417a5af23978bf2eeaebabb82d",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Describe Cron",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.104.1",
+          "cron-parser": "^5.5.0",
+          "cronstrue": "^3.9.0"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.0.4",
+          "@types/node": "22.13.10",
+          "@types/react": "19.0.10",
+          "eslint": "^9.22.0",
+          "prettier": "^3.5.3",
+          "typescript": "^5.8.2"
+        }
+      },
+      "directory": "cron-description",
+      "expanded_bytes": 949532,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "defaultTimezone",
+          "required": false,
+          "type": "textfield"
+        }
+      ],
+      "file_inventory_sha256": "5d5942d305e3301255d060271b2f17df5be0ad40bb389d8c991d574ef5e8fda6",
+      "files": 5,
+      "handle": "niall-maloney",
+      "manifest_path": "cron-description/package.json",
+      "manifest_sha256": "c725246ae022fd2314776f2f3e473ea8b076cbb457e0f9b7afb1a80282645afc",
+      "metadata_sha256": "85d26eb0c4b4d72176d91432a644512f92fed2479868fc83a0ff8c42238d717e",
+      "name": "cron-description",
+      "package_name": "cron-description",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "niall-maloney",
+      "store_id": "c1e02777-bd23-4335-8f89-a705596bb753",
+      "store_name": "cron-description",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "title": "Cron Description",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 279212,
+      "archive_cache_path": "archives/fe60012d67b7485cde611f03a37b01fe817135b0a9f4c65f499465a785b73408.zip",
+      "archive_sha256": "062e65bf81b968a07dac35efe1e652903765ff123680cc69a4a29081cd2c1972",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 4818,
+          "file_sha256": "2533007fa3cd3f8df03e8973bf9bd8eb4ed5f554d7cb42ad1469dbc0cf1b5efa",
+          "mode": "view",
+          "name": "check-diff",
+          "preferences": [],
+          "title": "Check Diff",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": null,
+          "file_bytes": 8956,
+          "file_sha256": "914a11223f6bf49529c615c7f5bb8ec38e7277281ce1ceed4b35f87b20d7f064",
+          "mode": "view",
+          "name": "compare-json",
+          "preferences": [],
+          "title": "Compare JSON",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.104.7",
+          "@raycast/utils": "^2.2.2",
+          "diff": "8.0.3"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.0.4",
+          "@types/node": "25.3.1",
+          "@types/react": "19.2.14",
+          "eslint": "^10.0.2",
+          "prettier": "^3.5.3",
+          "typescript": "^5.8.2"
+        }
+      },
+      "directory": "diff-checker",
+      "expanded_bytes": 505573,
+      "extension_preferences": [],
+      "file_inventory_sha256": "4fc6850290262ced61a7ad908cc3a88007cf01188b82a24321660268a2607f53",
+      "files": 7,
+      "handle": "destiner",
+      "manifest_path": "diff-checker/package.json",
+      "manifest_sha256": "630c96edcf38fcc0ddcc53c9e09b39f75180ddca35c37ca8cc17ac63cb8e1e04",
+      "metadata_sha256": "aa809825fdb541f75c22f8f9005ec84df12420a335e707fe9ffb0cc7ed37b6cf",
+      "name": "diff-checker",
+      "package_name": "diff-checker",
+      "planned_commands": [
+        "check-diff"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "destiner",
+      "store_id": "433fec86-bb46-4418-b4b9-bbeb1d8f241f",
+      "store_name": "diff-checker",
+      "store_reported_commit_sha": "e38232e713cc42a58cac81b8d3af9261fd1624e5",
+      "title": "Diff Checker",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 556415,
+      "archive_cache_path": "archives/e312d4fef9dca8987a6a4c6e42c8838fb57cbcd3a95f4c3af7fd83eb0ec6cfc0.zip",
+      "archive_sha256": "ffc99116df88d7faceb4a546cf0f4b78d8a07d1c87c381e0ebe273783053965d",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 11107,
+          "file_sha256": "51d223cdaaba3cb7e28649e4962b57547e853bbecbcb9c1551df76947b0b5fb6",
+          "mode": "view",
+          "name": "frontpage",
+          "preferences": [],
+          "title": "Hacker News",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^2.16.2",
+          "@raycast/utils": "^2.3.3",
+          "lodash": "^4.17.21",
+          "rss-parser": "^3.13.0"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.0.4",
+          "@types/lodash": "^4.17.16",
+          "@types/node": "22.13.10",
+          "@types/react": "^19.3.3",
+          "eslint": "^9.22.0",
+          "prettier": "^3.5.3",
+          "typescript": "^5.8.2"
+        }
+      },
+      "directory": "hacker-news",
+      "expanded_bytes": 2328132,
+      "extension_preferences": [
+        {
+          "has_default": false,
+          "name": "readwiseToken",
+          "required": false,
+          "type": "password"
+        }
+      ],
+      "file_inventory_sha256": "9052a10d2b56c700cbe6c7144b6986ee8400f12c91d20859de9e7eb0638e1435",
+      "files": 40,
+      "handle": "thomas",
+      "manifest_path": "hacker-news/package.json",
+      "manifest_sha256": "04990d28a536e64b94bcf61147ea39c5cf9b79bad0d263f1ca91b8c2ca3f9d24",
+      "metadata_sha256": "28f3d96a70d27d39b4d3330c6991ca07751bd276102c394171916db7e2d8a9d5",
+      "name": "hacker-news",
+      "package_name": "hacker-news",
+      "planned_commands": [
+        "frontpage"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "thomas",
+      "store_id": "8bf44697-6f6c-4097-a7be-aee72fe65351",
+      "store_name": "hacker-news",
+      "store_reported_commit_sha": "8e676d3a059933328d4e371c8f65fb518e3a001f",
+      "title": "Hacker News",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 826133,
+      "archive_cache_path": "archives/aee271cdf873d1362356345b12dc2b744837cbf03431c75a09b3c84d787a2702.zip",
+      "archive_sha256": "d3933f4185df1461b5ba7446ba9ab1d2130917b02271415cd43ce0e624567736",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 41770,
+          "file_sha256": "32ae8b49f4c4f6095c7a58e78d6a3804df24a9d60455a8493d822794e90d25fa",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Search Unicode Symbol",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.103.10",
+          "@raycast/utils": "^2.2.2",
+          "fuse.js": "^6.6.2"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.1.1",
+          "@trivago/prettier-plugin-sort-imports": "^5.2.2",
+          "@types/node": "24.7.0",
+          "@types/react": "19.2.2",
+          "eslint": "^9.37.0",
+          "prettier": "^3.6.2",
+          "ts-node": "^10.9.2",
+          "typescript": "^5.9.3",
+          "unidata16": "^1.1.0"
+        }
+      },
+      "directory": "unicode-symbols",
+      "expanded_bytes": 4570587,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "searchResultLimitStr",
+          "required": false,
+          "type": "textfield"
+        },
+        {
+          "has_default": true,
+          "name": "viewType",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "gridItemSize",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "dataSet",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "primaryAction",
+          "required": false,
+          "type": "dropdown"
+        }
+      ],
+      "file_inventory_sha256": "292443cfb9cd7105404db9be947e664e27f669f34fd304e4d0f06b88d180b7a4",
+      "files": 9,
+      "handle": "mmazzarolo",
+      "manifest_path": "unicode-symbols/package.json",
+      "manifest_sha256": "8f03edd9fa3cbf4be5e953709624903dc65129797b850c9277a3f7a512c2e73f",
+      "metadata_sha256": "576c4ba17e07473a1ba582bfdee47aa5b58f3231333da81ae9c9fda2467e58f6",
+      "name": "unicode-symbols",
+      "package_name": "unicode-symbols",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "mmazzarolo",
+      "store_id": "0389bba1-be43-4597-880c-09ad1fe78df4",
+      "store_name": "unicode-symbols",
+      "store_reported_commit_sha": "e52959fd2ba8446f559af7e73355cb9743731c03",
+      "title": "Unicode Symbols Search",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 658384,
+      "archive_cache_path": "archives/d9adb30a715d95535c936d9226b86c72a98ef520b0251cd1de3758f7e894aa41.zip",
+      "archive_sha256": "1bdc444d281ce81e2644d50933fd89c5d66d9b746972202bc841b61334531d1a",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 98405,
+          "file_sha256": "d8f7118efe44415c45ddc186bae20b7e027f3c5d034855091f78a9658cb46e97",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Manage Todo List",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 1,
+          "declared_platforms": [
+            "macOS"
+          ],
+          "file_bytes": 9160,
+          "file_sha256": "4b2f58625fdeefe92d0328e9ac8705dd899228daacf5bb3818be8c18d51df136",
+          "mode": "menu-bar",
+          "name": "menu_bar",
+          "preferences": [],
+          "title": "Todo List",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 2,
+          "declared_platforms": null,
+          "file_bytes": 4035,
+          "file_sha256": "e0c7d2a51be2e913c6da5d19b4220da609c2defc71f8a995463725ac6f78822e",
+          "mode": "view",
+          "name": "export-todos",
+          "preferences": [],
+          "title": "Export Todo Backup",
+          "verification": "untested"
+        },
+        {
+          "arguments": [],
+          "declaration_index": 3,
+          "declared_platforms": null,
+          "file_bytes": 5133,
+          "file_sha256": "834a29d18c478bc3f560e0cb91b5ad7137c232d9da829ad4f2a8edb2677d6b2a",
+          "mode": "view",
+          "name": "import-todos",
+          "preferences": [],
+          "title": "Import Todo Backup",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^2.5.1",
+          "@raycast/utils": "^2.3.1",
+          "chrono-node": "^2.10.1",
+          "dayjs": "^1.11.23",
+          "jotai": "^3.0.0",
+          "lodash": "^4.18.1",
+          "url-regex-safe": "^4.0.0"
+        },
+        "devDependencies": {
+          "@raycast/eslint-config": "^2.2.0",
+          "@types/lodash": "^4.17.25",
+          "@types/node": "^26.6.2",
+          "@types/react": "^19.3.0",
+          "@types/url-regex-safe": "^1.0.2",
+          "@typescript/native": "[non-semver specifier; inspect pinned source]",
+          "eslint": "^10.11.0",
+          "prettier": "^3.9.9",
+          "react": "^19.0.0",
+          "typescript": "^6.0.3"
+        }
+      },
+      "directory": "todo-list",
+      "expanded_bytes": 2166087,
+      "extension_preferences": [
+        {
+          "has_default": true,
+          "name": "completed",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "sortOrder",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "groupByPriority",
+          "required": false,
+          "type": "dropdown"
+        },
+        {
+          "has_default": true,
+          "name": "nlpParsing",
+          "required": false,
+          "type": "checkbox"
+        },
+        {
+          "has_default": true,
+          "name": "useConfetti",
+          "required": false,
+          "type": "checkbox"
+        }
+      ],
+      "file_inventory_sha256": "2f806f7ae1f65ff6aaa4e92bd0a5315cee7ac88759328da418334cf4358ae6c7",
+      "files": 26,
+      "handle": "maggie",
+      "manifest_path": "todo-list/package.json",
+      "manifest_sha256": "5b1c5e69ad114359963f01a053e4e7072661bf5212dc5338322f68cf397dff0a",
+      "metadata_sha256": "0979f7d1919438375d46b6630b3ce1c2f884c285dd506b5a4d5669286376972b",
+      "name": "todo-list",
+      "package_name": "todo-list",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "maggie",
+      "store_id": "4ae8dc37-8d8f-42fa-81ab-bf3afd603cbe",
+      "store_name": "todo-list",
+      "store_reported_commit_sha": "eb711e05870440e012d06bfeb43fea8c0319b9c4",
+      "title": "Todo List",
+      "verification": "untested"
+    },
+    {
+      "archive_bytes": 31636,
+      "archive_cache_path": "archives/79ceee92a9eeb18c1ccc5cc82d4c48d26de193e40055f372bcf1fc2c6691acf0.zip",
+      "archive_sha256": "c01a5cfffb1316c89dfe8569d14d0e3cc6ebcca891a1fa75d4af2b6162972c1e",
+      "commands": [
+        {
+          "arguments": [],
+          "declaration_index": 0,
+          "declared_platforms": null,
+          "file_bytes": 12291,
+          "file_sha256": "41232f17da6c70875471717ef06bdad8d87ff1179c0774d5e410d28540ce0f33",
+          "mode": "view",
+          "name": "index",
+          "preferences": [],
+          "title": "Explore xkcd Comics",
+          "verification": "untested"
+        }
+      ],
+      "commands_declared": true,
+      "declared_platforms": [
+        "macOS",
+        "Windows"
+      ],
+      "dependencies": {
+        "dependencies": {
+          "@raycast/api": "^1.31.0",
+          "jotai": "^1.4.0"
+        },
+        "devDependencies": {
+          "@types/node": "22.13.10",
+          "@types/react": "^17.0.28",
+          "@typescript-eslint/eslint-plugin": "^5.0.0",
+          "@typescript-eslint/parser": "^5.0.0",
+          "eslint": "^7.32.0",
+          "eslint-config-prettier": "^8.3.0",
+          "prettier": "^3.5.3",
+          "typescript": "^5.9.3"
+        }
+      },
+      "directory": "xkcd",
+      "expanded_bytes": 83261,
+      "extension_preferences": [],
+      "file_inventory_sha256": "82acfbccc74970a447a2eb6afd70c76cf4e3e732c9dcfb46bfbe48c0c8541314",
+      "files": 6,
+      "handle": "maggie",
+      "manifest_path": "xkcd/package.json",
+      "manifest_sha256": "5c4ad449463c64bc4f7bcd4413d8f4eb7577bdeba0572daa6d79c63eff28bd1a",
+      "metadata_sha256": "bbbd256aef917c73b096493f02b8a05bd399039db7e5bb5bdecd54609f41a8e9",
+      "name": "xkcd",
+      "package_name": "xkcd",
+      "planned_commands": [
+        "index"
+      ],
+      "planned_commands_missing": [],
+      "planning_manifest_sha256": null,
+      "source_association": "Planning directory only; Store bundle is not certified as the planning-source commit.",
+      "state": "frozen",
+      "store_handle": "maggie",
+      "store_id": "ca4256e5-327b-45f5-9e8f-57259337afa8",
+      "store_name": "xkcd",
+      "store_reported_commit_sha": "9a98d1ffc37321a56af12b06c887e8f99d27465a",
+      "title": "XKCD Comics",
+      "verification": "untested"
+    }
+  ],
+  "plan_sha256": "63d3303208e419b7612cae879f9636a43c84ef24c65fca489496dc38bbf5fd3f",
+  "schema_version": 1,
+  "scope": "Frozen public Store bundles for a named execution batch; snapshotting is not Android compatibility evidence.",
+  "summary": {
+    "frozen": 15,
+    "inspection-error": 0,
+    "pending": 0,
+    "plan_mismatches": 0,
+    "ready_for_execution": true,
+    "retrieval-error": 0,
+    "runtime_tested_commands": 0,
+    "targets": 15
+  }
+}

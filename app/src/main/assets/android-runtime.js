@@ -7,6 +7,22 @@
                       "ReadableStream", "WritableStream", "TransformStream"]) {
     Object.defineProperty(globalThis, name, {value: undefined, writable: true, configurable: true, enumerable: true});
   }
+  // Node always has SharedArrayBuffer, and libraries such as webidl-conversions read it while they
+  // load. WebView hides only the name: the type is still there behind shared WebAssembly memory.
+  if (typeof globalThis.SharedArrayBuffer === "undefined") try {
+    const value = new WebAssembly.Memory({initial: 0, maximum: 0, shared: true}).buffer.constructor;
+    if (value !== ArrayBuffer) Object.defineProperty(globalThis, "SharedArrayBuffer", {value, writable: true, configurable: true});
+  } catch {} // An older WebView without shared memory.
+  // Node may wait on its main thread and a web page may not. One thread runs everything here, so
+  // nothing can end a wait early: it lasts until its time is over.
+  if (typeof Atomics !== "undefined") Atomics.wait = (array, index, value, timeout) => {
+    if (Atomics.load(array, index) !== value) return "not-equal";
+    const limit = timeout === undefined ? NaN : Number(timeout);
+    if (!Number.isFinite(limit)) throw new Error("Atomics.wait needs a time limit on Android");
+    const end = performance.now() + limit;
+    while (performance.now() < end) {}
+    return "timed-out";
+  };
   const timers = new Map();
   const later = window.setTimeout.bind(window), cancel = window.clearTimeout.bind(window);
   const every = window.setInterval.bind(window), cancelEvery = window.clearInterval.bind(window);
@@ -200,11 +216,28 @@
     }));
     return nativeActions.get(action);
   }
+  // Extensions answer a refusal with words such as "You don't have access to AI", which reads like
+  // a missing subscription. Tell the host, so that the screen can name the real reason.
+  const environments = new WeakMap();
+  function nativeEnvironment(environment, api) {
+    if (!environments.has(environment)) environments.set(environment, new Proxy(environment, {
+      get(target, name, receiver) {
+        const value = Reflect.get(target, name, receiver);
+        return name !== "canAccess" || typeof value !== "function" ? value : feature => {
+          const allowed = value(feature);
+          if (!allowed && feature === api.AI) AndroidHost.aiRefused();
+          return allowed;
+        };
+      }
+    }));
+    return environments.get(environment);
+  }
   function nativeApi(api, react) {
     if (!nativeApis.has(api)) nativeApis.set(api, new Proxy(api, {
       get(target, name, receiver) {
         const value = Reflect.get(target, name, receiver);
         if (name === "default" && value === target) return nativeApis.get(target);
+        if (name === "environment" && value) return nativeEnvironment(value, target);
         if (name === "Action" && typeof value === "function") return nativeAction(value, react);
         if ((name === "List" || name === "Grid") && typeof value === "function") return nativeSearch(value, react);
         if (name === "SubmitFormAction" && typeof value === "function") return nativeSubmit(value, react);

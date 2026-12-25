@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.tinycast.android.PaletteChoice
 import dev.tinycast.android.PaletteChoiceMenu
+import dev.tinycast.android.LONG_CHOICE_LIST
 import dev.tinycast.android.PaletteTheme
 import dev.tinycast.android.paletteFocusBookmark
 import org.json.JSONArray
@@ -248,7 +249,7 @@ private fun NativeFormNode(root: JSONObject, node: JSONObject, liveRoot: () -> J
                                     dispatch(current.first.handle("onTinycastChange"), JSONArray().put(current.second.value))
                                 }
                             }
-                        }, title = title)
+                        }, title = title, searchable = choices.size > LONG_CHOICE_LIST, noun = "options")
                 }
                 if (choices.isEmpty()) Text(if (p.optBoolean("isLoading")) "Loading choices…" else "No choices available", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 20.sp)
                 ExtensionFieldFeedback(errorText, info, id)

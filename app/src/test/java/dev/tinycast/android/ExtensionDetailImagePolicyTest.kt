@@ -145,6 +145,20 @@ class ExtensionDetailImagePolicyTest {
             rejected { ExtensionSvgPolicy.inspect(source) }
         }
     }
+    /** The picture Unicode Symbols Search builds for each character. */
+    @Test fun svgTextMayNameItsBaseline() {
+        for (name in listOf("alignment-baseline", "dominant-baseline"))
+            ExtensionSvgPolicy.inspect("<svg height='200' width='200' xmlns='http://www.w3.org/2000/svg'><text x='100' y='153' $name='central' line-height='0'>☃</text></svg>")
+        rejected { ExtensionSvgPolicy.inspect("<svg><text alignment-something='central'>x</text></svg>") }
+    }
+    /** Drawn by its baseline, this text would sit above the picture and leave it empty. */
+    @Test fun svgTextThatHangsFromItsPositionIsRefused() {
+        for (name in listOf("alignment-baseline", "dominant-baseline")) for (value in listOf("hanging", "Text-Before-Edge", "text-top")) {
+            rejected { ExtensionSvgPolicy.inspect("<svg viewBox='0 0 40 20'><text y='0' $name='$value'>x</text></svg>") }
+            rejected { ExtensionSvgPolicy.inspect("<svg viewBox='0 0 40 20'><text y='0' style='$name: $value'>x</text></svg>") }
+        }
+        ExtensionSvgPolicy.inspect("<svg><text style='dominant-baseline:middle'>x</text></svg>")
+    }
     @Test fun svgInspectionHonorsCancellation() {
         var calls = 0
         try {

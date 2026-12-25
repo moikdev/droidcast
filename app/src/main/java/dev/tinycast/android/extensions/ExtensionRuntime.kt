@@ -51,6 +51,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
     private var lastFeedback: String? = null
     private var nextToast = 1
     private val webSockets = ExtensionWebSockets()
+    private val openFiles = ExtensionOpenFiles()
     private val cleanupHandler = Handler(Looper.getMainLooper())
     private var pendingLaunchAcknowledgement: Any? = null
     private var acknowledgementTimeout: Runnable? = null
@@ -88,8 +89,8 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
         if (pendingLaunchAcknowledgement == null) webView.stopLoading()
     }
     init {
-        // However this session ends, its connections end with it.
-        scope.launch(Dispatchers.IO) { try { awaitCancellation() } finally { webSockets.close() } }
+        // However this session ends, its connections and open files end with it.
+        scope.launch(Dispatchers.IO) { try { awaitCancellation() } finally { webSockets.close(); openFiles.close() } }
         if (runtimeRegistration == null) { engineGate.close(); scope.cancel() }
     }
     private fun active() = !destroyed && scope.isActive && catalog.ownsRuntime(textContext.owner,extension,command) && catalog.runtimeError == null
@@ -282,6 +283,7 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
                 withTimeoutOrNull(2000) { while (activeCalls > 0) delay(20) }
                 if (active()) popToRoot?.let { screen?.popToRoot(it, lastFeedback?.take(300)) }
             } }
+        @JavascriptInterface fun aiRefused() = post { catalog.runtimeNote = "Droidcast does not offer AI to extensions yet." }
         @JavascriptInterface fun depth(value: String) = post { catalog.navigationDepth = value.toIntOrNull() ?: 1 }
         @JavascriptInterface fun log(message: String) = post { if (catalog.runtimeTree == null) catalog.runtimeStatus = message.take(300) }
         @JavascriptInterface fun invoke(id: String, api: String, method: String, raw: String) {
@@ -443,6 +445,10 @@ class ExtensionRuntime internal constructor(private val context: Context, privat
             "copyFile" -> { val from = existing(safeFile(a.getString(0))); val to = safeFile(a.getString(1), true)
                 // copyTo deletes its target first, which here would be the file itself.
                 if (from != to) from.copyTo(to, overwrite = true); null }
+            "open" -> { val flags = a.getInt(1); openFiles.open(safeFile(a.getString(0), ExtensionOpenFiles.writes(flags)), flags) }
+            "close" -> { openFiles.close(a.getInt(0)); null }
+            "read" -> Base64.encodeToString(openFiles.read(a.getInt(0), a.getInt(1), if (a.isNull(2)) null else a.getLong(2)), Base64.NO_WRAP)
+            "write" -> openFiles.write(a.getInt(0), Base64.decode(a.getString(1), Base64.DEFAULT), if (a.isNull(2)) null else a.getLong(2))
             "mkdtemp" -> { val f = safeFile(a.getString(0) + UUID.randomUUID().toString().take(6), true); check(f.mkdirs()) { "fs.mkdtemp could not create a folder" }; f.path }
             "readRange" -> { val length = a.getInt(2); require(length in 0..1024 * 1024) { "fs reads are limited to 1 MB at a time" }
                 java.io.RandomAccessFile(existing(safeFile(a.getString(0))), "r").use { f -> f.seek(a.getLong(1)); val bytes = ByteArray(length); val read = f.read(bytes).coerceAtLeast(0); Base64.encodeToString(bytes, 0, read, Base64.NO_WRAP) } }

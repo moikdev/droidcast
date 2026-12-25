@@ -27,6 +27,10 @@ internal object ExtensionSvgPolicy {
     private val inert = setOf("class", "role", "type", "focusable", "tabindex", "lang", "space", "baseProfile", "enable-background",
         "pointer-events", "cursor", "shape-rendering", "text-rendering", "image-rendering", "color-rendering", "color-interpolation",
         "color-interpolation-filters", "line-height", "white-space")
+    // The renderer always places text by its baseline. That is close enough for most values, but text that
+    // should hang below its position would be drawn a whole line too high, often outside the picture.
+    private val baselines = setOf("alignment-baseline", "dominant-baseline")
+    private val hanging = setOf("hanging", "text-before-edge", "before-edge", "text-top", "top")
     private val inertPrefixes = listOf("data-", "aria-", "-inkscape-", "font-variant", "font-feature", "font-stretch")
     // Drawing tools spell out properties at their default, which asks for nothing.
     private val defaults = setOf("none", "normal", "auto", "0", "0px", "baseline", "start", "ltr", "tb", "lr-tb", "lr", "luminance")
@@ -42,7 +46,8 @@ internal object ExtensionSvgPolicy {
     // Older drawing tools write this line. It names a DTD that nothing here reads.
     private val plainDoctype = Regex("(?i)<!DOCTYPE\\s+svg[^<>\\[]{0,512}>")
 
-    private fun ignorable(name: String, value: String) = name in inert || value.lowercase() in defaults || inertPrefixes.any(name::startsWith)
+    private fun ignorable(name: String, value: String) = name in inert || value.lowercase() in defaults ||
+        name in baselines && value.trim().removeSuffix("!important").trim().lowercase() !in hanging || inertPrefixes.any(name::startsWith)
 
     private class Element(val kind: String) {
         val children = mutableListOf<Element>()

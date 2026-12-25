@@ -2,6 +2,109 @@
 
 This is the execution portion of [#72](https://github.com/moikdev/droidcast/issues/72), under [#7](https://github.com/moikdev/droidcast/issues/7). [Command discovery](EXTENSION-CATALOG.md) records declarations from a pinned open-source repository. A workflow batch executes specific prebuilt Store bundles on Android. These are different versioned populations; a Store result does not change the pinned source inventory's untested declarations.
 
+## Batch 002: current Store versions, through the real app
+
+This batch gives every command left in [#95](https://github.com/moikdev/droidcast/issues/95) a result, and adds fourteen commands from ten popular extensions that need no key or account. **It uses different bundles from the batches below.** The nine frozen archives of batch 001 are not kept in this repository. Raycast Store now serves other files for eight of them, and answers 404 for the ninth, Palette Colors by `douglas-pires`. The older results keep their own versions, and these do not replace them.
+
+[`batch-002-snapshot.json`](validation/extension-compatibility/batch-002-snapshot.json) holds the versions and command hashes, [`batch-002-results.json`](validation/extension-compatibility/batch-002-results.json) the results.
+
+**Working** means only that the workflow in that row gave the expected result. Other actions, settings and commands of the same extension are untested.
+
+### The twenty commands from #95
+
+| Command | Tablet | Phone | What was done, and what had to happen |
+| --- | --- | --- | --- |
+| `uuid-generator/generateV7` | Working | Working | Type a count of 3, run, read the clipboard: three distinct UUIDs with version 7, the RFC variant and a time inside the run. |
+| `uuid-generator/generateUlid` | Working | Working | Type a count of 3, run, read the clipboard: three distinct, increasing ULIDs with a time inside the run. |
+| `uuid-generator/generateTypeID` | Working | Working | Type the prefix “user” and a count of 2, run, read the clipboard: two TypeIDs whose suffix decodes to a UUID v7 made during the run. |
+| `uuid-generator/parseTypeID` | Working | Working | Type the example from the TypeID specification, run, read the clipboard: the UUID the specification gives. |
+| `uuid-generator/formatUuid` | Working | Working | Type a UUID in capitals without hyphens, run, read the clipboard: the same digits with hyphens. |
+| `uuid-generator/packTypeID` | Working | Working | Type the prefix “order” and a UUID, run, read the clipboard: the TypeID computed from the specification. |
+| `json-format/formatSelection` | Working | Working | Select Unicode JSON in another app, review it, run, read the clipboard: the exact text indented with tabs; the source is unchanged. |
+| `json-format/formatJsonLines` | Working | Working | Paste a Unicode JSON array into the form, choose View Result, copy it: one compact JSON value on each line. |
+| `json-format/formatToJsonValue` | Working | Working | Paste text with quotes, a backslash, a line break and Japanese, copy it: the exact JSON string. Open the command again: the text is still there. |
+| `lorem-ipsum/paragraphs` | Working | Working | Type 3, run, read the clipboard: three paragraphs of 4 to 8 sentences. |
+| `lorem-ipsum/sentences` | Working | Working | Type 5, run, read the clipboard: five sentences of 4 to 16 words. |
+| `lorem-ipsum/ai-generate` | Failed | Failed | Type a topic and run. AI is not available to extensions, so the command must say so and leave the clipboard alone. **Result:** “You don't have access to AI.”, with Droidcast's reason under it. The clipboard is unchanged. |
+| `weather/menubar` | Unsupported | Unsupported | Open the command from search: Droidcast must explain that it cannot run. **Result:** “This command needs a desktop menu bar. It can be installed, but cannot run on Android.” |
+| `translate/translate-form` | Working | Working | Choose Japanese in the preferences, type “hello”, wait for the translation, copy it. |
+| `translate/instant-translate-copy` | Working | Working | Select “hello” in another app, review it, run, read the clipboard: the Japanese greeting; the source is unchanged. |
+| `translate/instant-translate-paste` | Partial | Partial | Select “hello” in another app, review it, run. Android cannot paste into that app, so Droidcast offers a copy; copy and return. **Result:** the translation arrives by Copy, not by the paste the command promises. |
+| `translate/instant-translate-view` | Working | Working | Select “hello” in another app, review it, run: the Japanese greeting is shown; the source is unchanged. |
+| `translate/translate` | Working | Working | Type “hello” in the search field, wait for the Japanese row, copy it. |
+| `translate/quick-translate-view` | Working | Working | Type “hello” in the search field, wait for the Japanese and English rows, copy the first. |
+| `translate/quick-translate` | Working | Working | Select “hello” in another app, review it, run: the results command opens with the text already filled in; copy the Japanese row. |
+
+### Popular extensions
+
+| Command | Tablet | Phone | What was done, and what had to happen |
+| --- | --- | --- | --- |
+| `change-case/convert-kebab-case` | Partial | Partial | Select “Hello Big World” in another app, review it, run with the default Paste action. Android cannot paste into that app, so Droidcast offers a copy; copy and return. **Result:** `hello-big-world` arrives by Copy, not by paste. |
+| `change-case/change-case` | Working | Working | Copy “hello big world”, open the list, find Constant Case, copy it. |
+| `word-count/count` | Working | Working | Copy two lines of text, open the form: characters, words, sentences and paragraphs match a hand count. Turn off whitespace: the characters without spaces. |
+| `unix-timestamp/current-timestamp` | Working | Working | Run, read the clipboard: the time of the run in seconds. |
+| `unix-timestamp/timestamp-to-date` | Working | Working | Type 1700000000, convert: 14 November 2023, 10:13:20 PM UTC. |
+| `unix-timestamp/date-to-timestamp` | Working | Working | Type 2026-02-03 04:05:06 into six fields, convert, read the clipboard: the UTC time in seconds. |
+| `password-generator/copy-random-password` | Working | Working | Run twice, read the clipboard: two different 16-character passwords with a digit and a special character. |
+| `password-generator/generate-random-password` | Working | Working | Type a length of 24, turn off special characters, generate, read the clipboard: 24 letters and digits. |
+| `cron-description/index` | Working | Working | Type “30 4 * * 1”: the description and the next Monday at 4:30; copy the description. Then a wrong expression shows an error. |
+| `diff-checker/check-diff` | Working | Working | Type two three-line texts that differ in the second line, find the difference: one removed and one added line. |
+| `hacker-news/frontpage` | Working | Working | Open the front page: the listed stories are those of the same public feed; copy the first link. |
+| `unicode-symbols/index` | Working | Working | Search “snowman” in the grid, copy the first symbol: U+2603. Open the command again: it comes first, as a recently used symbol. |
+| `todo-list/index` | Working | Working | Type “Buy tea”, create it, stop the app and open the command again: the item is still there; mark it as completed and open the command once more: it is still completed. |
+| `xkcd/index` | Working | Working | Find comic 2347: its title, text and picture; open the command again: Last Viewed shows the same comic. |
+
+### How it was run
+
+[`scripts/store_workflows.py`](../scripts/store_workflows.py) works the screen the way a person does. It installs the extension from Raycast Store inside the app, checks that the installed files are the frozen ones, finds the command by search, types, taps, and reads the clipboard by pasting into a separate test app. Selected text comes from that app too, through the review screen and its Run button. Expected values are computed in [`store_workflow_cases.py`](../scripts/store_workflow_cases.py), not taken from the extension: the TypeID specification's own example, a separate port of js-beautify, hand-counted text, or the public feed a list is built from.
+
+The app is commit `b4411f6a6e18` on Android 16 (API 36, arm64) emulators with WebView 133.0.6943.137: tablet 1920x1200 and phone 1080x2340.
+
+```sh
+python3 scripts/extension_bundle_snapshot.py --limit 15 \
+  --plan docs/validation/extension-compatibility/batch-002-plan.json --output artifacts/extension-catalog/batch-002
+python3 scripts/store_workflows.py --adb "$ANDROID_HOME/platform-tools/adb" --serial emulator-5580 \
+  --bundles artifacts/extension-catalog/batch-002 --output artifacts/workflows
+```
+
+The script needs the debug app and its test app installed. It stops the app and replaces the clipboard, so use a test emulator. A row it cannot judge says `needs-triage` and needs a person to look. That includes a newer Store version: it is not tested under the old hash. Several rows did on the way: the driver scrolled a list too early, swiped outside the palette or lost characters. Those runs were repeated and are not in the results.
+
+### What this found
+
+- **Todo List stopped while loading.** Android's WebView hides `SharedArrayBuffer`, which Node always has, and its lock file needs `fs.openSync`. Both now work. So does `Atomics.wait` with a time limit, which it uses while its list is locked and which a web page normally refuses.
+- **Translate lists 250 languages with no way to search them.** Dropdowns with more than ten options, in preferences and in forms, now have a search field. Tag pickers and the filter beside a search field do not.
+- **“You don't have access to AI.” reads like a missing subscription.** Under it, Droidcast now says that it does not offer AI to extensions yet.
+- **Unicode Symbols showed “Image unavailable” for every character.** The SVG check refused a whole picture over `alignment-baseline`. It now ignores that attribute and `dominant-baseline` when they only shift text a little. A picture whose text hangs from its position is still refused, because Droidcast would draw that text a line too high.
+- **Hacker News and Quick Translate needed the List dropdown and controlled search text** from [#181](https://github.com/moikdev/droidcast/pull/181). Before that work reached this branch, Hacker News stayed empty and Quick Translate left the search field blank.
+
+### Not tested
+
+- Everything outside the listed workflows, including other settings, other actions and the other commands of these extensions.
+- A real desktop-style paste, AI answers, and the weather itself. Show Weather was not part of this batch.
+- Whether translations are good. Only that “hello” becomes “こんにちは”.
+- Offline use, 200% text for every row, short landscape, TalkBack, physical devices, and Android versions other than 16.
+- Tailwind CSS could not be frozen: one of its files is over the 16 MB limit Droidcast sets for a single file, so installing it should fail too. That was read from the code, not tried.
+
+### Versions
+
+| Extension | Store author | Archive SHA-256 |
+| --- | --- | --- |
+| UUID Generator | `jmaeso` | `6a930f875a85a943e7e86fe4f540481e48f1780f62a4930f518f33cd32a5e2ba` |
+| Format JSON | `destiner` | `216de3c0a35f03ccffa0bf35111cdf1c8d81ccb5d78f5e82a2e8d6ed250f7cf1` |
+| Lorem Ipsum | `AntonNiklasson` | `3dc00fdb93783a8592b4351653a36ff70d7fe97870cfb18c59575370a321fc35` |
+| Google Translate | `gebeto` | `eb86a30a36e15714fd98ec51d5caf330997c438695232523e696afbd34042b31` |
+| Weather | `tonka3000` | `afc715bd444bf54d3e6c66a61d0ae55227f9107de62cf7e161736a9eaef69e29` |
+| Change Case | `erics118` | `07d0aa24111776e7da8fb286f961a2305d0706040857c957dad46c018e75f485` |
+| Word Count | `itsmingjie` | `6dc5ca977919111780af1dfbb2084e4e5c2bca3957781bb86471a0a50ba931e5` |
+| Unix Timestamp | `destiner` | `c775abf1fda254e702cc7cea06a41f496be6caa71022b9b2ed5e256504c5a4f3` |
+| Password Generator | `joshuaiz` | `ec3146bc4f88ae67d404b11d03ba776e4e5e5299cc96fb70cb43ecf3d7210f82` |
+| Cron Description | `niall-maloney` | `465fd7c78746e0bb7ce43113749b3880a4690b825cbcc88df64f17a8bfb1bc0b` |
+| Diff Checker | `destiner` | `062e65bf81b968a07dac35efe1e652903765ff123680cc69a4a29081cd2c1972` |
+| Hacker News | `thomas` | `ffc99116df88d7faceb4a546cf0f4b78d8a07d1c87c381e0ebe273783053965d` |
+| Unicode Symbols Search | `mmazzarolo` | `d3933f4185df1461b5ba7446ba9ab1d2130917b02271415cd43ce0e624567736` |
+| Todo List | `maggie` | `1bdc444d281ce81e2644d50933fd89c5d66d9b746972202bc841b61334531d1a` |
+| XKCD Comics | `maggie` | `c01a5cfffb1316c89dfe8569d14d0e3cc6ebcca891a1fa75d4af2b6162972c1e` |
+
 ## Offline commands and completed touch Return
 
 The [offline report](OFFLINE-COMMANDS-AND-RETURN.md) and [checkpoint](validation/offline-workflows/checkpoint.json) bind eleven newly exercised commands in three frozen bundles. All listed workflows complete on tablet and phone with the `ed38313` app / `5c06415` harness. The final set has **48 executions / 17 whole cohorts / 326 restoration checks**, including Return ownership, keyboard/pending behavior, representative enlarged-font workflows on all layouts, and existing reviewed-input regressions. Four matched controls have zero JUnit passes at their intended missing-control/initial-target assertions, followed by repaired positives. Historical app/harness identities and failures remain distinct.
@@ -12,7 +115,7 @@ The [offline report](OFFLINE-COMMANDS-AND-RETURN.md) and [checkpoint](validation
 | Lorem Ipsum | `paragraphs`, `sentences` | Exact requested counts, bounded output, fresh Copy and touch return. |
 | JSON Format | `formatSelection`, `formatJsonLines`, `formatToJsonValue` | Explicit reviewed Run/source return, readable invalid input, exact native code/Unicode Copy and same-process owned input retention, as detailed per command. |
 
-Seven #95 declarations remain unattempted. Preference seeding/editor setup, 200% samples, private restoration, physical/OEM/accessibility and whole-Store limits remain explicit in the report. This does not reclassify the pinned source inventory or older workflow populations.
+Seven #95 declarations were unattempted at that point; batch 002 above covers them with newer versions. Preference seeding/editor setup, 200% samples, private restoration, physical/OEM/accessibility and whole-Store limits remain explicit in the report. This does not reclassify the pinned source inventory or older workflow populations.
 
 ## Native Detail audit repair
 
@@ -151,4 +254,4 @@ The Android production sources and upstream runtime assets remain unchanged in t
 
 The [fetch-routing checkpoint](EXTENSION-FETCH-ROUTING.md) uses repaired app `b2545057…0e5e` and the same frozen Translate/Weather archives. On both phone and tablet, Translate Form receives owned `hello`, publishes a nonempty Japanese result, copies it exactly through Copy Translated and returns. Instant Translate Copy separately requires review → choose → explicit Run from a distinct owned caller; its observed service request contains the approved input, the clipboard equals the command's copy value, and source text/selection remain unchanged. These are successes for those configured paths only, with no translation-quality claim.
 
-Weather's owned Tokyo request returns HTTP 200 and rows are rendered. It remains **partial**: retained prior-city data is possible, and forecast detail/actions and menu-bar behavior are untested. Collector passes are separate from command outcomes. These observations retain their exact app/test/archive identities and do not replace historical failures or update the statically untested inventory. The eighteen-declaration #95 queue remains open.
+Weather's owned Tokyo request returns HTTP 200 and rows are rendered. It remains **partial**: retained prior-city data is possible, and forecast detail/actions and menu-bar behavior are untested. Collector passes are separate from command outcomes. These observations retain their exact app/test/archive identities and do not replace historical failures or update the statically untested inventory. The eighteen-declaration #95 queue was still open then; see batch 002.
