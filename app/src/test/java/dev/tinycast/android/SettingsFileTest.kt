@@ -242,6 +242,13 @@ class SettingsFileTest {
         listOf("", "+", "ctrl+", "ctrl", "v+ctrl", "hyper+a", "ctrl+plus", "double-tap", "double-tap a", "double-tap middle ctrl", "ctrl++").forEach { assertNull(it, ChordSpelling.read(it)) }
     }
 
+    @Test fun tinycastsColorModeIsListedAsUnknownAndKept() {
+        val file = written.replace("\"general\": {", "\"appearance\": {\n    \"theme\": \"light\"\n  },\n  \"general\": {")
+        val plan = plan(file, app.copy(emojiColumns = 8))
+        assertEquals(listOf("appearance" to "Droidcast doesn't know this setting. It is kept."), plan.issues.map { it.key to it.message })
+        assertEquals(file.replace("\"gridColumns\": 6", "\"gridColumns\": 8"), plan.text)
+    }
+
     @Test fun unknownCommandsAreReportedButStayForLater() {
         val plan = plan(written.replace("\"backup\": {", "\"calulator\": {\"alias\":\"zz\"}, \"backup\": {"))
         assertEquals(listOf("commands.builtIn.calulator"), plan.issues.map { it.key }); assertEquals("zz", plan.settings.aliases["calulator"])

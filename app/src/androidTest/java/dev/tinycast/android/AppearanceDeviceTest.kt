@@ -138,9 +138,12 @@ class AppearanceDeviceTest {
         compose.waitUntil(10000) { !store.loading }
         compose.runOnUiThread { store.actionCommand = store.command("calculator"); store.dialog = "actions" }
         compose.waitForIdle(); assertLight("inline-menu")
-        for (route in listOf("note", "snippet", "shortcut-help", "extensions")) {
-            compose.runOnUiThread { store.dialog = null; store.editing = null; store.dialog = route }
-            compose.waitForIdle(); assertLight(if (route == "extensions") "extension-palette" else "palette-screen")
+        for (route in listOf("note", "snippet", "shortcut-help", "extensions", "emoji", "delete")) {
+            // The confirmation names the item it would delete; nothing is deleted here.
+            compose.runOnUiThread { store.dialog = null; store.editing = null; store.actionCommand = Command("notes:fixture", "Fixture", "", Kind.NOTE); store.dialog = route }
+            compose.waitForIdle()
+            if (route == "delete") compose.onNodeWithTag("confirm-delete").assertExists()
+            assertLight(when (route) { "extensions" -> "extension-palette"; "emoji" -> "emoji-palette"; else -> "palette-screen" })
         }
         store(AppearanceMode.DARK)
         compose.runOnUiThread { Appearance.mode = AppearanceMode.DARK; store.dialog = "note" }
@@ -167,6 +170,59 @@ class AppearanceDeviceTest {
                 assertEquals("$mode placeholder", PaletteTheme.secondary.toArgb(), opened.currentHintTextColor)
             }
         } finally { compose.runOnUiThread { store.noteDrafts.run { discard(open(null)) } } }
+    }
+
+    @Test fun theNoteWindowFollowsTheChoice() {
+        store(AppearanceMode.LIGHT)
+        val window = launch<NoteActivity>()
+        assertLight("note-window"); assertEquals(true to true, window.lightBars())
+        compose.runOnUiThread { Appearance.mode = AppearanceMode.DARK }
+        compose.waitForIdle()
+        assertDark("note-window"); assertEquals(false to false, window.lightBars())
+    }
+
+    @Test fun systemModeChangesOpenSettingsAndKeepsThePage() {
+        store(AppearanceMode.SYSTEM)
+        val settings = launch<SettingsActivity>()
+        settings.onActivity { it.selectPage("about") }
+        compose.waitForIdle(); assertLight("settings-frame")
+        night(true)
+        compose.waitUntil(10000) { Appearance.dark && runCatching { compose.onNodeWithTag("settings-frame").fetchSemanticsNode() }.isSuccess }
+        compose.waitForIdle(); assertDark("settings-frame")
+        compose.onNodeWithTag("settings-nav-about").assertIsSelected()
+    }
+
+    @Test fun theAreaAroundThePaletteStaysClearInEveryMode() {
+        for (mode in listOf(AppearanceMode.LIGHT, AppearanceMode.DARK)) {
+            store(mode)
+            val main = launch<MainActivity>()
+            main.onActivity {
+                val fill = it.window.decorView.background as? android.graphics.drawable.ColorDrawable
+                assertEquals("$mode window fill", 0, fill?.alpha ?: 0)
+                val style = it.theme.obtainStyledAttributes(intArrayOf(android.R.attr.windowIsTranslucent, android.R.attr.backgroundDimEnabled))
+                try { assertTrue("$mode shows the app behind", style.getBoolean(0, false)); assertFalse("$mode dims it", style.getBoolean(1, true)) } finally { style.recycle() }
+            }
+            main.close()
+        }
+    }
+
+    @Test fun aBackupLeavesTheColorModeOut() {
+        store(AppearanceMode.LIGHT)
+        val main = launch<MainActivity>()
+        val store = (main.activity() as MainActivity).store
+        compose.waitUntil(10000) { !store.loading && !store.emoji.loading }
+        val categories = BackupCategory.entries.toSet()
+        val file = File(context.cacheDir, "appearance-backup.json")
+        try {
+            compose.runOnUiThread { file.writeText(BackupCodec.encode(store.backupSnapshot(), categories)) }
+            assertFalse(file.readText().contains("appearance"))
+            compose.runOnUiThread { store.readBackup(android.net.Uri.fromFile(file)) }
+            compose.waitUntil(10000) { store.dialog == "backup-preview" && !store.backupBusy }
+            compose.runOnUiThread { store.restoreCategories = categories; store.restorePolicy = RestorePolicy.REPLACE; store.applyBackup() }
+            compose.waitUntil(15000) { !store.backupBusy && store.dialog != "backup-preview" }
+            assertNull(store.backupError)
+            assertEquals("light", preferences.getString(Appearance.KEY, null)); assertFalse(Appearance.dark)
+        } finally { file.delete() }
     }
 
     @Test fun replaceWithEmojiFollowsTheChoice() {
@@ -209,5 +265,7 @@ class AppearanceDeviceTest {
         compose.runOnUiThread { Appearance.mode = AppearanceMode.DARK }
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Color #003366", useUnmergedTree = true).assertExists()
+        // The command read its mode when it started and keeps it until it is opened again.
+        compose.onNodeWithText("Runs in light").assertExists()
     }
 }

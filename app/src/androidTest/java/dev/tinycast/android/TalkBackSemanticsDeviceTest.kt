@@ -87,6 +87,21 @@ class TalkBackSemanticsDeviceTest {
         compose.onNodeWithContentDescription("Close menu").assertHasClickAction()
     }
 
+    @Test fun emojiPickerNamesItsControlsAndMarksUnavailableActions() {
+        val store = palette()
+        compose.runOnUiThread { store.dialog = "emoji" }
+        compose.waitUntil(10000) { !store.emoji.loading }
+        auditControls("Emoji")
+        compose.onNodeWithTag("emoji-backdrop").assertContentDescriptionEquals("Close")
+        compose.onNodeWithTag("emoji-actions").performClick()
+        auditControls("Emoji actions")
+        // Actual size does nothing until the grid has been zoomed.
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("emoji-actual-size"))
+        compose.onNodeWithTag("emoji-actual-size").assertIsNotEnabled()
+        compose.onNodeWithTag("inline-menu-choices").performScrollToNode(hasTestTag("emoji-action-copy"))
+        compose.onNodeWithTag("emoji-action-copy").assertIsEnabled()
+    }
+
     @Test fun settingsNamesEveryControlAndMarksTheOpenPage() {
         scenario = ActivityScenario.launch(SettingsActivity::class.java)
         var store: PaletteStore? = null
