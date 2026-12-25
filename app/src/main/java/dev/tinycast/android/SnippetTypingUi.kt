@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -26,7 +27,7 @@ import dev.tinycast.android.extensions.FormPickerBackdrop
 internal fun SettingsSnippetTyping(activity: SettingsActivity) {
     val on = SnippetTyping.enabled(activity)
     val connected = SnippetTyping.service != null
-    var asking by remember { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf(false) }
     SettingsSectionLabel(tr(R.string.typing_snippet_keywords))
     SettingsCard {
         SettingsPreferenceRow(tr(R.string.typing_expand_in_other_apps), tr(R.string.typing_expand_in_other_apps_detail)) {

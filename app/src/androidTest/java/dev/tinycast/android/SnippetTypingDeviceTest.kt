@@ -109,12 +109,10 @@ class SnippetTypingDeviceTest {
         assertTrue(testAutomation().injectInputEvent(KeyEvent.changeTimeRepeat(event, SystemClock.uptimeMillis(), 0), false))
         if (event.action == KeyEvent.ACTION_UP && !KeyEvent.isModifierKey(event.keyCode)) Thread.sleep(gap)
     }
-    private val fieldNames = listOf("web", "webarea", "webshort", "webpassword", "webrich")
-    private fun field(focus: String): String {
-        fun look() = device.findObjects(By.pkg(fixture).clazz("android.widget.EditText")).getOrNull(maxOf(0, fieldNames.indexOf(focus)))?.text.orEmpty()
-        // Now and then the test sees an old copy of a web page, without its fields.
-        return look().ifEmpty { testAutomation().clearCacheForTest(); look() }
-    }
+    /** For a web field, what the page says is in it. Now and then a page comes without its accessibility tree. */
+    private fun field(focus: String): String = device.findObject(By.pkg(fixture).run {
+        if (focus.startsWith("web")) desc("Web value") else clazz("android.widget.EditText")
+    })?.text.orEmpty()
     private fun assertField(focus: String, expected: String) {
         until({ "$focus is «${field(focus)}» instead of «$expected»" }) { field(focus) == expected }
         // Nothing may change it again, such as a second expansion.

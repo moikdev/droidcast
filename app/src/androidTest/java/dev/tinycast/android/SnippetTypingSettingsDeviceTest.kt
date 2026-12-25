@@ -36,6 +36,8 @@ class SnippetTypingSettingsDeviceTest {
         compose.onNodeWithTag("settings-typing-service").assertDoesNotExist()
 
         compose.onNodeWithTag("settings-typing").performClick()
+        // Turning the device keeps the question open.
+        compose.activityRule.scenario.recreate(); compose.waitUntil(15_000) { compose.onAllNodesWithTag("typing-question").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("typing-question-turn-on").assertIsDisplayed().performClick()
         compose.onNodeWithTag("settings-typing").assertIsOn(); assertTrue(SnippetTyping.enabled(context))
         compose.onNodeWithTag("settings-typing-service").performScrollTo().assertIsDisplayed().assertTextEquals("Enable service")

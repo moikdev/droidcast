@@ -7,7 +7,7 @@ Type a snippet's keyword, such as `!sig`, in another app, and Droidcast replaces
 1. In Droidcast, open **Settings → General → Snippet keywords** and turn on **Expand keywords in other apps**. Droidcast first says what it can then read.
 2. Turn on **Droidcast snippet keywords** in Android's Accessibility settings.
 
-Both are needed. The switch is not part of backups or the settings file, so neither can turn it on. Turning it off in Droidcast also turns the Android service off. **Excluded apps** lists apps in which Droidcast does not read what you type.
+Both are needed. The switch and the excluded apps are not part of backups or the settings file, so neither can turn it on. Turning it off in Droidcast also turns the Android service off. **Excluded apps** lists apps in which Droidcast does not read what you type.
 
 It is an accessibility service of its own. Allowing [Droidcast app actions](MENU-SEARCH.md) or the keyboard shortcuts does not share what you type, and allowing this one does not turn those on.
 
@@ -60,12 +60,13 @@ Tried on API 26 (WebView 58) and API 36 (WebView 133) in a test app, in an ordin
 - Terminals, games, remote desktops and apps that draw their own text fields often offer no text field to read, so nothing expands there.
 - Before Android 13, if you type again in the very moment the keyword is replaced, letters can end up in the wrong place. The pause makes that unlikely, not impossible.
 - Before Android 13, formatting that an app draws in its own way cannot be seen from outside, and may be lost.
-- Keys that arrive only a few milliseconds apart, as from a barcode scanner or another program, are all kept, but two of them can change places if a keyword is replaced in between. From Android 13 Droidcast first waits for a gap of 20 ms. In 30 such bursts on API 36 this still happened once.
-- A web page does not say where in the field the cursor is. There the keyword is deleted and the text put in as two steps, about a millisecond apart.
+- Keys that arrive only a few milliseconds apart, as from a barcode scanner or another program, are all kept, but two of them can change places if a keyword is replaced in between. From Android 13 Droidcast first waits for a gap of 20 ms. On API 36 this still happened once in 30 such bursts, and not in two later runs of 30.
+- From Android 13 the keyword is selected and then replaced, in two steps right after each other. A key that arrives exactly between them would replace the keyword, and the snippet would follow it. This was not seen in the tries above.
 - If a web field with a length limit has more than 32 characters after the cursor, a snippet that does not fit can stay cut short.
 - While `{clipboard}` is read, for up to a second, keys go to the invisible window. Droidcast passes them on to the field, and then leaves the keyword alone. The app and a web page can notice that they were not in front for that moment.
 - A keyboard that does not state its language expands a keyword only once it no longer underlines the word.
 - A snippet of more than 100,000 characters is left alone. So is a field with more than that before Android 13.
+- Android 13 and later may block accessibility services of an app that did not come from a store until you allow restricted settings for it. That step was not tested.
 - Checked on emulators with Android 8 and Android 16 only. Android 9 to 15, physical devices, TalkBack with real speech, work profiles, other keyboards than the ones built in, and real Chinese, Japanese and Korean keyboards were not tested. For those languages a small test keyboard stands in.
 
 ## Not implemented

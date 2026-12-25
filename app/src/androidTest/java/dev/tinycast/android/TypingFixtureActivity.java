@@ -16,6 +16,8 @@ import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import org.json.JSONArray;
+import org.json.JSONException;
 
 /** Another app to type in, in the test APK's own process. "focus" names the field, "text" fills it and "cursor" places the cursor. */
 public class TypingFixtureActivity extends Activity {
@@ -57,7 +59,11 @@ public class TypingFixtureActivity extends Activity {
                 }
             });
             web.loadDataWithBaseURL("https://fixture.invalid/", PAGE, "text/html", "utf-8", null);
+            TextView value = new TextView(this);
+            value.setContentDescription("Web value");
+            column.addView(value);
             column.addView(web, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 900));
+            showValue(value, focus);
             setContentView(column);
             return;
         }
@@ -83,6 +89,14 @@ public class TypingFixtureActivity extends Activity {
         View target = field;
         target.requestFocus();
         title.setText(ready);
+    }
+    /** What the page itself says is in the field. */
+    private void showValue(TextView value, String focus) {
+        if (isDestroyed()) return;
+        web.evaluateJavascript("(function(){var e=document.getElementById('" + focus + "');return e?(e.value===undefined?e.innerText:e.value):null})()", json -> {
+            try { value.setText(new JSONArray("[" + json + "]").optString(0)); } catch (JSONException error) { throw new IllegalStateException(error); }
+            value.postDelayed(() -> showValue(value, focus), 100);
+        });
     }
     @Override protected void onDestroy() {
         if (web != null) web.destroy();
