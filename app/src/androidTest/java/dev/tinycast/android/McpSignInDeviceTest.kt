@@ -142,7 +142,7 @@ class McpSignInDeviceTest {
     private fun follow(redirect: String) {
         // Android 8 never answers -W for an activity that closes at once.
         val wait = if (android.os.Build.VERSION.SDK_INT >= 29) "-W " else ""
-        instrumentation.uiAutomation.executeShellCommand("am start $wait-a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d $redirect")
+        testAutomation().executeShellCommand("am start $wait-a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d $redirect")
             .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
         if (wait.isEmpty()) Thread.sleep(1500)
     }
