@@ -3,10 +3,12 @@ package dev.tinycast.android
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 /** Event and body shapes follow the providers' own documentation. No provider is contacted. */
 class AiSearchTest {
+    @get:Rule val english = EnglishText()
     private val ask = AiRequest("m", listOf(AiTurn(true, "news?")), "Be brief", search = true)
     private val tool = McpTool("s", "s", "Server", "look", "mcp__s__look", "Looks", JSONObject().put("type", "object"))
 
@@ -90,7 +92,7 @@ class AiSearchTest {
 
     @Test fun aPausedReplyKeepsItsTextAndDropsTheSearchThatNeverRan() {
         val reply = anthropic(text("So far."), searching("a", 1), stop(1), *end("pause_turn"))
-        assertEquals("The provider paused this reply. Ask it to continue.", reply.finish().run { assertTrue(complete); note }); assertTrue(reply.searches.isEmpty())
+        assertEquals("The provider paused this reply. Ask it to continue.", reply.finish().run { assertTrue(complete); note!!.text }); assertTrue(reply.searches.isEmpty())
         val both = anthropic(searching("a", 0), found("a", 1), """{"type":"content_block_start","index":2,"content_block":{"type":"tool_use","id":"t","name":"mcp__s__look","input":{}}}""", input("{\"a\":1}", 2), *end("tool_use"))
         assertEquals(listOf(McpToolCall("t", "mcp__s__look", "{\"a\":1}")), both.finish().toolCalls); assertEquals(1, both.searches.size)
     }

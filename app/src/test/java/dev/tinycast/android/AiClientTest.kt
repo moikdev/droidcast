@@ -3,6 +3,7 @@ package dev.tinycast.android
 import kotlinx.coroutines.*
 import org.junit.After
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import java.io.OutputStream
 import java.net.InetAddress
@@ -14,6 +15,7 @@ import kotlin.concurrent.thread
 
 /** Runs the real client against a socket on this machine. No provider is contacted. */
 class AiClientTest {
+    @get:Rule val english = EnglishText()
     private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     private val requests = java.util.concurrent.LinkedBlockingQueue<String>()
     @After fun close() = server.close()

@@ -44,7 +44,7 @@ def slices():
 
 def escape(text):
     text = text.replace('\\', '\\\\').replace('\n', '\\n').replace("'", "\\'").replace('"', '\\"')
-    text = text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+    text = text.replace('\u00a0', '\\u00a0').replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
     if text[:1] in ('@', '?'):
         text = '\\' + text
     return f'"{text}"' if text != text.strip() or '  ' in text else text
@@ -85,7 +85,14 @@ def write(path, entries):
 def write_translations(slice_name, language, translations):
     """Keeps the order of the English file, and drops what English no longer has."""
     english = read(file_of(slice_name, 'en'))
+    if language == 'de':
+        translations = {name: OrderedDict((q, german(t)) for q, t in value.items()) if isinstance(value, dict) else german(value) for name, value in translations.items()}
     write(file_of(slice_name, language), OrderedDict((name, translations[name]) for name in english if name in translations))
+
+
+def german(text):
+    """A no-break space before the dots, so that they never start a line."""
+    return text.replace(' …', '\u00a0…')
 
 
 # --- extract ----------------------------------------------------------------------------------------------------
@@ -170,8 +177,8 @@ def resource_text(parts, arguments):
 
 
 class Extractor:
-    """Rewrites marked text: tr("…"), R.string("…") for a plain ID, and trCount(count, "one", "other")."""
-    MARK = re.compile(r'\b(?:tr|R\.string)\("|\btrCount\(')
+    """Rewrites marked text: tr("…"), R.string("…") for a plain ID, and trCount(count, "one", "other"). KeptText and AiFailure work like tr."""
+    MARK = re.compile(r'\b(?:tr|KeptText|AiFailure|R\.string)\("|\b(?:trCount|KeptText\.count)\(')
 
     def __init__(self, slice_name):
         self.slice = slice_name
@@ -200,12 +207,12 @@ class Extractor:
         out, at = '', 0
         while mark := self.MARK.search(source, at):
             open_bracket = source.index('(', mark.start())
-            if mark[0].startswith('trCount'):
+            if not mark[0].endswith('"'):
                 pieces = self.arguments(source, open_bracket)
                 if len(pieces) < 3 or not pieces[1].startswith('"'):
                     out += source[at:mark.end()]; at = mark.end(); continue
                 end = closing(source, open_bracket) + 1
-                out += source[at:mark.start()] + self.count(pieces)
+                out += source[at:mark.end()] + self.count(pieces)
             else:
                 parts, after = literal(source, mark.end() - 1)
                 end = closing(source, open_bracket) + 1
@@ -217,8 +224,8 @@ class Extractor:
                 text = resource_text(parts, arguments)
                 name = self.name_for(text, parts, wanted and wanted[1])
                 call = f'R.string.{name}'
-                if mark[0].startswith('tr'):
-                    call = f'tr({", ".join([call] + arguments)})'
+                if not mark[0].startswith('R.'):
+                    call = f'{mark[0][:-1]}{", ".join([call] + arguments)})'
                 elif arguments:
                     raise ValueError(f'R.string cannot hold values: {source[mark.start():end]}')
                 out += source[at:mark.start()] + call
@@ -248,7 +255,7 @@ class Extractor:
             parts = [((self.convert(p[0]),) if isinstance(p, tuple) else p) for p in literal(piece, 0)[0]]
             texts[quantity] = resource_text(parts, arguments).replace('%1$s', '%1$d')
         name = self.name_for(texts, literal(other, 0)[0], pieces[3].strip('"') if len(pieces) > 3 else None)
-        return f'trCount({", ".join([f"R.plurals.{name}"] + arguments)})'
+        return f'{", ".join([f"R.plurals.{name}"] + arguments)})'
 
 
 def extract(slice_name, files):

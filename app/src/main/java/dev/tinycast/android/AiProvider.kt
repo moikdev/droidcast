@@ -1,21 +1,27 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.net.URI
 
 /** A failure whose message is written for the user and never holds a key. [refused] means the provider turned down the request itself. */
-internal class AiFailure(message: String, val refused: Boolean = false) : Exception(message)
+internal class AiFailure(val said: KeptText, val refused: Boolean = false) : Exception() {
+    constructor(@StringRes id: Int, vararg values: Any?) : this(KeptText(id, *values))
+    override val message get() = said.text
+}
 
 internal enum class AiFormat { OPENAI, ANTHROPIC }
 
-internal enum class AiProvider(val id: String, val label: String, val format: AiFormat, val address: String) {
+internal enum class AiProvider(val id: String, private val title: String, val format: AiFormat, val address: String) {
     OPENAI("openai", "OpenAI", AiFormat.OPENAI, "https://api.openai.com/v1"),
     ANTHROPIC("anthropic", "Anthropic", AiFormat.ANTHROPIC, "https://api.anthropic.com"),
     GEMINI("gemini", "Gemini", AiFormat.OPENAI, "https://generativelanguage.googleapis.com/v1beta/openai"),
     OPENROUTER("openrouter", "OpenRouter", AiFormat.OPENAI, "https://openrouter.ai/api/v1"),
-    CUSTOM("custom", "Other (OpenAI format)", AiFormat.OPENAI, "")
+    CUSTOM("custom", "", AiFormat.OPENAI, "");
+
+    val label get() = if (this == CUSTOM) tr(R.string.ai_other_openai_format) else title
 }
 
 /** A checked address. A key is only ever sent to the [AiEndpoint] it was entered for. */
@@ -34,18 +40,18 @@ internal data class AiEndpoint(val format: AiFormat, val base: String) {
 
         fun parse(format: AiFormat, value: String, allowLocalHttp: Boolean): AiEndpoint {
             val text = value.trim()
-            if (text.isEmpty()) throw AiFailure("Enter the provider's address.")
+            if (text.isEmpty()) throw AiFailure(R.string.ai_enter_the_providers_address)
             val uri = if (text.length <= 2048) runCatching { URI(text) }.getOrNull() else null
             val scheme = uri?.scheme?.lowercase()
             val host = uri?.host?.lowercase()
             if (uri == null || host.isNullOrEmpty() || uri.port == 0 || uri.port > 65535 || scheme !in setOf("https", "http"))
-                throw AiFailure("Enter a complete address that starts with https://")
+                throw AiFailure(R.string.ai_enter_a_complete_address_that_starts_with)
             if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null)
-                throw AiFailure("Leave out sign-in details, ? and # from the address.")
+                throw AiFailure(R.string.ai_leave_out_sign_in_details_and_from_the)
             if (scheme == "http" && host !in loopback)
-                throw AiFailure("Use an https:// address. Only a server on this device can use http://")
+                throw AiFailure(R.string.ai_use_an_https_address_only_a_server_on_this)
             if (scheme == "http" && !allowLocalHttp)
-                throw AiFailure("Allow the unencrypted connection to this device first.")
+                throw AiFailure(R.string.ai_allow_the_unencrypted_connection_to_this)
             var path = uri.rawPath.orEmpty().trimEnd('/')
             // People paste either the base address or the full endpoint from a provider's docs.
             val endings = if (format == AiFormat.ANTHROPIC) listOf("/v1/messages", "/messages", "/v1") else listOf("/chat/completions", "/responses")
@@ -187,7 +193,7 @@ internal object AiProtocol {
     }
 
     fun models(text: String): List<AiModel> {
-        val data = json(text)?.optJSONArray("data") ?: throw AiFailure("The model list could not be read. Type the model name instead.")
+        val data = json(text)?.optJSONArray("data") ?: throw AiFailure(R.string.ai_the_model_list_could_not_be_read_type_the)
         return (0 until minOf(data.length(), MAX_MODELS)).mapNotNull { index ->
             val item = data.optJSONObject(index) ?: return@mapNotNull null
             val id = (item.opt("id") as? String)?.takeIf(::validModel) ?: return@mapNotNull null
@@ -217,7 +223,7 @@ internal class SseParser(private val event: (String) -> Unit) {
             if (char == '\n' && afterReturn) { afterReturn = false; continue }
             afterReturn = char == '\r'
             if (char == '\r' || char == '\n') { finishLine(); continue }
-            if (line.length + data.length >= MAX_EVENT) throw AiFailure("The provider sent a reply that could not be read.")
+            if (line.length + data.length >= MAX_EVENT) throw AiFailure(R.string.ai_the_provider_sent_a_reply_that_could_not_be)
             line.append(char)
         }
     }
@@ -236,7 +242,7 @@ internal class SseParser(private val event: (String) -> Unit) {
 }
 
 /** What a finished reply means. [complete] replies are the only ones sent back as history. */
-internal data class AiOutcome(val complete: Boolean, val note: String? = null, val toolCalls: List<McpToolCall> = emptyList(), val output: String? = null)
+internal data class AiOutcome(val complete: Boolean, val note: KeptText? = null, val toolCalls: List<McpToolCall> = emptyList(), val output: String? = null)
 
 /** Turns provider events into reply text. Unknown events are ignored, as every format requires. [responses] is the format of [AiResponses]. */
 internal class AiReply(private val format: AiFormat, private val key: String?, private val responses: Boolean = false) {
@@ -258,7 +264,7 @@ internal class AiReply(private val format: AiFormat, private val key: String?, p
     fun event(data: String) {
         if (ended) return
         if (format == AiFormat.OPENAI && data.trim() == "[DONE]") { ended = true; return }
-        val json = json(data) ?: throw AiFailure("The provider sent a reply that could not be read.")
+        val json = json(data) ?: throw AiFailure(R.string.ai_the_provider_sent_a_reply_that_could_not_be)
         val error = json.opt("error")
         if (error is JSONObject || error is String) throw AiFailure(AiErrors.stream(error, key))
         if (responses) { response(json); return }
@@ -295,7 +301,7 @@ internal class AiReply(private val format: AiFormat, private val key: String?, p
                 if (block.optString("type") == "tool_use") {
                     // Counts every block, so after a few searches and their citations it can be far above the number of calls.
                     val idx = json.optInt("index", pendingCalls.size)
-                    if (idx !in pendingCalls && pendingCalls.size >= MAX_TOOL_CALLS) throw AiFailure("The model asked for too many tools at once.")
+                    if (idx !in pendingCalls && pendingCalls.size >= MAX_TOOL_CALLS) throw AiFailure(R.string.ai_the_model_asked_for_too_many_tools_at_once)
                     val entry = PendingCall(
                         id = (block.opt("id") as? String).orEmpty(),
                         name = (block.opt("name") as? String).orEmpty()
@@ -339,7 +345,7 @@ internal class AiReply(private val format: AiFormat, private val key: String?, p
     }
     private fun cite(url: String) = append(log.link(raw, url))
     private fun appendArgs(target: StringBuilder, chunk: String) {
-        if (target.length + chunk.length > MAX_TOOL_ARGS) throw AiFailure("The model sent tool arguments that were too long.")
+        if (target.length + chunk.length > MAX_TOOL_ARGS) throw AiFailure(R.string.ai_the_model_sent_tool_arguments_that_were_too)
         target.append(chunk)
     }
     private fun append(text: String?) {
@@ -347,7 +353,7 @@ internal class AiReply(private val format: AiFormat, private val key: String?, p
         if (gap) { gap = false; if (raw.isNotBlank()) { raw.append(if (raw.endsWith("\n")) "\n" else "\n\n"); append(text.trimStart()); return } }
         if (raw.length + text.length > MAX_REPLY) {
             raw.append(text, 0, MAX_REPLY - raw.length)
-            throw AiFailure("This reply was too long, so Droidcast stopped it.")
+            throw AiFailure(R.string.ai_this_reply_was_too_long_so_droidcast_stopped)
         }
         raw.append(text)
     }
@@ -368,12 +374,12 @@ internal class AiReply(private val format: AiFormat, private val key: String?, p
     /** Called once the connection has closed. */
     fun finish(): AiOutcome {
         // A server that names its finish reason has finished, even if it skips the closing [DONE].
-        if (!ended && !(format == AiFormat.OPENAI && reason != null)) throw AiFailure("The connection closed before the reply finished.")
+        if (!ended && !(format == AiFormat.OPENAI && reason != null)) throw AiFailure(R.string.ai_the_connection_closed_before_the_reply)
         ended = true
         log.dropRunning()
         output?.let(AiResponses::calls)?.takeIf { it.isNotEmpty() }?.let { calls ->
-            if (calls.size > MAX_TOOL_CALLS) throw AiFailure("The model asked for too many tools at once.")
-            if (calls.any { it.argumentsJson.length > MAX_TOOL_ARGS }) throw AiFailure("The model sent tool arguments that were too long.")
+            if (calls.size > MAX_TOOL_CALLS) throw AiFailure(R.string.ai_the_model_asked_for_too_many_tools_at_once)
+            if (calls.any { it.argumentsJson.length > MAX_TOOL_ARGS }) throw AiFailure(R.string.ai_the_model_sent_tool_arguments_that_were_too)
             return AiOutcome(true, toolCalls = calls, output = output.toString())
         }
         val calls = pendingCalls.values.filter { it.name.isNotBlank() }.mapIndexed { i, entry ->
@@ -384,13 +390,13 @@ internal class AiReply(private val format: AiFormat, private val key: String?, p
         }
         val outcome = when (reason) {
             null, "stop", "end_turn", "stop_sequence" -> AiOutcome(true)
-            "length", "max_tokens" -> AiOutcome(true, "The reply reached the model's length limit.")
-            "model_context_window_exceeded" -> AiOutcome(true, "The reply filled the model's memory. Start a new chat to continue.")
-            "pause_turn" -> AiOutcome(true, "The provider paused this reply. Ask it to continue.")
-            "refusal", "content_filter" -> AiOutcome(false, "The provider declined to answer this.")
-            else -> AiOutcome(false, "The provider stopped this reply early.")
+            "length", "max_tokens" -> AiOutcome(true, KeptText(R.string.ai_the_reply_reached_the_models_length_limit))
+            "model_context_window_exceeded" -> AiOutcome(true, KeptText(R.string.ai_the_reply_filled_the_models_memory_start_a))
+            "pause_turn" -> AiOutcome(true, KeptText(R.string.ai_the_provider_paused_this_reply_ask_it_to))
+            "refusal", "content_filter" -> AiOutcome(false, KeptText(R.string.ai_the_provider_declined_to_answer_this))
+            else -> AiOutcome(false, KeptText(R.string.ai_the_provider_stopped_this_reply_early))
         }
-        if (outcome.complete && text().isBlank()) throw AiFailure(outcome.note ?: "The provider sent an empty reply.")
+        if (outcome.complete && text().isBlank()) throw AiFailure(outcome.note ?: KeptText(R.string.ai_the_provider_sent_an_empty_reply))
         return outcome
     }
     companion object {
@@ -405,34 +411,34 @@ internal object AiErrors {
     private const val MAX_DETAIL = 600
     private val secrets = listOf(Regex("(?i)bearer\\s+[^\\s\"',]+"), Regex("\\bsk-[A-Za-z0-9_*.-]{6,}"), Regex("\\bAIza[A-Za-z0-9_-]{10,}"))
 
-    fun http(status: Int, retryAfter: String?, body: String, key: String?): String {
-        val detail = detail(body, key)
+    fun http(status: Int, retryAfter: String?, body: String, key: String?): KeptText {
         val summary = when (status) {
-            in 300..399 -> "This address redirects somewhere else. Enter the final address."
-            401 -> "The provider rejected this API key. Check it in AI settings."
-            402 -> "The provider reports a billing problem on this account."
-            403 -> "This API key isn't allowed to do that."
-            404 -> "The provider couldn't find this model or address. Check them in AI settings."
-            413 -> "This text is too long for the provider."
-            429 -> retryAfter?.trim()?.toLongOrNull()?.takeIf { it in 1..86_400 }?.let { "Rate limit reached. Try again in $it ${if (it == 1L) "second" else "seconds"}." }
-                ?: "Rate limit or quota reached. Try again later."
-            408, 504 -> "The provider took too long to answer. Try again."
-            in 500..599 -> "The provider is having problems. Try again later."
-            else -> "The provider rejected the request (HTTP $status)."
+            in 300..399 -> KeptText(R.string.ai_this_address_redirects_somewhere_else_enter)
+            401 -> KeptText(R.string.ai_the_provider_rejected_this_api_key_check_it)
+            402 -> KeptText(R.string.ai_the_provider_reports_a_billing_problem_on)
+            403 -> KeptText(R.string.ai_this_api_key_isnt_allowed_to_do_that)
+            404 -> KeptText(R.string.ai_the_provider_couldnt_find_this_model_or)
+            413 -> KeptText(R.string.ai_this_text_is_too_long_for_the_provider)
+            429 -> retryAfter?.trim()?.toIntOrNull()?.takeIf { it in 1..86_400 }?.let { KeptText.count(R.plurals.ai_rate_limit_reached_try_again_in_seconds, it) }
+                ?: KeptText(R.string.ai_rate_limit_or_quota_reached_try_again_later)
+            408, 504 -> KeptText(R.string.ai_the_provider_took_too_long_to_answer_try)
+            in 500..599 -> KeptText(R.string.ai_the_provider_is_having_problems_try_again)
+            else -> KeptText(R.string.ai_the_provider_rejected_the_request_http, status)
         }
-        return if (detail.isEmpty()) summary else "$summary\n$detail"
+        return summary + own(detail(body, key))
     }
 
-    fun stream(error: Any, key: String?): String {
+    fun stream(error: Any, key: String?): KeptText {
         val kinds = listOf("type", "code").map { (error as? JSONObject)?.opt(it) }
         val summary = when {
-            "overloaded_error" in kinds -> "The provider is overloaded. Try again later."
-            "rate_limit_error" in kinds || "rate_limit_exceeded" in kinds -> "Rate limit reached. Try again later."
-            else -> "The provider stopped the reply with an error."
+            "overloaded_error" in kinds -> KeptText(R.string.ai_the_provider_is_overloaded_try_again_later)
+            "rate_limit_error" in kinds || "rate_limit_exceeded" in kinds -> KeptText(R.string.ai_rate_limit_reached_try_again_later)
+            else -> KeptText(R.string.ai_the_provider_stopped_the_reply_with_an_error)
         }
-        val detail = clean((error as? JSONObject)?.opt("message") as? String ?: error as? String ?: "", key)
-        return if (detail.isEmpty()) summary else "$summary\n$detail"
+        return summary + own(clean((error as? JSONObject)?.opt("message") as? String ?: error as? String ?: "", key))
     }
+    /** The provider's own words are shown as they came. */
+    private fun own(detail: String) = detail.ifEmpty { null }?.let(KeptText::raw)
 
     /** The provider's own explanation, or nothing when the body is not one of the two error formats. */
     private fun detail(body: String, key: String?): String {

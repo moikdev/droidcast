@@ -7,9 +7,11 @@ import dev.tinycast.android.Dictation.Phase
 import dev.tinycast.android.DictationLanguages.Status
 import java.util.Locale
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class DictationTest {
+    @get:Rule val english = EnglishText()
     private class FakeSession(val route: SpeechRoute, val language: String, val listener: SpeechListener) : SpeechSession {
         var stopped = 0; var closed = 0
         override fun stop() { stopped++ }
@@ -166,11 +168,11 @@ class DictationTest {
         assertEquals("Half a thought", dictation.text.text); assertTrue(dictation.notice!!.text.contains("network")); assertMicrophoneOff(session)
         val quiet = listening()
         quiet.listener.failed(SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
-        assertEquals(Dictation.NOTHING_HEARD, dictation.notice!!.text)
+        assertEquals(Dictation.NOTHING_HEARD.text, dictation.notice!!.text)
         engine.failsAtOnce = true
         dictation.start()
         assertMicrophoneOff(engine.sessions.last()); assertTrue(dictation.notice!!.text.contains("code 5"))
-        (1..15).plus(-7).forEach { assertTrue(Dictation.errorMessage(it).endsWith(".")) }
+        (1..15).plus(-7).forEach { assertTrue(Dictation.errorMessage(it).text.endsWith(".")) }
     }
 
     @Test fun aRefusalWhileStartingIsRetriedOnceAndCanBeStopped() {

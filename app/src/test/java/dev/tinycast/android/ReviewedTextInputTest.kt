@@ -1,9 +1,11 @@
 package dev.tinycast.android
 
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class ReviewedTextInputTest {
+    @get:Rule val english = EnglishText()
     private val json = TextInputTarget("json-format", "formatSelectionAndShow")
     private val translate = TextInputTarget("translate", "instant-translate-copy")
     private fun rejected(problem: TextInputProblem, action: () -> Unit) {

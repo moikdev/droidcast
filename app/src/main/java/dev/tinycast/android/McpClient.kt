@@ -3,10 +3,12 @@ package dev.tinycast.android
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.runtime.*
 import dev.tinycast.android.extensions.ExtensionPrompts
 import dev.tinycast.android.extensions.ExtensionSignIn
 import dev.tinycast.android.extensions.ExtensionSignInRequest
+import dev.tinycast.android.extensions.SignInFailure
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -44,14 +46,14 @@ internal suspend fun <T> mcpExchange(url: String, host: String, connectMillis: I
         currentCoroutineContext().ensureActive()
         throw when (failure) {
             is HttpRetryException -> failure
-            is SocketTimeoutException -> AiFailure("$host took too long to answer. Try again.")
-            is SSLException -> AiFailure("Couldn't make a secure connection to $host.")
-            else -> AiFailure("Couldn't reach $host. Check your connection and the address.")
+            is SocketTimeoutException -> AiFailure(R.string.mcp_took_too_long_to_answer_try_again, host)
+            is SSLException -> AiFailure(R.string.mcp_couldnt_make_a_secure_connection_to, host)
+            else -> AiFailure(R.string.mcp_couldnt_reach_check_your_connection_and_the, host)
         }
     } finally { closer.cancel() }
 }
 
-internal fun readBounded(stream: InputStream?, limit: Int, millis: Int, sender: String = "The MCP server", cut: Boolean = false): ByteArray {
+internal fun readBounded(stream: InputStream?, limit: Int, millis: Int, @StringRes tooMuch: Int = R.string.mcp_the_mcp_server_sent_too_much_data_so, cut: Boolean = false): ByteArray {
     if (stream == null) return ByteArray(0)
     // The read timeout starts again with every byte, so it doesn't stop a server that sends them slowly forever.
     val deadline = System.nanoTime() + millis * 1_000_000L
@@ -63,7 +65,7 @@ internal fun readBounded(stream: InputStream?, limit: Int, millis: Int, sender: 
         if (System.nanoTime() > deadline) throw SocketTimeoutException()
         if (out.size() + count > limit) {
             if (cut) return out.apply { write(buffer, 0, limit - size()) }.toByteArray()
-            throw AiFailure("$sender sent too much data, so Droidcast stopped it.")
+            throw AiFailure(tooMuch)
         }
         out.write(buffer, 0, count)
     }
@@ -98,8 +100,8 @@ internal class McpHttpClient(
         sessionId = null; version = null; initialized = false
         val id = ids.getAndIncrement()
         val chosen = rpc(id, McpProtocol.initialize(id), readMillis)?.opt("protocolVersion") as? String
-            ?: throw AiFailure("This address didn't answer as an MCP server. Check the address.")
-        if (chosen !in McpProtocol.VERSIONS) throw AiFailure("This server uses a version of MCP that Droidcast doesn't support.")
+            ?: throw AiFailure(R.string.mcp_this_address_didnt_answer_as_an_mcp_server)
+        if (chosen !in McpProtocol.VERSIONS) throw AiFailure(R.string.mcp_this_server_uses_a_version_of_mcp_that)
         version = chosen
         post(McpProtocol.initialized(), readMillis, expectId = null)
         initialized = true
@@ -108,7 +110,7 @@ internal class McpHttpClient(
     /** A server may end a session at any time. It didn't run the request it refused, so that request is sent again in a new session. */
     private suspend fun <T> inSession(work: suspend () -> T): T {
         try { if (!initialized) initialize(); return work() } catch (_: SessionEnded) { }
-        try { initialize(); return work() } catch (_: SessionEnded) { throw AiFailure("The MCP server ended the session. Try again.") }
+        try { initialize(); return work() } catch (_: SessionEnded) { throw AiFailure(R.string.mcp_the_mcp_server_ended_the_session_try_again) }
     }
 
     suspend fun listTools(server: McpServerConfig, usedWireNames: MutableSet<String> = mutableSetOf()): List<McpTool> = inSession {
@@ -120,7 +122,7 @@ internal class McpHttpClient(
         for (page in 0 until McpProtocol.MAX_PAGES) {
             val id = ids.getAndIncrement()
             val response = rpc(id, McpProtocol.toolsList(id, cursor), readMillis)
-                ?: throw AiFailure("The MCP server did not return a tool list.")
+                ?: throw AiFailure(R.string.mcp_the_mcp_server_did_not_return_a_tool_list)
             val next = withContext(Dispatchers.Default) {
                 val (tools, next) = McpProtocol.parseTools(server, response, names)
                 tools.forEach { chars += McpProtocol.schemaChars(it.inputSchema) + it.description.length; if (chars <= McpProtocol.MAX_CATALOG_CHARS) collected += it }
@@ -136,9 +138,9 @@ internal class McpHttpClient(
     suspend fun callTool(toolName: String, argumentsJson: String, maxBytes: Int = McpProtocol.MAX_RESULT_BYTES): McpToolResult = inSession {
         val id = ids.getAndIncrement()
         val response = rpc(id, McpProtocol.toolsCall(id, toolName, argumentsJson), callReadMillis)
-            ?: throw AiFailure("The MCP server did not answer the tool call.")
+            ?: throw AiFailure(R.string.mcp_the_mcp_server_did_not_answer_the_tool_call)
         val (content, isError) = withContext(Dispatchers.Default) { McpProtocol.flattenResult(response, maxBytes, ::scrub) }
-        McpToolResult("", content, isError)
+        McpToolResult("", content, isError, if (isError && content == McpProtocol.NO_DETAIL) KeptText(R.string.mcp_tool_returned_an_error) else null)
     }
 
     private suspend fun rpc(id: Int, payload: String, timeoutMillis: Int): JSONObject? {
@@ -167,7 +169,7 @@ internal class McpHttpClient(
                 activeUrl = url
                 return result.message
             }
-            if (hop == MAX_REDIRECTS) throw AiFailure("The MCP server redirected too many times.")
+            if (hop == MAX_REDIRECTS) throw AiFailure(R.string.mcp_the_mcp_server_redirected_too_many_times)
             // Strictly same-origin only; credentials are never forwarded to another scheme, host or port.
             url = endpoint.resolveSameOrigin(result.redirect)
         }
@@ -192,7 +194,7 @@ internal class McpHttpClient(
             val status = connection.responseCode
             if (status in listOf(301, 302, 303, 307, 308)) {
                 val location = connection.getHeaderField("Location").orEmpty()
-                if (location.isBlank()) throw AiFailure("The MCP server returned an empty redirect.")
+                if (location.isBlank()) throw AiFailure(R.string.mcp_the_mcp_server_returned_an_empty_redirect)
                 return@mcpExchange PostOutcome(null, location)
             }
             if (status == 401 && bearer != null) throw Unauthorized()
@@ -204,7 +206,7 @@ internal class McpHttpClient(
             if (status == 202 || status == 204) return@mcpExchange PostOutcome(null, null)
             if (status !in 200..299) {
                 if (status == 401 && McpOAuth.challenge(connection.getHeaderField("WWW-Authenticate")).containsKey("resource_metadata"))
-                    throw AiFailure("This server wants you to sign in. Edit it in AI settings and choose Browser sign-in.")
+                    throw AiFailure(R.string.mcp_this_server_wants_you_to_sign_in_edit_it_in)
                 val detail = try { String(readBounded(connection.errorStream, MAX_ERROR_BYTES, ERROR_MILLIS, cut = true), Charsets.UTF_8) }
                     catch (_: IOException) { "" }
                 throw AiFailure(problem(status, connection.getHeaderField("Retry-After"), detail))
@@ -222,35 +224,35 @@ internal class McpHttpClient(
         throw AiFailure(problem(failure.responseCode(), null, ""))
     }
 
-    private fun problem(status: Int, retryAfter: String?, body: String): String {
+    private fun problem(status: Int, retryAfter: String?, body: String): KeptText {
         val seconds = retryAfter?.trim()?.toIntOrNull()?.takeIf { it in 1..86_400 }
         val summary = when (status) {
-            401 -> "Unauthorized (HTTP 401). Check this server's credential in AI settings."
-            403 -> "Forbidden (HTTP 403). This server refused the request."
-            404, 405 -> "No MCP server answers at this address (HTTP $status)."
-            429 -> "This MCP server is limiting requests (HTTP 429). ${if (seconds == null) "Try again later." else if (seconds == 1) "Try again in 1 second." else "Try again in $seconds seconds."}"
-            in 500..599 -> "This MCP server had a problem (HTTP $status). Try again later."
-            else -> "This MCP server refused the request (HTTP $status)."
+            401 -> KeptText(R.string.mcp_unauthorized_http_401_check_this_servers)
+            403 -> KeptText(R.string.mcp_forbidden_http_403_this_server_refused_the)
+            404, 405 -> KeptText(R.string.mcp_no_mcp_server_answers_at_this_address_http, status)
+            429 -> if (seconds == null) KeptText(R.string.mcp_this_mcp_server_is_limiting_requests_http)
+                else KeptText.count(R.plurals.mcp_this_mcp_server_is_limiting_requests_http_2, seconds)
+            in 500..599 -> KeptText(R.string.mcp_this_mcp_server_had_a_problem_http_try_again, status)
+            else -> KeptText(R.string.mcp_this_mcp_server_refused_the_request_http, status)
         }
-        val detail = McpProtocol.json(body)?.optJSONObject("error")?.let { McpProtocol.errorMessage(it, ::scrub) }
-        return if (detail == null) summary else "$summary\n$detail"
+        return summary + McpProtocol.json(body)?.optJSONObject("error")?.let { McpProtocol.errorMessage(it, ::scrub) }
     }
 
     private fun readJsonReply(stream: InputStream, expectId: Int, timeoutMillis: Int): JSONObject? {
         val raw = String(readBounded(stream, MAX_REPLY_BYTES, timeoutMillis), Charsets.UTF_8).trim()
         if (raw.isEmpty()) return null
         if (raw.startsWith("[")) {
-            val array = runCatching { JSONArray(raw) }.getOrNull() ?: throw AiFailure("The MCP server sent unreadable JSON.")
+            val array = runCatching { JSONArray(raw) }.getOrNull() ?: throw AiFailure(R.string.mcp_the_mcp_server_sent_unreadable_json)
             for (i in 0 until array.length()) {
                 val obj = array.optJSONObject(i) ?: continue
                 if (matchesResponse(obj, expectId)) return obj
             }
             return null
         }
-        val obj = McpProtocol.json(raw) ?: throw AiFailure("The MCP server sent unreadable JSON.")
+        val obj = McpProtocol.json(raw) ?: throw AiFailure(R.string.mcp_the_mcp_server_sent_unreadable_json)
         if (obj.has("method") && obj.has("id") && !obj.has("result") && !obj.has("error")) {
             // Server-initiated request: decline cleanly rather than executing anything.
-            throw AiFailure("The MCP server asked for a client capability Droidcast does not provide.")
+            throw AiFailure(R.string.mcp_the_mcp_server_asked_for_a_client_capability)
         }
         // A server that couldn't read the request may answer with an error that has no id.
         return obj.takeIf { matchesResponse(it, expectId) || it.optJSONObject("error") != null && it.isNull("id") }
@@ -271,9 +273,9 @@ internal class McpHttpClient(
             val count = reader.read(buffer)
             if (count < 0) break
             received += count
-            if (received > MAX_REPLY_BYTES) throw AiFailure("The MCP server sent too much data, so Droidcast stopped it.")
+            if (received > MAX_REPLY_BYTES) throw AiFailure(R.string.mcp_the_mcp_server_sent_too_much_data_so)
             if (System.nanoTime() > deadline) throw SocketTimeoutException()
-            try { parser.accept(buffer, count) } catch (_: AiFailure) { throw AiFailure("The MCP server sent too much data, so Droidcast stopped it.") }
+            try { parser.accept(buffer, count) } catch (_: AiFailure) { throw AiFailure(R.string.mcp_the_mcp_server_sent_too_much_data_so) }
         }
         return answer
     }
@@ -296,13 +298,13 @@ internal sealed class McpStatus {
     data object Stopped : McpStatus()
     data object Connecting : McpStatus()
     data class Ready(val toolCount: Int) : McpStatus()
-    data class Error(val message: String) : McpStatus()
+    data class Error(val message: KeptText) : McpStatus()
 
     val label: String get() = when (this) {
-        Stopped -> "Stopped"
-        Connecting -> "Connecting…"
-        is Ready -> if (toolCount == 1) "Ready · 1 tool" else "Ready · $toolCount tools"
-        is Error -> message
+        Stopped -> tr(R.string.mcp_stopped)
+        Connecting -> tr(R.string.mcp_connecting)
+        is Ready -> trCount(R.plurals.mcp_ready_tools, toolCount)
+        is Error -> message.text
     }
 }
 
@@ -347,7 +349,7 @@ internal class McpManager private constructor(private val app: Application) {
     /** The server being signed in to. Only one at a time. */
     var signingIn by mutableStateOf<String?>(null); private set
     /** How the last sign-in of each server ended, and whether that was a failure. */
-    val signInNotes = mutableStateMapOf<String, Pair<String, Boolean>>()
+    val signInNotes = mutableStateMapOf<String, Pair<KeptText, Boolean>>()
     private var signIn: Job? = null
 
     private var aiActive = false
@@ -386,22 +388,22 @@ internal class McpManager private constructor(private val app: Application) {
         clearClientSecret: Boolean = false
     ): McpServerConfig {
         val cleanName = name.trim().take(80)
-        if (cleanName.isEmpty()) throw AiFailure("Enter a name for this server.")
+        if (cleanName.isEmpty()) throw AiFailure(R.string.mcp_enter_a_name_for_this_server)
         val endpoint = McpEndpoint.parse(urlInput, localHttp)
         val headerName = if (oauth) "" else headerNameInput.trim()
-        if (!McpEndpoint.validHeaderName(headerName)) throw AiFailure("Enter a valid HTTP header name.")
+        if (!McpEndpoint.validHeaderName(headerName)) throw AiFailure(R.string.mcp_enter_a_valid_http_header_name)
         val existing = editingId?.let { id -> servers.firstOrNull { it.id == id } }
         val urlChanged = existing != null && existing.url != endpoint.url
         val id = existing?.id ?: UUID.randomUUID().toString()
         val secret = if (oauth) "" else secretInput.trim()
-        if (secret.isNotEmpty() && headerName.isEmpty()) throw AiFailure("Enter a header name for this credential.")
+        if (secret.isNotEmpty() && headerName.isEmpty()) throw AiFailure(R.string.mcp_enter_a_header_name_for_this_credential)
         if (secret.length > AiProtocol.MAX_KEY || secret.any { it !in ' '..'~' })
-            throw AiFailure("This credential has invalid characters.")
+            throw AiFailure(R.string.mcp_this_credential_has_invalid_characters)
         val clientId = if (oauth) clientIdInput.trim() else ""
         val clientSecret = if (oauth) clientSecretInput.trim() else ""
-        if (!McpOAuth.validClient(clientId)) throw AiFailure("This client ID has invalid characters.")
-        if (clientSecret.isNotEmpty() && clientId.isEmpty()) throw AiFailure("Enter the client ID that belongs to this secret.")
-        if (clientSecret.length > AiProtocol.MAX_KEY || clientSecret.any { it !in ' '..'~' }) throw AiFailure("This client secret has invalid characters.")
+        if (!McpOAuth.validClient(clientId)) throw AiFailure(R.string.mcp_this_client_id_has_invalid_characters)
+        if (clientSecret.isNotEmpty() && clientId.isEmpty()) throw AiFailure(R.string.mcp_enter_the_client_id_that_belongs_to_this)
+        if (clientSecret.length > AiProtocol.MAX_KEY || clientSecret.any { it !in ' '..'~' }) throw AiFailure(R.string.mcp_this_client_secret_has_invalid_characters)
 
         cancelSignIn(id)
         signInNotes.remove(id)
@@ -465,7 +467,7 @@ internal class McpManager private constructor(private val app: Application) {
     /** Signs in to a saved server in the browser. It goes on while the screen rotates, and [returnTo] shows again afterwards. */
     fun signIn(id: String, returnTo: Class<out Activity>) {
         val server = servers.firstOrNull { it.id == id && it.oauth } ?: return
-        if (signingIn != null) { signInNotes[id] = "Another sign-in is still open. Finish or cancel it first." to true; return }
+        if (signingIn != null) { signInNotes[id] = KeptText(R.string.mcp_another_sign_in_is_still_open_finish_or) to true; return }
         signingIn = id
         signInNotes.remove(id)
         val job = scope.launch(start = CoroutineStart.LAZY) {
@@ -473,7 +475,7 @@ internal class McpManager private constructor(private val app: Application) {
                 sessions.signIn(server) { page -> openSignIn(server, page, returnTo) }
                 dropServer(id)
                 servers = servers.map { it.copy(hasSecret = prefs.hasSecret(it.id, it.oauth)) }
-                signInNotes[id] = "Signed in." to false
+                signInNotes[id] = KeptText(R.string.mcp_signed_in_2) to false
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (failure: Exception) {
@@ -488,11 +490,15 @@ internal class McpManager private constructor(private val app: Application) {
         val host = McpEndpoint(server.url).host
         val request = ExtensionSignInRequest.parse(page.url, McpOAuth.SCHEME, server.localHttp)
         ExtensionSignIn.authorize(prompts, server.name, request, SIGN_IN_MILLIS, returnTo,
-            "$host asks you to sign in there. It then gets the access you approve on that page. Droidcast opens the page in your browser and keeps the sign-in encrypted on this device." +
-                if (page.tokenHost == request.host) "" else " The sign-in is completed with ${page.tokenHost}.") { ExtensionSignIn.openBrowser(app, it) }
+            if (page.tokenHost == request.host) tr(R.string.mcp_asks_you_to_sign_in_there_it_then_gets_the, host)
+            else tr(R.string.mcp_asks_you_to_sign_in_there_it_then_gets_the_2, host, page.tokenHost)) { ExtensionSignIn.openBrowser(app, it) }
     } catch (cancel: CancellationException) { throw cancel }
-    catch (failure: IllegalStateException) { throw AiFailure(failure.message!!) }
-    catch (failure: IllegalArgumentException) { throw AiFailure(failure.message!!) }
+    catch (failure: SignInFailure) { throw AiFailure(when (failure.reason) {
+        SignInFailure.Reason.CANCELLED -> KeptText(R.string.mcp_sign_in_was_cancelled); SignInFailure.Reason.TIMED_OUT -> KeptText(R.string.mcp_sign_in_timed_out_try_again)
+        SignInFailure.Reason.ALREADY_OPEN -> KeptText(R.string.mcp_another_sign_in_is_already_open); SignInFailure.Reason.NO_BROWSER -> KeptText(R.string.mcp_install_a_web_browser_to_sign_in)
+    }) }
+    // The other rules that a page has to meet were checked while it was put together.
+    catch (_: IllegalArgumentException) { throw AiFailure(R.string.mcp_this_sign_in_address_is_too_long) }
 
     /** Ends the sign-in for server [id], or any. */
     fun cancelSignIn(id: String? = signingIn) {
@@ -517,7 +523,7 @@ internal class McpManager private constructor(private val app: Application) {
         }
         val endpoint = McpEndpoint.parse(urlInput, localHttp)
         val headerName = headerNameInput.trim()
-        if (!McpEndpoint.validHeaderName(headerName)) throw AiFailure("Enter a valid HTTP header name.")
+        if (!McpEndpoint.validHeaderName(headerName)) throw AiFailure(R.string.mcp_enter_a_valid_http_header_name)
         val typed = secretInput.trim()
         val secret = when {
             typed.isNotEmpty() -> typed
@@ -541,12 +547,12 @@ internal class McpManager private constructor(private val app: Application) {
         else servers.filter { it.enabled && it.trust != McpTrust.NEVER }.map { it.slug }.toSet()
 
     /** Discovers tools across eligible servers (or just [onlySlug] when addressed via `@slug`). */
-    suspend fun toolsForTurn(onlySlug: String?): Pair<List<McpTool>, List<String>> {
+    suspend fun toolsForTurn(onlySlug: String?): Pair<List<McpTool>, List<KeptText>> {
         if (!enabled || !aiActive) return emptyList<McpTool>() to emptyList()
         val eligible = servers.filter { it.enabled && it.trust != McpTrust.NEVER && (onlySlug == null || it.slug == onlySlug) }
         val usedNames = mutableSetOf<String>()
         val tools = mutableListOf<McpTool>()
-        val notes = mutableListOf<String>()
+        val notes = mutableListOf<KeptText>()
         for (listed in eligible) {
             // Settings can change while an earlier server is answering.
             val server = servers.firstOrNull { it.id == listed.id && it.enabled && it.trust != McpTrust.NEVER } ?: continue
@@ -560,7 +566,7 @@ internal class McpManager private constructor(private val app: Application) {
                 val reason = aiProblem(failure)
                 if (!unchanged(server)) continue
                 statuses[server.id] = McpStatus.Error(reason)
-                notes += "${server.name}: $reason"
+                notes += KeptText(R.string.mcp_server_problem, server.name, reason)
             }
         }
         return tools to notes
@@ -582,25 +588,25 @@ internal class McpManager private constructor(private val app: Application) {
 
     /** Checks trust (asking once at a time if needed) and invokes [tool], returning errors as content. */
     suspend fun invoke(chatId: String, tool: McpTool, argumentsJson: String, maxBytes: Int): McpToolResult {
-        if (!enabled || !aiActive) return McpToolResult("", "MCP is turned off.", isError = true)
+        if (!enabled || !aiActive) return McpToolResult.failed("", KeptText(R.string.mcp_mcp_is_turned_off))
         val server = servers.firstOrNull { it.id == tool.serverId && it.enabled }
-            ?: return McpToolResult("", "${tool.serverName} is turned off or removed.", isError = true)
-        if (server.trust == McpTrust.NEVER) return McpToolResult("", "${server.name} is blocked in AI settings.", isError = true)
+            ?: return McpToolResult.failed("", KeptText(R.string.mcp_is_turned_off_or_removed, tool.serverName))
+        if (server.trust == McpTrust.NEVER) return McpToolResult.failed("", KeptText(R.string.mcp_is_blocked_in_ai_settings, server.name))
 
-        val arguments = try { McpProtocol.arguments(argumentsJson) } catch (failure: AiFailure) { return McpToolResult("", failure.message!!, isError = true) }
+        val arguments = try { McpProtocol.arguments(argumentsJson) } catch (failure: AiFailure) { return McpToolResult.failed("", failure.said) }
         val allowed = permit(chatId, server, tool.name, McpProtocol.preview(arguments))
-        if (!allowed) return McpToolResult("", "The user declined to run ${tool.name} on ${server.name}.", isError = true)
+        if (!allowed) return McpToolResult.failed("", KeptText(R.string.mcp_the_user_declined_to_run_on, tool.name, server.name))
 
         // Re-check after the approval dialog closes in case settings changed mid-prompt.
-        if (!enabled || !aiActive) return McpToolResult("", "MCP was turned off.", isError = true)
+        if (!enabled || !aiActive) return McpToolResult.failed("", KeptText(R.string.mcp_mcp_was_turned_off))
         val current = servers.firstOrNull { it.id == server.id && it.enabled && it.trust != McpTrust.NEVER }
-            ?: return McpToolResult("", "${server.name} is no longer allowed.", isError = true)
+            ?: return McpToolResult.failed("", KeptText(R.string.mcp_is_no_longer_allowed, server.name))
 
         return try {
             val client = getOrCreateClient(current)
             val result = client.callTool(tool.name, arguments.toString(), maxBytes)
             // What a server returns after the user turned it off or changed it goes no further.
-            if (clients[current.id] === client) result else McpToolResult("", "${server.name} was changed or turned off while ${tool.name} ran.", isError = true)
+            if (clients[current.id] === client) result else McpToolResult.failed("", KeptText(R.string.mcp_was_changed_or_turned_off_while_ran, server.name, tool.name))
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: Exception) {
@@ -610,7 +616,7 @@ internal class McpManager private constructor(private val app: Application) {
                 clients.remove(current.id)
                 catalogs.remove(current.id)
             }
-            McpToolResult("", "Tool failed: $reason", isError = true)
+            McpToolResult.failed("", KeptText(R.string.mcp_tool_failed, reason))
         }
     }
 
@@ -638,7 +644,7 @@ internal class McpManager private constructor(private val app: Application) {
         val secret = if (server.hasSecret && server.headerName.isNotEmpty())
             withContext(Dispatchers.IO) { prefs.secrets.read(server.id, server.url) }
         else null
-        if (!unchanged(server)) throw AiFailure("${server.name} was changed or turned off.")
+        if (!unchanged(server)) throw AiFailure(R.string.mcp_was_changed_or_turned_off, server.name)
         return client(server, secret).also { clients[server.id] = it }
     }
     private fun client(server: McpServerConfig, secret: String?) =

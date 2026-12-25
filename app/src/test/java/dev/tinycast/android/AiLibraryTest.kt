@@ -3,9 +3,11 @@ package dev.tinycast.android
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 
 class AiLibraryTest {
+    @get:Rule val english = EnglishText()
     private val choice = AiModelChoice("anthropic", AiModelUse(AiModel("claude-x", "claude-x", 64_000, listOf("low", "high"), true), "high"))
     private val pirate = AiPrompt("ai-action:one", "Pirate", "Talk like a pirate.", choice)
     private val content = AiContent(listOf(pirate, AiPrompt("ai-fix", "Fix grammar", "", choice)), listOf(AiPrompt("ai-preset:a", "Travel", "Plan trips.")), "Be brief.")
@@ -36,6 +38,13 @@ class AiLibraryTest {
         refused { it.action().getJSONObject("model").put("effort", "huge") }
         refused { it.action().getJSONObject("model").put("documents", true) }
         refused { it.put("actions", JSONArray(List(AiLibraryCodec.MAX_ITEMS + 1) { index -> JSONObject(it.action().toString()).put("id", "ai-action:n$index") })) }
+    }
+
+    /** The backup page shows this reason. */
+    @Test fun whyALibraryIsRefusedIsSaidInTheLanguageOfTheApp() {
+        Languages.use(FileWords("de"))
+        val value = JSONObject(text(content)).also { it.getJSONArray("actions").getJSONObject(0).put("name", 7) }
+        assertEquals("Unerwartete oder fehlende KI-Felder", assertThrows(IllegalArgumentException::class.java) { AiLibraryCodec.decode(value) }.message)
     }
 
     @Test fun whatAModelListSaidAboutPdfFilesStaysOnThisDevice() {

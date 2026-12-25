@@ -80,7 +80,7 @@ internal fun extensionAiQuestion(title: String, receiver: String): ExtensionProm
 }
 
 /** A failure in words for the extension: neither the provider's address nor its own message, which can name the account. */
-internal fun extensionAiProblem(failure: Exception, host: String) = aiProblem(failure).lineSequence().first().replace(host, "the AI provider")
+internal fun extensionAiProblem(failure: Exception, host: String) = aiProblem(failure).english.lineSequence().first().replace(host, "the AI provider")
 
 /**
  * `AI.ask` for one running command, through the provider set up in Droidcast. The extension gets reply text and nothing else.
@@ -136,13 +136,13 @@ internal class ExtensionAi(private val ai: Ai, private val catalog: ExtensionCat
         val outcome = try {
             try { ai.ask(turns, null, null, temperature, chunks::accept) } catch (failure: AiFailure) {
                 // Many reasoning models refuse a temperature. An answer without it is better than none.
-                if (temperature == null || !failure.refused || !failure.message!!.contains("temperature", true)) throw failure
+                if (temperature == null || !failure.refused || !failure.said.english.contains("temperature", true)) throw failure
                 temperatureRefused = true
                 check(ai.config == config)
                 ai.ask(turns, null, null, null, chunks::accept)
             }
         } catch (failure: Exception) { error(extensionAiProblem(failure, config.endpoint.host)) }
-        check(outcome.complete && chunks.sent > 0) { outcome.note ?: "The provider sent an empty reply." }
+        check(outcome.complete && chunks.sent > 0) { outcome.note?.english ?: "The provider sent an empty reply." }
     }
 
     private companion object {

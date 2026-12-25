@@ -220,10 +220,10 @@ class McpSignInDeviceTest {
 
         // The server refuses the token and its renewal while Settings is open. "Signed in." must not stay.
         synchronized(issued) { grants += 10 }
-        val tools = java.util.concurrent.atomic.AtomicReference<Pair<List<McpTool>, List<String>>>()
+        val tools = java.util.concurrent.atomic.AtomicReference<Pair<List<McpTool>, List<KeptText>>>()
         compose.runOnUiThread { kotlinx.coroutines.MainScope().launch { tools.set(mcp.toolsForTurn(null)) } }
         compose.waitUntil(15_000) { tools.get() != null }
-        assertEquals(listOf("Notes: Sign in to Notes in AI settings first."), tools.get().second)
+        assertEquals(listOf("Notes: Sign in to Notes in AI settings first."), tools.get().second.map { it.english })
         shows("mcp-status-notes", "Not signed in"); compose.onNodeWithTag("mcp-signin-note-notes").assertDoesNotExist()
         follow(approve(signInAgain(3)))
         shows("mcp-signin-note-notes", "Signed in.")

@@ -55,6 +55,7 @@ class LocalizationTest {
         assertEquals(listOf("ru: old is not in English any more"), found(*good, text("old", "Старый")))
         assertEquals(listOf("ru: a needs the values %1\$s %2\$s but has %1\$s"), found(text("a", "Открыть %1\$s"), good[1], good[2]))
         assertEquals(listOf("ru: a has a % that is not a value. Write %%"), found(text("a", "%1\$s %2\$s 5% %s"), good[1], good[2]))
+        assertEquals(listOf("de: b needs a no-break space (\\u00a0) before …"), problems("de", listOf(text("a", "Saving…"), text("b", "Copy…")), listOf(text("a", "Wird gesichert\u00a0…"), text("b", "Kopieren …"))))
         assertEquals(listOf("ru: c needs the forms few, many, one, other but has one, other"), found(good[0], good[1], Entry("c", mapOf("one" to "%1\$d", "other" to "%1\$d"), true)))
     }
 
@@ -80,6 +81,8 @@ class LocalizationTest {
         /** The plural forms Android asks for in each language. */
         val FORMS = mapOf("en" to "one other", "de" to "one other", "es" to "many one other", "fr" to "many one other", "pt" to "many one other",
             "ja" to "other", "ko" to "other", "zh-Hans" to "other", "ru" to "few many one other").mapValues { it.value.split(' ') }
+        /** Dots that touch the word before them, or that may start a line. */
+        val DOTS = Regex("""[^\u00a0]…""")
         val VALUE = Regex("""%\d+\${'$'}[sd]""")
 
         fun values(text: String) = VALUE.findAll(text).map { it.value }.toSortedSet().joinToString(" ")
@@ -96,12 +99,13 @@ class LocalizationTest {
                         "${source.name} is empty".takeIf { text.isBlank() },
                         // "One item" may leave the count out.
                         "${source.name} needs the values $wanted but has ${values(text)}".takeIf { text.isNotBlank() && values(text) != wanted && !(form == "one" && values("$text %1\$d") == wanted) },
+                        "${source.name} needs a no-break space (\\u00a0) before …".takeIf { tag == "de" && DOTS.containsMatchIn(text) },
                         "${source.name} has a % that is not a value. Write %%".takeIf { wanted.isNotEmpty() && '%' in text.replace("%%", "").replace(VALUE, "") })
                 }
             }.plus((found.keys - english.map { it.name }.toSet()).map { "$it is not in English any more" }).map { "$tag: $it" }
         }
 
-        val CALL = Regex("""\b(?:tr\(R\.string|trCount\(R\.plurals)\.(\w+)""")
+        val CALL = Regex("""\b(?:(?:tr|KeptText|AiFailure)\(R\.string|(?:trCount|KeptText\.count)\(R\.plurals)\.(\w+)""")
         // A property or an enum constant at the top of a file, object or enum. Functions, getters and classes start again below it.
         val KEPT = Regex("""^(?: {4})?(?:(?:private |internal |override )*val \w+(?:: [^=]+)?(?: = | by lazy )|[A-Z][A-Z0-9_]+\().*\btr(?:Count)?\(R\.""")
 

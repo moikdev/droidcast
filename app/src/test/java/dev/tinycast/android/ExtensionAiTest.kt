@@ -4,10 +4,12 @@ import dev.tinycast.android.extensions.*
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
+import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 
 class ExtensionAiTest {
+    @get:Rule val english = EnglishText()
     private fun parse(vararg values: Any?) = ExtensionAiRequest.parse(JSONArray(values.map { it ?: JSONObject.NULL }))
     private fun config(provider: AiProvider, address: String = provider.address) =
         AiConfig(provider, AiEndpoint.parse(provider.format, address, true), AiModelUse(AiModel("m", "m")), true)
@@ -44,7 +46,7 @@ class ExtensionAiTest {
 
     @Test fun failuresKeepTheProviderToThemselves() {
         val host = "llm.private.example"
-        assertEquals("Couldn't reach the AI provider. Check your connection and the address.", extensionAiProblem(AiFailure("Couldn't reach $host. Check your connection and the address."), host))
+        assertEquals("Couldn't reach the AI provider. Check your connection and the address.", extensionAiProblem(AiFailure(R.string.ai_couldnt_reach_check_your_connection_and_the, host), host))
         assertEquals("The provider rejected this API key. Check it in AI settings.",
             extensionAiProblem(AiFailure(AiErrors.http(401, null, """{"error":{"message":"Bad key for org-42 at $host"}}""", "k")), host))
         val unexpected = extensionAiProblem(IOException("POST https://$host/v1 prompt"), host)

@@ -562,7 +562,7 @@ class AiDeviceTest {
         java.io.Closeable(chats::close).use {
             chats.put(AiSavedChat("a", "100% sure", 1), 0, listOf(AiSavedMessage(true, "hi", AiMessageState.COMPLETE, null), AiSavedMessage(false, "half", AiMessageState.REPLYING, null)))
             chats.repair()
-            assertEquals(AiSavedMessage(false, "half", AiMessageState.FAILED, "The reply was interrupted."), chats.messages("a")[1])
+            assertEquals(AiSavedMessage(false, "half", AiMessageState.FAILED, KeptText(R.string.ai_the_reply_was_interrupted)), chats.messages("a")[1])
             assertEquals(1, chats.chats("0%").size); assertEquals(0, chats.chats("_%_x").size)
             repeat(AiChatStore.MAX_CHATS) { chats.put(AiSavedChat("n$it", "n", 10L + it), 0, listOf(AiSavedMessage(true, "x", AiMessageState.COMPLETE, null))) }
             assertEquals(AiChatStore.MAX_CHATS, chats.chats("").size); assertTrue(chats.messages("a").isEmpty())

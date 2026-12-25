@@ -43,7 +43,7 @@ internal object AiResponses {
     /** Tool calls in a finished response. */
     fun calls(output: JSONArray): List<McpToolCall> = (0 until output.length()).mapNotNull { output.optJSONObject(it) }.filter { it.opt("type") == "function_call" }.map {
         val id = it.opt("call_id") as? String; val name = it.opt("name") as? String; val arguments = it.opt("arguments") as? String
-        if (id.isNullOrBlank() || name.isNullOrBlank() || arguments == null) throw AiFailure("The provider sent a reply that could not be read.")
+        if (id.isNullOrBlank() || name.isNullOrBlank() || arguments == null) throw AiFailure(R.string.ai_the_provider_sent_a_reply_that_could_not_be)
         McpToolCall(id, name, arguments.ifBlank { "{}" })
     }
 

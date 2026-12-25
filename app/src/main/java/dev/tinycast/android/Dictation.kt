@@ -97,7 +97,7 @@ internal object DictationLanguages {
  */
 internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, private val settings: DictationSettings, private val after: (Long, () -> Unit) -> (() -> Unit)) {
     enum class Phase { IDLE, STARTING, LISTENING, FINISHING }
-    class Notice(val text: String, val problem: Boolean = true, val opensSettings: Boolean = false)
+    class Notice(private val said: KeptText, val problem: Boolean = true, val opensSettings: Boolean = false) { val text get() = said.text }
 
     var phase by mutableStateOf(Phase.IDLE); private set
     var text by mutableStateOf(TextFieldValue())
@@ -162,7 +162,7 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         if (busy || downloading != null || status != DictationLanguages.Status.DOWNLOADABLE) return
         val asked = visit
         downloading = -1; notice = null
-        fun later() { downloading = null; notice = Notice("The speech service hasn't reported a finished download. If you accepted it, come back later. The language is ready when Start listening is available.", problem = false) }
+        fun later() { downloading = null; notice = Notice(KeptText(R.string.mcp_the_speech_service_hasnt_reported_a_finished), problem = false) }
         // Google's recognizer first shows its own question, and may never report anything.
         fun expectReport() = after(DOWNLOAD_LIMIT) { if (visit === asked && downloading != null) later() }
         var quiet = expectReport()
@@ -173,7 +173,7 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
                 is ModelDownload.Progress -> { downloading = update.percent; quiet = expectReport() }
                 ModelDownload.Requested -> later()
                 ModelDownload.Done -> { downloading = null; refresh() }
-                ModelDownload.Failed -> { downloading = null; notice = Notice("The language was not downloaded. If you didn't cancel it, check your connection and storage, then try again.") }
+                ModelDownload.Failed -> { downloading = null; notice = Notice(KeptText(R.string.mcp_the_language_was_not_downloaded_if_you_didnt)) }
             }
         }
     }
@@ -187,7 +187,7 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         val release = engine.holdAudio { if (session === opened) opened.audioLost() }
         if (release == null) {
             session = null
-            notice = Notice("Another app is using audio, such as a call. Try again when it ends.")
+            notice = Notice(KeptText(R.string.mcp_another_app_is_using_audio_such_as_a_call))
             return
         }
         opened.release = release
@@ -196,13 +196,13 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
     }
 
     /** Stops the microphone and keeps the words. */
-    fun stop(reason: String? = null) { session?.finish(reason) }
+    fun stop(reason: KeptText? = null) { session?.finish(reason) }
 
     /** Stops the microphone and drops what was said since it started. */
-    fun cancel() { if (busy) { end(); notice = Notice("Cancelled. What you just said was discarded.", problem = false) } }
+    fun cancel() { if (busy) { end(); notice = Notice(KeptText(R.string.mcp_cancelled_what_you_just_said_was_discarded), problem = false) } }
 
     /** The screen is no longer in front. The words heard so far stay for when it returns. */
-    fun leave() { startWhenFocused = false; session?.finishWith("Stopped because you left this screen.") }
+    fun leave() { startWhenFocused = false; session?.finishWith(KeptText(R.string.mcp_stopped_because_you_left_this_screen)) }
 
     fun close() { end(); startWhenFocused = false; visit = Any(); check = Any(); text = TextFieldValue(); notice = null; downloading = null; checking = false }
 
@@ -221,7 +221,7 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         private var retried = false
         var release: () -> Unit = {}
         var cancelWait: () -> Unit = {}
-        private var reason: String? = null
+        private var reason: KeptText? = null
         private var lostEarly = false
         private val live get() = session === this
 
@@ -230,16 +230,16 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         fun connect() {
             // Apps can be removed, updated or made the default at any time. Speech goes only to the service the user chose.
             if (route == SpeechRoute.SERVICE && engine.service()?.id != allowedService) {
-                finishWith("The speech service on this device changed. Nothing was recorded. Check which one is used, then start again.")
+                finishWith(KeptText(R.string.mcp_the_speech_service_on_this_device_changed))
                 return refresh()
             }
-            wait(REPLY_LIMIT) { finishWith("The speech recognizer did not answer. Try again.") }
+            wait(REPLY_LIMIT) { finishWith(KeptText(R.string.mcp_the_speech_recognizer_did_not_answer_try)) }
             val opened = engine.listen(route, language, this)
             // The engine may fail before it returns.
             if (live) speech = opened else opened.close()
         }
 
-        fun finish(why: String?) {
+        fun finish(why: KeptText?) {
             if (phase == Phase.FINISHING) return
             if (speech == null) return finishWith(why)
             reason = why
@@ -250,7 +250,7 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         private fun awaitWords() { phase = Phase.FINISHING; wait(REPLY_LIMIT) { finishWith(reason) } }
 
         /** Ends now, keeping the words shown so far. */
-        fun finishWith(message: String?, words: String = partial) {
+        fun finishWith(message: KeptText?, words: String = partial) {
             end()
             val heard = DictationText.clean(words)
             if (heard.isNotEmpty()) text = DictationText.insert(text, heard, adaptCapitals)
@@ -265,7 +265,7 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         private fun listening() {
             if (phase != Phase.STARTING) return
             phase = Phase.LISTENING
-            wait(LENGTH_LIMIT) { finish("Stopped after 5 minutes. Press Dictate more to go on.") }
+            wait(LENGTH_LIMIT) { finish(KeptText(R.string.mcp_stopped_after_5_minutes_press_dictate_more)) }
             // Asked only now: Android takes the focus before it reports the call.
             if (lostEarly && engine.inCall()) finish(AUDIO_LOST)
         }
@@ -297,17 +297,17 @@ internal class Dictation(@get:VisibleForTesting var engine: SpeechEngine, privat
         const val RETRY_DELAY = 700L
         const val CHECK_LIMIT = 5_000L
         const val DOWNLOAD_LIMIT = 30_000L
-        private const val AUDIO_LOST = "Stopped because another app started using audio."
-        const val NOTHING_HEARD = "No speech was heard. If you did speak, check that the microphone isn't turned off in Quick Settings."
+        private val AUDIO_LOST = KeptText(R.string.mcp_stopped_because_another_app_started_using)
+        val NOTHING_HEARD = KeptText(R.string.mcp_no_speech_was_heard_if_you_did_speak_check)
 
-        fun errorMessage(code: Int): String = when (code) {
-            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "The speech service could not reach the network. Check your connection and try again."
-            SpeechRecognizer.ERROR_AUDIO -> "The microphone could not record. Another app may be using it."
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "The speech recognizer was refused the microphone. Check that Droidcast and the speech service are both allowed to use it."
-            SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> "The speech recognizer is busy. Wait a moment, then try again."
-            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> "The speech recognizer doesn't support this language. Choose another one."
-            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "This language isn't downloaded on this device yet. Choose another one, or download it in your speech service's settings."
-            else -> "The speech recognizer stopped with an error (code $code). Try again."
+        fun errorMessage(code: Int): KeptText = when (code) {
+            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> KeptText(R.string.mcp_the_speech_service_could_not_reach_the)
+            SpeechRecognizer.ERROR_AUDIO -> KeptText(R.string.mcp_the_microphone_could_not_record_another_app)
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> KeptText(R.string.mcp_the_speech_recognizer_was_refused_the)
+            SpeechRecognizer.ERROR_RECOGNIZER_BUSY, SpeechRecognizer.ERROR_TOO_MANY_REQUESTS -> KeptText(R.string.mcp_the_speech_recognizer_is_busy_wait_a_moment)
+            SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED -> KeptText(R.string.mcp_the_speech_recognizer_doesnt_support_this)
+            SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> KeptText(R.string.mcp_this_language_isnt_downloaded_on_this_device)
+            else -> KeptText(R.string.mcp_the_speech_recognizer_stopped_with_an_error, code)
         }
     }
 }

@@ -137,7 +137,7 @@
     <string name="commands_raise_the_media_volume_by_about_5" formatted="false">Medienlautstärke um etwa 5 % erhöhen</string>
     <string name="commands_turn_volume_down">Lautstärke verringern</string>
     <string name="commands_lower_the_media_volume_by_about_5" formatted="false">Medienlautstärke um etwa 5 % verringern</string>
-    <string name="commands_set_volume">Lautstärke festlegen …</string>
+    <string name="commands_set_volume">Lautstärke festlegen\u00a0…</string>
     <string name="commands_choose_a_media_volume_from_0_to_100" formatted="false">Eine Medienlautstärke von 0 bis 100 % wählen</string>
     <string name="commands_set_volume_to_0" formatted="false">Lautstärke auf 0 % setzen</string>
     <string name="commands_media_volume">Medienlautstärke</string>
@@ -219,12 +219,12 @@
     <string name="commands_apps_by_last_use_android_does_not_say_which">Apps nach letzter Verwendung. Android verrät nicht, welche laufen</string>
     <string name="commands_show_home_screen">Startbildschirm anzeigen</string>
     <string name="commands_leave_every_open_app_where_it_is">Alle geöffneten Apps bleiben, wo sie sind</string>
-    <string name="commands_open_beside_another_app">Neben einer anderen App öffnen …</string>
+    <string name="commands_open_beside_another_app">Neben einer anderen App öffnen\u00a0…</string>
     <string name="commands_restart_from_first_screen">Ab dem ersten Bildschirm neu starten</string>
     <string name="commands_show_app_shortcuts">App-Verknüpfungen anzeigen</string>
     <string name="commands_app_info">App-Info</string>
     <string name="commands_notification_settings">Benachrichtigungseinstellungen</string>
-    <string name="commands_uninstall">Deinstallieren …</string>
+    <string name="commands_uninstall">Deinstallieren\u00a0…</string>
     <string name="commands_other_profile">%1$s (anderes Profil)</string>
     <string name="commands_other_profile_2">Anderes Profil</string>
     <string name="commands_used_just_now">Gerade eben verwendet</string>

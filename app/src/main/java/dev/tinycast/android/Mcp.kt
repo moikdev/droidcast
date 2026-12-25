@@ -1,26 +1,29 @@
 package dev.tinycast.android
 
+import androidx.annotation.StringRes
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.net.URI
 import java.util.Locale
 
-internal enum class McpTrust(val id: String, val label: String) {
-    ASK("ask", "Ask each chat"),
-    ALWAYS("always", "Always allow"),
-    NEVER("never", "Never allow");
+internal enum class McpTrust(val id: String, @StringRes private val title: Int) {
+    ASK("ask", R.string.mcp_ask_each_chat),
+    ALWAYS("always", R.string.always_allow),
+    NEVER("never", R.string.mcp_never_allow);
 
+    val label get() = tr(title)
     companion object { fun fromId(id: String?) = entries.firstOrNull { it.id == id } ?: ASK }
 }
 
-internal enum class McpRounds(val id: String, val label: String, val limit: Int?) {
-    R10("10", "10", 10),
-    R25("25", "25", 25),
-    R50("50", "50", 50),
-    R100("100", "100", 100),
-    UNLIMITED("unlimited", "Unlimited", null);
+internal enum class McpRounds(val id: String, val limit: Int?) {
+    R10("10", 10),
+    R25("25", 25),
+    R50("50", 50),
+    R100("100", 100),
+    UNLIMITED("unlimited", null);
 
+    val label get() = limit?.toString() ?: tr(R.string.mcp_unlimited)
     companion object { fun fromId(id: String?) = entries.firstOrNull { it.id == id } ?: R25 }
 }
 
@@ -53,22 +56,29 @@ internal data class McpTool(
 
 /** [extra] is the provider's own data about the call. Gemini 3 refuses the next round unless it gets this back unchanged. */
 internal data class McpToolCall(val id: String, val wireName: String, val argumentsJson: String, val extra: String? = null)
-internal data class McpToolResult(val callId: String, val content: String, val isError: Boolean)
+/** [content] goes to the model. [problem] says the same to people when Droidcast itself wrote it. */
+internal data class McpToolResult(val callId: String, val content: String, val isError: Boolean, val problem: KeptText? = null) {
+    companion object { fun failed(callId: String, problem: KeptText) = McpToolResult(callId, problem.english, true, problem) }
+}
 internal data class McpToolUse(
     val id: String,
     val serverName: String,
     val toolName: String,
-    val status: String,
-    val summary: String,
-    val running: Boolean = false,
-    val failed: Boolean = false
+    val state: State,
+    /** Why it failed, if that is known. */
+    val problem: KeptText? = null
 ) {
+    enum class State { RUNNING, DONE, FAILED, STOPPED }
+    val running get() = state == State.RUNNING
+    val failed get() = state == State.FAILED
+    val status: String get() = when (state) {
+        State.RUNNING -> tr(R.string.mcp_running); State.DONE -> tr(R.string.mcp_tool_done); State.STOPPED -> tr(R.string.mcp_stopped); State.FAILED -> problem?.text ?: tr(R.string.mcp_failed)
+    }
     /** For a saved chat: which tool ran and how it ended, never what was sent to it or came back. */
-    fun saved() = AiSavedTool(serverName.take(128), toolName.take(128), if (running) "running" else if (failed) "failed" else if (status == STOPPED) "stopped" else "done")
+    fun saved() = AiSavedTool(serverName.take(128), toolName.take(128), state.name.lowercase(Locale.ROOT))
     companion object {
-        const val STOPPED = "Stopped"
         /** A tool still marked as running belongs to a process that ended. */
-        fun of(tool: AiSavedTool) = McpToolUse("", tool.server, tool.tool, when (tool.state) { "done" -> "Done"; "failed" -> "Failed"; else -> STOPPED }, "", failed = tool.state == "failed")
+        fun of(tool: AiSavedTool) = McpToolUse("", tool.server, tool.tool, when (tool.state) { "done" -> State.DONE; "failed" -> State.FAILED; else -> State.STOPPED })
     }
 }
 
@@ -159,23 +169,23 @@ internal data class McpEndpoint(val url: String) {
 
     fun resolveSameOrigin(location: String): String {
         val target = runCatching { uri.resolve(location.trim()) }.getOrNull()
-            ?: throw AiFailure("The MCP server returned an invalid redirect.")
-        if (target.rawUserInfo != null) throw AiFailure("The MCP server redirect included sign-in details, so it was refused.")
-        if (!sameOrigin(target)) throw AiFailure("The MCP server tried to redirect to another host, so Droidcast refused it.")
+            ?: throw AiFailure(R.string.mcp_the_mcp_server_returned_an_invalid_redirect)
+        if (target.rawUserInfo != null) throw AiFailure(R.string.mcp_the_mcp_server_redirect_included_sign_in)
+        if (!sameOrigin(target)) throw AiFailure(R.string.mcp_the_mcp_server_tried_to_redirect_to_another)
         return target.toString()
     }
 
     companion object {
         fun parse(value: String, allowLocalHttp: Boolean): McpEndpoint {
             val trimmed = value.trim()
-            if (trimmed.isEmpty()) throw AiFailure("Enter the MCP server's address.")
+            if (trimmed.isEmpty()) throw AiFailure(R.string.mcp_enter_the_mcp_servers_address)
             val uri = if (trimmed.length <= 2048) runCatching { URI(trimmed) }.getOrNull() else null
             val scheme = uri?.scheme?.lowercase(Locale.ROOT)
             val host = uri?.host?.lowercase(Locale.ROOT)
             if (uri == null || host.isNullOrEmpty() || uri.port > 65535 || scheme !in setOf("https", "http"))
-                throw AiFailure("Enter a complete address that starts with https://")
+                throw AiFailure(R.string.mcp_enter_a_complete_address_that_starts_with)
             if (uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null)
-                throw AiFailure("Leave out sign-in details, ? and # from the address.")
+                throw AiFailure(R.string.mcp_leave_out_sign_in_details_and_from_the)
             // Delegate scheme/loopback/consent rules to AiEndpoint.
             AiEndpoint.parse(AiFormat.OPENAI, "$scheme://$host${if (uri.port > 0) ":${uri.port}" else ""}", allowLocalHttp)
             val path = uri.rawPath.orEmpty()
@@ -199,6 +209,8 @@ internal object McpProtocol {
     const val MAX_TURN_RESULT_BYTES = 65_536
     const val MAX_TURN_HISTORY_BYTES = 131_072
     const val MAX_ERROR_TEXT = 400
+    /** Tells the model that a tool failed without saying why. */
+    const val NO_DETAIL = "Tool returned an error."
     /** Every tool's schema is sent to the AI provider again in each round. */
     const val MAX_SCHEMA_CHARS = 32_000
     const val MAX_CATALOG_CHARS = 256_000
@@ -220,7 +232,7 @@ internal object McpProtocol {
         .put("params", JSONObject().apply { if (!cursor.isNullOrEmpty()) put("cursor", cursor) }).toString()
 
     fun arguments(argumentsJson: String): JSONObject = if (argumentsJson.isBlank()) JSONObject()
-        else json(argumentsJson) ?: throw AiFailure("The model sent invalid tool arguments.")
+        else json(argumentsJson) ?: throw AiFailure(R.string.mcp_the_model_sent_invalid_tool_arguments)
 
     fun toolsCall(id: Int, toolName: String, argumentsJson: String): String =
         JSONObject().put("jsonrpc", "2.0").put("id", id).put("method", "tools/call")
@@ -280,7 +292,7 @@ internal object McpProtocol {
                 if (length > maxBytes) break
             }
         } else result.opt("structuredContent")?.toString() ?: ""
-        return truncateUtf8(clean(text).ifBlank { if (isError) "Tool returned an error." else "(empty result)" }, maxBytes) to isError
+        return truncateUtf8(clean(text).ifBlank { if (isError) NO_DETAIL else "(empty result)" }, maxBytes) to isError
     }
 
     fun truncateUtf8(value: String, maxBytes: Int): String {
@@ -295,8 +307,8 @@ internal object McpProtocol {
         return String(bytes, 0, end, Charsets.UTF_8) + marker
     }
 
-    /** [clean] sees the text before it is cut. */
-    fun errorMessage(error: JSONObject, clean: (String) -> String = { it }): String =
-        (error.opt("message") as? String)?.let(clean)?.trim()?.take(MAX_ERROR_TEXT)?.ifEmpty { null }
-            ?: "MCP error (${error.optInt("code", -1)})."
+    /** [clean] sees the server's own words before they are cut. */
+    fun errorMessage(error: JSONObject, clean: (String) -> String): KeptText =
+        (error.opt("message") as? String)?.let(clean)?.trim()?.take(MAX_ERROR_TEXT)?.ifEmpty { null }?.let { KeptText.raw(it) }
+            ?: KeptText(R.string.mcp_mcp_error, error.optInt("code", -1))
 }

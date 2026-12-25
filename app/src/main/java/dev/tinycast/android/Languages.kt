@@ -32,7 +32,7 @@ internal fun tr(@StringRes id: Int, vararg values: Any?): String = Languages.sho
 internal fun trCount(@PluralsRes id: Int, count: Int, vararg values: Any?): String =
     Languages.shown.count(id, count).filled(arrayOf(count, *values))
 
-private fun String.filled(values: Array<out Any?>) = if (values.isEmpty()) this else String.format(Locale.ROOT, this, *values)
+internal fun String.filled(values: Array<out Any?>) = if (values.isEmpty()) this else String.format(Locale.ROOT, this, *values)
 
 /** Where [tr] reads. Unit tests on the build machine have no Android resources and use their own. */
 internal interface Words {
@@ -77,6 +77,8 @@ internal object Languages {
     private var english: Words? = null
     /** Droidcast's own command names stay findable in English. Empty while English is shown. */
     fun englishName(@StringRes id: Int): String = english?.text(id).orEmpty()
+    /** For a reader that is not a person, such as a model. */
+    val inEnglish: Words get() = english ?: shown
 
     /** The device's own languages, best first. What people type and how their region writes dates follow these, not the choice here. */
     var device by mutableStateOf(listOf(Locale.getDefault())); private set
