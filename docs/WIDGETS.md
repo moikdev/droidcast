@@ -61,7 +61,7 @@ The row, keys, actions, Settings page and backup read that list. The settings bl
 
 ## Verified on Android
 
-Real captures from debug builds on API 36 emulators. The three rows of cards are from `155857d1` on `Tinycast_Tablet_API_36_B`. The Now Playing track is from `e6dcc549` on the same emulator, the three tablet pictures of Settings are from `4a054eb3` there too, and the rest are from `9bbd2cb5` on `Tinycast_Tablet_API_36_C`. Phone captures use the same emulators at 1080×2340 and 420 dpi.
+Real captures from debug builds on API 36 emulators. The three rows of cards are from `155857d1` on `Tinycast_Tablet_API_36_B`. The Now Playing track is from `e6dcc549` on the same emulator, the three tablet pictures of Settings are from `86a8cb23` there too, and the rest are from `9bbd2cb5` on `Tinycast_Tablet_API_36_C`. Phone captures use the same emulators at 1080×2340 and 420 dpi.
 
 The cards were added in Settings, the city came from Android's geocoder, and the forecast from MET Norway. Offline captures used airplane mode. The track is a media session created by the device test.
 
