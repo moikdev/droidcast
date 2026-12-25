@@ -48,6 +48,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
     val dialog = store.dialog ?: return
     val selected = if (dialog in setOf("actions", "alias", "delete")) store.actionCommand ?: provided else provided
     if (dialog == "text-input") { ReviewedTextScreen(store, close); return }
+    if (dialog.startsWith("custom-")) { CustomCommandDialogs(store, run, close); return }
     if (dialog == "search-folders") { FolderSearchDialog(store, run, close); return }
     if (dialog.startsWith("extension")) { dev.tinycast.android.extensions.ExtensionDialogs(store, close); return }
     if (dialog.startsWith("backup")) { BackupDialog(store, run, close); return }
@@ -192,6 +193,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
         } else add(Action(primaryActionTitle(command), "Enter") { close(); run(command) })
         if (command.kind == Kind.SNIPPET) add(Action("Preview snippet", "") { close(); run(Command("snippet-preview", "Preview snippet", "", payload = command.id)) })
         clipActions(command).forEach { (label, action) -> add(Action(label, "") { close(); run(action) }) }
+        if (command.kind == Kind.CUSTOM) customCommandActions(store, command).forEach { (label, perform) -> add(Action(label, "", perform = perform)) }
         if (command.id !in listOf("result", "web")) {
             add(Action(if (command.id in store.pins) "Unpin command" else "Pin command", "Ctrl D") { store.togglePin(command.id); close() })
             add(Action("Configure command", "Ctrl Shift ,") { close(); run(Command("configure-command", "Configure command", "", payload = command.id)) })
@@ -213,7 +215,7 @@ internal fun ActionsMenu(store: PaletteStore, command: Command, run: (Command) -
             }
         }
         if (command.id.startsWith("files:index:")) add(Action("Manage search folder", "") { close(); run(Command("search-folders", "Search folders", "")) })
-        else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET, Kind.FILE)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
+        else if (command.kind in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET, Kind.FILE, Kind.CUSTOM)) add(Action("Delete from Droidcast", "") { store.actionCommand = command; store.dialog = "delete" })
     }
     PaletteChoiceMenu(true, close, actions.mapIndexed { index, action ->
         val chord=when(action.key) {

@@ -34,6 +34,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     private val recentDocumentGrants = RecentDocumentGrants(
         prefs, application.contentResolver, folderSearch::configuredTreeUrisForGrantCleanup
     )
+    internal val custom = CustomCommands(prefs)
     var apps by mutableStateOf<List<Command>>(emptyList()); private set
     private var loadingApps by mutableStateOf(true)
     val loading get() = loadingApps || !extensions.inventoryReady
@@ -118,6 +119,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
 
     // MainActivity and SettingsActivity keep separate ViewModels over the same preferences.
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        custom.reload(key)
         if (key == null || key == "notes") { notes = read("notes"); noteDrafts.notesChanged(notes) }
         if (key == null || key == "links") links = read("links")
         if (key == null || key == "clips") clips = read("clips")
@@ -171,6 +173,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("new-link", "Create a quicklink", "Turn a website, search or app link into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
         Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),
         Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
+        Command("new-custom-command", "Create a custom command", "Open an app, send text or start an Android intent", icon = "terminal", keywords = "automation intent shortcut action new"),
+        Command("search-custom-commands", "Search custom commands", "Run, edit or turn on your saved commands", icon = "terminal", keywords = "automation library browse intent"),
         Command("save-clip", "Save clipboard", "Keep the text or image you just copied", icon = "clipboard", keywords = "copy paste history save text image picture", alias = "clip"),
         Command("search-clips", "Search saved clips", "Find text, links, images and colors you saved", icon = "clipboard", keywords = "clipboard history paste image link color browse"),
         Command("shortcuts", "Keyboard shortcuts", "Record global and per-command shortcuts", icon = "keyboard", keywords = "help hotkey keys ctrl space global configure bindings", alias = "keys"),
@@ -187,6 +191,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         clips.map { Command(it.id, it.title, "${ClipText.type(it.body).rowLabel} · Enter to copy", Kind.CLIP, "clipboard", it.body, it.body) } +
         clipImages.items.map { it.command() } +
         snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", "${it.alias} ${it.body}".trim(), it.body, keyword = it.alias) } +
+        custom.commands() +
         files.map { Command(it.id, it.title, "Recent document · permission granted by you", Kind.FILE, "folder", it.title, it.body) } +
         folderSearch.matches.map { it.command() } + folderSearch.retainedCommands(pins + aliases.keys)
     ).distinctBy { it.id }
@@ -256,7 +261,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         super.onCleared()
     }
 
-    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets, calculations = calculatorHistory.entries)
+    fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets, custom.items, calculatorHistory.entries)
     fun restorePlan(): RestorePlan = BackupPlanner.plan(backupSnapshot(), requireNotNull(backupDocument), restoreCategories, restorePolicy,
         catalog().filter { it.kind !in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET) }.associate { it.id to it.alias } + aliases.filterKeys { it.startsWith("files:") }, shortcutConfiguration.bindings.filterKeys { it.startsWith("files:") })
     fun beginBackup() { backupError = null; backupDocument = null; dialog = "backup" }
@@ -321,6 +326,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 BackupCategory.LINKS -> put("links", encodeItems(data.links))
                 BackupCategory.CLIPS -> put("clips", encodeItems(data.clips))
                 BackupCategory.SNIPPETS -> put("snippets", encodeItems(data.snippets))
+                BackupCategory.CUSTOM -> putAll(custom.restored(data.custom, restorePolicy))
                 BackupCategory.CALCULATIONS -> put(CalculatorHistory.ITEMS, CalculationRules.encode(data.calculations).toString())
                 BackupCategory.PREFERENCES -> {
                     put("pins", data.pins + pins.filter { it.startsWith("files:") })
@@ -356,8 +362,9 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         // Inside Snippets a first @, #, : or > belongs to the keyword, and inside Clips to the text, such as #FF5733.
         val prefixKind = if (category == "Snippets" || category == "Clips") null else when (query.firstOrNull()) { '@' -> Kind.APP; '#' -> Kind.NOTE; ':' -> Kind.LINK; '>' -> Kind.COMMAND; else -> null }
         val q = if (prefixKind != null) query.drop(1).trimStart() else query
-        val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Snippets" -> Kind.SNIPPET; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }
+        val filter = prefixKind ?: when (category) { "Apps" -> Kind.APP; "Notes" -> Kind.NOTE; "Quicklinks" -> Kind.LINK; "Clips" -> Kind.CLIP; "Snippets" -> Kind.SNIPPET; CustomCommands.CATEGORY -> Kind.CUSTOM; "Files" -> Kind.FILE; "Extensions" -> Kind.EXTENSION; else -> null }
         val all = commands().filter { filter == null || it.kind == filter }.filter { category != "Pinned" || it.id in pins }
+            .filter { it.kind != Kind.CUSTOM || category == CustomCommands.CATEGORY || custom.isEnabled(it.id) }
             .filter { category != "Files" || folderSearch.type == FileSearchType.ALL || it.mimeType?.let(folderSearch.type::acceptsMime) == true }
             .filter { category != "Clips" || clipType.accepts(it) }
         val result = CommandSearch.find(all, q, pins, usage).toMutableList()
@@ -409,7 +416,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         catch (e: Throwable) { extensions.error = e.message ?: "Uninstallation failed" }
     } }
     fun filter(value: String) { category = value; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
-    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
+    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
     fun used(id: String) { usage = usage + (id to ((usage[id] ?: 0).coerceAtMost(Int.MAX_VALUE - 1) + 1)); PalettePreferences.write(prefs, "usage", JSONObject(usage).toString()) }
     fun togglePin(id: String) { pins = if (id in pins) pins - id else pins + id; PalettePreferences.write(prefs, "pins", pins) }
     private fun aliasInUse(id: String?, alias: String, commands: List<Command>, overrides: Map<String, String>): Boolean =
@@ -476,6 +483,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     internal fun saveNote(draft: NoteDraft): String = save("notes", draft.title, draft.body, id = draft.noteId).also { id -> draft.saved(notes.first { it.id == id }) }
     internal fun addNotes(items: List<SavedItem>) { val next = items + notes; write("notes", next); notes = next }
     fun delete(id: String) {
+        if (PalettePreferences.restoring && custom.items.any { it.id == id }) { message = CustomCommands.WAIT; return }
+        custom.remove(id)
         clipImages.delete(id)
         listOf("notes", "links", "clips", "snippets", "files").forEach { key ->
             val old = read(key)
