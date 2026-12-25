@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Process
 import androidx.compose.runtime.*
 import org.json.JSONArray
@@ -394,7 +395,9 @@ internal class CustomCommandRunner(private val activity: MainActivity) {
     }
 
     companion object {
-        const val SHORTCUT_ACCESS = "Android shows app shortcuts only to your home app or digital assistant. Choose Droidcast as the assistant in Preferences, then try again."
+        /** Android gives them to the digital assistant since version 9. */
+        val SHORTCUT_ACCESS = if (Build.VERSION.SDK_INT < 28) "Before Android 9, only your home app can see app shortcuts. Choose another action."
+            else "Android shows app shortcuts only to your home app or digital assistant. Choose Droidcast as the assistant in Preferences, then try again."
     }
 }
 
