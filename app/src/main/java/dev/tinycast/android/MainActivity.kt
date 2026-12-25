@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     private var documentNameJob: Job? = null
     private var documentOpenJob: Job? = null
     private val documentReader by lazy { DocumentProviderQueries(applicationContext.contentResolver) }
+    private val noteDocuments = NoteDocuments(this) { store }
     private fun cancelDocumentOpen() { documentOpenJob?.cancel(); documentOpenJob = null }
     private val createBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { store.writeExport(it) }
     private val importBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { store.readBackup(it) }
@@ -105,6 +106,9 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             scrubTextIntent(intent)
         } else if (isTextIntent(intent)) scrubTextIntent(intent)
         if (savedInstanceState?.getBoolean("clip-image-new") == true && store.clipImage == null) store.message = "The image was not saved. Share or copy it again."
+        savedInstanceState?.getString("note")?.takeIf { store.dialog == null && store.textReview == null }?.let { id ->
+            store.editing = store.notes.firstOrNull { it.id == id }; store.dialog = "note"
+        }
         setContent {
             val windowFocused = LocalWindowInfo.current.isWindowFocused
             LaunchedEffect(store.pendingShortcut, store.loading, store.folderSearch.loading, windowFocused) {
@@ -170,6 +174,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         outState.putBoolean("text-review-active", store.textReview != null)
         outState.putBoolean("text-review-shared", store.textReview?.origin == TextInputOrigin.SHARE)
         outState.putBoolean("clip-image-new", store.clipImage?.mode == ClipImageSession.Mode.NEW)
+        // Reopens the note after process death. Its text comes from the saved draft, not this bundle.
+        if (store.dialog == "note") outState.putString("note", store.editing?.id.orEmpty())
         super.onSaveInstanceState(outState)
     }
     override fun onStop() { if (!isChangingConfigurations) store.cancelShortcutRecording(); super.onStop() }
@@ -301,6 +307,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.message = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
+        if (noteDocuments.run(command)) return
         if (executeClip(command)) return
         if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-open")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {

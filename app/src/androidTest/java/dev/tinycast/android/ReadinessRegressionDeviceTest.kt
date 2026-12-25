@@ -10,6 +10,7 @@ import androidx.lifecycle.Lifecycle
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -57,6 +58,8 @@ class ReadinessRegressionDeviceTest {
             if (hostClipboardRecovery) manager.resetClipboardForTest()
             else clipboard?.let(manager::setPrimaryClip) ?: manager.resetClipboardForTest()
         }
+        // A new note's draft now outlives its Activity, so it would reach the next test.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { NoteDrafts.get(context).run { discard(open(null)) } }
         restorePalettePreferences(context, original)
         fixture?.deleteRecursively(); support?.deleteRecursively()
     }
@@ -251,10 +254,12 @@ class ReadinessRegressionDeviceTest {
         val view = activity.window.decorView
         val ime = WindowInsetsCompat.Type.ime()
         val controller = WindowCompat.getInsetsController(activity.window, view)
-        compose.runOnUiThread { controller.show(ime) }
-        compose.waitUntil(5000) { compose.runOnUiThread { ViewCompat.getRootWindowInsets(view)?.isVisible(ime) == true } }
-        compose.runOnUiThread { controller.hide(ime) }
-        compose.waitUntil(5000) { compose.runOnUiThread { ViewCompat.getRootWindowInsets(view)?.isVisible(ime) == false } }
+        // Android drops a request made while the keyboard is still moving, so ask again.
+        fun settle(visible: Boolean, ask: () -> Unit) = compose.waitUntil(15_000) {
+            compose.runOnUiThread { (ViewCompat.getRootWindowInsets(view)?.isVisible(ime) == visible).also { if (!it) ask() } }.also { if (!it) SystemClock.sleep(250) }
+        }
+        settle(true) { controller.show(ime) }
+        settle(false) { controller.hide(ime) }
         aliasNode.performScrollTo().assertIsDisplayed()
         capture("alias-$phase-open")
         val newTitle = "Garden reference revised"
@@ -408,7 +413,7 @@ class ReadinessRegressionDeviceTest {
         compose.waitForIdle()
         compose.activityRule.scenario.recreate()
         editable("editor-title", "Audit large draft")
-        val shown=compose.onNodeWithTag("editor-body").fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        val shown=compose.activity.findViewById<android.widget.EditText>(R.id.note_text).text.toString()
         assertEquals(text.length,shown.length); assertTrue("Exact large draft text", text==shown)
         assertFalse(compose.activity.store.notes.any { it.title=="Audit large draft" })
         capture("large-draft-recreated")
@@ -416,12 +421,11 @@ class ReadinessRegressionDeviceTest {
     @Test fun cancellingADraftDoesNotRestoreItInANewEditor() {
         compose.activityRule.scenario.onActivity { it.execute(Command("new-note","New note","")) }
         compose.onNodeWithTag("editor-title").performTextReplacement("Discard this audit draft")
-        val back=compose.onNodeWithTag("inline-back").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
-        val abandoned=compose.activity.store.editorDraft("note")
+        val cancel=compose.onNodeWithTag("cancel-editor").fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
         compose.activityRule.scenario.onActivity {
-            assertTrue(back())
+            assertTrue(cancel())
             it.execute(Command("new-note","New note",""))
-            assertNotSame("Same-turn reopening owns a fresh draft",abandoned,it.store.editorDraft("note"))
+            assertEquals("Same-turn reopening starts empty","",it.store.editorDraft("note").title)
         }
         editable("editor-title", "")
         editable("editor-body", "")
