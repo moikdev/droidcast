@@ -30,6 +30,22 @@ class NoteMarkdownTest {
         val cells = (rows("|a|b|\n|-|-|\n|" + "x".repeat(5000) + "|y|")[1].block as NoteBlock.Cells).cells
         assertEquals("x".repeat(4000) + "…", cells[0].content.joinToString("") { (it as MarkdownInline.Words).value })
         assertEquals("y", (cells[1].content.single() as MarkdownInline.Words).value)
+        val mixed = (rows("|a|\n|-|\n|**hi** " + "x".repeat(4000) + "|")[1].block as NoteBlock.Cells).cells[0].content.joinToString("") { (it as MarkdownInline.Words).value }
+        assertEquals("hi " + "x".repeat(3997) + "…", mixed)
+    }
+    @Test fun aSharedLongAddressIsNotRepeatedInFull() {
+        val source = "[a]: https://example.com/" + "x".repeat(60_000) + "\n\n" + "![][a]".repeat(11_000)
+        val rows = rows(source)
+        assertTrue(rows.sumOf { it.text().length } < 3_000_000)
+        val image = rows[0].words().first()
+        assertTrue(image.value, image.value.startsWith("Image: https://example.com/x") && image.value.endsWith("x…") && image.value.length < 220)
+        assertEquals("The link still opens the whole address", 60_020, image.link!!.destination.length)
+        assertEquals("Image: https://example.com/a.png", rows("![](https://example.com/a.png)")[0].text())
+    }
+    @Test fun longCodeLinesNeverSplitACharacter() {
+        val line = "x" + "🌱".repeat(2500)
+        val parts = rows("```\n$line\n```").map { (it.block as NoteBlock.Code).text }
+        assertEquals(line, parts.joinToString("")); assertTrue(parts.size > 1 && parts.none { it.first().isLowSurrogate() })
     }
     @Test fun tasksToggleExactlyTheirOwnMarker() {
         val source = "- [ ] one\r\n- [x] two **bold**\r\n  1. [X] deep\r\n\r\n> * [ ] quoted\r\n\r\n    - [ ] code\r\n\r\n`- [ ] inline`\r\n- [y] no\r\n- [ ](https://example.com)\r\n-    [ ] spaced\r\n- [ ]\r\n"
@@ -44,6 +60,16 @@ class NoteMarkdownTest {
             assertEquals(task.text(), again.text())
         }
         assertEquals("- [ ] two", NoteMarkdown.toggleTask("- [x] two", NoteMarkdown.parse("- [x] two"), 2))
+    }
+    @Test fun aBoxIsDrawnOnlyWhereItCanBeTicked() {
+        for (after in listOf("**bold**", "*it*", "`code`", "[link](https://example.com)", "\\\nnext", "text", "&nbsp;x", "\u00a0x")) for (box in listOf("[ ]", "[x]")) {
+            val row = rows("- $box$after").first()
+            assertNull("$box$after", row.task); assertTrue(row.text(), row.text().startsWith(box))
+        }
+        for (after in listOf(" **bold**", "\t`code`", " [link](https://example.com)", "\nnext", "")) {
+            val source = "- [x]$after"; val document = NoteMarkdown.parse(source)
+            assertEquals("- [ ]$after", NoteMarkdown.toggleTask(source, document, document.rows.first().task!!))
+        }
     }
     @Test fun aTapOnTextThatHasSinceChangedDoesNothing() {
         val document = NoteMarkdown.parse("- [ ] a\n- [ ] b")

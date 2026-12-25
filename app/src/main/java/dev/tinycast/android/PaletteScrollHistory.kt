@@ -7,22 +7,26 @@ internal class PaletteScrollHistory {
     private var ids = emptyList<String>()
     private var selected = -1
     private var viewportHeight = -1
+    private var scrolledAway = false
 
     // Layout observations arrive after measurement, independently of selection
     // and query recomposition. Ordinary scrolling must not force a selection back.
-    fun viewportMeasured(height: Int, fullyVisible: Boolean): Boolean {
+    // A caller that reports [scrolling] also keeps the place someone scrolled to when the keyboard opens.
+    fun viewportMeasured(height: Int, fullyVisible: Boolean, scrolling: Boolean = false): Boolean {
         // A detached/re-entering lazy layout reports zero before its first real
         // measure. That is not an IME shrink and must not replace its anchor.
         if (height <= 0) return false
         val shrank = viewportHeight > 0 && height < viewportHeight
         viewportHeight = height
-        return shrank && !fullyVisible
+        if (fullyVisible) scrolledAway = false else if (scrolling) scrolledAway = true
+        return shrank && !fullyVisible && !scrolledAway
     }
 
     fun update(query: String, category: String, ids: List<String>, selected: Int, fullyVisible: Boolean): Boolean {
         val dataChanged = this.query != query || this.category != category || this.ids != ids
         val moved = this.selected != selected
         this.query = query; this.category = category; this.ids = ids; this.selected = selected
+        if (dataChanged || moved) scrolledAway = false
         return dataChanged || (moved && !fullyVisible)
     }
 }
