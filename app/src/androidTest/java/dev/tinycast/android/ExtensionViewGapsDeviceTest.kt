@@ -135,7 +135,7 @@ class ExtensionViewGapsDeviceTest {
     }
     @Test fun submittingANewFormLeavesTheDraftAlone() {
         open("draft"); type("extension-field-place", "Kyoto"); back(); open("draft"); type("extension-field-place", "Nara"); submit(); back()
-        assertEquals("Kyoto", catalog.access[ID].drafts["draft"]); assertTrue(shown(row))
+        assertEquals("Kyoto", catalog.access[ID].drafts["draft"]); compose.onNodeWithTag("results").performScrollToNode(hasTestTag(row))
         open("draft", draft = true); assertEquals("Kyoto", text("extension-field-place")); back()
     }
     @Test fun savedFormsThatCannotBeReadAreLeftOut() {
@@ -207,7 +207,7 @@ class ExtensionViewGapsDeviceTest {
         compose.onNodeWithTag("inline-menu").assertDoesNotExist()
     }
     @Test fun aTouchOnTheTooltipReachesTheRowUnderIt() {
-        open("tips"); row(3).performTouchInput { down(center) }; compose.waitUntil(5_000) { shown("extension-tooltip") }; row(3).performTouchInput { up() }
+        open("tips"); compose.onNodeWithTag("extension-list").performScrollToNode(hasTestTag("extension-row-3")); compose.waitForIdle(); row(3).performTouchInput { down(center) }; compose.waitUntil(5_000) { shown("extension-tooltip") }; row(3).performTouchInput { up() }
         val bubble = bubble().fetchSemanticsNode(); val middle = bubble.positionOnScreen + androidx.compose.ui.geometry.Offset(bubble.size.width / 2f, bubble.size.height / 2f)
         val covered = row(2).fetchSemanticsNode().let { it.positionOnScreen.y..it.positionOnScreen.y + it.size.height }; assertTrue("The bubble covers row 2", middle.y in covered)
         androidx.test.uiautomator.UiDevice.getInstance(instrumentation).click(middle.x.toInt(), middle.y.toInt())

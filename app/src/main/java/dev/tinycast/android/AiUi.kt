@@ -101,6 +101,8 @@ internal fun AiScreens(store: PaletteStore, copy: (String) -> Unit, close: () ->
     fun showChat() { fromChat = false; store.dialog = "ai-chat" }
     val editor = viewModel<AiEditor>()
     store.dialog?.takeIf { it.startsWith("ai-edit ") }?.let { route -> LaunchedEffect(route) { editor.open(route.removePrefix("ai-edit ")); store.dialog = "ai-library" } }
+    // "AI is on" would cover Copy under the first reply on a small phone.
+    LaunchedEffect(ai.draft) { if (store.dialog == "ai-chat" && ai.draft.isNotEmpty()) store.message = null }
     when (store.dialog) {
         "ai-chat" -> AiChatScreen(ai, copy, { store.message = null; ai.send() }, {
             fromChat = true

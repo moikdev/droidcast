@@ -104,7 +104,7 @@ class AppSwitchingDeviceTest {
     }
 
     @Test fun recentAppsAskFirstThenListRealUseAndStopWhenRevoked() {
-        shell("am start -W -n $settings"); shell("am start -W -n $clock")
+        shell("am start -W -S -n $settings"); shell("am start -W -S -n $clock")
         palette()
         search("Recently used apps")
         compose.onNodeWithTag("result-${AppActions.RECENT}").performClick()
@@ -123,7 +123,9 @@ class AppSwitchingDeviceTest {
         assertEquals("app:$clock", store.results().first().id)
         try {
             compose.runOnUiThread { store.setAlias("app:$clock", "zzwatch") }
-            run(store.command(AppActions.RECENT)!!); compose.waitForIdle()
+            // The list from before the alias stays until the new one is read.
+            val before = store.shownAppView
+            run(store.command(AppActions.RECENT)!!); compose.waitUntil(10_000) { store.shownAppView.let { it != null && it !== before } }
             search("zzwatch")
             compose.waitUntil(10_000) { store.results().map { it.id } == listOf("app:$clock") }
         } finally { compose.runOnUiThread { store.setAlias("app:$clock", "") } }

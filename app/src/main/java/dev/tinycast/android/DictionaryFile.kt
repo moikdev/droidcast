@@ -160,6 +160,8 @@ internal class DictionaryFile(size: Long, private val read: (offset: Long, size:
 
         /** Spelling slips first, then words that continue what was typed, then looser matches. */
         private fun suggest(key: String): List<String> {
+            // "can't" leads to "can". Words that only look like it have nothing to do with it.
+            contracted(key)?.let { full -> return listOf(full).filter { entries(it).isNotEmpty() } }
             val target = key.toByteArray()
             val limit = if (target.size < 3) 0 else if (target.size < 5) 1 else 2
             class Match(val rank: Int, val weight: Int, val key: ByteArray)
@@ -264,6 +266,12 @@ internal class DictionaryFile(size: Long, private val read: (offset: Long, size:
         /** The search key. `fold` in the generator must agree. */
         fun fold(text: String): String = Normalizer.normalize(text.lowercase(Locale.ROOT).replace('’', '\''), Normalizer.Form.NFKD)
             .replace(marks, "").replace(spaces, " ").trim()
+
+        /** The word that a shortened "not", "is", "will" or the like was joined to. */
+        private fun contracted(key: String): String? = irregularContractions[key]
+            ?: contractions.firstOrNull { key.length > it.length && key.endsWith(it) }?.let(key::removeSuffix)
+        private val irregularContractions = mapOf("can't" to "can", "won't" to "will", "shan't" to "shall", "ain't" to "be")
+        private val contractions = listOf("n't", "'s", "'re", "'ll", "'ve", "'d", "'m")
 
         /** [doubled] when the ending also doubled the last letter, as in "blogging". */
         private class Regular(val base: String, val part: WordPart, val ending: String, val doubled: Boolean = false)
