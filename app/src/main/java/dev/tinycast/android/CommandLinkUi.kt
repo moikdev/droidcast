@@ -60,7 +60,7 @@ private fun LinkQuestion(question: CommandLinks.Question, focused: Boolean, unsa
         onDispose { root.filterTouchesWhenObscured = false }
     }
     val focus = remember { FocusRequester() }
-    Shell("Open from a link?", "Another app or a web page asked for this. Continue only if you trust where the link came from.", cancel, footer = {
+    Shell("Open from a link?", "Another app or a web page asked for this. Continue only if you trust where the link came from.", cancel, backLabel = "Cancel", footer = {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
             TextButton(onClick = cancel, modifier = Modifier.focusRequester(focus).heightIn(min = 48.dp).testTag("link-cancel")) { Text("Cancel") }
             if (decision.mayAlwaysAllow) TextButton(onClick = { approve(true) }, enabled = ready,
@@ -76,7 +76,7 @@ private fun LinkQuestion(question: CommandLinks.Question, focused: Boolean, unsa
             Text(question.command?.let { CommandLinkPolicy.visible(it.title) } ?: "Search Droidcast", fontSize = 16.sp, lineHeight = 22.sp,
                 fontWeight = FontWeight.Medium, modifier = Modifier.testTag("link-title"))
             question.command?.let { command ->
-                Text(CommandLinkPolicy.visible(command.linkDetail(question.details), lines = command.kind in setOf(Kind.SNIPPET, Kind.CUSTOM)), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,
+                Text(CommandLinkPolicy.visible(command.linkDetail(question.details, fills = question.link.hasInput), lines = command.kind in setOf(Kind.SNIPPET, Kind.CUSTOM)), color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,
                     modifier = Modifier.padding(top = 4.dp).testTag("link-detail"))
             }
         }
@@ -93,10 +93,12 @@ private fun LinkQuestion(question: CommandLinks.Question, focused: Boolean, unsa
             question.link.hasInput -> listOf("Droidcast only fills this text in. You decide what happens next. It asks every time a link brings text.")
             decision.mayAlwaysAllow -> listOf("Always allow lets any app or web page open this without asking. You can undo it in Settings, under General.")
             else -> listOf("Droidcast asks every time for this command.")
-        } + listOfNotNull("This closes the form you have open. Anything typed there is lost.".takeIf { unsavedForm },
-            "Another link was ignored while this was open.".takeIf { question.ignored > 0 })
-        notes.forEach { Text(it, color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,
-            modifier = Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+        } + listOfNotNull("This closes the form you have open. Anything typed there is lost.".takeIf { unsavedForm })
+        val note = Modifier.padding(top = 12.dp)
+        notes.forEach { Text(it, color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp, modifier = note) }
+        // Only this one arrives while the question is open.
+        if (question.ignored > 0) Text("Another link was ignored while this was open.", color = PaletteTheme.secondary, fontSize = 13.sp, lineHeight = 19.sp,
+            modifier = note.semantics { liveRegion = LiveRegionMode.Polite })
     }
 }
 
@@ -105,10 +107,11 @@ private fun LinkCard(content: @Composable ColumnScope.() -> Unit) = Surface(colo
     shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) { Column(Modifier.clipToBounds().padding(12.dp), content = content) }
 
 /** Names what will really open, since a title can say anything. */
-internal fun Command.linkDetail(details: List<Pair<String, String>>?) = when (kind) {
+internal fun Command.linkDetail(details: List<Pair<String, String>>?, fills: Boolean = false) = when (kind) {
     Kind.APP -> "Application · ${payload.substringBefore('/')}"
     Kind.LINK -> "Quicklink · ${start(payload)}"
-    Kind.SNIPPET -> "Snippet · Copies this text to your clipboard:\n${start(payload)}"
+    // With text from the link its fields open, and nothing is copied yet.
+    Kind.SNIPPET -> (if (fills) "Snippet · Fills in this text:\n" else "Snippet · Copies this text to your clipboard:\n") + start(payload)
     Kind.EXTENSION -> "Extension · $subtitle"
     Kind.CUSTOM -> listOfNotNull("Custom command" + if (payload == CustomCommands.OFF) " · Off, so it opens for review" else "",
         details?.joinToString("\n") { (label, value) -> "${oneRow(label)}: ${oneRow(start(value))}" }).joinToString("\n")
