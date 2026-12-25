@@ -65,6 +65,12 @@ internal class SettingsFile(private val context: Context, private val directory:
     var busy by mutableStateOf(false); private set
     /** The Settings page shows problems itself, so they are not announced as well. */
     var pageVisible = false
+        set(value) {
+            field = value
+            // The page says the same, and the message would cover its buttons.
+            if (value) visible.get()?.run { if (message != null && message == announcement) message = null }
+        }
+    private var announcement: String? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutex = Mutex()
@@ -173,13 +179,15 @@ internal class SettingsFile(private val context: Context, private val directory:
         finally {
             if (saved.uri != null) {
                 if (!pageVisible) {
-                    if (problem != null && problem != saved.announced) visible.get()?.message = "$name: $problem"
-                    else if (applied) visible.get()?.message = "Settings updated from $name"
+                    if (problem != null && problem != saved.announced) announce("$name: $problem")
+                    else if (applied) announce("Settings updated from $name")
                 }
                 if (problem != saved.announced) save(saved.copy(announced = problem))
             }
         }
     }
+
+    private fun announce(text: String) { announcement = text; visible.get()?.message = text }
 
     // Choosing a file
 

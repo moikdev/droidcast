@@ -168,17 +168,18 @@ class ReadinessRegressionDeviceTest {
         return id
     }
 
-    @Test fun quicklinkArgumentSurvivesRecreationAndCancelClearsIt() {
+    @Test fun quicklinkArgumentSurvivesRecreationAndResetClearsIt() {
         val id = openArgumentPrompt()
-        val field = compose.onNodeWithTag("snippet-argument-Argument")
+        val field = compose.onNodeWithTag("quicklink-argument-Argument")
         val argument = "Café & 日本"
         field.performTextReplacement(argument)
         compose.activityRule.scenario.recreate()
         capture("quicklink-argument-recreated")
-        editable("snippet-argument-Argument", argument)
-        compose.onNodeWithTag("inline-back").performClick()
+        editable("quicklink-argument-Argument", argument)
+        compose.runOnUiThread { compose.activity.store.reset() }
+        compose.onNodeWithTag("search").performTextReplacement("Garden journal")
         compose.onNodeWithTag("result-$id").performClick()
-        editable("snippet-argument-Argument", "")
+        editable("quicklink-argument-Argument", "")
         assertEquals(0, compose.activity.store.usage[id] ?: 0)
     }
 
@@ -200,21 +201,20 @@ class ReadinessRegressionDeviceTest {
         }
         instrumentation.addMonitor(monitor)
         try {
-            val field = compose.onNodeWithTag("snippet-argument-Argument")
-            val open = compose.onNodeWithText("Open quicklink")
+            val field = compose.onNodeWithTag("quicklink-argument-Argument")
             field.performTextReplacement("A & B")
-            open.performClick()
+            field.performImeAction()
             compose.onNodeWithText("No app on this device accepts https: links.").assertIsDisplayed()
             capture("quicklink-argument-missing")
-            editable("snippet-argument-Argument", "A & B")
+            editable("quicklink-argument-Argument", "A & B")
             assertEquals(0, compose.activity.store.usage[id] ?: 0)
             field.performTextReplacement("A/B")
-            open.performClick()
-            editable("snippet-argument-Argument", "A/B")
+            field.performImeAction()
+            editable("quicklink-argument-Argument", "A/B")
             assertEquals(0, compose.activity.store.usage[id] ?: 0)
             field.performTextReplacement("Café #2")
             val store = compose.activity.store
-            open.performClick()
+            field.performImeAction()
             compose.waitUntil(5000) { compose.activityRule.scenario.state == Lifecycle.State.DESTROYED }
             assertEquals(listOf("https://example.invalid/lookup?q=A%20%26%20B",
                 "https://example.invalid/lookup?q=A%2FB", "https://example.invalid/lookup?q=Caf%C3%A9%20%232"), requests)
