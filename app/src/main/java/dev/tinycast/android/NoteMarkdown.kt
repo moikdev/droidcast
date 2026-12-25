@@ -205,7 +205,7 @@ internal object NoteMarkdown {
     private fun plain(value: String) = MarkdownInline.Words(value, dev.tinycast.android.extensions.MarkdownMarks(), null)
 
     /** The first [chars] characters, without half of a character that takes two. */
-    private fun start(text: String, chars: Int) = text.take(if (chars in 1..<text.length && text[chars - 1].isHighSurrogate()) chars - 1 else chars)
+    fun start(text: String, chars: Int) = text.take(if (chars in 1..<text.length && text[chars - 1].isHighSurrogate()) chars - 1 else chars)
     private fun cut(text: String) = buildList {
         var rest = text
         while (rest.isNotEmpty()) { val head = start(rest, ROW_CHARS); add(head); rest = rest.substring(head.length) }
