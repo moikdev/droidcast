@@ -252,6 +252,7 @@
     <string name="files_this_image_is_already_saved_in_droidcast">Cette image est déjà enregistrée dans Droidcast.</string>
     <string name="files_the_other_app_took_too_long_to_send_this">L’autre app a mis trop de temps à envoyer cette image. Réessayez.</string>
     <string name="files_this_image_was_removed">Cette image a été supprimée</string>
+    <string name="files_recovered_image">Image récupérée</string>
     <string name="files_this_file_is_too_large_to_preview">Ce fichier est trop volumineux pour l’aperçu.</string>
     <string name="files_droidcast_can_no_longer_read_this_file">Droidcast ne peut plus lire ce fichier. Choisissez-le à nouveau, ou choisissez son dossier.</string>
     <string name="files_this_file_was_moved_or_deleted_refresh_the">Ce fichier a été déplacé ou supprimé. Actualisez l’index dans Dossiers de recherche.</string>
