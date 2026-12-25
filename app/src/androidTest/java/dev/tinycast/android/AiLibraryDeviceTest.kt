@@ -90,7 +90,7 @@ class AiLibraryDeviceTest {
     private fun tap(tag: String) { field(tag).performClick(); compose.waitForIdle() }
     private fun send(text: String) {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("ai-input").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("ai-input").performTextReplacement(text); compose.onNodeWithTag("ai-send").performClick()
+        compose.onNodeWithTag("ai-input").performTextReplacement(text); compose.onNodeWithTag("ai-send").performScrollTo().performClick()
     }
     private fun pickModel(id: String) {
         tap("ai-edit-models")
@@ -203,7 +203,7 @@ class AiLibraryDeviceTest {
             assertTrue("The draft must not land in the older chat", it.chat.messages.isEmpty())
         }
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        answer("Where to?"); compose.onNodeWithTag("ai-send").performClick(); shows("ai-answer", "Where to?")
+        answer("Where to?"); compose.onNodeWithTag("ai-send").performScrollTo().performClick(); shows("ai-answer", "Where to?")
         assertEquals("Plan trips.", sent().message(0).get("content"))
         next().let { assertNull("A started chat must not leave its preset behind", it.preset); assertEquals("Travel", it.chat.settings?.preset) }
     }
