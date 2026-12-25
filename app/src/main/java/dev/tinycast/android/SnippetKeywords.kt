@@ -63,9 +63,12 @@ internal class TypedRun {
     /** Continues after [now], none of which was typed. */
     fun restart(now: NearCursor) { forget(); last = now }
 
+    /** Whether [old] is where the last look ended, so that a change to it goes on in the same place. */
+    fun continues(old: NearCursor) = last?.let { it.cursor == old.cursor && it.after == old.after } == true
+
     /** For a change that says itself what was there before it, so nothing has to be compared with an earlier look. */
     fun changed(old: NearCursor, now: NearCursor, keywords: SnippetKeywords): SnippetKeywords.Match? {
-        if (last?.let { it.cursor == old.cursor && it.after == old.after } != true) restart(old)
+        if (!continues(old)) restart(old)
         return look(now, keywords)
     }
 

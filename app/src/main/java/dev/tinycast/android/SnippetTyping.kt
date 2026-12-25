@@ -87,9 +87,8 @@ internal class SnippetWatch(private val service: AccessibilityService) {
     @Volatile private var selection = Selection(-1, -1)
     @Volatile private var stopped = false
     @Volatile private var retries = 0
-    /** Used by one thread only: the worker on Android 13 and later, the main thread before that. */
+    /** Used by the worker only. */
     private val run = TypedRun()
-    private val runner = if (Build.VERSION.SDK_INT >= 33) worker else main
     private val pause = Runnable { run.pause() }
     private val load = Runnable { library = items("snippets").let { Library(it, SnippetKeywords(it)) } }
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -101,7 +100,7 @@ internal class SnippetWatch(private val service: AccessibilityService) {
     fun stop() {
         stopped = true; field = null
         preferences.unregisterOnSharedPreferenceChangeListener(preferenceListener)
-        main.removeCallbacks(pause); thread.quit()
+        thread.quit()
     }
 
     private fun items(key: String): List<SavedItem> = runCatching {
@@ -149,7 +148,7 @@ internal class SnippetWatch(private val service: AccessibilityService) {
         replace(field, seen, match)
     }
 
-    private fun restartPause() { runner.removeCallbacks(pause); runner.postDelayed(pause, PAUSE_MILLIS) }
+    private fun restartPause() { worker.removeCallbacks(pause); worker.postDelayed(pause, PAUSE_MILLIS) }
 
     /** Null when the field does not answer, or when its text and the last report of its cursor do not match (yet). */
     @RequiresApi(33) private fun read(field: Field): Look? {
@@ -218,22 +217,25 @@ internal class SnippetWatch(private val service: AccessibilityService) {
 
     fun textChanged(event: AccessibilityEvent) {
         if (event.isPassword || library.keywords.isEmpty || !SnippetTyping.watches(service, event.packageName?.toString())) return
+        @Suppress("DEPRECATION") val copy = AccessibilityEvent.obtain(event)
+        worker.post { changed(copy) }
+    }
+
+    private fun changed(event: AccessibilityEvent) {
+        replacement?.let(worker::removeCallbacks); replacement = null
         val text = event.text.firstOrNull() ?: return
         val old = event.beforeText ?: return
         val then = event.fromIndex + event.removedCount
         val cursor = event.fromIndex + event.addedCount
         if (event.fromIndex < 0 || then !in 0..old.length || cursor !in 0..text.length) return
-        val whole = text.toString()
-        replacement?.let(worker::removeCallbacks); replacement = null
+        val was = NearCursor.of(old, then)
+        // A field that shows its password says so only in its type.
+        if (!run.continues(was) && event.source.let { it == null || PasteIntoApp.isPasswordType(it.inputType) }) return run.forget()
         restartPause()
-        val match = run.changed(NearCursor.of(old, then), NearCursor.of(text, cursor), library.keywords) ?: return
-        @Suppress("DEPRECATION") val copy = AccessibilityEvent.obtain(event)
-        replacement = object : Runnable {
-            override fun run() {
-                val done = replaceNode(copy, whole, cursor, match)
-                // Lets go of the text as well.
-                main.post { if (done) run.forget(); if (replacement === this) replacement = null }
-            }
+        val match = run.changed(was, NearCursor.of(text, cursor), library.keywords) ?: return
+        replacement = Runnable {
+            replacement = null
+            if (replaceNode(event, text.toString(), cursor, match)) run.forget()
         }.also { worker.postDelayed(it, SETTLE_MILLIS) }
     }
 

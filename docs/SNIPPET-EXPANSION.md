@@ -48,7 +48,7 @@ Tried on API 26 (WebView 58) and API 36 (WebView 133) in a test app, in an ordin
 
 ## Privacy
 
-- What you type is not saved, logged or sent. Between two keys Droidcast keeps at most 128 characters before the cursor and 32 after it, in memory only. It drops them after 15 seconds without typing, when you leave the field, and when the service stops. Before Android 13 it also holds the text of the field from the moment a keyword is found until it is replaced.
+- What you type is not saved, logged or sent. Each time the text or the cursor changes, Droidcast looks at the text around the cursor. It keeps at most 128 characters before the cursor and 32 after it, in memory only. It drops them after 15 seconds without a change and when the service stops, and from Android 13 also when you leave the field. Before Android 13 it also holds the text of the field from the moment a keyword is found until it is replaced.
 - After it puts in a snippet, it reads that text back once, to see whether the field cut it short.
 - Without a snippet that has a keyword, it does not read the field at all.
 - The clipboard is read only when you type the keyword of a snippet that contains `{clipboard}`. Android 12 and later may show its own message about that.
@@ -63,7 +63,7 @@ Tried on API 26 (WebView 58) and API 36 (WebView 133) in a test app, in an ordin
 - From Android 13, a key that arrives within the same millisecond as the replacement is kept, but can stand behind the ones typed after it. This happened in 1 of 24 tries with all keys sent at once, and never in 78 tries at the speed of a person.
 - A web page does not say where in the field the cursor is. There the keyword is deleted and the text put in as two steps, about a millisecond apart.
 - If a web field with a length limit has more than 32 characters after the cursor, a snippet that does not fit can stay cut short.
-- While `{clipboard}` is read, for up to a second, keys go to the invisible window. Droidcast passes them on to the field, and then leaves the keyword alone.
+- While `{clipboard}` is read, for up to a second, keys go to the invisible window. Droidcast passes them on to the field, and then leaves the keyword alone. The app and a web page can notice that they were not in front for that moment.
 - A keyboard that does not state its language expands a keyword only once it no longer underlines the word.
 - A snippet of more than 100,000 characters is left alone. So is a field with more than that before Android 13.
 - Checked on emulators with Android 8 and Android 16 only. Android 9 to 15, physical devices, TalkBack with real speech, work profiles, other keyboards than the ones built in, and real Chinese, Japanese and Korean keyboards were not tested. For those languages a small test keyboard stands in.
