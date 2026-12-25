@@ -143,15 +143,16 @@ class QuicklinkDeviceTest {
     }
 
     @Test fun aLatePressOpensNothingOnceAnotherQuicklinkIsOpen() {
-        val first = add("Quicklink first", "https://example.invalid/first/{query}"); val second = add("Quicklink second", "https://example.invalid/second/{query}")
+        // The other fields sit beside the search; a selection still has the fill-in screen.
+        val first = add("Quicklink first", "https://example.invalid/first/{selection}"); val second = add("Quicklink second", "https://example.invalid/second/{selection}")
         search("Quicklink first"); open(first)
-        compose.onNodeWithTag("snippet-argument-Argument").performTextReplacement("words")
+        compose.onNodeWithTag("snippet-selection").performTextReplacement("words")
         val press = compose.onNodeWithTag("snippet-copy").assertIsEnabled().fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
         compose.runOnUiThread { compose.activity.execute(store.command(second)!!); press() }
         compose.waitForIdle()
         assertTrue(opened.isEmpty()); assertEquals(0, store.usage[first] ?: 0); assertEquals(0, store.usage[second] ?: 0)
         compose.onNodeWithText("Quicklink second").assertExists()
-        compose.onNodeWithTag("snippet-argument-Argument").performTextReplacement("words")
+        compose.onNodeWithTag("snippet-selection").performTextReplacement("words")
         compose.onNodeWithTag("snippet-copy").performClick()
         assertEquals("https://example.invalid/second/words", awaitOpened().dataString)
     }
