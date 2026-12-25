@@ -130,6 +130,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         val resultSelected = results.getOrNull(store.selected.coerceIn(0, (results.size - 1).coerceAtLeast(0)))
         val selected = if (store.dialog in setOf("actions", "alias", "delete")) store.actionCommand ?: resultSelected else resultSelected
         val shortcutEngine = remember { ShortcutEngine() }
+        val quicklinkStrip = rememberQuicklinkStrip(store, resultSelected, focus, run)
         val calculatorKeys = remember { ShortcutEngine() }
         var calculatorTypingRequest by remember { mutableStateOf<CalculatorSelection?>(null) }
         DisposableEffect(windowFocused) {
@@ -215,7 +216,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
             val preferencesKey = event.keyCode == KeyEvent.KEYCODE_COMMA && (event.isCtrlPressed xor event.isMetaPressed) && !event.isAltPressed && store.dialog == null
             if (event.action == KeyEvent.ACTION_DOWN && preferencesKey) {
                 val target = currentSelected?.takeIf { !it.isTransient && ShortcutRules.targetAllowed(it.id) }
-                run(if (event.isShiftPressed && target != null) Command("configure-command", "Configure command", "", payload = target.id) else Command("app-settings", "Settings", "")); true
+                run(if (event.isShiftPressed && target != null) Command("configure-command", "Configure command", "", payload = QuicklinkFallbacks.linkId(target.id)) else Command("app-settings", "Settings", "")); true
             }
             else if (configured.consumed) true
             else if (calculatorKey.consumed || (calculatorEnter && event.action == KeyEvent.ACTION_DOWN)) {
@@ -227,6 +228,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 true
             }
             else if (event.action != KeyEvent.ACTION_DOWN) false
+            else if (store.dialog == null && quicklinkStrip.key(event, searchFocused, view)) true
             else if (event.keyCode == KeyEvent.KEYCODE_ESCAPE) { escape(); true }
             else if (store.dialog != null) false
             else if (store.widgets.key(event, store, rtl)) true
@@ -240,6 +242,9 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                 event.keyCode == KeyEvent.KEYCODE_DPAD_UP -> { store.selected=(store.selected-1).coerceAtLeast(0); true }
                 ctrl && event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) && currentSelected != null && PasteIntoApp.handles(view.context, currentSelected) -> {
                     if (!searchValue.isConverting(view)) run(PasteIntoApp.copyCommand(currentSelected)); true
+                }
+                ctrl && event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) && currentSelected != null && quicklinkActions(store, currentSelected, run).any { it.key == "Ctrl Enter" } -> {
+                    if (!searchValue.isConverting(view)) quicklinkActions(store, currentSelected, run).first { it.key == "Ctrl Enter" }.perform(); true
                 }
                 event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER) -> { activateCurrent(); true }
                 else -> false
@@ -275,7 +280,9 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         }
         PaletteViewport(Modifier.onPreInterceptKeyBeforeSoftKeyboard {
             val event = it.nativeKeyEvent
-            (store.dialog == null && searchValue.takesEscapeFromKeyboard(event, view)).also { taken -> if (taken) { paletteMenus.claimPress(event); escape() } }
+            (store.dialog == null && (quicklinkStrip.typing ?: searchValue).takesEscapeFromKeyboard(event, view)).also { taken ->
+                if (taken) { paletteMenus.claimPress(event); if (quicklinkStrip.typing != null) focus.requestFocus() else escape() }
+            }
         }.onPreviewKeyEvent { handleKey(it.nativeKeyEvent) }, emptyFeedback=results.isEmpty()) { wide, top, paletteHeight ->
             val compactEmpty = paletteHeight < 180.dp
             LaunchedEffect(store.focusEpoch) { focus.requestFocus() }
@@ -315,11 +322,14 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                         searchValue = TextFieldValue("")
                         store.search("")
                     }
-                    if (wide) SearchKeyboardButton(imeVisible, Triple(store, searchEpoch, windowFocused), "search-keyboard", focus, searchFocused,
+                    QuicklinkHeaderFields(quicklinkStrip, showKeyboard = !wide || keyboardRequested)
+                    if (wide) SearchKeyboardButton(imeVisible, Triple(store, searchEpoch, windowFocused), "search-keyboard", quicklinkStrip.focus ?: focus,
+                        searchFocused || quicklinkStrip.focus != null,
                         current = { store.focusEpoch == searchEpoch && store.dialog == null && store.textReview == null &&
                             !store.backupBusy && ShortcutRuntime.recordingOwner == null && !menu && paletteMenus.current == null },
                         requested = { keyboardRequested = it })
                 }
+                QuicklinkFieldsBelow(quicklinkStrip, focus, showKeyboard = !wide || keyboardRequested)
                 if (store.category == "Files") FileSearchToolbar(store, run)
                 if (store.category == "Clips") ClipToolbar(store, run)
                 LaunchedEffect(store.folderSearch.includeInLauncher) { store.syncFileSearch() }
@@ -336,6 +346,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
                     if(!compactEmpty && !loadingExtensions) Text(if(store.category=="Clips" && store.query.isBlank()) "Copy text or an image, then choose Save clipboard. You can also share it to Droidcast." else store.shownAppView?.empty?.takeIf { store.query.isBlank() } ?: "Try another name or category.",fontSize=12.sp,color=PaletteTheme.secondary)
                     if(store.category=="Files") TextButton(onClick={run(Command("search-folders","Search folders",""))}){Text("Choose search folders")}
                     if(store.category=="Snippets") TextButton(onClick={run(Command("new-snippet","Create a snippet",""))},modifier=Modifier.testTag("empty-new-snippet")){Text("Create a snippet")}
+                    if(store.category=="Quicklinks") TextButton(onClick={run(Command("new-link","Create a quicklink",""))},modifier=Modifier.testTag("empty-new-link")){Text("Create a quicklink")}
                     if(store.category==CustomCommands.CATEGORY) TextButton(onClick={run(Command("new-custom-command","Create a custom command",""))},modifier=Modifier.testTag("empty-new-custom")){Text("Create a custom command")}
                     if(store.category=="Extensions") TextButton(onClick={store.dialog="extensions"}){Text("Browse Raycast Store")}
                 } else FileResults(store,selected,wide) { area -> LazyColumn(state=list,modifier=area.testTag("results"),contentPadding=PaddingValues(horizontal=8.dp,vertical=4.dp)) {
@@ -386,6 +397,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
 private fun sectionTitle(command:Command,store:PaletteStore):String = fileSection(command,store) ?: when {
     command.kind==Kind.CALC -> listOf("Calculator",command.note).filter(String::isNotEmpty).joinToString(" · ")
     store.shownAppView!=null -> store.shownAppView!!.title
+    QuicklinkFallbacks.isRow(command.id) -> QuicklinkFallbacks.title(store.query)
     store.category=="Files" && command.kind==Kind.FILE -> if(command.id.startsWith("files:index:"))"Selected folders" else "Recent documents"
     store.query.isBlank() && command.id in store.pins -> "Favorites"
     store.query.isNotBlank() -> "Results"
@@ -399,7 +411,7 @@ internal fun primaryActionTitle(command:Command,paste:Boolean=false):String = wh
     Kind.SNIPPET -> if(paste)"Paste Snippet" else "Copy Snippet"
     Kind.NOTE -> "Open Note"
     Kind.FILE -> if(command.mimeType == "vnd.android.document/directory")"Browse Folder" else "Open File"
-    Kind.LINK -> "Open Link"
+    Kind.LINK -> if(QuicklinkFile.parse(command.payload)?.folder == true)"Browse Folder" else if(QuicklinkFile.parse(command.payload) != null)"Open File" else "Open Link"
     Kind.EXTENSION -> "Run Command"
     Kind.CUSTOM -> if(command.payload==CustomCommands.OFF)"Review Command" else "Run Command"
     Kind.EVENT -> if(command.payload==CalendarCommands.JOIN)"Join Meeting" else "Show Details"

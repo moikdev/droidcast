@@ -291,6 +291,33 @@ class CalendarDeviceTest {
         assertEquals("https://us02web.zoom.us/j/8901234567?pwd=abc", intent.dataString)
     }
 
+    @Test fun b3_quicklinkFieldsStayWhenAMeetingAppearsAboveThem() {
+        val work = calendar("Work")
+        event(work, "Design sync", System.currentTimeMillis() + 3 * minute)
+        turnOn(); reload()
+        fun show(on: Boolean) = compose.runOnUiThread { store.calendar.setOn(store.calendar.calendars.first { it.id == work }, on) }
+        show(false)
+        val current = store
+        var id = ""
+        compose.runOnUiThread { store.reset(); id = store.save("links", "Quicklink beside a meeting", "https://example.invalid/{argument name=\"Words\"}") }
+        try {
+            compose.waitForIdle()
+            compose.runOnUiThread {
+                val at = store.results().indexOfFirst { it.id == id }
+                assertTrue("There is a row above it", at > 0)
+                store.selected = at; compose.activity.execute(store.results()[at])
+            }
+            val field = compose.onNodeWithTag("quicklink-argument-Words")
+            compose.waitForIdle(); field.assertIsFocused().performTextInput("a")
+            val before = store.selected
+            show(true); compose.waitForIdle()
+            assertEquals(before + 1, store.selected)
+            field.assertIsFocused().assertTextContains("a")
+            val intent = launched(Intent.ACTION_VIEW) { field.performImeAction() }
+            assertEquals("https://example.invalid/a", intent.dataString)
+        } finally { compose.runOnUiThread { current.delete(id) } }
+    }
+
     @Test fun b4_joinNextMeetingOpensTheRunningCall() {
         val work = calendar("Work")
         event(work, "Workshop", System.currentTimeMillis() - 40 * minute, 120) { put(Events.EVENT_LOCATION, "https://meet.google.com/abc-defg-hij") }

@@ -240,6 +240,20 @@ class SettingsFileDeviceTest {
         compose.waitUntil(5000) { grant() == null }
     }
 
+    @Test fun turningOffLeavesADocumentAQuicklinkOpensReadable() {
+        enable()
+        val uri = DocumentsContract.buildDocumentUri("dev.tinycast.android.test.settingsdocuments", "one")
+        fun grant() = context.contentResolver.persistedUriPermissions.singleOrNull { it.uri == uri }
+        lateinit var link: String
+        compose.runOnUiThread { link = store.save("links", "Settings document", "https://example.com/one"); store.quicklinkFiles.put(store.links.first { it.id == link }, uri.toString()) }
+        compose.waitForIdle()
+        compose.runOnUiThread { file.turnOff() }
+        compose.waitUntil(10_000) { !file.busy && file.status == SettingsFileStatus.Off }
+        assertTrue(grant()!!.isReadPermission); assertFalse(grant()!!.isWritePermission)
+        compose.runOnUiThread { store.delete(link) }
+        compose.waitUntil(5000) { grant() == null }
+    }
+
     @Test fun aFileThatChangedWhileAskingIsShownAgainInsteadOfReplaced() {
         pick("one", "{ \"emoji\": { \"gridColumns\": 2 } }")
         put("one", "{ \"emoji\": { \"gridColumns\": 3 } }")

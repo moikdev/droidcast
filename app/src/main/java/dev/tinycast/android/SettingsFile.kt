@@ -238,11 +238,11 @@ internal class SettingsFile(private val context: Context, private val directory:
         save(saved.copy(candidate = null))
         if (candidate != saved.uri) release(candidate)
     }
-    /** A recent document may point at the same file and still need to read it. */
+    /** A recent document or a quicklink may point at the same file and still need to read it. */
     private suspend fun release(uri: String) {
         val recent = prefs.getString("files", "[]")
         val kept = withContext(Dispatchers.IO) {
-            val shared = runCatching { JSONArray(recent).let { rows -> (0 until rows.length()).any { rows.getJSONObject(it).getString("body") == uri } } }.getOrDefault(true)
+            val shared = runCatching { JSONArray(recent).let { rows -> (0 until rows.length()).any { rows.getJSONObject(it).getString("body") == uri } } || uri in QuicklinkFiles.references(prefs) }.getOrDefault(true)
             runCatching { resolver.releasePersistableUriPermission(Uri.parse(uri), if (shared) Intent.FLAG_GRANT_WRITE_URI_PERMISSION else DOCUMENT_ACCESS) }
             shared
         }

@@ -37,7 +37,14 @@ internal class RecentDocumentGrants(
 
         fun referencesChanged() { referenceRevision++ }
 
-        /** The settings file gave up a document that is still a recent one, so its read access now belongs here. */
+        /** A search folder is being removed while a quicklink still opens it: the quicklink takes over the access. */
+        fun keepForQuicklink(prefs: SharedPreferences, uri: String): Boolean {
+            val used = runCatching { uri in QuicklinkFiles.references(prefs) }.getOrDefault(true)
+            if (used) takeOver(prefs, uri)
+            return used
+        }
+
+        /** The settings file gave up a document that is still a recent one or opened by a quicklink, so its read access now belongs here. */
         fun takeOver(prefs: SharedPreferences, uri: String) =
             prefs.edit().putStringSet(OWNED, prefs.getStringSet(OWNED, emptySet()).orEmpty() + uri).apply()
     }
@@ -49,7 +56,7 @@ internal class RecentDocumentGrants(
     // Release must fail closed if the saved references cannot all be decoded.
     private fun referenced(): Set<String> {
         val rows = JSONArray(prefs.getString("files", "[]"))
-        return (0 until rows.length()).mapTo(mutableSetOf()) { rows.getJSONObject(it).getString("body") }
+        return (0 until rows.length()).mapTo(mutableSetOf()) { rows.getJSONObject(it).getString("body") } + QuicklinkFiles.references(prefs)
     }
 
     private suspend fun checkpoint() {
@@ -64,8 +71,8 @@ internal class RecentDocumentGrants(
     suspend fun acquire(uri: Uri) = operations.withLock {
         val value = uri.toString()
         if (value !in referenced() || hasRead(uri)) return@withLock
-        // A folder picker returns a bare tree. Never acquire one for a recent.
-        if (DocumentsContract.isTreeUri(uri) && uri.pathSegments.getOrNull(2) != "document") return@withLock
+        // A folder picker returns a bare tree. Never acquire one for a recent, only for a folder quicklink.
+        if (DocumentsContract.isTreeUri(uri) && uri.pathSegments.getOrNull(2) != "document" && value !in QuicklinkFiles.references(prefs)) return@withLock
         record(owned() + value)
         try {
             checkpoint()

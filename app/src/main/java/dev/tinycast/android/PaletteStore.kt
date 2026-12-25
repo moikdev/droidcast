@@ -20,9 +20,10 @@ import dev.tinycast.android.extensions.*
 data class SavedItem(val id: String, val title: String, val body: String, val alias: String = "")
 
 internal data class EditorIdentity(val kind: String, val item: String?, val epoch: Int)
-internal open class PaletteEditorDraft(val identity: EditorIdentity, item: SavedItem?, val initialAlias: String) {
+internal open class PaletteEditorDraft(val identity: EditorIdentity, val item: SavedItem?, val initialAlias: String) {
+    val quicklink = if (identity.kind == "link") QuicklinkDraft(item?.body.orEmpty()) else null
     open var title by mutableStateOf(item?.title.orEmpty())
-    open var body by mutableStateOf(item?.body.orEmpty())
+    open var body by mutableStateOf(quicklink?.link ?: item?.body.orEmpty())
     var alias by mutableStateOf(initialAlias)
 }
 
@@ -33,12 +34,17 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     val folderSearch = FolderSearch(application, viewModelScope)
     val emoji = EmojiStore(application, viewModelScope)
     internal val rates = ExchangeRates(java.io.File(application.cacheDir, "exchange-rates"), viewModelScope)
-    internal val calendar = CalendarStore(application, viewModelScope) { if (query.isBlank() && category == "All" && selected > 0) selected = (selected + it).coerceAtLeast(0) }
+    internal val calendar = CalendarStore(application, viewModelScope) {
+        if (query.isBlank() && category == "All" && selected > 0) { val from = selected; selected = (from + it).coerceAtLeast(0); quicklinkArguments.follow(from, selected) }
+    }
     internal val camera = CameraModel(application, viewModelScope) { message = it }
     private val prefs = application.getSharedPreferences("palette", Context.MODE_PRIVATE)
     private val recentDocumentGrants = RecentDocumentGrants(
         prefs, application.contentResolver, folderSearch::configuredTreeUrisForGrantCleanup
     )
+    internal val quicklinkFiles = QuicklinkFiles(prefs)
+    internal val quicklinkArguments = QuicklinkArguments()
+    internal var quicklinkProblem by mutableStateOf<QuicklinkProblem?>(null)
     internal val custom = CustomCommands(prefs)
     internal val commandLinks = CommandLinks(prefs)
     internal val widgets = Widgets(application, prefs)
@@ -47,6 +53,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     val loading get() = loadingApps || !extensions.inventoryReady
     var notes by mutableStateOf(read("notes")); private set
     var links by mutableStateOf(read("links")); private set
+    internal val textQuicklinks by derivedStateOf { QuicklinkFallbacks.accepting(links) }
     var clips by mutableStateOf(read("clips")); private set
     internal val clipImages = ClipImages.get(application)
     internal var clipImage by mutableStateOf<ClipImageSession?>(null)
@@ -204,6 +211,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command(MenuSearch.COMMAND, "Search app actions", "Find and press a control in the app behind Droidcast", icon = "app", keywords = "menu bar items buttons controls frontmost screen"),
         Command("folder-add", "Add search folder", "Choose a folder with Android's system picker", icon = "folder", keywords = "directory scope choose grant"),
         Command("new-link", "Create a quicklink", "Turn a website, search or app link into a command", icon = "link", keywords = "url custom bookmark new", alias = "link"),
+        Command("search-quicklinks", "Search quicklinks", "Find and open your saved links, files and folders", icon = "link", keywords = "url bookmark library browse"),
         Command("new-snippet", "Create a snippet", "Reusable text with dates, arguments and other placeholders", icon = "snippet", keywords = "template text expand placeholder new variable"),
         Command("search-snippets", "Search snippets", "Find, fill in and copy your saved templates", icon = "snippet", keywords = "template text library browse"),
         Command("open-camera", "Open camera", "See yourself live and take a photo", icon = "camera", keywords = "photo picture selfie webcam mirror capture"),
@@ -223,7 +231,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     ) + aiCommands(ai) + CalendarCommands.catalog() + AppActions.commands() + SystemSettings.commands() + SystemActions.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extensions.access[extension.listing.id].subtitles[cmd.name] ?: extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
         notes.map { Command(it.id, NoteTitles.display(it), it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
-        links.map { Command(it.id, it.title, it.body, Kind.LINK, "link", it.body, it.body, it.alias) } +
+        links.map(::quicklinkCommand) +
         clips.map { Command(it.id, it.title, "${ClipText.type(it.body).rowLabel} · Enter to ${if (PasteIntoApp.active(getApplication())) "paste" else "copy"}", Kind.CLIP, "clipboard", it.body, it.body) } +
         clipImages.items.map { it.command() } +
         snippets.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull(String::isNotBlank).orEmpty().trim().take(200).ifEmpty { "Empty snippet" }, Kind.SNIPPET, "snippet", "${it.alias} ${it.body}".trim(), it.body, keyword = it.alias) } +
@@ -450,6 +458,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 result.add(0, it.copy(subtitle = "Search for ${q.substringAfter(' ')}", payload = it.payload.replace("{query}", android.net.Uri.encode(q.substringAfter(' '))), argument = q.substringAfter(' ')))
             }
             if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.add(Command("web", "Search the web", q, icon = "search", payload = "https://www.google.com/search?q=${android.net.Uri.encode(q)}"))
+            if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.addAll(QuicklinkFallbacks.rows(textQuicklinks, q, pins))
         }
         return if(q.isBlank()) listOfNotNull(calendar.card.takeIf { filter == null && category == "All" }?.let(::row)) + result.sortedWith(compareBy<Command> { if(it.id in pins) 0 else 1 }.thenBy { if(it.id in pins) -1 else it.kind.ordinal }) else result
     }
@@ -490,9 +499,9 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         catch (_: Exception) { extensions.error = "Could not take back what ${extension.listing.title} was given. Try again." }
     } }
     fun filter(value: String) { category = value; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); focusEpoch++ }
-    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; textAction?.stop(); textAction = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
+    fun reset() { clearTextReview(); extensions.close(); if (backupBusy) return; discardEditorDraft(); snippetSession = null; quicklinkArguments.clear(); quicklinkProblem = null; textAction?.stop(); textAction = null; custom.close(); closeClipImage(); cancelShortcutRecording(toManager = false); category = "All"; clipType = ClipType.ALL; folderSearch.filterType(FileSearchType.ALL); search(""); dialog = null; actionCommand = null; focusEpoch++ }
     fun used(id: String) { if (id.startsWith(MeetingEvent.PREFIX)) return; usage = usage + (id to ((usage[id] ?: 0).coerceAtMost(Int.MAX_VALUE - 1) + 1)); PalettePreferences.write(prefs, "usage", JSONObject(usage).toString()) }
-    fun togglePin(id: String) { if (id.startsWith(MeetingEvent.PREFIX)) return; pins = if (id in pins) pins - id else pins + id; PalettePreferences.write(prefs, "pins", pins) }
+    fun togglePin(row: String) { val id = QuicklinkFallbacks.linkId(row); if (id.startsWith(MeetingEvent.PREFIX)) return; pins = if (id in pins) pins - id else pins + id; PalettePreferences.write(prefs, "pins", pins) }
     private fun aliasInUse(id: String?, alias: String, commands: List<Command>, overrides: Map<String, String>): Boolean =
         overrides.any { it.key != id && it.value == alias } ||
             commands.any { it.id != id && (overrides[it.id] ?: it.alias) == alias }
@@ -518,7 +527,26 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 "The alias changed in Settings. Reopen the quicklink to edit it."
             }
         }
-        saveItem(kind, draft.title, draft.body, alias, id)
+        val saved = saveItem(kind, draft.title, draft.quicklink?.body(draft.body) ?: draft.body, alias, id)
+        if (draft.quicklink != null) quicklinkFileSaved(saved, draft.quicklink.chosen.takeIf { draft.quicklink.file != null })
+    }
+    /** Keeps access to a file chosen for a quicklink, and gives up access nothing uses any more. */
+    private fun quicklinkFileSaved(id: String, uri: String?) {
+        if (uri != null) {
+            quicklinkFiles.put(links.first { it.id == id }, uri)
+            acquireRecentDocumentGrant(android.net.Uri.parse(uri), "Access to this item could not be saved. Edit the quicklink and choose it again.")
+        }
+        RecentDocumentGrants.referencesChanged()
+        retryRecentDocumentCleanup()
+    }
+    internal fun saveQuicklinkFile(item: SavedItem, file: QuicklinkFile, uri: String) {
+        quicklinkFileSaved(saveItem("links", item.title, file.body, null, item.id), uri)
+    }
+    internal fun duplicateQuicklink(id: String) {
+        val item = links.firstOrNull { it.id == id } ?: return
+        val copy = save("links", "${item.title} copy", item.body)
+        quicklinkFiles.address(item)?.let { quicklinkFiles.put(links.first { it.id == copy }, it) }
+        message = "Quicklink duplicated"
     }
 
     fun save(kind: String, title: String, body: String, alias: String = "", id: String? = null): String =
@@ -568,6 +596,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 message = "Removed from recent files. Your original file was kept."
                 retryRecentDocumentCleanup()
             }
+            if (key == "links") { RecentDocumentGrants.referencesChanged(); retryRecentDocumentCleanup() }
             when (key) { "notes" -> notes = next; "links" -> links = next; "clips" -> clips = next; "snippets" -> snippets = next; else -> files = next }
         }
         ai.library.delete(id)
@@ -576,11 +605,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (id in shortcutConfiguration.bindings) saveShortcuts(ShortcutConfiguration(shortcutConfiguration.bindings - id))
         selected = 0
     }
-    internal fun acquireRecentDocumentGrant(uri: android.net.Uri) {
+    internal fun acquireRecentDocumentGrant(uri: android.net.Uri, failure: String = "Document access could not be saved. Choose the document again to retry.") {
         viewModelScope.launch {
             try { recentDocumentGrants.acquire(uri) }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { message = "Document access could not be saved. Choose the document again to retry." }
+            catch (_: Exception) { message = failure }
         }
     }
     private fun retryRecentDocumentCleanup() {

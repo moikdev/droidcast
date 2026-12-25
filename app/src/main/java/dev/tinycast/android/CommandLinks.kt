@@ -332,7 +332,8 @@ internal class CommandLinks(private val prefs: SharedPreferences) {
         // A note is not here, because it saves itself.
         private val forms = setOf("link", "clip", "clip-image", "snippet", "snippet-fill", "custom-edit", "custom-run", "ai-setup", "ai-library", "ai-chat", "ai-text", "dictate")
         private val textCommands = setOf("calculator", "emoji", "search-files", "search-snippets", "new-note", "new-link", "new-snippet")
-        fun hasForm(store: PaletteStore) = store.dialog in forms
+        /** A finished quicklink form can wait under the screen that says its app is missing. */
+        fun hasForm(store: PaletteStore) = store.dialog in forms || (store.dialog == "link-problem" && store.snippetSession != null)
         fun isLink(intent: Intent) = intent.action == Intent.ACTION_VIEW || intent.action == PinnedCommands.ACTION
     }
 }

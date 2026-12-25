@@ -20,13 +20,15 @@ import java.util.Locale
  * What a quicklink opens. [parse] checks a link twice: as typed, when it is saved or imported, and
  * filled in, when it opens. The scheme must be written out, so a pasted value can never choose it.
  */
-internal class LinkTarget private constructor(val scheme: String, val uri: String, private val app: String? = null) {
+internal class LinkTarget private constructor(val scheme: String, val uri: String, val app: String? = null) {
     private val web get() = scheme == "https" || scheme == "http"
 
     fun intent(): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(app).apply {
         // Like a browser, reach only the screens an app offers to links.
         if (!web || app != null) addCategory(Intent.CATEGORY_BROWSABLE)
     }
+
+    fun inDefaultApp() = LinkTarget(scheme, uri)
 
     val unavailable get() = if (app != null) "$app is not installed or does not accept this link."
         else "No app on this device accepts $scheme: links."
@@ -45,6 +47,8 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
         private const val MAX_PACKAGE = 255
         private val packagePattern = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
         private val hostAndPort = Regex("\\d{1,5}([/?#].*)?", RegexOption.DOT_MATCHES_ALL)
+
+        fun isPackage(value: String) = value.length <= MAX_PACKAGE && packagePattern.matches(value)
 
         fun parse(link: String): LinkTarget {
             val written = link.substringBefore(':', "")
@@ -78,7 +82,7 @@ internal class LinkTarget private constructor(val scheme: String, val uri: Strin
                 when {
                     // Written once and as a bare name, a filled-in value can neither replace it nor add a host or another link.
                     field.startsWith("scheme=") && scheme.isEmpty() && ':' !in value -> scheme = value
-                    field.startsWith("package=") && app == null && value.length <= MAX_PACKAGE && packagePattern.matches(value) -> app = value
+                    field.startsWith("package=") && app == null && isPackage(value) -> app = value
                     field == "action=${Intent.ACTION_VIEW}" || field == "category=${Intent.CATEGORY_BROWSABLE}" -> Unit
                     else -> throw IllegalArgumentException("An intent: link can only set a scheme, a package and the view action")
                 }

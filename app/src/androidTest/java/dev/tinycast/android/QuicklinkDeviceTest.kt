@@ -77,17 +77,30 @@ class QuicklinkDeviceTest {
         assertEquals("https://example.invalid/?q={argument name=\"Name\"}&type={argument name=\"Type\" options=\"issues, code\"}", link.body)
 
         search("Quicklink repo search"); open(link.id)
+        assertTrue(opened.isEmpty())
+        compose.onNodeWithTag("quicklink-argument-Name").assertIsFocused().performTextReplacement("a b&c {date}")
+        compose.onNodeWithTag("quicklink-argument-Type").performScrollTo().performClick()
+        compose.onNodeWithTag("quicklink-option-code").performClick(); compose.waitForIdle()
+        compose.activityRule.scenario.recreate(); compose.waitForIdle()
+        compose.onNodeWithTag("quicklink-argument-Name").assertTextContains("a b&c {date}")
+        val current = store
+        open(link.id)
+        assertEquals("https://example.invalid/?q=a%20b%26c%20%7Bdate%7D&type=code", awaitOpened().dataString)
+        assertEquals(1, current.usage[link.id])
+    }
+
+    @Test fun selectedTextUsesTheFillInScreenAndItsPreview() {
+        val id = add("Quicklink selection", "https://example.invalid/{argument name=\"Kind\"}?q={selection}")
+        search("Quicklink selection"); open(id)
         compose.onNodeWithTag("snippet-copy").assertIsNotEnabled()
-        compose.onNodeWithTag("snippet-argument-Name").performTextReplacement("a b&c {date}")
-        compose.onNodeWithTag("snippet-option-Type-code").performScrollTo().performClick()
-        val expected = "https://example.invalid/?q=a%20b%26c%20%7Bdate%7D&type=code"
+        compose.onNodeWithTag("snippet-argument-Kind").performTextReplacement("a/b")
+        compose.onNodeWithTag("snippet-selection").performScrollTo().performTextReplacement("x&y")
+        val expected = "https://example.invalid/a%2Fb?q=x%26y"
         compose.onNodeWithTag("snippet-preview-text").assertTextEquals(expected)
         compose.activityRule.scenario.recreate(); compose.waitForIdle()
         compose.onNodeWithTag("snippet-preview-text").assertTextEquals(expected)
-        val current = store
         UiDevice.getInstance(instrumentation).pressKeyCode(KeyEvent.KEYCODE_ENTER, KeyEvent.META_CTRL_ON)
         assertEquals(expected, awaitOpened().dataString)
-        assertEquals(1, current.usage[link.id])
     }
 
     @Test fun aliasTextFillsTheFirstFieldAndOpensAtOnce() {
@@ -108,8 +121,8 @@ class QuicklinkDeviceTest {
     @Test fun appLinkCarriesOnlyTheViewActionAndPackage() {
         val id = add("Quicklink scan", "intent://scan/{argument name=\"Code\"}#Intent;scheme=ZXing;package=com.example.scan;end")
         search("Quicklink scan"); open(id)
-        compose.onNodeWithTag("snippet-argument-Code").performTextReplacement("1;component=a/.B")
-        compose.onNodeWithTag("snippet-copy").performClick()
+        compose.onNodeWithTag("quicklink-argument-Code").performTextReplacement("1;component=a/.B")
+        compose.onNodeWithTag("quicklink-argument-Code").performImeAction()
         val intent = awaitOpened()
         assertEquals("zxing://scan/1%3Bcomponent%3Da%2F.B", intent.dataString)
         assertEquals("com.example.scan", intent.`package`)
@@ -121,26 +134,25 @@ class QuicklinkDeviceTest {
     @Test fun missingAppIsExplainedAndTheTypedValueIsKept() {
         val id = add("Quicklink missing", "dc-nothing://open/{query}")
         search("Quicklink missing"); open(id)
-        compose.onNodeWithText("Search terms").assertExists()
-        compose.onNodeWithTag("snippet-argument-Argument").performTextReplacement("keep me")
-        compose.onNodeWithTag("snippet-copy").performClick()
+        compose.onNodeWithTag("quicklink-argument-Argument").assertContentDescriptionEquals("Search terms, required").performTextReplacement("keep me")
+        compose.onNodeWithTag("quicklink-argument-Argument").performImeAction()
         compose.onNodeWithText("No app on this device accepts dc-nothing: links.").assertIsDisplayed()
-        compose.onNodeWithTag("snippet-argument-Argument").assertTextContains("keep me")
+        compose.onNodeWithTag("quicklink-argument-Argument").assertTextContains("keep me")
         assertEquals(0, store.usage[id] ?: 0)
-        compose.onNodeWithTag("snippet-cancel").performClick(); compose.waitForIdle()
         assertNull(store.dialog); assertNull(store.snippetSession)
     }
 
     @Test fun aLatePressOpensNothingOnceAnotherQuicklinkIsOpen() {
-        val first = add("Quicklink first", "https://example.invalid/first/{query}"); val second = add("Quicklink second", "https://example.invalid/second/{query}")
+        // The other fields sit beside the search; a selection still has the fill-in screen.
+        val first = add("Quicklink first", "https://example.invalid/first/{selection}"); val second = add("Quicklink second", "https://example.invalid/second/{selection}")
         search("Quicklink first"); open(first)
-        compose.onNodeWithTag("snippet-argument-Argument").performTextReplacement("words")
+        compose.onNodeWithTag("snippet-selection").performTextReplacement("words")
         val press = compose.onNodeWithTag("snippet-copy").assertIsEnabled().fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!
         compose.runOnUiThread { compose.activity.execute(store.command(second)!!); press() }
         compose.waitForIdle()
         assertTrue(opened.isEmpty()); assertEquals(0, store.usage[first] ?: 0); assertEquals(0, store.usage[second] ?: 0)
         compose.onNodeWithText("Quicklink second").assertExists()
-        compose.onNodeWithTag("snippet-argument-Argument").performTextReplacement("words")
+        compose.onNodeWithTag("snippet-selection").performTextReplacement("words")
         compose.onNodeWithTag("snippet-copy").performClick()
         assertEquals("https://example.invalid/second/words", awaitOpened().dataString)
     }
