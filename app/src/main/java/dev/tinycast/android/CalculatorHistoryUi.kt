@@ -70,7 +70,7 @@ internal fun CalculatorHistoryScreen(store: PaletteStore, copy: (String) -> Unit
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Choices(cancel: () -> Unit, label: String, tag: String, destructive: Boolean = false, confirm: () -> Unit) {
+internal fun Choices(cancel: () -> Unit, label: String, tag: String, destructive: Boolean = false, confirm: () -> Unit) {
     FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
         TextButton(cancel, Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
         Button(confirm, Modifier.heightIn(min = 48.dp).testTag(tag),

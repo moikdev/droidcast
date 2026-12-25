@@ -64,6 +64,7 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
         "calculator-history" -> CalculatorHistoryScreen(store, copy, close)
         "note" -> NoteEditor(store, run, close)
         "note-import" -> NoteImportReport(store.noteTransfer, close)
+        "notes-deleted" -> DeletedNotesScreen(store, close)
         "link", "clip", "snippet" -> Editor(store, dialog, close)
         "clip-image" -> store.clipImage?.let { ClipImageScreen(store, it, run) { if (store.clipImage === it) { store.closeClipImage(); close() } } }
         "snippet-fill" -> store.snippetSession?.let { SnippetFill(it, { store.snippetSession === it && store.dialog == "snippet-fill" && store.textReview == null && !store.backupBusy }, { text -> if (it.link) run(Command("link-open", it.item.title, "", payload = text)) else { copy(text); close() } }, close) }
@@ -115,11 +116,11 @@ fun PaletteDialogs(store: PaletteStore, provided: Command?, globalEnabled: Boole
             if (selected.kind == Kind.FILE) "Remove recent document?" else "Delete ${selected.kind.label.lowercase().removeSuffix("s")}?",
             selected.title, close
         ) {
-            Text(if (selected.kind == Kind.FILE) "Your file stays on your device. Removing its last recent entry lets Droidcast release the read access it acquired."
+            Text(if (selected.kind == Kind.NOTE) NoteTrash.EXPLAINED else if (selected.kind == Kind.FILE) "Your file stays on your device. Removing its last recent entry lets Droidcast release the read access it acquired."
                 else "This removes the item from Droidcast. Original documents are kept on your device.", color = muted, fontSize = 13.sp, lineHeight = 20.sp)
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = close) { Text("Cancel") }; Spacer(Modifier.width(10.dp))
-                Button(onClick = { store.delete(selected.id); close() }, colors = ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive), modifier = Modifier.testTag("confirm-delete")) { Text(if (selected.kind == Kind.FILE) "Remove" else "Delete") }
+                Button(onClick = { if (selected.kind == Kind.NOTE) store.deletedNotes.delete(selected.id) else store.delete(selected.id); close() }, colors = ButtonDefaults.buttonColors(containerColor = PaletteTheme.destructive), modifier = Modifier.testTag("confirm-delete")) { Text(if (selected.kind == Kind.FILE) "Remove" else "Delete") }
             }
         }
     }

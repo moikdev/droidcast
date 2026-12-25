@@ -36,6 +36,7 @@ The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown
 | Calendar: whether it is on and which calendars are shown | Excluded: a separate store that a backup never reads or turns on. See [Calendar](CALENDAR.md#access) |
 | `files` | Excluded: recent/indexed-document URIs, folder scopes/indexes and grants are device-specific |
 | Saved images and their pins, aliases, ranking and shortcuts | Excluded: they do not fit the 5 MiB limit. Merge and Replace keep the images on the device. See [Saved clips](CLIPBOARD.md#backup) |
+| [Recently deleted notes](NOTES.md#recently-deleted-notes) | Excluded: Replace neither adds to nor erases them |
 | Extension preferences, credentials, code and storage | Separate store, never read by backup |
 | [Settings file](SETTINGS-FILE.md) switch, chosen file and earlier settings | Separate private storage, never read or turned on by backup |
 | Accessibility consent and other Android permissions | Android-owned state, never read or written by import |

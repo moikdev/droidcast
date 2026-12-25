@@ -51,7 +51,10 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.*
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.withContext
 
 internal data class PaletteChoice(val id: String, val label: String, val checked: Boolean = false,
                                   val enabled: Boolean = true, val tag: String = id,
@@ -64,7 +67,8 @@ internal data class PaletteChoice(val id: String, val label: String, val checked
 /** One menu owned by this activity's existing palette surface, never a new window. */
 internal class PaletteMenus(private val view: View? = null) {
     class Request(val owner: Any, val choices: State<List<PaletteChoice>>, val anchor: State<Rect?>,
-                  val title: State<String?>, val dismiss: State<() -> Unit>, val returnFocus: State<FocusRequester?>, val searchable: Boolean, val noun: String = "actions")
+                  val title: State<String?>, val dismiss: State<() -> Unit>, val returnFocus: State<FocusRequester?>, val searchable: Boolean, val noun: String = "actions",
+                  /** A query, and the choices a slower search found for it. */ val found: State<Pair<String, List<String>>>? = null)
     var current by mutableStateOf<Request?>(null); private set
     var activation by mutableStateOf<Any?>(null); private set
     var surface by mutableStateOf<Rect?>(null)
@@ -87,8 +91,13 @@ internal class PaletteMenus(private val view: View? = null) {
     private fun converting() = view?.let { query.isConverting(it) } ?: (query.composition != null)
     fun choices(): List<PaletteChoice> {
         val words=query.text.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }
-        return current?.choices?.value.orEmpty().filter { choice -> words.all { choice.label.contains(it,true) } }
+        val all=current?.choices?.value.orEmpty()
+        val named=all.filter { choice -> words.all { choice.label.contains(it,true) } }
+        val found=current?.found?.value?.takeIf { words.isNotEmpty() && it.first==query.text.trim() && it.second.isNotEmpty() }?.second ?: return named
+        val shown=named.mapTo(HashSet()) { it.id }; val byId=all.associateBy { it.id }
+        return named + found.filter { it !in shown }.mapNotNull(byId::get)
     }
+    fun searching() = current?.found?.let { it.value.first!=query.text.trim() } == true
     fun search(value: TextFieldValue) {
         val changed=value.text!=query.text; query=value
         if(changed) selectedId=choices().firstOrNull { it.enabled }?.id
@@ -318,8 +327,18 @@ internal fun Modifier.paletteFocusBookmark(requester: FocusRequester = remember 
 internal const val LONG_CHOICE_LIST = 10
 
 @Composable
-internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, choices: List<PaletteChoice>, title: String? = null, returnFocus: FocusRequester? = null, searchable: Boolean = false, noun: String = "actions") {
+internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, choices: List<PaletteChoice>, title: String? = null, returnFocus: FocusRequester? = null, searchable: Boolean = false, noun: String = "actions",
+                               /** Finds more choices by something other than their label. */ search: (suspend (String) -> List<String>)? = null) {
     val menus = LocalPaletteMenus.current
+    val found = remember { mutableStateOf("" to emptyList<String>()) }
+    if (expanded && search != null) LaunchedEffect(menus) {
+        found.value = "" to emptyList()
+        snapshotFlow { menus.query.text.trim() }.collectLatest { query ->
+            // Tinycast waits as long before it reads every note.
+            if (query.isNotEmpty()) kotlinx.coroutines.delay(120)
+            found.value = query to withContext(Dispatchers.Default) { search(query) }
+        }
+    }
     val owner = remember { Any() }
     val occurrences = mutableMapOf<String, Int>()
     val unique = choices.map { choice ->
@@ -335,7 +354,7 @@ internal fun PaletteChoiceMenu(expanded: Boolean, onDismissRequest: () -> Unit, 
     // Measure the actual anchor Box while leaving its layout unchanged.
     Box(Modifier.size(0.dp).onGloballyPositioned { anchor.value = it.parentLayoutCoordinates?.boundsInRoot() ?: it.boundsInRoot() })
     DisposableEffect(expanded, menus, searchable) {
-        if (expanded) menus.open(PaletteMenus.Request(owner, options, anchor, heading, dismiss, returnTarget, searchable, noun))
+        if (expanded) menus.open(PaletteMenus.Request(owner, options, anchor, heading, dismiss, returnTarget, searchable, noun, found.takeIf { search != null }))
         onDispose { menus.remove(owner) }
     }
 }
@@ -486,7 +505,7 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
                                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.fillMaxWidth().heightIn(min=32.dp).padding(8.dp).testTag("inline-menu-heading"))
                         } }
-                        if(choices.isEmpty()) item { Text("No matching ${request.noun}",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=18.sp,
+                        if(choices.isEmpty()) item { Text(if(menus.searching()) "Searching…" else "No matching ${request.noun}",color=PaletteTheme.secondary,fontSize=12.sp,lineHeight=18.sp,
                             modifier=Modifier.fillMaxWidth().padding(horizontal=10.dp,vertical=4.dp).testTag("inline-menu-empty")) }
                         items(choices, key = { it.id }) { choice ->
                             if(choice.separator && menus.query.text.isBlank()) HorizontalDivider(color=PaletteTheme.separator,modifier=Modifier.padding(vertical=5.dp))
