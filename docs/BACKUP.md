@@ -36,7 +36,7 @@ The reader bounds input to **5 MiB**, validates UTF-8, rejects duplicate/unknown
 | Extension preferences, credentials, code and storage | Separate store, never read by backup |
 | Accessibility consent and other Android permissions | Android-owned state, never read or written by import |
 
-This is an Android-native format. It does **not** read Tinycast's AppleArchive/LZFSE `.tinycast` files or Raycast export containers. That compatibility remains tracked in [#24](https://github.com/moikdev/droidcast/issues/24). A JSON backup is not encrypted. It contains no filesystem archive entries to extract and cannot grant file access or enable a service.
+This is an Android-native format. The same preview also reads Tinycast `.tinycast` and Raycast 2 `.rayconfig` files, with the limits listed in [Import from Tinycast or Raycast](FOREIGN-IMPORT.md). Droidcast writes only its own format. A JSON backup is not encrypted. It contains no filesystem archive entries to extract and cannot grant file access or enable a service.
 
 ## Keyboard binding compatibility
 

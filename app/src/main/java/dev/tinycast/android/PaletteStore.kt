@@ -106,6 +106,9 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     var backupDocument by mutableStateOf<BackupDocument?>(null); private set
     var backupError by mutableStateOf<String?>(null)
     var backupBusy by mutableStateOf(false); private set
+    /** An encrypted export waiting for its password. The password itself is never kept here. */
+    var lockedImport by mutableStateOf<android.net.Uri?>(null); private set
+    var importJob by mutableStateOf<kotlinx.coroutines.Job?>(null); private set
     var pendingExport: String? = null; private set
     private val loadedShortcuts = ShortcutCodec.load(prefs.getString("shortcuts", null))
     var shortcutConfiguration by mutableStateOf(loadedShortcuts.first); private set
@@ -183,7 +186,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("check-updates", "Check for Updates", "Find, verify and install a newer Droidcast nightly", icon = "command", keywords = "ota upgrade download version nightly"),
         Command("backup", "Backup and restore", "Export your collections or preview an import", icon = "folder", keywords = "export import restore json data transfer"),
         Command("backup-export", "Export Droidcast backup", "Choose categories and save a JSON backup", icon = "folder", keywords = "backup save collections"),
-        Command("backup-import", "Import Droidcast backup", "Preview a backup before applying changes", icon = "folder", keywords = "backup restore collections")
+        Command("backup-import", "Import Droidcast backup", "Preview a backup before applying changes", icon = "folder", keywords = "backup restore collections tinycast raycast rayconfig")
     ) + SystemSettings.commands() + listOf(Command("extensions", "Raycast Store", "Find, install & manage extensions", icon = "extension", keywords = "plugins addons marketplace extensions store", alias = "store")) + apps +
         extensions.installed.flatMap { extension -> extension.commands.map { cmd -> Command("ext:${extension.listing.id}/${cmd.name}", cmd.title, extension.listing.title, Kind.EXTENSION, "extension", "${extension.listing.title} ${cmd.description}", "${extension.listing.id}/${cmd.name}") } } +
         notes.map { Command(it.id, it.title, it.body.lineSequence().firstOrNull().orEmpty().ifBlank { "Empty note" }, Kind.NOTE, "note", it.body, it.body) } +
@@ -262,10 +265,16 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     }
 
     fun backupSnapshot() = BackupData(notes, links, clips, pins.filterNot { it.startsWith("files:") }.toSet(), aliases.filterKeys { !it.startsWith("files:") }, usage.filterKeys { !it.startsWith("files:") }, ShortcutConfiguration(shortcutConfiguration.bindings.filterKeys { !it.startsWith("files:") }), emoji.portableSettings(), snippets, custom.items, calculatorHistory.entries)
-    fun restorePlan(): RestorePlan = BackupPlanner.plan(backupSnapshot(), requireNotNull(backupDocument), restoreCategories, restorePolicy,
+    fun restorePlan(): RestorePlan = BackupPlanner.plan(backupSnapshot(), requireNotNull(backupDocument).fitting(clips, restorePolicy), restoreCategories, restorePolicy,
         catalog().filter { it.kind !in listOf(Kind.NOTE, Kind.LINK, Kind.CLIP, Kind.SNIPPET) }.associate { it.id to it.alias } + aliases.filterKeys { it.startsWith("files:") }, shortcutConfiguration.bindings.filterKeys { it.startsWith("files:") })
-    fun beginBackup() { backupError = null; backupDocument = null; dialog = "backup" }
-    fun discardImport() { if (!backupBusy) { backupDocument = null; backupError = null; dialog = "backup" } }
+    fun beginBackup() { backupError = null; backupDocument = null; lockedImport = null; dialog = "backup" }
+    fun discardImport() { if (!backupBusy) { backupDocument = null; backupError = null; lockedImport = null; dialog = "backup" } }
+    fun cancelImport() {
+        val job = importJob ?: return
+        // Released here, because a provider that never answers would hold these for as long as it likes.
+        importJob = null; backupBusy = false
+        job.cancel(); lockedImport = null; dialog = "backup"; message = "Import cancelled"
+    }
     fun prepareExport(ready: () -> Unit) {
         if (backupBusy) return
         val snapshot = backupSnapshot(); val selected = backupCategories.toSet()
@@ -293,22 +302,26 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             finally { backupBusy = false }
         }
     }
-    fun readBackup(uri: android.net.Uri?) {
+    fun readBackup(uri: android.net.Uri?, password: String? = null) {
         if (uri == null) { message = "Import cancelled"; return }
         if (backupBusy) return
         // The new operation replaces prior feedback, which could cover preview controls.
         message = null
         backupBusy = true; backupError = null; backupDocument = null
-        viewModelScope.launch {
+        val aliasOwners = commands().filter { it.alias.isNotEmpty() }.associate { it.alias to (it.id to it.title) }
+        val job = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
-                val document = withContext(Dispatchers.IO) {
-                    requireNotNull(getApplication<Application>().contentResolver.openInputStream(uri)) { "Cannot read this document" }.use(BackupCodec::read)
+                val document = readDocument(getApplication<Application>().contentResolver, uri) {
+                    ForeignImport(ForeignImport::validateForBackup, aliasOwners::get).read(it, password, BackupCodec::read)
                 }
-                backupDocument = document; restoreCategories = document.categories; restorePolicy = RestorePolicy.MERGE; dialog = "backup-preview"
+                lockedImport = null; backupDocument = document; restoreCategories = document.categories; restorePolicy = RestorePolicy.MERGE; dialog = "backup-preview"
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (e: Exception) { backupError = e.message ?: "Could not read backup"; dialog = "backup" }
-            finally { backupBusy = false }
+            catch (e: PasswordNeeded) { lockedImport = uri; backupError = e.message; dialog = "backup-password" }
+            catch (e: Exception) { lockedImport = null; backupError = e.message ?: "Could not read backup"; dialog = "backup" }
+            // A cancelled import can end after the next one has started.
+            finally { if (importJob === coroutineContext[kotlinx.coroutines.Job]) { backupBusy = false; importJob = null } }
         }
+        importJob = job; job.start()
     }
     fun applyBackup() {
         if (backupBusy) return

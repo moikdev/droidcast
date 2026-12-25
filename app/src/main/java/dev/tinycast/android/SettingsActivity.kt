@@ -150,11 +150,11 @@ class SettingsActivity : ComponentActivity(), android.hardware.input.InputManage
     fun consumeEditorRequest() { requestedEditor = "" }
     fun back() {
         when {
-            store.backupBusy -> Unit
+            store.backupBusy -> store.cancelImport()
             store.recordingTarget != null -> store.cancelShortcutRecording(toManager = false)
             store.dialog == "shortcut-reset" -> store.dialog = null
             page == "backup" && store.dialog == "backup-confirm" -> store.dialog = "backup-preview"
-            page == "backup" && store.backupDocument != null -> store.discardImport()
+            page == "backup" && (store.backupDocument != null || store.lockedImport != null) -> store.discardImport()
             else -> finish()
         }
     }

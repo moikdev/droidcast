@@ -28,7 +28,8 @@ data class BackupData(
     }
 }
 
-data class BackupDocument(val data: BackupData, val categories: Set<BackupCategory>)
+/** [source] names the other app a foreign import came from, and [skipped] what it left out. */
+data class BackupDocument(val data: BackupData, val categories: Set<BackupCategory>, val source: String? = null, val skipped: List<ImportSkip> = emptyList())
 enum class RestorePolicy { MERGE, REPLACE }
 data class RestorePlan(
     val data: BackupData, val added: Int, val skipped: Int, val removed: Int,

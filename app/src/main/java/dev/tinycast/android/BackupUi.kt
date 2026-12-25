@@ -9,7 +9,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -18,8 +21,10 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
     val preview = store.backupDocument
     val busy = store.backupBusy
     // Escape and Back leave a preview for the backup page. Only the backup page itself closes.
-    fun dismiss() { if (!busy) { store.discardImport(); if (preview == null) close() } }
+    // While a file is read they stop the reading. Writing and applying finish first.
+    fun dismiss() { if (busy) store.cancelImport() else { store.discardImport(); if (preview == null) close() } }
     fun command(id: String) = run(Command(id, "Backup", ""))
+    store.lockedImport?.let { ImportPasswordDialog(store, it, embedded); return }
     if (store.dialog == "backup-confirm" && preview != null) {
         val plan = runCatching { store.restorePlan() }
         Shell("Apply this backup?", "Only your selected categories will change.", { if (!busy) store.dialog = "backup-preview" }, embedded = embedded) {
@@ -58,6 +63,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
         HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = PaletteTheme.separator)
         Text("Backups contain readable text, including notes, saved clips, snippets, custom commands and calculator history. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history, its consent setting and the calculator history switch stay here too. Extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
         if (importing) {
+            ForeignImportSummary(preview!!, store.clips, store.restorePolicy)
             var inspect by remember(preview) { mutableStateOf(false) }
             TextButton(onClick = { inspect = !inspect }, modifier = Modifier.testTag("backup-inspect")) { Text(if (inspect) "Hide backup contents" else "Inspect backup contents") }
             if (inspect) {
@@ -103,17 +109,20 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
                 }
             }
             val plan = runCatching { store.restorePlan() }
-            plan.exceptionOrNull()?.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp).testTag("backup-plan-error")) }
+            // With nothing to import there is nothing to select. The line above says so.
+            if (available.isNotEmpty()) plan.exceptionOrNull()?.message?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp).testTag("backup-plan-error").semantics { liveRegion = LiveRegionMode.Polite }) }
             plan.getOrNull()?.let { Text(it.reviewSummary(), fontSize = 12.sp, color = PaletteTheme.secondary, modifier = Modifier.padding(top = 8.dp).testTag("backup-plan-summary")) }
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = store::discardImport, modifier = Modifier.testTag("backup-cancel-import")) { Text("Cancel import") }
                 Button(onClick = { store.dialog = "backup-confirm" }, enabled = plan.isSuccess, modifier = Modifier.testTag("backup-review")) { Text("Review changes") }
             }
         } else {
-            store.backupError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp).testTag("backup-error")) }
+            store.backupError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp).testTag("backup-error").semantics { liveRegion = LiveRegionMode.Polite }) }
             if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 14.dp))
             Button(onClick = { command("backup-write") }, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.fillMaxWidth().padding(top = 20.dp).testTag("backup-export")) { Text("Export selected categories…") }
             OutlinedButton(onClick = { command("backup-read") }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("backup-import")) { Text("Choose backup to preview…") }
+            Text(IMPORT_FORMATS, color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 8.dp))
+            if (store.importJob != null) TextButton(onClick = store::cancelImport, modifier = Modifier.align(Alignment.End).testTag("import-cancel")) { Text("Cancel import") }
             TextButton(onClick = ::dismiss, enabled = !busy, modifier = Modifier.align(Alignment.End).padding(top = 8.dp)) { Text("Done") }
         }
     } }
