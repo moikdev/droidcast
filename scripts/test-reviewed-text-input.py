@@ -208,7 +208,7 @@ def main():
     require(args.apk.name != args.test_apk.name, 'APK archive names must differ')
     local_inventory = args.classes == 'dev.tinycast.android.ReadinessRegressionDeviceTest#installedCatalogLoadsWithoutBlockingTheUiThread'
     quicklink_cases = {'dev.tinycast.android.ReadinessRegressionDeviceTest#' + method for method in (
-        'quicklinkArgumentSurvivesRecreationAndCancelClearsIt', 'rejectedQuicklinkKeepsArgumentForAnEncodedRetry',
+        'quicklinkArgumentSurvivesRecreationAndResetClearsIt', 'rejectedQuicklinkKeepsArgumentForAnEncodedRetry',
         'quicklinkEditorKeepsRenamedSettingsAlias', 'quicklinkEditorKeepsClearedSettingsAlias',
         'quicklinkEditorKeepsPeerAliasAndValidatesDeliberateChanges',
     )}
