@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 if (command != null) execute(command)
                 else store.message = "This shortcut's command is unavailable. Clear or reassign it in Keyboard shortcuts."
             }
-            TinycastApp(store, shortcutEnabled, ::execute, ::copyText, ::enableShortcut, { finish() }, { target, chord -> ShortcutRuntime.dispatch(this, target, chord) })
+            InterfaceScale { TinycastApp(store, shortcutEnabled, ::execute, ::copyText, ::enableShortcut, { finish() }, { target, chord -> ShortcutRuntime.dispatch(this, target, chord) }) }
         }
     }
     override fun onResume() {

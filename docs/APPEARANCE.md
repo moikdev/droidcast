@@ -39,7 +39,7 @@ When you add a screen, read `PaletteTheme` where you draw. A top-level `val ink 
 - Android's contrast setting (Android 14 and later) does not change Droidcast's colors.
 - Android 8 has no dark theme setting, so **System** is Light there.
 - The semantics test reads what Droidcast gives TalkBack. Nobody has done a listening pass, and extension views are outside it.
-- Tinycast's interface size, icon style and window mode settings are not implemented.
+- [Interface size](INTERFACE-SIZE.md) is a separate setting below this one. Tinycast's icon style and window mode settings are not implemented.
 
 ## Captures
 

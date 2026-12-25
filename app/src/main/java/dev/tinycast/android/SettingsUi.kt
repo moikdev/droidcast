@@ -7,6 +7,7 @@ import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,7 +57,7 @@ import kotlinx.coroutines.launch
 private val LocalSettingsCompact = compositionLocalOf { false }
 private data class SettingsPage(val id: String, val title: String, val icon: String, val keywords: String)
 private val settingsPages = listOf(
-    SettingsPage("general", "General", "settings", "appearance color mode theme light dark system global hotkey keyboard service accessibility privacy activation links always allow"),
+    SettingsPage("general", "General", "settings", "appearance color mode theme light dark system interface size large larger scale global hotkey keyboard service accessibility privacy activation links always allow"),
     SettingsPage("shortcuts", "Shortcuts", "keyboard", "commands apps hotkeys aliases bindings reset"),
     SettingsPage("widgets", "Widgets", "app", "cards row launcher clock time zone weather city memory network now playing"),
     SettingsPage("folders", "Folders", "folder", "search files directory index scope permission refresh"),

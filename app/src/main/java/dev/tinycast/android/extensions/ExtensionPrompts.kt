@@ -22,10 +22,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.tinycast.android.PaletteStore
 import dev.tinycast.android.PaletteTheme
+import dev.tinycast.android.ScaledDialog
+import dev.tinycast.android.ofWindow
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -70,7 +71,7 @@ internal class ExtensionPrompts {
 
 @Composable
 internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
-    Dialog(onDismissRequest = { prompt.answer.complete(false) }, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
+    ScaledDialog(onDismissRequest = { prompt.answer.complete(false) }, properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false)) {
         FormPickerBackdrop()
         val focus = remember(prompt) { FocusRequester() }
         val windowFocused = LocalWindowInfo.current.isWindowFocused
@@ -85,7 +86,7 @@ internal fun ExtensionPromptDialog(prompt: ExtensionPrompt, extension: String) {
             KeyEventType.KeyUp -> !pressed.remove(event.key)
             else -> false
         } }.padding(12.dp).widthIn(max = 480.dp).fillMaxWidth()
-            .heightIn(max = (LocalConfiguration.current.screenHeightDp - 48).coerceAtLeast(160).dp).testTag("extension-prompt"),
+            .heightIn(max = (LocalConfiguration.current.screenHeightDp - 48).coerceAtLeast(160).dp.ofWindow()).testTag("extension-prompt"),
             shape = MaterialTheme.shapes.extraLarge, color = PaletteTheme.surface) {
             Column(Modifier.padding(20.dp)) {
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {

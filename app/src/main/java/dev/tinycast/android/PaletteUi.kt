@@ -61,7 +61,7 @@ fun TinycastApp(store: PaletteStore, globalEnabled: Boolean, run: (Command) -> U
         // These survive a route being replaced, including caret and scroll position.
         val launcherSearch = remember { mutableStateOf(TextFieldValue(store.query, TextRange(store.query.length))) }
         val launcherList = rememberLazyListState()
-        val launcherScrollHistory = remember(store) { PaletteScrollHistory() }
+        val launcherScrollHistory = remember(store, InterfaceSize.current) { PaletteScrollHistory() }
         val launcherKeyboard = remember { mutableStateOf(false) }
         val reviewOwner = store.textReview
         val route = store.dialog
@@ -408,7 +408,7 @@ private fun CommandRow(command:Command,active:Boolean,shortcut:String?,run:()->U
     val hovered by interaction.collectIsHoveredAsState()
     val reflow=compact || LocalDensity.current.fontScale>1.3f
     val shortcutHint=LocalDensity.current.fontScale<=1.3f &&
-        (!compact || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=360)
+        (!compact || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp.ofWindow()>=360.dp)
     val kind=command.rowNote ?: when(command.kind){Kind.APP->"Application";Kind.COMMAND->"Command";Kind.EXTENSION,Kind.CUSTOM,Kind.EVENT->command.subtitle;Kind.CLIP->remember(command) { ClipType.of(command).rowLabel };else->command.kind.label.removeSuffix("s")}
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).clip(RoundedCornerShape(PaletteTheme.rowRadius))
         .background(if(active)PaletteTheme.selection else if(hovered)PaletteTheme.hover else Color.Transparent)
