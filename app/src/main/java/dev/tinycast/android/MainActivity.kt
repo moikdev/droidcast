@@ -21,6 +21,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.lifecycleScope
+import dev.tinycast.android.extensions.ExtensionSignIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -200,6 +201,8 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
     }
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Coming back from the browser, or from a code app, must not close the command that is signing in.
+        if (intent.action == ExtensionSignIn.RETURN || ExtensionSignIn.waiting && onlyOpens(intent)) return
         if (intent.action == MenuSearch.SHOW) { receive(intent); return }
         cancelDocumentOpen()
         modifierShortcuts.clear(); store.clearModifierRecording()
@@ -215,6 +218,9 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (!isTextIntent(intent) && !link) store.reset()
         receive(intent)
     }
+    /** The app icon, the Quick Settings tile, the assistant gesture and the palette's own keyboard shortcut. */
+    private fun onlyOpens(value: Intent) = value.action in listOf(null, Intent.ACTION_MAIN, Intent.ACTION_ASSIST) ||
+        value.action == ShortcutRuntime.ACTION && ShortcutRuntime.requests.opensPalette(value.getStringExtra(ShortcutRuntime.TOKEN))
     private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT) && !isImageShare(value)
     private fun scrubTextIntent(value: Intent) {
         // Keep neither extras nor ClipData on this Activity's retained intent.
