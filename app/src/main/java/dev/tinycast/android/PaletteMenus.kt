@@ -616,7 +616,8 @@ private fun PaletteMenuOverlay(menus: PaletteMenus, request: PaletteMenus.Reques
 /** A message covers a row or a button for a few seconds, so a tap puts it away. Screen readers get "Dismiss" from its host. */
 @Composable
 internal fun TapToCloseMessage(message: SnackbarData) =
-    Snackbar(message, Modifier.pointerInput(message) { detectTapGestures { message.dismiss() } }.testTag("message"))
+    // Its margin is not part of it: a tap there belongs to whatever is below.
+    Snackbar(Modifier.padding(12.dp).pointerInput(message) { detectTapGestures { message.dismiss() } }.testTag("message")) { Text(message.visuals.message) }
 
 @Composable
 private fun FeedbackViewport(state: SnackbarHostState, scroll: ScrollState) {
