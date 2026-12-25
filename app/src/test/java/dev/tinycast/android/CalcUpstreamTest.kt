@@ -32,7 +32,7 @@ class CalcUpstreamTest {
     @Test fun answersAreTinycastsExceptTheOnesExplained() {
         assertEquals(1700, cases.size)
         val different = cases.filterNot { it.matches(it.answer()) }
-        assertEquals("the total in docs/CALCULATOR-MATH.md", 141, different.size)
+        assertEquals("the total in docs/CALCULATOR-MATH.md", 140, different.size)
         val (echoes, rest) = different.partition { it.kind == "expression" }
         val (withEquals, others) = rest.partition { it.matches(it.answer("= ")) }
         // A lone amount spelled as an answer reads back as itself, so that an answer can be worked on.
@@ -49,8 +49,8 @@ class CalcUpstreamTest {
         assertEquals("keeps the amount: ${kept.map { it.query }}", 24, kept.size)
         assertEquals("one amount is a search until it begins with =", 0, kept.count { it.answer() != null })
         // Tinycast counts "(tomorrow)" from the day a shift lands on, which can call today tomorrow.
-        assertEquals("constants answer alone, a count of hours to another day names the day, a shifted clock counts days from today, a negated percentage is a share, feet in mile asks for feet, and the Chinese calendar is left out",
-            listOf("pi", "e", "hrs till july", "23:30 Pago Pago to Kiritimati + 30 min", "time in tokyo - 2", "10kg + -20%", "feet in mile", "chinese new year 2027"), unexplained.map { it.query })
-        assertEquals("what those eight answer", listOf("3.141592654", "2.718281828", "Friday, 24 July at 12:18 AM → Thursday, 1 July, 2027 at 12:00 AM", "1:00 AM (in 2 days)", "7:18 AM", "8 kg", "5,280 ft", "no answer"), unexplained.map { if (it.answer() == null) "no answer" else it.read(it.answer()) })
+        assertEquals("constants answer alone, a count of hours to another day names the day, a shifted clock counts days from today, a negated percentage is a share, and feet in mile asks for feet",
+            listOf("pi", "e", "hrs till july", "23:30 Pago Pago to Kiritimati + 30 min", "time in tokyo - 2", "10kg + -20%", "feet in mile"), unexplained.map { it.query })
+        assertEquals("what those seven answer", listOf("3.141592654", "2.718281828", "Friday, 24 July at 12:18 AM → Thursday, 1 July, 2027 at 12:00 AM", "1:00 AM (in 2 days)", "7:18 AM", "8 kg", "5,280 ft"), unexplained.map { it.read(it.answer()) })
     }
 }

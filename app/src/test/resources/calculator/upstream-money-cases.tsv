@@ -1,0 +1,367 @@
+# Tinycast's CalculatorEngine test cases about money, exchange rates and other separators. AGPL-3.0, see docs/CALCULATOR-MONEY.md.
+# area	query	kind	expected	target badge	region	separators	rates
+Arithmetic	10 colón to usd	error	No exchange rate for CRC.				
+Arithmetic	13 million idr to usd	display	720.10 USD				
+Arithmetic	1.5 million idr to sgd	display	112.17 SGD				
+Arithmetic	IDR 13 million to usd	display	720.10 USD				
+Arithmetic	1,5 million	display	1.500.000			italian	
+Arithmetic	$5 x 2	display	10.00 USD				
+Arithmetic	(15% tip on $80) / 2	display	6.00 USD				
+Arithmetic	(25% off $60) split 3	display	15.00 USD				
+Arithmetic	(15% tip on $80)	display	12.00 USD				
+Arithmetic	1000 usd in eur / (2 +)	none					
+Arithmetic	split $120 between 4	display	30.00 USD				
+Arithmetic	$120 split 4	display	30.00 USD		GBP		
+Arithmetic	eur 99 among 3 friends	display	33.00 EUR				
+Arithmetic	$1 / 6 split 2	display	0.08 USD				
+Arithmetic	$120 to eur split 4	display	27.60 EUR				
+Currency	5 usd per gallon	display	3.95 GBP/gal		GBP		
+Currency	$5/gal	display	3.95 GBP/gal		GBP		
+Currency	5 usd per gallon	display	5 USD/gal				
+Currency	5 USD/gal to GBP/gal	display	3.95 GBP/gal				
+Currency	100 USD / 4hr	display	25 USD/hr		GBP		
+Currency	5 usd per gallon to eur per liter	display	1.215191441 EUR/L		GBP		
+Currency	1 euro to dollars	display	1.09 USD				
+Currency	1 euro to dollars	expression	1 EUR				
+Currency	1 euro to dollars	badges	Euro	US Dollar			
+Currency	50 GBP in euros	display	58.23 EUR				
+Currency	100 dollars to yen	display	15,700.00 JPY				
+Currency	100 usd -> eur	display	92.00 EUR				
+Currency	2*50 usd to eur	display	92.00 EUR				
+Currency	eur to usd	display	1.09 USD				
+Currency	100 dollars to yen	copy	15700.00 JPY				
+Currency	100 usd eur	display	92.00 EUR				
+Currency	100 usd eur	display	92.00 EUR		GBP		
+Currency	2*50 usd eur	display	92.00 EUR				
+Currency	€20 gbp	display	17.17 GBP				
+Currency	USD1K eur	display	920.00 EUR				
+Currency	10 pounds euros	display	11.65 EUR				
+Currency	5 usd npr	error	No exchange rate for NPR.				
+Currency	usd eur	none					
+Currency	try all	none					
+Currency	10 usd kg	none					
+Currency	100/4 usd to eur	display	23.00 EUR				
+Currency	100/4 usd eur	display	23.00 EUR				
+Currency	-5 pounds to euros	display	-5.82 EUR				
+Currency	2*50 pounds to euros	display	116.46 EUR				
+Currency	-5 pounds to kg	display	-2.26796185 kg				
+Currency	100/4 usd to npr	error	No exchange rate for NPR.				
+Currency	100/4 usd to eur	error	Exchange rates unavailable — check your connection.				offline
+Currency	10 kg + 5 usd to eur	error	Cannot add Weight and Currency.				
+Currency	€20 to GBP	display	17.17 GBP				
+Currency	20€ to GBP	display	17.17 GBP				
+Currency	USD1K to EUR	display	920.00 EUR				
+Currency	1kUSD to EUR	display	920.00 EUR				
+Currency	£50 in dollars	display	63.29 USD				
+Currency	$100 to yen	display	15,700.00 JPY				
+Currency	400K xof in €	display	609.80 EUR				
+Currency	400K xof to €	display	609.80 EUR				
+Currency	400K XOF in €	display	609.80 EUR				
+Currency	400Kxof to eur	display	609.80 EUR				
+Currency	400000 XoF to eur	display	609.80 EUR				
+Currency	xof 400K to €	display	609.80 EUR				
+Currency	400K xof in €	copy	609.80 EUR				
+Currency	400K xof in €	badges	West African CFA Franc	Euro			
+Currency	100 xrp to usd	display	50.00 USD				
+Currency	100XRP to usd	display	50.00 USD				
+Currency	2 x 100xrp to usd	display	100.00 USD				
+Currency	-100 xrp to usd	display	-50.00 USD				
+Currency	400K xof in €	error	Exchange rates unavailable — check your connection.				offline
+Currency	100 xofx to eur	none					
+Currency	1 jpy to usd	display	0.006369 USD				
+Currency	1 idr to usd	display	0.00005539 USD				
+Currency	1 idr to usd	copy	0.00005539 USD				
+Currency	10 pounds to kilograms	display	4.5359237 kg				
+Currency	10 pounds	display	4.5359237 kg				
+Currency	10 pounds to euros	display	11.65 EUR				
+Currency	10 pounds to euros	badges	British Pound	Euro			
+Currency	10 usd to kg	error	Cannot convert Currency to Weight.				
+Currency	10 kg to usd	error	Cannot convert Weight to Currency.				
+Currency	5 usd to npr	error	No exchange rate for NPR.				
+Currency	1 eur to usd	error	Exchange rates unavailable — check your connection.				offline
+Currency	10 usd to nonsense	none					
+Currency	usd	none					
+Currency	btc	none					
+Currency	5 usd to zmw	error	No exchange rate for ZMW.				
+Currency	5 usd to afn	error	No exchange rate for AFN.				
+Currency	1 hrk to usd	none					
+Currency	1 kuna to usd	none					
+Currency	1 chf to usd	badges	Swiss Franc	US Dollar			
+Currency	1 aed to usd	badges	UAE Dirham	US Dollar			
+Currency	1 zloty to usd	error	No exchange rate for PLN.				
+Currency	1 forint to usd	error	No exchange rate for HUF.				
+Currency	1 taka to usd	error	No exchange rate for BDT.				
+Currency	1 rand to usd	error	No exchange rate for ZAR.				
+Currency	1 krónur to usd	error	No exchange rate for ISK.				
+Currency	1 kronur to usd	error	No exchange rate for ISK.				
+Currency	1 franc to usd	display	1.23 USD				
+Currency	1 peso to usd	error	No exchange rate for MXN.				
+Currency	1 krona to usd	none					
+Currency	1 rmb to usd	error	No exchange rate for CNY.				
+Currency	1 renminbi to usd	error	No exchange rate for CNY.				
+Currency	1 ntd to usd	error	No exchange rate for TWD.				
+Currency	1299 usd to ntd	error	No exchange rate for TWD.				
+Currency	50 quid to usd	none					
+Currency	100 bucks to eur	none					
+Currency	1 rights to usd	none					
+Currency	-0.0000000000001 usd to eur	display	0.00 EUR				
+Currency	0 usd to eur	display	0.00 EUR				
+Currency	-5 usd to eur	display	-4.60 EUR				
+Currency	10$	display	10.00 USD				
+Currency	10$	expression	10 USD				
+Currency	10$	badges	Expression	US Dollar			
+Currency	$10 + $5	display	15.00 USD				
+Currency	10$ + 5$	display	15.00 USD				
+Currency	$10 + €5	display	14.20 EUR				
+Currency	€5 + $10	display	15.43 USD				
+Currency	$10 + €5	expression	10 USD + 5 EUR				
+Currency	10$ + 5€	expression	10 USD + 5 EUR				
+Currency	$10 * 2	display	20.00 USD				
+Currency	$10 / 4	display	2.50 USD				
+Currency	$10 / $2	display	5				
+Currency	$100 * 3%	display	3.00 USD				
+Currency	3% * $100	display	3.00 USD				
+Currency	$100 / 25%	display	400.00 USD				
+Currency	($100 * 3%) to eur	display	2.76 EUR				
+Currency	($10 + $5) to eur	display	13.80 EUR				
+Currency	(20 eur to usd) * 30	display	652.17 USD				
+Currency	(20 eur to usd) * 20	display	434.78 USD				
+Currency	(20 sgd to usd) * 30	display	444.44 USD				
+Currency	2 * (20 eur to usd)	display	43.48 USD				
+Currency	(20 eur to usd) / 2	display	10.87 USD				
+Currency	(eur to usd) * 2	display	2.17 USD				
+Currency	(20 eur to usd) + (10 gbp to usd)	display	34.40 USD				
+Currency	((20 eur to usd) + 1) * 2	display	45.48 USD				
+Currency	(20 eur to usd) * 30	expression	(20 EUR to USD) × 30				
+Currency	(20 eur to usd) * 30	badges	Expression	US Dollar			
+Currency	(20 eur to usd) *	display	21.74 USD				
+Currency	(10 kg to usd) * 2	error	Cannot convert Weight to Currency.				
+Currency	($10 + $5) to npr	error	No exchange rate for NPR.				
+Currency	(1kg + 500g) to usd	error	Cannot convert Weight to Currency.				
+Currency	20 eur to usd * 30	display	652.17 USD				
+Currency	20 eur to usd / 2	display	10.87 USD				
+Currency	20 eur to usd + 5 usd	display	26.74 USD				
+Currency	1000 usd in eur/12	display	76.67 EUR				
+Currency	1000 usd in eur/12	copy	76.67 EUR				
+Currency	1000 usd in eur/12	expression	1000 USD in EUR ÷ 12				
+Currency	1000 usd in eur/12	badges	Expression	Euro			
+Currency	1000USD in EUR/12	display	76.67 EUR				
+Currency	$1000 in €/12	display	76.67 EUR				
+Currency	1000 usd to eur * 2	display	1,840.00 EUR				
+Currency	1000 usd → eur / 4	display	230.00 EUR				
+Currency	1000 usd -> eur / 4	display	230.00 EUR				
+Currency	1000 usd in eur + 20	display	940.00 EUR				
+Currency	1000 usd in eur - 20	display	900.00 EUR				
+Currency	1000 usd in eur * 3%	display	27.60 EUR				
+Currency	1000 usd in eur / 25%	display	3,680.00 EUR				
+Currency	1000 usd in eur / (2 + 3)	display	184.00 EUR				
+Currency	1000 usd in eur / -2	display	-460.00 EUR				
+Currency	1000 usd in eur / 2^3	display	115.00 EUR				
+Currency	1000 usd in eur / 2 * 3 + 5	display	1,385.00 EUR				
+Currency	(1000 usd in eur / 12) * 3	display	230.00 EUR				
+Currency	1000 usd in eur / 12 +	display	76.67 EUR				
+Currency	1000 usd in eur /	display	920.00 EUR				
+Currency	1 btc in usd / 12	display	5,000.00 USD				
+Currency	1200 xof in eur / 2	display	0.91 EUR				
+Currency	20 pounds to kg / 2	display	4.5359237 kg				
+Currency	25 USD/hr in EUR/min * 2	display	0.7666666667 EUR/min				
+Currency	1000 usd / 12 in eur	display	76.67 EUR				
+Currency	1000 usd + 200 usd in eur	display	1,104.00 EUR				
+Currency	2 * 500 usd in eur / 4	display	230.00 EUR				
+Currency	1000 usd / 4 to eur / 2	display	115.00 EUR				
+Currency	1000 usd in eur / 2 to gbp + 1 gbp	display	396.00 GBP				
+Currency	round(1000 usd in eur)	display	920.00 EUR				
+Currency	max(1000 usd in eur, 900 eur)	display	920.00 EUR				
+Currency	max(1.000 usd in eur; 900 eur)	display	920,00 EUR			italian	
+Currency	1000 usd in eur > 900 eur	display	true				
+Currency	1000 usd in eur & 3	none					
+Currency	1000 usd in eur)	none					
+Currency	1.000 usd in eur / 12	display	76,67 EUR			italian	
+Currency	1000 usd in eur / 0	none					
+Currency	1000 usd in eur / 0%	none					
+Currency	1000 usd in eur / (2 - 2)	none					
+Currency	1000 usd in eur / nonsense	none					
+Currency	1000 usd in eur / 2 nonsense	none					
+Currency	1000 usd in eur nonsense / 2	none					
+Currency	1000 usd in eur / 1e-999	none					
+Currency	1000 usd in eur / 1e308 * 1e308 * 1e308	none					
+Currency	1000 usd in npr / 12	error	No exchange rate for NPR.				
+Currency	1000 usd in eur / 12	error	Exchange rates unavailable — check your connection.				offline
+Currency	10kg in usd / 2	error	Cannot convert Weight to Currency.				
+Currency	$10 +	display	10.00 USD				
+Currency	$10 +	badges	Expression	US Dollar			
+Currency	$5(2)	display	10.00 USD				
+Currency	5(2)$	display	10.00 USD				
+Currency	$5(2) to eur	display	9.20 EUR				
+Currency	$10 + 5kg	error	Cannot add Currency and Weight.				
+Currency	$10 + $5	display	15.00 USD				offline
+Currency	$100 * 3%	display	3.00 USD				offline
+Currency	10$	display	10.00 USD				offline
+Currency	$10 / $2	display	5				offline
+Currency	1 btc to sats	display	100,000,000.00 SATS				offline
+Currency	10000 sats to btc	display	0.0001 BTC				offline
+Currency	10 usd to usd	display	10.00 USD				offline
+Currency	split $120 between 4	display	30.00 USD				offline
+Currency	1 btc to usd	display	60,000.00 USD				
+Currency	1 bitcoin to usd	display	60,000.00 USD				
+Currency	0.5 sol to eur	display	46.00 EUR				
+Currency	2 eth to gbp	display	3,160.00 GBP				
+Currency	1 eth to usd	badges	Ethereum	US Dollar			
+Currency	1 usd to btc	display	0.00001667 BTC				
+Currency	1 usd to btc	copy	0.00001667 BTC				
+Currency	1 shib to usd	error	No exchange rate for SHIB.				
+Currency	1 dash to usd	error	No exchange rate for DASH.				
+Currency	1 neo to usd	error	No exchange rate for NEO.				
+Currency	1 sol to usd	badges	Solana	US Dollar			
+Currency	1 soles to usd	error	No exchange rate for PEN.				
+Currency	1 btc to sats	display	100,000,000.00 SATS				
+Currency	1 usd to sats	display	1,666.67 SATS				
+Currency	1 eth to sats	display	3,333,333.33 SATS				
+Currency	10000 sats to usd	display	6.00 USD				
+Currency	10000 sats	display	501.00 INR		INR		
+Currency	1 eth to sats	badges	Ethereum	Satoshi			
+Currency	1 usd	display	83.50 INR		INR		
+Currency	1 usd	expression	1 USD		INR		
+Currency	1 usd	badges	US Dollar	Indian Rupee	INR		
+Currency	10$	display	835.00 INR		INR		
+Currency	1 btc	display	5,010,000.00 INR		INR		
+Currency	1 usd	copy	83.50 INR		INR		
+Currency	1 usd	display	0.92 EUR		USD		
+Currency	1 usd	badges	US Dollar	Euro	USD		
+Currency	1 eur	display	1.09 USD		EUR		
+Currency	1 eur	badges	Euro	US Dollar	EUR		
+Currency	1 usd	display	1.00 USD		NPR		
+Currency	1 usd	display	1.00 USD		ZZZ		
+Currency	1 usd	display	1.00 USD				
+Currency	$10 + €5	display	14.20 EUR		INR		
+Currency	$10 +	display	10.00 USD		INR		
+Currency	$10 +	badges	Expression	US Dollar	INR		
+Currency	1 usd to eur	display	0.92 EUR		INR		
+Currency	10 pounds	display	4.5359237 kg		INR		
+Currency	usd	none			INR		
+Currency	btc	none			INR		
+NumberFormat	2,3 + 1,5	display	3,8			italian	
+NumberFormat	1.234,56 + 0,44	display	1.235			italian	
+NumberFormat	10/4	display	2,5			italian	
+NumberFormat	1.234,56 + 0,44	copy	1235			italian	
+NumberFormat	10/4	copy	2,5			italian	
+NumberFormat	2^20	display	1.048.576			italian	
+NumberFormat	1.000.000 / 3	display	333.333,3333			italian	
+NumberFormat	1/3	display	0,3333333333			italian	
+NumberFormat	,5 + 1	display	1,5			italian	
+NumberFormat	1,5e3	display	1.500			italian	
+NumberFormat	2,5k	display	2.500			italian	
+NumberFormat	12.345.678 + 1	display	12.345.679			italian	
+NumberFormat	-1.234,5 * 2	display	-2.469			italian	
+NumberFormat	2 + 2 =	display	4			italian	
+NumberFormat	2^20	copy	1048576			italian	
+NumberFormat	1/3	copy	0,3333333333			italian	
+NumberFormat	max(2,5; 3)	display	3			italian	
+NumberFormat	max(2,5;3,5)	display	3,5			italian	
+NumberFormat	hypot(3;4)	display	5			italian	
+NumberFormat	round(3,14159; 2)	display	3,14			italian	
+NumberFormat	gcd(12;18;8)	display	2			italian	
+NumberFormat	log(8;2)	display	3			italian	
+NumberFormat	max(1.000; 999)	display	1.000			italian	
+NumberFormat	max(2,3)	display	2,3			italian	
+NumberFormat	hypot(3m;400cm)	display	5 m			italian	
+NumberFormat	hypot(3m;400cm)	expression	hypot(3 m; 400 cm)			italian	
+NumberFormat	max(2,5;3)	expression	max(2,5; 3)			italian	
+NumberFormat	max(2, 3)	display	3			italian	
+NumberFormat	average of 10; 20; 30	display	20			italian	
+NumberFormat	average of 10, 20, 30	display	20			italian	
+NumberFormat	sum of 1,5; 2,5	display	4			italian	
+NumberFormat	1,2,3	none				italian	
+NumberFormat	1.5 + 1	none				italian	
+NumberFormat	1.23,4 + 1	none				italian	
+NumberFormat	1,234.5 + 1	none				italian	
+NumberFormat	12.34 * 2	none				italian	
+NumberFormat	1.2345 + 1	none				italian	
+NumberFormat	1 + 2,	display	3			italian	
+NumberFormat	2,5 +	display	2,5			italian	
+NumberFormat	2,5 +	expression	2,5 +			italian	
+NumberFormat	1.234,5 *	expression	1234,5 ×			italian	
+NumberFormat	1,5km to m	display	1.500 m			italian	
+NumberFormat	10kg + 500g	display	10.500 g			italian	
+NumberFormat	2,5 hours to min	display	150 min			italian	
+NumberFormat	5feet + 1m	display	2,524 m			italian	
+NumberFormat	1,5km to m	copy	1500 m			italian	
+NumberFormat	€1.234,50 to usd	display	1.341,85 USD			italian	
+NumberFormat	€1.234,50 to usd	copy	1341,85 USD			italian	
+NumberFormat	$10 + 5	display	15,00 USD			italian	
+NumberFormat	20% off 1.500	display	1.200			italian	
+NumberFormat	0x1000	display	4.096			italian	
+NumberFormat	255 to hex	display	0xFF			italian	
+NumberFormat	0x1000	copy	4096			italian	
+NumberFormat	1,5km to m	expression	1,5 km			italian	
+NumberFormat	1970-01-01T00:00:00Z + 1h to unix	display	3.600			italian	
+NumberFormat	hrs till 9am	display	8,7 hours			italian	
+NumberFormat	1 234,5 + 0,5	display	1 235			french	
+NumberFormat	2^20	display	1 048 576			french	
+NumberFormat	max(1,5; 2)	display	2			french	
+NumberFormat	1.5 + 1	display	2,5			french	
+NumberFormat	1’234.5 + 0.5	display	1’235			swiss	
+NumberFormat	max(1,2)	display	2			swiss	
+NumberFormat	1,000 + 234	display	1’234			swiss	
+NumberFormat	10/4	display	2.5			swiss	
+NumberFormat	2000000 + 0	display	20,00,000			indian	
+NumberFormat	100000 + 0	display	1,00,000			indian	
+NumberFormat	12345678 + 0	display	1,23,45,678			indian	
+NumberFormat	123456789 + 0	display	12,34,56,789			indian	
+NumberFormat	123456.78 * 1	display	1,23,456.78			indian	
+NumberFormat	20,00,000 + 1	display	20,00,001			indian	
+NumberFormat	1,23,45,678 / 2	display	61,72,839			indian	
+NumberFormat	1/3	display	0.3333333333			indian	
+NumberFormat	2,000,000 + 1	display	20,00,001			indian	
+NumberFormat	2000000 + 0	copy	2000000			indian	
+NumberFormat	2,3 + 1,5	display	38			indian	
+NumberFormat	2000000 + 0	display	2.000.000			indianComma	
+NumberFormat	2.000.000 + 1	display	2.000.001			indianComma	
+NumberFormat	1234,5 * 2	display	2469			ungrouped	
+NumberFormat	2^20	display	1048576			ungrouped	
+NumberFormat	1.234 + 1	display	2,234			ungrouped	
+NumberFormat	1,000 + 234	display	1,234			english	
+NumberFormat	max(2,3)	display	3			english	
+NumberFormat	max(2;3)	none				english	
+NumberFormat	max(1,234)	expression	max(1,234)			swiss	
+NumberFormat	max(1;234)	display	234			italian	
+Phrases	$2M / 4	display	500,000.00 USD				
+Phrases	€1.5bn / 3	display	500,000,000.00 EUR				
+Phrases	$5mb	none					
+Phrases	25% off $60	display	45.00 USD				
+Phrases	$66 is 10% on what	display	60.00 USD				
+Phrases	$30 is what % of $120	display	25%				
+Phrases	half of $90	display	45.00 USD				
+Phrases	25% off $60 split 3	display	15.00 USD				
+Phrases	$1,240 rounded to nearest hundred	display	1,200.00 USD				
+Phrases	$2,000 after 5 years at 4%	display	2,433.31 USD				
+Phrases	$2,000 at 4% for 5 years compounding quarterly	display	2,440.38 USD				
+Phrases	interest on $2,000 after 5 years at 4%	display	433.31 USD				
+Phrases	$2,000 for 18 months at 4%	display	2,121.19 USD				
+Phrases	monthly payment on $20,000 over 5 years at 6%	display	386.66 USD				
+Phrases	total payment on $20,000 over 5 years at 6%	display	23,199.36 USD				
+Phrases	$2,000 after 5 years at 4%	badges	Expression	Future Value			
+TimeZones	10 mad to usd	error	No exchange rate for MAD.				
+Units	$10 + 5	display	15.00 USD				
+Units	100 USD / 4hr	display	25 USD/hr				
+Units	25 USD/hr * 8hr	display	200.00 USD				
+Units	8hr * 25 USD/hr	display	200.00 USD				
+Units	25 USD/hr to EUR/min	display	0.3833333333 EUR/min				
+Units	5 usd per gallon to eur per liter	display	1.215191441 EUR/L				
+Units	5 usd per gallon in eur per liter	display	1.215191441 EUR/L				
+Units	5 USD/gal to EUR/L	display	1.215191441 EUR/L				
+Units	50 usd per hour	display	50 USD/hr				
+Units	25 USD/hr / 23 EUR/hr	display	1				
+Units	25 USD/hr to EUR/hr	error	Exchange rates unavailable — check your connection.				offline
+Wording	convert 100 usd eur	display	92.00 EUR				
+Wording	convert usd eur	none					
+Wording	exchange rate for usd to eur	display	0.92 EUR				
+Wording	rate for eur to usd	display	1.09 USD				
+Wording	20% discount off $100	display	80.00 USD				
+Wording	$100 + 10% tax	display	110.00 USD				
+Wording	$50/hr for 3 hours	display	150.00 USD				
+Wording	$100,000/year for 3 months	display	25,000.00 USD				
+Wording	$50/hr is what per day	display	1,200.00 USD/day				
+Wording	$50/hr as per week	display	8,400.00 USD/week				
+Wording	present value of $1000 after 5 years at 5%	display	783.53 USD				
+Wording	investment required for $50000/year at 4%	display	1,250,000.00 USD				

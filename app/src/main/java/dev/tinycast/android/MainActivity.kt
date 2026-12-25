@@ -411,7 +411,7 @@ class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
         }
         store.calculatorHistory.record(command)
         when (command.kind) {
-            Kind.CALC -> if (command.payload.isEmpty()) LeadCards.retry(store.query, store.rates) else copyText(command.payload)
+            Kind.CALC -> if (command.payload.isEmpty()) store.loadRates(force = true) else copyText(command.payload)
             Kind.CLIP -> pasteText(command.payload)
             Kind.APP -> openApp(command)
             Kind.NOTE -> { store.editing = store.notes.firstOrNull { it.id == command.id }; store.dialog = "note" }

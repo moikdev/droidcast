@@ -1,5 +1,6 @@
 package dev.tinycast.android
 
+import java.text.Normalizer
 import java.util.Locale
 
 // The calculator's words and signs. Ported from Tinycast's CalcToken, CalcOperator, CalcTokenizer and CalcQuestion (AGPL-3.0).
@@ -16,7 +17,8 @@ internal sealed interface CalcToken {
     data class Number(val value: Double, val compact: Boolean = false, val rounded: Boolean = false, val listed: Boolean = false) : CalcToken
     /** `0xff`, kept exact for converting between bases. */
     data class Radix(val value: ULong, val base: Int) : CalcToken
-    data class Word(val name: String) : CalcToken
+    /** [money] is the currency a word or sign such as `$` names. */
+    data class Word(val name: String, val money: CalcUnit? = null) : CalcToken
     data class Sign(val op: CalcOp) : CalcToken
     data object Arrow : CalcToken
     data object Comma : CalcToken
@@ -73,7 +75,7 @@ internal fun CalcTokens.isSum(scaling: Boolean = false): Boolean {
         val op = (token as? CalcToken.Sign)?.op
         if (open != 0 || index == 0 || index == lastIndex || !(op?.power != null || token.name == "of" || token.name == "mod" || token.name == "xor")) continue
         // The minus of `2^-1`, a power, and the `/` of `km/h` belong to one amount.
-        if (op == CalcOp.POWER || (this[index - 1] as? CalcToken.Sign)?.op?.power != null || CalcUnits.byName.containsKey(this[index + 1].name)) continue
+        if (op == CalcOp.POWER || (this[index - 1] as? CalcToken.Sign)?.op?.power != null || (this[index + 1].unit != null && this.getOrNull(index + 2) !is CalcToken.Number)) continue
         if (scaling && (op == CalcOp.MULTIPLY || op == CalcOp.DIVIDE || token.name == "of")) continue
         if (scaling && index == size - 3 && (op == CalcOp.ADD || op == CalcOp.SUBTRACT) && last() == sign(CalcOp.PERCENT)) continue
         return true
@@ -85,23 +87,28 @@ internal fun CalcTokens.isFraction() = size == 3 && this[1] == sign(CalcOp.DIVID
 
 /** Tokens spelled out in code: `( max *` is an opening bracket, a word and a multiplication. */
 internal fun calcTokens(text: String): CalcTokens = text.split(' ').map { part -> CalcOp.entries.find { it.text == part }?.let(CalcToken::Sign) ?: CalcToken.Word(part) }
-internal fun word(name: String) = CalcToken.Word(name)
+internal fun word(name: String, money: CalcUnit? = null) = CalcToken.Word(name, money)
 internal fun sign(op: CalcOp) = CalcToken.Sign(op)
 internal fun bracketed(tokens: CalcTokens): CalcTokens = listOf(sign(CalcOp.OPEN)) + tokens + sign(CalcOp.CLOSE)
 /** `(a) op (b)`, so that units survive or cancel exactly as typed. */
 internal fun combined(a: CalcTokens, op: CalcOp, b: CalcTokens): CalcTokens = bracketed(a) + sign(op) + bracketed(b)
 internal val CalcToken?.name get() = (this as? CalcToken.Word)?.name
+internal val CalcToken?.unit get() = (this as? CalcToken.Word)?.let { it.money ?: CalcUnits.byName[it.name] }
+internal val CalcToken?.price get() = (this as? CalcToken.Word)?.money?.price
 internal val CalcToken?.amount get() = (this as? CalcToken.Number)?.value
 internal val CalcToken?.isConnector get() = this == CalcToken.Arrow || name in connectors
 private val connectors = setOf("to", "in", "as")
 
-internal class CalcTokenizer(private val text: String) {
+/** [money] knows the currencies. A word that is a unit too, such as `pounds`, is one unless [moneyFirst]. */
+internal class CalcTokenizer(private val text: String, private val money: CalcMoney? = null, private val moneyFirst: Boolean = false) {
     /** Where a sign or `x` was read as a multiplication, for writing it as × on the card. */
     val multiplications = mutableListOf<Int>()
     private val tokens = mutableListOf<CalcToken>()
     private var at = 0
     /** Where the numbers and commas that were last looked at together end. */
     private var runEnd = 0
+    /** Whether a word was read as a unit that names a currency too. */
+    var sharesNames = false; private set
 
     /** Null on any character that cannot be calculator input. */
     fun read(): CalcTokens? {
@@ -115,6 +122,7 @@ internal class CalcTokenizer(private val text: String) {
             if (digit(c) || (c == '.' && digit(peek(1)))) { if (number(grouping.lastOrNull() ?: true)) continue else return null }
             if ((c == 'x' || c == 'X') && isTimes()) { multiply(1); continue }
             if (c.isLetter() || c == '°') { words(); continue }
+            currency(c.toString())?.let { tokens += word(c.toString(), it); at++; continue }
             val mark = lengthMark(c)
             if (mark != null && at > 0 && digit(text[at - 1])) { tokens += word(mark); at++; continue }
             val pair = pairs[text.substring(at, minOf(at + 2, text.length))]
@@ -204,8 +212,10 @@ internal class CalcTokenizer(private val text: String) {
         var value = digits.toString().toDouble()
         // `1e-999` is not zero.
         if (value == 0.0 && digits.takeWhile { it != 'e' && it != 'E' }.any { it in '1'..'9' }) return false
-        if (isMillions()) return false
-        if ((peek(0) == 'k' || peek(0) == 'K') && isThousands()) { value *= 1000; compact = true; scaled = true; at++ } else {
+        val large = if (tokens.lastOrNull().price != null) moneyScale.matchAt(text, at)?.value else null
+        if (large == null && isMillions()) return false
+        if (large != null) { value *= magnitudes.getValue(moneyScales.getValue(large[0].lowercaseChar())); compact = true; scaled = true; at += large.length }
+        else if ((peek(0) == 'k' || peek(0) == 'K') && isThousands()) { value *= 1000; compact = true; scaled = true; at++ } else {
             val start = skipBlanks(at)
             val end = lettersFrom(start)
             val scale = magnitudes[text.substring(start, end).lowercase(Locale.ROOT)]
@@ -235,8 +245,13 @@ internal class CalcTokenizer(private val text: String) {
     /** `5k` is five thousand, but `5kg` is a weight and `300k to c` a temperature. */
     private fun isThousands(): Boolean {
         if (temperatureTarget.containsMatchIn(text.substring(at + 1))) return false
-        return !peek(1).isLetter()
+        // `400kxof` is 400,000 francs and `10krw` ten won.
+        val name = text.substring(at, lettersFrom(at))
+        return !peek(1).isLetter() || (currency(name.drop(1)) != null && currency(name) == null && CalcUnits.named(name) == null)
     }
+    /** `24k gold` is a purity, not 24,000 ounces. */
+    private fun currency(name: String): CalcUnit? =
+        if (money == null) null else Currencies.find(name)?.takeUnless { name.equals("gold", ignoreCase = true) && karats.containsMatchIn(text) }?.let(money::unit)
 
     /** `1.5M * 2` and `1.5m + 500k` are far more often millions than meters, `B` billions and `T` trillions. Converting them, or hours beside them, says which. */
     private fun isMillions(): Boolean = millions.matchesAt(text, at) && (peek(0).isUpperCase() || thousandth.containsMatchIn(text)) && !converts.containsMatchIn(text)
@@ -272,8 +287,9 @@ internal class CalcTokenizer(private val text: String) {
 
     /** `3x4`, `3 x 4` and `2xpi`, but not the `x` of `12x` or `5 xor 3`. */
     private fun isTimes(): Boolean {
-        if (at == 0 || text[at - 1].isLetter() || !endsOperand(tokens.lastOrNull())) return false
-        if (text.substring(at, lettersFrom(at)).equals("xor", ignoreCase = true)) return false
+        if (at == 0 || text[at - 1].isLetter() || !(endsOperand(tokens.lastOrNull()) || followsInches())) return false
+        // `100xrp`.
+        if (text.substring(at, lettersFrom(at)).let { it.equals("xor", ignoreCase = true) || currency(it) != null }) return false
         val next = skipBlanks(at + 1)
         // `1 hour at 2x speed`.
         if (text.substring(next).trimEnd().equals("speed", ignoreCase = true)) return false
@@ -311,9 +327,12 @@ internal class CalcTokenizer(private val text: String) {
         while (at < text.length && (text[at].isLetter() || combining(text[at]) || text[at] in "°²³" || digit(text[at]))) at++
         // `1h30min` is two amounts, while the `m2` of `5m2` is one unit.
         if (tokens.lastOrNull() is CalcToken.Number && text.substring(start, lettersFrom(start)).lowercase(Locale.ROOT) in hours) at = lettersFrom(start)
+        // `usd1k`.
+        val letters = lettersFrom(start)
+        if (letters < at && digit(text[letters]) && currency(text.substring(start, letters)) != null && CalcUnits.named(text.substring(start, at)) == null) at = letters
         val typed = text.substring(start, at)
         val lower = typed.lowercase(Locale.ROOT)
-        if (endsOperand(tokens.lastOrNull()) && !numeric(peek(0)) && spokenSign(lower)) return
+        if ((endsOperand(tokens.lastOrNull()) || (followsInches() && lower !in connects)) && !numeric(peek(0)) && spokenSign(lower)) return
         if (tokens.isEmpty() && (lower == "percent" || lower == "percentage")) { tokens += sign(CalcOp.PERCENT); return }
         val root = when (lower) { "squared" -> "square"; "cubed" -> "cube"; else -> null }
         if (root != null && following("root", at) != null) { tokens += word(root); return }
@@ -321,8 +340,14 @@ internal class CalcTokenizer(private val text: String) {
         if (unit != null) { tokens += word(unit.first); at = unit.second; return }
         // `3 min (2)` are minutes, and `3 min(2)` asks for the smallest.
         if (lower in spacedUnits && tokens.lastOrNull() is CalcToken.Number && blank(peek(0)) && peek(skipBlanks(at) - at) == '(') { tokens += word(spacedUnits.getValue(lower)); return }
-        tokens += word(superscripts(typed).let { if (CalcUnits.byName.containsKey(it)) it else it.lowercase(Locale.ROOT) })
+        val name = superscripts(typed).let { if (CalcUnits.byName.containsKey(it)) it else it.lowercase(Locale.ROOT) }
+        val currency = currency(Normalizer.normalize(name, Normalizer.Form.NFC))
+        val isUnit = CalcUnits.byName.containsKey(name)
+        if (isUnit && currency != null) sharesNames = true
+        tokens += word(name, currency.takeIf { moneyFirst || !isUnit })
     }
+    /** The `in` of `5 in plus 3 in`. */
+    private fun followsInches() = tokens.lastOrNull().name == "in" && tokens.getOrNull(tokens.size - 2) is CalcToken.Number
 
     /** `plus`, `divided by`, `to the power of` and the rest of a sum read aloud. */
     private fun spokenSign(word: String): Boolean {
@@ -371,8 +396,14 @@ internal class CalcTokenizer(private val text: String) {
     }
 
     companion object {
-        fun read(text: String): CalcTokens? = CalcTokenizer(text).read()
+        fun read(text: String, money: CalcMoney? = null): CalcTokens? = CalcTokenizer(text, money).read()
         fun superscripts(text: String) = text.replace('²', '2').replace('³', '3')
+        private val karats = Regex("\\d ?k ?gold\\b|\\bgold ?[\\d.,]+k\\b", RegexOption.IGNORE_CASE)
+        /** After a currency these are never meters, bytes or tonnes: `$2M`, `€1.5bn`. */
+        private val moneyScale = Regex("(?:m|bn?|tn?)(?![\\p{L}\\p{N}])", RegexOption.IGNORE_CASE)
+        private val moneyScales = mapOf('m' to "million", 'b' to "billion", 't' to "trillion")
+        /** After `5 in`, these go on with a conversion. */
+        private val connects = setOf("to", "percent", "percentage")
         private val hours = setOf("h", "hr", "hrs")
         /** `1,234,567`, and `12,34,567` as in India. */
         private val afterUnit = "to in as per of and plus minus times x over at divided multiplied squared cubed mod for".split(' ').toSet()
@@ -404,10 +435,12 @@ internal class CalcTokenizer(private val text: String) {
 /** Questions asked in words, reduced to what they ask: `how many feet in a mile` is `1 mile to feet`. */
 internal object CalcQuestion {
     private val asked = patterns("_ is what in _", "_ is what as _", "_ is how many _", "_ is how much in _")
+    private val rateWords = setOf("exchange", "rate", "for", "of", "from")
 
     /** Null when [tokens] ask nothing. */
     fun conversion(tokens: CalcTokens): CalcTokens? = when (tokens.firstOrNull().name.takeIf { tokens.size >= 3 }) {
-        "convert" -> tokens.drop(1).map { if (it == word("into")) word("to") else it }.takeIf { rest -> rest.any { it.isConnector } }
+        "convert" -> tokens.drop(1).map { if (it == word("into")) word("to") else it }.takeIf { rest -> rest.any { it.isConnector } || rest.last().price != null }
+        "exchange", "rate" -> tokens.dropWhile { it.name in rateWords }.takeIf { it.firstOrNull().price != null }
         "how" -> if (tokens[1].name != "many" && tokens[1].name != "much") null else
             unitIn(tokens.drop(2).filter { it.name != "are" && it.name != "is" }.map { if (it == sign(CalcOp.DIVIDE)) word("in") else it })
         else -> unitIn(tokens) ?: asked.match(tokens)?.let { (amount, unit) -> amount + word("to") + unit }
@@ -416,14 +449,14 @@ internal object CalcQuestion {
     /** `feet in a mile`, `cm in 5 inches`: the amount comes after the unit asked about. */
     private fun unitIn(tokens: CalcTokens): CalcTokens? {
         // `feet in mile` asks for 5,280, as `feet in a mile` does.
-        val units = tokens.mapNotNull { CalcUnits.byName[it.name] }
-        if (tokens.size == 3 && tokens[1].name == "in" && units.size == 3 && units[0].kind == units[2].kind && units[0].kind != UnitKind.TEMPERATURE && units[0].factor < units[2].factor)
+        val units = tokens.mapNotNull { it.unit }
+        if (tokens.size == 3 && tokens[1].name == "in" && units.size == 3 && units[0].kind == units[2].kind && units[0].kind != UnitKind.TEMPERATURE && units[0].kind != UnitKind.CURRENCY && units[0].factor < units[2].factor)
             return listOf(CalcToken.Number(1.0), tokens[2], word("to"), tokens[0])
-        if (tokens.size < 4 || tokens[1].name != "in" || CalcUnits.byName[tokens[0].name] == null) return null
+        if (tokens.size < 4 || tokens[1].name != "in" || tokens[0].unit == null) return null
         val first = tokens[2]
         val source = when {
             first.name in setOf("a", "an", "one") -> listOf(CalcToken.Number(1.0)) + tokens.drop(3)
-            first is CalcToken.Number || first == sign(CalcOp.OPEN) -> tokens.drop(2)
+            first is CalcToken.Number || first == sign(CalcOp.OPEN) || (first.price != null && tokens[3] is CalcToken.Number) -> tokens.drop(2)
             else -> return null
         }
         return source + word("to") + tokens[0]

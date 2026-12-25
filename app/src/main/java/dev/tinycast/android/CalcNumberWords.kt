@@ -11,14 +11,27 @@ internal object CalcNumberWords {
     private val run = Regex("\\b$names(?:(?:[ -]|(?<=hundred|thousand|million|billion) and )$names)*\\b")
     private val compound = Regex("\\b$names(?:-(?!$names\\b)\\p{L}| gravity\\b)")
 
+    private val parts = mapOf("half" to 2, "quarter" to 4, "third" to 3, "fourth" to 4, "fifth" to 5, "sixth" to 6, "seventh" to 7, "eighth" to 8, "ninth" to 9, "tenth" to 10)
+    /** `one-half` and `two thirds of`. Without the hyphen or an `of`, `one third` is only words. */
+    private val fraction = Regex("(?<!$names[ -])\\b(one|two|three|four|five|six|seven|eight|nine)(?:-(\\p{L}+)| (\\p{L}+)(?= of ))(?![\\p{L}-])")
+
     /** [query] with its numbers in digits. A digit already there makes it a name more often than a sum, as in `one plus 12`. */
     fun digits(query: String): String? {
-        if (query.any(Char::isDigit)) return null
+        val typed = query.lowercase(Locale.ROOT)
+        val lower = fraction.replace(typed, ::share)
+        if (query.any(Char::isDigit)) return lower.takeIf { it != typed }
         var valid = true
-        val lower = query.lowercase(Locale.ROOT)
         // `two-half` and `zero gravity` are no sums.
         if (compound.containsMatchIn(lower)) return null
-        return run.replace(lower) { match -> number(match.value.split(' ', '-'))?.toString() ?: "".also { valid = false } }.takeIf { valid && it != lower }
+        return run.replace(lower) { match -> number(match.value.split(' ', '-'))?.toString() ?: "".also { valid = false } }.takeIf { valid && it != typed }
+    }
+
+    /** `two-thirds`, but not `two-third`, `one-thirds` or `three-halves`. */
+    private fun share(match: MatchResult): String {
+        val count = small.indexOf(match.groupValues[1])
+        val name = match.groupValues[2] + match.groupValues[3]
+        val part = parts[if (count > 1) name.removeSuffix("s") else name]?.takeIf { count < it && (count == 1 || name.endsWith('s')) }
+        return if (part == null) match.value else "($count/$part)"
     }
 
     private fun number(words: List<String>): Long? {

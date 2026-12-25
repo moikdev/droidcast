@@ -131,6 +131,8 @@
     <string name="settings_resizes_the_palette_its_menus_and_dialogs">Cambia el tamaño del lanzador, sus menús y diálogos. Ajustes y el texto de una nota conservan su tamaño.</string>
     <string name="settings_language">Idioma</string>
     <string name="settings_changes_droidcasts_own_text_extensions_and">Cambia el texto propio de Droidcast. Las extensiones y tu contenido conservan su idioma.</string>
+    <string name="settings_number_format">Formato de número</string>
+    <string name="settings_the_separators_the_calculator_reads_and_writes">Los separadores que lee y escribe la calculadora. Con una coma decimal, ; separa los argumentos.</string>
     <string name="settings_large">Grande</string>
     <string name="settings_larger">Más grande</string>
     <string name="settings_record_a_shortcut">Grabar un atajo</string>

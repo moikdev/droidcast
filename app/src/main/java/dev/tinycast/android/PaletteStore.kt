@@ -428,7 +428,11 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    internal val calculations = CalculatorMemo({ Languages.shown }) { CalcClock(java.time.ZonedDateTime.now(), Languages.device.first(), android.text.format.DateFormat.is24HourFormat(getApplication()), ShownDateLabels()) }
+    internal val calculations = CalculatorMemo({ listOf(Languages.shown, Languages.device, NumberStyle.english, rates.loaded) }) {
+        CalcClock(java.time.ZonedDateTime.now(), Languages.device.first(), android.text.format.DateFormat.is24HourFormat(getApplication()), ShownDateLabels(), NumberStyle.current, Currencies.of(Languages.device.first()), rates.loaded)
+    }
+    /** Gets the rates the calculator's answer to what is typed needs. */
+    internal fun loadRates(force: Boolean = false) { calculations.answer(query)?.rates?.let { rates.refresh(it.feeds, force) } }
     internal var appView by mutableStateOf<AppView?>(null); private set
     internal fun showAppView(view: AppView) { appView = view; dialog = null; actionCommand = null; filter(view.title) }
     internal val shownAppView get() = appView?.takeIf { it.title == category }
@@ -445,7 +449,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             .filter { category != "Files" || folderSearch.type == FileSearchType.ALL || it.mimeType?.let(folderSearch.type::acceptsMime) == true }
             .filter { category != "Clips" || clipType.accepts(it) }
         val result = rankResults(all, q)
-        if (category == "All" && (prefixKind == null || prefixKind == Kind.NOTE)) LeadCards.add(result, query, rates)
+        if (category == "All" && (prefixKind == null || prefixKind == Kind.NOTE)) LeadCards.add(result, query)
         // A keyword may start with one of those characters too, and typing it still has to find its snippet.
         val typed = query.trim()
         if (prefixKind != null && category in setOf("All", "Pinned") && typed.length > 1) result.addAll(0, commands()
@@ -453,7 +457,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         if (filter == null && category != "Pinned") {
             val calculation = calculations.answer(q)
             // One answer only: the list needs every id once, and the calculator goes before a color or a currency.
-            calculation?.let { result.removeAll { c -> c.id == "result" }; result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
+            calculation?.let { result.removeAll { c -> c.id == "result" }; result.add(0, LeadCards.calculation(it, q, rates)) }
             all.firstOrNull { it.id == "define" }?.let { define ->
                 val typed = q.trim()
                 val term = wordToDefine(q, define) ?: return@let
@@ -467,15 +471,17 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
                 // Only a search is announced as one. A link with other fields shows just what goes into it.
                 result.add(0, it.copy(subtitle = if ("{query}" in it.payload) tr(R.string.commands_search_for, q.substringAfter(' ')) else q.substringAfter(' '), payload = it.payload.replace("{query}", android.net.Uri.encode(q.substringAfter(' '))), argument = q.substringAfter(' ')))
             }
-            if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.add(Command("web", tr(R.string.commands_search_the_web), q, icon = "search", payload = "https://www.google.com/search?q=${android.net.Uri.encode(q)}"))
-            if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.addAll(QuicklinkFallbacks.rows(textQuicklinks, q, pins))
+            // Money is a search as often as a sum.
+            val searches = q.isNotBlank() && (calculation == null || calculation.rates != null) && !q.startsWith('=')
+            if (searches) result.add(Command("web", tr(R.string.commands_search_the_web), q, icon = "search", payload = "https://www.google.com/search?q=${android.net.Uri.encode(q)}"))
+            if (searches) result.addAll(QuicklinkFallbacks.rows(textQuicklinks, q, pins))
         }
         return if(q.isBlank()) listOfNotNull(calendar.card.takeIf { filter == null && category == "All" }?.let(::row)) + result.sortedWith(compareBy<Command> { if(it.id in pins) 0 else if(ExtensionDrafts.isRow(it.id)) 1 else 2 }.thenBy { if(it.id in pins) -1 else it.kind.ordinal }) else result
     }
 
     fun search(value: String) { query = value; selected = 0; widgets.selected = null; syncFileSearch() }
     internal fun calculatorSelection(command: Command?) = CalculatorSelection(query, category, selected,
-        calculatorSelectionRevision, focusEpoch, dialog, command)
+        calculatorSelectionRevision, focusEpoch, dialog, command, NumberStyle.current)
     internal fun currentCalculatorSelection(): CalculatorSelection {
         val current = results()
         return calculatorSelection(current.getOrNull(selected.coerceIn(0, current.lastIndex.coerceAtLeast(0))))

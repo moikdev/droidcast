@@ -129,6 +129,8 @@
     <string name="settings_resizes_the_palette_its_menus_and_dialogs">ランチャーとそのメニュー、ダイアログの大きさを変えます。設定とメモの本文は変わりません。</string>
     <string name="settings_language">言語</string>
     <string name="settings_changes_droidcasts_own_text_extensions_and">Droidcast自体のテキストを切り替えます。拡張機能と自分の内容の言語は変わりません。</string>
+    <string name="settings_number_format">数値形式</string>
+    <string name="settings_the_separators_the_calculator_reads_and_writes">計算機が読み書きする区切り文字です。小数点にカンマを使う場合は、;で引数を区切ります。</string>
     <string name="settings_large">大</string>
     <string name="settings_larger">さらに大</string>
     <string name="settings_record_a_shortcut">ショートカットを記録</string>

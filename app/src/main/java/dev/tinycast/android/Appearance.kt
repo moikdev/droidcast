@@ -69,6 +69,7 @@ internal object Appearance {
     fun follow(activity: ComponentActivity, darkTheme: Int, lightTheme: Int, edgeToEdge: Boolean = true) {
         mode = AppearanceMode.of(preferences(activity).all[KEY])
         InterfaceSize.current = InterfaceSize.of(preferences(activity).all[InterfaceSize.KEY])
+        NumberStyle.load(preferences(activity))
         systemChanged(activity.resources.configuration)
         var ownsBars = edgeToEdge
         fun apply(dark: Boolean) {
@@ -101,6 +102,10 @@ internal fun AppearanceChoice() {
     }
     HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 16.dp))
     LanguageChoice()
+    HorizontalDivider(color = PaletteTheme.separator, modifier = Modifier.padding(vertical = 16.dp))
+    SettingsChoice(tr(R.string.settings_number_format), tr(R.string.settings_the_separators_the_calculator_reads_and_writes), "settings-number-format",
+        listOf("system" to "${tr(R.string.settings_system)} · ${NumberStyle.system.localized(NumberStyle.EXAMPLE)}", "english" to "${AppLanguage.ENGLISH.label} · ${NumberStyle.EXAMPLE}"),
+        if (NumberStyle.english) "english" else "system") { NumberStyle.choose(context, english = it == "english") }
 }
 
 @Composable

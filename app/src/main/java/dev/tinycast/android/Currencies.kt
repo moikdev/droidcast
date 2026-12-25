@@ -1,5 +1,7 @@
 package dev.tinycast.android
 
+import java.util.Locale
+
 /** [coinId] is CoinLore's name for a coin. Everything else is priced by the main rate table. */
 internal data class Currency(val code: String, val name: String, val coinId: String? = null, val perBitcoin: Double? = null) {
     val feed get() = if (coinId != null || perBitcoin != null) RateFeed.CRYPTO else RateFeed.FIAT
@@ -205,4 +207,9 @@ internal object Currencies {
         put("sats", Currency("SATS", "Satoshi", perBitcoin = 100_000_000.0))
     }
     fun find(word: String): Currency? = byWord[word.lowercase()]
+    private val byName = byWord.values.associateBy { it.name }
+    /** The name in Droidcast's language of the currency Tinycast calls [name]. */
+    fun shownName(name: String): String? = byName[name]?.shownName
+    /** What people pay with in the region of [locale]. */
+    fun of(locale: Locale): Currency? = runCatching { java.util.Currency.getInstance(locale) }.getOrNull()?.let { find(it.currencyCode) }
 }

@@ -129,6 +129,8 @@
     <string name="settings_resizes_the_palette_its_menus_and_dialogs">缩放启动器及其菜单和对话框。“设置”和笔记文本保持原有大小。</string>
     <string name="settings_language">语言</string>
     <string name="settings_changes_droidcasts_own_text_extensions_and">更改 Droidcast 自身的文本。扩展和你的内容保持原有语言。</string>
+    <string name="settings_number_format">数字格式</string>
+    <string name="settings_the_separators_the_calculator_reads_and_writes">计算器读取和书写数字时使用的分隔符。使用逗号作为小数分隔符时，以 ; 分隔参数。</string>
     <string name="settings_large">大</string>
     <string name="settings_larger">更大</string>
     <string name="settings_record_a_shortcut">录制快捷键</string>

@@ -11,6 +11,7 @@ internal object CalcLabels {
     /** A date, a formula or a year has no entry and is shown as it is. */
     fun shown(name: String): String {
         names[name]?.let { return tr(it) }
+        Currencies.shownName(name)?.let { return it }
         base.matchEntire(name)?.let { return tr(R.string.calculator_base, it.groupValues[1]) }
         // `Feet and inches`: two units of one kind, the second one in lower case.
         name.split(" and ").takeIf { it.size == 2 }?.map { part -> names[part.replaceFirstChar(Char::uppercase)] ?: return@map null }?.let { (larger, smaller) ->

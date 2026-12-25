@@ -144,15 +144,17 @@ object CommandSearch {
     }
 }
 
-data class Calculation(val expression: String, val result: String, val explanation: String, val copy: String = result, val badges: Pair<String, String>? = null)
+/** [rates] are the exchange rates the answer used. While one is missing there is no [result] yet. */
+internal data class Calculation(val expression: String, val result: String, val explanation: String, val copy: String = result, val badges: Pair<String, String>? = null, val rates: CalcRates? = null)
 
-object Calculator {
+internal object Calculator {
     fun format(value: Double): String = CalcFormat.copy(value)
 
-    fun evaluate(input: String): Calculation? = CalcForms.evaluate(input, null, explicit = true)
+    fun evaluate(input: String): Calculation? = CalcForms.evaluate(input, null, CalcNumberFormat.ENGLISH, explicit = true)
 
     // Root search remains a search for ordinary numbers. Explicit calculator
     // mode, operations, functions, constants and conversions express intent.
     // Without a clock there are no dates or times.
-    fun evaluateSearch(input: String, clock: CalcClock? = null): Calculation? = CalcForms.evaluate(input, clock, input.trimStart().startsWith('='))
+    fun evaluateSearch(input: String, clock: CalcClock? = null, numbers: CalcNumberFormat = clock?.numbers ?: CalcNumberFormat.ENGLISH): Calculation? =
+        CalcForms.evaluate(input, clock, numbers, input.trimStart().startsWith('='))
 }

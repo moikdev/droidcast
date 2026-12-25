@@ -64,7 +64,7 @@ internal enum class RateFeed(val source: String, val url: String, val lifetime: 
 }
 
 /**
- * Rates for typed conversions, cached on disk. Nothing is read or requested until a conversion card asks through [refresh].
+ * Rates for typed sums and conversions, cached on disk. Nothing is read or requested until a card asks through [refresh].
  * State is confined to the main thread; files, network and parsing run on [io].
  */
 internal class ExchangeRates(private val directory: File, private val scope: CoroutineScope, private val io: CoroutineDispatcher = Dispatchers.IO) {
@@ -85,7 +85,7 @@ internal class ExchangeRates(private val directory: File, private val scope: Cor
         data object Pending : State
         data class Failed(val offline: Boolean) : State
         /** [current] is false when an update failed and these are the saved rates. */
-        data class Ready(val quotes: Map<RateFeed, Map<String, Quote>>, val current: Boolean) : State
+        data class Ready(val current: Boolean) : State
     }
 
     private var checks by mutableIntStateOf(0)
@@ -101,12 +101,15 @@ internal class ExchangeRates(private val directory: File, private val scope: Cor
     /** Looks at the age of the rates again, for a query still on screen when the palette returns. */
     fun recheck() { checks++ }
 
+    /** The rates that are loaded, whatever their age. [state] says whether they may be used. */
+    val loaded: Map<RateFeed, Map<String, Quote>> get() = entries.orEmpty().mapNotNull { (feed, entry) -> entry.quotes?.let { feed to it } }.toMap()
+
     fun state(feeds: Set<RateFeed>, time: Long): State {
-        if (feeds.isEmpty()) return State.Ready(emptyMap(), true)
+        if (feeds.isEmpty()) return State.Ready(true)
         val known = entries ?: return State.Pending
         if (feeds.any { known.getValue(it).pending(it, time) }) return State.Pending
         feeds.firstOrNull { known.getValue(it).quotes == null }?.let { return State.Failed(known.getValue(it).retryDelay == OFFLINE_DELAY) }
-        return State.Ready(feeds.associateWith { known.getValue(it).quotes!! }, feeds.all { known.getValue(it).fresh(it, time) })
+        return State.Ready(feeds.all { known.getValue(it).fresh(it, time) })
     }
 
     fun refresh(feeds: Set<RateFeed>, force: Boolean = false) = scope.launch {

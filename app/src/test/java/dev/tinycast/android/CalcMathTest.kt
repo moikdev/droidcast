@@ -14,7 +14,9 @@ class CalcMathTest {
     init { CalcForms.throwsBugs = true }
     private val clock = CalcClock(Instant.parse("2026-07-24T00:18:00Z").atZone(ZoneId.of("UTC")), Locale.US, false)
     private fun ask(query: String) = Calculator.evaluateSearch(query, clock)
-    private fun silent(vararg queries: String) = assertEquals(emptyList<String>(), queries.mapNotNull { q -> ask(q)?.let { "$q → ${it.result}" } })
+    /** A region has a currency for bare amounts, and may write a decimal comma. Neither turns a search into a sum. */
+    private val elsewhere = listOf(MoneyFixture.clock("EUR"), MoneyFixture.clock("IDR", CalcNumberFormat.of(',', '.')!!))
+    private fun silent(vararg queries: String) = assertEquals(emptyList<String>(), queries.flatMap { q -> (elsewhere + clock).mapNotNull { Calculator.evaluateSearch(q, it) }.map { "$q → ${it.expression} = ${it.result}" } })
 
     @Test fun appsAndCommandsStaySearches() = silent(
         "Calculator", "Calendar", "Camera", "Chrome", "Clock", "Contacts", "Drive", "Files", "Gmail", "Google", "Maps", "Messages", "Phone", "Photos", "Play Store", "Settings", "YouTube", "YouTube Music", "Google Pay", "Meet",
@@ -125,10 +127,11 @@ class CalcMathTest {
             "1 km ".repeat(50), "1 km * ".repeat(35) + "1 km", "1 m/s/".repeat(40) + "s", "km/".repeat(80) + "h", "5 ft 3 in ".repeat(25), "20% off ".repeat(30) + "50", "(20% off 50) + ".repeat(17) + "1", "((20% off 50) + (10% on 7)) ".repeat(9), "half of ".repeat(30) + "8", "square root of ".repeat(17) + "4",
             "to ".repeat(85), "in ".repeat(85), "of ".repeat(85), "and ".repeat(64), "plus ".repeat(51), "one hundred ".repeat(21), "one billion ".repeat(21), "million ".repeat(32), "a".repeat(256), "molar mass of " + "C".repeat(240), "molar mass of " + "(H".repeat(100), "mass of C999999999999999999999", "H".repeat(200) + " molar mass", "C99999999 to hz", "a4 to hz ".repeat(20),
             "\"${"a ".repeat(120)}\" words", "words in \"" + "a".repeat(240), "reverse \"${"👨‍👩‍👧".repeat(28)}\"", "\"".repeat(255), "10000 at 5% for 1e300 years", "1e300 at 1e300% for 30 years", "loan 1e300 at 5% for 1e9 years", "1 dollar at 0% for 0 years", "split 1 between 0", "split 1 between 1e300", "1 rounded to 1e300", "1.5 to 99999999999 dp", "0.123456789 as fraction", "1e-300 as fraction", "1e300 as fraction",
-            "1:1".repeat(80), "5:30 min/km to km/h", "99:59 min/km to mph", "\u0000", "\uFFFF", "\uD83D", "٣ + ٤", "½ + ¼", "²", "2²²", "∞", "√9", "1\u202E+2", "é".repeat(200), "\t \n".repeat(80), "=", "= ", "==", "= =", "=" + "(".repeat(255))
-        for (text in texts) for (query in listOf(text, "= $text")) {
+            "1:1".repeat(80), "5:30 min/km to km/h", "99:59 min/km to mph", "\u0000", "\uFFFF", "\uD83D", "٣ + ٤", "½ + ¼", "²", "2²²", "∞", "√9", "1\u202E+2", "é".repeat(200), "\t \n".repeat(80), "$".repeat(256), "$1+".repeat(85), "€".repeat(100) + "1", "$1 € ".repeat(50), "1 usd to eur ".repeat(19), "1 usd in ".repeat(28) + "eur", "(".repeat(100) + "$1" + ")".repeat(100), "((1 usd to eur) + (1 btc to eur)) ".repeat(7), "1e308 usd to idr", "$1e308 * 10", "1e-308 usd to btc", "$1e300 / $1e-300",
+            "usd/".repeat(60) + "eur", "5 usd per ".repeat(25) + "gal", "$5^9999", "split $1e300 between 1e-300", "€" + "1.".repeat(120), "1,".repeat(127) + "1", "1.".repeat(127) + "1", "1.000".repeat(50), ";".repeat(256), "max(" + "1;".repeat(120) + "1)", "1'000".repeat(50), "1\u202F000".repeat(50), "one-half of ".repeat(21) + "8", "=", "= ", "==", "= =", "=" + "(".repeat(255))
+        for (text in texts) for (query in listOf(text, "= $text")) for (clock in elsewhere + clock) {
             val start = System.nanoTime()
-            val answer = ask(query)
+            val answer = Calculator.evaluateSearch(query, clock)
             val millis = (System.nanoTime() - start) / 1_000_000
             assertTrue("${query.take(40)} took $millis ms", millis < 1_000)
             if (answer != null) { assertFalse(query.take(40), "NaN" in answer.result || "Infinity" in answer.result); assertTrue(query.take(40), answer.result.length <= 512) }
@@ -137,11 +140,15 @@ class CalcMathTest {
 
     @Test(timeout = 60_000) fun randomTextNeverThrows() {
         val parts = "0 1 2 3.5 1,000 1e3 0xff 10k ½ million two hundred half dozen + - * / ^ x × ÷ % ! ( ) , = == < >= & | << ~ mod xor choose plus minus times over squared cubed to in as of on off for at per every and between split people tip tax vat what is how many average median sum max( sqrt sin log ln round abs gcd( pi e tau km m cm ft ' \" kg g lb s min h day month year c f k mph km/h j n w v a pa bar hz deg rad px rem ppi mb gib mbps mpg l/100km m2 acre l cup butter water mol H2O C4 Ab5 speed light molar mass fraction hex binary base dp timespan nearest prime ratio today 5pm 7:30 london tokyo unix easter 🎄 ٣ ² ° µ".split(' ') +
-            listOf("average of", "sum of", "median of", "square root of", "cube root of", "max(1, 2)", "min(3, 5)", "(1, 2)", "sec(0)", "cos 2 pi", "m^2", "half turn", "jan 5", "mar 1 25", "3/1/25", "to ft and in", "to min and s")
+            listOf("average of", "sum of", "median of", "square root of", "cube root of", "max(1, 2)", "min(3, 5)", "(1, 2)", "sec(0)", "cos 2 pi", "m^2", "half turn", "jan 5", "mar 1 25", "3/1/25", "to ft and in", "to min and s",
+                "$", "€", "£5", "$20", "¥", "usd", "eur", "idr", "npr", "btc", "sats", "xrp", "gold", "try", "all", "top", "usd/hr", "$5/gal", "€1.234,50", "1,5", "1.000", "1’000", "1\u202F000", ";", "to eur", "to usd", "in btc", "per gallon", "exchange rate for", "one-half of", "two-thirds", "chinese new year", "spring festival 2027")
         val random = Random(7)
         repeat(40_000) {
             val query = (0..random.nextInt(8)).joinToString(if (random.nextInt(4) == 0) "" else " ") { parts[random.nextInt(parts.size)] }
-            for (text in listOf(query, "= $query")) try { ask(text) } catch (error: Throwable) { throw AssertionError("“$text” threw", error) }
+            for (text in listOf(query, "= $query")) for (clock in elsewhere + clock) try {
+                val answer = Calculator.evaluateSearch(text, clock) ?: continue
+                assertFalse("$text is ${answer.result}", "NaN" in answer.result || "Infinity" in answer.result || '\uE000' in answer.result + answer.copy + answer.expression)
+            } catch (error: AssertionError) { throw error } catch (error: Throwable) { throw AssertionError("“$text” threw", error) }
         }
     }
 

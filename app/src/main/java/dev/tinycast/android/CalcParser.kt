@@ -208,7 +208,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
         if (!a.fits(b) || (a.kind == UnitKind.TEMPERATURE && a.symbol != b.symbol)) return fail()
         // `5 ft 3 in` is one amount, written largest unit first and answered in it. A sum is answered in its last unit.
         if (written) return CalcUnits.convert(left.amount, a, b)?.let { CalcValue(CalcMath.sum(it, sign * right.amount, a !== b), b) }
-        return if (b.factor >= a.factor) null else CalcUnits.convert(right.amount, b, a)?.let { CalcValue(left.amount + it, a) }
+        return if (b.factor >= a.factor || b.price != null) null else CalcUnits.convert(right.amount, b, a)?.let { CalcValue(left.amount + it, a) }
     }
 
     private fun divide(left: CalcValue, right: CalcValue): CalcValue? {
@@ -216,6 +216,8 @@ internal class CalcParser(private val tokens: CalcTokens) {
         val a = left.unit
         val b = right.unit ?: return CalcValue(left.plain / right.plain, a)
         if (a == null) {
+            // `100/4 usd` is a quarter of the money, which CalcEngine tries next.
+            if (b.kind == UnitKind.CURRENCY) return null
             val unit = CalcUnitExpression.power(b, -1.0) ?: return null
             return derived(left.plain / (right.plain * b.factor), CalcUnits.base[unit.dimension] ?: unit)
         }
@@ -226,11 +228,13 @@ internal class CalcParser(private val tokens: CalcTokens) {
     private fun combine(left: CalcValue, right: CalcValue, dividing: Boolean): CalcValue? {
         val a = left.unit!!
         val b = right.unit!!
-        val dimension = (a.dimension ?: return fail()).times(b.dimension ?: return fail(), if (dividing) -1.0 else 1.0)
+        val dimension = CalcUnitExpression.dimension(a, b, dividing) ?: return fail()
+        CalcUnits.meet(a, b)
         val x = left.plain * a.factor
         val y = right.plain * b.factor
         val amount = if (dividing) x / y else x * y
         if (dimension == CalcDimension.NONE) return CalcValue(amount)
+        if (dimension == UnitKind.CURRENCY.dimension) return derived(amount, (a.price ?: b.price)!!.unit)
         return derived(amount, (if (dividing) null else CalcUnits.product(a, b)) ?: CalcUnits.base[dimension] ?: CalcUnitExpression.combine(a, b, dividing) ?: return fail())
     }
 
@@ -238,7 +242,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
 
     private fun power(value: CalcValue, exponent: Double): CalcValue? {
         val unit = value.unit ?: return CalcValue(value.plain.pow(exponent))
-        val dimension = unit.dimension?.raised(exponent) ?: return null
+        val dimension = unit.dimension?.raised(exponent)?.takeIf { it.money == 0.0 || it.money == 1.0 } ?: return null
         val amount = (value.amount * unit.factor).pow(exponent)
         return if (dimension == CalcDimension.NONE) CalcValue(amount) else (CalcUnits.base[dimension] ?: CalcUnitExpression.power(unit, exponent))?.let { derived(amount, it) }
     }
@@ -252,7 +256,7 @@ internal class CalcParser(private val tokens: CalcTokens) {
         var value = prefix() ?: return null
         while (true) {
             val op = op()
-            val unit = if (CalcMath.isCall(tokens, at)) null else CalcUnits.byName[name()]
+            val unit = if (CalcMath.isCall(tokens, at)) null else tokens.getOrNull(at).unit
             when {
                 unit != null -> {
                     if (!value.isNumber) return value
@@ -287,9 +291,20 @@ internal class CalcParser(private val tokens: CalcTokens) {
                 CalcOp.NOT -> { at++; sum(UNARY)?.takeIf { it.unit == null && !it.isTruth }?.let { CalcMath.bitwise(CalcOp.NOT, it.plain) }?.let { CalcValue(it) } }
                 else -> null
             }
-            is CalcToken.Word -> return named(token.name)
+            is CalcToken.Word -> return priced(token) ?: named(token.name)
             else -> return null
         }
+    }
+
+    /** `$20`, `usd 20` and `€-5`. */
+    private fun priced(token: CalcToken.Word): CalcValue? {
+        val negative = op(at + 1) == CalcOp.SUBTRACT && !token.name[0].isLetter()
+        val number = tokens.getOrNull(at + if (negative) 2 else 1) as? CalcToken.Number
+        if (token.money == null || number == null) return null
+        at += if (negative) 3 else 2
+        units++
+        exact = exact && !number.rounded
+        return CalcValue(if (negative) -number.value else number.value, token.money)
     }
 
     private fun named(name: String): CalcValue? {
@@ -457,7 +472,7 @@ internal object CalcQuantity {
         val (connector, unit, name) = target(tokens) ?: Triple(tokens.size, null, null)
         val parser = CalcParser(tokens.take(connector))
         // `mi to km` is one mile.
-        val lone = if (name != null && connector == 1) CalcUnits.byName[tokens[0].name]?.let { CalcValue(1.0, it) } else null
+        val lone = if (name != null && connector == 1) tokens[0].unit?.let { CalcValue(1.0, it) } else null
         val value = lone ?: parser.parse()
         val source = if (parser.operations == 0 && parser.units <= 1) value?.unit?.name else null
         val answer = when {
@@ -466,7 +481,7 @@ internal object CalcQuantity {
             name == null -> if (parser.operations == 0 && value.unit != null && parser.units < 2) null else CalcAnswer.of(value)
             // Joules and newton meters share a dimension, as acres and liters per kilometer do, but one is no name for the other.
             unit != null && source != null && value.unit != null && onlySelf.any { (value.unit.kind == it) != (unit.kind == it) } && UnitKind.FUEL_ECONOMY !in setOf(value.unit.kind, unit.kind) -> CalcAnswer.MISMATCH
-            unit != null -> parser.converted(value, unit)?.let { CalcAnswer.of(it) }?.let { it.copy(source = source ?: it.source) }
+            unit != null -> convert(value, unit, parser, source, tokens.count { it.price != null } == 2)
             value.unit == null -> null
             name == "timespan" || name == "duration" -> if (value.unit.kind != UnitKind.TIME || value.unit.isWorkday) null else CalcAnswer.parts(CalcFormat.timespan(value.amount * value.unit.factor), source ?: "Expression", "Timespan")
             else -> CalcMixedUnits.pair(name)?.let { (larger, smaller) ->
@@ -475,6 +490,14 @@ internal object CalcQuantity {
             }
         }
         return if (parser.mismatch) CalcAnswer.MISMATCH else answer
+    }
+
+    /** One amount of money is asked for in the same words however it was typed: `100 USD to EUR`. */
+    fun convert(value: CalcValue, to: CalcUnit, parser: CalcParser = CalcParser(emptyList()), source: String? = value.unit!!.name, plain: Boolean = true): CalcAnswer? {
+        val answer = parser.converted(value, to)?.let { CalcAnswer.of(it) } ?: return null
+        val from = value.unit!!
+        return answer.copy(source = source ?: answer.source, expression = if (!plain || from.kind != UnitKind.CURRENCY || to.kind != UnitKind.CURRENCY) null
+            else "${CalcMoney.written(value.amount)} ${from.symbol} to ${to.symbol}")
     }
 
     /** The last `to` or `in` outside brackets that names a target: where it is, the unit, and what was typed when it is not one unit. */
