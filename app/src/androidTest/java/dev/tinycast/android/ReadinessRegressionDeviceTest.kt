@@ -10,6 +10,7 @@ import androidx.lifecycle.Lifecycle
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -253,10 +254,12 @@ class ReadinessRegressionDeviceTest {
         val view = activity.window.decorView
         val ime = WindowInsetsCompat.Type.ime()
         val controller = WindowCompat.getInsetsController(activity.window, view)
-        compose.runOnUiThread { controller.show(ime) }
-        compose.waitUntil(5000) { compose.runOnUiThread { ViewCompat.getRootWindowInsets(view)?.isVisible(ime) == true } }
-        compose.runOnUiThread { controller.hide(ime) }
-        compose.waitUntil(5000) { compose.runOnUiThread { ViewCompat.getRootWindowInsets(view)?.isVisible(ime) == false } }
+        // Android drops a request made while the keyboard is still moving, so ask again.
+        fun settle(visible: Boolean, ask: () -> Unit) = compose.waitUntil(15_000) {
+            compose.runOnUiThread { (ViewCompat.getRootWindowInsets(view)?.isVisible(ime) == visible).also { if (!it) ask() } }.also { if (!it) SystemClock.sleep(250) }
+        }
+        settle(true) { controller.show(ime) }
+        settle(false) { controller.hide(ime) }
         aliasNode.performScrollTo().assertIsDisplayed()
         capture("alias-$phase-open")
         val newTitle = "Garden reference revised"
