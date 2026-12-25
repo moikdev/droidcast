@@ -23,3 +23,5 @@ The calculator's country names and time zones are adapted from CLDR, under Unico
 The calculator's color parser, currency names and conversion rules are ported from Tinycast under the AGPL; its currency names come from Unicode CLDR under Unicode-3.0. Exchange rates are downloaded at runtime and not shipped: currencies from [Frankfurter](https://frankfurter.dev), and data provided by [CoinLore](https://www.coinlore.com/) for coins.
 
 The Weather widget rounds and formats [MET Norway forecasts](https://api.met.no/weatherapi/locationforecast/2.0/documentation) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No forecast data is bundled.
+
+Dictionary definitions come from [Open English WordNet](https://en-word.net/) 2026, Copyright 2019-present The Open English WordNet Team, under CC BY 4.0, derived from Princeton WordNet, Copyright 2011 Princeton University. `scripts/generate-dictionary.py` reformats them into `dictionary.dict`: relations other than synonyms, pronunciations and identifiers are left out. The exact release and checksum are in `third_party/open-english-wordnet`; both notices are bundled as `OEWN-LICENSE`.

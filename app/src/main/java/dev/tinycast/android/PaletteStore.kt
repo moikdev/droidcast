@@ -101,6 +101,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
     /** An open snippet expansion. Held here so filled-in values survive rotation. */
     internal var snippetSession by mutableStateOf<SnippetSession?>(null)
 
+    internal val dictionary by lazy(LazyThreadSafetyMode.NONE) { DictionarySession(application, viewModelScope) }
+
     var actionCommand by mutableStateOf<Command?>(null)
     var message by mutableStateOf<String?>(null)
     var backupCategories by mutableStateOf(BackupCategory.entries.toSet())
@@ -170,6 +172,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         Command("calculator", "Calculator", "Math, units, dates & time zones", icon = "calculator", keywords = "math convert units temperature length weight percentages date time zone", alias = "calc"),
         Command("emoji", "Search Emoji & Symbols", "Offline emoji, flags and common text symbols", icon = "keyboard", keywords = "emoji smiley face unicode characters picker symbols"),
         Command("calculator-history", "Calculator history", "Find and copy answers you used before", icon = "calculator", keywords = "math previous results past saved calculations"),
+        Command("define", "Define word", "Look up a word offline, or type define and the word", icon = "book", keywords = "dictionary definition meaning synonym thesaurus lookup"),
         Command("new-note", "Create a note", "Capture a thought without breaking your flow", icon = "note", keywords = "write markdown new memo", alias = "note"),
         Command("note-window", "Open the note window", "Write in a separate window beside your other apps", icon = "note", keywords = "floating scratchpad split screen resize companion"),
         Command("import-notes", "Import notes", "Add Markdown and text files to your notes", icon = "folder", keywords = "md markdown txt file open add"),
@@ -400,6 +403,13 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             val calculation = calculations.answer(q)
             // One answer only: the list needs every id once, and the calculator goes before a color or a currency.
             calculation?.let { result.removeAll { c -> c.id == "result" }; result.add(0, Command("result", it.result, it.expression, Kind.CALC, "calculator", payload = it.copy, badges = it.badges)) }
+            all.firstOrNull { it.id == "define" }?.let { define ->
+                val typed = q.trim()
+                val term = wordToDefine(q, define.alias)?.takeUnless { typed.equals(define.title, true) } ?: return@let
+                result.removeAll { it.id == define.id }
+                // Something named exactly what was typed, such as a note called "Define scope", stays first.
+                result.add(result.takeWhile { it.title.equals(typed, true) }.size, define.copy(title = "Define “$term”", payload = term))
+            }
             val word = q.substringBefore(' ')
             all.firstOrNull { it.kind == Kind.LINK && it.alias.isNotBlank() && it.alias.equals(word, true) && q.contains(' ') }?.let {
                 result.removeAll { c -> c.id == it.id }

@@ -37,6 +37,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions { unitTests.isReturnDefaultValues = true }
+    // Already deflated in blocks; stored as is so DictionaryFile can read a block in place.
+    androidResources { noCompress += "dict" }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
         resources.merges += "META-INF/LICENSE.txt"
