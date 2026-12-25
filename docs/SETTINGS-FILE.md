@@ -17,6 +17,7 @@ Open **Settings → Settings file**, then **Create a file…** or **Use an exist
   "launcher": { "pins": ["calculator", "system:wifi", "app:com.android.chrome/com.google.android.apps.chrome.Main"] },
   "commands": { "builtIn": { "calculator": { "shortcut": "ctrl+alt+c", "alias": "sum" } } },
   "systemSettings": { "panes": { "wifi": { "shortcut": null, "alias": "wlan" } } },
+  "systemActions": { "actions": { "volume-up": { "shortcut": "ctrl+alt+u" } } },
   "applications": { "apps": {} },
   "emoji": { "gridColumns": 8, "favorites": ["grinning", "tada"] }
 }
@@ -25,8 +26,8 @@ Open **Settings → Settings file**, then **Create a file…** or **Use an exist
 | Key | Values |
 | --- | --- |
 | `general.launcherShortcut` | A shortcut that shows or hides the palette, or `null` |
-| `launcher.pins` | Command IDs. Apps start with `app:`, Android settings with `system:` |
-| `commands.builtIn`, `systemSettings.panes`, `applications.apps` | One record for each command that has a shortcut or an alias of its own |
+| `launcher.pins` | Command IDs. Apps start with `app:`, Android settings with `system:`, and [system actions](SYSTEM-ACTIONS.md) with `system-action:` |
+| `commands.builtIn`, `systemSettings.panes`, `systemActions.actions`, `applications.apps` | One record for each command that has a shortcut or an alias of its own |
 | `emoji.gridColumns` | 1 to 10, or `"automatic"` |
 | `emoji.favorites` | Emoji names, in order |
 

@@ -399,7 +399,7 @@ internal fun primaryActionTitle(command:Command):String = when(command.kind) {
     Kind.EXTENSION -> "Run Command"
     Kind.CUSTOM -> if(command.payload==CustomCommands.OFF)"Review Command" else "Run Command"
     Kind.EVENT -> if(command.payload==CalendarCommands.JOIN)"Join Meeting" else "Show Details"
-    Kind.COMMAND -> when(command.id) { "web" -> "Search Web"; "define" -> "Define Word"; else -> "Open Command" }
+    Kind.COMMAND -> when(command.id) { "web" -> "Search Web"; "define" -> "Define Word"; else -> if(command.id.startsWith(SystemActions.PREFIX))"Run Command" else "Open Command" }
 }
 
 @Composable
@@ -547,6 +547,7 @@ fun Glyph(name: String, tint: Color = PaletteTheme.secondary, size: Int = 20) {
             "link" -> { line(8f,16f,16f,8f); val p=Path().apply { moveTo(7f*scale,12f*scale); cubicTo(-1f*scale,16f*scale,8f*scale,25f*scale,13f*scale,17f*scale); moveTo(11f*scale,7f*scale); cubicTo(16f*scale,-1f*scale,25f*scale,8f*scale,17f*scale,12f*scale) }; drawPath(p,tint,style=Stroke(1.7f*scale,cap=StrokeCap.Round)) }
             "split" -> { rect(3f,5f,18f,14f); line(12f,5f,12f,19f) }
             "settings" -> { drawCircle(tint,7.5f*scale,style=Stroke(1.6f*scale)); drawCircle(tint,2.5f*scale,style=Stroke(1.6f*scale)); for(i in 0..7) { val a=i*Math.PI/4; line((12+8*kotlin.math.cos(a)).toFloat(),(12+8*kotlin.math.sin(a)).toFloat(),(12+10*kotlin.math.cos(a)).toFloat(),(12+10*kotlin.math.sin(a)).toFloat()) } }
+            in systemGlyphs -> systemGlyph(name, tint)
             else -> { line(5f,12f,19f,12f); line(12f,5f,12f,19f) }
         }
     }

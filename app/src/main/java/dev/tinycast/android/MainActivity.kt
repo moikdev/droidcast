@@ -328,6 +328,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (calendar.run(command)) return
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
+            SystemActions.find(command.id)?.let { SystemActions.run(this, it); return }
         }
         store.calculatorHistory.record(command)
         when (command.kind) {

@@ -69,5 +69,9 @@
         <activity android:name="dev.tinycast.android.AppFixtureActivity$Fixed" android:exported="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" android:resizeableActivity="false"
             android:taskAffinity="dev.tinycast.android.test.fixedapp" />
+        <activity android:name="dev.tinycast.android.AudioFixtureActivity" android:label="Audio fixture"
+            android:exported="true" android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:taskAffinity="dev.tinycast.android.test.audio" />
     </application>
 </manifest>

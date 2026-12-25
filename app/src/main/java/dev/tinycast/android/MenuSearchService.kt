@@ -15,7 +15,8 @@ import kotlinx.coroutines.*
 
 /**
  * The only part of Droidcast that can read another app's screen. It is separate from the keyboard
- * service, asks for no events, and does nothing until [MenuSearch] is run by the user.
+ * service, asks for no events, and does nothing until [MenuSearch] is run by the user. [SystemActions] also
+ * uses it to lock the screen and open the power menu, which read nothing.
  */
 class MenuSearchService : AccessibilityService() {
     override fun onServiceConnected() = MenuSearch.connected(this)
