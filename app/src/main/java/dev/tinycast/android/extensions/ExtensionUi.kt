@@ -127,7 +127,7 @@ internal class ExtensionListState {
     private var remoteSelection: String? = null
     /** Applies a controlled search text or selection once; a wanted row may still be on its way. */
     fun adopt(root: JSONObject, rows: List<JSONObject>) {
-        echo.receive(root.props().opt("searchText") as? String, search.text)?.let { search = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)); startOver() }
+        echo.receive(root.props().opt("searchText") as? String, receivedSearch(root), search.text)?.let { search = adoptFieldText(search, it); startOver() }
         val wanted = root.props().opt("selectedItemId") as? String
         if (wanted == null) remoteSelection = null
         else if (wanted != remoteSelection) rows.indexOfFirst { it.props().opt("id") == wanted }.takeIf { it >= 0 }?.let { choose(it, rows); remoteSelection = wanted }
@@ -189,7 +189,7 @@ internal fun ExtensionWindow(title: String, subtitle: String, close: () -> Unit,
     val menus = LocalPaletteMenus.current
     val menuOpen = menus.current != null
     LaunchedEffect(windowFocused, hasFocus, menuOpen) {
-        if (windowFocused && !hasFocus && !menuOpen) { withFrameNanos { }; if (!hasFocus && menus.current == null) focus.requestFocus() }
+        if (windowFocused && !hasFocus && !menuOpen) { withFrameNanos { }; if (!hasFocus && menus.current == null) runCatching { focus.requestFocus() } } // The window can leave during that frame.
         if (!windowFocused) escapePresses.clear()
     }
     dev.tinycast.android.PaletteFrame(onEscape, modifier.focusRequester(focus).onFocusChanged { hasFocus = it.hasFocus; directlyFocused = it.isFocused }

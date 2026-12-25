@@ -35,10 +35,13 @@ import java.time.format.FormatStyle
 internal class SearchEcho {
     private var remote: String? = null
     private val sent = ArrayDeque<String>()
-    fun sent(text: String) { sent.addLast(text); if (sent.size > 64) sent.removeFirst() }
-    /** The text the extension wants shown, or null to keep what is there. */
-    fun receive(value: String?, shown: String): String? {
+    private var newest: String? = null
+    fun sent(text: String) { newest = text; sent.addLast(text); if (sent.size > 64) sent.removeFirst() }
+    /** The text the extension wants shown, or null to keep what is there. [received] is the last text it had been given. */
+    fun receive(value: String?, received: String?, shown: String): String? {
         if (value == remote) return null
+        // Text of the extension's own making answers what it had received. Newer typing is answered next.
+        if (value != null && value !in sent && received != null && newest != null && received != newest) return null
         remote = value
         if (value == null) return null
         val echo = sent.indexOf(value)
@@ -76,6 +79,8 @@ internal fun ExtensionNextPage(root: JSONObject, loaded: Int, query: String, nea
         request()
     }
 }
+
+internal fun receivedSearch(root: JSONObject): String? = root.props().opt("__androidSearchReceived") as? String
 
 internal class ExtensionDropdownState {
     var value by mutableStateOf<String?>(null)

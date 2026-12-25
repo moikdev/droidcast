@@ -98,7 +98,7 @@ internal fun NativeExtensionGrid(
     val remoteQuery = props.opt("searchText") as? String
     val remoteSelection = props.opt("selectedItemId") as? String
     SideEffect {
-        state.echo.receive(remoteQuery, state.search.text)?.let { state.search = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)) }
+        state.echo.receive(remoteQuery, receivedSearch(root), state.search.text)?.let { state.search = adoptFieldText(state.search, it) }
     }
     val sections = gridSections(root, state.search.text)
     val items = sections.flatMap { it.items }
