@@ -154,6 +154,8 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
     val list = remember(session.result) { LazyListState() }
     fun type(value: TextFieldValue) { field = value; if (value.text != session.term) session.type(value.text) }
     fun follow(word: String) { keyboardRequested = false; session.follow(word) }
+    // The field asks for the keyboard again when Actions closes, so a keyboard closed with Back stays closed.
+    fun openActions() { keyboardRequested = keyboardRequested && view.showsKeyboard(); actions = true }
     fun activate() {
         when (val choice = session.choice) {
             is DictionaryRow.Sense -> copy(choice.sense.definition)
@@ -174,7 +176,7 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
             enter && !ctrl && !searching -> return false
             // Right after typing, the page is still the previous word's.
             enter -> if (!field.isConverting(view) && event.repeatCount == 0 && session.current) { if (ctrl) copyEntry() else activate() }
-            ctrl && event.keyCode == KeyEvent.KEYCODE_K -> actions = session.choice != null
+            ctrl && event.keyCode == KeyEvent.KEYCODE_K -> if (session.choice != null) openActions()
             ctrl && event.keyCode == KeyEvent.KEYCODE_L -> { focus.requestFocus(); field = field.copy(selection = TextRange(0, field.text.length)) }
             ctrl -> return false
             event.keyCode == KeyEvent.KEYCODE_ESCAPE -> back()
@@ -207,7 +209,7 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
             Spacer(Modifier.width(2.dp))
             BasicTextField(shown, ::type, singleLine = true, interactionSource = touches,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).paletteFocusBookmark(focus).onFocusChanged { searching = it.isFocused }
-                    .onSearchFieldClick { keyboardRequested = true; focus.requestFocus(); keyboard?.show() }.testTag("dictionary-search"),
+                    .onSearchFieldClick { if (menus.current == null) { keyboardRequested = true; focus.requestFocus(); keyboard?.show() } }.testTag("dictionary-search"),
                 textStyle = TextStyle(color = PaletteTheme.ink, fontSize = 20.sp, lineHeight = 26.sp), cursorBrush = SolidColor(PaletteTheme.accent),
                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search, showKeyboardOnFocus = keyboardRequested || (!wide && session.term.isBlank())),
                 // The touch keyboard's Search key shows the page instead of copying something the reader has not seen.
@@ -254,8 +256,8 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
                             is DictionaryRow.Word -> WordHeading(row.entry, first = index == 0)
                             is DictionaryRow.Part -> Text(row.label, color = PaletteTheme.accent, fontSize = 13.sp, fontWeight = FontWeight.Medium,
                                 modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 2.dp).semantics { heading() })
-                            is DictionaryRow.Sense -> SenseRow(row, index == current, ::select) { select(); actions = true }
-                            is DictionaryRow.Suggestion -> ChoiceRow(index == current, { follow(row.word) }, { select(); actions = true }, "dictionary-suggestion-${row.word}") {
+                            is DictionaryRow.Sense -> SenseRow(row, index == current, ::select) { select(); openActions() }
+                            is DictionaryRow.Suggestion -> ChoiceRow(index == current, { follow(row.word) }, { select(); openActions() }, "dictionary-suggestion-${row.word}") {
                                 Text(row.word, fontSize = 15.sp, lineHeight = 22.sp)
                             }
                         }
@@ -270,7 +272,7 @@ internal fun DictionaryScreen(session: DictionarySession, run: (Command) -> Unit
         if (choice != null) PaletteFooter {
             Box {
                 val sense = (choice as? DictionaryRow.Sense)?.sense
-                PaletteActionCapsule(if (sense != null) "Copy Definition" else "Look Up", ::activate, { actions = true }, "dictionary-primary", "dictionary-actions", compact = !wide)
+                PaletteActionCapsule(if (sense != null) "Copy Definition" else "Look Up", ::activate, ::openActions, "dictionary-primary", "dictionary-actions", compact = !wide)
                 PaletteChoiceMenu(actions, { actions = false }, buildList {
                     if (choice is DictionaryRow.Sense) {
                         add(PaletteChoice("dictionary-copy", "Copy definition", shortcut = listOf("↵"), icon = "clipboard") { copy(choice.sense.definition) })
