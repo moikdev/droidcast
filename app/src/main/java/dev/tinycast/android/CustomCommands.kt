@@ -137,7 +137,7 @@ internal data class CustomSpec(
     }
 
     /** For lists of many commands, where one long value would hold up scrolling. */
-    fun preview(): String = details().joinToString("\n") { spellHidden("${it.label}: ${pieces(it.value, 200).firstOrNull().orEmpty()}", lines = true) + if (it.value.length > 200) "…" else "" }
+    fun preview(): String = details().joinToString("\n") { spellHidden("${it.label}: ${NoteMarkdown.start(it.value, 200)}", lines = true) + if (it.value.length > 200) "…" else "" }
 
     fun encode(): JSONObject = JSONObject().put("action", action.name).put("package", packageName).put("activity", className)
         .put("shortcutId", shortcutId).put("shortcutLabel", shortcutLabel).put("intentAction", intentAction)
