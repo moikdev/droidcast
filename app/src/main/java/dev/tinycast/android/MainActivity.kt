@@ -104,6 +104,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
             store.expireTextReview(store.textReview?.origin ?: if (savedInstanceState.getBoolean("text-review-shared")) TextInputOrigin.SHARE else TextInputOrigin.SELECTION)
             scrubTextIntent(intent)
         } else if (isTextIntent(intent)) scrubTextIntent(intent)
+        if (savedInstanceState?.getBoolean("clip-image-new") == true && store.clipImage == null) store.message = "The image was not saved. Share or copy it again."
         setContent {
             val windowFocused = LocalWindowInfo.current.isWindowFocused
             LaunchedEffect(store.pendingShortcut, store.loading, store.folderSearch.loading, windowFocused) {
@@ -118,7 +119,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 // A resumed palette may still be waiting for its window. Starting
                 // the MIME lookup here can discard a valid file launch at its focus check,
                 // and Android hides the clipboard from a template until the window has focus.
-                if (command?.kind in setOf(Kind.FILE, Kind.SNIPPET, Kind.LINK) && !windowFocused) return@LaunchedEffect
+                if ((command?.kind in setOf(Kind.FILE, Kind.SNIPPET, Kind.LINK) || command?.id == "save-clip") && !windowFocused) return@LaunchedEffect
                 store.pendingShortcut = null
                 if (command != null) execute(command)
                 else store.message = "This shortcut's command is unavailable. Clear or reassign it in Keyboard shortcuts."
@@ -168,6 +169,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         // Only the expiry marker survives; never the preview or approved text.
         outState.putBoolean("text-review-active", store.textReview != null)
         outState.putBoolean("text-review-shared", store.textReview?.origin == TextInputOrigin.SHARE)
+        outState.putBoolean("clip-image-new", store.clipImage?.mode == ClipImageSession.Mode.NEW)
         super.onSaveInstanceState(outState)
     }
     override fun onStop() { if (!isChangingConfigurations) store.cancelShortcutRecording(); super.onStop() }
@@ -196,13 +198,14 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         if (!isTextIntent(intent)) store.reset()
         receive(intent)
     }
-    private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT)
+    private fun isTextIntent(value: Intent) = value.action in listOf(Intent.ACTION_SEND, Intent.ACTION_PROCESS_TEXT) && !isImageShare(value)
     private fun scrubTextIntent(value: Intent) {
         // Keep neither extras nor ClipData on this Activity's retained intent.
         runCatching { value.removeExtra(Intent.EXTRA_TEXT); value.removeExtra(Intent.EXTRA_PROCESS_TEXT); value.clipData = null }
         setIntent(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
     }
     private fun receive(intent: Intent) {
+        if (isImageShare(intent)) { receiveImageShare(intent); return }
         if (!isTextIntent(intent)) TextReviewOwnership.revoke()
         if (isTextIntent(intent) && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) {
             TextReviewOwnership.revoke()
@@ -298,6 +301,7 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
         store.message = null
         TextReviewOwnership.revoke()
         cancelDocumentOpen()
+        if (executeClip(command)) return
         if (command.kind != Kind.LINK && command.id !in setOf("backup", "backup-export", "backup-import", "backup-write", "backup-read", "snippet-preview", "link-open")) store.used(command.id)
         if (command.kind == Kind.COMMAND) {
             SystemSettings.find(command.id)?.let { openSystemSettings(it); return }
@@ -337,12 +341,6 @@ class MainActivity : ComponentActivity(), InputManager.InputDeviceListener {
                 "search-files" -> store.filter("Files")
                 "search-folders" -> openSettings("folders")
                 "folder-add", "folder-reauthorize" -> openSettings("folders")
-                "save-clip" -> {
-                    val manager = getSystemService(ClipboardManager::class.java)
-                    val text = manager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
-                    if (text.isNullOrBlank()) store.message = "No clipboard text available. Copy some text first."
-                    else { store.editing = SavedItem("", text.take(60).lineSequence().first(), text); store.dialog = "clip" }
-                }
                 "shortcuts" -> openSettings("shortcuts")
                 "configure-command" -> openSettings("shortcuts", command.payload)
                 "configure-shortcut" -> openSettings("shortcuts", command.payload, "hotkey")

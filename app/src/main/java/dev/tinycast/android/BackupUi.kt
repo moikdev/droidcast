@@ -23,7 +23,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
     if (store.dialog == "backup-confirm" && preview != null) {
         val plan = runCatching { store.restorePlan() }
         Shell("Apply this backup?", "Only your selected categories will change.", { if (!busy) store.dialog = "backup-preview" }, embedded = embedded) {
-            Text(if (store.restorePolicy == RestorePolicy.REPLACE) "Replace deletes the current contents of selected categories and uses the backup instead. Other categories and recent documents are kept." else "Merge keeps existing items and their identities. Duplicate or conflicting items keep the existing version.", fontSize = 13.sp, lineHeight = 20.sp)
+            Text(if (store.restorePolicy == RestorePolicy.REPLACE) "Replace deletes the current contents of selected categories and uses the backup instead. Other categories, saved images and recent documents are kept." else "Merge keeps existing items and their identities. Duplicate or conflicting items keep the existing version.", fontSize = 13.sp, lineHeight = 20.sp)
             plan.getOrNull()?.let { Text(it.reviewSummary(), color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 16.dp)) }
             Text("Pins, aliases, ranking and keyboard bindings follow your selected merge/replace policy. Import never grants permissions or runs a command.", color = PaletteTheme.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
             if (BackupCategory.SHORTCUTS in store.restoreCategories) Text("Selected keyboard bindings take effect after applying. They can work globally if the keyboard service is already enabled. Import never enables that Android service.", color = PaletteTheme.ink, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp).testTag("backup-shortcut-warning"))
@@ -55,7 +55,7 @@ internal fun BackupDialog(store: PaletteStore, run: (Command) -> Unit, close: ()
             }
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = PaletteTheme.separator)
-        Text("Backups contain readable text, including notes, saved clips, snippets and calculator history. Choose a storage location you trust. Emoji copy history, its consent setting and the calculator history switch stay on this device. Extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
+        Text("Backups contain readable text, including notes, saved clips, snippets and calculator history. Choose a storage location you trust. Saved images are not in the backup and stay on this device. Emoji copy history, its consent setting and the calculator history switch stay here too. Extension credentials/data, recent documents and their permissions, and accessibility consent are excluded.", color = PaletteTheme.secondary, fontSize = 12.sp, lineHeight = 18.sp)
         if (importing) {
             var inspect by remember(preview) { mutableStateOf(false) }
             TextButton(onClick = { inspect = !inspect }, modifier = Modifier.testTag("backup-inspect")) { Text(if (inspect) "Hide backup contents" else "Inspect backup contents") }
