@@ -306,7 +306,7 @@ class SystemActionsDeviceTest {
             compose.waitUntil(10_000) { level > 3 }
             compose.waitUntil(5000) { store.usage[id] == uses + 1 }
             // From another app, as the keyboard service hands it over: nothing opens in front of that app.
-            shell("am start -W -a android.settings.SETTINGS")
+            shell("am start -W -S -a android.settings.SETTINGS")
             until("palette left") { !compose.activity.window.decorView.hasWindowFocus() }
             level = 3
             instrumentation.runOnMainSync { ShortcutRuntime.dispatch(context, id, chord) }
