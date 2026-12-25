@@ -440,6 +440,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         require(item.title.isNotEmpty()) { "Give it a name first" }
         if (kind == "links") {
             LinkTarget.parse(body)
+            require(body.length <= LinkTarget.MAX_LENGTH) { LinkTarget.TOO_LONG }
             if (alias != null && alias.isNotBlank()) {
                 require(Regex("[a-z][a-z0-9_-]{0,23}").matches(alias)) { "Alias must be one lowercase word" }
                 val commands = catalog()
