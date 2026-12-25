@@ -148,16 +148,14 @@ class CommandLinkDeviceTest {
     }
 
     @Test fun enterAndEscapeCancelAndASearchLinkFillsTheSearch() {
-        // Buttons take no focus while the screen is being touched.
-        instrumentation.setInTouchMode(false)
-        try {
-            for (key in listOf(android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_ESCAPE)) {
-                send("droidcast://search?fallbackText=zebra"); question("Search Droidcast")
-                await("Cancel has the focus") { runCatching { compose.onNodeWithTag("link-cancel").assertIsFocused() }.isSuccess }
-                instrumentation.sendKeyDownUpSync(key)
-                await("back to the sender") { activity() == null }
-            }
-        } finally { instrumentation.setInTouchMode(true) }
+        for (key in listOf(android.view.KeyEvent.KEYCODE_ENTER, android.view.KeyEvent.KEYCODE_ESCAPE)) {
+            // Buttons take no focus while the screen is being touched. A key press ends that.
+            device.pressKeyCode(android.view.KeyEvent.KEYCODE_DPAD_DOWN)
+            send("droidcast://search?fallbackText=zebra"); question("Search Droidcast")
+            await("Cancel has the focus") { runCatching { compose.onNodeWithTag("link-cancel").assertIsFocused() }.isSuccess }
+            device.pressKeyCode(key)
+            await("back to the sender") { activity() == null }
+        }
         send("droidcast://search?fallbackText=zebra"); question("Search Droidcast"); assertEquals("", store.query)
         answer("link-once")
         assertEquals("zebra", store.query)
