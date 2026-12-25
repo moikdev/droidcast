@@ -48,8 +48,8 @@ internal data class MeetingLink(val provider: Provider, val url: String) {
     companion object {
         private const val MAX_FIELD = 32_768
         private const val MAX_URL = 2048
-        /** Curly quotes and full-width punctuation end a link too. URI would accept them as part of its path. */
-        private val candidate = Regex("https://[^\\s\"'<>«»“”„‘’、。，；：！？（）［］「」『』【】〈〉《》]+", RegexOption.IGNORE_CASE)
+        /** Curly quotes, full-width punctuation and the spaces \s leaves out end a link too. URI would accept them as part of its path. */
+        private val candidate = Regex("https://[^\\s\\p{Z}\"'<>«»“”„‘’、。，；：！？（）［］「」『』【】〈〉《》]+", RegexOption.IGNORE_CASE)
         private val dots = setOf(".", "..", "%2e", ".%2e", "%2e.", "%2e%2e")
 
         /** The first link to a known meeting service. Any other link is ignored, never offered as a call. */
