@@ -140,7 +140,8 @@ class NoteAutosaveDeviceTest {
     }
     @Test fun aDraftOfTheEarlierFormatBecomesANote() {
         copies.edit().putString("title/new", "Old").putString("body/new", "draft").commit()
-        start(); settle()
+        start(); val end = SystemClock.uptimeMillis() + 5000
+        do settle() while (notes().isEmpty() && SystemClock.uptimeMillis() < end)
         assertTrue(notes().single().id.startsWith("notes:")); assertEquals("draft", notes().single().body); assertEquals(emptyList<String>(), copied())
     }
     @Test fun undoIsSavedToo() {
