@@ -3,7 +3,7 @@ package dev.tinycast.android
 import java.util.Locale
 
 enum class Kind(val label: String) {
-    APP("Applications"), COMMAND("Commands"), NOTE("Notes"), LINK("Quicklinks"), CLIP("Saved clips"), SNIPPET("Snippets"), FILE("Files"), CALC("Calculator"), EXTENSION("Extensions"), CUSTOM("Custom commands")
+    APP("Applications"), COMMAND("Commands"), NOTE("Notes"), LINK("Quicklinks"), CLIP("Saved clips"), SNIPPET("Snippets"), FILE("Files"), CALC("Calculator"), EXTENSION("Extensions"), CUSTOM("Custom commands"), EVENT("Upcoming")
 }
 
 data class Command(
