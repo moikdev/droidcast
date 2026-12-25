@@ -68,6 +68,10 @@ Real captures from `Tinycast_Tablet_API_36_B` (API 36), debug build of `1dacd186
 | --- | --- | --- |
 | ![Question with Always allow](screenshots/command-links/tablet-ask.png) | ![Question showing hidden characters](screenshots/command-links/tablet-ask-text.png) | ![Text filled in, not opened](screenshots/command-links/tablet-filled.png) |
 
+A custom command shows what it does and always asks. This one was captured later, on `Tinycast_Tablet_API_36`, with the app code of `e231f361`. A test made the command and sent the link.
+
+![Question for a custom command](screenshots/command-links/tablet-ask-custom.png)
+
 | Android asks where to put the icon | Opened from the icon | Always allowed links |
 | --- | --- | --- |
 | ![Android's own dialog](screenshots/command-links/tablet-pin-dialog.png) | ![Calculator, without a question](screenshots/command-links/tablet-pin-opened.png) | ![Links in Settings](screenshots/command-links/tablet-settings.png) |

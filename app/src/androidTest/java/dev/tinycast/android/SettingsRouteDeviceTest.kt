@@ -116,6 +116,8 @@ class SettingsRouteDeviceTest {
 
     @Test fun ctrlCommaOpensSeparateSettingsAndPaletteReturnsWithFreshPreferences() {
         key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
+        // Neither screen has content for a moment while Settings takes over.
+        compose.waitUntil(5000) { runCatching { compose.onNodeWithTag("settings-workspace").assertIsDisplayed() }.isSuccess }
         compose.onNodeWithTag("settings-workspace").assertIsDisplayed()
         assertEquals(androidx.lifecycle.Lifecycle.State.DESTROYED, main!!.state)
         compose.onNodeWithTag("settings-edit-global").performScrollTo().performClick()
