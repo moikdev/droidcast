@@ -159,7 +159,9 @@ internal class NoteDrafts(context: Context) {
         live[id]?.let { return it }
         val note = NoteStorage.readOrNull(palette)?.firstOrNull { it.id == id }
         if (note != null) return NoteDraft(this, note.id, note).also { live[note.id] = it }
-        return fresh ?: NoteDraft(this, newId(), null).also { fresh = it; live[it.key] = it }
+        // An empty note that was left in its preview starts again with a place to write.
+        fresh?.let { if (!it.dirty) it.preview = false; return it }
+        return NoteDraft(this, newId(), null).also { fresh = it; live[it.key] = it }
     }
 
     /** A new note that begins with this text and saves itself like a typed one. Undo takes the text out again. */

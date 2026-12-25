@@ -267,6 +267,10 @@ class NoteDeviceTest {
         show(null); click("note-preview")
         compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-empty").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("note-preview-empty").assertTextEquals("Nothing to preview yet.")
+        click("inline-back"); show(null)
+        assertEquals("An empty note opens for writing again", "", shown())
+        click("note-preview")
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("note-preview-empty").fetchSemanticsNodes().isNotEmpty() }
         ui { store.noteDrafts.open(null).body = "x".repeat(NoteRules.MAX_BODY + 1) }
         compose.waitUntil(5000) { compose.onAllNodesWithText("This note is too long to preview. You can still edit it.").fetchSemanticsNodes().isNotEmpty() }
     }
