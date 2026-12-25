@@ -41,12 +41,20 @@ class ClipImageRulesTest {
         assertEquals(128, ClipImageRules.sampleSize(1, 32_768, 256))
     }
 
-    @Test fun listRoundTripsAndAnUnreadableOneIsNotMistakenForEmpty() {
+    @Test fun listRoundTripsAndADamagedOneIsNotMistakenForEmpty() {
         val odd = image.copy(title = "日本 \"photo\"\n.jpg")
-        assertEquals(listOf(odd), ClipImageRules.decode(ClipImageRules.encode(listOf(odd))))
-        assertEquals(emptyList<ClipImage>(), ClipImageRules.decode("[]"))
+        ClipImageRules.decode(ClipImageRules.encode(listOf(odd))).let { assertEquals(listOf(odd), it.items); assertTrue(it.whole) }
+        ClipImageRules.decode("[]").let { assertTrue(it.items.isEmpty()); assertTrue(it.whole) }
         val valid = ClipImageRules.encode(listOf(image))
-        listOf("", "{", "[{}]", valid.replace("image/jpeg", "image/svg+xml"), valid.replace("files:image:0", "files:image:../../0")).forEach { assertNull(it, ClipImageRules.decode(it)) }
+        listOf("", "{", "[{}]", valid.replace("image/jpeg", "image/svg+xml"), valid.replace("files:image:0", "files:image:../../0")).forEach {
+            val stored = ClipImageRules.decode(it); assertTrue(it, stored.items.isEmpty()); assertFalse(it, stored.whole)
+        }
+        ClipImageRules.decode(valid.dropLast(1) + ",{}]").let { assertEquals("One bad entry costs only itself", listOf(image), it.items); assertFalse(it.whole) }
+    }
+
+    @Test fun onlyFinishedFilesHaveAnId() {
+        assertEquals(image.id, ClipImageRules.idOf(image.fileName))
+        listOf(image.fileName.substringBefore('.'), "photo.jpg", ".jpg", "").forEach { assertNull(it, ClipImageRules.idOf(it)) }
     }
 
     @Test fun collectionIsBoundedByCountAndTotalSize() {
