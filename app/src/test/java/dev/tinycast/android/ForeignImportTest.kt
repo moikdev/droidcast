@@ -107,6 +107,11 @@ class ForeignImportTest {
             assertTrue("format $format" in refusal { read(newer) })
         }
         assertTrue("damaged" in refusal { read(ArchiveBuilder().file("manifest.json", manifest("""{"notes":2}""")).file("notes/a.md", "a").seal()) })
+        // Quicklinks that were turned off or refused still count toward the total.
+        val links = """{"quicklinks":[{"name":"Off","link":"https://example.com","isEnabled":false},{"name":"Folder","link":"~/a"}]}"""
+        fun linked(total: Int) = read(ArchiveBuilder().file("manifest.json", manifest("""{"quicklinks":$total}""")).file("quicklinks.json", links).seal())
+        assertEquals(2, linked(2).skipped.sumOf { it.count })
+        assertTrue("damaged" in refusal { linked(3) })
         assertTrue("damaged" in refusal { read(archive("clipboard/items.jsonl" to """{"kind":"text","text":"a"}{"kind":""")) })
         assertTrue("unsafe" in refusal { read(archive("notes/../../a.md" to "a")) })
         assertTrue("Choose a" in refusal { read(ByteArray(64) { 0x55 }) })
@@ -179,6 +184,28 @@ class ForeignImportTest {
         assertEquals(2000, read(archive(*Array(2005) { "notes/$it.md" to "$it" })).data.notes.size)
     }
 
+    @Test fun textCutAtTheLimitIsNeverTrimmedIntoAWholeOne() {
+        val long = " ".repeat(200) + "x".repeat(BoundedJson.MAX_TEXT)
+        val document = read(archive("quicklinks.json" to """{"quicklinks":[{"name":"Link","link":"${" ".repeat(BoundedJson.MAX_TEXT - 20)}https://example.com/long"},{"name":"$long","link":"https://example.com"}]}""",
+            "settings.json" to """{"launcherAliases":{"command:create-note":"${" ".repeat(1020)}abcdef"}}"""))
+        assertTrue(document.data.links.isEmpty())
+        assertEquals(1, document.skip("Quicklinks", "They are longer than").count); assertEquals(1, document.skip("Quicklinks", "names are longer").count)
+        assertEquals("abcdef", document.data.aliases["new-note"])
+    }
+
+    @Test fun referencesFindALinkWhateverTheCaseOfItsId() {
+        val document = read(archive("quicklinks.json" to """{"quicklinks":[{"id":"AbC-1","name":"Docs","link":"https://example.com"}]}""",
+            "settings.json" to """{"launcherAliases":{"quicklink:ABC-1":"docs"},"favoriteApps":["quicklink:abc-1"]}"""))
+        val id = document.data.links.single().id
+        assertEquals("docs", document.data.aliases[id]); assertEquals(setOf(id), document.data.pins)
+    }
+
+    @Test fun aSnippetsMessageSettingIsListedAsLeftOut() {
+        val document = read(archive("snippets/a.md" to "---\nname: \"Sign\"\nshow_confirmation: true\n---\nText", "snippets/b.md" to "---\nname: \"Quiet\"\nshow_confirmation: false\n---\nText"))
+        assertEquals(setOf("Sign", "Quiet"), document.data.snippets.map { it.title }.toSet())
+        assertEquals(listOf("Sign"), document.skip("Snippet messages", "kept").names)
+    }
+
     @Test fun snippetFilesFollowTinycastsStrictSettingsBlock() {
         SnippetFile.parse("my-reply.md", "Just text").let { assertEquals("My Reply" to "Just text", it.name to it.text) }
         SnippetFile.parse("x.md", "---\r\nNAME: \"A \\\"b\\\"\\n\\\\\"\r\n\r\npinned: true\r\n---\r\nBody\r\n").let {
@@ -201,6 +228,22 @@ class ForeignImportTest {
         val document = read(archive("settings.json" to """{"launcherAliases":{"${key}a":"one","${key}b":"two"}}""", "learning/ranking.json" to
             """{"${key}a":{"anchor":"2026-12-02T08:00:00Z"},"${key}b":{"anchor":"2026-12-02T08:00:00Z"}}"""))
         assertEquals(1, document.skip("Aliases", "doesn't have").count); assertEquals(1, document.skip("Ranking", "doesn't have").count)
+    }
+
+    @Test fun aFileThatNamesTooManyThingsKeepsOnlyTheFirstOnes() {
+        val many = 1..5001
+        val links = many.joinToString(",", """{"quicklinks":[""", "]}") { """{"id":"L$it","name":"Same","link":"https://example.com/","isEnabled":true}""" }
+        // The link repeats under 5,001 ids. The last id is no longer known, so its alias has no target.
+        val document = read(archive("quicklinks.json" to links, "settings.json" to """{"launcherAliases":{"quicklink:l1":"first","quicklink:l5001":"last"}}"""))
+        assertEquals(listOf("first"), document.data.aliases.values.toList())
+        assertEquals(5000, document.skip("Quicklinks", "more than once").count)
+        assertEquals(listOf("last → quicklink:l5001"), document.skip("Aliases", "doesn't have").names)
+        val references = read(archive(
+            "settings.json" to """{"launcherAliases":{${many.joinToString(",") { "\"a$it\":\"x$it\"" }}},"favoriteApps":[${many.joinToString(",") { "\"f$it\"" }}]}""",
+            "learning/ranking.json" to many.joinToString(",", "{", "}") { """"r$it":{"anchor":"2026-12-02T08:00:00Z"}""" }))
+        for (what in listOf("Aliases", "Favorites", "Ranking")) references.skip(what, "doesn't have").let {
+            assertEquals(what, 5000, it.count); assertEquals("Only the first names are kept", 200, it.names.size)
+        }
     }
 
     @Test fun interruptingTheReaderStopsIt() {
