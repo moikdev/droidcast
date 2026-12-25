@@ -180,6 +180,8 @@
     <string name="backup_mac_settings">Mac settings</string>
     <string name="backup_they_control_macos_features">They control macOS features.</string>
     <string name="backup_they_run_mac_scripts_droidcast_never_imports">They run Mac scripts. Droidcast never imports code.</string>
+    <string name="backup_snippet_messages">Snippet messages</string>
+    <string name="backup_tinycast_showed_one_after_inserting_them">Tinycast showed one after inserting them. Droidcast has no such setting. The snippets were kept.</string>
     <string name="backup_window_layouts">Window layouts</string>
     <string name="backup_they_arrange_mac_windows">They arrange Mac windows.</string>
     <string name="backup_emoji_and_calculator_history">Emoji and calculator history</string>

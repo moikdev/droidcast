@@ -195,6 +195,8 @@
     <string name="backup_mac_settings">Ajustes do Mac</string>
     <string name="backup_they_control_macos_features">Controlam recursos do macOS.</string>
     <string name="backup_they_run_mac_scripts_droidcast_never_imports">Executam scripts do Mac. O Droidcast nunca importa código.</string>
+    <string name="backup_snippet_messages">Mensagens dos trechos</string>
+    <string name="backup_tinycast_showed_one_after_inserting_them">O Tinycast mostrava uma mensagem depois de inserir. O Droidcast não tem esse ajuste. Os trechos foram mantidos.</string>
     <string name="backup_window_layouts">Layouts de janelas</string>
     <string name="backup_they_arrange_mac_windows">Organizam janelas do Mac.</string>
     <string name="backup_emoji_and_calculator_history">Histórico de emojis e da calculadora</string>

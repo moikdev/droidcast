@@ -165,6 +165,8 @@
     <string name="backup_mac_settings">Macの設定</string>
     <string name="backup_they_control_macos_features">macOSの機能を操作するものです。</string>
     <string name="backup_they_run_mac_scripts_droidcast_never_imports">Macのスクリプトを実行するものです。Droidcastがコードを読み込むことはありません。</string>
+    <string name="backup_snippet_messages">スニペットのメッセージ</string>
+    <string name="backup_tinycast_showed_one_after_inserting_them">Tinycastは挿入後にメッセージを表示していました。Droidcastにこの設定はありません。スニペット自体は読み込まれます。</string>
     <string name="backup_window_layouts">ウインドウレイアウト</string>
     <string name="backup_they_arrange_mac_windows">Macのウインドウを配置するものです。</string>
     <string name="backup_emoji_and_calculator_history">絵文字と計算機の履歴</string>

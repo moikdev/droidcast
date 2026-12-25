@@ -145,6 +145,10 @@ class ImportContainersTest {
         assertTrue("${bomb.blocks}", bomb.blocks <= 12)
     }
 
+    @Test fun theOlderBlockTypeIsRefusedByName() {
+        assertTrue("LZFSE variant" in refusal { Lzfse.decode("bvx1".toByteArray() + ByteArray(800), 100) })
+    }
+
     @Test fun cancellingStopsABlockThatDecodesToNothing() {
         // Raw blocks of zero bytes, which are valid and never fill the output.
         val block = ("bvx-".toByteArray() + ByteArray(4)).let { empty -> ByteArray(8 * 1024) { empty[it % 8] } }

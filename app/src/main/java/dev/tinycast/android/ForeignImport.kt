@@ -41,8 +41,10 @@ internal class ForeignImport(
         when {
             AppleArchive.isArchive(head) -> tinycast(LimitedInput(whole, limits.archiveBytes, KeptText(R.string.backup_this_backup_is_larger_than_mib, limits.archiveBytes shr 20)))
             RaycastContainer.isExport(head) -> {
-                val file = LimitedInput(whole, limits.exportBytes, KeptText(R.string.backup_this_export_is_larger_than_mib_export_it, limits.exportBytes shr 20)).readBytes()
-                raycast(BoundedJson(RaycastContainer.open(file, password, limits.decodedBytes)))
+                // No name keeps the encrypted bytes in memory while the opened ones are read.
+                raycast(BoundedJson(RaycastContainer.open(
+                    LimitedInput(whole, limits.exportBytes, KeptText(R.string.backup_this_export_is_larger_than_mib_export_it, limits.exportBytes shr 20)).readBytes(),
+                    password, limits.decodedBytes)))
             }
             String(head, Charsets.ISO_8859_1).trimStart().let { it.isEmpty() || it[0] == '{' } -> droidcast(whole)
             else -> throw ImportFailure(KeptText(R.string.backup_choose_a_droidcast_backup_a_tinycast_backup))
@@ -72,7 +74,7 @@ internal class ForeignImport(
         val pins = ArrayList<String>()
         val aliases = LinkedHashMap<String, Any?>()
         val ranking = LinkedHashMap<String, Instant>()
-        var notes = 0; var snippets = 0; var clips = 0
+        var notes = 0; var snippets = 0; var clips = 0; var quicklinks = 0
 
         fun entry(path: String, content: InputStream) {
             val name = Normalizer.normalize(path.substringAfterLast('/'), Normalizer.Form.NFC)
@@ -92,13 +94,13 @@ internal class ForeignImport(
                 }
                 path == "quicklinks.json" -> json().run {
                     members { key ->
-                        if (key == "quicklinks" && isArray) elements { quicklink(value(), items, references, pins) } else skip()
+                        if (key == "quicklinks" && isArray) elements { quicklinks++; quicklink(value(), items, references, pins) } else skip()
                     }
                 }
                 path == "settings.json" -> json().run {
                     members { key ->
                         when {
-                            key == "launcherAliases" && isObject -> members { target -> if (aliases.size < MAX_REFERENCES) aliases[target.take(MAX_KEY)] = (value() as? String)?.take(MAX_KEY) else skip() }
+                            key == "launcherAliases" && isObject -> members { target -> if (aliases.size < MAX_REFERENCES) aliases[target.take(MAX_KEY)] = (value() as? String)?.trimmed()?.take(MAX_KEY) else skip() }
                             key == "favoriteApps" && isArray -> elements { (value() as? String)?.let { if (pins.size < MAX_REFERENCES) pins += it.take(MAX_KEY) } }
                             key == "hotkeys" && isObject -> members { group ->
                                 // The launcher's own key sits beside the groups that hold every other one.
@@ -126,8 +128,10 @@ internal class ForeignImport(
                     val text = document(R.string.snippets) ?: return
                     val snippet = try { SnippetFile.parse(name, text) } catch (error: ImportFailure) { items.skip(R.string.snippets, error.said, name); return }
                     if (!snippet.enabled) { items.skip(R.string.snippets, DISABLED, snippet.name); return }
-                    references["snippet:$name"] = items.add(BackupCategory.SNIPPETS, snippet.name, snippet.text, snippet.keyword) ?: return
-                    if (snippet.pinned) pins += "snippet:$name"
+                    val id = items.add(BackupCategory.SNIPPETS, snippet.name, snippet.text, snippet.keyword) ?: return
+                    if (snippet.confirms) items.skip(R.string.backup_snippet_messages, KeptText(R.string.backup_tinycast_showed_one_after_inserting_them), snippet.name)
+                    if (references.size < MAX_REFERENCES) references["snippet:$name"] = id
+                    if (snippet.pinned && pins.size < MAX_REFERENCES) pins += "snippet:$name"
                 }
                 path == "custom-commands.json" -> items.skip(R.string.custom_commands, KeptText(R.string.backup_they_run_mac_scripts_droidcast_never_imports))
                 path == "window-management.json" -> items.skip(R.string.backup_window_layouts, KeptText(R.string.backup_they_arrange_mac_windows))
@@ -144,9 +148,10 @@ internal class ForeignImport(
         if (found != 2.0) throw ImportFailure(KeptText(R.string.backup_this_backup_uses_tinycast_format_droidcast, BoundedJson.plain(found)))
         failure?.let { throw it }
         // The container has no checksum. Its own totals reveal a file cut between two blocks.
-        if (listOf("notes" to notes, "snippets" to snippets, "clipboard" to clips).any { (key, count) -> count < ((counts?.get(key) as? Double) ?: 0.0) }) damaged()
+        if (listOf("notes" to notes, "snippets" to snippets, "clipboard" to clips, "quicklinks" to quicklinks).any { (key, count) -> count < ((counts?.get(key) as? Double) ?: 0.0) }) damaged()
 
-        fun resolve(key: String): String? = references[if (key.startsWith("snippet:")) "snippet:" + Normalizer.normalize(key.substringAfterLast('/').removePrefix("snippet:"), Normalizer.Form.NFC) else key]
+        fun resolve(key: String): String? = references[if (key.startsWith("snippet:")) "snippet:" + Normalizer.normalize(key.substringAfterLast('/').removePrefix("snippet:"), Normalizer.Form.NFC)
+            else if (key.startsWith("quicklink:")) key.lowercase() else key]
             ?: TINYCAST_COMMANDS[key]
         val resolvedPins = pins.mapNotNull { key -> resolve(key).also { if (it == null) items.skip(R.string.favorites, NO_TARGET, key) } }
         aliases.forEach { (key, alias) -> items.alias(resolve(key), alias, key) }
@@ -173,7 +178,7 @@ internal class ForeignImport(
         if (references.size >= MAX_REFERENCES) return
         val key = "quicklink:" + (link["id"] as? String).orEmpty().take(MAX_KEY).lowercase()
         references[key] = id
-        if (link["pinnedAt"] != null) pins += key
+        if (link["pinnedAt"] != null && pins.size < MAX_REFERENCES) pins += key
     }
 
     private fun tinycastClip(value: Any?, items: Collector) {
@@ -232,7 +237,7 @@ internal class ForeignImport(
         val name = (snippet["title"] as? String).orEmpty()
         val text = snippet["text"] as? String
         if (text == null) items.skip(R.string.snippets, KeptText(R.string.backup_they_have_no_text), name)
-        else items.add(BackupCategory.SNIPPETS, name, text, (snippet["keyword"] as? String).orEmpty().trim())
+        else items.add(BackupCategory.SNIPPETS, name, text, (snippet["keyword"] as? String).orEmpty().trimmed())
     }
 
     private fun raycastQuicklink(value: Any?, items: Collector) {
@@ -257,8 +262,8 @@ internal class ForeignImport(
         val target = RAYCAST_COMMANDS[id].takeIf { command["extensionId"] == "e:r:" + id.removePrefix("c:r:").substringBefore("::") }
         val name = id.substringAfterLast("::").substringAfterLast('/')
         if (command["macosHotkey"] != null) items.skip(R.string.keyboard_shortcuts, SHORTCUTS, name)
-        if (command["favoriteOrder"] != null) { if (target != null) pins += target else items.skip(R.string.favorites, NO_TARGET, name) }
-        if (!(command["alias"] as? String).isNullOrBlank() && aliases.size < MAX_REFERENCES) aliases += Triple(target, (command["alias"] as String).trim().take(MAX_KEY), name.take(MAX_KEY))
+        if (command["favoriteOrder"] != null) { if (target != null) { if (pins.size < MAX_REFERENCES) pins += target } else items.skip(R.string.favorites, NO_TARGET, name) }
+        if (!(command["alias"] as? String).isNullOrBlank() && aliases.size < MAX_REFERENCES) aliases += Triple(target, (command["alias"] as String).trimmed().take(MAX_KEY), name.take(MAX_KEY))
     }
 
     private fun date(value: Any?): Instant? = (value as? String)?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
@@ -282,7 +287,7 @@ internal class ForeignImport(
 
         /** Returns the item's id here, also when the file repeats it, or null when it was skipped. */
         fun add(category: BackupCategory, title: String, body: String, keyword: String = ""): String? {
-            val name = title.trim()
+            val name = title.trimmed()
             val digest = MessageDigest.getInstance("SHA-256").digest(listOf(name, body, keyword).joinToString("\u0000").toByteArray())
             // Derived from the content, so importing the same file again finds the items it added before.
             val id = category.name.lowercase() + ":import-" + digest.take(16).joinToString("") { "%02x".format(it) }
@@ -307,7 +312,7 @@ internal class ForeignImport(
 
         fun quicklink(name: String, link: String): String? {
             // Droidcast labels {query} "Search terms". Tinycast and Raycast write an unnamed argument.
-            val filled = link.trim().replace(Regex("\\{\\s*(argument|query)\\s*\\}", RegexOption.IGNORE_CASE), "{query}")
+            val filled = link.trimmed().replace(Regex("\\{\\s*(argument|query)\\s*\\}", RegexOption.IGNORE_CASE), "{query}")
             return add(BackupCategory.LINKS, name, if (filled.length <= MAX_HOST_LINK && BARE_HOST.matches(filled.replace(PLACEHOLDER, "_"))) "https://$filled" else filled)
         }
 
@@ -391,6 +396,8 @@ internal class ForeignImport(
             listOf("search", "searchFiles", "fileSearch").associate { "c:r:file-search::-::$it" to "search-files" } +
             mapOf("c:r:notes::-::createNote" to "new-note", "c:r:snippets::-::searchSnippets" to "search-snippets", "c:r:snippets::-::createSnippet" to "new-snippet")
 
+        /** [BoundedJson] cuts a text just past the limit. Trimming that could make it look like a whole one. */
+        private fun String.trimmed() = if (length > BoundedJson.MAX_TEXT) this else trim()
         /** Never ends in half of an emoji, which Android draws as a broken character. */
         private fun String.cut(length: Int) = take(length).trimEnd(Char::isHighSurrogate)
 
@@ -420,7 +427,7 @@ internal fun BackupDocument.fitting(saved: List<SavedItem>, policy: RestorePolic
 
 /** Tinycast's Markdown snippet file. Ported from its SnippetMarkdownSerializer, whose strictness it keeps. */
 internal object SnippetFile {
-    class Snippet(val name: String, val text: String, val keyword: String, val enabled: Boolean, val pinned: Boolean)
+    class Snippet(val name: String, val text: String, val keyword: String, val enabled: Boolean, val pinned: Boolean, val confirms: Boolean)
 
     private val breaks = Regex("\r\n|\r|\n")
 
@@ -433,7 +440,7 @@ internal object SnippetFile {
             val end = if (ends.hasNext()) ends.next().range else content.length..content.length
             return content.substring(start, end.first).also { start = end.last + 1 }
         }
-        if (line() != "---") return Snippet(fallback, content, "", enabled = true, pinned = false)
+        if (line() != "---") return Snippet(fallback, content, "", enabled = true, pinned = false, confirms = false)
         val values = HashMap<String, String>()
         while (true) {
             val line = line() ?: unreadable()
@@ -444,9 +451,8 @@ internal object SnippetFile {
             values[key] = line.substringAfter(':').trim()
         }
         fun flag(key: String, default: Boolean) = when (values[key]) { null -> default; "true" -> true; "false" -> false; else -> unreadable() }
-        flag("show_confirmation", false)
         return Snippet(values["name"]?.let(::quoted)?.takeIf(String::isNotBlank) ?: fallback, content.substring(minOf(start, content.length)),
-            values["keyword"]?.let(::quoted).orEmpty(), flag("enabled", true), flag("pinned", false))
+            values["keyword"]?.let(::quoted).orEmpty(), flag("enabled", true), flag("pinned", false), flag("show_confirmation", false))
     }
 
     private fun quoted(value: String): String {

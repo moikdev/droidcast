@@ -93,6 +93,7 @@
     <string name="files_too_much_text_for_one_import_import_the">Texto demais para uma só importação. Importe os arquivos restantes separadamente.</string>
     <string name="files_this_file_could_not_be_opened">Não foi possível abrir este arquivo.</string>
     <string name="files_the_storage_provider_took_too_long_try_again">O provedor de armazenamento demorou demais. Tente novamente.</string>
+    <string name="files_the_storage_provider_is_busy_try_again">O provedor de armazenamento está ocupado. Tente novamente.</string>
     <string name="files_this_file_could_not_be_read">Não foi possível ler este arquivo.</string>
     <string name="files_no_notes_imported">Nenhuma nota importada</string>
     <plurals name="files_notes_imported">

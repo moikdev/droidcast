@@ -53,9 +53,9 @@ internal fun ImportPasswordDialog(store: PaletteStore, file: Uri, embedded: Bool
 
 /** Says where an import came from and lists everything in the file that will not be applied. */
 @Composable
-internal fun ForeignImportSummary(document: BackupDocument, saved: List<SavedItem>, policy: RestorePolicy) {
+internal fun ForeignImportSummary(document: BackupDocument, saved: List<SavedItem>, chosen: Set<BackupCategory>, policy: RestorePolicy) {
     val source = document.source ?: return
-    val full = document.data.clips.size - document.fitting(saved, policy).data.clips.size
+    val full = if (BackupCategory.CLIPS !in chosen) 0 else document.data.clips.size - document.fitting(saved, policy).data.clips.size
     val skipped = document.skipped + if (full == 0) emptyList() else
         listOf(ImportSkip(R.string.saved_clips, KeptText(R.string.backup_droidcast_keeps_up_to_and_yours_are_kept, ForeignImport.MAX_CLIPS), full, emptyList()))
     var open by remember(document) { mutableStateOf(false) }
@@ -64,14 +64,17 @@ internal fun ForeignImportSummary(document: BackupDocument, saved: List<SavedIte
             fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("import-source"))
         if (skipped.isEmpty()) return@Column
         TextButton(onClick = { open = !open }, modifier = Modifier.testTag("import-skipped")) {
-            Text(if (open) tr(R.string.backup_hide_what_is_not_imported) else tr(R.string.backup_show_what_is_not_imported, skipped.size))
+            Text(if (open) tr(R.string.backup_hide_what_is_not_imported) else tr(R.string.backup_show_what_is_not_imported, skipped.sumOf { it.count }))
         }
         if (open) skipped.forEach { skip ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
                 Text("${skip.what} · ${skip.count}", fontSize = 13.sp, modifier = Modifier.semantics { heading() })
-                Text(skip.reason, fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
-                if (skip.names.isNotEmpty()) Text(skip.names.joinToString(", ").let { if (skip.names.size < skip.count) tr(R.string.backup_and_more, it) else it },
-                    fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.ink)
+                // Apart from the heading, or TalkBack reads all of this as one.
+                Column(Modifier.semantics(mergeDescendants = true) {}) {
+                    Text(skip.reason, fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.secondary)
+                    if (skip.names.isNotEmpty()) Text(skip.names.joinToString(", ").let { if (skip.names.size < skip.count) tr(R.string.backup_and_more, it) else it },
+                        fontSize = 12.sp, lineHeight = 18.sp, color = PaletteTheme.ink)
+                }
             }
         }
     }

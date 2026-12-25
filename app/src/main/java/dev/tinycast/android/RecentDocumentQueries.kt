@@ -6,11 +6,19 @@ import android.os.CancellationSignal
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.OpenableColumns
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import android.system.StructPollfd
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.FileDescriptor
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.FutureTask
+import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
@@ -27,6 +35,46 @@ private object RecentDocumentWorkers {
         { task -> Thread(task, "Droidcast-document-provider").apply { isDaemon = true } })
     val cancellations = ThreadPoolExecutor(2, 2, 10, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(8),
         { task -> Thread(task, "Droidcast-document-cancel").apply { isDaemon = true } })
+    val readers = ThreadPoolExecutor(0, 3, 10, TimeUnit.SECONDS, SynchronousQueue<Runnable>(),
+        { task -> Thread(task, "Droidcast-document-reader").apply { isDaemon = true } })
+}
+
+/**
+ * Opens [uri] and gives it to [read] on a thread of its own. Cancelling returns at once, even while the
+ * provider doesn't answer. A thread that can't be stopped is left behind, and only three can exist.
+ */
+internal suspend fun <T> readDocument(resolver: ContentResolver, uri: Uri, read: (InputStream) -> T): T = suspendCancellableCoroutine { continuation ->
+    val signal = CancellationSignal()
+    val task = FutureTask<Unit> {
+        val result = runCatching {
+            val document = resolver.openAssetFileDescriptor(uri, "r", signal) ?: throw IOException(tr(R.string.commands_cannot_read_this_document))
+            document.use { InterruptibleInput(it.fileDescriptor, it.createInputStream()).use(read) }
+        }
+        if (continuation.isActive) continuation.resumeWith(result)
+    }
+    continuation.invokeOnCancellation {
+        task.cancel(true)
+        runCatching { RecentDocumentWorkers.cancellations.execute { runCatching { signal.cancel() } } }
+    }
+    try { RecentDocumentWorkers.readers.execute(task) }
+    catch (failure: java.util.concurrent.RejectedExecutionException) {
+        if (continuation.isActive) continuation.resumeWith(Result.failure(IOException(tr(R.string.files_the_storage_provider_is_busy_try_again), failure)))
+    }
+}
+
+/** Interrupting a thread doesn't end its read from a pipe, so this waits for data in short steps first. */
+private class InterruptibleInput(private val descriptor: FileDescriptor, source: InputStream) : FilterInputStream(source) {
+    override fun read(): Int { awaitData(); return super.read() }
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int { awaitData(); return super.read(buffer, offset, length) }
+
+    private fun awaitData() {
+        val waiting = arrayOf(StructPollfd().also { it.fd = descriptor; it.events = OsConstants.POLLIN.toShort() })
+        while (true) {
+            if (Thread.interrupted()) throw InterruptedException()
+            try { if (Os.poll(waiting, 100) != 0) return }
+            catch (failure: ErrnoException) { if (failure.errno != OsConstants.EINTR) throw IOException(failure) }
+        }
+    }
 }
 
 /** getType has no provider cancellation API; abandoned calls still occupy bounded workers. */
@@ -53,7 +101,7 @@ internal class DocumentProviderQueries(private val resolver: ContentResolver, pr
                 }
                 try { workers.execute(task) }
                 catch (failure: java.util.concurrent.RejectedExecutionException) {
-                    if (continuation.isActive) continuation.resumeWith(Result.failure(IOException("Storage provider is busy. Try again.", failure)))
+                    if (continuation.isActive) continuation.resumeWith(Result.failure(IOException(tr(R.string.files_the_storage_provider_is_busy_try_again), failure)))
                 }
             }
         } ?: throw DocumentProviderTimeout()
