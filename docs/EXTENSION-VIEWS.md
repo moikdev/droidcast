@@ -25,7 +25,7 @@ Droidcast runs a Raycast Store bundle in the unchanged Tinycast runtime and draw
 - A grid stays where you scrolled it when the keyboard opens, also after you return from its preferences. Until you scroll, it keeps the selected cell in view.
 - The next page loads when the end of the results is close. **Load more** stays for a page that did not arrive. While you filter results on the device, pages load only when you ask.
 - A list of thousands of items with many actions each can be tens of megabytes on Android. Droidcast draws only the newest state of a view, and reads the actions of an item in a large view when you select it.
-- Rotating the device, resizing the window or a change of the system's dark mode starts the open command again. The search text, the selection, open menus and unsent form entries are lost.
+- Turning the device, resizing the window or changing dark mode keeps the open command and what you typed. See [what stays](EXTENSION-ROTATION.md).
 - A link's title is shown under its paragraph, because there is no hover on touch.
 
 ## Drafts and remembered values

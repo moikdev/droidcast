@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -97,7 +98,7 @@ class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
         if (!ShortcutRuntime.paletteOpening()) { finish(); return }
         getSystemService(InputManager::class.java).registerInputDeviceListener(this, null)
         Appearance.follow(this, R.style.AppTheme, R.style.AppTheme_Light)
-        if (resources.configuration.smallestScreenWidthDp >= 600) window.setSoftInputMode((window.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE.inv()) or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN)
+        fitKeyboard(resources.configuration)
         if (savedInstanceState == null) receive(intent)
         else if (store.textReview != null || savedInstanceState.getBoolean("text-review-active")) {
             store.expireTextReview(store.textReview?.origin ?: if (savedInstanceState.getBoolean("text-review-shared")) TextInputOrigin.SHARE else TextInputOrigin.SELECTION)
@@ -133,6 +134,15 @@ class MainActivity : LocalizedActivity(), InputManager.InputDeviceListener {
             InterfaceScale { TinycastApp(store, shortcutEnabled, ::execute, ::copyText, ::enableShortcut, { finish() }, { target, chord -> ShortcutRuntime.dispatch(this, target, chord) }) }
         }
     }
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Appearance.systemChanged(newConfig)
+        fitKeyboard(newConfig)
+    }
+    /** A large screen opens without the on-screen keyboard. */
+    private fun fitKeyboard(configuration: Configuration) = window.setSoftInputMode(
+        (window.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE.inv()) or
+            if (configuration.smallestScreenWidthDp >= 600) WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN else WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED)
     override fun onStart() {
         // Still the app behind: the palette has no window on screen yet.
         if (store.pasteTarget == null) store.pasteTarget = PasteIntoApp.windowInFront(this)

@@ -218,6 +218,9 @@ internal fun QuicklinkFieldsBelow(strip: QuicklinkStrip, search: FocusRequester,
     // Read before the old fields leave: a focused field that is removed would leave nothing focused.
     val hadFocus = remember(strip.item?.id) { Snapshot.withoutReadObservation { state.focused != null } }
     LaunchedEffect(strip.item?.id) { if (hadFocus && state.wanted == null) { state.focused = null; search.requestFocus() } }
+    // Turning the device can move the fields between the header and the row below it. The typing goes along.
+    val moved = remember(strip.placement) { Snapshot.withoutReadObservation { state.focused } }
+    LaunchedEffect(strip.placement) { if (moved != null && strip.item != null) state.wanted = moved }
     LaunchedEffect(strip.item?.id, state.wanted) {
         val name = state.wanted ?: return@LaunchedEffect
         withFrameNanos { }

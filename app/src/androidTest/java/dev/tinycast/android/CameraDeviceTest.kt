@@ -164,6 +164,19 @@ class CameraDeviceTest {
         }
     }
 
+    @Test fun turningWhileThePreviewRunsTurnsThePhotoToo() {
+        org.junit.Assume.assumeTrue("Android 8.0 does not always turn a window that shows another one behind it", Build.VERSION.SDK_INT != 26)
+        val screen = ScreenChanges { compose.activity }
+        openCamera(); waitForPreview()
+        fun take(): Photo { compose.waitForIdle(); Thread.sleep(1500); waitForPreview(); compose.onNodeWithTag("camera-take").performClick(); return photo() }
+        try {
+            val first = take(); compose.onNodeWithTag("camera-again").performClick(); waitForPreview()
+            screen.change { turn() }
+            val second = take()
+            assertEquals("${first.width}x${first.height}, then ${second.width}x${second.height}", first.width > first.height, second.width < second.height)
+        } finally { screen.restore() }
+    }
+
     @Test fun accessWithdrawnBeforeOrDuringUseExplainsItselfAndRecovers() {
         openCamera(); waitForPreview()
         access("ignore")
