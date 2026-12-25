@@ -44,7 +44,7 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
     val keyboard = LocalSoftwareKeyboardController.current
     val view = LocalView.current
     var searchFocused by remember { mutableStateOf(false) }
-    var searchValue by remember { mutableStateOf(TextFieldValue(store.query)) }
+    var searchValue by remember { mutableStateOf(TextFieldValue(store.query, TextRange(store.query.length))) }
     val displayedSearch = if (searchValue.text == store.query) searchValue else TextFieldValue(store.query, TextRange(store.query.length))
     SideEffect { if (searchValue != displayedSearch) searchValue = displayedSearch }
     var gridFocused by remember { mutableStateOf(false) }
@@ -332,6 +332,8 @@ fun EmojiPicker(store: EmojiStore, searchEpoch: Int, actionCurrent: () -> Boolea
                             else "Recent history is off. You can remember up to 32 copies on this device."
                         }
                         store.query.isNotBlank() -> "No matching emoji or symbols"
+                        store.filter == "Favorites" && store.favorites.isNotEmpty() -> "This device cannot show your saved favorites. They stay saved."
+                        store.filter == "Recent" && store.recent.isNotEmpty() -> "This device cannot show the symbols you copied. They stay saved."
                         store.filter == "Favorites" -> "Favorite a symbol with the star or Ctrl D"
                         store.filter == "Recent" -> "Symbols you copy will appear here"
                         else -> "No symbols in this category"

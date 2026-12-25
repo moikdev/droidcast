@@ -11,6 +11,7 @@ import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 
@@ -18,7 +19,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: () -> Boolean, saved: (Boolean) -> Unit, close: () -> Unit) {
     var original by rememberSaveable { mutableStateOf(store.customKeywordText(entry.id)) }
-    var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(original)) }
+    var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(original, TextRange(original.length))) }
     var conflict by rememberSaveable { mutableStateOf(false) }
     val error = remember(draft.text) {
         runCatching { EmojiCatalog.cleanCustomKeywords(draft.text) }.exceptionOrNull()?.message
@@ -68,7 +69,7 @@ internal fun EmojiKeywordEditor(entry: EmojiEntry, store: EmojiStore, current: (
             TextButton(onClick = {
                 if (current()) {
                     original = store.customKeywordText(entry.id)
-                    draft = TextFieldValue(original)
+                    draft = TextFieldValue(original, TextRange(original.length))
                     conflict = false
                 }
             }, modifier = Modifier.heightIn(min = 48.dp).testTag("emoji-keywords-reload")) { Text("Load saved keywords") }
