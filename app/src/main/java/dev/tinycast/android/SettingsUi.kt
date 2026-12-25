@@ -166,7 +166,7 @@ internal fun AdvancedSettings(activity: SettingsActivity, updates: AppUpdates = 
                             McpSettingsSection(store.ai.mcp, store.ai.config != null)
                         }
                         // Each step of an import starts at its top.
-                        "backup" -> key(store.backupDocument != null, store.dialog == "backup-confirm") {
+                        "backup" -> key(store.backupDocument != null, store.lockedImport != null, store.dialog == "backup-confirm") {
                             SettingsScrollPane(tr(R.string.settings_backup), tr(R.string.settings_export_your_data_or_inspect_an_import_before)) {
                                 BackupDialog(store, activity::command, activity::back, embedded = true)
                             }
