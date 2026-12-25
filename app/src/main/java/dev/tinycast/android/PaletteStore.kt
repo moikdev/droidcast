@@ -460,7 +460,8 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
             val word = q.substringBefore(' ')
             all.firstOrNull { it.kind == Kind.LINK && it.alias.isNotBlank() && it.alias.equals(word, true) && q.contains(' ') }?.let {
                 result.removeAll { c -> c.id == it.id }
-                result.add(0, it.copy(subtitle = tr(R.string.commands_search_for, q.substringAfter(' ')), payload = it.payload.replace("{query}", android.net.Uri.encode(q.substringAfter(' '))), argument = q.substringAfter(' ')))
+                // Only a search is announced as one. A link with other fields shows just what goes into it.
+                result.add(0, it.copy(subtitle = if ("{query}" in it.payload) tr(R.string.commands_search_for, q.substringAfter(' ')) else q.substringAfter(' '), payload = it.payload.replace("{query}", android.net.Uri.encode(q.substringAfter(' '))), argument = q.substringAfter(' ')))
             }
             if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.add(Command("web", tr(R.string.commands_search_the_web), q, icon = "search", payload = "https://www.google.com/search?q=${android.net.Uri.encode(q)}"))
             if (q.isNotBlank() && calculation == null && !q.startsWith('=')) result.addAll(QuicklinkFallbacks.rows(textQuicklinks, q, pins))
@@ -568,6 +569,7 @@ class PaletteStore(application: Application) : AndroidViewModel(application) {
         require(item.title.isNotEmpty()) { tr(R.string.commands_give_it_a_name_first) }
         if (kind == "links") {
             LinkTarget.parse(body)
+            require(body.length <= LinkTarget.MAX_LENGTH) { LinkTarget.TOO_LONG }
             if (alias != null && alias.isNotBlank()) {
                 require(Regex("[a-z][a-z0-9_-]{0,23}").matches(alias)) { tr(R.string.commands_alias_must_be_one_lowercase_word) }
                 val commands = catalog()
